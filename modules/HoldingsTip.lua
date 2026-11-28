@@ -26,8 +26,10 @@ local HT = NS.HoldingsTip
 -- which are hidden, each one's icon (a Blizzard item icon, full color, trimmed) and its size, the
 -- layout, the age of an old count, and the Total line. HT.RefreshConfig reads all of it into the
 -- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
+-- The separator above the header and the header's size (D34, D35) are modules/HoldingsTipPaint.lua's,
+-- claimed after every append and released on the tooltip's clear and hide.
 --
--- Reads NS.Compat, NS.Constants, NS.HoldingsTab and NS.Skin at call time; binds
+-- Reads NS.Compat, NS.Constants, NS.HoldingsTab, NS.HoldingsTipPaint and NS.Skin at call time; binds
 -- NS.HoldingsTally and NS.Perf at load (the TOC places this file below both).
 
 local Tally = NS.HoldingsTally
@@ -53,7 +55,8 @@ HT.ORDER = ORDER
 
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
-              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
+              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, separator = true,
+              headerSize = C.TIP_HEADER_SIZE, cfgVer = 0 }
 HT._cfg = cfg
 
 -- Never twice per show: the last mark written on a tooltip (an itemID, or minus a currencyID),
@@ -120,6 +123,12 @@ local function iconSize(v)
   return math.max(C.TIP_ICON_SIZE_MIN, math.min(C.TIP_ICON_SIZE_MAX, math.floor(v + 0.5)))
 end
 
+local function headerSize(v)
+  v = tonumber(v)
+  if not v then return C.TIP_HEADER_SIZE end
+  return math.max(C.TIP_HEADER_SIZE_MIN, math.min(C.TIP_HEADER_SIZE_MAX, math.floor(v + 0.5)))
+end
+
 -- ── icons (D4, D29) ───────────────────────────────────────────────────────────────────────────
 
 -- Build the marks for the containers ORDER draws (WoW Forever never builds the warband bank's): the
@@ -154,6 +163,8 @@ function HT.RefreshConfig()
   cfg.showAge = t.showAge == true
   cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
   cfg.iconSize = iconSize(t.iconSize)
+  cfg.separator = t.separator ~= false
+  cfg.headerSize = headerSize(t.headerSize)
   readOrder(t)
   buildIcons(t)
   cfg.cfgVer = cfg.cfgVer + 1
@@ -319,7 +330,8 @@ local function footLines(lines, k, shown, sum, kind)
   return k
 end
 
--- Fill memo.lines from the tally's rows; answers the line count (0: no block).
+-- Fill memo.lines from the tally's rows; answers the line count (0: no block). Line 1 is the
+-- separator's spacer, left out (no `left`, so Compat.AppendTooltipRows skips it) with Separator line off.
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
   countShorts(rows, n)
@@ -333,7 +345,7 @@ local function buildLines(memo, rows, n, now, kind)
     end
   end
   if shown == 0 then return 0 end
-  line(lines, 1, " ")
+  line(lines, 1, cfg.separator and " " or nil)
   line(lines, 2, NS.BRAND, nil, "gtip.title")
   return footLines(lines, k, shown, sum, kind)
 end
@@ -392,7 +404,12 @@ end
 
 -- ── the post call ─────────────────────────────────────────────────────────────────────────────
 
-local function clearMark(tip) shownOn[tip] = nil end
+-- The tooltip's clear or hide: the mark goes, the header's font is put back and the separator marked
+-- stale (modules/HoldingsTipPaint.lua).
+local function clearMark(tip)
+  shownOn[tip] = nil
+  NS.HoldingsTipPaint.Release(tip)
+end
 
 local function watch(tip)
   if watched[tip] or type(tip.HookScript) ~= "function" then return end
@@ -422,7 +439,8 @@ local function onTooltip(tip, data, kind)
   if cfg.modifier ~= "none" and not Compat.ModifierDown(cfg.modifier) then return false end
   local lines, n = linesFor(kind, id)
   if n == 0 then return false end
-  Compat.AppendTooltipRows(tip, lines, n)
+  local first = Compat.AppendTooltipRows(tip, lines, n)
+  NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize)
   watch(tip)
   shownOn[tip] = mark
   return true
@@ -473,10 +491,12 @@ function HT:Enable()
   NS.SafeRegisterEvent(self.__ev, "UPDATE_BINDINGS", function() HT:RefreshConfig() end, NS.RejectedEvents)
 end
 
---- The stand-down half: the bus target goes, the marks and the icon memo are dropped. The post
---- calls stay (they cannot be removed) and return at their IsStoodDown rung.
+--- The stand-down half: the bus target goes, the marks and the icon memo are dropped, the separators
+--- come down and the header fonts are put back. The post calls stay (they cannot be removed) and
+--- return at their IsStoodDown rung.
 function HT:Disable()
   for tip in pairs(shownOn) do shownOn[tip] = nil end
+  NS.HoldingsTipPaint.ReleaseAll()
   HT._icons, HT._smallIcons, HT._iconsBuilt = {}, {}, false
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()

@@ -26,11 +26,79 @@
 --     AddDoubleLine recording `__lines` ({ text, right, r, g, b, rr, rg, rb }), NumLines, ClearLines,
 --     Show and Hide, IsForbidden answering `forbidden`, and the base frame's HookScript / HasScript.
 --     `shows` counts Show calls and `owners` every SetOwner (the block must never call it).
+--   * ITS LINES' FONT STRINGS, for the separator and the header size (#34b, D34, D35; after Item
+--     Search's double): line n's left font string is the client's global `<name>TextLeft<n>`, made on
+--     the line's first write and published in the real global table (the sandbox reads `_G[...]`
+--     there; uninstall removes them), in the font object TDP.LINE_FONT (GetFont, SetFont,
+--     SetFontObject, GetFontObject; a font set with SetFont beats the object). The client keeps a
+--     tooltip's font strings, and what was set on them, across a clear, and so does the double.
+--     CreateTexture answers a recording Texture of the tooltip's own (texture, alpha, vertex color,
+--     points, height, snapping and shown state; handle.textures(tip) lists them), where the base mock
+--     answers the frame itself.
+--   * With `TDP.install(M, { fonts = true })`, CreateFont(name) a font object (SetFont, GetFont), as
+--     the client's. Off, the global stays unset, so the header keeps its font.
 -- Nothing else of a tooltip is modeled: no reader reads a line's text, so none is offered.
 
 local TDP = {}
 
 TDP.TYPES = { Item = 0, Currency = 25 }
+
+-- A recording Texture: what it was told, and nothing else.
+local function newTexture(owner, layer)
+  local t = { __owner = owner, __layer = layer, __shown = true, __points = {} }
+  function t:SetTexture(path) self.__texture = path end
+  function t:SetAlpha(a) self.__alpha = a end
+  function t:SetVertexColor(r, g, b, a) self.__vertex = { r, g, b, a or 1 } end
+  function t:SetPoint(...) self.__points[#self.__points + 1] = { ... } end
+  function t:ClearAllPoints() self.__points = {} end
+  function t:SetHeight(h) self.__h = h end
+  function t:GetHeight() return self.__h or 0 end
+  function t:SetSnapToPixelGrid(v) self.__snap = not not v end
+  function t:SetTexelSnappingBias(v) self.__bias = v end
+  function t:Show() self.__shown = true end
+  function t:Hide() self.__shown = false end
+  function t:IsShown() return self.__shown end
+  return t
+end
+
+-- The font object a line's font strings start in (the client's GameTooltipText).
+TDP.LINE_FONT = { face = "Fonts\\FRIZQT__.TTF", size = 12, flags = "" }
+function TDP.LINE_FONT.GetFont(self) return self.face, self.size, self.flags end
+
+-- A font object of the client's CreateFont(name): SetFont and GetFont, none until set.
+local function newFont(name)
+  local f = { __name = name }
+  function f.SetFont(self, path, size, flags) self.face, self.size, self.flags = path, size, flags end
+  function f.GetFont(self) return self.face, self.size, self.flags end
+  function f.GetName(self) return self.__name end
+  return f
+end
+
+-- A line font string: in TDP.LINE_FONT; SetFont gives it a font of its own, which beats any object.
+local function newLineString()
+  local fs = { __fontObject = TDP.LINE_FONT }
+  function fs.SetFont(self, path, size, flags) self.__face = { path, size, flags } end
+  function fs.GetFont(self)
+    if self.__face then return unpack(self.__face) end
+    return self.__fontObject:GetFont()
+  end
+  function fs.SetFontObject(self, obj) self.__fontObject = obj end
+  function fs.GetFontObject(self) return self.__fontObject end
+  return fs
+end
+
+-- Every line global the double published, so uninstall can take them out of the real table.
+local published = {}
+
+-- Line n's left font string, the client's global for a named tooltip, made once.
+local function lineString(tip, n)
+  if not tip.__name then return end
+  local key = tip.__name .. "TextLeft" .. n
+  if rawget(_G, key) == nil then
+    rawset(_G, key, newLineString())
+    published[key] = true
+  end
+end
 
 local function decorate(M, tip, name)
   tip.__name = name
@@ -40,11 +108,19 @@ local function decorate(M, tip, name)
   tip.owners = {}
   tip.GetName = function(self) return self.__name end
   tip.IsForbidden = function(self) return self.forbidden == true end
+  tip.__textures = {}
   tip.AddLine = function(self, text, r, g, b)
     self.__lines[#self.__lines + 1] = { text = text, r = r, g = g, b = b }
+    lineString(self, #self.__lines)
   end
   tip.AddDoubleLine = function(self, left, right, r, g, b, rr, rg, rb)
     self.__lines[#self.__lines + 1] = { text = left, right = right, r = r, g = g, b = b, rr = rr, rg = rg, rb = rb }
+    lineString(self, #self.__lines)
+  end
+  tip.CreateTexture = function(self, _, layer)
+    local t = newTexture(self, layer)
+    self.__textures[#self.__textures + 1] = t
+    return t
   end
   tip.NumLines = function(self) return #self.__lines end
   tip.ClearLines = function(self)
@@ -71,9 +147,14 @@ end
 
 --- Install the double on a finished mock; answers the handle (see the header).
 --- @param M table the mock
+--- @param opts table|nil  `fonts`: install CreateFont too
 --- @return table
-function TDP.install(M)
-  local saved = { tdp = rawget(M, "TooltipDataProcessor"), enum = rawget(M, "Enum"), names = {} }
+function TDP.install(M, opts)
+  local saved = { tdp = rawget(M, "TooltipDataProcessor"), enum = rawget(M, "Enum"), names = {},
+                  createFont = rawget(M, "CreateFont") }
+  if opts and opts.fonts then
+    M.CreateFont = function(name) return newFont(name) end
+  end
   local enum = setmetatable({}, { __index = saved.enum })
   enum.TooltipDataType = {}
   for k, v in pairs(TDP.TYPES) do enum.TooltipDataType[k] = v end
@@ -126,6 +207,16 @@ function TDP.install(M)
     return out
   end
 
+  -- The textures the block made on `tip`, in creation order.
+  function h.textures(tip)
+    return tip.__textures
+  end
+
+  --- Line n's left font string on a named tooltip (nil before that line's first write).
+  function h.leftLine(tip, n)
+    return rawget(_G, tip.__name .. "TextLeft" .. n)
+  end
+
   function h.count(typeName)
     return #(h.postCalls[TDP.TYPES[typeName]] or {})
   end
@@ -133,7 +224,9 @@ function TDP.install(M)
   function h.uninstall()
     M.TooltipDataProcessor = saved.tdp
     M.Enum = saved.enum
+    M.CreateFont = saved.createFont
     for name, s in pairs(saved.names) do M[name] = s.v end
+    for key in pairs(published) do rawset(_G, key, nil); published[key] = nil end
   end
 
   return h

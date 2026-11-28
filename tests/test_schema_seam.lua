@@ -421,12 +421,14 @@ settings.sim.stepDelay | number | 1 | 0.5 | 10 | 0.5
 settings.timelineMaxLines | number | 8 | 2 | 16 | 1
 settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
+settings.tooltip.headerSize | number | 2 | 0 | 6 | 1
 settings.tooltip.hidden | table | {} | nil | nil | nil
 settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
 settings.tooltip.icons | table | {} | nil | nil | nil
 settings.tooltip.layout | string | "line" | nil | nil | nil
 settings.tooltip.modifier | string | "none" | nil | nil | nil
 settings.tooltip.segments | table | {1="bags",2="equipped",3="bank",4="tabs",5="mail",6="auctions"} | nil | nil | nil
+settings.tooltip.separator | bool | true | nil | nil | nil
 settings.tooltip.showAge | bool | false | nil | nil | nil
 settings.tooltip.showHint | bool | true | nil | nil | nil
 settings.tooltip.showTotal | bool | true | nil | nil | nil
@@ -465,7 +467,8 @@ test("Schema: the tooltip rows name their parents, and where trackLedger lives (
   local function tip(path) return NS.Schema:FindRow(path).tooltip end
   assertEqual(NS.Schema:FindRow("settings.trackLedger").group, "Capture")
   assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in item and currency tooltips")
-  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint" }) do
+  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint",
+                            "separator", "headerSize" }) do
     local t = tip("settings.tooltip." .. key)
     assertTrue(t:find("Needs Track holdings and losses (the General page > Capture).", 1, true) ~= nil,
       key .. ": the location")

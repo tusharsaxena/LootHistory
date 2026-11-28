@@ -247,6 +247,9 @@ C.TOAST_SOUND_GAP = 1       -- s: at most one highlight sound per feed in this l
 -- names carry this owner's namespace, `lh.`, never a library token family (LibKa0s-Skin-1.0's owner
 -- token rule). Their Ka0s Default values are registered in core/SkinSetup.lua.
 C.TOAST_TOKENS = { xp = "lh.toast.xp", rep = "lh.toast.rep", skill = "lh.toast.skill" }
+-- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTipPaint.lua), this owner's
+-- token beside the toast kinds' (core/SkinSetup.lua), following the library's `divider`.
+C.TIP_RULE_TOKEN = "lh.tipRule"
 -- The upgrade rule's slots (toast spec §7.4, T13): an equip location's inventory slots. A two-slot
 -- location compares against the lower equipped item level. The ranged locations sit in slot 18 on
 -- WoW Forever (its ranged slot) and in the main hand on Retail, which has no slot 18 item.
@@ -354,6 +357,12 @@ C.TIP_ICONS = {
 C.TIP_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
 -- The icon size's default (defaults/Profile.lua reads it) and the slider's range, in pixels.
 C.TIP_ICON_SIZE, C.TIP_ICON_SIZE_MIN, C.TIP_ICON_SIZE_MAX = 12, 8, 24
+-- The separator (#34b, D34): the white square the hairline is tinted from, and its inset from each
+-- edge of the tooltip, in UI units (Item Search's RULE_INSET).
+C.TIP_RULE_TEXTURE, C.TIP_RULE_INSET = "Interface\\Buttons\\WHITE8X8", 8
+-- The header line's size over the tooltip's body text (#34b, D35): the default (defaults/Profile.lua
+-- reads it) and the slider's range, in points.
+C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
 C.TIP_CONTAINER_LABEL = {

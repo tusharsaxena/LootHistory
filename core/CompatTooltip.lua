@@ -208,10 +208,14 @@ end
 --- placement). rows[i] = { left, right = nil | string, lt = token, lr, lg, lb (a meaning color),
 --- rt = token (default gtip.value) }. A row with no `right` is AddLine(left, r, g, b); otherwise
 --- AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb). Colors from tip(token) at call time.
+--- A row whose `left` is nil is skipped (the block's spacer with Separator line off).
+--- Answers the tooltip's line index the first written row took (its NumLines() + 1 before the
+--- first add; the block finds its spacer and header font strings by it, #34b section 3.3), or false.
 --- @param n number  how many leading entries of `rows` to paint (rows is a reused scratch array)
---- @return boolean
+--- @return number|false
 function Compat.AppendTooltipRows(tt, rows, n)
   if not (Compat.TooltipWritable(tt) and type(rows) == "table") then return false end
+  local first = (type(tt.NumLines) == "function" and plainNumber(tt:NumLines()) or 0) + 1
   for i = 1, tonumber(n) or #rows do
     local row = rows[i]
     if type(row) == "table" and row.left ~= nil then
@@ -225,7 +229,18 @@ function Compat.AppendTooltipRows(tt, rows, n)
     end
   end
   if type(tt.Show) == "function" then tt:Show() end
-  return true
+  return first
+end
+
+--- The font string of `tt`'s line `n`, its left column (the client's `<name>TextLeft<n>` global,
+--- read at call time); nil for an unnamed, secret-named or forbidden tooltip, or a line it lacks.
+--- @return table|nil
+function Compat.TooltipLeftLine(tt, n)
+  if not Compat.TooltipWritable(tt) or type(tt.GetName) ~= "function" or not plainPositive(n) then return nil end
+  local name = plainText(tt:GetName())
+  if not name then return nil end
+  local fs = _G[name .. "TextLeft" .. n]
+  return type(fs) == "table" and fs or nil
 end
 
 local function colorByte(v) return math.floor(v * 255 + 0.5) end

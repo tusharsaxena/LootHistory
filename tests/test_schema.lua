@@ -708,8 +708,9 @@ local PARTITION = {
   -- Hide lines that read 0.
   ["Farm"] = { { "General", 6 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
-  -- line, then the Containers tab's three whole-value rows, icon size, layout and age.
-  ["Tooltip"] = { { "General", 7 }, { "Containers", 6 } },
+  -- line, Separator line and Header text size (D34, D35), then the Containers tab's three
+  -- whole-value rows, icon size, layout and age.
+  ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
   -- 35, Motion 7, Behavior 6 each), plus the page-wide alert row under Behavior.
   ["Toasts"] = {

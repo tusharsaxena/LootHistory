@@ -91,6 +91,16 @@ local function generalRows(out)
       .. "Shows nothing until you bind Open in Loot History (the General page > Keybindings). "
       .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock })
+  -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTipPaint.lua).
+  r("separator", { type = "bool", widget = "CheckBox", label = "Separator line",
+    tooltip = "Draw a thin line above the Loot History header, between the tooltip's own text and the "
+      .. "block. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  r("headerSize", { type = "number", widget = "Slider", min = C.TIP_HEADER_SIZE_MIN, max = C.TIP_HEADER_SIZE_MAX,
+    step = 1, label = "Header text size (px)",
+    tooltip = "How many pixels larger than the tooltip's text the Loot History header is drawn. "
+      .. "0: the same size. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
 end
 
 -- ── Containers ───────────────────────────────────────────────────────────────────────────────

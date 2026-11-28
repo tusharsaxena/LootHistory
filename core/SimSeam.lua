@@ -73,7 +73,7 @@ local PURE = {
   -- answer for nobody; IsSecret is the secret test they all ask.
   HookTooltipType = true, TooltipItemID = true, TooltipCurrencyID = true, TooltipWritable = true,
   IsComparisonTooltip = true, AppendTooltipRows = true, TooltipTint = true, FormatCount = true,
-  IsSecret = true,
+  IsSecret = true, TooltipLeftLine = true,   -- the line font string the separator and header size read (#34b)
   -- Open in Loot History (#34, D28): the shown tooltip's item and the bound key's text are UI reads.
   ShownTooltipItemID = true, ChordText = true, BindingKeyText = true,
   -- The gain feed's UI actions (#38, toast spec §3.2): a click, a sound and the alert suppression

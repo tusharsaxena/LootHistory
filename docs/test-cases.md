@@ -324,7 +324,7 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (27)
+### test_compat_tooltip.lua (29)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
 - Compat tooltip: HookTooltipType registers a post call for Item and for Currency
@@ -336,6 +336,8 @@ Total.
 - Compat tooltip: TooltipWritable is false when forbidden or without AddLine
 - Compat tooltip: IsComparisonTooltip names the four shopping tooltips only
 - Compat tooltip: AppendTooltipRows paints each row in its token, then Shows, never SetOwner
+- Compat tooltip: AppendTooltipRows skips a row with no left text, and answers the first written line
+- Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else
 - Compat tooltip: AppendTooltipRows writes nothing to a forbidden or absent tooltip
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
 - Compat tooltip: FormatCount groups digits with BreakUpLargeNumbers, else tostring
@@ -1787,6 +1789,22 @@ Total.
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
 - HoldingsTip: a stray layout or icon size is read as the default
 
+### test_holdings_tip_paint.lua (13)
+
+- HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
+- HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider
+- HoldingsTipPaint: a rebuild claims the rule again, and a hide takes it down on the next frame
+- HoldingsTipPaint: a tooltip that comes back with no block loses the rule on the next frame
+- HoldingsTipPaint: Separator line off writes no spacer and draws no rule
+- HoldingsTipPaint: the header draws 2 px larger by default, in its own face, through a font object
+- HoldingsTipPaint: the header's font is put back on the clear and the hide, and drawn again
+- HoldingsTipPaint: Header text size 0 leaves the header's font alone
+- HoldingsTipPaint: the header size follows the setting, and finds the header with no spacer
+- HoldingsTipPaint: a string someone else gave a font of its own is left alone
+- HoldingsTipPaint: a forbidden tooltip is never touched
+- HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
+- HoldingsTipPaint: a skin switch paints the rule again
+
 ### test_timeline.lua (35)
 
 - Timeline model: NextDay and DayStart walk local calendar days
@@ -3182,7 +3200,7 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 27 |
+| test_compat_tooltip.lua | 29 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 4 |
 | test_tooltip_place.lua | 9 |
@@ -3229,6 +3247,7 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 36 |
 | test_holdings_tip.lua | 40 |
+| test_holdings_tip_paint.lua | 13 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3293,4 +3312,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2794** |
+| **Total** | **2809** |

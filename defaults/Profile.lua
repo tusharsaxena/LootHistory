@@ -94,11 +94,13 @@ NS.defaults.profile = {
     -- segments is the containers' order, hidden the ones turned off (container -> true) and icons a
     -- container's picked mark (a texture id or path; absent = C.TIP_ICONS), three whole-value rows
     -- (#34b, D29-D33). layout is one of C.TIP_LAYOUT_OPTIONS; showAge brings back an old count's age
-    -- (D31, off); showTotal gates the Total line (still under totalMin2).
+    -- (D31, off); showTotal gates the Total line (still under totalMin2). separator draws the hairline
+    -- above the header and headerSize sets the header's points over the body text (D34, D35).
     tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
                          showHint = true, showTotal = true,
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
-                         hidden = {}, icons = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false },
+                         hidden = {}, icons = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false,
+                         separator = true, headerSize = NS.Constants.TIP_HEADER_SIZE },
     -- The loot toast feeds (#38, toast spec §9.2): Main on, Progress and Third off (T15). New keys
     -- with defaults: AceDB merges them into every existing profile, so no migration is owed. The
     -- gain feed reads `enabled` and `kinds` from M3.1 on; the rows that write them are M3.6's.

@@ -174,7 +174,7 @@ test("Compat tooltip: AppendTooltipRows paints each row in its token, then Shows
       { left = "stale", right = "x", rt = "gtip.muted" },
       { left = "past n" },
     }
-    assertTrue(C().AppendTooltipRows(tip, rows, 4))
+    assertEqual(C().AppendTooltipRows(tip, rows, 4), 2, "answers the line the first row took")
     local L = tip.__lines
     assertEqual(#L, 5, "the client line plus the four rows; the fifth is past n")
     assertEqual(L[2].text, "Header"); assertNil(L[2].right)
@@ -186,6 +186,43 @@ test("Compat tooltip: AppendTooltipRows paints each row in its token, then Shows
     assertTrue(same(L[5], rgb("gtip.muted"), "r"), "a right token")
     assertEqual(tip.shows, before + 1, "Show is called once after appending")
     assertEqual(#tip.owners, 0, "the block never owns the tooltip")
+  end)
+end)
+
+test("Compat tooltip: AppendTooltipRows skips a row with no left text, and answers the first written line", function()
+  -- red under: an answer counted from the rows rather than the tooltip's lines, or a nil-left row
+  -- (the block's spacer with Separator line off, #34b D34) written as a blank line.
+  withDouble(function(h)
+    local tip = h.tooltip("GameTooltip")
+    h.show(tip, "Item", { id = 5 })
+    tip:AddLine("another addon's line")
+    assertEqual(C().AppendTooltipRows(tip, { { left = nil }, { left = "Header" }, { left = "Ann", right = "3" } }, 3), 3)
+    assertEqual(#tip.__lines, 4, "the client's line, the other addon's, and two rows")
+    assertEqual(tip.__lines[3].text, "Header")
+  end)
+end)
+
+test("Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else", function()
+  -- red under: a lookup that ignores the line number, answers for an unnamed or forbidden tooltip,
+  -- or concatenates a secret name.
+  withDouble(function(h)
+    local tip = h.tooltip("GameTooltip")
+    h.show(tip, "Item", { id = 5 })
+    tip:AddLine("second")
+    local fs = C().TooltipLeftLine(tip, 2)
+    assertTrue(fs ~= nil and fs == h.leftLine(tip, 2), "line 2's left string")
+    assertTrue(C().TooltipLeftLine(tip, 1) ~= fs, "each line its own")
+    assertNil(C().TooltipLeftLine(tip, 9), "a line the tooltip lacks")
+    assertNil(C().TooltipLeftLine(tip, 0), "not a line index")
+    assertNil(C().TooltipLeftLine(h.tooltip(nil), 1), "an unnamed tooltip")
+    tip.forbidden = true
+    assertNil(C().TooltipLeftLine(tip, 2), "a forbidden tooltip")
+    tip.forbidden = false
+    withSecrets(function()
+      local name = T.secret("GameTooltip")
+      tip.GetName = function() return name end
+      assertNil(C().TooltipLeftLine(tip, 2), "a secret name")
+    end)
   end)
 end)
 

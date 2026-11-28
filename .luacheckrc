@@ -52,6 +52,8 @@ read_globals = {
   "TooltipDataProcessor",   -- core/Compat.lua's HookTooltipType only (#34; tests/test_compat_routing.lua)
   -- core/CompatTooltip.lua's ShownTooltipItemID and BindingKeyText only (#34, D28: Open in Loot History)
   "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "GetBindingKey", "GetBindingText",
+  -- The holdings tooltip header's font object (#34b, D35; modules/HoldingsTipPaint.lua).
+  "CreateFont",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",
   "GameTooltip", "GetCursorPosition", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   "FauxScrollFrame_Update", "FauxScrollFrame_GetOffset", "FauxScrollFrame_OnVerticalScroll",

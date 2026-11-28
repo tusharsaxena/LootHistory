@@ -803,11 +803,13 @@ end
 -- `q.rare`, reputation `sem.info`, M2's reputation color (ruling A9). Ka0s Default answers each
 -- default (the mockup's hues); every other skin, and EllesmereUI, draws its own palette's token. A
 -- feed's `colors.<key>FromSkin` reads these; its stored swatch draws while the companion is off
--- (modules/ToastContent.lua).
+-- (modules/ToastContent.lua). The holdings tooltip's separator, `lh.tipRule` (#34b, D34), follows
+-- the library's `divider`, as Item Search's `is.tipRule` does (modules/HoldingsTipPaint.lua).
 local TOAST_TOKENS = {
   [NS.Constants.TOAST_TOKENS.xp]    = { default = { 0.898, 0.549, 1, 1 }, follow = "q.epic" },
   [NS.Constants.TOAST_TOKENS.rep]   = { default = { 0.3, 0.8, 1, 1 }, follow = "sem.info" },
   [NS.Constants.TOAST_TOKENS.skill] = { default = { 0.478, 0.655, 1, 1 }, follow = "q.rare" },
+  [NS.Constants.TIP_RULE_TOKEN]     = { default = { 0.55, 0.46, 0.25, 0.9 }, follow = "divider" },
 }
 
 NS.Skin = Skin:For(addonName)

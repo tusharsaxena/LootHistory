@@ -35,7 +35,7 @@ local CLASSIFIED = {
   -- the real player, so live is right with no provider)
   HookTooltipType = "pure", TooltipItemID = "pure", TooltipCurrencyID = "pure", TooltipWritable = "pure",
   IsComparisonTooltip = "pure", AppendTooltipRows = "pure", TooltipTint = "pure", FormatCount = "pure",
-  IsSecret = "pure",
+  IsSecret = "pure", TooltipLeftLine = "pure",
   -- Open in Loot History (#34, D28): the shown tooltip's item and the bound key's text
   ShownTooltipItemID = "pure", ChordText = "pure", BindingKeyText = "pure",
   LiveItemCounts = "wrapped", CurrencyQuantity = "wrapped", ModifierDown = "wrapped", ClassColor = "wrapped",
