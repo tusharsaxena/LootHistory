@@ -162,7 +162,7 @@ Bugs and feature requests are tracked at [github.com/tusharsaxena/LootHistory/is
 The addon's own icons come from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury
 (MIT): the row menus, column sort arrows and group chevrons in the History and Holdings tables, the
 Bound lock, the History window's lock and unlock marks, the farm panel's minimize, expand, running and paused marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the Export to CSV icon, the settings page's tick,
-info and drag-handle marks, the window close buttons and settings gears, the skin picker's eye and gear, the Tooltip page's default-icon reset mark, the debug console's copy and clear
+info and drag-handle marks, the window close buttons and settings gears, the skin picker's eye and gear, the Tooltip page's default-icon reset mark and its icon picker's search mark, the debug console's copy and clear
 buttons, and the small marks LibKa0s draws beside skinned controls. Only the icons the addon draws are shipped, with their license text beside them.
 
 The farm session stopwatch, on the History window's title bar and the farm panel's, is `timer` from

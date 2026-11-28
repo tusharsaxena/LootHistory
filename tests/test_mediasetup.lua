@@ -53,6 +53,8 @@ local DRAWN = {
   -- owed by the library's own marks at v1.85.0 (docs/releasing.md, Step 8): the scroll step buttons'
   -- chevron-up, and the skin's move, reset and volume-high beside skinned controls
   "chevron-up", "move", "reset", "volume-high",
+  -- the Tooltip page's icon picker (LibKa0s IconBrowser, M5.3): its search box's magnifier
+  "search",
   -- the farm panel's marks (#39, modules/FarmPanel.lua): the header's minimize extra, `fullscreen-exit`
   -- while expanded and `fullscreen-enter` while minimized (named through minimizeFace, a local), and the status
   -- chip's `media-play` / `media-pause`.
