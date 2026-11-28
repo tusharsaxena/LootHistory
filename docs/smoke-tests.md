@@ -2154,7 +2154,8 @@ a tooltip that moves or flickers when the block is added. Result:
 tab's for that item, never 0. Fail: a bank count of 0, or none. Result:
 
 **TIP-10. Open in Loot History.** Client: both. Options → Keybindings → Ka0s Loot History lists **Open
-in Loot History** fourth, with no key. Bind it (there or under General → Keybindings), hover an item two
+in Loot History** fourth, bound to **Ctrl-Alt-L** on a character that had nothing on that chord (on one that
+did, it shows no key and the old binding is kept). Hover an item two
 characters hold and press the key → the History window opens on the Holdings tab with the item's name
 in Search and its row open. Press it again → the row stays open. Set Group to Character and press it
 → every holder's copy is open. Hover a spell or nothing and press it → the Holdings tab opens as it
@@ -2163,9 +2164,9 @@ In combat the window still opens. With the addon disabled, one press prints the 
 opens nothing. Fail: no window, the wrong item, a row that closes, a Lua error, or a silent disabled
 press. Result:
 
-**TIP-11. The hint line.** Client: both. While Open in Loot History has no key, an item's block ends
-at the Total (or its last holder). Bind it to Ctrl-Alt-L → the block ends with a dim
-"Ctrl-Alt-L: open in Loot History"; a currency's block has no hint. Rebind it to another key with the
+**TIP-11. The hint line.** Client: both. With the default Ctrl-Alt-L, an item's block ends with a dim
+"Ctrl-Alt-L: open in Loot History"; a currency's block has no hint. Clear the key → the block ends at
+the Total (or its last holder); bind Ctrl-Alt-L again → the hint is back. Rebind it to another key with the
 tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
 hint** (Tooltip → General) → no hint line. Fail: a hint while unbound, a stale key after a rebind, a
 hint on a currency, or a hint with the row off. Result:
@@ -3568,7 +3569,7 @@ TIP-19, new, on both clients; TIP-1, TIP-5, TIP-6, TIP-11 and ICON-8 amended (th
 age row off by default, the rows' move to the Tooltip page).
 
 Added by the Open in Loot History binding (#34, D28, M5.1, 2026-11-28), awaiting the owner: TIP-10 and
-TIP-11, new.
+TIP-11, new; both amended for the CTRL-ALT-L default (M5.6, 2026-11-29).
 
 Added by the toast hover tooltip (#38, D36, M5.0, 2026-11-28), awaiting the owner: TOAST-23, new.
 

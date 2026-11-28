@@ -1419,7 +1419,7 @@ Total.
 
 ### test_keybinding.lua (16)
 
-- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled
+- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
 - keybinding: Bindings.xml is not listed in LootHistory.toc
 - keybinding: the button exists, is named, is not secure, registers AnyDown
@@ -1787,7 +1787,7 @@ Total.
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
 - HoldingsTip: its bus target is registered while up and gone after Disable
-- HoldingsTip: an unbound Open in Loot History draws no hint line (it ships unbound)
+- HoldingsTip: an Open in Loot History with no key draws no hint line
 - HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted
 - HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
 - HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks

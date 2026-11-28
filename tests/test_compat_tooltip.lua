@@ -515,7 +515,7 @@ end)
 
 test("Compat tooltip: BindingKeyText names the first bound key, nil while unbound", function()
   local cmd = "CLICK LootHistoryOpenItem:LeftButton"
-  assertNil(C().BindingKeyText(cmd), "it ships unbound")
+  assertNil(C().BindingKeyText(cmd), "nothing bound yet")
   M.SetBinding("ALT-CTRL-L", cmd)
   local ok, err = pcall(function()
     assertEqual(C().BindingKeyText(cmd), "Ctrl-Alt-L")

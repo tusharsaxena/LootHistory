@@ -78,7 +78,8 @@ end
 local OPEN_ITEM = "CLICK LootHistoryOpenItem:LeftButton"
 
 -- The hint line's text, "<key>: open in Loot History", naming the binding's first key as the client
--- writes it; nil while the binding is unbound (it ships unbound, launcher-§6).
+-- writes it; nil while the binding has no key (it ships on CTRL-ALT-L, but the player can clear it, or
+-- the client skipped the default because the chord was taken).
 local function hintText()
   local key = NS.Compat.BindingKeyText(OPEN_ITEM)
   return key and NS.L["%s: open in Loot History"]:format(key) or nil

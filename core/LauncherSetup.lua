@@ -208,7 +208,9 @@ rawset(_G, "BINDING_NAME_CLICK LootHistoryToggleWindow:LeftButton", NS.L["Toggle
 -- The farm pair (#39): verb phrases, the mockup's "Start / finish" made one with "or" (launcher-§6).
 rawset(_G, "BINDING_NAME_CLICK LootHistoryToggleFarm:LeftButton", NS.L["Toggle farm session"])
 rawset(_G, "BINDING_NAME_CLICK LootHistoryFarmStartFinish:LeftButton", NS.L["Start or finish farm session"])
--- Open in Loot History (#34, D28): a verb phrase. It ships with no default key (launcher-§6).
+-- Open in Loot History (#34, D28): a verb phrase. It ships with the default key CTRL-ALT-L, the owner-
+-- ratified launcher-§6 deviation (docs/ARCHITECTURE.md -> Documented deviations); the client skips it
+-- when the player already uses that chord.
 rawset(_G, "BINDING_NAME_CLICK LootHistoryOpenItem:LeftButton", NS.L["Open in Loot History"])
 
 -- The ONE bindings table (launcher-§6): Bindings.xml order, Show window first. The General page's

@@ -582,10 +582,11 @@ local function withKey(key, fn)
   if not ok then error(err, 0) end
 end
 
-test("HoldingsTip: an unbound Open in Loot History draws no hint line (it ships unbound)", function()
-  -- red under: a hint naming no key, or a hint while nothing is bound (launcher-§6: no default key).
+test("HoldingsTip: an Open in Loot History with no key draws no hint line", function()
+  -- red under: a hint naming no key, or a hint while nothing is bound (the player cleared CTRL-ALT-L,
+  -- or the client skipped the default because the chord was taken).
   with({}, function(h, tip)
-    assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), nil, "the binding ships unbound")
+    assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), nil, "the binding has no key here")
     put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
     h.show(tip, "Item", { id = ITEM })
     local got = block(h, tip)

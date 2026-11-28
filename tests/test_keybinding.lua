@@ -19,7 +19,9 @@ local FARM_TOGGLE = "LootHistoryToggleFarm"
 local FARM_SF     = "LootHistoryFarmStartFinish"
 local FARM_TOGGLE_BINDING = "CLICK " .. FARM_TOGGLE .. ":LeftButton"
 local FARM_SF_BINDING     = "CLICK " .. FARM_SF .. ":LeftButton"
--- Open in Loot History (#34, D28): fourth, in the same category, with no default key.
+-- Open in Loot History (#34, D28): fourth, in the same category, with the default key CTRL-ALT-L
+-- (the owner-ratified launcher-§6 deviation, docs/ARCHITECTURE.md -> Documented deviations).
+local OPEN_ITEM_DEFAULT = "CTRL-ALT-L"
 local OPEN_ITEM = "LootHistoryOpenItem"
 local OPEN_ITEM_BINDING = "CLICK " .. OPEN_ITEM .. ":LeftButton"
 
@@ -32,7 +34,7 @@ local function readBindings()
 end
 
 test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in "
-  .. "Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled", function()
+  .. "Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled", function()
   -- The kit's shared check (Kit.assertBindingsXml, kit revision 42): every <Binding> carries
   -- category="BINDING_HEADER_LOOTHISTORY" (its own section in Options -> Keybindings, titled with
   -- the brand) and no header= (a header inside a category draws as a blank spacer row); no default
@@ -41,7 +43,25 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two 
   -- red under: the shared ADDONS category or a header= coming back, a renamed button (the binding
   -- then clicks nothing and every player's saved key is lost), a `default` key, or NS.BINDINGS and
   -- the file disagreeing.
-  local list = T.assertBindingsXml("Bindings.xml", {
+  -- The one ratified default (launcher-§6 deviation row): Open in Loot History, and only it, carries
+  -- default="CTRL-ALT-L". The kit's check fails any default, so it reads a copy with that single
+  -- attribute taken out; every other binding still goes through it untouched.
+  -- red under: the default gone or changed, a default on any other binding, or a second default.
+  local text0 = readBindings()
+  local n = 0
+  for tag in text0:gmatch("<Binding%s[^>]*>") do
+    local d = tag:match('default="([^"]*)"')
+    if d then
+      n = n + 1
+      assertTrue(tag:find(OPEN_ITEM_BINDING, 1, true) ~= nil, "only Open in Loot History has a default")
+      assertEqual(d, OPEN_ITEM_DEFAULT, "its default is CTRL-ALT-L")
+    end
+  end
+  assertEqual(n, 1, "exactly one ratified default")
+  local stripped = text0:gsub('%s+default="' .. OPEN_ITEM_DEFAULT:gsub("%-", "%%-") .. '"', "", 1)
+  local path = os.tmpname()
+  local out = assert(io.open(path, "wb")); out:write(stripped); out:close()
+  local ok, list = pcall(T.assertBindingsXml, path, {
     category = "BINDING_HEADER_LOOTHISTORY",
     commands = NS.BINDINGS,
     brand    = NS.BRAND,
@@ -49,6 +69,8 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two 
                  [FARM_SF_BINDING] = "Start or finish farm session",
                  [OPEN_ITEM_BINDING] = "Open in Loot History" },
   })
+  os.remove(path)
+  if not ok then error(list, 0) end
   assertEqual(#list, 4, "exactly four <Binding>s")
   assertEqual(list[1].name, BINDING, "the binding's name never changes: saved keys survive")
   assertEqual(list[2].name, FARM_TOGGLE_BINDING, "the farm toggle second")

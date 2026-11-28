@@ -111,9 +111,10 @@ One row per authored file, grouped as the TOC loads them; the numbered entries u
 
 ```
 Ka0s Loot History (AceAddon: NS promoted in place)
-├── Bindings.xml       — the Show window key binding (launcher-§6): one
-│                          CLICK LootHistoryToggleWindow:LeftButton, header LOOTHISTORY,
-│                          no default key, no Lua. Read by the client on its own; NOT a
+├── Bindings.xml       — the four key bindings (launcher-§6): Show window, the two farm
+│                          bindings and Open in Loot History, category LOOTHISTORY, no
+│                          Lua; only Open in Loot History has a default key (CTRL-ALT-L,
+│                          the ratified deviation). Read by the client on its own; NOT a
 │                          TOC line.
 ├── core/
 │   ├── Compat.lua      — LOADS FIRST. Every deprecated/flavor-varying API shim behind

@@ -40,6 +40,11 @@ What moved:
   **unbound**. D28's hint line already covers this case: it shows the bound key, or nothing while
   unbound. This needs an owner ruling: ratify a deviation row under `launcher-§6`, or change the
   standard upstream. Until then nothing ships with a default key.
+  **Ruled 2026-11-29: a deviation.** The owner chose the register row over keeping it unbound or
+  changing the standard. `Bindings.xml` gives Open in Loot History, and only it, `default="CTRL-ALT-L"`;
+  the row is in `docs/ARCHITECTURE.md` → Documented deviations (`launcher-§6`), and
+  `tests/test_keybinding.lua` checks the one default, then runs the kit's check on a copy without it
+  (plan task M5.6).
 - **A4. Adopted majors.** "The eleventh adopted major" counts the presence test, not what the addon
   uses. `tests/test_libka0s.lua:575` lists ten majors (Core, Media, DebugLog, Slash, Options,
   Widgets, Env, Pool, Item, Feed). The addon resolves twenty through `LibStub` (those ten plus Bus,
