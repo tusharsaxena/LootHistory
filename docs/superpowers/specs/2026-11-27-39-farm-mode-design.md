@@ -392,6 +392,8 @@ db.global.farm[charKey] = {          -- charKey = NS.Util.PlayerKey() (core/Util
   active   = <session>|nil,          -- at most one open session per character
   sessions = { <session>, ... },     -- finished, oldest first
   nextId   = 1,
+  offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37, §5.10): quiet there
+                                     -- until a different instance is entered
 }
 db.global.farmKeep = 100             -- D18 cap; 0 = keep all. Row: settings.farm.keep (§9.2)
 ```
@@ -812,7 +814,9 @@ user"); the owner ruled that an open session gets "end + new" and that any insta
   `"start"`, `"replace"` or nil. `FarmModel.OFFER_KINDS` maps `party`, `raid`, `scenario`, `pvp`
   and `arena` (to `pvp`) onto the switches. Quiet when the master switch or the kind's switch is off,
   when `id` is `current` (already handled this client session: a zone change inside the instance) or
-  `answered` (persisted in this character's live farm entry as `offerAnswered`).
+  `answered` (persisted in this character's live farm entry as `offerAnswered`). The settled read
+  drops `offerAnswered` whenever it is inside an instance other than it, before the decision, so the
+  answer holds only until a different instance is entered (answered there or not).
 - **Popup.** `KA0S_LOOTHISTORY_FARM_OFFER`, one dialog with two shapes written just before the show:
   *You entered %s. Start a farm session?* (**Start session** / **Not now**) and *You entered %s. End
   the current farm session and start a new one?* (**End and start new** / **Keep current**), `%s`
@@ -821,8 +825,11 @@ user"); the owner ruled that an open session gets "end + new" and that any insta
   `Farm:Start`. Either answer, Escape included, records the instance as answered; a newer show's
   `override` does not. Any session start inside an instance (`Farm:Start` calls
   `FarmOffer:NoteStart`) records it too, so a reload inside it does not ask to replace the session.
-- **Timing.** A settled read outside the instance the popup names hides it unanswered, so walking out
-  and back in asks again. Never shown while stood down or during a simulation; nothing protected is
+- **Timing.** A settled read outside the instance the popup names hides it unanswered (ahead of the
+  simulation gate), so walking out and back in asks again. A `FarmChanged` `start` or `finish` hides a
+  shown offer too: the session state it asked about has moved. A show the client refuses
+  (`StaticPopup_Show` answers nil) marks nothing shown or handled, so the next settled read asks.
+  Never shown while stood down or during a simulation; nothing protected is
   touched, so combat does not gate it.
 - **Registration.** The two events are held only while the addon stands up **and** the master switch
   is on: off is a real unregister. `FarmOffer._settings` hears `SETTINGS_CHANGED` `farm` and `profile`
@@ -830,7 +837,9 @@ user"); the owner ruled that an open session gets "end + new" and that any insta
   `FarmOffer:Enable` / `Disable` are stand-up and stand-down steps after `Farm:Enable` / `Disable`.
 - **Settings.** `settings.farm.offer = { enabled, party, raid, scenario, pvp }`, all `true`; five rows
   on General under the subgroup **Instances**: Offer a farm session in instances, Dungeons, Raids,
-  Delves and scenarios, Battlegrounds and arenas.
+  Delves and scenarios, Battlegrounds and arenas; the four kinds `disabledIf` the master switch is
+  off and say *Needs Offer a farm session in instances.* (options-ui-§21, §22). The six session rows
+  above them sit under **Session** (options-ui-§7: General is two subjects).
 
 ---
 
@@ -1096,6 +1105,7 @@ farm = {
   activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                questRewards = true, containers = true, quality = true, rep = true, xp = true,
                skill = true, looks = true, currency = false, deaths = false },
+  offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- D37 (§5.10)
   panel = {}, details = {},   -- named non-setting state (§4.5)
 },
 ```
@@ -1120,6 +1130,11 @@ at file load directly after the Toasts loop (`settings/Schema.lua:666-668`):
 | `settings.farm.idleMinutes` | number Slider 0-30 step 1 | 5 | General | Pause after idle (minutes, 0 = off) | Stops the clock after this many minutes without a gain, and takes those minutes off the clock. Your next gain or Resume starts it again. |
 | `settings.farm.showPanelOnStart` | bool CheckBox | true | General | Show the panel when a session starts | |
 | `settings.farm.keep` | number Slider 0-500 step 10, own get/set on `global.farmKeep` | 100 | General | Sessions kept per character (0 = all) | Account-wide: shared by every profile. When a session finishes, the oldest sessions past this count are deleted. Lowering it asks first. |
+| `settings.farm.offer.enabled` | bool CheckBox | true | General (Instances) | Offer a farm session in instances | When you enter a dungeon, raid, delve, scenario, battleground or arena, asks whether to start a farm session, or to end the open one and start a new one. It never starts one by itself, and asks once per instance until you enter another. |
+| `settings.farm.offer.party` | bool CheckBox, `disabledIf` the master is off | true | General (Instances) | Dungeons | Asks in dungeons, Mythic+ and Timewalking included. Needs Offer a farm session in instances. |
+| `settings.farm.offer.raid` | bool CheckBox, `disabledIf` the master is off | true | General (Instances) | Raids | Asks in raids. Needs Offer a farm session in instances. |
+| `settings.farm.offer.scenario` | bool CheckBox, `disabledIf` the master is off | true | General (Instances) | Delves and scenarios | Asks in delves and other scenarios. Needs Offer a farm session in instances. |
+| `settings.farm.offer.pvp` | bool CheckBox, `disabledIf` the master is off | true | General (Instances) | Battlegrounds and arenas | Asks in battlegrounds and arenas (kinds `pvp` and `arena`). Needs Offer a farm session in instances. |
 | `settings.farm.activity.<key>` x14 | bool CheckBox | §6 | Activity | §6 labels | One line per key, for example `Shows the distinct corpses you looted, taken from the loot window. Retail 12.x gives addons no reliable kill count.` for `mobs`, and `Your own deaths.` for `deaths`. `looks` carries `clients = { "retail" }` |
 | `settings.farm.hideZero` | bool CheckBox | false | Activity | Hide lines that read 0 | |
 

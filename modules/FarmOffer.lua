@@ -23,10 +23,14 @@ local L = NS.L
 --   no nagging     `FO._current` is the instance already handled this client session (a zone change
 --                  inside it stays quiet); `offerAnswered` in this character's farm entry (the LIVE
 --                  store, never a simulation's) is the one last answered for, so a wipe run-back, a
---                  reload or a reset run of it stays quiet until a different instance is entered.
+--                  reload or a reset run of it stays quiet until a different instance is entered:
+--                  a settled read inside any other instance drops it, answered there or not.
 --   the answers    Start session / End and start new run the panel's own entry points
 --                  (Farm:FinishVerb, then Farm:Start); Not now / Keep current (and Escape) only record
---                  the instance. Leaving the instance before answering hides the popup unanswered.
+--                  the instance. Leaving the instance before answering hides the popup unanswered,
+--                  and so does a session started or finished another way (FARM_CHANGED `start` /
+--                  `finish`, heard on `FO._settings`), so no button is left that would do nothing
+--                  or something the player no longer wants.
 --
 -- Nothing here is a capture row: the simulator's real-event filter never sees these events, and a
 -- simulation suppresses the offer (it stops itself on entering an instance anyway, modules/Sim.lua).
@@ -71,6 +75,12 @@ function FO:Record(id)
   F:Mine(F:LiveStore()).offerAnswered = id
 end
 
+--- Drop the persisted answer (the player is in a different instance now). Creates no entry.
+function FO:Forget()
+  local mine = NS.Farm:LiveStore()[NS.Util.PlayerKey()]
+  if mine then mine.offerAnswered = nil end
+end
+
 --- Any session start inside an instance (the popup's, the panel's, the verb's, the binding's) marks
 --- that instance answered, so a reload inside it does not ask to replace the session just started.
 function FO:NoteStart()
@@ -79,6 +89,7 @@ function FO:NoteStart()
   if id == nil then return end
   self._current = id
   self:Record(id)
+  if self._shown and self._shown.id == id then self:Hide() end
 end
 
 -- ── the popup ────────────────────────────────────────────────────────────────────────────────
@@ -107,35 +118,47 @@ function FO:Answer(data, accepted)
   if not F:Active() then F:Start() end
 end
 
+--- Show the popup; true when the client drew it. StaticPopup_Show answers nil without drawing during
+--- a cinematic, with every popup slot taken, or with the dialog missing: then nothing is marked shown,
+--- and the caller leaves the instance unhandled so the next settled read inside it asks again.
 local function show(self, what, id, name)
   local shape = FO.SHAPES[what]
   local dialog = StaticPopupDialogs and StaticPopupDialogs[FO.POPUP]
-  if not (dialog and type(StaticPopup_Show) == "function") then return end
+  if not (dialog and type(StaticPopup_Show) == "function") then return false end
   dialog.text = L[shape.text]
   dialog.button1, dialog.button2 = L[shape.accept], L[shape.cancel]
   self._shown = { id = id, what = what }
   debug("offer %s (instance %s, %s)", what, tostring(id), tostring(name))
-  StaticPopup_Show(FO.POPUP, name, nil, self._shown)
+  if StaticPopup_Show(FO.POPUP, name, nil, self._shown) then return true end
+  debug("offer not drawn (instance %s): asks again on the next settled read", tostring(id))
+  self._shown = nil
+  return false
 end
 
 -- ── the check ────────────────────────────────────────────────────────────────────────────────
 
---- The settled read (the timer's body): hide an offer the player walked out of, then ask when
+--- The settled read (the timer's body): hide an offer the player walked out of (a simulation
+--- included), drop the persisted answer once inside a different instance, then ask when
 --- FarmModel.OfferKind says so. Quiet while stood down, while the switch is off and during a
 --- simulation.
 function FO:Check()
   self._pending = nil
   if NS.IsStoodDown() or not on() then return end
-  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then return end
   local id, name, kind = NS.Compat.CurrentInstance()
   if self._shown and self._shown.id ~= id then self:Hide() end
+  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then return end
   if id == nil then
     self._current = nil
     return
   end
-  local what = FarmModel.OfferKind(id, kind, NS.Farm:Active() ~= nil, self._current, self:Answered(), offerOpts())
+  local answered = self:Answered()
+  if answered ~= nil and answered ~= id then
+    self:Forget()
+    answered = nil
+  end
+  local what = FarmModel.OfferKind(id, kind, NS.Farm:Active() ~= nil, self._current, answered, offerOpts())
+  if what and not show(self, what, id, name or (NS.Compat.Zone()) or "") then return end
   self._current = id
-  if what then show(self, what, id, name or (NS.Compat.Zone()) or "") end
 end
 
 --- A zone event: (re)arm the one settle timer.
@@ -177,8 +200,9 @@ function FO:Sync()
   end
 end
 
---- Stand-up (core/LifecycleSetup.lua, after Farm:Enable): the settings listener, then Sync, which
---- arms one check so a login, a reload or an enable inside an instance is asked too.
+--- Stand-up (core/LifecycleSetup.lua, after Farm:Enable): the listener (SETTINGS_CHANGED re-syncs;
+--- FARM_CHANGED `start` / `finish` hides a shown offer the session state just overtook), then Sync,
+--- which arms one check so a login, a reload or an enable inside an instance is asked too.
 function FO:Enable()
   if not NS.addon then return end
   if not self._settings then
@@ -186,6 +210,9 @@ function FO:Enable()
     if self._settings then
       self._settings:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason)
         if reason == "farm" or reason == "profile" then FO:Sync() end
+      end)
+      self._settings:RegisterMessage(NS.MSG.FARM_CHANGED, function(_, reason)
+        if reason == "start" or reason == "finish" then FO:Hide() end
       end)
     end
   end

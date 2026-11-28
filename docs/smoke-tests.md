@@ -2697,10 +2697,15 @@ Fail: the first session lost or discarded with loot in it, or a second pop-up. R
 **FARM-23. No nagging, and leaving hides it.** Client: both. In a dungeon, answer **Not now**. Die and
 run back, `/reload`, leave and come back in → no pop-up each time. Enter a different instance (a
 raid, a delve, a battleground or an arena) → it asks again. Enter a dungeon and leave before
-answering → the pop-up closes as you load out, and coming back in asks again. Fail: a pop-up on a
-run-back or a reload, or one left open outside the instance. Result:
+answering → the pop-up closes as you load out, and coming back in asks again. Answer **Not now** in
+a dungeon, enter a different instance and walk out of its pop-up unanswered, then go back into the
+first dungeon → it asks again. With the Start pop-up up, start a session from the panel or `/lh farm
+start` → the pop-up closes. Fail: a pop-up on a run-back or a reload, one left open outside the
+instance, or a Start session button left up that does nothing. Result:
 
-**FARM-24. The Instances switches.** Client: both. Untick **Offer a farm session in instances** and
+**FARM-24. The Instances switches.** Client: both. On Farm → General the six session rows sit under
+**Session** and the five offer rows under **Instances**. Untick **Offer a farm session in instances**
+→ the four kind rows gray out and their tooltips end *Needs Offer a farm session in instances.*;
 enter an instance → no pop-up. Tick it again, untick **Dungeons** → a dungeon is quiet and a
 raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it has no delves or
 scenarios). Switch the addon off with `/lh disable` inside an instance → no pop-up; `/lh enable` there

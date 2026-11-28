@@ -7,7 +7,9 @@
 -- After tests/test_farm, with the addon brought up. Every case runs on a scratch db.global.farm, with
 -- the instance planted on the mock (IsInInstance, GetInstanceInfo) and StaticPopup_Show / _Hide
 -- recorded, and leaves no session open, no offer shown and the offer's switches on. It runs on both
--- kit profiles: the read is the same GetInstanceInfo on Retail and WoW Forever.
+-- kit profiles: the read is the same GetInstanceInfo on Retail and WoW Forever. The planted
+-- StaticPopup_Show answers a dialog, as the client's does when it draws one, unless `refuse` is set
+-- (a cinematic, every popup slot taken): then it answers nil and draws nothing.
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
@@ -32,6 +34,7 @@ end
 local where
 
 local function enter(id, name, kind) where = { id = id, name = name, kind = kind or "party" } end
+local refuse
 local function leave() where = nil end
 
 local INSTANCE = {
@@ -51,12 +54,16 @@ local function world(body)
   local g, cf = NS.db.global, M.DEFAULT_CHAT_FRAME
   local saved = { g.farm, cf.AddMessage }
   g.farm, cf.AddMessage = {}, function() end
-  clock.t, where = T0, nil
+  clock.t, where, refuse = T0, nil, nil
   FO._current, FO._shown = nil, nil
   local shown, hidden = {}, {}
   local planted = {
     time = function() return clock.t end,
-    StaticPopup_Show = function(which, a, b, data) shown[#shown + 1] = { which = which, name = a, b = b, data = data } end,
+    StaticPopup_Show = function(which, a, b, data)
+      if refuse then return nil end
+      shown[#shown + 1] = { which = which, name = a, b = b, data = data }
+      return { which = which }
+    end,
     StaticPopup_Hide = function(which) hidden[#hidden + 1] = which end,
   }
   for k, v in pairs(INSTANCE) do planted[k] = v end
@@ -74,7 +81,7 @@ local function world(body)
     NS.CancelDeferral(FO._pending)
     FO._pending, FO._current, FO._shown = nil, nil, nil
   end)
-  where = nil
+  where, refuse = nil, nil
   g.farm, cf.AddMessage = saved[1], saved[2]
   if not ok then error(err, 0) end
 end
@@ -307,4 +314,159 @@ test("FarmOffer: a simulation never offers", function()
     with(NS.Sim, { IsActive = function() return true end }, function() zone() end)
     assertEqual(#shown, 0)
   end)
+end)
+
+-- ── review fixes (M5.5) ──────────────────────────────────────────────────────────────────────
+
+test("FarmOffer: a newer show's override is not an answer", function()
+  -- red under: the OnCancel guard on reason "override" removed, so a replaced popup records a
+  -- 'Not now' the player never gave.
+  world(function(shown)
+    enter(2648, "The Rookery"); zone()
+    local before = FO._shown
+    dialog().OnCancel(nil, shown[1].data, "override")
+    assertEqual(FO:Answered(), nil, "override answers nothing")
+    assertTrue(FO._shown == before, "the shown offer is untouched")
+  end)
+end)
+
+test("FarmOffer: a popup the client refuses to draw is not marked shown, and the next read asks again", function()
+  -- red under: _shown set before StaticPopup_Show with its nil ignored (a phantom popup), or
+  -- _current set so every later zone event inside the instance stays quiet.
+  world(function(shown)
+    enter(2648, "The Rookery")
+    refuse = true
+    zone()
+    assertEqual(#shown, 0, "nothing drawn")
+    assertEqual(FO._shown, nil, "no phantom popup")
+    assertTrue(FO._current ~= 2648, "the instance is not handled")
+    refuse = nil
+    zone()
+    assertEqual(#shown, 1, "the next settled read asks")
+  end)
+end)
+
+test("FarmOffer: entering a different instance drops the answer even unanswered there", function()
+  -- red under: offerAnswered cleared only by a new answer, so A stays quiet forever once the player
+  -- walks out of B's popup, or B's kind switch keeps it quiet.
+  world(function(shown)
+    enter(2648, "The Rookery"); zone()
+    dialog().OnCancel(nil, shown[1].data, "clicked")
+    assertEqual(FO:Answered(), 2648)
+    leave(); zone()
+    enter(2649, "Cinderbrew Meadery"); zone()   -- B asks; the player walks out unanswered
+    assertEqual(#shown, 2)
+    assertEqual(FO:Answered(), nil, "inside B the answer for A is dropped")
+    leave(); zone()
+    enter(2648, "The Rookery"); zone()
+    assertEqual(#shown, 3, "A asks again after B")
+    dialog().OnCancel(nil, shown[3].data, "clicked")
+    NS.Schema:Set("settings.farm.offer.raid", false)
+    leave(); zone()
+    enter(2657, "Nerub-ar Palace", "raid"); zone()   -- quiet: Raids off
+    assertEqual(#shown, 3)
+    assertEqual(FO:Answered(), nil, "a quiet different instance drops it too")
+    leave(); zone()
+    enter(2648, "The Rookery"); zone()
+    assertEqual(#shown, 4, "A asks again after the quiet raid")
+  end)
+end)
+
+test("FarmOffer: a session started another way hides a shown Start offer and answers the instance", function()
+  -- red under: NoteStart leaving the popup up, so Start session reads as broken (it records and
+  -- skips F:Start because a session is now open).
+  world(function(shown, hidden)
+    enter(2648, "The Rookery"); zone()
+    assertEqual(shown[1].data.what, "start")
+    F:Start()   -- the panel, the binding or /lh farm start
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "the popup went")
+    assertEqual(FO._shown, nil)
+    assertEqual(FO:Answered(), 2648)
+  end)
+end)
+
+test("FarmOffer: a session finished by hand hides a shown replace offer", function()
+  -- red under: no FARM_CHANGED listener, so End and start new later starts a session the player may
+  -- not want.
+  world(function(shown, hidden)
+    F:Start()
+    F:OnDeath()
+    enter(2648, "The Rookery"); zone()
+    assertEqual(shown[1].data.what, "replace")
+    F:FinishVerb()
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "the replace popup went with the finish")
+    assertEqual(FO._shown, nil)
+    assertEqual(F:Active(), nil)
+  end)
+end)
+
+test("FarmOffer: the master switch off while an offer shows hides it and unregisters both events", function()
+  world(function(_, hidden)
+    enter(2648, "The Rookery"); zone()
+    assertTrue(FO._shown ~= nil)
+    NS.Schema:Set("settings.farm.offer.enabled", false)
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "the shown offer went")
+    assertEqual(offerEvents(), "", "no event registered")
+  end)
+end)
+
+test("FarmOffer: a profile switch to one with the offer off hides a shown offer and unregisters", function()
+  -- red under: the listener deaf to SETTINGS_CHANGED "profile".
+  world(function(_, hidden)
+    enter(2648, "The Rookery"); zone()
+    NS.db.profile.settings.farm.offer.enabled = false   -- the adopted profile's value
+    NS.Schema:AdoptProfile()
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "the shown offer went")
+    assertEqual(offerEvents(), "", "no event registered")
+    NS.db.profile.settings.farm.offer.enabled = true
+    NS.Schema:AdoptProfile()
+    assertEqual(offerEvents(), "PLAYER_ENTERING_WORLD,ZONE_CHANGED_NEW_AREA", "back on the next profile")
+  end)
+end)
+
+test("FarmOffer: an arena's shown offer goes with the Battlegrounds and arenas switch", function()
+  -- red under: Sync's hide check reading the raw kind ("arena") as a switch name.
+  world(function(shown, hidden)
+    enter(1505, "Nagrand Arena", "arena"); zone()
+    assertEqual(#shown, 1)
+    NS.Schema:Set("settings.farm.offer.raid", false)
+    assertEqual(#hidden, 0, "another kind's switch leaves it")
+    NS.Schema:Set("settings.farm.offer.pvp", false)
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "the pvp switch hides the arena offer")
+  end)
+end)
+
+test("FarmOffer: leaving the instance hides its offer even when a simulation has started", function()
+  -- red under: the simulation gate ahead of the leave-hide, so a stale popup outlives the walk-out
+  -- and its accept writes to the simulation's farm store.
+  world(function(_, hidden)
+    enter(2648, "The Rookery"); zone()
+    leave()
+    with(NS.Sim, { IsActive = function() return true end }, function() zone() end)
+    assertEqual(table.concat(hidden, ","), FO.POPUP, "hidden on the walk-out")
+    assertEqual(FO._shown, nil)
+  end)
+end)
+
+test("FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master", function()
+  -- red under: the session rows unheaded (options-ui-§7), or a kind switch live-looking while the
+  -- master is off (options-ui-§21, §22).
+  local SF = NS.SchemaFarm
+  for _, leaf in ipairs({ "headlineBasis", "headlineValue", "pauseOnAFK", "idleMinutes", "showPanelOnStart", "keep" }) do
+    assertEqual(NS.Schema:FindRow("settings.farm." .. leaf).subgroup, "Session", leaf .. " subsection")
+  end
+  local master = NS.Schema:FindRow("settings.farm.offer.enabled")
+  assertEqual(master.subgroup, "Instances")
+  assertEqual(master.disabledIf, nil, "the master switch is never grayed")
+  for _, leaf in ipairs({ "party", "raid", "scenario", "pvp" }) do
+    local r = NS.Schema:FindRow("settings.farm.offer." .. leaf)
+    assertEqual(r.subgroup, "Instances")
+    assertTrue(r.disabledIf == SF._offerOff, leaf .. " grays under the master")
+    assertTrue(r.tooltip:find(SF.NEEDS_OFFER, 1, true) ~= nil, leaf .. " says what it needs")
+  end
+  assertEqual(SF._offerOff(), false, "master on: live")
+  NS.Schema:Set("settings.farm.offer.enabled", false)
+  local off = SF._offerOff()
+  NS.Schema:Set("settings.farm.offer.enabled", true)
+  assertEqual(off, true, "master off: grayed")
 end)

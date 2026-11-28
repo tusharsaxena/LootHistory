@@ -45,26 +45,39 @@ SF.BASIS_OPTIONS = { { value = "gross", text = "Gross" }, { value = "net", text 
 SF.VALUE_OPTIONS = { { value = "money", text = "Money only" }, { value = "vendor", text = "Vendor value" },
   { value = "ah", text = "AH value" } }
 
+-- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts
+-- and keeps, then the instance offer.
+SF.SESSION_SUBGROUP = "Session"
+
 -- The instance offer (D37, modules/FarmOffer.lua): the master switch, then the four kinds it asks in,
 -- under their own heading on General. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm` every
--- write sends and registers or unregisters its two events to match.
+-- write sends and registers or unregisters its two events to match. The four kinds matter only while
+-- the master switch is on, so they gray out under it and say so (options-ui-§21, §22: disabledIf for
+-- a boolean parent).
 SF.OFFER_SUBGROUP = "Instances"
+SF.NEEDS_OFFER = "Needs Offer a farm session in instances."
 SF.OFFER = {
   { "enabled", "Offer a farm session in instances", "When you enter a dungeon, raid, delve, scenario, "
     .. "battleground or arena, asks whether to start a farm session, or to end the open one and start a "
     .. "new one. It never starts one by itself, and asks once per instance until you enter another." },
-  { "party", "Dungeons", "Asks in dungeons, Mythic+ and Timewalking included." },
-  { "raid", "Raids", "Asks in raids." },
-  { "scenario", "Delves and scenarios", "Asks in delves and other scenarios." },
-  { "pvp", "Battlegrounds and arenas", "Asks in battlegrounds and arenas." },
+  { "party", "Dungeons", "Asks in dungeons, Mythic+ and Timewalking included. " .. SF.NEEDS_OFFER },
+  { "raid", "Raids", "Asks in raids. " .. SF.NEEDS_OFFER },
+  { "scenario", "Delves and scenarios", "Asks in delves and other scenarios. " .. SF.NEEDS_OFFER },
+  { "pvp", "Battlegrounds and arenas", "Asks in battlegrounds and arenas. " .. SF.NEEDS_OFFER },
 }
+
+local function offerOff()
+  return not (NS.Schema and NS.Schema:Get("settings.farm.offer.enabled") == true)
+end
+SF._offerOff = offerOff   -- tests only
 
 local function offerRows(out)
   local defaults = PD.settings.farm.offer
-  for _, o in ipairs(SF.OFFER) do
+  for i, o in ipairs(SF.OFFER) do
     local spec = row("General", "offer." .. o[1], { type = "bool", widget = "CheckBox",
       default = defaults[o[1]], label = o[2], tooltip = o[3] })
     spec.subgroup = SF.OFFER_SUBGROUP
+    if i > 1 then spec.disabledIf = offerOff end
     out[#out + 1] = spec
   end
 end
@@ -72,6 +85,7 @@ end
 local function generalRows(out)
   local function r(leaf, spec)
     if spec.default == nil then spec.default = farmDefault(leaf) end
+    spec.subgroup = SF.SESSION_SUBGROUP
     out[#out + 1] = row("General", leaf, spec)
   end
   r("headlineBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Headline",

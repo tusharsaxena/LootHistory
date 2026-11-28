@@ -107,15 +107,25 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   entry as `offerAnswered`, and so does any session start inside an instance. The offer stays quiet
   for the instance the player is already in (a zone change inside it) and for the one last answered
   for, until a different instance is entered: a wipe run-back, a reload or a reset run of the same
-  dungeon asks nothing. Leaving the instance before answering hides the popup unanswered, so coming
-  back in asks again.
+  dungeon asks nothing. A settled read inside any other instance drops the saved answer, whether
+  the player answers there or not (walking out of its popup, or its kind switched off), so the first
+  instance asks again next time. While the master switch is off nothing is heard, so an instance
+  entered then does not drop it. Leaving the instance before answering hides the popup unanswered,
+  so coming back in asks again. A session started or finished another way (the panel, the binding,
+  `/lh farm`) hides a shown popup too (`FarmChanged` `start` / `finish`, on `FarmOffer._settings`):
+  a start answers the instance, a finish leaves it handled for this client session. A popup the
+  client refuses to draw (`StaticPopup_Show` answers nil during a cinematic or with every popup slot
+  taken) is not marked shown or handled, so the next settled read inside the instance asks again.
 - **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
   **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
-  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab. The master switch
+  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab (the session's
+  rows above them under **Session**). The four kinds gray out while the master switch is off, each
+  tooltip ending *Needs Offer a farm session in instances.* The master switch
   off unregisters both events; the offer's `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays
   up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
 - **Never** while the addon stands down (both events, the timer, a shown offer and the listener go in
-  `FarmOffer:Disable`) or during a simulation. Nothing protected is touched, so combat does not gate it.
+  `FarmOffer:Disable`) or during a simulation (a walk-out still hides a shown offer then, so its
+  accept never writes to the simulation's store). Nothing protected is touched, so combat does not gate it.
 
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 

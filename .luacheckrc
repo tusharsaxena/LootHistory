@@ -144,11 +144,11 @@ files["core/LauncherSetup.lua"] = {
 }
 
 
--- The probe verbs (ruling R4) read client facts no handler of the addon reads, and these five only
--- there: the bare GetCoinTextureString is read for its PRESENCE (the money text itself goes through
+-- The probe verbs (ruling R4) read client facts no handler of the addon reads, and these four only
+-- there (GetInstanceInfo left this list for the global one: core/CompatFarm.lua reads it, D37): the bare GetCoinTextureString is read for its PRESENCE (the money text itself goes through
 -- C_CurrencyInfo, core/Util.lua), so it stays an error everywhere else.
 files["modules/Probe.lua"] = {
-  read_globals = { "GetCoinTextureString", "GetInstanceInfo", "ItemLocation", "GetUnitName", "GetLootSlotLink" },
+  read_globals = { "GetCoinTextureString", "ItemLocation", "GetUnitName", "GetLootSlotLink" },
 }
 
 -- The AceAddon object's own lifecycle hooks. AceAddon calls `addon:OnInitialize()` itself, and

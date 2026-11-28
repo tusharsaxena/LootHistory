@@ -437,17 +437,17 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 
 | Path | Tab | Widget | Default | Notes |
 |---|---|---|---|---|
-| `settings.farm.headlineBasis` | General | Dropdown | `"gross"` | **Headline**: `gross` or `net` (net subtracts costs). |
-| `settings.farm.headlineValue` | General | Dropdown | `"ah"` | **Headline value**: `money`, `vendor` or `ah` (money plus items at that value; AH falls back to vendor per item, F8). The Farm tab's Measure follows it until the player cycles it. |
-| `settings.farm.pauseOnAFK` | General | CheckBox | `true` | **Pause when AFK** (F3). |
-| `settings.farm.idleMinutes` | General | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
-| `settings.farm.showPanelOnStart` | General | CheckBox | `true` | **Show the panel when a session starts**. |
-| `settings.farm.keep` | General | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
+| `settings.farm.headlineBasis` | General (Session) | Dropdown | `"gross"` | **Headline**: `gross` or `net` (net subtracts costs). |
+| `settings.farm.headlineValue` | General (Session) | Dropdown | `"ah"` | **Headline value**: `money`, `vendor` or `ah` (money plus items at that value; AH falls back to vendor per item, F8). The Farm tab's Measure follows it until the player cycles it. |
+| `settings.farm.pauseOnAFK` | General (Session) | CheckBox | `true` | **Pause when AFK** (F3). |
+| `settings.farm.idleMinutes` | General (Session) | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
+| `settings.farm.showPanelOnStart` | General (Session) | CheckBox | `true` | **Show the panel when a session starts**. |
+| `settings.farm.keep` | General (Session) | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
 | `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
-| `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons**: instance kind `party`, Mythic+ and Timewalking included. |
-| `settings.farm.offer.raid` | General (Instances) | CheckBox | `true` | **Raids**: kind `raid`. |
-| `settings.farm.offer.scenario` | General (Instances) | CheckBox | `true` | **Delves and scenarios**: kind `scenario`. |
-| `settings.farm.offer.pvp` | General (Instances) | CheckBox | `true` | **Battlegrounds and arenas**: kinds `pvp` and `arena`. |
+| `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): instance kind `party`, Mythic+ and Timewalking included. |
+| `settings.farm.offer.raid` | General (Instances) | CheckBox | `true` | **Raids** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `raid`. |
+| `settings.farm.offer.scenario` | General (Instances) | CheckBox | `true` | **Delves and scenarios** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `scenario`. |
+| `settings.farm.offer.pvp` | General (Instances) | CheckBox | `true` | **Battlegrounds and arenas** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kinds `pvp` and `arena`. |
 | `settings.farm.activity.<line>` | Activity | CheckBox | on, but `currency` and `deaths` off | One per activity line (`mobs`, `items`, `nodes`, `fish`, `quests`, `questRewards`, `containers`, `quality`, `rep`, `xp`, `skill`, `looks`, `currency`, `deaths`): which lines the panel and the summary draw. A switch only hides a line; the session counts every kind regardless. `looks` (**New appearances**) is Retail only (`clients = C.FEATURE_CLIENTS.appearances`), so WoW Forever has 13. |
 | `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary. |
 
@@ -601,7 +601,8 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   active   = <session>|nil,          -- at most one open session per character
   sessions = { <session>, ... },     -- finished, oldest first, trimmed to farmKeep at each finish
   nextId   = 1,                      -- ids are unique within a character
-  offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37): quiet there until another
+  offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37): quiet there until
+                                     -- a different instance is entered
 }
 -- a session
 {

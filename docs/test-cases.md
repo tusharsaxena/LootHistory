@@ -2582,7 +2582,7 @@ Total.
 - Farm: StorageStats estimates every saved and open session; Database:StorageStats carries it
 - Farm: Pause after idle re-arms the ticker; Pause when AFK off resumes an AFK pause
 
-### test_farm_offer.lua (13)
+### test_farm_offer.lua (23)
 
 - FarmOffer: entering each instanced kind asks to start a session; outside an instance never asks
 - FarmOffer: PLAYER_ENTERING_WORLD inside an instance asks too (a login or a reload inside one)
@@ -2597,6 +2597,16 @@ Total.
 - FarmOffer: a kind's switch off keeps that kind quiet, and hides its shown offer
 - FarmOffer: disabled, nothing is registered and nothing asks; the stand-up asks inside an instance
 - FarmOffer: a simulation never offers
+- FarmOffer: a newer show's override is not an answer
+- FarmOffer: a popup the client refuses to draw is not marked shown, and the next read asks again
+- FarmOffer: entering a different instance drops the answer even unanswered there
+- FarmOffer: a session started another way hides a shown Start offer and answers the instance
+- FarmOffer: a session finished by hand hides a shown replace offer
+- FarmOffer: the master switch off while an offer shows hides it and unregisters both events
+- FarmOffer: a profile switch to one with the offer off hides a shown offer and unregisters
+- FarmOffer: an arena's shown offer goes with the Battlegrounds and arenas switch
+- FarmOffer: leaving the instance hides its offer even when a simulation has started
+- FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
 ### test_farm_panel.lua (29)
 
@@ -3308,7 +3318,7 @@ Total.
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 36 |
-| test_farm_offer.lua | 13 |
+| test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 29 |
 | test_farm_details.lua | 22 |
 | test_farm_tab.lua | 22 |
@@ -3339,4 +3349,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2832** |
+| **Total** | **2842** |

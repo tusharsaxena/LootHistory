@@ -203,7 +203,7 @@ feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wi
 and 229 in all, of which the registry drops each feed's three appearance rows on WoW Forever. Its banner picks the feed the tabs edit (session state), and the
 descriptor's `rowsForPage` keeps only that feed's rows.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 26 rows
-(`settings/SchemaFarm.lua`): General 11 (the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW
+(`settings/SchemaFarm.lua`): General 11 (the session's six under **Session**, then the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW
 Forever. Its `settings.farm.keep` is account-wide (`global.farmKeep`, D18) and reset-exempt, like the
 two retentions. `/lh list` names a row off the General page `<page> > <tab>`, because the Tooltip, Toasts
 and Farm strips each have a General tab.
