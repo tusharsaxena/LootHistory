@@ -192,7 +192,7 @@ Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Sk
 (LibKa0s v1.82.0: `all`, `hud` or `off`) are drawn by the library's own Skin tab (skinning-§3), and `.pickerSeen`, the first-run skin picker's memory, is drawn by nothing.
 The **Tooltip** page (#34b, D33, between General and Toasts) holds the holdings tooltip's 15 rows
 (`settings/SchemaTooltip.lua`): General 9 (the six that left General > Interface with their paths
-unchanged, then Show the Total line, Separator line and Header text size) and Containers 6. Three of the
+unchanged, then Show the Total line, Separator line and Header size increase (px, 0 = same)) and Containers 6. Three of the
 Containers rows, `segments`, `hidden` and `icons`, are whole-value rows (`type = "table"`,
 `skipRender`, each with a `validate`) that the tab's segment editor writes whole through `Schema:Set`.
 The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
@@ -581,7 +581,9 @@ disable ladder). It writes no frame level; the library's grip (+10) is the only 
 window. `tests/test_layers.lua` pins all of it through the kit's layer recorder. The toast feeds'
 containers (#38) are `LibKa0s-Feed-1.0`'s and take its `STRATA`, HIGH, with its own levels and row
 bands: the addon sets no strata and no level on a toast frame, and the layers table's header comment
-carries one pointer line for them.
+carries one pointer line for them. The Tooltip page's icon browser (`LibKa0s-IconBrowser-1.0`, a
+library-owned window) is handed `MODAL` and `POPUP` through its `spec.layers` by
+`settings/PanelTooltip.lua`, and the header comment names it beside the modal's other peers.
 
 ## Tooltip placement
 
@@ -958,8 +960,8 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `tests/test_browsertable.lua` at 1499 lines,
-then `core/Database.lua` at 1398, `settings/Schema.lua` at 1389, `tests/test_browser.lua` at 1373
-and `tests/test_database.lua` at 1284; `core/Compat.lua` is 1107 after the peel below (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-11-28).
+then `tests/test_browser.lua` at 1403, `core/Database.lua` at 1398, `settings/Schema.lua` at 1349
+and `tests/test_panel.lua` at 1285; `core/Compat.lua` is 1117 after the peel below (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-11-28).
 `tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
 M2 reputation and appearance read-side cases into a suite of their own is the seam).
 On 2026-11-28 (M2.5) `core/Compat.lua` (1318 lines, past its 1200 re-check again) shed the reputation

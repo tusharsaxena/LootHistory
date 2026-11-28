@@ -241,12 +241,26 @@ local PARTS = {}
 -- The containers some holder's breakdown drew in this build: the key line names them (layout `key`).
 local USED = {}
 
--- One container's part: its mark and count. With Show the age of old counts on, the holder's oldest
--- stale stored container (D31) draws its count gtip.muted with the age after it.
-local function part(icons, c, v, r, now)
+-- The holder's oldest stale stored container among those the breakdown draws (ORDER, with a count),
+-- and its scan time; nil with Show the age of old counts off. A hidden container never takes the age.
+local function drawnStale(r)
+  if not cfg.showAge then return nil end
+  local scans, best, at = r.staleScans, nil, nil
+  if not scans then return nil end
+  for i = 1, #ORDER do
+    local c = ORDER[i]
+    local t, v = scans[c], r.containers[c]
+    if t and v and v > 0 and (at == nil or t < at) then best, at = c, t end
+  end
+  return best, at
+end
+
+-- One container's part: its mark and count. The holder's oldest drawn stale stored container (D31)
+-- draws its count gtip.muted with the age after it.
+local function part(icons, c, v, staleC, staleAt, now)
   local count = NS.Compat.FormatCount(v)
-  if cfg.showAge and c == r.staleContainer and r.staleAt then
-    count = NS.Compat.TooltipTint("gtip.muted", count .. " " .. NS.HoldingsTab.FormatAge(r.staleAt, now))
+  if c == staleC then
+    count = NS.Compat.TooltipTint("gtip.muted", count .. " " .. NS.HoldingsTab.FormatAge(staleAt, now))
   end
   return icons[c] .. " " .. count
 end
@@ -255,13 +269,13 @@ end
 -- or only containers ORDER leaves out (never an empty column).
 local function breakdown(r, now, icons)
   if not (cfg.containers and r.containers) then return nil end
-  local n = 0
+  local n, staleC, staleAt = 0, drawnStale(r)
   for i = 1, #ORDER do
     local c = ORDER[i]
     local v = r.containers[c]
     if v and v > 0 then
       n = n + 1
-      PARTS[n] = part(icons, c, v, r, now)
+      PARTS[n] = part(icons, c, v, staleC, staleAt, now)
       USED[c] = true
     end
   end

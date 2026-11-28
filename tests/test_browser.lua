@@ -1379,16 +1379,16 @@ test("B:ShowHolding shows, selects Holdings, searches the item's name and opens 
   -- nil id that searches or opens anything (D28: no item tooltip opens the tab as it was).
   local seen, tab = {}, "History"
   local HT, H = NS.HoldingsTab, NS.Holdings
-  local saved = { B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText, HT.ExpandThing, H.Describe }
+  local saved = { B.Show, B.SelectTab, B.ActiveTab, B.ApplyView, HT.ExpandThing, H.Describe }
   B.Show = function() seen[#seen + 1] = "show" end
   B.SelectTab = function(_, name) seen[#seen + 1] = "tab:" .. name; tab = name end
   B.ActiveTab = function() return tab end
-  B.SetSearchText = function(_, text) seen[#seen + 1] = "search:" .. text end
+  B.ApplyView = function(_, view, scope) seen[#seen + 1] = "search:" .. view.search .. "/" .. tostring(scope) end
   HT.ExpandThing = function(_, key) seen[#seen + 1] = "expand:" .. key end
   H.Describe = function(_, key) return { name = key == "i:7" and "Apple" or "?" } end
   local ok, err = pcall(function()
     assertTrue(B:ShowHolding(7))
-    assertEqual(table.concat(seen, ","), "show,tab:Holdings,search:Apple,expand:i:7")
+    assertEqual(table.concat(seen, ","), "show,tab:Holdings,search:Apple/all,expand:i:7")
     seen = {}
     assertTrue(B:ShowHolding(nil))
     assertEqual(table.concat(seen, ","), "show,tab:Holdings", "no item: the tab as it was")
@@ -1397,7 +1397,7 @@ test("B:ShowHolding shows, selects Holdings, searches the item's name and opens 
     assertFalse(B:ShowHolding(7))
     assertEqual(table.concat(seen, ","), "show", "nothing is searched or opened in a tab that did not open")
   end)
-  B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText, HT.ExpandThing, H.Describe =
+  B.Show, B.SelectTab, B.ActiveTab, B.ApplyView, HT.ExpandThing, H.Describe =
     saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
   if not ok then error(err, 0) end
 end)

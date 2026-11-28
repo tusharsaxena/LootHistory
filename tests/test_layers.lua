@@ -77,6 +77,15 @@ test("Layers: no strata literal and no absolute level in the addon's own code", 
   end
 end)
 
+test("Layers: the Tooltip page's icon browser takes MODAL and POPUP from the layers table", function()
+  -- red under: IB:New with no spec.layers, so the library's own DIALOG default places the window and
+  -- its popup tier outside the one layers table (frame-layering-§5).
+  local b = NS.TooltipPage.Browser()
+  assertTrue(b ~= nil, "the browser builds")
+  assertEqual(b.layers.strata, NS.Constants.LAYERS.STRATA.MODAL)
+  assertEqual(b.layers.popup, NS.Constants.LAYERS.STRATA.POPUP)
+end)
+
 -- ── where each frame sits ────────────────────────────────────────────────────────────────────
 
 test("Layers: the History window is the on-demand window tier, toplevel and clamped", function()

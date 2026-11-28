@@ -2175,8 +2175,8 @@ Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History win
 no *Holdings in tooltips* heading. **Tooltip** has two tabs, **General** and **Containers**. General
 lists, in order: Show holdings in item and currency tooltips, Show the per-container breakdown, Include
 the Warband (WoW Forever: Include the Account), Show the Total only with 2 or more holders, Only while
-holding, Show the Total line, Show the "open in Loot History" hint, Separator line, Header text size
-(px). Values set before the update are kept. Hover any row → its tooltip ends *Needs Track holdings
+holding, Show the Total line, Show the "open in Loot History" hint, Separator line, Header size increase
+(px, 0 = same). Values set before the update are kept. Hover any row → its tooltip carries *Needs Track holdings
 and losses (the General page > Capture).* Untick **Show holdings in item and currency tooltips** →
 every other row on both tabs grays; tick it. Fail: a tooltip row still on Interface, a missing or
 extra row, a changed value, a row that does not gray, or a Lua error. Result:
@@ -2239,7 +2239,7 @@ line's color follows the skin. Untick **Separator line** → no blank line and n
 Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result:
 
 **TIP-19. The larger header (D35).** Client: both. With the default, the **Ka0s Loot History** header
-reads a little larger (2 px) than the tooltip's own text. Set **Header text size (px)** to 6 → clearly
+reads a little larger (2 px) than the tooltip's own text. Set **Header size increase (px, 0 = same)** to 6 → clearly
 larger; to 0 → the same size as the body. Back at 2, hover the item, then a long spell tooltip and an
 item with many lines → their lines draw at their normal size. Fail: a header that stays large on
 another tooltip, a header in another face, or a Lua error. Result:

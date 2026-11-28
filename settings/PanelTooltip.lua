@@ -42,7 +42,7 @@ end
 
 if type(StaticPopupDialogs) == "table" then
   StaticPopupDialogs["KA0S_LOOTHISTORY_RESET_TIP_LAYOUT"] = {
-    text = "Put the tooltip's container order, icons, icon size and layout back to their defaults?",
+    text = "Put the tooltip's container order, hidden containers, icons, icon size and layout back to their defaults?",
     button1 = YES or "Yes",
     button2 = NO or "No",
     OnAccept = function() TT.ResetLayout() end,
@@ -152,6 +152,7 @@ function TT.Browser()
     print = function(line) NS.Print(line) end,
     schedule = schedule, copyWindow = NS.CopyWindow,
     hide = { glyphs = true },
+    layers = { strata = C.LAYERS.STRATA.MODAL, popup = C.LAYERS.STRATA.POPUP },
   })
   if stoodDown then browser:StandDown() end
   return browser
@@ -262,8 +263,8 @@ end
 --- then the client's missing container.
 local function rowReason(c)
   if NS.SchemaTooltip._offBreakdown() then
-    return NS.SchemaTooltip._offBlock() and "Needs Show holdings in item and currency tooltips."
-      or "Needs Show the per-container breakdown (Tooltip > General)."
+    local ST = NS.SchemaTooltip
+    return ST._offBlock() and ST.NEEDS_ENABLED or ST.NEEDS_BREAKDOWN_TAB
   end
   if not available(c) then return NO_WARBAND end
   return nil

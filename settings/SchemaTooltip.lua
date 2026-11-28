@@ -27,7 +27,7 @@ ST.TABS = { "General", "Containers" }
 local NEEDS_LEDGER = "Needs Track holdings and losses (the General page > Capture)."
 local NEEDS_ENABLED = "Needs Show holdings in item and currency tooltips."
 local NEEDS_BREAKDOWN_TAB = "Needs Show the per-container breakdown (Tooltip > General)."
-ST.NEEDS_LEDGER = NEEDS_LEDGER
+ST.NEEDS_LEDGER, ST.NEEDS_ENABLED, ST.NEEDS_BREAKDOWN_TAB = NEEDS_LEDGER, NEEDS_ENABLED, NEEDS_BREAKDOWN_TAB
 
 local function tipDefault(key) return PD.settings.tooltip[key] end
 
@@ -97,7 +97,7 @@ local function generalRows(out)
       .. "block. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock })
   r("headerSize", { type = "number", widget = "Slider", min = C.TIP_HEADER_SIZE_MIN, max = C.TIP_HEADER_SIZE_MAX,
-    step = 1, label = "Header text size (px)",
+    step = 1, label = "Header size increase (px, 0 = same)",
     tooltip = "How many pixels larger than the tooltip's text the Loot History header is drawn. "
       .. "0: the same size. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock })

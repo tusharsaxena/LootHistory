@@ -148,9 +148,9 @@ local OUT, POOL = {}, {}
 
 local function pooled(i)
   local o = POOL[i]
-  if not o then o = { _c = {} }; POOL[i] = o end
-  local c = o._c
-  for j = 1, #ALL do c[ALL[j]] = nil end
+  if not o then o = { _c = {}, _s = {} }; POOL[i] = o end
+  local c, st = o._c, o._s
+  for j = 1, #ALL do c[ALL[j]] = nil; st[ALL[j]] = nil end
   o.count, o.staleContainer, o.staleAt = 0, nil, nil
   return o
 end
@@ -160,16 +160,18 @@ local function claim(o, row)
 end
 
 -- Note container `c` holding `v` on `o`; a value that came from the store is a staleness candidate:
--- the oldest scan at or past one day wins, and a container never scanned is not reported.
+-- the oldest scan at or past one day wins, and a container never scanned is not reported. Every
+-- stale container's scan time also lands in o._s, so a reader that draws only some containers (the
+-- tip, which leaves the hidden ones out) can pick the oldest among those it draws.
 local function put(o, row, c, v, fromStore, now)
   if not v or v <= 0 then return end
   o._c[c] = v
   o.count = o.count + v
   if not fromStore then return end
   local t = row.scanned and row.scanned[c]
-  if t and now - t >= DAY and (o.staleAt == nil or t < o.staleAt) then
-    o.staleContainer, o.staleAt = c, t
-  end
+  if not (t and now - t >= DAY) then return end
+  o._s[c] = t
+  if o.staleAt == nil or t < o.staleAt then o.staleContainer, o.staleAt = c, t end
 end
 
 local function fillItem(o, row, live, now)
@@ -214,7 +216,8 @@ end
 --- when given, is NS.Compat.LiveItemCounts(itemID) already read by the caller, as { bags, bank,
 --- account, worn } (HoldingsTip's replay check reads it first, so a rebuild reads it once).
 --- @return number total, table rows, number n  rows[i] = { holder, isMe, isWarband, classFile,
----   count, containers, staleContainer, staleAt }; rows is scratch, valid until the next call.
+---   count, containers, staleContainer, staleAt, staleScans }; staleScans maps each stale stored
+---   container to its scan time. rows is scratch, valid until the next call.
 function T:Item(itemID, now, live)
   local prev = #OUT
   if type(itemID) ~= "number" then finish(0, prev); return 0, OUT, 0 end
@@ -229,7 +232,7 @@ function T:Item(itemID, now, live)
     local o = pooled(n + 1)
     fillItem(o, rows[i], live, now)
     if o.count > 0 then
-      claim(o, rows[i]); o.containers = o._c
+      claim(o, rows[i]); o.containers, o.staleScans = o._c, o._s
       n = n + 1; OUT[n] = o
     end
   end
@@ -252,7 +255,7 @@ function T:Currency(currencyID, now)
     local count = live and q or row.storedCount
     if count > 0 then
       local o = pooled(n + 1)
-      claim(o, row); o.containers, o.count = nil, count
+      claim(o, row); o.containers, o.staleScans, o.count = nil, nil, count
       local t = row.scanned and row.scanned.currency
       if not live and t and now - t >= DAY then o.staleAt = t end
       n = n + 1; OUT[n] = o

@@ -184,9 +184,11 @@ test("Tooltip editor: under the breakdown off, every control grays and nothing c
     assertEqual(#ctx._segList.handles, 0, "no handle")
     assertEqual(#ctx._segList.rows, 6, "the boxes stay")
     assertEqual(select(2, TT._iconState(CONT.BAGS)), "Needs Show the per-container breakdown (Tooltip > General).")
+    assertEqual(TT._rowReason(CONT.BAGS), NS.SchemaTooltip.NEEDS_BREAKDOWN_TAB, "the schema's own clause")
     NS.Schema:Set("settings.tooltip.containers", true)
     NS.Schema:Set("settings.tooltip.enabled", false)
     assertEqual(TT._rowReason(CONT.BAGS), "Needs Show holdings in item and currency tooltips.")
+    assertEqual(TT._rowReason(CONT.BAGS), NS.SchemaTooltip.NEEDS_ENABLED, "the schema's own clause")
     NS.Schema:Set("settings.tooltip.enabled", true)
     TT._paintSegments(ctx)
     assertFalse(rowFor(ctx, CONT.BAGS).check.disabled, "live again")
@@ -207,6 +209,22 @@ test("Tooltip editor: the warband bank's row is live on Retail and disabled with
       assertFalse(r.check.disabled, "Retail: live")
       assertEqual(TT._rowReason(CONT.TABS), nil)
     end
+  end)
+end)
+
+test("Tooltip editor: a skin switch repaints the rows through the skin seam", function()
+  -- red under: the editor's NS.Skin.OnLooksChanged subscription missing (skinning-§9), so a shown
+  -- row keeps the colors of the skin it was painted in.
+  onContainers(function(_, ctx)
+    local r = rowFor(ctx, CONT.BAGS)
+    rawset(r.name, "__color", nil)
+    local ok, err = pcall(function()
+      local skins = mocks.LibStub("LibKa0s-Skin-1.0"):Skins()
+      NS.ApplySkinChoice("ka0s", skins[1].key); NS.ApplySkinChoice("ka0s", skins[2].key)
+      assertTrue(rawget(r.name, "__color") ~= nil, "the row's name was painted again")
+    end)
+    NS.ApplySkinChoice()
+    if not ok then error(err, 0) end
   end)
 end)
 

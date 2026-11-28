@@ -707,3 +707,35 @@ test("B:ShowHolding on the real window opens Holdings searched by the item's nam
       if not ok then error(err, 0) end
     end)
   end)
+
+test("B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group", function()
+  -- red under: a press that only writes Search, so a quality pick or the Current character scope
+  -- (the logged-in Mock-Realm holds nothing here) opens the tab on a list without the item (D28).
+  keep(function()
+    seed()
+    local HT, B = NS.HoldingsTab, NS.Browser
+    local saved, savedGroup = HT.expanded, HT.groupBy
+    HT.expanded = {}
+    local ok, err = pcall(function()
+      B:Show(); B:SelectTab("Holdings")
+      B._dd.group.onSelect("quality")
+      B:ApplyView({ groupBy = "quality", quality = { [5] = true }, date = "all" }, "current")
+      assertTrue(B:ShowHolding(7), "the tab opened")
+      local f = B:CurrentFilter("Holdings")
+      assertEqual(f.quality, nil, "the quality pick is cleared")
+      assertEqual(f.char, nil, "every character")
+      assertEqual(f.text, NS.Holdings:Describe("i:7").name)
+      assertEqual(HT.groupBy, "quality", "the group stays")
+      local found = false
+      local rows = HT:Rows()
+      for i = 1, HT:VisibleRowCount() do
+        local l = rows[i] and rows[i].line
+        if l and l.kind == "thing" and l.key == "i:7" then found = true end
+      end
+      assertTrue(found, "the item's row is on the list")
+    end)
+    HT.expanded, HT.groupBy = saved, savedGroup
+    B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+    if not ok then error(err, 0) end
+  end)
+end)

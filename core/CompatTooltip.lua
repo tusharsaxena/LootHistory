@@ -210,12 +210,14 @@ end
 --- AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb). Colors from tip(token) at call time.
 --- A row whose `left` is nil is skipped (the block's spacer with Separator line off).
 --- Answers the tooltip's line index the first written row took (its NumLines() + 1 before the
---- first add; the block finds its spacer and header font strings by it, #34b section 3.3), or false.
+--- first add; the block finds its spacer and header font strings by it, #34b section 3.3), true
+--- when the rows were written but NumLines gave no plain number (a secret or a missing method: no
+--- index is guessed, so nothing paints a line whose position was not read), or false.
 --- @param n number  how many leading entries of `rows` to paint (rows is a reused scratch array)
---- @return number|false
+--- @return number|boolean
 function Compat.AppendTooltipRows(tt, rows, n)
   if not (Compat.TooltipWritable(tt) and type(rows) == "table") then return false end
-  local first = (type(tt.NumLines) == "function" and plainNumber(tt:NumLines()) or 0) + 1
+  local before = type(tt.NumLines) == "function" and plainNumber(tt:NumLines())
   for i = 1, tonumber(n) or #rows do
     local row = rows[i]
     if type(row) == "table" and row.left ~= nil then
@@ -229,7 +231,7 @@ function Compat.AppendTooltipRows(tt, rows, n)
     end
   end
   if type(tt.Show) == "function" then tt:Show() end
-  return first
+  return before and before + 1 or true
 end
 
 --- The font string of `tt`'s line `n`, its left column (the client's `<name>TextLeft<n>` global,

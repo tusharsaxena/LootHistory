@@ -197,6 +197,19 @@ test("HoldingsTip: Show the age of old counts draws the stale count gtip.muted w
   end)
 end)
 
+test("HoldingsTip: a hidden container's older scan does not take the age from a drawn one", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 })
+    put(ANN, "bank", { [ITEM] = 10 }, nil, time() - 5 * 86400)
+    put(ANN, "mail", { [ITEM] = 2 }, nil, time() - 30 * 86400)
+    setTip("showAge", true); setTip("hidden", { mail = true })
+    h.show(tip, "Item", { id = ITEM })
+    local want = markup("bags") .. " 3  " .. markup("bank") .. " "
+      .. NS.Compat.TooltipTint("gtip.muted", "10 " .. NS.HoldingsTab.FormatAge(time() - 5 * 86400, time()))
+    assertEqual(lineOf(tip, short(ANN)).right, want, "the oldest drawn stale container carries the age")
+  end)
+end)
+
 -- ── the settings rows ─────────────────────────────────────────────────────────────────────────
 
 test("HoldingsTip: containers off draws one count per holder", function()

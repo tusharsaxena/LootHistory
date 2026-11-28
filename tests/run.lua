@@ -418,5 +418,7 @@ _G.LH_TEST = Kit.expose{
 -- WoW Forever run (frames the skin, analytics and panel suites paint stay alive), and one more sample
 -- source tipped it over. LootHistory#40 tracks finding them and putting the budget back. 330 from
 -- #34b (M5.3): the Tooltip page's icon browser, built once and kept for the session as the client
--- keeps it, took the Retail run 2 MB past 320 (it stood at 319.5 before).
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 330 }
+-- keeps it, took the Retail run 2 MB past 320 (it stood at 319.5 before). 335 from the M5.4 review
+-- fixes: the run already peaked at 326 MB over its start under 330, and the new cases (the real
+-- skin switches, the Holdings window opened by Open in Loot History) took it to 330.4.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 335 }

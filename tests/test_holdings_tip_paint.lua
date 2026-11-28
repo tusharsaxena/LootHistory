@@ -253,12 +253,18 @@ test("HoldingsTipPaint: the stand-down takes every rule down and puts every head
 end)
 
 test("HoldingsTipPaint: a skin switch paints the rule again", function()
-  -- red under: a rule painted once at creation and never again (skinning-§9).
+  -- red under: a rule painted once at creation and never again (skinning-§9), or the file's
+  -- NS.Skin.OnLooksChanged subscription missing: the switch goes through the real skin seam.
   with(nil, function(h, tip)
     show(h, tip)
     local tex = P().RuleOf(tip)
     tex.__vertex = nil
-    P()._RepaintRules()
-    assertTrue(tex.__vertex ~= nil, "repainted")
+    local ok, err = pcall(function()
+      local skins = M.LibStub("LibKa0s-Skin-1.0"):Skins()
+      NS.ApplySkinChoice("ka0s", skins[1].key); NS.ApplySkinChoice("ka0s", skins[2].key)
+      assertTrue(tex.__vertex ~= nil, "repainted")
+    end)
+    NS.ApplySkinChoice()
+    if not ok then error(err, 0) end
   end)
 end)

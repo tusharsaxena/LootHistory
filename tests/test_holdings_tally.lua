@@ -336,6 +336,17 @@ test("HoldingsTally: with two stale containers the oldest wins", function()
   end)
 end)
 
+test("HoldingsTally: every stale stored container's scan time is on the row", function()
+  fresh()
+  put(ANN, "bags", { [7] = 1 }, NOW); put(ANN, "bank", { [7] = 1 }, NOW - 2 * DAY)
+  put(ANN, "mail", { [7] = 1 }, NOW - 4 * DAY)
+  with({}, function()
+    local _, rows = TL():Item(7, NOW)
+    local s = rows[1].staleScans
+    assertEqual(s.bank, NOW - 2 * DAY); assertEqual(s.mail, NOW - 4 * DAY); assertEqual(s.bags, nil)
+  end)
+end)
+
 test("HoldingsTally: just under a day is not stale", function()
   fresh()
   put(ANN, "bags", { [7] = 1 }, NOW - DAY + 1)

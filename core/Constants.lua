@@ -361,7 +361,7 @@ C.TIP_ICON_SIZE, C.TIP_ICON_SIZE_MIN, C.TIP_ICON_SIZE_MAX = 12, 8, 24
 -- edge of the tooltip, in UI units (Item Search's RULE_INSET).
 C.TIP_RULE_TEXTURE, C.TIP_RULE_INSET = "Interface\\Buttons\\WHITE8X8", 8
 -- The header line's size over the tooltip's body text (#34b, D35): the default (defaults/Profile.lua
--- reads it) and the slider's range, in points.
+-- reads it) and the slider's range, in pixels.
 C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
@@ -673,7 +673,9 @@ C.TIMELINE = {
 --                      clamped, library-owned); the addon sets no strata or level on a toast frame.
 --   DIALOG   MODAL     the Export modal, toplevel and clamped. Peers by the library's and Blizzard's
 --                      choice: the debug console, perf panel and sim panel (toplevel from LibKa0s
---                      v1.77.0) and the StaticPopup confirmations.
+--                      v1.77.0), the StaticPopup confirmations, and the Tooltip page's icon browser
+--                      (LibKa0s-IconBrowser-1.0, given MODAL and POPUP through spec.layers by
+--                      settings/PanelTooltip.lua), its popup tier on POPUP.
 --   FULLSCREEN         the library's CopyWindow (the export output), one strata over the modal that
 --                      opens it. The addon sets no CHILD strata of its own.
 --   FULLSCREEN_DIALOG POPUP  the History / Holdings row context menu, clamped, dismissed by

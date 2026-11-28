@@ -254,7 +254,7 @@ end
 
 --- After the block was appended to `tip` from line `first` on: with `separator` the spacer is line
 --- `first` and the separator is claimed for it (else it comes down at once), and the header (the next
---- line, or `first` itself with no spacer) is drawn `headerSize` points larger. Nothing for a
+--- line, or `first` itself with no spacer) is drawn `headerSize` pixels larger. Nothing for a
 --- forbidden tooltip or a `first` that is not a line index.
 --- @param tip table
 --- @param first number|nil  the line the block's first row took (Compat.AppendTooltipRows)

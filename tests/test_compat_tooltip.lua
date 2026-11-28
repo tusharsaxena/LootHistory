@@ -202,6 +202,31 @@ test("Compat tooltip: AppendTooltipRows skips a row with no left text, and answe
   end)
 end)
 
+test("Compat tooltip: AppendTooltipRows with an unreadable NumLines appends but answers no line index", function()
+  -- red under: a secret or missing NumLines read as 0, so the block's first line is answered as 1 and
+  -- the separator and the header font land on the client's own lines (the item's name).
+  withSecrets(function()
+    withDouble(function(h)
+      local tip = h.tooltip("GameTooltip")
+      h.show(tip, "Item", { id = 5 })
+      with(tip, { NumLines = function() return T.secret(1) end }, function()
+        local first = C().AppendTooltipRows(tip, { { left = nil }, { left = "Header" } }, 2)
+        assertTrue(first ~= false and first ~= nil, "the rows were written")
+        assertTrue(type(first) ~= "number", "no line index from a secret NumLines")
+        assertEqual(#tip.__lines, 2, "the client's line and the header")
+        NS.HoldingsTipPaint.Claim(tip, first, true, 2)
+        assertEqual(NS.HoldingsTipPaint.Held(tip), 0, "no font changed")
+        assertNil(NS.HoldingsTipPaint.RuleOf(tip), "no separator claimed")
+      end)
+      with(tip, { NumLines = NIL }, function()
+        local first = C().AppendTooltipRows(tip, { { left = "Header" } }, 1)
+        assertTrue(first ~= false and first ~= nil and type(first) ~= "number", "missing NumLines: written, no index")
+      end)
+      NS.HoldingsTipPaint.Release(tip)
+    end)
+  end)
+end)
+
 test("Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else", function()
   -- red under: a lookup that ignores the line number, answers for an unnamed or forbidden tooltip,
   -- or concatenates a secret name.

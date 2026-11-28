@@ -324,7 +324,7 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (29)
+### test_compat_tooltip.lua (30)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
 - Compat tooltip: HookTooltipType registers a post call for Item and for Currency
@@ -337,6 +337,7 @@ Total.
 - Compat tooltip: IsComparisonTooltip names the four shopping tooltips only
 - Compat tooltip: AppendTooltipRows paints each row in its token, then Shows, never SetOwner
 - Compat tooltip: AppendTooltipRows skips a row with no left text, and answers the first written line
+- Compat tooltip: AppendTooltipRows with an unreadable NumLines appends but answers no line index
 - Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else
 - Compat tooltip: AppendTooltipRows writes nothing to a forbidden or absent tooltip
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
@@ -415,7 +416,7 @@ Total.
 - Holdings: SavedStore answers db.global.holdings under test mode and under a sim store
 - Holdings: SavedStore answers an empty table before InitDB
 
-### test_holdings_tally.lua (33)
+### test_holdings_tally.lua (34)
 
 - HoldingsTally: three characters and the warband, per holder, per container, warband last
 - HoldingsTally: equal counts sort by holder; a zero holder is dropped, me included
@@ -441,6 +442,7 @@ Total.
 - HoldingsTally: a live-overlaid container is never stale
 - HoldingsTally: a never-scanned container is not reported
 - HoldingsTally: with two stale containers the oldest wins
+- HoldingsTally: every stale stored container's scan time is on the row
 - HoldingsTally: just under a day is not stale
 - HoldingsTally: a stored currency a day old is stale; the live holder never is
 - HoldingsTally: a second call reuses the same entry; output rows are pooled
@@ -1365,10 +1367,11 @@ Total.
 - the copy window's buffer text is the whole buffer, in order
 - InitSummary reports name, version, schema, active profile, and record count
 
-### test_layers.lua (11)
+### test_layers.lua (12)
 
 - Layers: NS.Constants.LAYERS names its strata by the standard's tier keys
 - Layers: no strata literal and no absolute level in the addon's own code
+- Layers: the Tooltip page's icon browser takes MODAL and POPUP from the layers table
 - Layers: the History window is the on-demand window tier, toplevel and clamped
 - Layers: the farm panel is the persistent window tier, toplevel and clamped (#39)
 - Layers: the farm Details and summary windows are the on-demand window tier (#39)
@@ -1707,7 +1710,7 @@ Total.
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
 - Insights layout: without LibKa0s-Charts-1.0 the tab says so and draws nothing
 
-### test_holdingstab.lua (36)
+### test_holdingstab.lua (37)
 
 - HoldingsTab: model lists things collapsed by default
 - HoldingsTab: expanding a thing adds one line per holder
@@ -1745,8 +1748,9 @@ Total.
 - HoldingsTab group: the Group dropdown is live on Holdings, offers only its modes, and keeps History's pick
 - HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
+- B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (40)
+### test_holdings_tip.lua (41)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1756,6 +1760,7 @@ Total.
 - HoldingsTip: two holders draw a Total
 - HoldingsTip: a stored container three days old draws like any other count by default (D31)
 - HoldingsTip: Show the age of old counts draws the stale count gtip.muted with its age after it
+- HoldingsTip: a hidden container's older scan does not take the age from a drawn one
 - HoldingsTip: containers off draws one count per holder
 - HoldingsTip: warband off drops the account line, and an account-wide currency draws no block
 - HoldingsTip: two characters with one short name show their full keys
@@ -2048,7 +2053,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (13)
+### test_panel_tooltip.lua (14)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2058,6 +2063,7 @@ Total.
 - Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px
 - Tooltip editor: under the breakdown off, every control grays and nothing can be dragged
 - Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever
+- Tooltip editor: a skin switch repaints the rows through the skin seam
 - Tooltip editor: every row's tooltip names the container and what it counts
 - Tooltip picker: a default opens on Game icons' items, Glyphs is not offered, and Choose writes the pick
 - Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
@@ -3200,13 +3206,13 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 29 |
+| test_compat_tooltip.lua | 30 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 4 |
 | test_tooltip_place.lua | 9 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
-| test_holdings_tally.lua | 32 |
+| test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 14 |
@@ -3232,7 +3238,7 @@ Total.
 | test_browsertable.lua | 89 |
 | test_export.lua | 41 |
 | test_debuglog.lua | 21 |
-| test_layers.lua | 11 |
+| test_layers.lua | 12 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 16 |
@@ -3245,8 +3251,8 @@ Total.
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
-| test_holdingstab.lua | 36 |
-| test_holdings_tip.lua | 40 |
+| test_holdingstab.lua | 37 |
+| test_holdings_tip.lua | 41 |
 | test_holdings_tip_paint.lua | 13 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3257,7 +3263,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 13 |
+| test_panel_tooltip.lua | 14 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3312,4 +3318,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2809** |
+| **Total** | **2815** |
