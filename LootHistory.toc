@@ -237,6 +237,9 @@ modules\FarmModel.lua
 # above. Appends its three EVENT_ROWS at file load (core\Dispatch.lua above). Calls
 # NS.GainFeed:SetFarm and subscribes to NS.MSG.GAIN at call time only.
 modules\Farm.lua
+# LOAD-BEARING POSITION: the instance offer (D37); binds NS.FarmModel as a file-scope upvalue at load,
+# so modules\FarmModel.lua must be above. Reaches NS.Farm, NS.Compat and NS.Sim at call time only.
+modules\FarmOffer.lua
 # LOAD-BEARING POSITION: the farm windows' list widget (#39); modules\FarmDetails.lua and
 # modules\FarmTab.lua bind NS.FarmList as a file-scope upvalue at load, so it must be above them. It
 # binds nothing at load itself (NS.Pool, NS.Skin and the FauxScrollFrame globals at call time).

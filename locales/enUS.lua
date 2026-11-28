@@ -47,6 +47,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --    another."                                                the Containers tab's segment editor line
 --   "Drag to reorder"                                         the editor's drag handle tooltip
 --   "Default icon"                                            a row's reset mark tooltip title
+-- and the farm session's instance offer (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
+--   "You entered %s. Start a farm session?"                               the offer, no session open
+--   "Start session" / "Not now"                                           ...and its two buttons
+--   "You entered %s. End the current farm session and start a new one?"  the offer, a session open
+--   "End and start new" / "Keep current"                                  ...and its two buttons
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

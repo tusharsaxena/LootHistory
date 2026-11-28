@@ -17,6 +17,7 @@ local C = NS.Constants
 --   M.ApplyGain / SetPrices / ApplyCost / ApplyCurrencyCost      the tallies (§5.5, §5.6, F4)
 --   M.NoteMob / MobSet                          the corpse ring (§5.7)
 --   M.BestPerZone                               the sessions list's star (§5.9)
+--   M.OFFER_KINDS / OfferKind                   the instance offer's decision (D37)
 --   M.ACTIVITY / ActivityValue / ActivityLines  the activity tally's lines, in display order (§6)
 --   M.Clock / Short / Grouped / Signed / RateText / CopperText / DayLabel        display formatters
 --
@@ -509,6 +510,25 @@ function M.BestPerZone(sessions, measure)
   local ids = {}
   for _, b in pairs(best) do ids[b.s.id] = true end
   return ids
+end
+
+-- ── the instance offer (D37) ─────────────────────────────────────────────────────────────────
+
+--- The instance kinds the offer asks in, each to the `settings.farm.offer` switch that governs it
+--- (IsInInstance's second answer: an arena shares the battlegrounds' switch). "none" is not here.
+M.OFFER_KINDS = { party = "party", raid = "raid", scenario = "scenario", pvp = "pvp", arena = "pvp" }
+
+--- What the instance offer asks on a settled zone (D37): "start" with no session open, "replace" with
+--- one open (running or paused), or nil to stay quiet. `id`/`kind` are the instance the player is in
+--- (nil outside one); `current` the instance already handled this client session; `answered` the one
+--- last answered for (persisted, so a reload or a reset run of it stays quiet); `opts` the
+--- `settings.farm.offer` table.
+function M.OfferKind(id, kind, open, current, answered, opts)
+  if id == nil or type(opts) ~= "table" or not opts.enabled then return nil end
+  local switch = M.OFFER_KINDS[kind]
+  if not switch or not opts[switch] then return nil end
+  if id == current or id == answered then return nil end
+  return open and "replace" or "start"
 end
 
 -- ── activity lines (§6, D22) ─────────────────────────────────────────────────────────────────

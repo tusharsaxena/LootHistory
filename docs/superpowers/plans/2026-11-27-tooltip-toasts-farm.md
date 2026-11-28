@@ -68,6 +68,7 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | D26 | #39: the farm panel uses a new MEDIUM persistent-window layers key (frame-layering-§1); if the standard lacks the key it is added upstream first (task M4.0). |
 | D27 | #39: the existing localization-§4 register row widens to cover Gathering and the shipped Fishing name match. |
 | D28-D36 | Owner rulings of 2026-11-28 on the #34 tooltip and #38 toasts, recorded in full in `docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md` §1 (mockups `2026-11-28-tooltip-icon-options.html` and `-2.html`): D28 the `CTRL-ALT-L` **Open in Loot History** binding; D29 Blizzard item icons per container at 12 px; D30 one line per holder; D31 age off by default; D32 everything configurable (show/hide, drag reorder, icon picker, size, layout); D33 a "Tooltip" settings page of its own (**supersedes D23 for #34**); D34 the separator line above the header; D35 the header 2 px larger; D36 toast hover shows the gain's tooltip (supersedes the M3 spec's exclusion). |
+| D37 | Owner request of 2026-11-28 on #39: entering instanced content (dungeons, raids, delves and scenarios, battlegrounds and arenas) offers a farm session in a popup and never starts one by itself; with a session open (running or paused) it offers "End and start new" / "Keep current"; quiet for the instance the player is in or last answered for until a different one is entered; a master switch and four kind switches on the Farm page, all on by default. Recorded in `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md` §1 and §5.10 (task M5.5). |
 
 ## Status ledger
 
@@ -110,6 +111,6 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | M5.3 | Segment editor (show/hide, drag reorder) and icon picker (D32) | done | `M5.3: Add the Tooltip page's segment editor and icon picker` |
 | M5.3b | Header size and separator line (D34, D35) | done | `M5.3b: Add the tooltip separator line and the larger header` |
 | M5.4 | Docs + review pass + fixes; push M5 | done (pushed) | `M5.4: Document the Tooltip page, the binding and the tooltip follow-up`; `M5.4: Review fixes` |
-| M5.5 | Owner request (2026-11-28, D37): offer a farm session on entering instanced content (dungeons, raids, delves and scenarios, battlegrounds and arenas); popup, never automatic; an open session gets "End and start new" / "Keep current"; quiet on re-entry to the instance last answered for; master and per-type toggles on the Farm page | todo | |
+| M5.5 | Owner request (2026-11-28, D37): offer a farm session on entering instanced content (dungeons, raids, delves and scenarios, battlegrounds and arenas); popup, never automatic; an open session gets "End and start new" / "Keep current"; quiet on re-entry to the instance last answered for; master and per-type toggles on the Farm page | done (push by lead) | `M5.5: Offer a farm session on entering instanced content` |
 | M6.1 | Whole-run review, doc sync, release notes; report to owner; wait for merge go-ahead | todo | |
 | M6.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |

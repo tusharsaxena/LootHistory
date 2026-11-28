@@ -404,6 +404,11 @@ settings.farm.headlineValue | string | "ah" | nil | nil | nil
 settings.farm.hideZero | bool | false | nil | nil | nil
 settings.farm.idleMinutes | number | 5 | 0 | 30 | 1
 settings.farm.keep | number | 100 | 0 | 500 | 10
+settings.farm.offer.enabled | bool | true | nil | nil | nil
+settings.farm.offer.party | bool | true | nil | nil | nil
+settings.farm.offer.pvp | bool | true | nil | nil | nil
+settings.farm.offer.raid | bool | true | nil | nil | nil
+settings.farm.offer.scenario | bool | true | nil | nil | nil
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil

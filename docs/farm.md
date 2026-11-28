@@ -3,7 +3,7 @@
 Farm mode (#39) times a farming run and tallies what it earned: money, items at vendor and AH value,
 currencies, the activity behind them (mobs, nodes, fish, quests, containers) and what the run cost.
 The design is `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, with the owner's decisions
-in `docs/superpowers/plans/2026-11-27-tooltip-toasts-farm.md` (D15 to D23, D26, D27). This page is
+in `docs/superpowers/plans/2026-11-27-tooltip-toasts-farm.md` (D15 to D23, D26, D27, D37). This page is
 the runtime account: where a session lives, how its clock moves, how a reload, a logout or a crash
 ends it, what it counts and where each count comes from, how big it gets, and what the simulator
 and test mode do with it.
@@ -12,20 +12,22 @@ and test mode do with it.
 |---|---|
 | `modules/FarmModel.lua` | Pure: every rule over a session table (the clock, the tallies, the packed log, totals, rates, trims, best per zone, the activity lines, the formatters). No client call, no bus. |
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
-| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
+| `modules/FarmOffer.lua` | The instance offer (D37): the popup that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
+| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 21 rows, General 6 and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 26 rows, General 11 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
 `db.global.farm` is account-wide recorded data, keyed by character (`NS.Util.PlayerKey()`):
 
 ```lua
-db.global.farm[charKey] = { active = <session>|nil, sessions = { <session>, ... }, nextId = 1 }
+db.global.farm[charKey] = { active = <session>|nil, sessions = { <session>, ... }, nextId = 1,
+                           offerAnswered = <instanceID>|nil }   -- the instance offer's last answer (D37)
 db.global.farmKeep = 100     -- sessions kept per character; 0 keeps all (row settings.farm.keep)
 ```
 
@@ -43,7 +45,8 @@ writes saved data.
 
 **Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
 the farm session holds no registration at all: no row, event, message, hook or timer, and
-`NS.GainFeed._farm` is nil. With one open (and the addon up), `goLive` registers the three event
+`NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
+follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the three event
 rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA` and `PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
 `PLAYER_QUITING`, `LOGOUT_CANCEL`) straight on `Farm.__ev`, the `Ka0s_LootHistory_Gain` receiver, the
@@ -79,6 +82,40 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
   takes the idle span back from the zone stretches that already banked it, newest first (read from the
   `z` log lines), so the zones' seconds never sum past `activeSec`.
 - Rates are per active hour and read `—` under `C.FARM.MIN_RATE_SEC` (60 s).
+
+## The instance offer (D37)
+
+Entering instanced content **offers** a session; it never starts one by itself (the owner's request
+of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `FarmModel.OfferKind`.
+
+- **What counts.** Any instance `Compat.CurrentInstance()` reports: a dungeon (`party`, Mythic+ and
+  Timewalking included), a raid, a delve or another scenario (`scenario`), a battleground (`pvp`) or
+  an arena (`arena`, under the battlegrounds' switch). Outside an instance, or kind `none`, it asks
+  nothing. The read is `IsInInstance` and `GetInstanceInfo` (the instance's id is its eighth return)
+  on both clients; a kind WoW Forever lacks never comes back from it.
+- **When.** `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, on the offer's own target
+  `FarmOffer.__ev`, each (re)arm one `NS.After(C.FARM.OFFER_DELAY)` (2 s), so the read lands once the
+  zone has settled; the stand-up arms one too, so a login, a reload or switching the addon on inside
+  an instance counts.
+- **The popup**, `KA0S_LOOTHISTORY_FARM_OFFER`, has two shapes. With no session open: *You entered
+  The Rookery. Start a farm session?* with **Start session** and **Not now**. With one open, running
+  or paused: *You entered The Rookery. End the current farm session and start a new one?* with **End
+  and start new** and **Keep current**. Start session is `Farm:Start`, the panel's own Start (the chat
+  line, the panel shown). End and start new is `Farm:FinishVerb`, the panel's Finish (the chat line
+  and the summary), then `Farm:Start`.
+- **No nagging.** Either answer (Escape too) records the instance's id in this character's live farm
+  entry as `offerAnswered`, and so does any session start inside an instance. The offer stays quiet
+  for the instance the player is already in (a zone change inside it) and for the one last answered
+  for, until a different instance is entered: a wipe run-back, a reload or a reset run of the same
+  dungeon asks nothing. Leaving the instance before answering hides the popup unanswered, so coming
+  back in asks again.
+- **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
+  **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
+  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab. The master switch
+  off unregisters both events; the offer's `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays
+  up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
+- **Never** while the addon stands down (both events, the timer, a shown offer and the listener go in
+  `FarmOffer:Disable`) or during a simulation. Nothing protected is touched, so combat does not gate it.
 
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 

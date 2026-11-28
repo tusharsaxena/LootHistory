@@ -327,6 +327,9 @@ C.FARM = {
   -- never mutated; Recompute masks APPEARANCE by C.FEATURE.appearances itself.
   GAIN_KINDS = { ITEM = true, GOLD = true, CURRENCY = true, REPUTATION = true, APPEARANCE = true,
                  XP = true, SKILL = true },
+  -- The instance offer (D37, modules/FarmOffer.lua): seconds after a zone event before the instance
+  -- is read, so the client has settled on where the player is.
+  OFFER_DELAY = 2,
 }
 
 -- The holdings tally's cache bound (#34, modules/HoldingsTally.lua): past this many cached things,

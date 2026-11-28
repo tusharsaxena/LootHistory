@@ -173,6 +173,9 @@ local SUITES = {
   -- modules/Farm.lua (#39): the farm session's runtime. After test_dispatch, with the addon brought
   -- up; every case runs on scratch stores and leaves no session open and nothing registered.
   "test_farm",
+  -- modules/FarmOffer.lua (D37): the farm session offer on entering instanced content. After
+  -- test_farm, with the addon brought up; every case closes its session and puts the switches back.
+  "test_farm_offer",
   -- modules/FarmPanel.lua and modules/FarmList.lua (#39): the companion panel's views, marks,
   -- visibility, ticker and strip, and the list widget. After test_farm, with the addon brought up;
   -- every case closes its session and hides the panel.

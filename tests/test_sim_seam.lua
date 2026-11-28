@@ -54,6 +54,8 @@ local CLASSIFIED = {
   CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
   HookLogoutFamily = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)
+  CurrentInstance = "wrapped",
   -- wrapped: answered live until a provider is set
   GetActiveKeystoneLevel = "wrapped", InPartyInstance = "wrapped", NumLootItems = "wrapped", IsFishingLoot = "wrapped", IsAmmo = "wrapped",
   LootSourceGUID = "wrapped", Zone = "wrapped", PlayerMapID = "wrapped", InInstance = "wrapped",

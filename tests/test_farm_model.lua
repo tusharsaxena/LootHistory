@@ -443,3 +443,41 @@ test("FarmModel formatters: clock, h:mm, grouped and signed counts, copper text,
   local t = os.time({ year = 2026, month = 11, day = 27, hour = 12 })
   assertEqual(FM().DayLabel(t), "27 Nov")
 end)
+
+-- ── the instance offer (D37) ─────────────────────────────────────────────────────────────────
+
+local OFFER_ON = { enabled = true, party = true, raid = true, scenario = true, pvp = true }
+
+local function opts(over)
+  local o = {}
+  for k, v in pairs(OFFER_ON) do o[k] = v end
+  for k, v in pairs(over or {}) do o[k] = v end
+  return o
+end
+
+test("FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)", function()
+  -- red under: a kind left out of OFFER_KINDS (an arena that never asks), or "none" asking.
+  for _, kind in ipairs({ "party", "raid", "scenario", "pvp", "arena" }) do
+    assertEqual(FM().OfferKind(2648, kind, false, nil, nil, OFFER_ON), "start", kind .. " asks")
+  end
+  assertEqual(FM().OfferKind(nil, "none", false, nil, nil, OFFER_ON), nil, "outside an instance")
+  assertEqual(FM().OfferKind(2648, "none", false, nil, nil, OFFER_ON), nil, "kind none")
+  assertEqual(FM().OfferKind(2648, "neighborhood", false, nil, nil, OFFER_ON), nil, "a kind it does not know")
+  assertEqual(FM().OfferKind(2648, "party", false, nil, nil, nil), nil, "no settings table")
+end)
+
+test("FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)", function()
+  assertEqual(FM().OfferKind(2648, "party", false, nil, nil, opts({ enabled = false })), nil, "master off")
+  for kind, switch in pairs({ party = "party", raid = "raid", scenario = "scenario", pvp = "pvp", arena = "pvp" }) do
+    assertEqual(FM().OfferKind(1, kind, false, nil, nil, opts({ [switch] = false })), nil, kind .. " off")
+  end
+  assertEqual(FM().OfferKind(1, "raid", false, nil, nil, opts({ party = false })), "start", "another kind's switch")
+end)
+
+test("FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)",
+  function()
+    assertEqual(FM().OfferKind(2648, "party", true, nil, nil, OFFER_ON), "replace", "an open session")
+    assertEqual(FM().OfferKind(2648, "party", false, 2648, nil, OFFER_ON), nil, "already in it")
+    assertEqual(FM().OfferKind(2648, "party", true, nil, 2648, OFFER_ON), nil, "last answered for")
+    assertEqual(FM().OfferKind(2649, "party", false, 2648, 2648, OFFER_ON), "start", "a different instance")
+  end)

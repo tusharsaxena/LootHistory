@@ -75,6 +75,46 @@ test("CompatFarm QuestTitle: a plain non-empty title, else nil", function()
   with(M, { C_QuestLog = NIL }, function() assertEqual(C().QuestTitle(101), nil, "absent API") end)
 end)
 
+test("CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)", function()
+  -- red under: an instance read that answers "none" as an instance, raises on a client without
+  -- GetInstanceInfo, or hands a secret on to the popup.
+  local inside, kind, name, id = true, "party", "The Rookery", 2648
+  local planted = {
+    IsInInstance = function() return inside, kind end,
+    GetInstanceInfo = function() return name, kind, 1, "Normal", 5, 0, false, id end,
+  }
+  with(M, planted, function()
+    local a, b, c = C().CurrentInstance()
+    assertEqual(tostring(a) .. "|" .. tostring(b) .. "|" .. tostring(c), "2648|The Rookery|party")
+    for _, k in ipairs({ "raid", "scenario", "pvp", "arena" }) do
+      kind = k
+      assertEqual(select(3, C().CurrentInstance()), k, k .. " is an instance kind")
+    end
+    kind = "none"
+    assertEqual(C().CurrentInstance(), nil, "kind none is not an instance")
+    kind, inside = "party", false
+    assertEqual(C().CurrentInstance(), nil, "outside an instance")
+    inside, name = true, ""
+    local a2, b2 = C().CurrentInstance()
+    assertEqual(a2, 2648, "an empty name keeps the id")
+    assertEqual(b2, nil, "and answers no name")
+    name, id = "The Rookery", "2648"
+    assertEqual(C().CurrentInstance(), nil, "a non-number id")
+    id = T.secret(2648)
+    with(M, SECRETS, function() assertEqual(C().CurrentInstance(), nil, "a secret id") end)
+    id, name = 2648, T.secret("The Rookery")
+    with(M, SECRETS, function()
+      local a3, b3 = C().CurrentInstance()
+      assertEqual(a3, 2648, "a secret name keeps the id")
+      assertEqual(b3, nil, "and is never handed on")
+    end)
+  end)
+  with(M, { IsInInstance = function() return true, "party" end, GetInstanceInfo = NIL }, function()
+    assertEqual(C().CurrentInstance(), nil, "absent GetInstanceInfo")
+  end)
+  with(M, { IsInInstance = NIL }, function() assertEqual(C().CurrentInstance(), nil, "absent IsInInstance") end)
+end)
+
 test("CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload", function()
   -- Compat.HookSecure resolves its target BY NAME through the real _G (tests/test_compat.lua's
   -- HookSecure case), so the six names go on _G; hooksecurefunc and C_UI are read bare (the mock).

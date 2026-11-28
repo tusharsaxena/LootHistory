@@ -80,6 +80,7 @@ db.profile = {
     farm             = {       -- the farm session (#39; the Farm page, settings/SchemaFarm.lua; see The Farm rows)
       headlineBasis = "gross", headlineValue = "ah", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
+      offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- the instance offer (D37)
       activity = {...},        --   the 14 activity lines' switches (currency and deaths ship off)
       panel = {}, details = {},  -- the panel's and the Details window's geometry (named non-setting state)
     },
@@ -428,10 +429,11 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 21 rows, General 6 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 26 rows, General 11 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
-and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`.
+and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
+instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister its two events.
 
 | Path | Tab | Widget | Default | Notes |
 |---|---|---|---|---|
@@ -441,10 +443,15 @@ and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("f
 | `settings.farm.idleMinutes` | General | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
 | `settings.farm.showPanelOnStart` | General | CheckBox | `true` | **Show the panel when a session starts**. |
 | `settings.farm.keep` | General | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
+| `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
+| `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons**: instance kind `party`, Mythic+ and Timewalking included. |
+| `settings.farm.offer.raid` | General (Instances) | CheckBox | `true` | **Raids**: kind `raid`. |
+| `settings.farm.offer.scenario` | General (Instances) | CheckBox | `true` | **Delves and scenarios**: kind `scenario`. |
+| `settings.farm.offer.pvp` | General (Instances) | CheckBox | `true` | **Battlegrounds and arenas**: kinds `pvp` and `arena`. |
 | `settings.farm.activity.<line>` | Activity | CheckBox | on, but `currency` and `deaths` off | One per activity line (`mobs`, `items`, `nodes`, `fish`, `quests`, `questRewards`, `containers`, `quality`, `rep`, `xp`, `skill`, `looks`, `currency`, `deaths`): which lines the panel and the summary draw. A switch only hides a line; the session counts every kind regardless. `looks` (**New appearances**) is Retail only (`clients = C.FEATURE_CLIENTS.appearances`), so WoW Forever has 13. |
 | `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary. |
 
-`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 6, Activity 15).
+`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 11, Activity 15).
 
 ### State outside the rows
 
@@ -594,6 +601,7 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   active   = <session>|nil,          -- at most one open session per character
   sessions = { <session>, ... },     -- finished, oldest first, trimmed to farmKeep at each finish
   nextId   = 1,                      -- ids are unique within a character
+  offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37): quiet there until another
 }
 -- a session
 {
@@ -620,7 +628,9 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
 - **Writers.** `NS.Farm` (`modules/Farm.lua`) alone: start, the tallies, the edges, finish, the cap
   trim, and `Farm:Rename` / `Farm:Delete` (the Farm tab's and the sessions list's row menu, through
   their popups). A simulation writes `NS.SimStores.farm` instead and never the saved store; test
-  mode's sample (`NS.State.testFarm`) is never written.
+  mode's sample (`NS.State.testFarm`) is never written. `offerAnswered` alone is
+  `NS.FarmOffer`'s (`modules/FarmOffer.lua`), always in the live store: an answer to the instance
+  offer, or a session started inside an instance.
 - **`farmKeep`** (global, `0` = keep all) is read by `Farm:Keep()` at each finish and written only by
   the `settings.farm.keep` row.
 

@@ -188,6 +188,7 @@ clock (D16). Gains come from M3's pre-gate feed and costs from recorded `OUT` ro
 | D21 | A title-bar mark on the History window, two key bindings, `/lh farm [start\|pause\|resume\|finish]`, and a launcher entry (§8) |
 | D22 | Fourteen activity lines, each a setting. Currencies and deaths are off by default (§6) |
 | D23 | A `Farm` settings page of its own with tabs `General` and `Activity` (§9) |
+| D37 | Owner request, 2026-11-28 (M5.5): entering instanced content (dungeons, raids, delves and scenarios, battlegrounds and arenas) **offers** a farm session in a popup and never starts one by itself; with a session open the offer is "End and start new" / "Keep current"; it stays quiet for the instance the player is in or last answered for; a master switch and four kind switches on the Farm page (§5.10) |
 
 ### Rulings this spec makes (architect's calls, inside the owner's decisions; each is cheap to flip)
 
@@ -794,6 +795,42 @@ Over the sessions currently listed (after filters), group by `primaryZone`. Each
 session with the highest gross per hour at `measure`. Only sessions with
 `activeSec >= MIN_RATE_SEC` are eligible, and a tie goes to the earlier session. The answer is a
 set of session ids. The list draws a ★ (`star` icon) on those rows.
+
+### 5.10 The instance offer (D37, `modules/FarmOffer.lua`; pure half `FarmModel.OfferKind`)
+
+Added by M5.5 at the owner's request ("dont start it automatically - more like a popup to ask the
+user"); the owner ruled that an open session gets "end + new" and that any instanced content counts.
+
+- **Trigger.** `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA` on the offer's own private bus
+  target `FarmOffer.__ev` (not EVENT_ROWS: it is not capture, and a simulation never offers). Each
+  (re)arms one `NS.After(C.FARM.OFFER_DELAY = 2)`; the stand-up arms one too, so a login, a reload or
+  an enable inside an instance counts. The settled read is `Compat.CurrentInstance()`
+  (`core/CompatFarm.lua`): `id, name, kind` from `IsInInstance` and `GetInstanceInfo`'s eighth return,
+  nil outside an instance, for kind `"none"`, an absent API or a secret. Both clients carry both
+  reads; a kind a client lacks never comes back.
+- **Decision (pure).** `FarmModel.OfferKind(id, kind, open, current, answered, opts)` answers
+  `"start"`, `"replace"` or nil. `FarmModel.OFFER_KINDS` maps `party`, `raid`, `scenario`, `pvp`
+  and `arena` (to `pvp`) onto the switches. Quiet when the master switch or the kind's switch is off,
+  when `id` is `current` (already handled this client session: a zone change inside the instance) or
+  `answered` (persisted in this character's live farm entry as `offerAnswered`).
+- **Popup.** `KA0S_LOOTHISTORY_FARM_OFFER`, one dialog with two shapes written just before the show:
+  *You entered %s. Start a farm session?* (**Start session** / **Not now**) and *You entered %s. End
+  the current farm session and start a new one?* (**End and start new** / **Keep current**), `%s`
+  the instance's name (the zone's when the client gives none). Start is `Farm:Start`, the panel's own;
+  End and start new is `Farm:FinishVerb` (the panel's Finish: the chat line and the summary), then
+  `Farm:Start`. Either answer, Escape included, records the instance as answered; a newer show's
+  `override` does not. Any session start inside an instance (`Farm:Start` calls
+  `FarmOffer:NoteStart`) records it too, so a reload inside it does not ask to replace the session.
+- **Timing.** A settled read outside the instance the popup names hides it unanswered, so walking out
+  and back in asks again. Never shown while stood down or during a simulation; nothing protected is
+  touched, so combat does not gate it.
+- **Registration.** The two events are held only while the addon stands up **and** the master switch
+  is on: off is a real unregister. `FarmOffer._settings` hears `SETTINGS_CHANGED` `farm` and `profile`
+  while the addon is up and re-syncs; a kind switched off hides a shown offer of that kind.
+  `FarmOffer:Enable` / `Disable` are stand-up and stand-down steps after `Farm:Enable` / `Disable`.
+- **Settings.** `settings.farm.offer = { enabled, party, raid, scenario, pvp }`, all `true`; five rows
+  on General under the subgroup **Instances**: Offer a farm session in instances, Dungeons, Raids,
+  Delves and scenarios, Battlegrounds and arenas.
 
 ---
 

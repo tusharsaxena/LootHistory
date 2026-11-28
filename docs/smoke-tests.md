@@ -54,7 +54,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 23 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| FARM-1 to 20 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips |
+| FARM-1 to 24 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, and the instance offer (D37): its two shapes, no nagging, leaving and the switches |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -2680,6 +2680,33 @@ the session tallies the simulated loot. `/lh sim stop` → that session is gone,
 (if one was open) is untouched. Fail: a sample session on the panel, or a sim session left behind.
 Result:
 
+**FARM-21. The instance offer starts a session.** Client: both. With no session open and the Farm
+page's **Instances** switches on, enter a dungeon (a follower dungeon or a normal one) → about two
+seconds after the loading screen a pop-up reads *You entered <dungeon>. Start a farm session?* with
+**Start session** and **Not now**. **Start session** → `farm session started.` and the panel opens,
+exactly as its own Start does. Fail: no pop-up, a session started without one, or a pop-up in the
+open world. Result:
+
+**FARM-22. End and start new, and Keep current.** Client: both. Start a session in the open world and
+loot something, then enter a dungeon → the pop-up reads *You entered <dungeon>. End the current farm
+session and start a new one?* with **End and start new** and **Keep current**. **End and start new** →
+the finish line and the summary of the first session, then `farm session started.` for a new one.
+Repeat with a paused session and press **Keep current** → the session is still open and still paused.
+Fail: the first session lost or discarded with loot in it, or a second pop-up. Result:
+
+**FARM-23. No nagging, and leaving hides it.** Client: both. In a dungeon, answer **Not now**. Die and
+run back, `/reload`, leave and come back in → no pop-up each time. Enter a different instance (a
+raid, a delve, a battleground or an arena) → it asks again. Enter a dungeon and leave before
+answering → the pop-up closes as you load out, and coming back in asks again. Fail: a pop-up on a
+run-back or a reload, or one left open outside the instance. Result:
+
+**FARM-24. The Instances switches.** Client: both. Untick **Offer a farm session in instances** and
+enter an instance → no pop-up. Tick it again, untick **Dungeons** → a dungeon is quiet and a
+raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it has no delves or
+scenarios). Switch the addon off with `/lh disable` inside an instance → no pop-up; `/lh enable` there
+→ it asks (unless that instance was answered). Fail: a pop-up with its switch off, or while the addon
+is disabled. Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -3521,6 +3548,9 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the instance offer (#39, D37, M5.5, 2026-11-29), awaiting the owner: FARM-21 to FARM-24, new,
+on both clients.
 
 Added by farm mode's docs pass (#39, M4.6, LH-FARM, 2026-11-28), awaiting the owner: FARM-1 to FARM-20,
 new. FOREVER-22 is now runnable (the runtime landed in M4.1b).

@@ -1,7 +1,8 @@
 local _, NS = ...
 -- core/CompatFarm.lua — the farm session's client reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): every source GUID of a loot slot,
--- the player's AFK flag, a quest's title, and the logout-family hook installer. Its own file so
+-- the player's AFK flag, a quest's title, the instance the player is in (D37), and the logout-family
+-- hook installer. Its own file so
 -- core/Compat.lua and its split siblings stay under their layout-§1 re-check; the rules are
 -- core/Compat.lua's: globals read bare at call time, never captured at load; a secret is never
 -- compared, concatenated or indexed; a missing API answers its documented absent value, never a raise.
@@ -55,6 +56,23 @@ function Compat.QuestTitle(questID)
   local title = QL.GetTitleForQuestID(questID)
   if Compat.IsSecret(title) or type(title) ~= "string" or title == "" then return nil end
   return title
+end
+
+--- The instance the player is in (D37, the farm session offer): `id, name, kind`, or nil outside one.
+--- `kind` is IsInInstance's second answer ("party", "raid", "scenario", "pvp", "arena"); "none", a
+--- false first answer, either API absent, or a secret anywhere answers nil. `id` is GetInstanceInfo's
+--- eighth return (the instance's map id, the same on both clients); `name` its first, nil when it is
+--- not a plain non-empty string (the caller falls back to the zone). A kind a client lacks never
+--- comes back from it, so the same read serves both.
+function Compat.CurrentInstance()
+  if type(IsInInstance) ~= "function" or type(GetInstanceInfo) ~= "function" then return nil end
+  local inside, kind = IsInInstance()
+  if Compat.IsSecret(inside) or Compat.IsSecret(kind) then return nil end
+  if not inside or type(kind) ~= "string" or kind == "none" then return nil end
+  local name, _, _, _, _, _, _, id = GetInstanceInfo()
+  if Compat.IsSecret(id) or type(id) ~= "number" then return nil end
+  if Compat.IsSecret(name) or type(name) ~= "string" or name == "" then name = nil end
+  return id, name, kind
 end
 
 -- The logout family (farm spec §5.4): the calls that mean "this character is leaving" and the ones

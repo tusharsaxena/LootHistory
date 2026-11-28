@@ -136,6 +136,8 @@ NS.defaults.profile = {
     farm = {
       headlineBasis = "gross", headlineValue = "ah", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
+      -- The instance offer (D37): the master switch and the four instance kinds it asks in.
+      offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                    questRewards = true, containers = true, quality = true, rep = true, xp = true,
                    skill = true, looks = true, currency = false, deaths = false },

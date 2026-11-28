@@ -535,6 +535,8 @@ function Farm:Start()
   debug("start #%d in %s", s.id, s.zone ~= "" and s.zone or "?")
   self:Changed("start")
   say("farm session started.")
+  -- A start inside an instance answers the instance offer for it (D37, modules/FarmOffer.lua).
+  if NS.FarmOffer and NS.FarmOffer.NoteStart then NS.FarmOffer:NoteStart() end
   if farmOpt("showPanelOnStart") ~= false and NS.FarmPanel then NS.FarmPanel:Show() end
   return s
 end

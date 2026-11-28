@@ -8,10 +8,11 @@ local PD = NS.defaults.profile
 local GD = NS.defaults.global
 
 -- The Farm page's rows (#39, farm spec docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §9.2;
--- D23). Two tabs, General first (options-ui-§13/§14): how the session counts and keeps, then which
--- activity lines the panel and the summary draw. Every row's default READS defaults/Profile.lua, or
--- defaults/Global.lua for the account-wide cap (savedvariables-§2), and every write sends
--- SETTINGS_CHANGED `farm`, which the companion panel, the Details window and the Farm tab repaint on.
+-- D23). Two tabs, General first (options-ui-§13/§14): how the session counts and keeps and when it is
+-- offered on entering an instance (D37), then which activity lines the panel and the summary draw.
+-- Every row's default READS defaults/Profile.lua, or defaults/Global.lua for the account-wide cap
+-- (savedvariables-§2), and every write sends SETTINGS_CHANGED `farm`, which the companion panel, the
+-- Details window, the Farm tab and the instance offer (modules/FarmOffer.lua) hear.
 --
 -- `settings.farm.keep` is ACCOUNT-WIDE (D18, the D6 reasoning): it deletes saved sessions every
 -- profile shares, so its own get/set read and write `global.farmKeep`, S.RESET_EXEMPT names it, and no
@@ -43,6 +44,30 @@ end
 SF.BASIS_OPTIONS = { { value = "gross", text = "Gross" }, { value = "net", text = "Net" } }
 SF.VALUE_OPTIONS = { { value = "money", text = "Money only" }, { value = "vendor", text = "Vendor value" },
   { value = "ah", text = "AH value" } }
+
+-- The instance offer (D37, modules/FarmOffer.lua): the master switch, then the four kinds it asks in,
+-- under their own heading on General. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm` every
+-- write sends and registers or unregisters its two events to match.
+SF.OFFER_SUBGROUP = "Instances"
+SF.OFFER = {
+  { "enabled", "Offer a farm session in instances", "When you enter a dungeon, raid, delve, scenario, "
+    .. "battleground or arena, asks whether to start a farm session, or to end the open one and start a "
+    .. "new one. It never starts one by itself, and asks once per instance until you enter another." },
+  { "party", "Dungeons", "Asks in dungeons, Mythic+ and Timewalking included." },
+  { "raid", "Raids", "Asks in raids." },
+  { "scenario", "Delves and scenarios", "Asks in delves and other scenarios." },
+  { "pvp", "Battlegrounds and arenas", "Asks in battlegrounds and arenas." },
+}
+
+local function offerRows(out)
+  local defaults = PD.settings.farm.offer
+  for _, o in ipairs(SF.OFFER) do
+    local spec = row("General", "offer." .. o[1], { type = "bool", widget = "CheckBox",
+      default = defaults[o[1]], label = o[2], tooltip = o[3] })
+    spec.subgroup = SF.OFFER_SUBGROUP
+    out[#out + 1] = spec
+  end
+end
 
 local function generalRows(out)
   local function r(leaf, spec)
@@ -78,6 +103,7 @@ local function generalRows(out)
       g.farmKeep = v
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
+  offerRows(out)
 end
 
 -- ── Activity (§6, D22) ───────────────────────────────────────────────────────────────────────

@@ -373,11 +373,12 @@ Total.
 - Compat progress: AppearanceSource guards a secret name or link
 - Compat progress: IsNewLook is true only when no other source of the visual is collected
 
-### test_compat_farm.lua (4)
+### test_compat_farm.lua (5)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
 - CompatFarm QuestTitle: a plain non-empty title, else nil
+- CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
 
 ### test_tooltip_place.lua (9)
@@ -819,7 +820,7 @@ Total.
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 
-### test_farm_model.lua (25)
+### test_farm_model.lua (28)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -846,6 +847,9 @@ Total.
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
 - FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
+- FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)
+- FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
+- FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
 
 ### test_reconciler.lua (20)
 
@@ -2578,6 +2582,22 @@ Total.
 - Farm: StorageStats estimates every saved and open session; Database:StorageStats carries it
 - Farm: Pause after idle re-arms the ticker; Pause when AFK off resumes an AFK pause
 
+### test_farm_offer.lua (13)
+
+- FarmOffer: entering each instanced kind asks to start a session; outside an instance never asks
+- FarmOffer: PLAYER_ENTERING_WORLD inside an instance asks too (a login or a reload inside one)
+- FarmOffer: Start session runs the panel's Start and records the instance as answered
+- FarmOffer: with a session open it asks to end and start new; accept finishes it as the panel does, then starts
+- FarmOffer: a paused session is open too, and Keep current leaves it as it is
+- FarmOffer: after Not now, a zone change inside, a run-back, a reload and a reset run of it stay quiet
+- FarmOffer: a different instance asks again
+- FarmOffer: leaving before answering hides the popup unanswered, so re-entering asks again
+- FarmOffer: a session started by hand inside an instance answers it, so a reload does not ask to replace it
+- FarmOffer: the master switch off unregisters both events and asks nothing; on registers them again
+- FarmOffer: a kind's switch off keeps that kind quiet, and hides its shown offer
+- FarmOffer: disabled, nothing is registered and nothing asks; the stand-up asks inside an instance
+- FarmOffer: a simulation never offers
+
 ### test_farm_panel.lua (29)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
@@ -3208,7 +3228,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 30 |
 | test_compat_progress.lua | 13 |
-| test_compat_farm.lua | 4 |
+| test_compat_farm.lua | 5 |
 | test_tooltip_place.lua | 9 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
@@ -3225,7 +3245,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 34 |
 | test_toast_content.lua | 22 |
-| test_farm_model.lua | 25 |
+| test_farm_model.lua | 28 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3288,6 +3308,7 @@ Total.
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 36 |
+| test_farm_offer.lua | 13 |
 | test_farm_panel.lua | 29 |
 | test_farm_details.lua | 22 |
 | test_farm_tab.lua | 22 |
@@ -3318,4 +3339,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2815** |
+| **Total** | **2832** |

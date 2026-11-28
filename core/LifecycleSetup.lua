@@ -196,6 +196,8 @@ local STAND_DOWN_STEPS = {
   -- receiver, write hook and deferrals down, and the farm set dropped -- after every gain observer and
   -- before the gain feed.
   method("Farm", "Disable"),
+  -- The instance offer (D37): its two events, its settle timer, a shown offer and its listener.
+  method("FarmOffer", "Disable"),
   -- The toast feeds (#38): every feed Clear()ed (rows hidden, clock disarmed, locked) and its two
   -- listeners and combat rows gone; then the gain feed, after every observer that taps it: nothing
   -- is wanted any more.
@@ -234,6 +236,8 @@ local STAND_UP_STEPS = {
   -- The farm session (#39), after the gain feed and every observer: the logout hooks once, the
   -- restore once, a stand-down pause resumed, and the farm set handed to the gain feed again.
   method("Farm", "Enable"),
+  -- The instance offer (D37): its settings listener, and its two events while the switch is on.
+  method("FarmOffer", "Enable"),
   method("Browser", "Enable"), method("Analytics", "Enable"), method("HoldingsTab", "Enable"),
   method("Timeline", "Enable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39): FARM_CHANGED

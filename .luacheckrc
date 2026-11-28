@@ -30,7 +30,7 @@ read_globals = {
   "UnitName", "UnitGUID", "UnitClass", "GetRealmName", "GetNormalizedRealmName",
   -- core/CompatClient.lua's library-absent stubs and ClientBuild only (clients-§3; tests/test_compat_routing.lua)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled", "issecretvalue", "GetBuildInfo",
-  "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "StaticPopup_Show", "YES", "NO",
+  "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "StaticPopup_Show", "StaticPopup_Hide", "YES", "NO",
   "GameFontHighlightSmall", "GetMoneyString", "BreakUpLargeNumbers",
   "GetZoneText", "GetSubZoneText", "GetMinimapZoneText",
   "C_Map", "C_Item", "C_Timer", "C_ChallengeMode", "C_AuctionHouse", "C_TooltipInfo", "C_Texture",
@@ -71,7 +71,7 @@ read_globals = {
   "UnitXP", "UnitXPMax", "UnitLevel", "IsXPUserDisabled", "GetMaxPlayerLevel", "GetProfessions", "GetProfessionInfo",
   "C_SkillInfo", "C_MountJournal", "HandleModifiedItemClick", "AlertFrame", "PlaySoundFile",
   -- core/CompatFarm.lua's farm-session reads only (#39, farm spec §11.6; tests/test_compat_routing.lua)
-  "UnitIsAFK", "C_QuestLog", "C_UI",
+  "UnitIsAFK", "C_QuestLog", "C_UI", "GetInstanceInfo",
 }
 globals = {
   "LootHistoryDB",     -- the SavedVariables write target
