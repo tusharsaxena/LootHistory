@@ -18,6 +18,7 @@ local Perf = NS.Perf
 --     one toast first (M.Absorb), and a new highlighted toast plays its sound (C.TOAST_SOUND_GAP);
 --   * the content closure, bracketed as the perf bucket `toastPaint` (performance-§2);
 --   * the click actions behind the Feed's onClick (shift/ctrl link, plain click opens History);
+--   * the hover tooltip behind the Feed's onEnter and onLeave (D36, TC.HoverTip);
 --   * the combat rows "Toasts" (registered while any feed is enabled): lock, click-through, hold;
 --   * unlock and drag (session state, NS.State.toastUnlocked), the drag's nudge written through
 --     the Schema seam, the sample preview while an unlocked feed is empty;
@@ -53,6 +54,8 @@ local function descriptor(fid)
     motion  = function() return M.MotionFor(fid) end,
     style   = function() return M.StyleFor(fid) end,
     onClick = function(p, button, key) Toasts:_Click(fid, p, button, key) end,
+    onEnter = function(row, p) Toasts:_Enter(fid, row, p) end,
+    onLeave = function(row) Toasts._Leave(row) end,
     onMoved = function(x, y) Toasts:_Moved(fid, x, y) end,
     strings = { HANDLE = L[C.TOAST_FEED_LABEL[fid]],
                 HANDLE_TIP = L["Drag to move this feed. Lock it again on the Toasts page."] },
@@ -126,6 +129,26 @@ function Toasts._Click(_, _, p, button)
   end
   if NS.Browser and NS.Browser.ShowGain then NS.Browser:ShowGain(p) end
 end
+
+-- ── The hover tooltip (D36) ──────────────────────────────────────────────────────────────────
+
+--- The Feed's onEnter: the gain's tooltip beside the row (Compat's body placement, beside the feed on
+--- the side away from the screen edge), while the feed's "Show tooltip on hover" is on. The pin is
+--- the Feed's own (motion.pin). With click-through on in combat the rows take no mouse, so no hover
+--- reaches here. Answers whether a tooltip showed.
+function Toasts._Enter(_, fid, row, p)
+  if not M.Config(fid).hoverTip then return false end
+  local what, a, b = TC.HoverTip(p)
+  local Compat = NS.Compat
+  if what == "item" then return Compat.ShowItemTooltip(row, a) end
+  if what == "currency" then return Compat.ShowCurrencyTooltip(row, a) end
+  if what == "text" then return Compat.ShowTextTooltip(row, a, b) end
+  return false
+end
+
+--- The Feed's onLeave (a leave, a drop or a free of the hovered row, so also Disable's Clear and
+--- click-through on): the tooltip hidden only while this row still owns it.
+function Toasts._Leave(row) NS.Compat.HideTooltipFor(row) end
 
 -- ── Unlock and drag (§8.6) ───────────────────────────────────────────────────────────────────
 

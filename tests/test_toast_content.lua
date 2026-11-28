@@ -559,3 +559,31 @@ test("ToastContent: a raising client read leaves its line empty and never raises
     end)
   end)
 end)
+
+-- ── the hover tooltip (D36) ──────────────────────────────────────────────────────────────────
+
+test("ToastContent: HoverTip picks what each kind's hover shows", function()
+  local HT = TC().HoverTip
+  local link = "|cffffffff|Hitem:7::|h[Apple]|h|r"
+  local what, a = HT({ kind = "ITEM", id = 7, link = link })
+  assertEqual(what, "item"); assertEqual(a, link)
+  assertEqual(HT({ kind = "ITEM", id = 7 }), nil, "an item with no link shows nothing")
+  what, a = HT({ kind = "APPEARANCE", itemID = 7, link = link })
+  assertEqual(what, "item"); assertEqual(a, link, "an appearance shows its source item")
+  assertEqual(HT({ kind = "APPEARANCE", name = "Look" }), nil, "and nothing while the source is unknown")
+  what, a = HT({ kind = "CURRENCY", id = 1792, link = "|Hcurrency:1792|h[Honor]|h" })
+  assertEqual(what, "currency"); assertEqual(a, 1792, "a currency by its id")
+  what, a = HT({ kind = "CURRENCY", link = "|Hcurrency:1792|h[Honor]|h" })
+  assertEqual(what, "item"); assertEqual(a, "|Hcurrency:1792|h[Honor]|h", "a link without an id")
+  local b
+  what, a, b = HT({ kind = "REPUTATION", name = "The Assembly", label = "Friendly", standing = 1200, threshold = 3000 })
+  assertEqual(what, "text"); assertEqual(a, "The Assembly")
+  assertEqual(b, "Friendly  " .. NS.Compat.FormatCount(1200) .. " / " .. NS.Compat.FormatCount(3000))
+  b = select(3, HT({ kind = "REPUTATION", name = "The Assembly", label = "Friendly" }))
+  assertEqual(b, "Friendly", "the standing alone without the progress")
+  assertEqual(HT({ kind = "REPUTATION" }), nil, "a reputation with no name shows nothing")
+  for _, kind in ipairs({ "GOLD", "XP", "SKILL", "NOPE" }) do
+    assertEqual(HT({ kind = kind, name = "x", link = link, id = 1 }), nil, kind .. " shows nothing")
+  end
+  assertEqual(HT(nil), nil)
+end)

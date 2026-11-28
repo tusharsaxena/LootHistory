@@ -66,6 +66,7 @@ local PURE = {
   BankerKind = true, UnreadyBankContainers = true,
   ShowItemTooltip = true, ShowCurrencyTooltip = true, ShowTextTooltip = true, ShowAmountTooltip = true,
   ShowLinesTooltip = true, ShowTintedTooltip = true, ShowLineTooltip = true, HideTooltip = true,
+  HideTooltipFor = true,
   OwnTooltip = true, PlaceTooltip = true,
   HookUseContainerItem = true, HookGetQuestReward = true, HookSecure = true, HookSecureMember = true,
   -- The holdings tooltip (#34): the post-call installer, the id readers and guards, and the painters

@@ -96,13 +96,13 @@ test("Toasts: the stand-up builds the three feeds through NS.NewFeed with the ho
       local d = seen[i]
       assertEqual(d.name, "LootHistoryToastFeed_" .. fid)
       assertEqual(d.owner, "LootHistory", "the seam stamps the skin owner, the folder name")
-      for _, k in ipairs({ "content", "merge", "layout", "motion", "style", "onClick", "onMoved", "debug" }) do
+      for _, k in ipairs({ "content", "merge", "layout", "motion", "style", "onClick", "onEnter", "onLeave",
+                           "onMoved", "debug" }) do
         assertEqual(type(d[k]), "function", fid .. ": d." .. k)
       end
       assertTrue(d.merge == NS.ToastModel.Merge, "the merge reducer is the model's")
       assertEqual(d.strings.HANDLE, C.TOAST_FEED_LABEL[fid])
       assertEqual(type(d.strings.HANDLE_TIP), "string")
-      assertEqual(d.onEnter, nil, "no item tooltip on hover (scope 1.2)")
       assertTrue(d.layout() == NS.ToastModel.LayoutFor(fid), "the layout getter is the model's, per feed")
       assertTrue(d.motion() == NS.ToastModel.MotionFor(fid), "and so is the motion getter")
       assertTrue(d.style() == NS.ToastModel.StyleFor(fid), "and the style getter")
@@ -995,4 +995,164 @@ test("Toasts: the sim strip wins over the test strip while a session runs", func
   NS.Sim.IsActive = savedSim
   Toasts._testMode = nil
   if not ok then error(err, 0) end
+end)
+
+-- ── the hover tooltip (D36) ──────────────────────────────────────────────────────────────────
+
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+-- GameTooltip recorded for the length of `fn(calls)`: SetOwner keeps its owner for GetOwner, Hide
+-- drops it, and each fill names its method and first argument.
+local TIP_METHODS = { "SetHyperlink", "SetCurrencyByID", "AddLine" }
+local function withTip(fn)
+  local tt, calls, saved = M.GameTooltip, {}, {}
+  for _, m in ipairs({ "SetOwner", "GetOwner", "Hide", unpack(TIP_METHODS) }) do saved[m] = rawget(tt, m) end
+  local owner
+  tt.SetOwner = function(self, o, anchor)
+    owner = o
+    if saved.SetOwner then return saved.SetOwner(self, o, anchor) end
+    return self
+  end
+  tt.GetOwner = function() return owner end
+  tt.Hide = function(self)
+    owner = nil
+    calls[#calls + 1] = "Hide"
+    if saved.Hide then return saved.Hide(self) end
+    return self
+  end
+  for _, m in ipairs(TIP_METHODS) do
+    tt[m] = function(_, a) calls[#calls + 1] = m .. "(" .. tostring(a) .. ")" end
+  end
+  local ok, err = pcall(fn, calls, function() return owner end)
+  for m, v in pairs(saved) do rawset(tt, m, v) end
+  for _, m in ipairs({ "SetOwner", "GetOwner", "Hide", unpack(TIP_METHODS) }) do
+    if saved[m] == nil then rawset(tt, m, nil) end
+  end
+  if not ok then error(err, 0) end
+  return table.concat(calls, " ")
+end
+
+test("Toasts: the Feed's onEnter and onLeave are closures over their feed id", function()
+  local savedEnter, savedLeave, calls = Toasts._Enter, Toasts._Leave, {}
+  Toasts._Enter = function(_, fid, row, p) calls[#calls + 1] = { "enter", fid, row, p } end
+  Toasts._Leave = function(row) calls[#calls + 1] = { "leave", row } end
+  local d, row, p = Toasts._descriptor("progress"), {}, item(7)
+  local ok, err = pcall(function()
+    d.onEnter(row, p, "i:7")
+    d.onLeave(row, p, "i:7")
+  end)
+  Toasts._Enter, Toasts._Leave = savedEnter, savedLeave
+  if not ok then error(err, 0) end
+  assertEqual(calls[1][1], "enter"); assertEqual(calls[1][2], "progress")
+  assertTrue(calls[1][3] == row and calls[1][4] == p, "the row frame and the payload handed on")
+  assertEqual(calls[2][1], "leave"); assertTrue(calls[2][2] == row)
+end)
+
+test("Toasts: a hover shows each kind's tooltip beside the row, and nothing for gold, XP or a skill-up", function()
+  withFeeds(nil, function()
+    local row = {}
+    local got
+    local log = withTip(function()
+      got = tipSpy(function()
+        assertTrue(Toasts:_Enter("main", row, item(7)), "an item shows")
+      end)
+    end)
+    tipSpy.assertBody(got, row, "an item toast")
+    assertTrue(log:find("SetHyperlink(" .. item(7).link .. ")", 1, true) ~= nil, log)
+    log = withTip(function()
+      assertTrue(Toasts:_Enter("main", row, { kind = "CURRENCY", id = 1792, qty = 5 }))
+    end)
+    assertTrue(log:find("SetCurrencyByID(1792)", 1, true) ~= nil, log)
+    log = withTip(function()
+      assertTrue(Toasts:_Enter("main", row, { kind = "REPUTATION", name = "The Assembly", label = "Friendly",
+                                              standing = 1200, threshold = 3000, qty = 50 }))
+    end)
+    assertTrue(log:find("AddLine(The Assembly)", 1, true) ~= nil, log)
+    assertTrue(log:find("AddLine(Friendly", 1, true) ~= nil, log)
+    for _, p in ipairs({ gold(500), { kind = "XP", qty = 10 }, { kind = "SKILL", name = "Mining", qty = 1 },
+                         { kind = "APPEARANCE", name = "Look", qty = 1 } }) do
+      log = withTip(function() assertFalse(Toasts:_Enter("main", row, p), p.kind .. " shows none") end)
+      assertEqual(log, "", p.kind .. ": the tooltip untouched")
+    end
+  end)
+end)
+
+test("Toasts: with Show tooltip on hover off a hover shows nothing", function()
+  withFeeds({ main = { hoverTip = false } }, function()
+    assertFalse(NS.ToastModel.Config("main").hoverTip)
+    local log = withTip(function() assertFalse(Toasts:_Enter("main", {}, item(7))) end)
+    assertEqual(log, "")
+  end)
+  assertTrue(NS.ToastModel.Config("main").hoverTip, "on by default")
+end)
+
+test("Toasts: onLeave hides the tooltip only while the toast row still owns it", function()
+  local row, other = {}, {}
+  local log = withTip(function(_, ownerOf)
+    M.GameTooltip:SetOwner(other, "ANCHOR_NONE")
+    Toasts._Leave(row)
+    assertTrue(ownerOf() == other, "another element's tooltip stays")
+    M.GameTooltip:SetOwner(row, "ANCHOR_NONE")
+    Toasts._Leave(row)
+    assertEqual(ownerOf(), nil)
+  end)
+  assertEqual(log, "Hide", "one hide, for the row's own")
+end)
+
+--- The shown row frames with an OnEnter script that `make` built (the Feed's rows).
+local function rowFrames(made)
+  local out = {}
+  for _, fr in ipairs(made) do
+    if fr.GetScript and fr:GetScript("OnEnter") and fr:IsShown() then out[#out + 1] = fr end
+  end
+  return out
+end
+
+--- `fn(f, made)` on a fresh live feed on the host's descriptor, `made` every frame it built.
+local function withLiveFeed(fn)
+  local savedCF, made = M.CreateFrame, {}
+  M.CreateFrame = function(...)
+    local fr = savedCF(...)
+    made[#made + 1] = fr
+    return fr
+  end
+  local ok, err = pcall(withPaintedFeed, "main", function(f) fn(f, made) end)
+  M.CreateFrame = savedCF
+  if not ok then error(err, 0) end
+end
+
+test("Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it", function()
+  withFeeds(nil, function()
+    clearAll()
+    withLiveFeed(function(f, made)
+      withTip(function(_, ownerOf)
+        local function hover()
+          local rows = rowFrames(made)
+          assertEqual(#rows, 1, "one row shows")
+          rows[1]:GetScript("OnEnter")(rows[1])
+          assertTrue(ownerOf() == rows[1], "the row owns the tooltip")
+          return rows[1]
+        end
+        assertEqual(f:Push("i:7", NS.ToastModel.NewPayload(item(7))), "new")
+        local r = hover()
+        r:GetScript("OnLeave")(r)
+        assertEqual(ownerOf(), nil, "a leave hides it")
+        hover()
+        f:Dismiss("i:7")
+        assertEqual(ownerOf(), nil, "the hovered row's drop hides it")
+        assertEqual(f:Push("i:8", NS.ToastModel.NewPayload(item(8))), "new")
+        local rows = rowFrames(made)
+        local live = rows[#rows]
+        live:GetScript("OnEnter")(live)
+        assertTrue(ownerOf() == live)
+        f:SetClickThrough(true)
+        assertEqual(ownerOf(), nil, "click-through on hides it")
+        f:SetClickThrough(false)
+        live:GetScript("OnEnter")(live)
+        assertTrue(ownerOf() == live)
+        f:Clear()
+        assertEqual(ownerOf(), nil, "a Clear (the stand-down's) hides it")
+      end)
+    end)
+  end)
 end)

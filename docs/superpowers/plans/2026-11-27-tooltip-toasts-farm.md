@@ -104,7 +104,7 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | M4.5 | Ingress: title-bar button, 2 key bindings, slash verb, launcher entry; settings (Farm tab) | done | `M4.5: Add the farm ingress, its key bindings and the Farm settings page` |
 | M4.6 | Test mode / sim, disabled-state, docs + review pass + fixes; push M4 | done (pushed) | `M4.6: Add the farm sim, test-mode and disabled checks, the farmGain scenario and the farm docs`; `M4.6: Review fixes` |
 | M4.7 | Owner panel polish (2026-11-28): farm mark `ph:timer` (picked from `docs/superpowers/specs/2026-11-28-farm-icon-options.html`) on the History title bar and before the panel title; Drop Watcher's `fullscreen-exit`/`fullscreen-enter` for minimize/expand; the panel held by its top-left corner so it grows and recedes downward; the footer replaced by a padded action row (no hairline, no deviation: the panel has no window footer) | done | `M4.7: Polish the farm panel: stopwatch mark, shrink and enlarge marks, top-anchored growth, padded action row` |
-| M5.0 | Toast hover tooltip (D36) | todo | |
+| M5.0 | Toast hover tooltip (D36) | done | `M5.0: Show the gain's tooltip on toast hover` |
 | M5.1 | Open in Loot History key binding (D28) | todo | |
 | M5.2 | Tooltip settings page, Blizzard icons, age, layouts (D29-D31, D33) | todo | |
 | M5.3 | Segment editor (show/hide, drag reorder) and icon picker (D32) | todo | |

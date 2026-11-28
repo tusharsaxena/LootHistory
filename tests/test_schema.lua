@@ -708,9 +708,9 @@ local PARTITION = {
   -- Hide lines that read 0.
   ["Farm"] = { { "General", 6 }, { "Activity", 15 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
-  -- 35, Motion 7, Behavior 5 each), plus the page-wide alert row under Behavior.
+  -- 35, Motion 7, Behavior 6 each), plus the page-wide alert row under Behavior.
   ["Toasts"] = {
-    { "General", 21 }, { "Content", 63 }, { "Style", 105 }, { "Motion", 21 }, { "Behavior", 16 },
+    { "General", 21 }, { "Content", 63 }, { "Style", 105 }, { "Motion", 21 }, { "Behavior", 19 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

@@ -189,8 +189,8 @@ Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Sk
 The **Toasts** page (#38, between General and Profiles) holds the rest: one row per toast feed and
 setting (General, Content, Style, Motion and Behavior tabs; the same leaves on each of the three
 feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
-`settings.toasts.hideAlerts`: 75 rows per feed (General 7, Content 21, Style 35, Motion 7, Behavior 5)
-and 226 in all, of which the registry drops each feed's three appearance rows on WoW Forever. Its banner picks the feed the tabs edit (session state), and the
+`settings.toasts.hideAlerts`: 76 rows per feed (General 7, Content 21, Style 35, Motion 7, Behavior 6)
+and 229 in all, of which the registry drops each feed's three appearance rows on WoW Forever. Its banner picks the feed the tabs edit (session state), and the
 descriptor's `rowsForPage` keeps only that feed's rows.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 21 rows
 (`settings/SchemaFarm.lua`): General 6 and Activity 15, the registry dropping New appearances on WoW

@@ -59,6 +59,7 @@ local function fillConfig(c, f)
   c.price, c.ilvl, c.counts, c.source = f.price, f.ilvl ~= false, f.counts ~= false, f.source ~= false
   c.hl, c.colors = type(f.hl) == "table" and f.hl or {}, type(f.colors) == "table" and f.colors or {}
   c.showInCombat, c.clickThrough = f.showInCombat ~= false, f.clickThrough == true
+  c.hoverTip = f.hoverTip ~= false
 end
 
 --- The flat snapshot of feed `fid` (cached until M.Rebuild). Draw paths read this, never the profile.

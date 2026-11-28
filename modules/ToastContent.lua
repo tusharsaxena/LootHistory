@@ -462,6 +462,39 @@ local function part(i, spec, p, cfg)
   end
 end
 
+-- ── the hover tooltip (D36) ──────────────────────────────────────────────────────────────────
+
+-- The reputation body: the standing's label and the progress inside it, whichever are known.
+local function repBody(p)
+  local label = p.label and tostring(p.label) or nil
+  local prog = repProgress(p)
+  if label and prog then return label .. "  " .. prog end
+  return label or prog
+end
+
+local HOVER = {
+  [K.ITEM]       = function(p) if p.link then return "item", p.link end end,
+  [K.APPEARANCE] = function(p) if p.link then return "item", p.link end end,
+  [K.CURRENCY]   = function(p)
+    if p.id ~= nil then return "currency", p.id end
+    if p.link then return "item", p.link end
+  end,
+  [K.REPUTATION] = function(p)
+    if p.name == nil or p.name == "" then return nil end
+    return "text", tostring(p.name), repBody(p)
+  end,
+}
+
+--- What hovering a toast of payload `p` shows (D36), pure: "item" and a link (an item, an
+--- appearance's source item when known), "currency" and its id (a currency link without an id goes
+--- as "item"), "text", a title and a body (a reputation: the faction, its standing and progress), or
+--- nil (gold, XP, a skill-up, a payload with nothing to show).
+function TC.HoverTip(p)
+  local pick = type(p) == "table" and HOVER[p.kind]
+  if not pick then return nil end
+  return pick(p)
+end
+
 --- Fill the Feed's row `spec` for `payload` on feed `fid`. False skips a payload of no known kind.
 function TC.Content(fid, spec, payload)
   local p = payload

@@ -27,6 +27,7 @@ local CLASSIFIED = {
   InteractionType = "pure",
   ShowItemTooltip = "pure", ShowCurrencyTooltip = "pure", ShowTextTooltip = "pure",
   ShowAmountTooltip = "pure", ShowLinesTooltip = "pure", ShowTintedTooltip = "pure", HideTooltip = "pure",
+  HideTooltipFor = "pure",
   ShowLineTooltip = "pure", OwnTooltip = "pure", PlaceTooltip = "pure",
   HookUseContainerItem = "pure", HookGetQuestReward = "pure", HookSecure = "pure", HookSecureMember = "pure",
   -- the holdings tooltip (#34): the post-call installer, id readers, guards and painters are pure,

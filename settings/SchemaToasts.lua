@@ -304,6 +304,8 @@ local function behaviorRows(out, fid)
     tooltip = "Toasts take no clicks while you are in combat." })
   r("pin", { type = "bool", label = "Pin a row while hovered",
     tooltip = "The whole feed holds still while the pointer is over it." })
+  r("hoverTip", { type = "bool", label = "Show tooltip on hover",
+    tooltip = "Hovering a toast shows the gain's tooltip beside the feed: the item, the currency or the faction." })
 end
 
 --- Every row of feed `fid`, in the page's order (the order is the layout).

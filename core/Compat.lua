@@ -831,6 +831,16 @@ function Compat.HideTooltip()
   if tt then tt:Hide() end
 end
 
+-- Hidden only while `owner` still owns it: another addon's tooltip, or another element's, stays.
+function Compat.HideTooltipFor(owner)
+  local tt = tooltip("GetOwner")
+  if tt and owner ~= nil and tt:GetOwner() == owner and type(tt.Hide) == "function" then
+    tt:Hide()
+    return true
+  end
+  return false
+end
+
 -- Bound state for a currency, from C_CurrencyInfo: "WARBAND" for a Warband-transferable currency
 -- (the tooltip's "Warband Transferable" = `isAccountTransferable`), else "BOP" (currencies are
 -- otherwise soulbound). Returns nil when the API can't resolve the id (headless / uncached) so callers

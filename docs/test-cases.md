@@ -784,7 +784,7 @@ Total.
 - ToastModel: Absorb lets an item take over a one-look appearance toast for it
 - ToastModel: Absorb ignores every other kind and a missing feed
 
-### test_toast_content.lua (21)
+### test_toast_content.lua (22)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -807,6 +807,7 @@ Total.
 - ToastContent: the highlight is the first switched-on one of mount, legendary, upgrade, appearance
 - ToastContent: an appearance, and an item with a new look, carry the sub line
 - ToastContent: a raising client read leaves its line empty and never raises
+- ToastContent: HoverTip picks what each kind's hover shows
 
 ### test_farm_model.lua (25)
 
@@ -2589,7 +2590,7 @@ Total.
 - FarmPanel sessions: this character's saved sessions, newest first, at the headline value
 - FarmPanel sessions: rows route like the tab's
 
-### test_toast_feed.lua (46)
+### test_toast_feed.lua (51)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2637,6 +2638,11 @@ Total.
 - Toasts: the Test act pushes each sample once with no key, works on a disabled feed, refused in combat
 - Toasts: a Test push is a copy, never the shared sample
 - Toasts: the sim strip wins over the test strip while a session runs
+- Toasts: the Feed's onEnter and onLeave are closures over their feed id
+- Toasts: a hover shows each kind's tooltip beside the row, and nothing for gold, XP or a skill-up
+- Toasts: with Show tooltip on hover off a hover shows nothing
+- Toasts: onLeave hides the tooltip only while the toast row still owns it
+- Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it
 
 ### test_toast_blizz.lua (7)
 
@@ -3148,7 +3154,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 34 |
-| test_toast_content.lua | 21 |
+| test_toast_content.lua | 22 |
 | test_farm_model.lua | 25 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3213,7 +3219,7 @@ Total.
 | test_farm_panel.lua | 29 |
 | test_farm_details.lua | 22 |
 | test_farm_tab.lua | 22 |
-| test_toast_feed.lua | 46 |
+| test_toast_feed.lua | 51 |
 | test_toast_blizz.lua | 7 |
 | test_panel_toasts.lua | 19 |
 | test_sim_seam.lua | 11 |
@@ -3240,4 +3246,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2745** |
+| **Total** | **2751** |

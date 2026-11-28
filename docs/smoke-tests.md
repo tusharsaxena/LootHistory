@@ -2452,6 +2452,16 @@ level from the top, ding the top level → its XP card shows. With a sim session
 the session stops and the XP card still shows. Fail: no card for the ding to the top, a merged card
 that lost *Level N*, or a gain counted twice. Result:
 
+**TOAST-23. The hover tooltip.** Client: both. Loot an item, hover its card → the feed holds (Pin on)
+and the item's tooltip opens beside the feed, on the side away from the screen edge, with the
+holdings block under it. Move away → the tooltip hides and the card fades as normal. Hover a currency
+card → the currency's tooltip; a reputation card → the faction's name with its standing and progress;
+a gold, XP or skill-up card → no tooltip. Right-click a hovered item card to dismiss it → the
+tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Behavior
+tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
+hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
+left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
+
 ## Farm mode
 
 The farm session (#39, spec `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, runtime
@@ -3419,6 +3429,8 @@ new. FOREVER-22 is now runnable (the runtime landed in M4.1b).
 
 Added by farm mode (#39, M4.1a, 2026-11-28), awaiting the owner: FOREVER-22, new (the WoW Forever
 logout routing, farm spec D-4), runnable once M4.1b lands.
+
+Added by the toast hover tooltip (#38, D36, M5.0, 2026-11-28), awaiting the owner: TOAST-23, new.
 
 Added by the loot toasts (#38, M3, 2026-11-28), awaiting the owner: TOAST-1 to TOAST-22, FOREVER-20 and
 FOREVER-21, new (TOAST-9, TOAST-11, TOAST-12 and TOAST-22 amended or added by the M3.7 review fixes).
