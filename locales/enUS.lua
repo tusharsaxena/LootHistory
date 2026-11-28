@@ -43,6 +43,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Reset tooltip layout\226\128\166"                           the Containers tab's closing button
 --   "Put the container order, the hidden containers, the icons, the icon size and the layout back to
 --    their defaults. Asks first."                               its tooltip
+--   "Tick a container to show it, drag it by the handle to reorder, and click its icon to pick
+--    another."                                                the Containers tab's segment editor line
+--   "Drag to reorder"                                         the editor's drag handle tooltip
+--   "Default icon"                                            a row's reset mark tooltip title
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

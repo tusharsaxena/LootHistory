@@ -92,6 +92,9 @@ local SUITES = {
   "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_timeline", "test_timelinetab", "test_autocomplete", "test_testdata", "test_views", "test_panel", "test_panel_filters", "test_panel_auction",
   -- The General page's Keybindings tab (options-ui-§20). After the panel suites, which build the page.
   "test_panel_keybinds",
+  -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
+  -- register and first show the page.
+  "test_panel_tooltip",
   -- The skin seam (core/SkinSetup.lua, skinning-§3): the owner, the appearance rows, the Appearance
   -- tab's place and one pick's single repaint. After the panel suites, which build the page; before
   -- test_profiles, and it leaves the harness on `Default` and the skin on Ka0s Default.
@@ -413,5 +416,7 @@ _G.LH_TEST = Kit.expose{
 
 -- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the
 -- WoW Forever run (frames the skin, analytics and panel suites paint stay alive), and one more sample
--- source tipped it over. LootHistory#40 tracks finding them and putting the budget back.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 320 }
+-- source tipped it over. LootHistory#40 tracks finding them and putting the budget back. 330 from
+-- #34b (M5.3): the Tooltip page's icon browser, built once and kept for the session as the client
+-- keeps it, took the Retail run 2 MB past 320 (it stood at 319.5 before).
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 330 }

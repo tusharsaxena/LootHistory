@@ -2030,6 +2030,22 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
+### test_panel_tooltip.lua (13)
+
+- IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
+- Tooltip editor: six rows in the stored order, at the top of the Containers tab
+- Tooltip editor: a drag is one splice of the whole order, one write, and it repaints
+- Tooltip editor: the shown box writes hidden whole, inverted, and the block leaves it out
+- Tooltip editor: a pick, and the row's reset mark puts the D29 default back
+- Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px
+- Tooltip editor: under the breakdown off, every control grays and nothing can be dragged
+- Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever
+- Tooltip editor: every row's tooltip names the container and what it counts
+- Tooltip picker: a default opens on Game icons' items, Glyphs is not offered, and Choose writes the pick
+- Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
+- Tooltip picker: the addon's stand-down closes the browser and refuses it until the stand-up
+- Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing
+
 ### test_skinsetup.lua (15)
 
 - Skin seam: the owner is the folder name, and NS.Skin is its facade
@@ -2270,7 +2286,7 @@ Total.
 - no rendered LibKa0s string in this addon is an unresolved SCREAMING_SNAKE key
 - every file of LibKa0s.xml is vendored and loads
 - the vendored copy carries the library's MIT license
-- the ten adopted majors all resolved, and the seams are wired to them
+- the eleven adopted majors all resolved, and the seams are wired to them
 - every seam file resolves its major with the silent flag
 - the Options page registry built every page this addon declares
 - the Options descriptor passes addonName, the FOLDER name, to the library
@@ -3222,6 +3238,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
+| test_panel_tooltip.lua | 13 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3276,4 +3293,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2781** |
+| **Total** | **2794** |

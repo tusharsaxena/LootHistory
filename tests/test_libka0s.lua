@@ -572,11 +572,12 @@ end)
 -- file quietly failing to resolve its major (a mis-typed name, a vendored copy that did not
 -- register) is a red case rather than a silently degraded addon that still passes everything else.
 
-test("the ten adopted majors all resolved, and the seams are wired to them", function()
+test("the eleven adopted majors all resolved, and the seams are wired to them", function()
   for _, major in ipairs({ "LibKa0s-Core-1.0", "LibKa0s-Media-1.0", "LibKa0s-DebugLog-1.0",
                            "LibKa0s-Slash-1.0", "LibKa0s-Options-1.0",
                            "LibKa0s-Widgets-1.0", "LibKa0s-Env-1.0",
-                           "LibKa0s-Pool-1.0", "LibKa0s-Item-1.0", "LibKa0s-Feed-1.0" }) do
+                           "LibKa0s-Pool-1.0", "LibKa0s-Item-1.0", "LibKa0s-Feed-1.0",
+                           "LibKa0s-IconBrowser-1.0" }) do
     assertTrue(T.mocks.LibStub(major, true) ~= nil, major .. " did not register")
   end
   -- Reached through the addon's own keys rather than through LibStub, so a seam that resolved the
@@ -598,6 +599,9 @@ test("the ten adopted majors all resolved, and the seams are wired to them", fun
     "Item seam not published")
   assertTrue(type(NS.NewFeed) == "function" and type(NS.FeedStub) == "table"
     and NS.FeedLib == T.mocks.LibStub("LibKa0s-Feed-1.0", true), "Feed seam not published")
+  -- The Tooltip page's icon picker (#34b, D32): published unchanged, as Quick Comms' seam does.
+  assertTrue(NS.IconBrowserLib == T.mocks.LibStub("LibKa0s-IconBrowser-1.0", true)
+    and type(NS.IconBrowserLib.New) == "function", "IconBrowser seam not published")
 end)
 
 test("every seam file resolves its major with the silent flag", function()
@@ -606,7 +610,7 @@ test("every seam file resolves its major with the silent flag", function()
   -- would look fine, because a lookup table that never raises resolves to nil and passes.
   for _, path in ipairs({ "core/CoreSetup.lua", "core/DebugLogSetup.lua", "core/WidgetsSetup.lua",
                           "core/EnvSetup.lua", "core/PoolSetup.lua", "core/ItemSetup.lua",
-                          "core/FeedSetup.lua", "core/Constants.lua", "core/Compat.lua", "core/CompatClient.lua",
+                          "core/FeedSetup.lua", "core/IconBrowserSetup.lua", "core/Constants.lua", "core/Compat.lua", "core/CompatClient.lua",
                           "settings/Slash.lua", "settings/OptionsSetup.lua",
                           "settings/Schema.lua" }) do
     local src = Loader.readFile(path)

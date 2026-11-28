@@ -113,6 +113,7 @@ core\PerfSetup.lua
 # CONVENTIONAL: the dropdown and reorder art resolves through NS.Icon (core\MediaSetup.lua) at
 # call time, inside NS.MakeDropdown / NS.MakeReorderList; nothing is read at load. Kept below Media.
 core\WidgetsSetup.lua
+core\IconBrowserSetup.lua
 # LOAD-BEARING POSITION: the file-load lib:New descriptor reads NS.Constants.FONT_MONO;
 # core\Constants.lua must be above.
 core\DebugLogSetup.lua

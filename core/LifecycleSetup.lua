@@ -207,6 +207,9 @@ local STAND_DOWN_STEPS = {
   -- The first-run skin picker is a frame this addon shows; it goes down unmarked, so it comes back
   -- on the next login the addon stands up for (core/SkinSetup.lua).
   call("HideSkinPicker"),
+  -- The Tooltip page's icon browser (#34b, settings/PanelTooltip.lua): closed, and refusing an Open
+  -- until the stand-up; the segment editor's icon buttons say why meanwhile.
+  method("TooltipPage", "StandDown"),
   cancelDeferralsStep,
   -- Hidden here as well as refused in the ladder, and both are needed: the ladder stops the window
   -- coming back, this takes down the one that is already up.
@@ -242,6 +245,7 @@ local STAND_UP_STEPS = {
   method("ToastBlizz", "Enable"),
   method("HoldingsTally", "Enable"), method("HoldingsTip", "Enable"),
   method("HoldingsAPI", "Enable"),
+  method("TooltipPage", "StandUp"),
   standUpLogStep,
 }
 

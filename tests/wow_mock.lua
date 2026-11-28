@@ -411,6 +411,9 @@ return function()
     return f
   end
   M.UIParent = M.__stubFrame()
+  -- A number, as the client answers: LibKa0s-IconBrowser-1.0 builds its modal band on UIParent's
+  -- level (the Tooltip page's icon picker, #34b). The stub's blanket answer is the frame itself.
+  function M.UIParent:GetFrameLevel() return 0 end
 
   -- ── AceGUI container methods this addon uses ───────────────────────────────
   -- The kit's widget factory models the setters LibKa0s's own makers call. The inverted set picker
