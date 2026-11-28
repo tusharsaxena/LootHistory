@@ -865,6 +865,14 @@ end
 --- Stand-up, after the gain feed and every observer: the logout hooks once per client session, the
 --- restore once, a stand-down pause resumed, then Reconcile (which hands GainFeed the farm set again
 --- after the stand-down dropped it).
+---
+--- A DISABLED INSTALL'S LOGIN STAND-UP RESTORES NOTHING. `addon:OnEnable` always stands up and the
+--- latch then stands a disabled install back down (core/LootHistory.lua), and `IsStoodDown()` is
+--- false in between. A restore there would finish a stale session (a SavedVariables write, the
+--- farmKeep trim and a chat line) or resume one only for the stand-down to re-pause it, from an
+--- addon the player switched off (slash-commands-§7). So while the stored switch is off the step
+--- returns before the restore and before Reconcile, `_restored` stays unset, and the first stand-up
+--- with the addon on runs the restore instead.
 function Farm:Enable()
   if not NS.addon then return end
   if not self._hooked then
@@ -873,6 +881,7 @@ function Farm:Enable()
   end
   local now = time()
   if not self._restored then
+    if NS.AddonIsOff() then return end
     self._restored = true
     self:Restore(now)
   else
@@ -883,9 +892,10 @@ function Farm:Enable()
 end
 
 --- Stand-down, before the gain feed's: a running session paused `standDown` (an already paused one
---- keeps its reason), then every registration, the hook, the farm set and both deferrals down.
+--- keeps its reason), then every registration, the hook, the farm set and both deferrals down. A
+--- session not yet restored (a disabled login, above) is left exactly as saved.
 function Farm:Disable()
-  local s = self:Active()
+  local s = self._restored and self:Active()
   if s and s.runningSince then pause(self, s, "standDown", time()) end
   if self._live then goDown(self) end
 end

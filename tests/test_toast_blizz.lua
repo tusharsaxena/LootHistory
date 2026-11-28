@@ -95,6 +95,30 @@ test("ToastBlizz: the gain feed off (no feed enabled) restores the alerts", func
   NS.GainFeed:Recompute()
 end)
 
+test("ToastBlizz: a farm session with every feed off leaves Blizzard's alerts alone", function()
+  -- The farm set turns GainFeed.on true with no toast feed enabled (#39); the alerts follow the
+  -- toast half only (GainFeed.toastOn), so the settings row's "with every feed off" stays true.
+  local af = alertFrame(C.BLIZZ_ALERT_EVENTS)
+  local feeds = NS.db.profile.settings.toasts.feeds
+  local saved, savedFarm = {}, NS.GainFeed._farm
+  for _, fid in ipairs(C.TOAST_FEEDS) do saved[fid] = feeds[fid].enabled end
+  local ok, err = pcall(withAlerts, af, true, function()
+    for _, fid in ipairs(C.TOAST_FEEDS) do feeds[fid].enabled = false end
+    NS.GainFeed:SetFarm(C.FARM.GAIN_KINDS)
+    assertTrue(NS.GainFeed.on, "the farm's set alone turns the gain feed on")
+    assertFalse(NS.GainFeed.toastOn, "but no toast feed is enabled")
+    assertEqual(#TB._suppressed, 0, "so nothing of Blizzard's is hidden during the session")
+    for _, e in ipairs(C.BLIZZ_ALERT_EVENTS) do assertTrue(af.reg[e], e .. " still the client's") end
+    for fid, v in pairs(saved) do feeds[fid].enabled = v end
+    NS.GainFeed:Recompute()
+    assertTrue(NS.GainFeed.toastOn)
+    assertEqual(#TB._suppressed, 3, "a feed back on hides them, farm or not")
+  end)
+  for fid, v in pairs(saved) do feeds[fid].enabled = v end
+  NS.GainFeed:SetFarm(savedFarm)
+  if not ok then error(err, 0) end
+end)
+
 test("ToastBlizz: the addon stood down restores the alerts, and stood up hides them again", function()
   local af = alertFrame(C.BLIZZ_ALERT_EVENTS)
   withAlerts(af, true, function()

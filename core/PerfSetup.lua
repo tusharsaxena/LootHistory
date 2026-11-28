@@ -13,8 +13,8 @@ local addonName, NS = ...
 --
 -- WHY THIS ADDON NOW HAS ONE. It held the performance-§12 no-combat-path exemption until the
 -- timeline ledger (spec §13 F2): holdings diffing put real work behind BAG_UPDATE, money and
--- currency events, which is exactly the exemption's re-check trigger. The buckets are the six
--- handlers that run in combat; the reconcile itself never does (Reconciler:Flush defers to
+-- currency events, which is exactly the exemption's re-check trigger. The buckets are the handlers
+-- that run in combat (fourteen now, docs/performance.md lists them); the reconcile itself never does (Reconciler:Flush defers to
 -- PLAYER_REGEN_ENABLED) and is measured offline by tests/perf.lua instead.
 --
 -- Suspend no longer loses data the way the old criterion (c) feared: what changes while window B
@@ -71,7 +71,7 @@ NS.Perf = lib:New({
     { key = "appearanceEvent" }, -- Appearance:OnSourceAdded / OnSourceRemoved (Retail; bursts on an ensemble)
     -- GainFeed:Send (#38): the GAIN fan-out, every receiver inside it. No one parent to declare: it
     -- runs inside the seven capture buckets that send and at top level from the holdings diff, and
-    -- each call site passes the parent it ran in (docs/performance.md, Documented deviations).
+    -- each call site passes the parent it ran in (docs/performance.md, The buckets).
     { key = "gainSend" },
     -- The toast feeds' content call (#38, modules/ToastFeed.lua): inside gainSend on a push, at top
     -- level on a repaint, settle or refresh (the observed parent is passed).

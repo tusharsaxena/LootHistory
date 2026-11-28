@@ -141,7 +141,9 @@ NS.defaults.profile = {
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                    questRewards = true, containers = true, quality = true, rep = true, xp = true,
                    skill = true, looks = true, currency = false, deaths = false },
-      panel = {}, details = {},
+      -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
+      -- panel's point and the Details window's geometry are named non-setting state.
+      panel = { minimized = false }, details = {},
     },
     auction = {                -- AH-price cascade (see modules/AuctionPrice.lua)
       enabled = true,

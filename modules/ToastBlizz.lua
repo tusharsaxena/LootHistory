@@ -7,7 +7,9 @@ local C = NS.Constants
 -- docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md §10.2; D14, D25). Off by default
 -- (`settings.toasts.hideAlerts`), and fully restored on disable: the switch off, the gain feed off
 -- (no feed enabled) or the addon stood down all re-register exactly the events this file took away,
--- in the order it took them. Chat-line hiding is out of scope (D25).
+-- in the order it took them. Chat-line hiding is out of scope (D25). "A feed enabled" is
+-- `GainFeed.toastOn`, never `GainFeed.on`: a running farm session also turns `on` true (#39), and a
+-- farm with every toast feed off must leave Blizzard's alerts alone.
 --
 -- TAINT: no Blizzard function is replaced and no Blizzard table is written. AlertFrame's
 -- UnregisterEvent / RegisterEvent are frame method calls, which store no addon value on the frame
@@ -22,7 +24,7 @@ TB._suppressed = TB._suppressed or {}   -- the event names suppressed now, in or
 local function wanted()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   local on = s and s.toasts and s.toasts.hideAlerts == true
-  return on and TB._up == true and NS.GainFeed ~= nil and NS.GainFeed.on == true
+  return on and TB._up == true and NS.GainFeed ~= nil and NS.GainFeed.toastOn == true
 end
 
 --- Suppress or restore, as the switch and the gain feed say. Idempotent: called from Enable, from

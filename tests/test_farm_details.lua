@@ -298,8 +298,9 @@ end)
 
 -- ── resize ───────────────────────────────────────────────────────────────────────────────────
 
-test("FarmDetails: resizable from 480x300; a size tick relays only, the release rebinds once and saves", function()
-  -- red under: the rebind or the save wired to OnSizeChanged, or the grip ignoring the lock.
+test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()
+  -- red under: the rebind or the save wired to OnSizeChanged, the relayout run per tick rather than
+  -- once per frame (standalone-windows *Resizing*), or the grip ignoring the lock.
   world(function()
     FD:Open(save(mockFinished()))
     FD:SelectTab("Items")
@@ -313,8 +314,17 @@ test("FarmDetails: resizable from 480x300; a size tick relays only, the release 
     rawset(list, "Relayout", function(l) relays = relays + 1; return relay(l) end)
     NS.db.profile.settings.farm.details = {}
     f:SetSize(800, 500)
+    relays = 0
     for _ = 1, 3 do f:__fire("OnSizeChanged", 800, 500) end
-    assertTrue(relays >= 3, "each tick relays the columns")
+    assertEqual(relays, 0, "a tick only marks the relayout pending")
+    local pulse = f.relayPulse
+    assertTrue(pulse:GetScript("OnUpdate") ~= nil, "the one-frame pulse is armed")
+    pulse:__fire("OnUpdate", 0.016)
+    assertEqual(relays, 1, "three ticks in one frame relay the columns once")
+    assertEqual(pulse:GetScript("OnUpdate"), nil, "the pulse disarms after its pass")
+    pulse:__fire("OnUpdate", 0.016)
+    assertEqual(relays, 1, "an idle frame runs no pass")
+    f:__fire("OnSizeChanged", 800, 500)
     assertEqual(binds, 0, "a tick never rebinds")
     assertEqual(NS.db.profile.settings.farm.details.w, nil, "a tick never saves")
     with(NS.db.profile.settings, { locked = false }, function()
@@ -322,6 +332,8 @@ test("FarmDetails: resizable from 480x300; a size tick relays only, the release 
       f.resizeGrip:__fire("OnMouseUp", "LeftButton")
     end)
     assertEqual(binds, 1, "one rebind on release")
+    assertEqual(relays, 2, "the release flushed the pending relayout before its rebind")
+    assertEqual(pulse:GetScript("OnUpdate"), nil, "and disarmed the pulse")
     local d = NS.db.profile.settings.farm.details
     assertEqual(d.w, 800); assertEqual(d.h, 500)
     rawset(list, "Bind", nil); rawset(list, "Relayout", nil)

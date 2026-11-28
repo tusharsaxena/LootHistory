@@ -39,6 +39,7 @@ GainFeed.wants = { ITEM = false, GOLD = false, CURRENCY = false, REPUTATION = fa
 GainFeed.toastWants = { ITEM = false, GOLD = false, CURRENCY = false, REPUTATION = false, APPEARANCE = false,
                         XP = false, SKILL = false }
 GainFeed.on = false
+GainFeed.toastOn = false   -- some toast feed is enabled (`on` also counts the farm's set)
 GainFeed.claims = {}
 
 local function wipe(t) for k in pairs(t) do t[k] = nil end end
@@ -165,21 +166,22 @@ local function syncObservers()
   if NS.ToastBlizz and NS.ToastBlizz.Apply then NS.ToastBlizz:Apply() end
 end
 
---- Rebuild `toastWants`, `wants` and `on` from the feeds' settings and the farm's set, then let each
+--- Rebuild `toastWants`, `toastOn`, `wants` and `on` from the feeds' settings and the farm's set, then let each
 --- observer register or unregister to match. Appearances are wanted only where they are a feature.
 function GainFeed:Recompute()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   local feeds = s and s.toasts and s.toasts.feeds
-  local farm, any = self._farm, false
+  local farm, any, toastAny = self._farm, false, false
   for leaf, kind in pairs(C.TOAST_KIND_KEYS) do
     local want = feedWants(feeds, leaf)
     if kind == C.GainKind.APPEARANCE and not C.FEATURE.appearances then want = false end
     self.toastWants[kind] = want
+    toastAny = toastAny or want
     local w = want or (farm ~= nil and farm[kind] == true and (kind ~= C.GainKind.APPEARANCE or C.FEATURE.appearances))
     self.wants[kind] = w
     any = any or w
   end
-  self.on = any
+  self.on, self.toastOn = any, toastAny
   syncObservers()
 end
 
@@ -207,7 +209,7 @@ end
 function GainFeed:Disable()
   for k in pairs(self.wants) do self.wants[k] = false end
   for k in pairs(self.toastWants) do self.toastWants[k] = false end
-  self.on, self._farm = false, nil
+  self.on, self.toastOn, self._farm = false, false, nil
   wipe(self.claims)
   if self.__ev then
     self.__ev:UnregisterAllMessages()

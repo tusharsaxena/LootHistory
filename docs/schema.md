@@ -443,6 +443,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.idleMinutes` | General (Session) | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
 | `settings.farm.showPanelOnStart` | General (Session) | CheckBox | `true` | **Show the panel when a session starts**. |
 | `settings.farm.keep` | General (Session) | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
+| `settings.farm.panel.minimized` | General (Session) | none (`skipRender`) | `false` | **Farm panel minimized**: the companion panel's minimized view. Its control is the panel's own minimize mark and a title-bar double-click (`FP:ToggleMinimized`, `modules/FarmPanel.lua`), which write it through `Schema:Set`; the row's `onChange` repaints the mark and the view (`FP:OnMinimizedChanged`), so `/lh set` reaches the same repaint. A row because a control chooses it (`architecture-§5`); the panel's point beside it is named non-setting state. |
 | `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
 | `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): instance kind `party`, Mythic+ and Timewalking included. |
 | `settings.farm.offer.raid` | General (Instances) | CheckBox | `true` | **Raids** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `raid`. |
@@ -497,10 +498,11 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   library's `Lock`, `Unlock` or compartment functions, its only other writes into the table. The
   scope is **global** and launcher-§3 fixes it there: a profile switch must not move a player's
   buttons, and no reset reaches it either.
-- **`NS.db.profile.settings.farm.panel`**, the farm panel's `{ point, x, y, minimized }` (#39, farm
+- **`NS.db.profile.settings.farm.panel`**, the farm panel's `{ point, x, y }` (#39, farm
   spec §4.5). `modules/FarmPanel.lua` is its only writer: the title bar's `OnDragStop` stores the
-  point, and `FP:ToggleMinimized` (the header's minimize mark and a title-bar double-click) flips
-  `minimized`. A profile reset brings it back with the rest of the profile, and every profile event
+  point. The table's fourth key, `minimized`, is not named state: a control (the header's minimize
+  mark and a title-bar double-click) chooses it, so it is the `settings.farm.panel.minimized` row,
+  written only through `Schema:Set`. A profile reset brings it back with the rest of the profile, and every profile event
   re-reads it (`FP:AdoptProfile`, fanned out from `B:AdoptProfile`).
 - **`NS.db.profile.settings.farm.details`**, the farm Details window's `{ point, x, y, w, h }` (#39,
   farm spec §4.5). `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and

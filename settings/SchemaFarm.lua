@@ -117,6 +117,16 @@ local function generalRows(out)
       g.farmKeep = v
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
+  -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
+  -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which
+  -- write it through Schema:Set; nothing on this page draws it, so it is skipRender.
+  r("panel.minimized", { type = "bool", widget = "CheckBox", skipRender = true,
+    default = PD.settings.farm.panel.minimized, label = "Farm panel minimized",
+    tooltip = "Whether the farm panel shows only the headline, the clock and its buttons.",
+    onChange = function(v)
+      if NS.FarmPanel and NS.FarmPanel.OnMinimizedChanged then NS.FarmPanel:OnMinimizedChanged() end
+      changed("panel.minimized", v)
+    end })
   offerRows(out)
 end
 

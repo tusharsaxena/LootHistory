@@ -11,7 +11,7 @@ combat. That was the exemption's re-check trigger, and the row is retired (see
 
 ## The buckets
 
-Twelve, in report order. Each is a handler that runs **in combat**:
+Fourteen, in report order. Each is a handler that runs **in combat**:
 
 | Bucket | Handler | What it covers |
 |---|---|---|

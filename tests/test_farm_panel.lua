@@ -134,7 +134,12 @@ test("FarmPanel: minimize swaps the mark's art and tip, persists, and a title do
     assertEqual(path, NS.Icon("fullscreen-enter")); assertEqual(mark.__tip, "Expand the panel")
     assertEqual(f.view, "min")
     FP:ToggleMinimized()
-    assertEqual(NS.db.profile.settings.farm.panel.minimized, nil)
+    assertEqual(NS.db.profile.settings.farm.panel.minimized, false)
+    -- The state is a schema row (architecture-§5): `/lh set` reaches the same repaint.
+    assertTrue(NS.Schema:Set("settings.farm.panel.minimized", true))
+    assertEqual(f.view, "min"); assertEqual(mark.__tip, "Expand the panel")
+    assertTrue(NS.Schema:Set("settings.farm.panel.minimized", false))
+    assertEqual(f.view ~= "min", true)
     assertEqual(path, NS.Icon("fullscreen-exit")); assertEqual(mark.__tip, "Minimize the panel")
     -- Two presses within the window are one double-click; two far apart are not.
     M.__now = 100

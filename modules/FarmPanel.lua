@@ -66,7 +66,8 @@ end
 local function settings() return (NS.db and NS.db.profile and NS.db.profile.settings) or {} end
 local function farmSettings() return settings().farm or {} end
 
--- The panel's named non-setting state (§4.5): { point, x, y, minimized }.
+-- The panel's table (§4.5): `point`, `x`, `y` are named non-setting state; `minimized` is the
+-- settings.farm.panel.minimized row, written only through Schema:Set (FP:ToggleMinimized).
 local function panelState()
   local s = settings()
   s.farm = s.farm or {}
@@ -613,11 +614,16 @@ function FP:PaintMinimizeMark()
   NS.Browser:PaintMark(frame.minimizeButton, icon, tip)
 end
 
---- Flip minimized (the shrink / enlarge mark and a title-bar double-click); the state persists (§4.5).
+--- Flip minimized (the shrink / enlarge mark and a title-bar double-click). The state is a schema row,
+--- `settings.farm.panel.minimized` (architecture-§5: a control chooses it), so the flip is a write
+--- through Schema:Set and the row's onChange repaints (FP:OnMinimizedChanged).
 function FP:ToggleMinimized()
-  local p = panelState()
-  p.minimized = (not p.minimized) or nil
-  debug("farm panel %s", p.minimized and "minimized" or "expanded")
+  NS.Schema:Set("settings.farm.panel.minimized", panelState().minimized ~= true)
+end
+
+--- The row's reaction, whoever wrote it (this panel's mark or `/lh set`): the mark and the view.
+function FP:OnMinimizedChanged()
+  debug("farm panel %s", panelState().minimized and "minimized" or "expanded")
   self:PaintMinimizeMark()
   self:Refresh()
 end

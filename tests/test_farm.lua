@@ -363,6 +363,39 @@ test("Farm: a paused session left stale is finished; a standDown pause within th
   end)
 end)
 
+test("Farm: a disabled login's stand-up restores nothing; the first stand-up with the addon on does", function()
+  -- addon:OnEnable stands up and the latch stands a disabled install back down; a restore in that
+  -- window would finish a stale session (a SavedVariables write and a chat line) from a switched-off
+  -- addon (slash-commands-§7). red under: drop the NS.AddonIsOff() return in Farm:Enable.
+  local prof = NS.db.profile.settings
+  local savedEnabled, savedRestored = prof.enabled, F._restored
+  local ok, err = pcall(world, function(g)
+    local s = F:Start()
+    sendGold(100, "KILL")
+    F:Disable()                                  -- saved paused standDown, nothing live
+    s.lastSeen = T0
+    local active, reason = s.activeSec, s.pauseReason
+    F._restored, prof.enabled = nil, false
+    clock.t = T0 + NS.Constants.FARM.STALE_SEC + 600
+    local out = chat(function() F:Enable(); F:Disable() end)
+    assertEqual(#out, 0, "a disabled login printed: " .. tostring(out[1]))
+    assertEqual(g.farm[me()].active, s, "the stale session is still open, as saved")
+    assertEqual(s.endReason, nil)
+    assertEqual(s.activeSec, active)
+    assertEqual(s.pauseReason, reason)
+    assertEqual(F._restored, nil, "the restore is still owed")
+    assertTrue(F._live ~= true, "and nothing registered")
+    prof.enabled = true
+    out = chat(function() F:Enable() end)
+    assertTrue(F._restored == true, "the first stand-up with the addon on restores")
+    assertEqual(g.farm[me()].active, nil, "and finishes the stale session")
+    assertEqual(s.endReason, "stale")
+    assertTrue(out[1] ~= nil and out[1]:find("was left open", 1, true) ~= nil, tostring(out[1]))
+  end)
+  prof.enabled, F._restored = savedEnabled, savedRestored
+  if not ok then error(err, 0) end
+end)
+
 test("Farm: sessions are per character: another character's open session is neither read nor restored", function()
   world(function(g)
     local other = FM.New(T0 - 99999, 1, "Other-Realm", "MAGE", "Hallowfall")

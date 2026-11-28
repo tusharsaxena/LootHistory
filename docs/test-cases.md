@@ -2543,7 +2543,7 @@ Total.
 - Dispatch: Record appearances off unregisters the two TRANSMOG rows and on restores them
 - Dispatch: the reputation row follows Record reputation OR the gain feed, and the Progress rows the feed
 
-### test_farm.lua (36)
+### test_farm.lua (37)
 
 - Farm: with no session nothing is registered; Start registers all of it, Finish takes it all down
 - Farm: Start while a session is open refuses on one line
@@ -2559,6 +2559,7 @@ Total.
 - Farm: Enable installs the logout family once and its bodies drive the intent
 - Farm: a crash restores within the stale window and is finished as stale beyond it
 - Farm: a paused session left stale is finished; a standDown pause within the window resumes
+- Farm: a disabled login's stand-up restores nothing; the first stand-up with the addon on does
 - Farm: sessions are per character: another character's open session is neither read nor restored
 - Farm: during a simulation PLAYER_LOGOUT never writes the live session
 - Farm: a KILL window counts each corpse once, AoE included; a skinning window adds nothing
@@ -2651,7 +2652,7 @@ Total.
 - FarmDetails: the Log reads newest first and decodes each kind
 - FarmDetails: the Log binds only the visible slice of 2000 lines and notes the dropped ones
 - FarmDetails: a header click sorts Items; the Log is not re-sortable
-- FarmDetails: resizable from 480x300; a size tick relays only, the release rebinds once and saves
+- FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves
 - FarmDetails: the saved geometry comes back on the next build's restore
 - FarmDetails: the open session refreshes live, coalesced, and follows its finish into the saved list
 - FarmDetails: a window whose session is gone closes; a saved session ignores gain traffic
@@ -2744,12 +2745,13 @@ Total.
 - Toasts: onLeave hides the tooltip only while the toast row still owns it
 - Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it
 
-### test_toast_blizz.lua (7)
+### test_toast_blizz.lua (8)
 
 - ToastBlizz: the switch on hides exactly the alert events AlertFrame has, and off restores them in order
 - ToastBlizz: off by default
 - ToastBlizz: the switch written through the Schema seam applies at once
 - ToastBlizz: the gain feed off (no feed enabled) restores the alerts
+- ToastBlizz: a farm session with every feed off leaves Blizzard's alerts alone
 - ToastBlizz: the addon stood down restores the alerts, and stood up hides them again
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
@@ -3317,13 +3319,13 @@ Total.
 | test_probe.lua | 19 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
-| test_farm.lua | 36 |
+| test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 29 |
 | test_farm_details.lua | 22 |
 | test_farm_tab.lua | 22 |
 | test_toast_feed.lua | 51 |
-| test_toast_blizz.lua | 7 |
+| test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3349,4 +3351,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2842** |
+| **Total** | **2844** |

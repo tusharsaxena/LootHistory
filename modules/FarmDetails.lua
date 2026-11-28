@@ -598,25 +598,48 @@ local function ensureDetails()
   f.tab = FD.TABS[1]
   buildTabs(f)
   -- The corner grip through the seam (Core.MakeResizable). Lock frame gates it (canResize, read at
-  -- every press). A size tick is only the cheap relayout below; the save and the full rebind run
-  -- once, on release (onResizeStop), never per OnSizeChanged.
+  -- every press). A size tick only marks the cheap relayout below pending, and the pending pass runs
+  -- once on the next rendered frame (standalone-windows *Resizing*: at most one layout pass per
+  -- frame, never one per call). The save and the full rebind run once, on release (onResizeStop),
+  -- after a pending relayout is flushed, never per OnSizeChanged.
+  f.relayPulse = CreateFrame("Frame", nil, f)
   NS.MakeResizable(f, {
     owner = addonName,
     minWidth = MIN_W,
     minHeight = MIN_H,
     canResize = function() return not NS.Browser:IsLocked() end,
     onResizeStop = function()
+      FD:FlushRelayout()
       saveGeometry()
       FD:Rebind()
     end,
   })
-  f:HookScript("OnSizeChanged", function() FD:RelayoutShown() end)
+  f:HookScript("OnSizeChanged", function() FD:QueueRelayout() end)
   restoreGeometry()
   FD:LayoutDetails()
   return f
 end
 
---- The size tick's whole job: the shown list's column widths (no rebind, no save).
+local function runPulse(pulse)
+  pulse:SetScript("OnUpdate", nil)
+  FD:RelayoutShown()
+end
+
+--- A size tick: arm the one-frame pulse that runs RelayoutShown once, however many ticks the frame
+--- saw. Armed only while a pass is pending, so an idle window carries no OnUpdate.
+function FD:QueueRelayout()
+  local pulse = details and details.relayPulse
+  if not pulse then return self:RelayoutShown() end
+  if not pulse:GetScript("OnUpdate") then pulse:SetScript("OnUpdate", runPulse) end
+end
+
+--- Run a pending relayout now (the release, before its rebind reads the column widths).
+function FD:FlushRelayout()
+  local pulse = details and details.relayPulse
+  if pulse and pulse:GetScript("OnUpdate") then runPulse(pulse) end
+end
+
+--- The pending pass's whole job: the shown list's column widths (no rebind, no save).
 function FD:RelayoutShown()
   local list = details and details.lists[details.tab]
   if list then list:Relayout() end

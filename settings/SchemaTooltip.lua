@@ -88,7 +88,7 @@ local function generalRows(out)
   -- The Open in Loot History hint (#34, D28).
   r("showHint", { type = "bool", widget = "CheckBox", label = "Show the \"open in Loot History\" hint",
     tooltip = "End an item's block with the key that opens it in Loot History. "
-      .. "Shows nothing until you bind Open in Loot History (the General page > Keybindings). "
+      .. "Shows nothing while Open in Loot History has no key (Ctrl-Alt-L by default; the General page > Keybindings). "
       .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock })
   -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTipPaint.lua).
