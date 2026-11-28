@@ -19,6 +19,9 @@ local FARM_TOGGLE = "LootHistoryToggleFarm"
 local FARM_SF     = "LootHistoryFarmStartFinish"
 local FARM_TOGGLE_BINDING = "CLICK " .. FARM_TOGGLE .. ":LeftButton"
 local FARM_SF_BINDING     = "CLICK " .. FARM_SF .. ":LeftButton"
+-- Open in Loot History (#34, D28): fourth, in the same category, with no default key.
+local OPEN_ITEM = "LootHistoryOpenItem"
+local OPEN_ITEM_BINDING = "CLICK " .. OPEN_ITEM .. ":LeftButton"
 
 local function readBindings()
   local f = io.open("Bindings.xml", "rb")
@@ -28,8 +31,8 @@ local function readBindings()
   return text
 end
 
-test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, then the two farm bindings, "
-  .. "in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled", function()
+test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in "
+  .. "Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled", function()
   -- The kit's shared check (Kit.assertBindingsXml, kit revision 42): every <Binding> carries
   -- category="BINDING_HEADER_LOOTHISTORY" (its own section in Options -> Keybindings, titled with
   -- the brand) and no header= (a header inside a category draws as a blank spacer row); no default
@@ -43,12 +46,14 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, then the
     commands = NS.BINDINGS,
     brand    = NS.BRAND,
     labels   = { [BINDING] = "Toggle history browser", [FARM_TOGGLE_BINDING] = "Toggle farm session",
-                 [FARM_SF_BINDING] = "Start or finish farm session" },
+                 [FARM_SF_BINDING] = "Start or finish farm session",
+                 [OPEN_ITEM_BINDING] = "Open in Loot History" },
   })
-  assertEqual(#list, 3, "exactly three <Binding>s")
+  assertEqual(#list, 4, "exactly four <Binding>s")
   assertEqual(list[1].name, BINDING, "the binding's name never changes: saved keys survive")
   assertEqual(list[2].name, FARM_TOGGLE_BINDING, "the farm toggle second")
   assertEqual(list[3].name, FARM_SF_BINDING, "Start or finish third")
+  assertEqual(list[4].name, OPEN_ITEM_BINDING, "Open in Loot History fourth")
   -- No Lua in the element: the click IS the action, and a body would be a second handler.
   local text = readBindings()
   for tag in text:gmatch("<Binding%s[^>]*>") do
@@ -62,7 +67,7 @@ test("keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window firs
     -- red under: a second list somewhere else, the Show window binding not first, or a row with no
     -- tooltip (the tab's label would hover blank).
     assertEqual(type(NS.BINDINGS), "table", "NS.BINDINGS is declared")
-    assertEqual(#NS.BINDINGS, 3, "three bindings")
+    assertEqual(#NS.BINDINGS, 4, "four bindings")
     assertEqual(NS.BINDINGS[1].command, BINDING, "Show window first")
     assertEqual(NS.BINDINGS[1].tooltip, NS.L["Shows or hides the history browser."], "its tooltip")
     assertEqual(NS.BINDINGS[1].tooltip, "Shows or hides the history browser.", "the English")
@@ -71,6 +76,9 @@ test("keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window firs
     assertEqual(NS.BINDINGS[3].command, FARM_SF_BINDING, "Start or finish third")
     assertEqual(NS.BINDINGS[3].tooltip,
       "Starts a farm session, or finishes the running one and shows its summary.", "its tooltip")
+    assertEqual(NS.BINDINGS[4].command, OPEN_ITEM_BINDING, "Open in Loot History fourth")
+    assertEqual(NS.BINDINGS[4].tooltip,
+      "Opens the Holdings tab on the item in the tooltip you are looking at.", "its tooltip")
   end)
 
 test("keybinding: Bindings.xml is not listed in LootHistory.toc", function()
@@ -226,4 +234,74 @@ test("keybinding: the farm buttons exist on a degraded install (no Launcher libr
     assertTrue(b ~= nil, "no " .. name .. " on the degraded path")
     assertEqual(type(b:GetScript("OnClick")), "function", name .. " has its click handler")
   end
+end)
+
+-- ── Open in Loot History (#34, D28; spec 2026-11-28-34b section 4) ───────────────────────────────
+--
+-- The same contract once more: a named, plain, hidden Button registered for AnyDown, above the
+-- launcher seam's degraded exit, asked for a refusal by hold first. A press reads the shown
+-- tooltip's item (Compat.ShownTooltipItemID) and hands it to B:ShowHolding, once.
+
+--- Run `fn(calls, setItem)` with B:ShowHolding recording what it is handed and
+--- Compat.ShownTooltipItemID answering what setItem(id) last set.
+local function withShowHolding(fn)
+  local B, Cm = NS.Browser, NS.Compat
+  local realShow, realShown, calls, item = B.ShowHolding, Cm.ShownTooltipItemID, {}, nil
+  B.ShowHolding = function(_, id) calls[#calls + 1] = id == nil and "none" or id end
+  Cm.ShownTooltipItemID = function() return item end
+  local ok, err = pcall(fn, calls, function(id) item = id end)
+  B.ShowHolding, Cm.ShownTooltipItemID = realShow, realShown
+  if not ok then error(err, 0) end
+end
+
+test("keybinding: the Open in Loot History button exists, is named, is not secure, registers AnyDown", function()
+  -- red under: a missing or renamed button (the key clicks nothing), a secure template, or no click
+  -- registration.
+  local b = M.__namedFrames[OPEN_ITEM]
+  assertTrue(b ~= nil, "no frame named " .. OPEN_ITEM)
+  assertEqual(b.__frameType, "Button", "a plain Button")
+  assertEqual(b.__parent, M.UIParent, "parented to UIParent")
+  assertTrue(b.__template == nil, "no template, so nothing secure")
+  assertEqual(b:IsShown(), false, "hidden")
+  assertEqual(table.concat(b.__clicks or {}, ","), "AnyDown", "registered for AnyDown")
+  assertEqual(rawget(_G, "BINDING_NAME_" .. OPEN_ITEM_BINDING), "Open in Loot History", "its row label")
+end)
+
+test("keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once",
+  function()
+    -- red under: a press that skips the tooltip read, one that calls ShowHolding twice, or one that
+    -- does nothing with no item tooltip up (D28: it then opens the Holdings tab as it was).
+    NS.Schema:Set("settings.enabled", true)
+    withShowHolding(function(calls, setItem)
+      local b = M.__namedFrames[OPEN_ITEM]
+      setItem(990101)
+      b:GetScript("OnClick")(b, "LeftButton", true)
+      setItem(nil)
+      b:GetScript("OnClick")(b, "LeftButton", true)
+      assertEqual(table.concat(calls, ","), "990101,none", "the item, then no item")
+    end)
+  end)
+
+test("keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act",
+  function()
+    withShowHolding(function(calls)
+      local realRefusal, realPrint, printed = NS.RefusalLine, NS.Print, {}
+      NS.RefusalLine = function() return "refused for the test." end
+      NS.Print = function(line) printed[#printed + 1] = line end
+      local ok, err = pcall(function()
+        local b = M.__namedFrames[OPEN_ITEM]
+        b:GetScript("OnClick")(b, "LeftButton", true)
+      end)
+      NS.RefusalLine, NS.Print = realRefusal, realPrint
+      if not ok then error(err, 0) end
+      assertEqual(#calls, 0, "no ShowHolding while refused")
+      assertEqual(table.concat(printed, "|"), "refused for the test.", "one line per press")
+    end)
+  end)
+
+test("keybinding: the Open in Loot History button exists on a degraded install (no Launcher library)", function()
+  local _, _, mocks = dofile("tests/degraded_env.lua")()
+  local b = mocks.__namedFrames[OPEN_ITEM]
+  assertTrue(b ~= nil, "no " .. OPEN_ITEM .. " on the degraded path")
+  assertEqual(type(b:GetScript("OnClick")), "function", "it has its click handler")
 end)

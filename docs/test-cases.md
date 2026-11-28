@@ -323,7 +323,7 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (22)
+### test_compat_tooltip.lua (27)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
 - Compat tooltip: HookTooltipType registers a post call for Item and for Currency
@@ -347,6 +347,11 @@ Total.
 - Compat tooltip: CurrencyQuantity reads GetCurrencyInfo's plain quantity
 - Compat tooltip: ModifierDown reads each key, false for anything else
 - Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil otherwise
+- Compat tooltip: ShownTooltipItemID reads GetItem's link, else the tooltip's own Item data
+- Compat tooltip: ShownTooltipItemID with no tooltip scans GameTooltip, ItemRefTooltip, then the shopping tooltips
+- Compat tooltip: ShownTooltipItemID never reads a secret link or a secret data table
+- Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
+- Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
 ### test_compat_progress.lua (13)
 
@@ -1060,7 +1065,7 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser.lua (88)
+### test_browser.lua (89)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1150,6 +1155,7 @@ Total.
 - History: a Character cell drawn whole adds no name to the row's hover (F2)
 - Character dropdown: a cut-off entry names the character whole, a whole one shows nothing (F2)
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
+- B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 
 ### test_browser_filterbar.lua (24)
 
@@ -1401,9 +1407,9 @@ Total.
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (12)
+### test_keybinding.lua (16)
 
-- keybinding: Bindings.xml has the launcher-§6 shape: Show window, then the two farm bindings, in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled
+- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, no default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
 - keybinding: Bindings.xml is not listed in LootHistory.toc
 - keybinding: the button exists, is named, is not secure, registers AnyDown
@@ -1415,6 +1421,10 @@ Total.
 - keybinding: one farm toggle press is one bare /lh farm; Start or finish picks the word
 - keybinding: a farm press refuses with the RefusalLine while the addon cannot act
 - keybinding: the farm buttons exist on a degraded install (no Launcher library)
+- keybinding: the Open in Loot History button exists, is named, is not secure, registers AnyDown
+- keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once
+- keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act
+- keybinding: the Open in Loot History button exists on a degraded install (no Launcher library)
 
 ### test_slash.lua (50)
 
@@ -1694,7 +1704,7 @@ Total.
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
 - Insights layout: without LibKa0s-Charts-1.0 the tab says so and draws nothing
 
-### test_holdingstab.lua (34)
+### test_holdingstab.lua (36)
 
 - HoldingsTab: model lists things collapsed by default
 - HoldingsTab: expanding a thing adds one line per holder
@@ -1730,8 +1740,10 @@ Total.
 - HoldingsTab group: stripes run per thing across groups; headers carry none; holders keep the parent's
 - HoldingsTab group: an unsupported mode reads as None and leaves History's group alone
 - HoldingsTab group: the Group dropdown is live on Holdings, offers only its modes, and keeps History's pick
+- HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one
+- B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 
-### test_holdings_tip.lua (29)
+### test_holdings_tip.lua (32)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1762,6 +1774,9 @@ Total.
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
 - HoldingsTip: its bus target is registered while up and gone after Disable
+- HoldingsTip: an unbound Open in Loot History draws no hint line (it ships unbound)
+- HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted
+- HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
 
 ### test_timeline.lua (35)
 
@@ -2308,7 +2323,7 @@ Total.
 - parity: the degraded facade's FontFlags and HudFontSize answer what SetFont accepts
 - parity: the degraded facade draws today's edge, and the file-load markup still builds
 
-### test_disabled.lua (28)
+### test_disabled.lua (29)
 
 - slash-commands-§7 step 1: enabled, the addon registers a NON-EMPTY set and draws
 - slash-commands-§7 step 3: disabling UNREGISTERS every event, unit-event and message the addon owns
@@ -2329,6 +2344,7 @@ Total.
 - slash-commands-§7 step 8: the left click opens the panel and writes nothing; the menu grays every feature
 - slash-commands-§7 step 8: the key binding's press while disabled prints exactly one refusal line, writes nothing, shows nothing
 - slash-commands-§7 step 8: under the perf hold alone the press prints exactly one performance-capture line, never the disabled line, and toggles nothing
+- slash-commands-§7 step 8: an Open in Loot History press while disabled prints exactly one refusal line, writes nothing, shows nothing
 - slash-commands-§7 step 9: re-enabling restores the registration set, and from the settings as they are NOW
 - slash-commands-§7 step 10: releasing ONE hold does not resurrect an addon the other is still holding down
 - slash-commands-§7: the latch persists NOTHING, and the stored switch is the only thing that does
@@ -3136,7 +3152,7 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 22 |
+| test_compat_tooltip.lua | 27 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 4 |
 | test_tooltip_place.lua | 9 |
@@ -3161,7 +3177,7 @@ Total.
 | test_escrow.lua | 21 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser.lua | 88 |
+| test_browser.lua | 89 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3171,7 +3187,7 @@ Total.
 | test_layers.lua | 11 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 12 |
+| test_keybinding.lua | 16 |
 | test_slash.lua | 50 |
 | test_slash_verbs.lua | 20 |
 | test_slash_degraded.lua | 17 |
@@ -3181,8 +3197,8 @@ Total.
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
-| test_holdingstab.lua | 34 |
-| test_holdings_tip.lua | 29 |
+| test_holdingstab.lua | 36 |
+| test_holdings_tip.lua | 32 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3208,7 +3224,7 @@ Total.
 | test_libka0s.lua | 30 |
 | test_libka0s_releases.lua | 29 |
 | test_surface_parity.lua | 22 |
-| test_disabled.lua | 28 |
+| test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 24 |
@@ -3246,4 +3262,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2751** |
+| **Total** | **2767** |

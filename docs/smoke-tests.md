@@ -49,7 +49,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 9 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips: holders, class colors, container marks and counts, the Total rule, currencies, live counts at a banker, the stale age, the five settings rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail) |
+| TIP-1 to 11 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips: holders, class colors, container marks and counts, the Total rule, currencies, live counts at a banker, the stale age, the five settings rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 22 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
@@ -2147,6 +2147,23 @@ a tooltip that moves or flickers when the block is added. Result:
 `/reload`, then hover an item this character keeps in its bank → its bank count equals the Holdings
 tab's for that item, never 0. Fail: a bank count of 0, or none. Result:
 
+**TIP-10. Open in Loot History.** Client: both. Options → Keybindings → Ka0s Loot History lists **Open
+in Loot History** fourth, with no key. Bind it (there or under General → Keybindings), hover an item two
+characters hold and press the key → the History window opens on the Holdings tab with the item's name
+in Search and its row open. Press it again → the row stays open. Set Group to Character and press it
+→ every holder's copy is open. Hover a spell or nothing and press it → the Holdings tab opens as it
+was. Shift-click an item into chat, click the link and press the key over the pinned link → that item.
+In combat the window still opens. With the addon disabled, one press prints the disabled line and
+opens nothing. Fail: no window, the wrong item, a row that closes, a Lua error, or a silent disabled
+press. Result:
+
+**TIP-11. The hint line.** Client: both. While Open in Loot History has no key, an item's block ends
+at the Total (or its last holder). Bind it to Ctrl-Alt-L → the block ends with a dim
+"Ctrl-Alt-L: open in Loot History"; a currency's block has no hint. Rebind it to another key with the
+tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
+hint** (General → Interface) → no hint line. Fail: a hint while unbound, a stale key after a rebind, a
+hint on a currency, or a hint with the row off. Result:
+
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
 per-holder table that matches the tooltip's lines. `/dump LootHistory.API.v1.Version()` → `1`. Fail: a
@@ -3429,6 +3446,9 @@ new. FOREVER-22 is now runnable (the runtime landed in M4.1b).
 
 Added by farm mode (#39, M4.1a, 2026-11-28), awaiting the owner: FOREVER-22, new (the WoW Forever
 logout routing, farm spec D-4), runnable once M4.1b lands.
+
+Added by the Open in Loot History binding (#34, D28, M5.1, 2026-11-28), awaiting the owner: TIP-10 and
+TIP-11, new.
 
 Added by the toast hover tooltip (#38, D36, M5.0, 2026-11-28), awaiting the owner: TOAST-23, new.
 

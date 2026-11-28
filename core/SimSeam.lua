@@ -74,6 +74,8 @@ local PURE = {
   HookTooltipType = true, TooltipItemID = true, TooltipCurrencyID = true, TooltipWritable = true,
   IsComparisonTooltip = true, AppendTooltipRows = true, TooltipTint = true, FormatCount = true,
   IsSecret = true,
+  -- Open in Loot History (#34, D28): the shown tooltip's item and the bound key's text are UI reads.
+  ShownTooltipItemID = true, ChordText = true, BindingKeyText = true,
   -- The gain feed's UI actions (#38, toast spec §3.2): a click, a sound and the alert suppression
   -- answer for nobody, and a simulation must never replay them.
   ModifiedLinkClick = true, PlayMediaSound = true, SuppressAlertEvents = true, RestoreAlertEvents = true,

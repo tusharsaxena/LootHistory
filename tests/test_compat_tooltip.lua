@@ -388,3 +388,78 @@ test("Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil othe
   assertNil(C().ClassColor("NOTACLASS")); assertNil(C().ClassColor(nil)); assertNil(C().ClassColor(""))
   with(M, { RAID_CLASS_COLORS = NIL }, function() assertNil(C().ClassColor("MAGE"), "no table") end)
 end)
+
+-- ── Open in Loot History (#34, D28): ShownTooltipItemID, ChordText, BindingKeyText ────────────────
+
+--- A double tooltip named `name`, shown or not, whose GetItem answers `link` (nil: no GetItem) and
+--- whose GetTooltipData answers `data` (nil: no GetTooltipData).
+local function itemTip(h, name, shown, link, data)
+  local tip = h.tooltip(name)
+  if shown then tip:Show() else tip.__shown = false end
+  if link ~= nil then tip.GetItem = function() return "Apple", link end end
+  if data ~= nil then tip.GetTooltipData = function() return data end end
+  return tip
+end
+
+test("Compat tooltip: ShownTooltipItemID reads GetItem's link, else the tooltip's own Item data", function()
+  withDouble(function(h)
+    assertEqual(C().ShownTooltipItemID(itemTip(h, "A", true, "|Hitem:990101::|h[Apple]|h")), 990101)
+    assertEqual(C().ShownTooltipItemID(itemTip(h, "B", true, nil, { type = TDP.TYPES.Item, id = 7 })), 7)
+    assertNil(C().ShownTooltipItemID(itemTip(h, "C", true, nil, { type = 1, id = 8 })),
+      "a spell's data.id is never taken for an item")
+    assertNil(C().ShownTooltipItemID(itemTip(h, "D", false, "|Hitem:5|h[x]|h")), "a hidden tooltip")
+    local forbidden = itemTip(h, "E", true, "|Hitem:5|h[x]|h")
+    forbidden.forbidden = true
+    assertNil(C().ShownTooltipItemID(forbidden), "a forbidden tooltip")
+    assertNil(C().ShownTooltipItemID(itemTip(h, "F", true, "")), "an empty link")
+    assertNil(C().ShownTooltipItemID("not a tooltip"))
+  end)
+end)
+
+test("Compat tooltip: ShownTooltipItemID with no tooltip scans GameTooltip, ItemRefTooltip, then the shopping "
+  .. "tooltips", function()
+    -- red under: a hidden GameTooltip answering, or the pinned ItemRefTooltip skipped.
+    withDouble(function(h)
+      itemTip(h, "GameTooltip", false, "|Hitem:1|h[a]|h")
+      itemTip(h, "ItemRefTooltip", true, "|Hitem:2|h[b]|h")
+      itemTip(h, "ShoppingTooltip1", true, "|Hitem:3|h[c]|h")
+      itemTip(h, "ShoppingTooltip2", false)
+      assertEqual(C().ShownTooltipItemID(), 2, "the first shown tooltip that names an item")
+      M.ItemRefTooltip:Hide()
+      assertEqual(C().ShownTooltipItemID(), 3)
+      M.ShoppingTooltip1:Hide()
+      assertNil(C().ShownTooltipItemID(), "no item tooltip up")
+    end)
+  end)
+
+test("Compat tooltip: ShownTooltipItemID never reads a secret link or a secret data table", function()
+  withDouble(function(h)
+    withSecrets(function()
+      assertNil(C().ShownTooltipItemID(itemTip(h, "A", true, T.secret("|Hitem:5|h[x]|h"))))
+      assertNil(C().ShownTooltipItemID(itemTip(h, "B", true, nil, T.secret({ type = 0, id = 5 }))))
+    end)
+  end)
+end)
+
+test("Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name", function()
+  assertEqual(C().ChordText("ALT-CTRL-L"), "Ctrl-Alt-L", "never the client's ALT-CTRL order")
+  assertEqual(C().ChordText("SHIFT-ALT-CTRL-F9"), "Ctrl-Alt-Shift-F9")
+  assertEqual(C().ChordText("L"), "L")
+  assertEqual(C().ChordText("CTRL-NUMPAD1", function(k) return k == "NUMPAD1" and "Num Pad 1" or nil end),
+    "Ctrl-Num Pad 1", "the key itself as nameOf names it")
+  assertEqual(C().ChordText("CTRL--"), "Ctrl--", "a minus key survives")
+  assertNil(C().ChordText("")); assertNil(C().ChordText(nil))
+end)
+
+test("Compat tooltip: BindingKeyText names the first bound key, nil while unbound", function()
+  local cmd = "CLICK LootHistoryOpenItem:LeftButton"
+  assertNil(C().BindingKeyText(cmd), "it ships unbound")
+  M.SetBinding("ALT-CTRL-L", cmd)
+  local ok, err = pcall(function()
+    assertEqual(C().BindingKeyText(cmd), "Ctrl-Alt-L")
+    with(M, { GetBindingKey = NIL }, function() assertNil(C().BindingKeyText(cmd), "no API") end)
+    assertNil(C().BindingKeyText(nil))
+  end)
+  M.SetBinding("ALT-CTRL-L", nil)
+  if not ok then error(err, 0) end
+end)

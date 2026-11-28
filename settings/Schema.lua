@@ -288,7 +288,7 @@ stamp(MASTER_ROWS, {
 S.MASTER_GROUP     = O.MASTER_GROUP or "Master controls"
 S.MasterAfterGroup = MASTER_AFTER_GROUP
 
--- The five holdings-tooltip rows' shared onChange: one reason, `tooltip`, re-read by
+-- The six holdings-tooltip rows' shared onChange: one reason, `tooltip`, re-read by
 -- modules/HoldingsTip.lua's hot-path cache.
 local function tooltipChanged()
   if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "tooltip") end
@@ -537,6 +537,14 @@ local ROWS = {
     values = C.TOOLTIP_MODIFIER_OPTIONS, solo = true,
     page = "General", group = "Interface", subgroup = "Holdings in tooltips", label = "Only while holding",
     tooltip = "Show the block only while this key is held. None: always. "
+      .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
+    onChange = tooltipChanged },
+  -- The Open in Loot History hint (#34, D28). M5.2 moves it, with the five above, to the Tooltip page.
+  { path = "settings.tooltip.showHint", default = PD.settings.tooltip.showHint, type = "bool", widget = "CheckBox",
+    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
+    label = "Show the \"open in Loot History\" hint",
+    tooltip = "End an item's block with the key that opens it in Loot History. "
+      .. "Shows nothing until you bind Open in Loot History (General > Keybindings). "
       .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
     onChange = tooltipChanged },
 

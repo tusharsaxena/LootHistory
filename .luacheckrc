@@ -50,6 +50,8 @@ read_globals = {
   "InCombatLockdown", "UnitAffectingCombat", "IsInInstance", "IsInGroup", "hooksecurefunc", "strsplit", "strjoin", "strtrim", "SpellIsTargeting",
   "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",
   "TooltipDataProcessor",   -- core/Compat.lua's HookTooltipType only (#34; tests/test_compat_routing.lua)
+  -- core/CompatTooltip.lua's ShownTooltipItemID and BindingKeyText only (#34, D28: Open in Loot History)
+  "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "GetBindingKey", "GetBindingText",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",
   "GameTooltip", "GetCursorPosition", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   "FauxScrollFrame_Update", "FauxScrollFrame_GetOffset", "FauxScrollFrame_OnVerticalScroll",

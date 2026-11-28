@@ -113,6 +113,90 @@ function Compat.IsComparisonTooltip(tt)
   return name ~= nil and name:find("ShoppingTooltip%d$") ~= nil
 end
 
+-- ── Open in Loot History (#34, D28): the shown item and the bound key ──────────────────────────
+
+-- The item a tooltip's GetItem link names (both clients carry GetItem), or nil.
+local function itemFromLink(tt)
+  if type(tt.GetItem) ~= "function" then return nil end
+  local _, link = tt:GetItem()
+  link = plainText(link)
+  return link and plainPositive(tonumber(link:match("item:(%d+)"))) or nil
+end
+
+-- The item a tooltip's own data names (Retail's GetTooltipData), only when that data is an Item: a
+-- spell tooltip's data.id is a spell id.
+local function itemFromData(tt)
+  if type(tt.GetTooltipData) ~= "function" then return nil end
+  local data = plainTable(tt:GetTooltipData())
+  local types = Enum and plainTable(Enum.TooltipDataType)
+  local itemType = types and plainNumber(types.Item)
+  if not (data and itemType and plainNumber(data.type) == itemType) then return nil end
+  return Compat.TooltipItemID(data)
+end
+
+-- The item one shown, readable tooltip names: its GetItem link, else its own Item data. nil for a
+-- hidden or forbidden tooltip, a non-item one, or a secret.
+local function shownItemOf(tt)
+  if not plainTable(tt) then return nil end
+  if type(tt.IsForbidden) == "function" and tt:IsForbidden() == true then return nil end
+  if type(tt.IsShown) ~= "function" or tt:IsShown() ~= true then return nil end
+  return itemFromLink(tt) or itemFromData(tt)
+end
+
+--- The item on a shown tooltip: `tt` alone when given, else the first of GameTooltip, ItemRefTooltip,
+--- ShoppingTooltip1 and ShoppingTooltip2 that is shown and names one. Never reads a line's text; a
+--- secret, a forbidden tooltip or no item answers nil.
+--- @return number|nil
+function Compat.ShownTooltipItemID(tt)
+  if tt ~= nil then return shownItemOf(tt) end
+  -- In order: the hover tooltip, a pinned item link, then the comparison tooltips, each global read
+  -- bare at call time (never captured at load).
+  return shownItemOf(GameTooltip) or shownItemOf(ItemRefTooltip) or shownItemOf(ShoppingTooltip1)
+    or shownItemOf(ShoppingTooltip2)
+end
+
+-- The modifiers a chord can carry, in the order the hint writes them (Item Search's ChordText,
+-- ../ItemSearch/core/CompatSearch.lua: Ctrl, Alt, Shift, never the client's ALT-CTRL order).
+local MODIFIERS = {
+  { key = "CTRL", word = "Ctrl" }, { key = "ALT", word = "Alt" }, { key = "SHIFT", word = "Shift" },
+  { key = "META", word = "Meta" },
+}
+local MODIFIER_KEY = { CTRL = true, ALT = true, SHIFT = true, META = true }
+
+--- A key chord as the hint writes it (pure): its modifiers in Ctrl, Alt, Shift order, then the key
+--- as `nameOf(key)` names it, else the key itself. `ALT-CTRL-L` reads `Ctrl-Alt-L`. nil for no chord.
+--- @return string|nil
+function Compat.ChordText(chord, nameOf)
+  if type(chord) ~= "string" or chord == "" then return nil end
+  local held, base = {}, chord
+  for _ = 1, #MODIFIERS do
+    local mod, rest = base:match("^(%u+)%-(.+)$")
+    if not (mod and MODIFIER_KEY[mod]) then break end
+    held[mod], base = true, rest
+  end
+  local parts = {}
+  for _, m in ipairs(MODIFIERS) do
+    if held[m.key] then parts[#parts + 1] = m.word end
+  end
+  local name = type(nameOf) == "function" and nameOf(base) or nil
+  parts[#parts + 1] = (type(name) == "string" and name ~= "") and name or base
+  return table.concat(parts, "-")
+end
+
+local function keyName(base)
+  return type(GetBindingText) == "function" and plainText(GetBindingText(base)) or nil
+end
+
+--- The first key bound to binding `command`, as the hint writes it (Compat.ChordText over the
+--- client's GetBindingText); nil while nothing is bound or without the API.
+--- @return string|nil
+function Compat.BindingKeyText(command)
+  if type(GetBindingKey) ~= "function" or not plainText(command) then return nil end
+  local key = plainText((GetBindingKey(command)))
+  if not key then return nil end
+  return Compat.ChordText(key, keyName)
+end
+
 -- A row's left color: the meaning color the caller read, else its gtip token, else gtip.body.
 local function rowLeftColor(row)
   if row.lr then return row.lr, row.lg, row.lb end

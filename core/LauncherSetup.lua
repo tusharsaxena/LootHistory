@@ -119,6 +119,24 @@ farmButton("LootHistoryFarmStartFinish", function()
   return (NS.Farm and NS.Farm:Active()) and "finish" or "start"
 end)
 
+-- ── OPEN IN LOOT HISTORY (#34, D28; spec 2026-11-28-34b-tooltip-config-design.md section 4) ──────
+--
+-- The same shape again: plain, hidden, NON-SECURE, named (THE NAME IS PERMANENT), AnyDown, above the
+-- degraded exit, a refusal by hold first. A press reads the item off the shown tooltip (GameTooltip,
+-- ItemRefTooltip, then the shopping tooltips; Compat.ShownTooltipItemID, secret-safe) and opens the
+-- Holdings tab on it, searched by name with its row open; with no item tooltip up, or a secret id, it
+-- opens the Holdings tab as it was. There is no slash verb for it, so B:ShowHolding is the handler.
+-- The History window is not protected, so it opens in combat. NS.Browser is read at press time.
+local openItemButton = CreateFrame("Button", "LootHistoryOpenItem", UIParent)
+openItemButton:Hide()
+openItemButton:RegisterForClicks("AnyDown")
+openItemButton:SetScript("OnClick", function()
+  local line = NS.RefusalLine()
+  if line then return NS.Print(line) end
+  local B = NS.Browser
+  if B and B.ShowHolding then B:ShowHolding(NS.Compat.ShownTooltipItemID()) end
+end)
+
 -- ── THE SIM PAIR (launcher Sim mode entry and the Master controls Sim mode box) ───────────────
 --
 -- ONE pair, read by BOTH surfaces: the launcher descriptor below and settings/Schema.lua's
@@ -190,6 +208,8 @@ rawset(_G, "BINDING_NAME_CLICK LootHistoryToggleWindow:LeftButton", NS.L["Toggle
 -- The farm pair (#39): verb phrases, the mockup's "Start / finish" made one with "or" (launcher-§6).
 rawset(_G, "BINDING_NAME_CLICK LootHistoryToggleFarm:LeftButton", NS.L["Toggle farm session"])
 rawset(_G, "BINDING_NAME_CLICK LootHistoryFarmStartFinish:LeftButton", NS.L["Start or finish farm session"])
+-- Open in Loot History (#34, D28): a verb phrase. It ships with no default key (launcher-§6).
+rawset(_G, "BINDING_NAME_CLICK LootHistoryOpenItem:LeftButton", NS.L["Open in Loot History"])
 
 -- The ONE bindings table (launcher-§6): Bindings.xml order, Show window first. The General page's
 -- Keybindings tab (settings/Panel.lua, O.KeybindingsTab; options-ui-§20) draws one row per entry, and
@@ -199,6 +219,8 @@ NS.BINDINGS = {
   { command = "CLICK LootHistoryToggleFarm:LeftButton", tooltip = NS.L["Shows or hides the farm session panel."] },
   { command = "CLICK LootHistoryFarmStartFinish:LeftButton",
     tooltip = NS.L["Starts a farm session, or finishes the running one and shows its summary."] },
+  { command = "CLICK LootHistoryOpenItem:LeftButton",
+    tooltip = NS.L["Opens the Holdings tab on the item in the tooltip you are looking at."] },
 }
 
 if not Launcher then

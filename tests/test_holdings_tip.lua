@@ -43,6 +43,7 @@ local function with(stubs, fn)
   TL:Invalidate()
   local ok, err = pcall(fn, h, h.tooltip("GameTooltip"), live)
   for _, k in ipairs(TIP_KEYS) do setTip(k, NS.defaults.profile.settings.tooltip[k]) end
+  setTip("showHint", NS.defaults.profile.settings.tooltip.showHint)
   NS.Schema:Set("settings.trackLedger", saved[7])
   Cm.LiveItemCounts, Cm.CurrencyQuantity, Cm.CurrencyIsAccountWide = saved[1], saved[2], saved[3]
   H._hookedItem, H._hookedCurrency = saved[4], saved[5]
@@ -541,3 +542,69 @@ test("HoldingsTip: its bus target is registered while up and gone after Disable"
     HT():Enable()
   end)
 end)
+
+-- ── the Open in Loot History hint (#34, D28; spec 2026-11-28-34b section 3.2) ───────────────────
+
+local OPEN_ITEM_BINDING = "CLICK LootHistoryOpenItem:LeftButton"
+
+--- Run `fn()` with `key` bound to the Open in Loot History binding through the client's SetBinding
+--- (which fires UPDATE_BINDINGS), and unbound again after, whatever happened.
+local function withKey(key, fn)
+  M.SetBinding(key, OPEN_ITEM_BINDING)
+  local ok, err = pcall(fn)
+  for _, k in ipairs({ M.GetBindingKey(OPEN_ITEM_BINDING) }) do M.SetBinding(k, nil) end
+  if not ok then error(err, 0) end
+end
+
+test("HoldingsTip: an unbound Open in Loot History draws no hint line (it ships unbound)", function()
+  -- red under: a hint naming no key, or a hint while nothing is bound (launcher-§6: no default key).
+  with({}, function(h, tip)
+    assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), nil, "the binding ships unbound")
+    put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
+    h.show(tip, "Item", { id = ITEM })
+    local got = block(h, tip)
+    assertEqual(got[#got], "Total | 7", "the Total closes the block")
+  end)
+end)
+
+test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted", function()
+  -- red under: the client's ALT-CTRL order, a hint before the Total, a hint in another token, or
+  -- one on a currency block (the binding opens items only).
+  with({ quantity = 7 }, function(h, tip)
+    withKey("ALT-CTRL-L", function()
+      put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
+      h.show(tip, "Item", { id = ITEM })
+      local got = block(h, tip)
+      assertEqual(got[#got - 1], "Total | 7", "the Total, then the hint")
+      assertEqual(got[#got], "Ctrl-Alt-L: open in Loot History")
+      assertColor(lineOf(tip, "Ctrl-Alt-L: open in Loot History"), "gtip.muted", "the hint")
+      NS.Holdings:ApplyCurrency(ANN, { [CUR] = 5 }, time())
+      h.refresh(tip, "Currency", { id = CUR })
+      for _, t in ipairs(block(h, tip)) do
+        assertTrue(t:find("open in Loot History", 1, true) == nil, "a hint on a currency block")
+      end
+    end)
+  end)
+end)
+
+test("HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it",
+  function()
+    -- red under: the key cached past a rebind (the memo keys on cfgVer, which a rebind moves only
+    -- through the UPDATE_BINDINGS refresh), or the Show the hint row doing nothing.
+    with({}, function(h, tip)
+      put(ANN, "bags", { [ITEM] = 3 })
+      withKey("CTRL-ALT-L", function()
+        h.show(tip, "Item", { id = ITEM })
+        assertEqual(block(h, tip)[#block(h, tip)], "Ctrl-Alt-L: open in Loot History")
+        M.SetBinding("CTRL-ALT-L", nil)
+        M.SetBinding("SHIFT-F9", OPEN_ITEM_BINDING)
+        h.refresh(tip, "Item", { id = ITEM })
+        assertEqual(block(h, tip)[#block(h, tip)], "Shift-F9: open in Loot History", "the new key")
+        setTip("showHint", false)
+        h.refresh(tip, "Item", { id = ITEM })
+        for _, t in ipairs(block(h, tip)) do
+          assertTrue(t:find("open in Loot History", 1, true) == nil, "the hint row is off: " .. t)
+        end
+      end)
+    end)
+  end)

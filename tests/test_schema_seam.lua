@@ -422,6 +422,7 @@ settings.timelineMaxLines | number | 8 | 2 | 16 | 1
 settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
 settings.tooltip.modifier | string | "none" | nil | nil | nil
+settings.tooltip.showHint | bool | true | nil | nil | nil
 settings.tooltip.totalMin2 | bool | true | nil | nil | nil
 settings.tooltip.warband | bool | true | nil | nil | nil
 settings.trackLedger | bool | true | nil | nil | nil
@@ -455,7 +456,7 @@ test("Schema: the tooltip rows name their parents, and where trackLedger lives (
   local function tip(path) return NS.Schema:FindRow(path).tooltip end
   assertEqual(NS.Schema:FindRow("settings.trackLedger").group, "Capture")
   assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in item and currency tooltips")
-  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier" }) do
+  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showHint" }) do
     local t = tip("settings.tooltip." .. key)
     assertTrue(t:find("Needs Track holdings and losses (General > Capture).", 1, true) ~= nil, key .. ": the location")
     local sub = t:find("Needs Show holdings in item and currency tooltips.", 1, true) ~= nil
@@ -492,7 +493,7 @@ test("Schema: Interface and History read as item 020 laid them out", function()
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
     .. "settings.timelineMaxLines settings.showTransfers settings.sim.stepDelay "
     .. "settings.tooltip.enabled settings.tooltip.containers settings.tooltip.warband "
-    .. "settings.tooltip.totalMin2 settings.tooltip.modifier",
+    .. "settings.tooltip.totalMin2 settings.tooltip.modifier settings.tooltip.showHint",
     "Show transfers by default follows Timeline lines on Interface")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
                           "settings.showTransfers" }) do

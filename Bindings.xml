@@ -2,4 +2,5 @@
   <Binding name="CLICK LootHistoryToggleWindow:LeftButton" category="BINDING_HEADER_LOOTHISTORY"/>
   <Binding name="CLICK LootHistoryToggleFarm:LeftButton" category="BINDING_HEADER_LOOTHISTORY"/>
   <Binding name="CLICK LootHistoryFarmStartFinish:LeftButton" category="BINDING_HEADER_LOOTHISTORY"/>
+  <Binding name="CLICK LootHistoryOpenItem:LeftButton" category="BINDING_HEADER_LOOTHISTORY"/>
 </Bindings>

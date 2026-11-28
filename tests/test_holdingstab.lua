@@ -653,3 +653,57 @@ test("HoldingsTab group: the Group dropdown is live on Holdings, offers only its
   B._dd.group:SelectValue(savedBT); B:Hide()
   if not ok then error(err, 0) end
 end)
+
+-- ── Open in Loot History (#34, D28): ExpandThing and B:ShowHolding on the real window ──────────────
+
+test("HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one", function()
+  -- red under: Toggle in its place (a second press closes the row), or a holder group mode's copies
+  -- left closed (their expand keys name the holder, emitThing).
+  keep(function()
+    seed()
+    local HT = NS.HoldingsTab
+    local saved = HT.expanded
+    HT.expanded = {}
+    local ok, err = pcall(function()
+      HT:ExpandThing("i:7")
+      assertTrue(HT.expanded["i:7"], "the plain row")
+      assertTrue(HT.expanded["A-Realm\001i:7"], "A's copy under Character")
+      assertTrue(HT.expanded["B-Realm\001i:7"], "B's copy under Character")
+      HT:ExpandThing("i:7")
+      assertTrue(HT.expanded["i:7"], "a second press leaves it open")
+      local holders = 0
+      for _, l in ipairs(HT.BuildModel({}, HT.expanded, "name", nil, "char", {})) do
+        if l.kind == "holder" then holders = holders + 1 end
+      end
+      assertEqual(holders, 2, "each holder's group shows its open copy")
+      HT:ExpandThing(nil)
+    end)
+    HT.expanded = saved
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("B:ShowHolding on the real window opens Holdings searched by the item's name with its row open",
+  function()
+    keep(function()
+      seed()
+      local HT, B = NS.HoldingsTab, NS.Browser
+      local saved = HT.expanded
+      HT.expanded = {}
+      local ok, err = pcall(function()
+        assertTrue(B:ShowHolding(7), "the tab opened")
+        assertEqual(B:ActiveTab(), "Holdings")
+        assertEqual(B:CurrentFilter("Holdings").text, NS.Holdings:Describe("i:7").name, "Search names the item")
+        assertTrue(HT.expanded["i:7"], "its row is open")
+        HT.expanded = {}
+        B:SetSearchText("")
+        assertTrue(B:ShowHolding(nil), "no item: the tab opens as it was")
+        assertEqual(B:ActiveTab(), "Holdings")
+        assertEqual(B:CurrentFilter("Holdings").text or "", "", "Search untouched")
+        assertEqual(next(HT.expanded), nil, "nothing opened")
+      end)
+      HT.expanded = saved
+      B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+      if not ok then error(err, 0) end
+    end)
+  end)

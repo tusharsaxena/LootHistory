@@ -111,6 +111,8 @@ local OWNED = {
   "event:MAIL_SEND_SUCCESS:nil",
   "event:MAIL_FAILED:nil",
   "event:ADDON_LOADED:nil",
+  -- modules/HoldingsTip.lua: the Open in Loot History hint re-reads its key on a rebind (#34, D28).
+  "event:UPDATE_BINDINGS:nil",
   -- modules/HoldingsTab.lua: repaints the Holdings pane when the Reconciler's flush lands.
   "message:Ka0s_LootHistory_HoldingsChanged:nil",
 }
@@ -869,6 +871,32 @@ test("slash-commands-§7 step 8: under the perf hold alone the press prints exac
     assertTrue(out[1]:find(NS.Slash.DisabledLine(), 1, true) == nil, "never the disabled line")
     assertEqual(toggles, 0, "the press must not reach the window during a capture")
     assertEqual(#NS.Lifecycle:Holds(), 0, "no hold outlives this case")
+  end)
+
+test("slash-commands-§7 step 8: an Open in Loot History press while disabled prints exactly one refusal "
+  .. "line, writes nothing, shows nothing", function()
+    -- #34, D28: the fourth binding asks the same refusal helper first, so a disabled press says the
+    -- dispatcher's line and never reaches B:ShowHolding. red under: a silent press, a second line, a
+    -- press that opened the window, or a SavedVariables write on a disabled addon.
+    bringUp()
+    setEnabled(false)
+    local realShow, shows = NS.Browser.ShowHolding, 0
+    NS.Browser.ShowHolding = function() shows = shows + 1 end
+    M.__resetSvWrites()
+    local b = M.__namedFrames.LootHistoryOpenItem
+    local ok, out = pcall(function()
+      assertTrue(b ~= nil, "core/LauncherSetup.lua creates the LootHistoryOpenItem button at load")
+      return capture(function() b:GetScript("OnClick")(b, "LeftButton", true) end)
+    end)
+    NS.Browser.ShowHolding = realShow
+    if not ok then setEnabled(true); error(out, 0) end
+    assertEqual(#out, 1, "exactly one line, got: " .. table.concat(out, " | "))
+    assertTrue(out[1]:find(NS.Slash.DisabledLine(), 1, true) ~= nil,
+      "the line is the disabled refusal: " .. tostring(out[1]))
+    assertEqual(shows, 0, "the press must not reach B:ShowHolding")
+    assertEqual(windowShown(), false, "no window on a disabled addon")
+    assertEqual(#M.__svWrites(), 0, "the press wrote SavedVariables on a disabled addon")
+    setEnabled(true)
   end)
 
 -- ── 9. restoration, from CURRENT state ────────────────────────────────────────────────────────

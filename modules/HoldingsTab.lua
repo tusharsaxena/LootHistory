@@ -573,6 +573,17 @@ function HT:Toggle(key)
   self:Refresh()
 end
 
+--- Open thing `key`'s row, and under a holder group mode every holder's copy of it (the expand key
+--- names the holder there, emitThing), then repaint. Opens only, never closes: B:ShowHolding's
+--- press leaves an open row open (#34, D28).
+function HT:ExpandThing(key)
+  if type(key) ~= "string" then return end
+  self.expanded[key] = true
+  local _, rows = NS.Holdings:Total(key)
+  for _, r in ipairs(rows) do self.expanded[r.holder .. "\001" .. key] = true end
+  self:Refresh()
+end
+
 -- The Group dropdown's pick while Holdings is the active tab (Browser:SetGroup routes it here). A
 -- mode this tab does not offer is stored as None, so History's choice never leaks in.
 function HT:SetGroupBy(mode)

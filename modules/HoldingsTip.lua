@@ -38,7 +38,8 @@ if C.FEATURE.warbandBank then ORDER[#ORDER + 1] = CONT.TABS end
 HT.ORDER = ORDER
 
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
-local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", cfgVer = 0 }
+local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
+              cfgVer = 0 }
 HT._cfg = cfg
 
 -- Never twice per show: the last mark written on a tooltip (an itemID, or minus a currencyID),
@@ -56,8 +57,19 @@ local function settings()
   return p and p.settings or nil
 end
 
---- Re-read the five rows (and trackLedger, D3) into the hot-path cache; the version moves on, so
---- every replay memo rebuilds.
+-- The Open in Loot History binding (#34, D28; core/LauncherSetup.lua). The name is permanent.
+local OPEN_ITEM = "CLICK LootHistoryOpenItem:LeftButton"
+
+-- The hint line's text, "<key>: open in Loot History", naming the binding's first key as the client
+-- writes it; nil while the binding is unbound (it ships unbound, launcher-§6).
+local function hintText()
+  local key = NS.Compat.BindingKeyText(OPEN_ITEM)
+  return key and NS.L["%s: open in Loot History"]:format(key) or nil
+end
+
+--- Re-read the six rows (and trackLedger, D3) and the binding's key into the hot-path cache; the
+--- version moves on, so every replay memo rebuilds. UPDATE_BINDINGS runs it too, since a rebind
+--- moves no setting.
 function HT.RefreshConfig()
   local s = settings()
   local t = s and s.tooltip or {}
@@ -66,6 +78,7 @@ function HT.RefreshConfig()
   cfg.warband = t.warband ~= false
   cfg.totalMin2 = t.totalMin2 ~= false
   cfg.modifier = type(t.modifier) == "string" and t.modifier or "none"
+  cfg.hint = t.showHint ~= false and hintText() or nil
   cfg.cfgVer = cfg.cfgVer + 1
 end
 
@@ -187,8 +200,10 @@ local function holderLine(lines, i, r, now)
   l.right = right
 end
 
--- Fill memo.lines from the tally's rows; answers the line count (0: no block).
-local function buildLines(memo, rows, n, now)
+-- Fill memo.lines from the tally's rows; answers the line count (0: no block). An item's block ends
+-- with the binding's hint, drawn gtip.muted, while the binding has a key and the hint row is on; a
+-- currency's has none, since the binding opens items only.
+local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
   countShorts(rows, n)
   local k, shown, sum = 2, 0, 0
@@ -205,6 +220,10 @@ local function buildLines(memo, rows, n, now)
   if not cfg.totalMin2 or shown >= 2 then
     k = k + 1
     line(lines, k, "Total", NS.Compat.FormatCount(sum), "gtip.title", "gtip.value")
+  end
+  if kind == ITEM and cfg.hint then
+    k = k + 1
+    line(lines, k, cfg.hint, nil, "gtip.muted")
   end
   return k
 end
@@ -256,7 +275,7 @@ local function linesFor(kind, id)
   refreshIcons()
   local _, rows, n
   if kind == ITEM then _, rows, n = Tally:Item(id, now, LIVE) else _, rows, n = Tally:Currency(id, now) end
-  m.nLines = buildLines(m, rows, n, now)
+  m.nLines = buildLines(m, rows, n, now, kind)
   stamp(m, minute)
   return m.lines, m.nLines
 end
@@ -331,8 +350,8 @@ end
 
 -- ── lifecycle (slash-commands-§7) ─────────────────────────────────────────────────────────────
 
---- One private bus target, SETTINGS_CHANGED for the `tooltip`, `ledger` and `profile` reasons; the
---- settings cache; and the post calls on first use.
+--- One private bus target, SETTINGS_CHANGED for the `tooltip`, `ledger` and `profile` reasons and
+--- UPDATE_BINDINGS (the hint's key); the settings cache; and the post calls on first use.
 function HT:Enable()
   self:InstallHooks()
   self:RefreshConfig()
@@ -341,6 +360,7 @@ function HT:Enable()
   self.__ev:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason)
     if reason == "tooltip" or reason == "ledger" or reason == "profile" then HT:RefreshConfig() end
   end)
+  NS.SafeRegisterEvent(self.__ev, "UPDATE_BINDINGS", function() HT:RefreshConfig() end, NS.RejectedEvents)
 end
 
 --- The stand-down half: the bus target goes, the marks and the icon memo are dropped. The post

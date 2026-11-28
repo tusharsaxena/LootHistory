@@ -89,8 +89,10 @@ NS.defaults.profile = {
     -- existing profile and no migration is owed.
     sim              = { stepDelay = 1 },
     -- The holdings block in item and currency tooltips (#34). New keys with defaults: AceDB merges
-    -- them into every existing profile, so no migration is owed.
-    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none" },
+    -- them into every existing profile, so no migration is owed. showHint is the Open in Loot History
+    -- hint line (D28), shown only while the binding has a key.
+    tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
+                         showHint = true },
     -- The loot toast feeds (#38, toast spec §9.2): Main on, Progress and Third off (T15). New keys
     -- with defaults: AceDB merges them into every existing profile, so no migration is owed. The
     -- gain feed reads `enabled` and `kinds` from M3.1 on; the rows that write them are M3.6's.

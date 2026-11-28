@@ -316,6 +316,22 @@ function B:ShowGain(p)
   return true
 end
 
+-- The Open in Loot History binding's press (#34, D28): History opened on the Holdings tab. Given an
+-- item id, the item's name goes in Search and its row is opened (every holder's copy under a holder
+-- group mode), never toggled, so a row already open stays open. With no id the tab opens as it was.
+-- Show refuses while stood down or hidden by the visibility setting; answers whether the tab opened.
+function B:ShowHolding(itemID)
+  self:Show()
+  self:SelectTab("Holdings")
+  if B:ActiveTab() ~= "Holdings" then return false end
+  if type(itemID) ~= "number" then return true end
+  local key = "i:" .. itemID
+  local d = NS.Holdings and NS.Holdings.Describe and NS.Holdings:Describe(key)
+  if d and d.name then self:SetSearchText(d.name) end
+  if NS.HoldingsTab and NS.HoldingsTab.ExpandThing then NS.HoldingsTab:ExpandThing(key) end
+  return true
+end
+
 -- The table's dataset changed (entering/leaving test mode): rebuild the dropdowns from the new
 -- dataset. In test mode show everything (stock view, all players, since test chars differ);
 -- leaving it, return to the saved view + current player. Every tab's parked state is forgotten, so
