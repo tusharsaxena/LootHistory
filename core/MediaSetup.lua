@@ -131,6 +131,22 @@ function NS.IconMarkup(name, fallback, size, r, g, b)
         path, px, px, floor(r * 255 + 0.5), floor((g or 0) * 255 + 0.5), floor((b or 0) * 255 + 0.5))
 end
 
+--- The markup for one item icon: a texture id or an Interface\Icons path, never a catalog name, so it
+--- never reaches the seam (#34b, D29). Drawn in its own colors with the trimmed texcoords (4-60 of
+--- 64, the 0.07-0.93 every icon frame uses) so the item art's border does not show. A non-texture
+--- `icon` (nil, a blank or a stray type) draws `fallback`.
+---
+--- @param icon number|string|nil  a texture id or path
+--- @param fallback string         the Blizzard texture path drawn when `icon` is not one
+--- @param size number|nil         pixels; 0 (the default) means "the line height"
+--- @return string
+function NS.IconTextureMarkup(icon, fallback, size)
+    local t = type(icon)
+    if not ((t == "number" and icon > 0) or (t == "string" and icon ~= "")) then icon = fallback end
+    local px = size or 0
+    return "|T" .. icon .. ":" .. px .. ":" .. px .. ":0:0:64:64:4:60:4:60|t"
+end
+
 -- REGISTERED AT FILE LOAD, not at PLAYER_LOGIN, and this addon is the reason the
 -- distinction is worth writing down: the registration used to live in
 -- core/LootHistory.lua's OnInitialize, which runs at ADDON_LOADED, long after

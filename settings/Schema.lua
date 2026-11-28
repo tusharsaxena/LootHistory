@@ -33,10 +33,12 @@ local GD = NS.defaults.global
 -- and the Farm page's `settings.farm.keep` (`global.farmKeep`, D18, settings/SchemaFarm.lua).
 --
 -- ── page, group, path: three different questions (options-ui-§13) ──────────────────────────────
--- `page`  names the canvas SUBCATEGORY the row is edited on. There are TWO: "General" (R6
---         deprecated the Filters and AH price sub-pages into it) and "Toasts" (#38, its rows built
---         per feed in settings/SchemaToasts.lua and stamped `feed`). It is what the descriptor's
---         `rowsForPage` matches on (settings/OptionsSetup.lua), with the Toasts banner's feed.
+-- `page`  names the canvas SUBCATEGORY the row is edited on. There are FOUR: "General" (R6
+--         deprecated the Filters and AH price sub-pages into it), "Tooltip" (#34b, its rows in
+--         settings/SchemaTooltip.lua), "Toasts" (#38, its rows built per feed in
+--         settings/SchemaToasts.lua and stamped `feed`) and "Farm" (#39, settings/SchemaFarm.lua).
+--         It is what the descriptor's `rowsForPage` matches on (settings/OptionsSetup.lua), with the
+--         Toasts banner's feed.
 -- `group` names the TAB within that page. settings/Panel.lua partitions the page's rows by group
 --         IN DECLARATION ORDER, so the order of this array is the order of the strip and a group's
 --         rows MUST be contiguous — a row filed under a group the page has already left would draw
@@ -288,12 +290,6 @@ stamp(MASTER_ROWS, {
 S.MASTER_GROUP     = O.MASTER_GROUP or "Master controls"
 S.MasterAfterGroup = MASTER_AFTER_GROUP
 
--- The six holdings-tooltip rows' shared onChange: one reason, `tooltip`, re-read by
--- modules/HoldingsTip.lua's hot-path cache.
-local function tooltipChanged()
-  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "tooltip") end
-end
-
 local ROWS = {
   -- ── General ▸ Capture ──
   -- What gets recorded. The addon-wide master switch over all of it is NOT here any more: it is
@@ -501,53 +497,6 @@ local ROWS = {
     tooltip = "Paces /lh sim: how many seconds the simulator waits between steps as it plays. "
       .. "A change takes effect from the next step." },
 
-  -- The holdings block in item and currency tooltips (#34, modules/HoldingsTip.lua). A third subject
-  -- on Interface, under its own subsection heading (options-ui-§7), rather than a ninth General tab:
-  -- the owner's ruling of 2026-11-27 keeps the strip at options-ui-§13's eight. Declared in pairing
-  -- order; the modifier dropdown sits alone on its line. Every row tells HoldingsTip to re-read its
-  -- hot-path cache through the one new reason, `tooltip`.
-  { path = "settings.tooltip.enabled", default = PD.settings.tooltip.enabled, type = "bool", widget = "CheckBox",
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
-    label = "Show holdings in item and currency tooltips",
-    tooltip = "List who on your account holds the item or currency under the mouse, and how many. "
-      .. "Needs Track holdings and losses (General > Capture).",
-    onChange = tooltipChanged },
-  { path = "settings.tooltip.containers", default = PD.settings.tooltip.containers, type = "bool", widget = "CheckBox",
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
-    label = "Show where each holder keeps it",
-    tooltip = "Split each holder's count into bags, equipped, bank, mail and auction house"
-      .. (C.FEATURE.warbandBank and ", and the warband bank" or "")
-      .. ", each shown as an icon and a count. "
-      .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
-    onChange = tooltipChanged },
-  { path = "settings.tooltip.warband", default = PD.settings.tooltip.warband, type = "bool", widget = "CheckBox",
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
-    label = "Include the " .. C.ACCOUNT.holder,
-    tooltip = "Add a line for what your " .. C.ACCOUNT.holder:lower() .. " holds"
-      .. (C.FEATURE.warbandBank and ": the warband bank and account-wide currencies" or ": account-wide currencies")
-      .. ". Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
-    onChange = tooltipChanged },
-  { path = "settings.tooltip.totalMin2", default = PD.settings.tooltip.totalMin2, type = "bool", widget = "CheckBox",
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
-    label = "Show the Total only with 2 or more holders",
-    tooltip = "Off: a Total line closes every block, even with one holder. "
-      .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
-    onChange = tooltipChanged },
-  { path = "settings.tooltip.modifier", default = PD.settings.tooltip.modifier, type = "string", widget = "Dropdown",
-    values = C.TOOLTIP_MODIFIER_OPTIONS, solo = true,
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips", label = "Only while holding",
-    tooltip = "Show the block only while this key is held. None: always. "
-      .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
-    onChange = tooltipChanged },
-  -- The Open in Loot History hint (#34, D28). M5.2 moves it, with the five above, to the Tooltip page.
-  { path = "settings.tooltip.showHint", default = PD.settings.tooltip.showHint, type = "bool", widget = "CheckBox",
-    page = "General", group = "Interface", subgroup = "Holdings in tooltips",
-    label = "Show the \"open in Loot History\" hint",
-    tooltip = "End an item's block with the key that opens it in Loot History. "
-      .. "Shows nothing until you bind Open in Loot History (General > Keybindings). "
-      .. "Needs Track holdings and losses (General > Capture). Needs Show holdings in item and currency tooltips.",
-    onChange = tooltipChanged },
-
   -- ── General ▸ History ──
   -- What is kept and how to get rid of it. Late on the strip because it is the one a player sets
   -- once and leaves; only the Appearance and Keybindings tabs follow it. Filters, which declares
@@ -672,6 +621,9 @@ local ROWS = {
 S.Schema = {}
 for _, row in ipairs(MASTER_ROWS) do S.Schema[#S.Schema + 1] = row end
 for _, row in ipairs(ROWS)        do S.Schema[#S.Schema + 1] = row end
+-- The Tooltip page (#34b, settings/SchemaTooltip.lua, loaded above this file): General then
+-- Containers, after General's rows and before the Toasts rows, so `/lh list` follows the sidebar.
+for _, row in ipairs(NS.SchemaTooltip.Rows()) do S.Schema[#S.Schema + 1] = row end
 -- The Toasts page (#38, settings/SchemaToasts.lua, loaded above this file): one row per feed and
 -- setting plus the page-wide alert row, after General's, so General's strip order is untouched.
 for _, row in ipairs(NS.SchemaToasts.Rows()) do S.Schema[#S.Schema + 1] = row end

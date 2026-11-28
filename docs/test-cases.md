@@ -59,9 +59,9 @@ Total.
 - Constants: no ledger reason is offered as a capture mute
 - Constants: direction glyphs and labels
 - Constants: TOOLTIP_MODIFIER_OPTIONS is the ordered value/text array
-- Constants: TIP_ICONS names one Game-icons mark per container
+- Constants: TIP_ICONS names one Blizzard item icon per container (D29)
 
-### test_mediasetup.lua (11)
+### test_mediasetup.lua (12)
 
 - MediaSetup: NS.Icon answers the vendored path, extensionless
 - MediaSetup: an icon the library does not ship answers nil
@@ -73,6 +73,7 @@ Total.
 - MediaSetup: the source names no icon the DRAWN list above has forgotten
 - MediaSetup: a tinted mark spells the long escape, vertex color last
 - MediaSetup: NS.IconMarkup splices the extensionless path and never answers nil
+- MediaSetup: NS.IconTextureMarkup draws an item icon trimmed, untinted, and never a catalog name
 - MediaSetup: with no library there is no art and no face, and that is not an error
 
 ### test_envsetup.lua (11)
@@ -1743,7 +1744,7 @@ Total.
 - HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 
-### test_holdings_tip.lua (32)
+### test_holdings_tip.lua (40)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1751,7 +1752,8 @@ Total.
 - HoldingsTip: a currency block has plain counts and no icons
 - HoldingsTip: one holder draws no Total by default, a Total with Show the Total only with 2 off
 - HoldingsTip: two holders draw a Total
-- HoldingsTip: a stored container three days old draws its muted mark and the age
+- HoldingsTip: a stored container three days old draws like any other count by default (D31)
+- HoldingsTip: Show the age of old counts draws the stale count gtip.muted with its age after it
 - HoldingsTip: containers off draws one count per holder
 - HoldingsTip: warband off drops the account line, and an account-wide currency draws no block
 - HoldingsTip: two characters with one short name show their full keys
@@ -1768,8 +1770,8 @@ Total.
 - HoldingsTip: a changed worn count rebuilds, and a rebuild reads the live counts once
 - HoldingsTip: a replay with the real live reads allocates nothing
 - HoldingsTip: a skin switch reaches the block's colors on the next refresh
-- HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature
-- HoldingsTip: WoW Forever never builds the locked-chest mark and says Account
+- HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature, fourth (A11)
+- HoldingsTip: WoW Forever never builds the warband bank's mark and says Account
 - HoldingsTip: the Include row names the client's account holder
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
@@ -1777,6 +1779,13 @@ Total.
 - HoldingsTip: an unbound Open in Loot History draws no hint line (it ships unbound)
 - HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted
 - HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
+- HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks
+- HoldingsTip: the saved order and the hidden set reach the block on the next refresh
+- HoldingsTip: a picked icon and the icon size draw on the next refresh
+- HoldingsTip: the split layout puts the total on the line and the breakdown under it, smaller
+- HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used
+- HoldingsTip: Show the Total line off drops the Total, whatever the holder count
+- HoldingsTip: a stray layout or icon size is read as the default
 
 ### test_timeline.lua (35)
 
@@ -1920,9 +1929,9 @@ Total.
 - Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in every profile, Blizzard's Friz kept
 - Migrate v15->v16: the removed Item sources switch leaves every stored profile, other settings kept
 
-### test_panel.lua (51)
+### test_panel.lua (56)
 
-- Panel: the parent category and its three sub-pages are registered
+- Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
 - Panel: the sub-page carries the addon's name for the Blizzard left tree
 - Panel: the General page draws the whole strip, in order, opening on Master controls
@@ -1936,6 +1945,11 @@ Total.
 - Panel: a burst of RecordAdded collapses to ONE StorageStats pass
 - Panel: HistoryChanged still repaints the readout immediately
 - Panel: the readout carries the farm line, and FarmChanged repaints it only when a count moves (#39)
+- Tooltip page: the strip is General then Containers, each drawing its rows
+- Tooltip page: Reset tooltip layout restores the look and leaves the rest; it asks first
+- Tooltip page: the whole-value rows refuse a malformed table
+- Tooltip page: the dependent rows gray out under their parents (options-ui-§22)
+- Tooltip page: Defaults restores every Tooltip row and no other page's
 - Farm page: the strip is General then Activity, each drawing its rows
 - Farm page: Defaults restores every Farm row and leaves Sessions kept per character
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
@@ -3142,7 +3156,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_constants.lua | 50 |
-| test_mediasetup.lua | 11 |
+| test_mediasetup.lua | 12 |
 | test_envsetup.lua | 11 |
 | test_poolsetup.lua | 3 |
 | test_itemsetup.lua | 8 |
@@ -3198,13 +3212,13 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 36 |
-| test_holdings_tip.lua | 32 |
+| test_holdings_tip.lua | 40 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_views.lua | 18 |
-| test_panel.lua | 51 |
+| test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
@@ -3262,4 +3276,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2767** |
+| **Total** | **2781** |

@@ -6,7 +6,7 @@
 -- Every case runs under the active kit profile and asserts that profile's answer (clients-§6). The
 -- harness does not stand the addon up, so each case brings the tally and the block up on a fresh
 -- double, with the live reads stubbed on NS.Compat (WRAPPED members, read at call time), and puts
--- everything back after it: the double, the hook latches, the store, the five settings.
+-- everything back after it: the double, the hook latches, the store, every Tooltip page setting.
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
@@ -42,8 +42,7 @@ local function with(stubs, fn)
   TL:Enable(); H:Enable()
   TL:Invalidate()
   local ok, err = pcall(fn, h, h.tooltip("GameTooltip"), live)
-  for _, k in ipairs(TIP_KEYS) do setTip(k, NS.defaults.profile.settings.tooltip[k]) end
-  setTip("showHint", NS.defaults.profile.settings.tooltip.showHint)
+  for k, v in pairs(NS.defaults.profile.settings.tooltip) do setTip(k, v) end
   NS.Schema:Set("settings.trackLedger", saved[7])
   Cm.LiveItemCounts, Cm.CurrencyQuantity, Cm.CurrencyIsAccountWide = saved[1], saved[2], saved[3]
   H._hookedItem, H._hookedCurrency = saved[4], saved[5]
@@ -74,9 +73,10 @@ end
 
 local function short(key) return key:match("^[^-]+") or key end
 
-local function markup(container, token)
-  local r, g, b = NS.Skin.Color(token or "gtip.value")
-  return NS.IconMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, C.TIP_ICON_SIZE, r, g, b)
+-- A container's mark as the block draws it (D29): the Blizzard item icon, trimmed and untinted, at
+-- `size` (the 12 px default).
+local function markup(container, size)
+  return NS.IconTextureMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, size or C.TIP_ICON_SIZE)
 end
 
 local function assertColor(line, token, label, right)
@@ -175,14 +175,25 @@ end)
 
 -- ── staleness ─────────────────────────────────────────────────────────────────────────────────
 
-test("HoldingsTip: a stored container three days old draws its muted mark and the age", function()
+test("HoldingsTip: a stored container three days old draws like any other count by default (D31)", function()
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     put(ANN, "bank", { [ITEM] = 10 }, nil, time() - 3 * 86400)
     h.show(tip, "Item", { id = ITEM })
-    local want = markup("bags") .. " 3  " .. markup("bank") .. " 10  "
-      .. NS.Compat.TooltipTint("gtip.muted", markup("bank", "gtip.muted") .. " 3 d")
-    assertEqual(lineOf(tip, short(ANN)).right, want)
+    assertEqual(lineOf(tip, short(ANN)).right, markup("bags") .. " 3  " .. markup("bank") .. " 10",
+      "no age, no muted count, no trailing mark")
+  end)
+end)
+
+test("HoldingsTip: Show the age of old counts draws the stale count gtip.muted with its age after it", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 })
+    put(ANN, "bank", { [ITEM] = 10 }, nil, time() - 3 * 86400)
+    setTip("showAge", true)
+    h.show(tip, "Item", { id = ITEM })
+    local want = markup("bags") .. " 3  " .. markup("bank") .. " "
+      .. NS.Compat.TooltipTint("gtip.muted", "10 " .. NS.HoldingsTab.FormatAge(time() - 3 * 86400, time()))
+    assertEqual(lineOf(tip, short(ANN)).right, want, "the age sits on the stale count; no mark at the end")
   end)
 end)
 
@@ -384,8 +395,8 @@ test("HoldingsTip: an unchanged refresh replays the lines: no tally compose, no 
     h.show(tip, "Item", { id = ITEM })
     local first = block(h, tip)
     local TL, markups, composes = NS.HoldingsTally, 0, 0
-    local iconMarkup, item = NS.IconMarkup, TL.Item
-    NS.IconMarkup = function(...) markups = markups + 1; return iconMarkup(...) end
+    local iconMarkup, item = NS.IconTextureMarkup, TL.Item
+    NS.IconTextureMarkup = function(...) markups = markups + 1; return iconMarkup(...) end
     TL.Item = function(...) composes = composes + 1; return item(...) end
     local ok, err = pcall(function()
       h.refresh(tip, "Item", { id = ITEM })
@@ -396,7 +407,7 @@ test("HoldingsTip: an unchanged refresh replays the lines: no tally compose, no 
       h.refresh(tip, "Item", { id = ITEM })
       assertEqual(composes, 1, "a changed live count rebuilds")
     end)
-    NS.IconMarkup, TL.Item = iconMarkup, item
+    NS.IconTextureMarkup, TL.Item = iconMarkup, item
     if not ok then error(err, 0) end
     assertEqual(lineOf(tip, short(ME)).right, markup("bags") .. " 5")
   end)
@@ -473,7 +484,7 @@ test("HoldingsTip: a skin switch reaches the block's colors on the next refresh"
       assertTrue(moved ~= nil, "no shipped skin moves gtip.title")
       h.refresh(tip, "Item", { id = ITEM })
       assertColor(tip.__lines[3], "gtip.title", "the header follows the skin")
-      assertEqual(lineOf(tip, short(ANN)).right, markup("bags") .. " 3", "the marks follow gtip.value")
+      assertEqual(lineOf(tip, short(ANN)).right, markup("bags") .. " 3", "the marks are art: no skin tint")
     end)
     NS.ApplySkinChoice()
     if not ok then error(err, 0) end
@@ -482,24 +493,26 @@ end)
 
 -- ── per client ────────────────────────────────────────────────────────────────────────────────
 
-test("HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature", function()
-  local order = table.concat(HT().ORDER, ",")
-  if WARBAND_BANK then
-    assertEqual(order, "bags,equipped,bank,mail,auctions,tabs")
-  else
-    assertEqual(order, "bags,equipped,bank,mail,auctions")
-  end
+test("HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature, fourth (A11)", function()
+  with({}, function()
+    local order = table.concat(HT().ORDER, ",")
+    if WARBAND_BANK then
+      assertEqual(order, "bags,equipped,bank,tabs,mail,auctions")
+    else
+      assertEqual(order, "bags,equipped,bank,mail,auctions")
+    end
+  end)
 end)
 
-test("HoldingsTip: WoW Forever never builds the locked-chest mark and says Account", function()
+test("HoldingsTip: WoW Forever never builds the warband bank's mark and says Account", function()
   with({}, function(h, tip)
     put(WB, "tabs", { [ITEM] = 4 }); put(ANN, "bags", { [ITEM] = 1 })
-    local iconMarkup, names = NS.IconMarkup, {}
-    NS.IconMarkup = function(name, ...) names[name] = true; return iconMarkup(name, ...) end
-    local ok, err = pcall(h.show, tip, "Item", { id = ITEM })
-    NS.IconMarkup = iconMarkup
+    local iconMarkup, names = NS.IconTextureMarkup, {}
+    NS.IconTextureMarkup = function(name, ...) names[name] = true; return iconMarkup(name, ...) end
+    local ok, err = pcall(function() HT().RefreshConfig(); h.show(tip, "Item", { id = ITEM }) end)
+    NS.IconTextureMarkup = iconMarkup
     if not ok then error(err, 0) end
-    assertEqual(names["gi:locked-chest"] == true, WARBAND_BANK == true, "the locked-chest mark")
+    assertEqual(names[C.TIP_ICONS.tabs] == true, WARBAND_BANK == true, "the warband bank's mark")
     assertTrue(lineOf(tip, C.ACCOUNT.holder) ~= nil)
     assertEqual(C.ACCOUNT.holder, T.forever and "Account" or "Warband")
   end)
@@ -508,7 +521,7 @@ end)
 test("HoldingsTip: the Include row names the client's account holder", function()
   local row = NS.Schema:FindRow("settings.tooltip.warband")
   assertEqual(row.label, T.forever and "Include the Account" or "Include the Warband")
-  assertEqual(row.group, "Interface"); assertEqual(row.subgroup, "Holdings in tooltips")
+  assertEqual(row.page, "Tooltip"); assertEqual(row.group, "General"); assertEqual(row.subgroup, nil)
   local cont = NS.Schema:FindRow("settings.tooltip.containers").tooltip
   assertEqual(cont:find("warband bank", 1, true) ~= nil, WARBAND_BANK == true)
 end)
@@ -608,3 +621,94 @@ test("HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, an
       end)
     end)
   end)
+
+-- ── the Tooltip page's look (#34b, D29-D33) ───────────────────────────────────────────────────
+
+test("HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks", function()
+  -- red under: a missing container never drawn again (a client gaining one), a stray key drawn, or
+  -- a repeat drawn twice.
+  local SO = HT().SegmentOrder
+  assertEqual(table.concat(SO(nil), ","), "bags,equipped,bank,tabs,mail,auctions", "nil: the default")
+  assertEqual(table.concat(SO("bags"), ","), "bags,equipped,bank,tabs,mail,auctions", "a non-table")
+  assertEqual(table.concat(SO({ "mail", "bags" }), ","), "mail,bags,equipped,bank,tabs,auctions")
+  assertEqual(table.concat(SO({ "mail", "nope", "mail", 7, "tabs" }), ","), "mail,tabs,bags,equipped,bank,auctions")
+  local stored = { "auctions" }
+  SO(stored)
+  assertEqual(#stored, 1, "the saved value is not written")
+end)
+
+test("HoldingsTip: the saved order and the hidden set reach the block on the next refresh", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 10 }); put(ANN, "mail", { [ITEM] = 2 })
+    setTip("segments", { "mail", "bank", "bags" })
+    h.show(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, markup("mail") .. " 2  " .. markup("bank") .. " 10  "
+      .. markup("bags") .. " 3")
+    setTip("hidden", { bank = true })
+    h.refresh(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, markup("mail") .. " 2  " .. markup("bags") .. " 3",
+      "a hidden container is left out")
+    setTip("hidden", { bank = true, bags = true, mail = true })
+    h.refresh(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, "15", "every part hidden: the count alone")
+  end)
+end)
+
+test("HoldingsTip: a picked icon and the icon size draw on the next refresh", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 })
+    setTip("icons", { bags = 133784 }); setTip("iconSize", 16)
+    h.show(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, "|T133784:16:16:0:0:64:64:4:60:4:60|t 3")
+  end)
+end)
+
+test("HoldingsTip: the split layout puts the total on the line and the breakdown under it, smaller", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 10 })
+    put(BOB, "bags", { [ITEM] = 4 })
+    setTip("layout", "split")
+    h.show(tip, "Item", { id = ITEM })
+    local got = block(h, tip)
+    assertEqual(table.concat(got, "\n"), table.concat({ " ", NS.BRAND,
+      short(ANN) .. " | 13", "    " .. markup("bags", 10) .. " 3  " .. markup("bank", 10) .. " 10",
+      short(BOB) .. " | 4", "    " .. markup("bags", 10) .. " 4", "Total | 17" }, "\n"))
+  end)
+end)
+
+test("HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 10 })
+    setTip("layout", "lineTotal")
+    h.show(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, markup("bags") .. " 3  " .. markup("bank") .. " 10  = 13")
+    setTip("layout", "key"); setTip("totalMin2", false)
+    h.refresh(tip, "Item", { id = ITEM })
+    local got = block(h, tip)
+    assertEqual(got[#got - 1], "Total | 13", "the Total, then the key line")
+    local want = markup("bags") .. " Bags   " .. markup("bank") .. " Bank"
+    assertEqual(got[#got], want, "only the containers drawn, in order")
+    assertColor(lineOf(tip, want), "gtip.muted", "the key line")
+  end)
+end)
+
+test("HoldingsTip: Show the Total line off drops the Total, whatever the holder count", function()
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
+    setTip("showTotal", false)
+    h.show(tip, "Item", { id = ITEM })
+    for _, t in ipairs(block(h, tip)) do assertTrue(t:find("^Total") == nil, "a Total line: " .. t) end
+  end)
+end)
+
+test("HoldingsTip: a stray layout or icon size is read as the default", function()
+  with({}, function()
+    local s = NS.db.profile.settings.tooltip
+    local layout, size = s.layout, s.iconSize
+    s.layout, s.iconSize = "zigzag", 99
+    HT().RefreshConfig()
+    local cfg = HT()._cfg
+    s.layout, s.iconSize = layout, size
+    assertEqual(cfg.layout, "line"); assertEqual(cfg.iconSize, C.TIP_ICON_SIZE_MAX)
+  end)
+end)

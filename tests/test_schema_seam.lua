@@ -421,8 +421,15 @@ settings.sim.stepDelay | number | 1 | 0.5 | 10 | 0.5
 settings.timelineMaxLines | number | 8 | 2 | 16 | 1
 settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
+settings.tooltip.hidden | table | {} | nil | nil | nil
+settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
+settings.tooltip.icons | table | {} | nil | nil | nil
+settings.tooltip.layout | string | "line" | nil | nil | nil
 settings.tooltip.modifier | string | "none" | nil | nil | nil
+settings.tooltip.segments | table | {1="bags",2="equipped",3="bank",4="tabs",5="mail",6="auctions"} | nil | nil | nil
+settings.tooltip.showAge | bool | false | nil | nil | nil
 settings.tooltip.showHint | bool | true | nil | nil | nil
+settings.tooltip.showTotal | bool | true | nil | nil | nil
 settings.tooltip.totalMin2 | bool | true | nil | nil | nil
 settings.tooltip.warband | bool | true | nil | nil | nil
 settings.trackLedger | bool | true | nil | nil | nil
@@ -451,16 +458,23 @@ test("Schema: the stored settings (path, type, default, range) are the pinned se
 end)
 
 test("Schema: the tooltip rows name their parents, and where trackLedger lives (options-ui-§21)", function()
-  -- red under: a bare "Needs Track holdings and losses." on an Interface row, whose parent is on
-  -- General > Capture; or a sub-row that does not say it needs the enabled row.
+  -- red under: a bare "Needs Track holdings and losses." on a Tooltip row, whose parent is on the
+  -- General page > Capture (the Tooltip page has a General tab of its own, so the page is named); a
+  -- General-tab row that does not say it needs the enabled row; or a Containers row that does not
+  -- name the breakdown row and its tab.
   local function tip(path) return NS.Schema:FindRow(path).tooltip end
   assertEqual(NS.Schema:FindRow("settings.trackLedger").group, "Capture")
   assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").label, "Show holdings in item and currency tooltips")
-  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showHint" }) do
+  for _, key in ipairs({ "enabled", "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint" }) do
     local t = tip("settings.tooltip." .. key)
-    assertTrue(t:find("Needs Track holdings and losses (General > Capture).", 1, true) ~= nil, key .. ": the location")
+    assertTrue(t:find("Needs Track holdings and losses (the General page > Capture).", 1, true) ~= nil,
+      key .. ": the location")
     local sub = t:find("Needs Show holdings in item and currency tooltips.", 1, true) ~= nil
-    assertEqual(sub, key ~= "enabled", key .. ": the in-subsection parent")
+    assertEqual(sub, key ~= "enabled", key .. ": the in-tab parent")
+  end
+  for _, key in ipairs({ "iconSize", "layout", "showAge" }) do
+    assertTrue(tip("settings.tooltip." .. key):find("Needs Show the per-container breakdown (Tooltip > General).",
+      1, true) ~= nil, key .. ": the parent on the other tab")
   end
 end)
 
@@ -491,9 +505,7 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.sim.stepDelay "
-    .. "settings.tooltip.enabled settings.tooltip.containers settings.tooltip.warband "
-    .. "settings.tooltip.totalMin2 settings.tooltip.modifier settings.tooltip.showHint",
+    .. "settings.timelineMaxLines settings.showTransfers settings.sim.stepDelay",
     "Show transfers by default follows Timeline lines on Interface")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
                           "settings.showTransfers" }) do

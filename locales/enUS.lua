@@ -39,6 +39,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Open in Loot History"                                    the binding's row
 --   "Opens the Holdings tab on the item in the tooltip you are looking at."   its tooltip in the Keybindings tab
 --   "%s: open in Loot History"                                the hint line at the foot of an item's block
+-- and the Tooltip page's act (#34b, settings/PanelTooltip.lua) --
+--   "Reset tooltip layout\226\128\166"                           the Containers tab's closing button
+--   "Put the container order, the hidden containers, the icons, the icon size and the layout back to
+--    their defaults. Asks first."                               its tooltip
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

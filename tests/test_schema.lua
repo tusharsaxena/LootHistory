@@ -707,6 +707,9 @@ local PARTITION = {
   -- The Farm page (#39, D23): the session's six settings, then the fourteen activity lines and
   -- Hide lines that read 0.
   ["Farm"] = { { "General", 6 }, { "Activity", 15 } },
+  -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
+  -- line, then the Containers tab's three whole-value rows, icon size, layout and age.
+  ["Tooltip"] = { { "General", 7 }, { "Containers", 6 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
   -- 35, Motion 7, Behavior 6 each), plus the page-wide alert row under Behavior.
   ["Toasts"] = {
@@ -714,10 +717,9 @@ local PARTITION = {
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
-    -- Show transfers by default moved from History to Interface (item 020, LOO-L02).
-    -- The holdings tooltip's six rows (#34; the sixth is D28's hint) are Interface's third
-    -- subsection, "Holdings in tooltips" (the owner's ruling, 2026-11-27: no ninth tab, options-ui-§13).
-    { "Interface", 11 }, { "History", 2 },
+    -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
+    -- tooltip's six rows left it for the Tooltip page (#34b, D33).
+    { "Interface", 5 }, { "History", 2 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all
@@ -734,9 +736,9 @@ test("Schema: every page's tabs are the designed ones, in order, at the designed
   for _, row in ipairs(S.Schema) do
     if not seenPage[row.page] then seenPage[row.page] = true; pages[#pages + 1] = row.page end
   end
-  assertEqual(table.concat(pages, " | "), "General | Toasts | Farm",
-    "THREE schema-backed pages: R6 deprecated the Filters and AH price sub-pages into General, #38 "
-      .. "added Toasts and #39 Farm")
+  assertEqual(table.concat(pages, " | "), "General | Tooltip | Toasts | Farm",
+    "FOUR schema-backed pages: R6 deprecated the Filters and AH price sub-pages into General, #34b "
+      .. "added Tooltip, #38 Toasts and #39 Farm")
 
   for _, page in ipairs(pages) do
     assertTrue(PARTITION[page] ~= nil, page .. " is a page the partition table does not describe")

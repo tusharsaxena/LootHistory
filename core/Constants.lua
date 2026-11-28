@@ -335,18 +335,41 @@ C.TIP_CACHE_MAX = 128
 -- answers it, always. Semver-stable; a break ships as `v2` beside `v1`.
 C.API_VERSION = 1
 
--- The holdings tooltip's container marks (#34, D4: containers are icons and a count, never words).
--- Game-icons (CC BY 3.0) from the LibKa0s catalog, each declared on CLAUDE.md's `LibKa0s icons:` line
--- and vendored under libs/LibKa0s/media/icons/game-icons/. `tabs` is drawn only where
--- C.FEATURE.warbandBank (modules/HoldingsTip.lua ORDER). White art, tinted from gtip tokens at draw.
+-- The holdings tooltip's container marks (#34, D4: containers are icons and a count, never words;
+-- #34b, D29: the game's own item icons). Blizzard Interface\Icons art, so no catalog icon and no
+-- `LibKa0s icons:` entry: full color, never tinted, drawn with the trimmed texcoords
+-- (NS.IconTextureMarkup) so the item border does not show. Every one dates from the original game
+-- and is on both clients; `tabs` is drawn only where C.FEATURE.warbandBank (modules/HoldingsTip.lua
+-- ORDER). The defaults a player's pick (settings.tooltip.icons) stands in for; the toast counts draw
+-- these too (modules/ToastContent.lua).
 C.TIP_ICONS = {
-  [C.Container.BAGS] = "gi:knapsack", [C.Container.EQUIPPED] = "gi:chest-armor",
-  [C.Container.BANK] = "gi:bank", [C.Container.MAIL] = "gi:envelope",
-  [C.Container.AUCTIONS] = "gi:gavel", [C.Container.TABS] = "gi:locked-chest",
+  [C.Container.BAGS] = "Interface\\Icons\\INV_Misc_Bag_10_Blue",
+  [C.Container.EQUIPPED] = "Interface\\Icons\\INV_Chest_Leather_09",
+  [C.Container.BANK] = "Interface\\Icons\\INV_Box_02",
+  [C.Container.MAIL] = "Interface\\Icons\\INV_Letter_15",
+  [C.Container.AUCTIONS] = "Interface\\Icons\\INV_Hammer_05",
+  [C.Container.TABS] = "Interface\\Icons\\Achievement_GuildPerk_MobileBanking",
 }
--- Drawn when the catalog answers nil (library-stack-§8); present on both clients.
+-- Drawn when a stored pick is not a texture (library-stack-§8); present on both clients.
 C.TIP_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
-C.TIP_ICON_SIZE = 12
+-- The icon size's default (defaults/Profile.lua reads it) and the slider's range, in pixels.
+C.TIP_ICON_SIZE, C.TIP_ICON_SIZE_MIN, C.TIP_ICON_SIZE_MAX = 12, 8, 24
+
+-- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
+C.TIP_CONTAINER_LABEL = {
+  [C.Container.BAGS] = "Bags", [C.Container.EQUIPPED] = "Equipped", [C.Container.BANK] = "Bank",
+  [C.Container.TABS] = "Warband bank", [C.Container.MAIL] = "Mail", [C.Container.AUCTIONS] = "Auctions",
+}
+
+-- settings.tooltip.layout (#34b, D30; mockup round 2's layouts 1-4): one line per holder, the
+-- holder's total with the breakdown on a second line, the line plus a key line, the line plus the
+-- holder's total at its end.
+C.TIP_LAYOUT_OPTIONS = {
+  { value = "line",      text = "One line per holder" },
+  { value = "split",     text = "Total, breakdown underneath" },
+  { value = "key",       text = "One line plus a key row" },
+  { value = "lineTotal", text = "Per-holder total at the end" },
+}
 
 -- settings.tooltip.modifier: the key the block waits for ("none" = always). The ordered-array shape
 -- the dropdown rows read (`text`, not `label`).

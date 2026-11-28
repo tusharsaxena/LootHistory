@@ -1,0 +1,177 @@
+local _, NS = ...
+NS.SchemaTooltip = NS.SchemaTooltip or {}
+local ST = NS.SchemaTooltip
+local C = NS.Constants
+-- Load-time reads: defaults/ loads above this file, and settings/Schema.lua below it appends ST.Rows()
+-- after General's rows and before the Toasts rows, before its runtime is built (LootHistory.toc).
+local PD = NS.defaults.profile
+
+-- The Tooltip page's rows (#34b, spec docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md
+-- section 2; D33): the holdings block in item and currency tooltips (modules/HoldingsTip.lua). Two
+-- tabs, General first (options-ui-§13): whether and when the block shows and what closes it, then how
+-- each holder's containers are drawn. The six rows that lived under General > Interface > Holdings in
+-- tooltips moved here unchanged in path, so no profile migrates. Every row's default READS
+-- defaults/Profile.lua (savedvariables-§2), and every write sends the one reason, SETTINGS_CHANGED
+-- `tooltip`, which HoldingsTip's hot-path cache re-reads.
+--
+-- `segments`, `hidden` and `icons` are WHOLE-VALUE rows (spec A5): `type = "table"`, `skipRender`,
+-- written whole through Schema:Set, like settings.excludedSources. The Containers tab's segment
+-- editor (M5.3) draws them; the page Defaults, Reset tooltip layout and `/lh reset` reach them as rows.
+
+local PAGE = "Tooltip"
+ST.PAGE = PAGE
+ST.TABS = { "General", "Containers" }
+
+-- The location clauses (options-ui-§21): the ledger switch is on the General PAGE (this page has a
+-- General tab of its own), and the Containers rows' parents are on this page's General tab.
+local NEEDS_LEDGER = "Needs Track holdings and losses (the General page > Capture)."
+local NEEDS_ENABLED = "Needs Show holdings in item and currency tooltips."
+local NEEDS_BREAKDOWN_TAB = "Needs Show the per-container breakdown (Tooltip > General)."
+ST.NEEDS_LEDGER = NEEDS_LEDGER
+
+local function tipDefault(key) return PD.settings.tooltip[key] end
+
+--- The rows' shared onChange: one reason, `tooltip`, re-read by modules/HoldingsTip.lua's cache.
+local function changed()
+  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "tooltip") end
+end
+ST.Changed = changed
+
+local function isOff(path)
+  return not (NS.Schema and NS.Schema:Get(path) ~= false)
+end
+
+-- Dependent rows gray out (options-ui-§22: disabledIf for a boolean parent): every row needs the
+-- block itself, and the Containers rows need the breakdown too.
+local function offBlock() return isOff("settings.tooltip.enabled") end
+local function offBreakdown() return offBlock() or isOff("settings.tooltip.containers") end
+ST._offBlock, ST._offBreakdown = offBlock, offBreakdown   -- tests only
+
+local function row(group, leaf, spec)
+  spec.path = "settings.tooltip." .. leaf
+  spec.page, spec.group = PAGE, group
+  if spec.default == nil then spec.default = tipDefault(leaf) end
+  spec.onChange = spec.onChange or changed
+  return spec
+end
+
+-- ── General ──────────────────────────────────────────────────────────────────────────────────
+
+local function generalRows(out)
+  local function r(leaf, spec) out[#out + 1] = row("General", leaf, spec) end
+  r("enabled", { type = "bool", widget = "CheckBox", label = "Show holdings in item and currency tooltips",
+    tooltip = "List who on your account holds the item or currency under the mouse, and how many. "
+      .. NEEDS_LEDGER })
+  r("containers", { type = "bool", widget = "CheckBox", label = "Show the per-container breakdown",
+    tooltip = "Split each holder's count into bags, equipped, bank, mail and auction house"
+      .. (C.FEATURE.warbandBank and ", and the warband bank" or "")
+      .. ", each shown as an icon and a count. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  r("warband", { type = "bool", widget = "CheckBox", label = "Include the " .. C.ACCOUNT.holder,
+    tooltip = "Add a line for what your " .. C.ACCOUNT.holder:lower() .. " holds"
+      .. (C.FEATURE.warbandBank and ": the warband bank and account-wide currencies" or ": account-wide currencies")
+      .. ". " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  r("totalMin2", { type = "bool", widget = "CheckBox", label = "Show the Total only with 2 or more holders",
+    tooltip = "Off: a Total line closes every block, even with one holder. " .. NEEDS_LEDGER .. " "
+      .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  r("modifier", { type = "string", widget = "Dropdown", values = C.TOOLTIP_MODIFIER_OPTIONS, solo = true,
+    label = "Only while holding",
+    tooltip = "Show the block only while this key is held. None: always. " .. NEEDS_LEDGER .. " "
+      .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  r("showTotal", { type = "bool", widget = "CheckBox", label = "Show the Total line",
+    tooltip = "Close the block with the count over every holder. Show the Total only with 2 or more "
+      .. "holders still applies. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+  -- The Open in Loot History hint (#34, D28).
+  r("showHint", { type = "bool", widget = "CheckBox", label = "Show the \"open in Loot History\" hint",
+    tooltip = "End an item's block with the key that opens it in Loot History. "
+      .. "Shows nothing until you bind Open in Loot History (the General page > Keybindings). "
+      .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
+    disabledIf = offBlock })
+end
+
+-- ── Containers ───────────────────────────────────────────────────────────────────────────────
+
+-- The six containers this addon knows, in C.Container's spelling.
+local KNOWN = {}
+for _, c in pairs(C.Container) do KNOWN[c] = true end
+ST.KNOWN = KNOWN
+
+--- The segments row's validate: an array of known containers, each at most once (a missing one is
+--- appended on read, HoldingsTip.SegmentOrder).
+function ST.ValidSegments(v)
+  if type(v) ~= "table" then return false end
+  local seen, n = {}, 0
+  for k in pairs(v) do
+    if type(k) ~= "number" then return false end
+    n = n + 1
+  end
+  for i = 1, n do
+    local c = v[i]
+    if not KNOWN[c] or seen[c] then return false end
+    seen[c] = true
+  end
+  return true
+end
+
+--- The hidden row's validate: container -> true.
+function ST.ValidHidden(v)
+  if type(v) ~= "table" then return false end
+  for k, x in pairs(v) do
+    if not KNOWN[k] or x ~= true then return false end
+  end
+  return true
+end
+
+--- The icons row's validate: container -> a texture id (a positive number) or a path (a string).
+function ST.ValidIcons(v)
+  if type(v) ~= "table" then return false end
+  for k, x in pairs(v) do
+    if not KNOWN[k] then return false end
+    local t = type(x)
+    if not ((t == "number" and x > 0) or (t == "string" and x ~= "")) then return false end
+  end
+  return true
+end
+
+local function containerRows(out)
+  local function r(leaf, spec) out[#out + 1] = row("Containers", leaf, spec) end
+  -- `widget` names what draws each: the segment editor's reorder list, its checkboxes, its icon
+  -- buttons (M5.3). skipRender keeps the generic renderer off all three.
+  r("segments", { type = "table", widget = "ReorderList", skipRender = true, label = "Container order",
+    tooltip = "The order the containers are drawn in.", validate = ST.ValidSegments })
+  r("hidden", { type = "table", widget = "ReorderList", skipRender = true, label = "Hidden containers",
+    tooltip = "The containers left out of the breakdown.", validate = ST.ValidHidden })
+  r("icons", { type = "table", widget = "IconBrowser", skipRender = true, label = "Container icons",
+    tooltip = "The icon each container is drawn with, where you picked one.", validate = ST.ValidIcons })
+  r("iconSize", { type = "number", widget = "Slider", min = C.TIP_ICON_SIZE_MIN, max = C.TIP_ICON_SIZE_MAX,
+    step = 1, label = "Icon size (px)",
+    tooltip = "How large the container icons are drawn. " .. NEEDS_BREAKDOWN_TAB,
+    disabledIf = offBreakdown })
+  r("layout", { type = "string", widget = "Dropdown", values = C.TIP_LAYOUT_OPTIONS, label = "Layout",
+    tooltip = "One line per holder; or each holder's total with the breakdown on a second line; or the "
+      .. "line plus a key line naming the icons; or the line with the holder's total at its end. "
+      .. NEEDS_BREAKDOWN_TAB,
+    disabledIf = offBreakdown })
+  r("showAge", { type = "bool", widget = "CheckBox", label = "Show the age of old counts",
+    tooltip = "A container count from a scan at least a day old is drawn gray, with its age after it. "
+      .. "Off: an old count draws like any other. " .. NEEDS_BREAKDOWN_TAB,
+    disabledIf = offBreakdown })
+end
+
+--- Every Tooltip row, General then Containers. A fresh array (settings/Schema.lua appends it once, at
+--- its file load).
+function ST.Rows()
+  local out = {}
+  generalRows(out)
+  containerRows(out)
+  return out
+end
+
+-- The paths Reset tooltip layout restores (spec 2.3): the Containers tab's look, not whether the
+-- block shows.
+ST.LAYOUT_PATHS = { "settings.tooltip.segments", "settings.tooltip.hidden", "settings.tooltip.icons",
+  "settings.tooltip.iconSize", "settings.tooltip.layout" }

@@ -88,11 +88,17 @@ NS.defaults.profile = {
     -- (modules/Sim.lua Host.StepDelay). A new key with a default, so AceDB merges it into every
     -- existing profile and no migration is owed.
     sim              = { stepDelay = 1 },
-    -- The holdings block in item and currency tooltips (#34). New keys with defaults: AceDB merges
-    -- them into every existing profile, so no migration is owed. showHint is the Open in Loot History
-    -- hint line (D28), shown only while the binding has a key.
+    -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
+    -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
+    -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.
+    -- segments is the containers' order, hidden the ones turned off (container -> true) and icons a
+    -- container's picked mark (a texture id or path; absent = C.TIP_ICONS), three whole-value rows
+    -- (#34b, D29-D33). layout is one of C.TIP_LAYOUT_OPTIONS; showAge brings back an old count's age
+    -- (D31, off); showTotal gates the Total line (still under totalMin2).
     tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
-                         showHint = true },
+                         showHint = true, showTotal = true,
+                         segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
+                         hidden = {}, icons = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false },
     -- The loot toast feeds (#38, toast spec §9.2): Main on, Progress and Third off (T15). New keys
     -- with defaults: AceDB merges them into every existing profile, so no migration is owed. The
     -- gain feed reads `enabled` and `kinds` from M3.1 on; the rows that write them are M3.6's.

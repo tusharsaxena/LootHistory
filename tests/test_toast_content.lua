@@ -231,7 +231,7 @@ end)
 
 -- ── the counts (§7.4) ────────────────────────────────────────────────────────────────────────
 
-local function mark(container) return NS.IconMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, 0) end
+local function mark(container) return NS.IconTextureMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, 0) end
 
 test("ToastContent: an item's counts come from the tally while the ledger is on, as marks", function()
   local tally = { { isMe = true, containers = { [C.Container.BAGS] = 21, [C.Container.BANK] = 0 } },

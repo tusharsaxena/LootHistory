@@ -629,7 +629,7 @@ test("the Options page registry built every page this addon declares", function(
   -- the latter.
   local built = {}
   for _, page in ipairs(NS.Options.__pages()) do built[#built + 1] = page.key end
-  assertEqual(table.concat(built, " | "), "General | Toasts | Farm | Profiles",
+  assertEqual(table.concat(built, " | "), "General | Tooltip | Toasts | Farm | Profiles",
     "a raising builder is reported and skipped, and a leftover registration is a page nobody drew")
 end)
 

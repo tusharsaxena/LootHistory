@@ -297,6 +297,10 @@ modules\Probe.lua
 # NS.Options by then. Nothing in this file resolves at load -- every descriptor field is a closure
 # over NS.Schema / NS.Panel -- so moving it above Schema costs nothing and buys the composer.
 settings\OptionsSetup.lua
+# LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaTooltip.Rows() to its row array at file
+# load, after General's rows and before the Toasts rows, so this must be above it. It reads
+# defaults\Profile.lua and core\Constants.lua at load (both must be above).
+settings\SchemaTooltip.lua
 # LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaToasts.Rows() to its row array at file
 # load, before the Schema runtime is built, so this must be above it; it calls NS.Options' composers
 # (O.ColorPair / BorderGroup / FontGroup) and reads defaults\Profile.lua at load, so
@@ -317,6 +321,9 @@ settings\Panel.lua
 # LOAD-BEARING POSITION: binds settings\Panel.lua's P._acquire and P._runRebuilders as file-scope locals
 # at load; settings\Panel.lua must be above.
 settings\PanelAuction.lua
+# CONVENTIONAL: the Tooltip page's builder, registered from P:Register (settings\Panel.lua) at call
+# time, between General and Toasts.
+settings\PanelTooltip.lua
 # LOAD-BEARING POSITION: binds settings\Panel.lua's P._makeMultiCheck as a file-scope local at load;
 # settings\Panel.lua must be above. Its builder is registered from P:Register at call time.
 settings\PanelToasts.lua

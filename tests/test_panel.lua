@@ -28,7 +28,7 @@ local tabAt         = S.tabAt
 
 -- ── registration ─────────────────────────────────────────────────────────────────────────────
 
-test("Panel: the parent category and its three sub-pages are registered", function()
+test("Panel: the parent category and its four sub-pages are registered", function()
   -- R6: Filters and AH price were canvas sub-pages of their own until this pass and are tabs on
   -- General's strip now. Asserted as an exact set — a leftover registration is a page nobody draws
   -- and a presence check could never see one.
@@ -36,9 +36,10 @@ test("Panel: the parent category and its three sub-pages are registered", functi
   local names = {}
   for name in pairs(mocks.__subcategories) do names[#names + 1] = name end
   table.sort(names)
-  -- The Toasts page (#38) is the second: the three toast feeds, picked in its banner. The Farm page
-  -- (#39, D23) the third. Sorted, because the mock's registry is keyed by name.
-  assertEqual(table.concat(names, " | "), "Farm | General | Toasts",
+  -- The Tooltip page (#34b, D33) is the second, the holdings block's rows. The Toasts page (#38) is
+  -- the third: the three toast feeds, picked in its banner. The Farm page (#39, D23) the fourth.
+  -- Sorted, because the mock's registry is keyed by name.
+  assertEqual(table.concat(names, " | "), "Farm | General | Toasts | Tooltip",
     "Filters and AH price must NOT still be subcategories of their own")
 end)
 
@@ -326,6 +327,117 @@ test("Panel: the readout carries the farm line, and FarmChanged repaints it only
     homeTab(ctx)
   end)
 
+-- ── the Tooltip page (#34b, spec section 2; settings/PanelTooltip.lua) ───────────────────────
+
+local function tooltipPanel() return mocks.__subcategories["Tooltip"] end
+
+test("Tooltip page: the strip is General then Containers, each drawing its rows", function()
+  -- red under: a tooltip row left on General > Interface, the whole-value rows drawn by the generic
+  -- renderer, or Reset tooltip layout on the wrong tab (it closes Containers).
+  local panel = tooltipPanel()
+  assertTrue(panel ~= nil, "the Tooltip page is registered")
+  local created = show(panel)
+  local ctx = NS.TooltipPage.ctx
+  assertEqual(#ctx.__tabLayout.buttons, 2, "two tabs")
+  assertEqual(table.concat(NS.SchemaTooltip.TABS, ","), "General,Containers")
+  assertEqual(ctx.activeTab, "General", "General first")
+  assertTrue(findByLabel(created, "Show holdings in item and currency tooltips") ~= nil, "the lead switch")
+  assertTrue(findByLabel(created, "Show the per-container breakdown") ~= nil, "the renamed breakdown row")
+  assertTrue(findByLabel(created, "Show the Total line") ~= nil, "Show the Total line")
+  assertTrue(findByLabel(created, "Show the \"open in Loot History\" hint") ~= nil, "the hint row")
+  assertTrue(findByLabel(created, "Icon size (px)") == nil, "but no Containers row")
+  assertTrue(findByLabel(created, "Reset tooltip layout\226\128\166") == nil, "and no reset")
+  local cont = clickTab(panel, ctx, 2)
+  assertEqual(ctx.activeTab, "Containers")
+  assertEqual(findByLabel(cont, "Icon size (px)").type, "Slider")
+  assertEqual(findByLabel(cont, "Layout").type, "Dropdown")
+  assertEqual(findByLabel(cont, "Show the age of old counts").type, "CheckBox")
+  assertTrue(findByLabel(cont, "Container order") == nil, "the whole-value rows are skipRender")
+  assertTrue(findByLabel(cont, "Reset tooltip layout\226\128\166") ~= nil, "Reset tooltip layout closes it")
+  homeTab(ctx)
+  panel:Hide()
+end)
+
+test("Tooltip page: Reset tooltip layout restores the look and leaves the rest; it asks first", function()
+  -- spec 2.3: segments, hidden, icons, iconSize and layout back to their defaults; the General tab's
+  -- rows and the age row are not the layout's.
+  local t, D = NS.db.profile.settings.tooltip, NS.defaults.profile.settings.tooltip
+  NS.Schema:Set("settings.tooltip.segments", { "mail", "bags" })
+  NS.Schema:Set("settings.tooltip.hidden", { bank = true })
+  NS.Schema:Set("settings.tooltip.icons", { bags = 133784 })
+  NS.Schema:Set("settings.tooltip.iconSize", 20)
+  NS.Schema:Set("settings.tooltip.layout", "split")
+  NS.Schema:Set("settings.tooltip.showAge", true)
+  NS.Schema:Set("settings.tooltip.showTotal", false)
+  local shown, saved = nil, mocks.StaticPopup_Show
+  mocks.StaticPopup_Show = function(which) shown = which end
+  local ok, err = pcall(NS.TooltipPage.ConfirmReset)
+  mocks.StaticPopup_Show = saved
+  if not ok then error(err, 0) end
+  assertEqual(shown, "KA0S_LOOTHISTORY_RESET_TIP_LAYOUT", "the confirm, not the reset")
+  assertEqual(t.layout, "split", "nothing reset before the answer")
+  NS.TooltipPage.ResetLayout()
+  assertEqual(table.concat(t.segments, ","), table.concat(D.segments, ","))
+  assertTrue(next(t.hidden) == nil and next(t.icons) == nil, "hidden and icons emptied")
+  assertEqual(t.iconSize, D.iconSize); assertEqual(t.layout, D.layout)
+  assertEqual(t.showAge, true, "the age row is left")
+  assertEqual(t.showTotal, false, "a General row is left")
+  assertTrue(t.segments ~= D.segments, "a copy, never the shipped table")
+  NS.Schema:Set("settings.tooltip.showAge", D.showAge)
+  NS.Schema:Set("settings.tooltip.showTotal", D.showTotal)
+end)
+
+test("Tooltip page: the whole-value rows refuse a malformed table", function()
+  -- spec 2: each row's validate refuses a malformed table, so a slash write cannot store one.
+  local ST = NS.SchemaTooltip
+  assertTrue(ST.ValidSegments({ "bags", "mail" })); assertTrue(ST.ValidSegments({}))
+  assertFalse(ST.ValidSegments({ "bags", "bags" }), "a repeat")
+  assertFalse(ST.ValidSegments({ "nope" }), "an unknown container")
+  assertFalse(ST.ValidSegments({ bags = 1 }), "a map")
+  assertFalse(ST.ValidSegments("bags"), "not a table")
+  assertTrue(ST.ValidHidden({ tabs = true })); assertFalse(ST.ValidHidden({ tabs = false }))
+  assertFalse(ST.ValidHidden({ nope = true }))
+  assertTrue(ST.ValidIcons({ bags = 133784, mail = "Interface\\Icons\\INV_Letter_15" }))
+  assertFalse(ST.ValidIcons({ bags = 0 })); assertFalse(ST.ValidIcons({ bags = "" }))
+  assertFalse(ST.ValidIcons({ nope = 1 }))
+  assertEqual(NS.Schema:Set("settings.tooltip.segments", { "bags", "bags" }) == true, false, "the seam refuses it")
+end)
+
+test("Tooltip page: the dependent rows gray out under their parents (options-ui-§22)", function()
+  local ST = NS.SchemaTooltip
+  local function dis(path) return NS.Schema:FindRow(path).disabledIf() == true end
+  assertFalse(dis("settings.tooltip.containers")); assertFalse(dis("settings.tooltip.iconSize"))
+  NS.Schema:Set("settings.tooltip.containers", false)
+  assertFalse(dis("settings.tooltip.warband"), "a General row needs only the block")
+  assertTrue(dis("settings.tooltip.iconSize")); assertTrue(dis("settings.tooltip.layout"))
+  assertTrue(dis("settings.tooltip.showAge"))
+  NS.Schema:Set("settings.tooltip.containers", true)
+  NS.Schema:Set("settings.tooltip.enabled", false)
+  for _, k in ipairs({ "containers", "warband", "totalMin2", "modifier", "showTotal", "showHint", "iconSize" }) do
+    assertTrue(dis("settings.tooltip." .. k), k .. " under the block off")
+  end
+  assertEqual(NS.Schema:FindRow("settings.tooltip.enabled").disabledIf, nil, "the lead switch never grays")
+  NS.Schema:Set("settings.tooltip.enabled", true)
+  assertTrue(ST._offBlock() == false)
+end)
+
+test("Tooltip page: Defaults restores every Tooltip row and no other page's", function()
+  local t = NS.db.profile.settings.tooltip
+  show(tooltipPanel())
+  NS.Schema:Set("settings.tooltip.modifier", "alt")
+  NS.Schema:Set("settings.tooltip.layout", "key")
+  local farm = NS.db.profile.settings.farm.headlineBasis
+  NS.Schema:Set("settings.farm.headlineBasis", "net")
+  NS.TooltipPage.ctx.panel.defaultsOnClick()
+  assertEqual(t.modifier, "none", "a General-tab row")
+  assertEqual(t.layout, "line", "a Containers row")
+  assertEqual(NS.db.profile.settings.farm.headlineBasis, "net", "the Farm page is not this page's")
+  NS.Schema:Set("settings.farm.headlineBasis", farm)
+  assertEqual(NS.TooltipPage.DEFAULTS_TOOLTIP,
+    "Restores every setting on the Tooltip page to its default. Other pages are not changed.")
+  tooltipPanel():Hide()
+end)
+
 -- ── the Farm page (#39, farm spec §9.3; settings/PanelFarm.lua) ──────────────────────────────
 
 local function farmPanel() return mocks.__subcategories["Farm"] end
@@ -446,9 +558,9 @@ local SUBGROUPS = {
   -- simulator feedback, 2026-10-23). It carried `Window` / `Minimap` until the minimap row moved to
   -- Master controls with the launcher adoption, and drew none while every row was about the window.
   -- The window subsection names its window (item 020, LOO-L03).
-  -- The holdings tooltip's rows (#34) are a third subject, under their own heading rather than a
-  -- ninth tab (the owner's ruling, 2026-11-27; options-ui-§13).
-  ["Interface"]       = { "History window", "Simulator", "Holdings in tooltips" },
+  -- The holdings tooltip's rows (#34) were a third subject here until #34b (D33) moved them to the
+  -- Tooltip page of their own.
+  ["Interface"]       = { "History window", "Simulator" },
   ["History"]         = {},
   -- The library's Skin tab (key "Appearance"; skinning-§3): its five subjects, the source, the
   -- skins (headed "Look" since PK-02, so no heading repeats the tab's "Skin", options-ui-§7), the
@@ -466,7 +578,7 @@ test("Panel: a tabbed page draws no SECTION heading, but a mixed tab draws its S
     -- suppressed — but `subgroup` is deliberately NOT suppressed, because a tab that mixes control
     -- types or subjects has no tab left to name each kind with. THREE tabs draw subsections (item
     -- 020): Capture (Loot / Ledger), AH price (an unheaded lead toggle above the Price sources
-    -- reorder table) and Interface (History window / Simulator / Holdings in tooltips). SUBGROUPS above is the full list.
+    -- reorder table) and Interface (History window / Simulator). SUBGROUPS above is the full list.
     -- red under: passing `noHeadings` for subgroups too, or dropping any `subgroup` field — either
     -- shortens a list here — and equally under adding one to a tab that is a single subject.
     local ctx = NS.Panel.general

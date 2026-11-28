@@ -567,12 +567,18 @@ test("Constants: TOOLTIP_MODIFIER_OPTIONS is the ordered value/text array", func
   assertEqual(table.concat(got, ","), "none=None,shift=Shift,ctrl=Ctrl,alt=Alt")
 end)
 
-test("Constants: TIP_ICONS names one Game-icons mark per container", function()
+test("Constants: TIP_ICONS names one Blizzard item icon per container (D29)", function()
   assertEqual(count(C.TIP_ICONS), count(C.Container))
   for _, c in pairs(C.Container) do assertTrue(C.TIP_ICONS[c] ~= nil, c .. " has no mark") end
-  assertEqual(C.TIP_ICONS.bags, "gi:knapsack"); assertEqual(C.TIP_ICONS.equipped, "gi:chest-armor")
-  assertEqual(C.TIP_ICONS.bank, "gi:bank"); assertEqual(C.TIP_ICONS.mail, "gi:envelope")
-  assertEqual(C.TIP_ICONS.auctions, "gi:gavel"); assertEqual(C.TIP_ICONS.tabs, "gi:locked-chest")
-  assertEqual(C.TIP_ICON_SIZE, 12)
+  local I = "Interface\\Icons\\"
+  assertEqual(C.TIP_ICONS.bags, I .. "INV_Misc_Bag_10_Blue"); assertEqual(C.TIP_ICONS.equipped, I .. "INV_Chest_Leather_09")
+  assertEqual(C.TIP_ICONS.bank, I .. "INV_Box_02"); assertEqual(C.TIP_ICONS.mail, I .. "INV_Letter_15")
+  assertEqual(C.TIP_ICONS.auctions, I .. "INV_Hammer_05")
+  assertEqual(C.TIP_ICONS.tabs, I .. "Achievement_GuildPerk_MobileBanking")
+  assertEqual(C.TIP_ICON_SIZE, 12); assertEqual(C.TIP_ICON_SIZE_MIN, 8); assertEqual(C.TIP_ICON_SIZE_MAX, 24)
+  for _, c in pairs(C.Container) do assertTrue(C.TIP_CONTAINER_LABEL[c] ~= nil, c .. " has no name") end
+  local layouts = {}
+  for _, o in ipairs(C.TIP_LAYOUT_OPTIONS) do layouts[#layouts + 1] = o.value end
+  assertEqual(table.concat(layouts, ","), "line,split,key,lineTotal")
   assertTrue(C.TIP_ICON_FALLBACK:lower():find("^interface\\icons\\") ~= nil, "a Blizzard icon fallback")
 end)

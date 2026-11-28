@@ -22,6 +22,11 @@ local HT = NS.HoldingsTip
 -- the settings version, the tint triples and the minute -- and a refresh that matches all of them
 -- repaints those lines with no tally compose, no icon markup and no concatenation.
 --
+-- THE LOOK IS THE TOOLTIP PAGE'S (#34b, settings/SchemaTooltip.lua; D29-D33): the containers' order,
+-- which are hidden, each one's icon (a Blizzard item icon, full color, trimmed) and its size, the
+-- layout, the age of an old count, and the Total line. HT.RefreshConfig reads all of it into the
+-- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
+--
 -- Reads NS.Compat, NS.Constants, NS.HoldingsTab and NS.Skin at call time; binds
 -- NS.HoldingsTally and NS.Perf at load (the TOC places this file below both).
 
@@ -31,15 +36,24 @@ local C = NS.Constants
 local CONT = C.Container
 local ITEM, CURRENCY = 1, 2
 
--- The containers drawn, in the Holdings tab's order (modules/HoldingsTab.lua ORDER); the warband
--- bank's tabs only where it is a feature (clients-§4).
-local ORDER = { CONT.BAGS, CONT.EQUIPPED, CONT.BANK, CONT.MAIL, CONT.AUCTIONS }
-if C.FEATURE.warbandBank then ORDER[#ORDER + 1] = CONT.TABS end
+-- Every container, in the default order (D29's listing; spec A11). A saved order is read through
+-- HT.SegmentOrder, which appends the ones it lacks in this order.
+local ALL = { CONT.BAGS, CONT.EQUIPPED, CONT.BANK, CONT.TABS, CONT.MAIL, CONT.AUCTIONS }
+local KNOWN = {}
+for i = 1, #ALL do KNOWN[ALL[i]] = true end
+HT.ALL = ALL
+
+-- The containers drawn, in the player's order, less the hidden ones, and the warband bank's tabs only
+-- where it is a feature (clients-§4). Refilled in place by HT.RefreshConfig; the default until then.
+local ORDER = {}
+for i = 1, #ALL do
+  if ALL[i] ~= CONT.TABS or C.FEATURE.warbandBank then ORDER[#ORDER + 1] = ALL[i] end
+end
 HT.ORDER = ORDER
 
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
-              cfgVer = 0 }
+              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
 HT._cfg = cfg
 
 -- Never twice per show: the last mark written on a tooltip (an itemID, or minus a currencyID),
@@ -48,7 +62,7 @@ local shownOn = setmetatable({}, { __mode = "k" })
 local watched = setmetatable({}, { __mode = "k" })
 local busy = false
 
-HT._icons, HT._mutedIcons = {}, {}
+HT._icons, HT._smallIcons = {}, {}
 
 -- ── settings ──────────────────────────────────────────────────────────────────────────────────
 
@@ -67,9 +81,66 @@ local function hintText()
   return key and NS.L["%s: open in Loot History"]:format(key) or nil
 end
 
---- Re-read the six rows (and trackLedger, D3) and the binding's key into the hot-path cache; the
---- version moves on, so every replay memo rebuilds. UPDATE_BINDINGS runs it too, since a rebind
---- moves no setting.
+--- The order to draw the containers in (pure): `stored`'s known containers, each once and in its
+--- order, then every container it lacks in the default order (a client gaining a container). An
+--- unknown entry, a repeat or a stored value that is not a table is dropped.
+--- @param stored table|nil  settings.tooltip.segments
+--- @return table  a fresh array of all six containers
+function HT.SegmentOrder(stored)
+  local out, seen = {}, {}
+  if type(stored) == "table" then
+    for i = 1, #stored do
+      local c = stored[i]
+      if KNOWN[c] and not seen[c] then seen[c] = true; out[#out + 1] = c end
+    end
+  end
+  for i = 1, #ALL do
+    if not seen[ALL[i]] then out[#out + 1] = ALL[i] end
+  end
+  return out
+end
+
+-- Refill ORDER in place: the player's order, less the hidden containers and the client's missing one.
+local function readOrder(t)
+  local hidden = type(t.hidden) == "table" and t.hidden or {}
+  local order = HT.SegmentOrder(t.segments)
+  for i = #ORDER, 1, -1 do ORDER[i] = nil end
+  for i = 1, #order do
+    local c = order[i]
+    if hidden[c] ~= true and (c ~= CONT.TABS or C.FEATURE.warbandBank) then ORDER[#ORDER + 1] = c end
+  end
+end
+
+local LAYOUTS = {}
+for _, o in ipairs(C.TIP_LAYOUT_OPTIONS) do LAYOUTS[o.value] = true end
+
+local function iconSize(v)
+  v = tonumber(v)
+  if not v then return C.TIP_ICON_SIZE end
+  return math.max(C.TIP_ICON_SIZE_MIN, math.min(C.TIP_ICON_SIZE_MAX, math.floor(v + 0.5)))
+end
+
+-- ── icons (D4, D29) ───────────────────────────────────────────────────────────────────────────
+
+-- Build the marks for the containers ORDER draws (WoW Forever never builds the warband bank's): the
+-- player's pick, else the D29 default, each a trimmed item icon at the icon size, and the split
+-- layout's second-line set two pixels smaller. Never tinted: the art is full color (D29).
+local function buildIcons(t)
+  local picks = type(t.icons) == "table" and t.icons or {}
+  local size = cfg.iconSize
+  local icons, small = {}, {}
+  for i = 1, #ORDER do
+    local c = ORDER[i]
+    local icon = picks[c] or C.TIP_ICONS[c]
+    icons[c] = NS.IconTextureMarkup(icon, C.TIP_ICON_FALLBACK, size)
+    small[c] = NS.IconTextureMarkup(icon, C.TIP_ICON_FALLBACK, size - 2)
+  end
+  HT._icons, HT._smallIcons, HT._iconsBuilt = icons, small, true
+end
+
+--- Re-read the Tooltip page's rows (and trackLedger, D3) and the binding's key into the hot-path
+--- cache, refill ORDER, rebuild the icon marks; the version moves on, so every replay memo rebuilds.
+--- UPDATE_BINDINGS runs it too, since a rebind moves no setting.
 function HT.RefreshConfig()
   local s = settings()
   local t = s and s.tooltip or {}
@@ -79,10 +150,16 @@ function HT.RefreshConfig()
   cfg.totalMin2 = t.totalMin2 ~= false
   cfg.modifier = type(t.modifier) == "string" and t.modifier or "none"
   cfg.hint = t.showHint ~= false and hintText() or nil
+  cfg.showTotal = t.showTotal ~= false
+  cfg.showAge = t.showAge == true
+  cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
+  cfg.iconSize = iconSize(t.iconSize)
+  readOrder(t)
+  buildIcons(t)
   cfg.cfgVer = cfg.cfgVer + 1
 end
 
--- ── icons (D4) ────────────────────────────────────────────────────────────────────────────────
+-- ── tints ─────────────────────────────────────────────────────────────────────────────────────
 
 local tint = { vr = nil, vg = nil, vb = nil, mr = nil, mg = nil, mb = nil, wr = nil, wg = nil, wb = nil }
 
@@ -107,22 +184,6 @@ end
 local function copyTints(from, to)
   to.vr, to.vg, to.vb, to.mr, to.mg, to.mb = from.vr, from.vg, from.vb, from.mr, from.mg, from.mb
   to.wr, to.wg, to.wb = from.wr, from.wg, from.wb
-end
-
-local iconTint = {}
-
--- Build both icon sets once per tint: only the containers ORDER draws, so WoW Forever never builds
--- the warband bank's mark.
-local function refreshIcons()
-  if HT._icons[ORDER[1]] and sameTints(iconTint, tint) then return end
-  copyTints(tint, iconTint)
-  local icons, muted = {}, {}
-  for i = 1, #ORDER do
-    local c = ORDER[i]
-    icons[c] = NS.IconMarkup(C.TIP_ICONS[c], C.TIP_ICON_FALLBACK, C.TIP_ICON_SIZE, tint.vr, tint.vg, tint.vb)
-    muted[c] = NS.IconMarkup(C.TIP_ICONS[c], C.TIP_ICON_FALLBACK, C.TIP_ICON_SIZE, tint.mr, tint.mg, tint.mb)
-  end
-  HT._icons, HT._mutedIcons = icons, muted
 end
 
 -- ── the lines ─────────────────────────────────────────────────────────────────────────────────
@@ -166,66 +227,115 @@ local function nameLine(l, r)
 end
 
 local PARTS = {}
+-- The containers some holder's breakdown drew in this build: the key line names them (layout `key`).
+local USED = {}
 
--- The count column: per container icons and counts, or one count.
-local function countText(r)
-  if not (cfg.containers and r.containers) then return NS.Compat.FormatCount(r.count) end
+-- One container's part: its mark and count. With Show the age of old counts on, the holder's oldest
+-- stale stored container (D31) draws its count gtip.muted with the age after it.
+local function part(icons, c, v, r, now)
+  local count = NS.Compat.FormatCount(v)
+  if cfg.showAge and c == r.staleContainer and r.staleAt then
+    count = NS.Compat.TooltipTint("gtip.muted", count .. " " .. NS.HoldingsTab.FormatAge(r.staleAt, now))
+  end
+  return icons[c] .. " " .. count
+end
+
+-- The breakdown: per container marks and counts in ORDER, or nil with the breakdown off, a currency,
+-- or only containers ORDER leaves out (never an empty column).
+local function breakdown(r, now, icons)
+  if not (cfg.containers and r.containers) then return nil end
   local n = 0
   for i = 1, #ORDER do
     local c = ORDER[i]
     local v = r.containers[c]
     if v and v > 0 then
       n = n + 1
-      PARTS[n] = HT._icons[c] .. " " .. NS.Compat.FormatCount(v)
+      PARTS[n] = part(icons, c, v, r, now)
+      USED[c] = true
     end
   end
   for i = n + 1, #PARTS do PARTS[i] = nil end
-  -- Only containers ORDER leaves out (WoW Forever's tabs): the count alone, never an empty column.
-  if n == 0 then return NS.Compat.FormatCount(r.count) end
+  if n == 0 then return nil end
   return table.concat(PARTS, "  ")
 end
 
--- The dim age of the oldest stale stored container: its muted icon (an item) and the age.
-local function staleText(r, now)
-  local age = NS.HoldingsTab.FormatAge(r.staleAt, now)
-  local icon = r.staleContainer and HT._mutedIcons[r.staleContainer]
-  return NS.Compat.TooltipTint("gtip.muted", icon and (icon .. " " .. age) or age)
-end
+-- The split layout's second line sits under the name, indented.
+local SUB_INDENT = "    "
 
-local function holderLine(lines, i, r, now)
-  local l = line(lines, i, nil, nil, nil, "gtip.value")
+-- One holder's line or lines (D30): `line` the breakdown, `lineTotal` the breakdown and "= n",
+-- `split` the total with the breakdown on an indented second line in the smaller marks; `key` draws
+-- as `line` (its key line closes the block). Answers the last line index written.
+local function holderLines(lines, k, r, now)
+  local split = cfg.layout == "split"
+  local parts = breakdown(r, now, split and HT._smallIcons or HT._icons)
+  local total = NS.Compat.FormatCount(r.count)
+  k = k + 1
+  local l = line(lines, k, nil, nil, nil, "gtip.value")
   nameLine(l, r)
-  local right = countText(r)
-  if r.staleAt then right = right .. "  " .. staleText(r, now) end
-  l.right = right
+  if not parts or split then
+    l.right = total
+  elseif cfg.layout == "lineTotal" then
+    l.right = parts .. "  = " .. total
+  else
+    l.right = parts
+  end
+  if parts and split then
+    k = k + 1
+    line(lines, k, SUB_INDENT .. parts, nil, "gtip.value")
+  end
+  return k
 end
 
--- Fill memo.lines from the tally's rows; answers the line count (0: no block). An item's block ends
--- with the binding's hint, drawn gtip.muted, while the binding has a key and the hint row is on; a
--- currency's has none, since the binding opens items only.
-local function buildLines(memo, rows, n, now, kind)
-  local lines = memo.lines
-  countShorts(rows, n)
-  local k, shown, sum = 2, 0, 0
-  for i = 1, n do
-    local r = rows[i]
-    if not (r.isWarband and not cfg.warband) then
-      k, shown, sum = k + 1, shown + 1, sum + r.count
-      holderLine(lines, k, r, now)
-    end
+local KEYS = {}
+
+-- The key line (layout `key`): each container some holder drew, its mark and its name, in ORDER.
+local function keyText()
+  local n = 0
+  for i = 1, #ORDER do
+    local c = ORDER[i]
+    if USED[c] then n = n + 1; KEYS[n] = HT._icons[c] .. " " .. C.TIP_CONTAINER_LABEL[c] end
   end
-  if shown == 0 then return 0 end
-  line(lines, 1, " ")
-  line(lines, 2, NS.BRAND, nil, "gtip.title")
-  if not cfg.totalMin2 or shown >= 2 then
+  for i = n + 1, #KEYS do KEYS[i] = nil end
+  return n > 0 and table.concat(KEYS, "   ") or nil
+end
+
+-- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
+-- Total only with 2 is off), the key line, and an item's hint (D28), drawn gtip.muted, while the
+-- binding has a key and the hint row is on; a currency's has none, since the binding opens items only.
+local function footLines(lines, k, shown, sum, kind)
+  if cfg.showTotal and (not cfg.totalMin2 or shown >= 2) then
     k = k + 1
     line(lines, k, "Total", NS.Compat.FormatCount(sum), "gtip.title", "gtip.value")
+  end
+  local key = cfg.layout == "key" and keyText()
+  if key then
+    k = k + 1
+    line(lines, k, key, nil, "gtip.muted")
   end
   if kind == ITEM and cfg.hint then
     k = k + 1
     line(lines, k, cfg.hint, nil, "gtip.muted")
   end
   return k
+end
+
+-- Fill memo.lines from the tally's rows; answers the line count (0: no block).
+local function buildLines(memo, rows, n, now, kind)
+  local lines = memo.lines
+  countShorts(rows, n)
+  for c in pairs(USED) do USED[c] = nil end
+  local k, shown, sum = 2, 0, 0
+  for i = 1, n do
+    local r = rows[i]
+    if not (r.isWarband and not cfg.warband) then
+      shown, sum = shown + 1, sum + r.count
+      k = holderLines(lines, k, r, now)
+    end
+  end
+  if shown == 0 then return 0 end
+  line(lines, 1, " ")
+  line(lines, 2, NS.BRAND, nil, "gtip.title")
+  return footLines(lines, k, shown, sum, kind)
 end
 
 -- ── the replay memo (spec section 6.3) ────────────────────────────────────────────────────────
@@ -272,7 +382,7 @@ local function linesFor(kind, id)
   readTints(tint)
   if memoMatches(m, minute) then return m.lines, m.nLines end
   HT._builds = HT._builds + 1
-  refreshIcons()
+  if not HT._iconsBuilt then HT.RefreshConfig() end
   local _, rows, n
   if kind == ITEM then _, rows, n = Tally:Item(id, now, LIVE) else _, rows, n = Tally:Currency(id, now) end
   m.nLines = buildLines(m, rows, n, now, kind)
@@ -367,7 +477,7 @@ end
 --- calls stay (they cannot be removed) and return at their IsStoodDown rung.
 function HT:Disable()
   for tip in pairs(shownOn) do shownOn[tip] = nil end
-  HT._icons, HT._mutedIcons = {}, {}
+  HT._icons, HT._smallIcons, HT._iconsBuilt = {}, {}, false
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev:UnregisterAllEvents()

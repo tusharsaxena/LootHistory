@@ -800,7 +800,7 @@ function P:Register()
           and Settings.RegisterCanvasLayoutSubcategory) then return end
   registered = true
 
-  -- FOUR sub-pages: General, Toasts, Farm, then Profiles. Filters and AH price were sub-pages of their own
+  -- FIVE sub-pages: General, Tooltip, Toasts, Farm, then Profiles. Filters and AH price were sub-pages of their own
   -- until R6 folded them into General's strip; their bodies are unchanged and their two registrations
   -- are gone.
   O.RegisterOptionsPage("General", "General", function(mainCategory)
@@ -819,7 +819,12 @@ function P:Register()
     O.SetRenderer(ctx, renderGeneral)
     Settings.RegisterCanvasLayoutSubcategory(mainCategory, ctx.panel, "General")
   end)
-  -- Toasts between General and Profiles (#38, D23). Its builder is settings/PanelToasts.lua's; the
+  -- Tooltip between General and Toasts (#34b, D33). Its builder is settings/PanelTooltip.lua's; the
+  -- strip is the holdings tooltip rows' two tabs, General and Containers.
+  if NS.TooltipPage then
+    O.RegisterOptionsPage("Tooltip", "Tooltip", NS.TooltipPage.Build)
+  end
+  -- Toasts after Tooltip and before Farm (#38, D23). Its builder is settings/PanelToasts.lua's; the
   -- page is the three toast feeds, picked in its banner.
   if NS.ToastsPage then
     O.RegisterOptionsPage("Toasts", "Toasts", NS.ToastsPage.Build)

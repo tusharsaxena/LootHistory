@@ -104,7 +104,7 @@ local marks = {}
 local function mark(container)
   local m = marks[container]
   if not m then
-    m = NS.IconMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, 0)
+    m = NS.IconTextureMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, 0)
     marks[container] = m
   end
   return m

@@ -53,10 +53,6 @@ local DRAWN = {
   -- owed by the library's own marks at v1.85.0 (docs/releasing.md, Step 8): the scroll step buttons'
   -- chevron-up, and the skin's move, reset and volume-high beside skinned controls
   "chevron-up", "move", "reset", "volume-high",
-  -- the holdings tooltip's container marks (#34, D4; modules/HoldingsTip.lua), Game-icons named as
-  -- data in core/Constants.lua's C.TIP_ICONS and swept below. `gi:locked-chest` is the warband
-  -- bank's, drawn on Retail only; the declaration is per repo, not per client.
-  "gi:bank", "gi:chest-armor", "gi:envelope", "gi:gavel", "gi:knapsack", "gi:locked-chest",
   -- the farm panel's marks (#39, modules/FarmPanel.lua): the header's minimize extra, `fullscreen-exit`
   -- while expanded and `fullscreen-enter` while minimized (named through minimizeFace, a local), and the status
   -- chip's `media-play` / `media-pause`.
@@ -173,7 +169,8 @@ test("MediaSetup: the source names no icon the DRAWN list above has forgotten", 
                           -- The Holdings tab's row actions name their marks as data, like the
                           -- History row menu does.
                           "modules/HoldingsTab.lua",
-                          -- The holdings tooltip builds its marks from C.TIP_ICONS (core/Constants.lua).
+                          -- The holdings tooltip's marks are Blizzard item icons (#34b, D29: C.TIP_ICONS
+                          -- in core/Constants.lua), no catalog name; swept so one cannot creep back.
                           "modules/HoldingsTip.lua",
                           "core/Constants.lua", "core/CoreSetup.lua", "core/DebugLogSetup.lua",
                           -- The dropdown chevron, the multi-select tick and the reorder handle are
@@ -198,7 +195,7 @@ test("MediaSetup: the source names no icon the DRAWN list above has forgotten", 
     for name in src:gmatch('icon = "([a-z%-]+)"') do
       if not drawn[name] then unlisted[#unlisted + 1] = file .. ": " .. name end
     end
-    -- A Game-icons name anywhere as a string (C.TIP_ICONS holds the tooltip's as data).
+    -- A Game-icons name anywhere as a string (C.TIP_ICONS held the tooltip's as data until #34b).
     for name in src:gmatch('"(gi:[a-z%-]+)"') do
       if not drawn[name] then unlisted[#unlisted + 1] = file .. ": " .. name end
     end
@@ -232,6 +229,20 @@ test("MediaSetup: NS.IconMarkup splices the extensionless path and never answers
     "|TInterface\\Buttons\\WHITE8X8:0|t")
   assertEqual(NS.IconMarkup("lock", "Interface\\Buttons\\WHITE8X8", 14),
     "|T" .. VENDORED .. "icons\\lock:14|t")
+end)
+
+test("MediaSetup: NS.IconTextureMarkup draws an item icon trimmed, untinted, and never a catalog name", function()
+  -- #34b, D29: the holdings tooltip's marks are Blizzard item icons. The trimmed texcoords (4-60 of 64)
+  -- keep the item border off the line; a texture id draws as well as a path; a non-texture draws the
+  -- fallback. red under: the untrimmed short form, a vertex tint, or a nil icon spliced bare.
+  local FB = "Interface\\Icons\\INV_Misc_QuestionMark"
+  assertEqual(NS.IconTextureMarkup("Interface\\Icons\\INV_Box_02", FB, 12),
+    "|TInterface\\Icons\\INV_Box_02:12:12:0:0:64:64:4:60:4:60|t")
+  assertEqual(NS.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:64:64:4:60:4:60|t")
+  assertEqual(NS.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:64:64:4:60:4:60|t")
+  assertEqual(NS.IconTextureMarkup("", FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
+  assertEqual(NS.IconTextureMarkup(0, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
+  assertEqual(NS.IconTextureMarkup({}, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
 end)
 
 -- ---------------------------------------------------------------------------
