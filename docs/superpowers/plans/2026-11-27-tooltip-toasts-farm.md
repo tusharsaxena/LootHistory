@@ -34,6 +34,7 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | M2 | `feat/2026-11-27-rep-appearance-capture` | M1 |
 | M3 | `feat/2026-11-27-38-loot-toasts` | M2 |
 | M4 | `feat/2026-11-27-39-farm-mode` | M3 |
+| M5 | `feat/2026-11-28-34b-tooltip-config` | M4 |
 
 ## Decisions (owner rulings in the grill, 2026-11-27)
 
@@ -66,6 +67,7 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | D25 | #38: hiding Blizzard's chat lines is dropped from scope (owner: skip). Hiding Blizzard's loot/money alert toasts stays, off by default. |
 | D26 | #39: the farm panel uses a new MEDIUM persistent-window layers key (frame-layering-§1); if the standard lacks the key it is added upstream first (task M4.0). |
 | D27 | #39: the existing localization-§4 register row widens to cover Gathering and the shipped Fishing name match. |
+| D28-D36 | Owner rulings of 2026-11-28 on the #34 tooltip and #38 toasts, recorded in full in `docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md` §1 (mockups `2026-11-28-tooltip-icon-options.html` and `-2.html`): D28 the `CTRL-ALT-L` **Open in Loot History** binding; D29 Blizzard item icons per container at 12 px; D30 one line per holder; D31 age off by default; D32 everything configurable (show/hide, drag reorder, icon picker, size, layout); D33 a "Tooltip" settings page of its own (**supersedes D23 for #34**); D34 the separator line above the header; D35 the header 2 px larger; D36 toast hover shows the gain's tooltip (supersedes the M3 spec's exclusion). |
 
 ## Status ledger
 
@@ -102,5 +104,11 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | M4.5 | Ingress: title-bar button, 2 key bindings, slash verb, launcher entry; settings (Farm tab) | done | `M4.5: Add the farm ingress, its key bindings and the Farm settings page` |
 | M4.6 | Test mode / sim, disabled-state, docs + review pass + fixes; push M4 | done (pushed) | `M4.6: Add the farm sim, test-mode and disabled checks, the farmGain scenario and the farm docs`; `M4.6: Review fixes` |
 | M4.7 | Owner panel polish (2026-11-28): farm mark `ph:timer` (picked from `docs/superpowers/specs/2026-11-28-farm-icon-options.html`) on the History title bar and before the panel title; Drop Watcher's `fullscreen-exit`/`fullscreen-enter` for minimize/expand; the panel held by its top-left corner so it grows and recedes downward; the footer replaced by a padded action row (no hairline, no deviation: the panel has no window footer) | done | `M4.7: Polish the farm panel: stopwatch mark, shrink and enlarge marks, top-anchored growth, padded action row` |
-| M5.1 | Whole-run review, doc sync, release notes; report to owner; wait for merge go-ahead | todo | |
-| M5.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |
+| M5.0 | Toast hover tooltip (D36) | todo | |
+| M5.1 | Open in Loot History key binding (D28) | todo | |
+| M5.2 | Tooltip settings page, Blizzard icons, age, layouts (D29-D31, D33) | todo | |
+| M5.3 | Segment editor (show/hide, drag reorder) and icon picker (D32) | todo | |
+| M5.3b | Header size and separator line (D34, D35) | todo | |
+| M5.4 | Docs + review pass + fixes; push M5 | todo | |
+| M6.1 | Whole-run review, doc sync, release notes; report to owner; wait for merge go-ahead | todo | |
+| M6.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |
