@@ -224,7 +224,7 @@ which clears the sample with it.
 - The UI surfaces, their layering and tooltips: [ARCHITECTURE.md](ARCHITECTURE.md#frame-layering),
   [ARCHITECTURE.md](ARCHITECTURE.md#tooltip-placement) and [browser.md](browser.md) for the Farm tab.
 - The `/lh farm` verb and the key bindings: [slash-dispatch.md](slash-dispatch.md),
-  [ARCHITECTURE.md](ARCHITECTURE.md#the-show-window-key-binding).
+  [ARCHITECTURE.md](ARCHITECTURE.md#key-bindings).
 - Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain` and `farmWindow`:
   [performance.md](performance.md). The event census: [combat-path-sweep.md](combat-path-sweep.md).
 - The in-game checks: [smoke-tests.md](smoke-tests.md#farm-mode).

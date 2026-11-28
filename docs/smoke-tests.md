@@ -49,10 +49,10 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 11 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips: holders, class colors, container marks and counts, the Total rule, currencies, live counts at a banker, the stale age, the five settings rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11) |
+| TIP-1 to 19 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the five settings rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 22 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
+| TOAST-1 to 23 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 20 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
@@ -2097,14 +2097,16 @@ row and no `UNTRACKED` row. Result: pass (owner-marked 2026-10-10)
 The holdings block on item and currency tooltips and the public API (#34, spec
 `docs/superpowers/specs/2026-11-27-34-tooltip-holdings-design.md`). Run on the live account with
 **Track holdings and losses** ticked and two or more characters whose holdings the ledger has read
-(log each in once, and open each one's bank once). The five rows are on Settings › General ›
-Interface under **Holdings in tooltips**. A check fails on any Lua error.
+(log each in once, and open each one's bank once). Its settings are on Settings › AddOns › Ka0s Loot
+History › **Tooltip** (#34b), on the General and Containers tabs; start from the page's **Defaults**.
+A check fails on any Lua error.
 
 **TIP-1. An item two characters hold.** Client: both. Hover a bag item that this character and an
 alt both hold → under the client's own lines, a spacer, the **Ka0s Loot History** header, one line per
-holder in its class color, each with a container mark and a count per place it is kept, and a
-**Total** line with the sum. The holder with the most is first. Fail: a blank square where a mark
-should be, a holder in the wrong color, or a Total that does not add up. Result:
+holder in its class color, each with a container icon (a Blizzard item icon) and a count per place
+it is kept, and a **Total** line with the sum. The holder with the most is first. Fail: a blank square
+or a question mark where an icon should be, a holder in the wrong color, or a Total that does not add
+up. Result:
 
 **TIP-2. An item only this character holds.** Client: both. Hover an item no alt holds → one holder
 line and no Total line (the default **Show the Total only with 2 or more holders**). Fail: a Total
@@ -2121,16 +2123,20 @@ bank, then hover it → this character's bag and bank counts change at once, bef
 move it back → they change back. On Retail, repeat with the warband bank → the Warband line's
 warband-bank count follows. Fail: a count that only updates after a reload. Result:
 
-**TIP-5. A stale bank.** Client: both. On an alt whose bank was last read more than a day ago, hover
-an item that bank holds → beside that holder's counts a dim bank mark and the age, `N d`. On a holder
-read today → no age. Fail: an age on a holder read today, or none on the old bank. Result:
+**TIP-5. A stale bank (D31).** Client: both. On an alt whose bank was last read more than a day
+ago, hover an item that bank holds → no age anywhere (**Show the age of old counts** is off by
+default), and no faded icon at the line's end. Tooltip → Containers → tick **Show the age of old
+counts**, hover again → that holder's bank count draws gray with the age after it, `N d`; a holder
+read today shows no age. Untick it. Fail: an age while the row is off, an age on a holder read today,
+none on the old bank, or a faded icon at a line's end. Result:
 
-**TIP-6. The five settings rows.** Client: both. Untick **Show holdings in item and currency
-tooltips** → no block anywhere; tick it. Untick **Show where each holder keeps it** → one count per
-holder, no marks. Untick **Include the Warband** (WoW Forever: **Include the Account**) → no account
+**TIP-6. The General tab's switches.** Client: both. On Tooltip → General, untick **Show holdings in
+item and currency tooltips** → no block anywhere; tick it. Untick **Show the per-container breakdown**
+→ one count per holder, no icons. Untick **Include the Warband** (WoW Forever: **Include the Account**) → no account
 line, and an account-wide currency shows no block. Untick **Show the Total only with 2 or more
-holders** → a Total line under a one-holder block too. Set **Only while holding** to **Shift** → no
-block until Shift is held, and it appears while held. Put each back. Fail: a row that changes nothing
+holders** → a Total line under a one-holder block too. Untick **Show the Total line** → no Total line,
+even with two holders. Set **Only while holding** to **Shift** → no block until Shift is held, and it
+appears while held. Put each back. Fail: a row that changes nothing
 until a reload. Result:
 
 **TIP-7. Off means off.** Client: both. Untick **Track holdings and losses** → no block on any
@@ -2161,8 +2167,82 @@ press. Result:
 at the Total (or its last holder). Bind it to Ctrl-Alt-L → the block ends with a dim
 "Ctrl-Alt-L: open in Loot History"; a currency's block has no hint. Rebind it to another key with the
 tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
-hint** (General → Interface) → no hint line. Fail: a hint while unbound, a stale key after a rebind, a
+hint** (Tooltip → General) → no hint line. Fail: a hint while unbound, a stale key after a rebind, a
 hint on a currency, or a hint with the row off. Result:
+
+**TIP-12. The Tooltip page (#34b, D33).** Client: both. `/lh config` → the sidebar reads General,
+Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History window* and *Simulator*, with
+no *Holdings in tooltips* heading. **Tooltip** has two tabs, **General** and **Containers**. General
+lists, in order: Show holdings in item and currency tooltips, Show the per-container breakdown, Include
+the Warband (WoW Forever: Include the Account), Show the Total only with 2 or more holders, Only while
+holding, Show the Total line, Show the "open in Loot History" hint, Separator line, Header text size
+(px). Values set before the update are kept. Hover any row → its tooltip ends *Needs Track holdings
+and losses (the General page > Capture).* Untick **Show holdings in item and currency tooltips** →
+every other row on both tabs grays; tick it. Fail: a tooltip row still on Interface, a missing or
+extra row, a changed value, a row that does not gray, or a Lua error. Result:
+
+**TIP-13. The container icons and their size (D29).** Client: both. With the defaults, hover items you
+hold in each place → Bags draws a blue bag, Equipped a leather chest, Bank a box, Mail a letter and
+Auctions a hammer, and on Retail the warband bank its banking icon, each in full color with no item
+border, about the height of the text, in that order. Switch the skin to Obsidian, then back → the
+icons do not change color. Tooltip → Containers → set **Icon size (px)** to 24, hover again → larger
+icons; set it to 8 → smaller; put it back to 12. Fail: a question mark or a blank square, an icon that
+takes the skin's tint, a visible border, a size that changes only after a reload, or a Lua error.
+Result:
+
+**TIP-14. The layouts (D30).** Client: both. Hover an item two characters each keep in two places,
+under each **Layout** (Tooltip → Containers): *One line per holder* → one line each, its icons and
+counts on the right; *Total, breakdown underneath* → each holder's total on its line, and under it an
+indented line with smaller icons and the counts; *One line plus a key row* → the first layout, then
+after the Total a gray line naming each icon drawn (for example *Bags   Bank*, each with its icon);
+*Per-holder total at the end* → the first layout with `= <total>` at each line's end. Untick **Show
+the per-container breakdown** (Tooltip → General) → Layout grays and each holder shows one count.
+Put both back. Fail: a layout that draws like another, a key line naming a container no holder
+showed, a Layout row that stays live, or a Lua error. Result:
+
+**TIP-15. The segment editor: show, hide, reorder (D32).** Client: both. Tooltip → Containers → the
+line *Tick a container to show it, drag it by the handle to reorder, and click its icon to pick
+another.*, then six rows (Bags, Equipped, Bank, Warband bank, Mail, Auctions), each a drag handle, a
+box, an icon, the name and a reset mark. Untick **Bank**, hover an item kept in a bank → no bank icon
+or count on any line. Drag **Mail** to the top, hover an item in the mail → its mail count comes
+first. `/reload` → the order and the unticked box are kept. Untick **Show the per-container
+breakdown** → every row grays, the handles go and nothing drags; tick it. On WoW Forever: the Warband
+bank row's box, icon and reset are disabled, and hovering them says this client has no warband bank;
+the row can still be dragged. Fail: a hidden container still drawn, an order that does not hold, a
+drag while the breakdown is off, a live Warband bank row on WoW Forever, or a Lua error. Result:
+
+**TIP-16. The icon picker (D32).** Client: both. Tooltip → Containers → click **Bank**'s icon → the
+icon browser opens on Game icons, filtered to items, with no Glyphs tab. Pick an icon and press
+**Choose** → the row's icon changes, and the next hover draws the bank count with it. Hover the row's
+reset mark → *Put back this container's default icon.*; click it → the box icon is back and the mark
+says *The default icon is in use.* Open the browser and press **Cancel** → nothing changes. Open it,
+then click the General tab → the browser closes and nothing is written; the same when Settings
+closes. Open it and type `/lh disable` → the browser closes and the icon buttons gray, their tooltip
+the disabled line; `/lh enable` → they work again. Pick an icon, `/reload` → it is kept. Fail: a
+browser that opens on Markers or Glyphs, a pick that is not drawn, a write on Cancel or on leaving, a
+browser left open while disabled, or a Lua error. Result:
+
+**TIP-17. Reset tooltip layout and the page Defaults.** Client: both. On Tooltip → Containers, drag a
+row, untick one, pick an icon, set Icon size to 20 and Layout to *One line plus a key row*; on General
+untick **Separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
+changes. Click it again and accept → the order, the boxes, the icons, Icon size 12 and *One line per
+holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
+row is back (Separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
+that skips its confirm, a layout row left changed, a General-tab row moved by Reset tooltip layout, a
+Defaults that reaches another page, or a Lua error. Result:
+
+**TIP-18. The separator line (D34).** Client: both. Hover an item you hold → a thin line, one pixel
+tall, runs across the blank line above the **Ka0s Loot History** header, inset from both edges. Hold
+the mouse there for 10 seconds → the line stays still, with no blink. Move straight to an item no one
+holds, then to a spell → no stray line on either. Switch the skin to High Contrast and back → the
+line's color follows the skin. Untick **Separator line** → no blank line and no line above the header.
+Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result:
+
+**TIP-19. The larger header (D35).** Client: both. With the default, the **Ka0s Loot History** header
+reads a little larger (2 px) than the tooltip's own text. Set **Header text size (px)** to 6 → clearly
+larger; to 0 → the same size as the body. Back at 2, hover the item, then a long spell tooltip and an
+item with many lines → their lines draw at their normal size. Fail: a header that stays large on
+another tooltip, a header in another face, or a Lua error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -3171,11 +3251,12 @@ list shows its info help mark. Result: pass (owner-marked 2026-10-23)
 of the gear draws open (the catalog's `unlock`); `/lh lock` → it draws closed (`lock`). Fail: an empty
 square in either state. Result:
 
-**ICON-8. The holdings tooltip's container marks (#34).** Client: both. With **Show where each holder
-keeps it** ticked, hover items you hold in each place → the bags (knapsack), equipped (chest armor),
-bank (bank), mail (envelope) and auction house (gavel) marks draw beside their counts, and on Retail
-the warband bank's (locked chest) too: six on Retail, five on WoW Forever. A stale bank's mark draws
-dim (TIP-5). Fail: an empty square in place of any of them. Result:
+**ICON-8. The holdings tooltip's container icons and the Tooltip page's marks (#34, #34b).** Client:
+both. Since #34b the container icons are Blizzard item icons, not vendored ones (TIP-13), so a missing
+one draws the client's question mark rather than a blank. With **Show the per-container breakdown**
+ticked, hover items you hold in each place → six icons on Retail, five on WoW Forever, none a question
+mark or a blank square. On Tooltip → Containers, each row's drag handle and default-icon reset mark
+(the catalog's `segment` and `reset`) draw. Fail: an empty square in place of any of them. Result:
 
 **SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the History and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
 
@@ -3446,6 +3527,10 @@ new. FOREVER-22 is now runnable (the runtime landed in M4.1b).
 
 Added by farm mode (#39, M4.1a, 2026-11-28), awaiting the owner: FOREVER-22, new (the WoW Forever
 logout routing, farm spec D-4), runnable once M4.1b lands.
+
+Added by the Tooltip page (#34b, D29 to D35, M5.2 to M5.4, 2026-11-28), awaiting the owner: TIP-12 to
+TIP-19, new, on both clients; TIP-1, TIP-5, TIP-6, TIP-11 and ICON-8 amended (the Blizzard icons, the
+age row off by default, the rows' move to the Tooltip page).
 
 Added by the Open in Loot History binding (#34, D28, M5.1, 2026-11-28), awaiting the owner: TIP-10 and
 TIP-11, new.

@@ -15,7 +15,9 @@ reputation gains and losses and, on Retail, transmog appearances collected and r
 their own kind, stores it all account-wide, and presents it in a standalone browser window with a filter/sort/group table plus
 an Insights analytics view. Up to three on-screen **toast feeds** (#38) show each gain as it lands (items,
 money, currencies, reputation, appearances on Retail, experience and profession skill-ups), read
-**before** the capture filters by a pre-gate gain feed and drawn by `LibKa0s-Feed-1.0`.
+**before** the capture filters by a pre-gate gain feed and drawn by `LibKa0s-Feed-1.0`. Every item and
+currency tooltip gains a holdings block (#34): who on the account holds the thing, and where, shaped by a
+settings page of its own, **Tooltip** (#34b).
 
 It ships on Retail and WoW Forever from one codebase; what one client lacks (the warband bank,
 Mythic+, and the sources WoW Forever has no content for) is absent there, never hidden, and the
@@ -35,7 +37,7 @@ LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0 and
 chat printer, the art and monospace face, the debug console, the slash-command interface, the
 settings canvas with its tab strip and Master-controls composer, the settings schema runtime, the
 bus message catalog, the spell-name compat reader, the shared drag-to-reorder list,
-the flat dropdowns, the Timeline's line chart, the toast feeds and the skin engine (vendored at the tag the `CLAUDE.md` provenance line names). All libraries
+the flat dropdowns, the Timeline's line chart, the toast feeds, the Tooltip page's icon picker and the skin engine (vendored at the tag the `CLAUDE.md` provenance line names). All libraries
 are **vendored** in `libs/` and committed (Ka0s Standard v2.0.0 — externals forbidden); LibKa0s is
 vendored **whole-folder**, because twenty-six of its twenty-seven majors resolve `LibKa0s-Core-1.0` before
 registering and a per-file copy is how cross-major skew gets manufactured.
@@ -48,7 +50,7 @@ The authored files load in the fixed order `LootHistory.toc` sets: vendored `lib
 `locales/` → `core/` (Compat first) → `defaults/` → `modules/` → `settings/` (last). The
 `core/*Setup.lua` files and three in `settings/` (`OptionsSetup.lua`, `Schema.lua`, `Slash.lua`) are
 the LibKa0s seams. Capture lives in `modules/Collector.lua` and `modules/Attribution.lua`, the reputation and appearance capture in `modules/Reputation.lua` and `modules/Appearance.lua` (Retail rows only), every
-capture registration and read-side hook in `core/Dispatch.lua`'s two row tables, the holdings ledger in `modules/Reconciler.lua` and its steps, who holds a thing and where in `modules/HoldingsTally.lua` (read by the item and currency tooltip block, `modules/HoldingsTip.lua`, and by the public API, `modules/HoldingsAPI.lua`, [§ Public API (v1)](#public-api-v1)), the window in `modules/Browser.lua` and
+capture registration and read-side hook in `core/Dispatch.lua`'s two row tables, the holdings ledger in `modules/Reconciler.lua` and its steps, who holds a thing and where in `modules/HoldingsTally.lua` (read by the item and currency tooltip block, `modules/HoldingsTip.lua`, whose separator line and larger header are `modules/HoldingsTipPaint.lua`'s, and by the public API, `modules/HoldingsAPI.lua`, [§ Public API (v1)](#public-api-v1)), the window in `modules/Browser.lua` and
 its tabs, and every setting in one `settings/Schema.lua` row. The in-game simulator is
 `core/SimSeam.lua` (the answer seam, straight after Compat), `modules/SimWorld.lua`, `SimDrivers.lua`,
 `SimScenario.lua`, `Sim.lua` (the session host) and `SimPanel.lua`, on `LibKa0s-Sim-1.0`
@@ -67,7 +69,9 @@ three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `m
 sessions list `modules/FarmPanel.lua`, the list widget `modules/FarmList.lua`, the Details window and
 summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` and test mode's
 sample `modules/FarmTestData.lua`, with its settings page in `settings/SchemaFarm.lua` and
-`settings/PanelFarm.lua`; the runtime account is [farm.md](farm.md). A handful of TOC positions are
+`settings/PanelFarm.lua`; the runtime account is [farm.md](farm.md). The holdings tooltip's own settings
+page (#34b) is `settings/SchemaTooltip.lua` and `settings/PanelTooltip.lua`, whose icon picker is reached
+through the `LibKa0s-IconBrowser-1.0` seam `core/IconBrowserSetup.lua`. A handful of TOC positions are
 load-bearing, each carrying a `LOAD-BEARING` comment in the TOC (toc-file-§5; count them with
 `grep -c LOAD-BEARING LootHistory.toc`); every other position is conventional, and the TOC says so.
 
@@ -104,7 +108,7 @@ flag is ruled as data (`tools/seeds/<flavor>_rulings.json`), and each run is a f
 
 | Feature | Client | Gated in |
 |---|---|---|
-| The warband bank (`warbandBank`, R1): the Reconciler's `tabs` and `warbandMoney` parts and their two event rows (`ACCOUNT_MONEY`, `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED`), the `AccountBanker` arming in `R.BANKER_ARMS`, the tab ids (`C.WARBAND_TAB_IDS`), the char <-> warband pairing and its two sources `WARBAND_DEPOSIT` / `WARBAND_WITHDRAW`, the Holdings tab's Warband split, the holdings tooltip's warband-bank icon, live count and wording (#34: the `tabs` container, the `account` part of `Compat.LiveItemCounts` and the tally's `tabs` overlay, the warband bank named in two of its settings' tooltips), the words "warband moves" in Track transfers' tooltip, test mode's tabs and warband gold, and the simulator's warband tabs, gold and bank steps | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`, `C.SOURCE_CLIENTS`, `C.WARBAND_TAB_IDS`), `modules/Reconciler.lua` (the parts, the event rows' `clients`, `R.READABLE_ON`), `modules/Holdings.lua` (`gateOf`), `modules/HoldingsTab.lua` (`ORDER`), `modules/HoldingsTip.lua` (`ORDER`), `modules/HoldingsTally.lua` (the live overlay), `core/CompatTooltip.lua` (`LiveItemCounts`), `settings/Schema.lua`, `modules/TestData.lua`, `modules/SimWorld.lua`, `modules/SimScenario.lua` |
+| The warband bank (`warbandBank`, R1): the Reconciler's `tabs` and `warbandMoney` parts and their two event rows (`ACCOUNT_MONEY`, `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED`), the `AccountBanker` arming in `R.BANKER_ARMS`, the tab ids (`C.WARBAND_TAB_IDS`), the char <-> warband pairing and its two sources `WARBAND_DEPOSIT` / `WARBAND_WITHDRAW`, the Holdings tab's Warband split, the holdings tooltip's warband-bank icon, live count and wording (#34: the `tabs` container, the `account` part of `Compat.LiveItemCounts` and the tally's `tabs` overlay, the warband bank named in two of its settings' tooltips, and the Tooltip page's Warband bank editor row, kept in the order on WoW Forever but disabled there with its reason, #34b), the words "warband moves" in Track transfers' tooltip, test mode's tabs and warband gold, and the simulator's warband tabs, gold and bank steps | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`, `C.SOURCE_CLIENTS`, `C.WARBAND_TAB_IDS`), `modules/Reconciler.lua` (the parts, the event rows' `clients`, `R.READABLE_ON`), `modules/Holdings.lua` (`gateOf`), `modules/HoldingsTab.lua` (`ORDER`), `modules/HoldingsTip.lua` (`ORDER`), `modules/HoldingsTally.lua` (the live overlay), `core/CompatTooltip.lua` (`LiveItemCounts`), `settings/Schema.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`, `modules/TestData.lua`, `modules/SimWorld.lua`, `modules/SimScenario.lua` |
 | Mythic+ (`mythicPlus`, R2): the `MPLUS` source, the keystone context and its four event rows (`CHALLENGE_MODE_START`, `CHALLENGE_MODE_COMPLETED`, `CHALLENGE_MODE_RESET` and `ZONE_CHANGED_NEW_AREA`, which serves only the keystone), the Insights keystone breakdown (`Database:Stats`' `byKeystone`), the diagnostics `attribution: keystone` line and the simulator's `key` scenario | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`, `C.SOURCE_CLIENTS`), `modules/Attribution.lua` (the rows, `ResolveLootSource`), `core/Database.lua`, `modules/Diagnostics.lua`, `modules/SimScenario.lua` |
 | Appearances (`appearances`): the two `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` event rows (owner Appearance), the Record appearances switch row, test mode's appearance sample rows, the simulator's appearance driver, world seeds and loot-scenario step, and the Insights "Appearances Collected By Character" section's data (rep/appearance spec, D7) | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/Appearance.lua` (the rows), `settings/Schema.lua` (row `clients`), `modules/BrowserTableTestData.lua`, `modules/SimWorld.lua`, `modules/SimDrivers.lua`, `modules/SimScenario.lua` |
 | Reputation's faction kinds: renown, friendship, guild and paragon progress read where the client answers them; WoW Forever answers base standings only (API-gap detection inside one feature, clients-§3) | `both` | `core/Compat.lua` (`FactionSnapshot`), `modules/SimWorld.lua` (per-client faction seeds) |
@@ -186,7 +190,12 @@ Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Sk
 `Appearance`) holds eight: `settings.appearance.source` and `.skin`, the Scope's `.ignorePanel` and
 `.ignoreFonts`, the Font and texture overrides `.font` and `.texture`, and the Font outline `.outline`
 (LibKa0s v1.82.0: `all`, `hud` or `off`) are drawn by the library's own Skin tab (skinning-§3), and `.pickerSeen`, the first-run skin picker's memory, is drawn by nothing.
-The **Toasts** page (#38, between General and Profiles) holds the rest: one row per toast feed and
+The **Tooltip** page (#34b, D33, between General and Toasts) holds the holdings tooltip's 15 rows
+(`settings/SchemaTooltip.lua`): General 9 (the six that left General > Interface with their paths
+unchanged, then Show the Total line, Separator line and Header text size) and Containers 6. Three of the
+Containers rows, `segments`, `hidden` and `icons`, are whole-value rows (`type = "table"`,
+`skipRender`, each with a `validate`) that the tab's segment editor writes whole through `Schema:Set`.
+The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
 setting (General, Content, Style, Motion and Behavior tabs; the same leaves on each of the three
 feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
 `settings.toasts.hideAlerts`: 76 rows per feed (General 7, Content 21, Style 35, Motion 7, Behavior 6)
@@ -195,8 +204,8 @@ descriptor's `rowsForPage` keeps only that feed's rows.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 21 rows
 (`settings/SchemaFarm.lua`): General 6 and Activity 15, the registry dropping New appearances on WoW
 Forever. Its `settings.farm.keep` is account-wide (`global.farmKeep`, D18) and reset-exempt, like the
-two retentions. `/lh list` names a row off the General page `<page> > <tab>`, because the Toasts and
-Farm strips both have a General tab.
+two retentions. `/lh list` names a row off the General page `<page> > <tab>`, because the Tooltip, Toasts
+and Farm strips each have a General tab.
 The `settings.auction.priority` cascade is written outside the helper and carries the
 `architecture-§5` row under Documented deviations. The rest of the store is not a row: the named
 non-setting state (window geometry and the per-tab `savedViews` in the profile; LibDBIcon's `minimap` table, the
@@ -227,7 +236,7 @@ CallbackHandler keys callbacks by `(message, target)`, so two consumers sharing 
 |---|---|---|---|
 | `Ka0s_LootHistory_RecordAdded` (`RECORD_ADDED`) | `Database:Add` | `(record, index)` | Browser (refresh History), Analytics (live recompute), Panel (live stats), Timeline (never counted: the rollup tallies from `Database:OnWrite`). Browser, Analytics and Timeline run their repaint through `NS.Coalesce(…, Constants.RECORD_ADDED_COALESCE)`, so a multi-drop kill costs **one** pass rather than one per row; `HistoryChanged` still repaints immediately. |
 | `Ka0s_LootHistory_HistoryChanged` (`HISTORY_CHANGED`) | `Database` (`Delete`/`PruneOld`/`Purge`, the public `FireHistoryChanged` that `NS.Filters` calls on a blacklist/whitelist edit, and `RepairBoundStates` on a pass that actually fixed rows) | — | Browser, Analytics, Panel (History stats + the Filters tab) |
-| `Ka0s_LootHistory_SettingsChanged` (`SETTINGS_CHANGED`) | `Schema` — nineteen General-page `onChange` handlers (eighteen on WoW Forever), twelve reasons (`enabled`, `quality`, `questfilter`, `ammofilter`, `currency`, `reputation`, `appearance` (Retail only), `excludes`, `ledger` from Track holdings and losses and Record gold, `view` from Show transfers by default, `chrome` from the Master controls tab's `scale` / `alpha` / `locked`, and `tooltip` from every Tooltip-page row, `settings/SchemaTooltip.lua`, #34b), every Toasts-page row (`settings/SchemaToasts.lua`, #38) with a thirteenth, `toasts`, and `S:AdoptProfile` with the fourteenth, `profile`, once per profile switch, copy or reset | reason string | Collector (`RefreshUpvalues`), Browser (`OnSettingsChanged`), Reconciler (`ledger` / `profile`: re-registers or drops its capture events), HoldingsTally (`ledger` / `profile`: wipes its cache), HoldingsTip (`tooltip` / `ledger` / `profile`: re-reads its hot-path settings cache), HoldingsAPI (`ledger` / `profile`: fires `HoldingsChanged` with a nil holder when availability flips), Reputation and Appearance (any reason re-reads their upvalues; `reputation` / `appearance` / `profile` re-syncs their rows), GainFeed and Toasts (`toasts` / `profile` / `enabled`: GainFeed recomputes what the feeds want and re-syncs the observers' rows and the alert hiding; Toasts drops its config snapshot and runs each feed's `Refresh()`) |
+| `Ka0s_LootHistory_SettingsChanged` (`SETTINGS_CHANGED`) | `Schema` — fourteen General-page `onChange` handlers (thirteen on WoW Forever) and the fifteen Tooltip-page rows' shared one, twelve reasons (`enabled`, `quality`, `questfilter`, `ammofilter`, `currency`, `reputation`, `appearance` (Retail only), `excludes`, `ledger` from Track holdings and losses and Record gold, `view` from Show transfers by default, `chrome` from the Master controls tab's `scale` / `alpha` / `locked`, and `tooltip` from every Tooltip-page row, `settings/SchemaTooltip.lua`, #34b), every Toasts-page row (`settings/SchemaToasts.lua`, #38) with a thirteenth, `toasts`, and `S:AdoptProfile` with the fourteenth, `profile`, once per profile switch, copy or reset | reason string | Collector (`RefreshUpvalues`), Browser (`OnSettingsChanged`), Reconciler (`ledger` / `profile`: re-registers or drops its capture events), HoldingsTally (`ledger` / `profile`: wipes its cache), HoldingsTip (`tooltip` / `ledger` / `profile`: re-reads its hot-path settings cache, the container order and the icon marks), HoldingsAPI (`ledger` / `profile`: fires `HoldingsChanged` with a nil holder when availability flips), Reputation and Appearance (any reason re-reads their upvalues; `reputation` / `appearance` / `profile` re-syncs their rows), GainFeed and Toasts (`toasts` / `profile` / `enabled`: GainFeed recomputes what the feeds want and re-syncs the observers' rows and the alert hiding; Toasts drops its config snapshot and runs each feed's `Refresh()`) |
 | `Ka0s_LootHistory_Gain` (`GAIN`, #38) | `GainFeed:Send` only (`modules/GainFeed.lua`). The observers (Collector's three chat lines, Reputation, Appearance, Progress and the Reconciler's diff) fill its scratch payload through `GainFeed:Begin` and hand it back, as `NS.Filters` hands its edits to `Database:FireHistoryChanged` | `(gain)`, one reused scratch table valid only during the synchronous send: every gain the addon observes, **before** the capture filters, with `recorded` and `gated` saying what the capture path did with it | Toasts (`OnGain` on its private `__gain` target: each feed whose filter accepts the gain gets its own payload copy); Farm (`OnGain` on `Farm.__ev`, only while a farm session is open, #39) |
 | `Ka0s_LootHistory_FarmChanged` (`FARM_CHANGED`, #39) | `Farm:Changed` only (`modules/Farm.lua`) | `(reason)`: every farm session edge and each tally | `NS.FarmPanel` (coalesced 0.25 s, while shown); `NS.FarmDetails`, the Details and summary windows (coalesced 0.25 s, while shown); `NS.FarmPanel`'s sessions list (coalesced 0.25 s, while shown); `NS.FarmTab`, the History window's Farm tab (`finish`, `rename`, `delete`, `store`; coalesced 0.25 s, while on screen) |
 | `Ka0s_LootHistory_HoldingsChanged` (`HOLDINGS_CHANGED`) | the Reconciler only: `Reconciler:Flush`, once per holder whose holdings moved, `Reconciler:ForgetHolder`, and `Reconciler:AnnounceHolders`, once per holder of a simulation's session store when the simulation stops | `holder` key (`PlayerKey()` or `"§warband"`) | HoldingsTab and Timeline (repaint while their pane is shown), HoldingsTally (wipes its cache), HoldingsAPI (relays it as `HoldingsChanged` through its own CallbackHandler registry, silent during a simulation; it never sends on the bus) |
@@ -273,11 +282,13 @@ line, and the addon itself is genuinely inert. See [disabled-state.md](disabled-
 | `purge` | Delete ALL loot history (confirm dialog). Refused while a simulation runs |
 | `help` | Print the generated command index |
 
-### The Show window key binding
+### Key bindings
 
-The root `Bindings.xml` (never a TOC line) declares one binding, `CLICK LootHistoryToggleWindow:LeftButton`, in the addon's own category `BINDING_HEADER_LOOTHISTORY` with no `header` and no default key (launcher-§6, anti-pattern #96): the player finds **Toggle history browser** in Options -> Keybindings -> Ka0s Loot History, a section of its own titled with the brand, and on the General page's **Keybindings** tab, which the library draws from `NS.BINDINGS` (`O.KeybindingsTab`, options-ui-§20). `NS.BINDINGS`, the one bindings table, is declared beside the button; `tests/test_keybinding.lua` checks it against `Bindings.xml` through `Kit.assertBindingsXml`. `core/LauncherSetup.lua` creates the plain, hidden, non-secure button of that permanent name **above** its degraded exit, so the key works without the library; its click is the launcher menu's **Show window** handler, the `/lh toggle` verb. A key cannot be grayed, so the click asks `NS.RefusalLine()` (`core/LifecycleSetup.lua`) first and prints its one line while the addon stands down: the disabled line, or *Not available during a performance capture.* under the perf hold alone, which the verb's gate does not see and `B:Show` refuses silently. See [disabled-state.md](disabled-state.md).
+The root `Bindings.xml` (never a TOC line) declares four bindings, in this order: Show window, the two farm bindings and Open in Loot History. `NS.BINDINGS` lists the same four, so the General page's **Keybindings** tab draws four rows. The first, `CLICK LootHistoryToggleWindow:LeftButton`, is in the addon's own category `BINDING_HEADER_LOOTHISTORY` with no `header` and no default key (launcher-§6, anti-pattern #96): the player finds **Toggle history browser** in Options -> Keybindings -> Ka0s Loot History, a section of its own titled with the brand, and on the General page's **Keybindings** tab, which the library draws from `NS.BINDINGS` (`O.KeybindingsTab`, options-ui-§20). `NS.BINDINGS`, the one bindings table, is declared beside the button; `tests/test_keybinding.lua` checks it against `Bindings.xml` through `Kit.assertBindingsXml`. `core/LauncherSetup.lua` creates the plain, hidden, non-secure button of that permanent name **above** its degraded exit, so the key works without the library; its click is the launcher menu's **Show window** handler, the `/lh toggle` verb. A key cannot be grayed, so the click asks `NS.RefusalLine()` (`core/LifecycleSetup.lua`) first and prints its one line while the addon stands down: the disabled line, or *Not available during a performance capture.* under the perf hold alone, which the verb's gate does not see and `B:Show` refuses silently. See [disabled-state.md](disabled-state.md).
 
-**The two farm bindings** (#39, farm spec §8, D21) follow it in `Bindings.xml`, in the same category: `CLICK LootHistoryToggleFarm:LeftButton` (**Toggle farm session**) and `CLICK LootHistoryFarmStartFinish:LeftButton` (**Start or finish farm session**), both in `NS.BINDINGS`, so the Keybindings tab draws three rows. Their buttons are made the same way, above the degraded exit, each asking `NS.RefusalLine()` first; a press runs the `/lh farm` verb through `runVerb(verb, rest)`, bare for the toggle and `start` or `finish` (picked from `NS.Farm:Active()`) for the other, so the verb's gate, lines and summary are its own. The launcher menu adds one extra entry after the built-ins, **Farm session** (`extraEntries`, launcher-§2), ticked while the farm panel is shown and running the bare verb; the History window's title bar carries the matching `ph:timer` (stopwatch) mark left of the lock.
+**The two farm bindings** (#39, farm spec §8, D21) follow it in `Bindings.xml`, in the same category: `CLICK LootHistoryToggleFarm:LeftButton` (**Toggle farm session**) and `CLICK LootHistoryFarmStartFinish:LeftButton` (**Start or finish farm session**), both in `NS.BINDINGS`. Their buttons are made the same way, above the degraded exit, each asking `NS.RefusalLine()` first; a press runs the `/lh farm` verb through `runVerb(verb, rest)`, bare for the toggle and `start` or `finish` (picked from `NS.Farm:Active()`) for the other, so the verb's gate, lines and summary are its own. The launcher menu adds one extra entry after the built-ins, **Farm session** (`extraEntries`, launcher-§2), ticked while the farm panel is shown and running the bare verb; the History window's title bar carries the matching `ph:timer` (stopwatch) mark left of the lock.
+
+**Open in Loot History** (#34, D28) is the fourth line, `CLICK LootHistoryOpenItem:LeftButton`, in the same category. Its button is made the same way, above the degraded exit, and asks `NS.RefusalLine()` first. A press reads the item on the shown tooltip through `Compat.ShownTooltipItemID` (`GameTooltip`, `ItemRefTooltip`, then the two shopping tooltips; secret-safe, never a line's text) and calls `B:ShowHolding(itemID)`: the History window on the Holdings tab, searched by the item's name, with every copy's row open (`HoldingsTab:ExpandThing`). With no item tooltip up it opens the Holdings tab as it was. There is no slash verb for it, and it works in combat (the window is not protected). It ships **unbound**: D28 asked for a default `CTRL-ALT-L`, and launcher-§6 forbids a `default` attribute, so the binding waits for an owner ruling (a deviation row, or a change to the standard) and the player picks the key meanwhile. The holdings block's hint line, `<key>: open in Loot History` (**Show the "open in Loot History" hint**, `settings.tooltip.showHint`), names the bound key through `Compat.BindingKeyText`, re-read on every `UPDATE_BINDINGS`, ends an item's block only, and shows nothing while the binding has no key.
 
 ---
 
@@ -583,7 +594,7 @@ the same way, taking the caller's `place`:
 
 | `place` | Element | Placer | Where it opens |
 |---|---|---|---|
-| nil / `"body"` | a **body** element: a History row, a column header (History and Holdings), a Holdings row, a Timeline strip column, legend entry and the plot's hover, an Insights gains-vs-losses bar | `PlaceBeside(tip, el, nil)`, the group being `GroupOf`: the History window | beside the window, right when it fits else left, its top level with the element's, 2 px off; an item tooltip's Shift-compare opens further out on the same side |
+| nil / `"body"` | a **body** element: a History row, a column header (History and Holdings), a Holdings row, a Timeline strip column, legend entry and the plot's hover, an Insights gains-vs-losses bar, a toast card (#38, D36: the gain's tooltip, hidden through `Compat.HideTooltipFor(row)`), a control of the Tooltip page's segment editor (#34b) | `PlaceBeside(tip, el, nil)`, the group being `GroupOf`: the History window | beside the window, right when it fits else left, its top level with the element's, 2 px off; an item tooltip's Shift-compare opens further out on the same side |
 | `"chrome"` | a **chrome** element: the mode strip under the title bar, a filter-bar button (Export, Clear, Save, Reset), the Timeline's **Total only** toggle on the tab's header band | `PlaceAttached(tip, el)` | centered above the element, below it only with no room above |
 | a function | an Insights chart mark (bar, segment, list row, legend chip, strip column) | the Charts host's `ctx:PlaceTip(tip, owner)` (Charts minor 2), handed to `showTip` as its fourth argument | beside the window group, level with the mark |
 
@@ -607,7 +618,10 @@ hover through `tests/tip_spy.lua`, and a static guard fails any `ANCHOR_*` other
 this addon's code:
 
 - **The AH price tab's (i) marks** (`settings/PanelAuction.lua`, `ANCHOR_RIGHT`): they sit on a
-  Blizzard Settings canvas page, which the rule does not bind.
+  Blizzard Settings canvas page, which the rule does not bind. The Tooltip page's segment editor
+  (`settings/PanelTooltip.lua`) sits on one too but does not copy them: its hovers go through
+  `Compat.ShowTextTooltip` and `Compat.HideTooltipFor(owner)`, so the guard keeps `ANCHOR_RIGHT` to
+  `settings/PanelAuction.lua` alone.
 - **The minimap button and the broker row** (`core/LauncherSetup.lua` fills one line): the launcher
   library places the minimap tooltip (`PlaceLauncher`, Launcher minor 11, launcher-§7), and a broker
   display places its own.
@@ -755,6 +769,11 @@ Outside the gate's reach, also on purpose:
   (`core/LauncherSetup.lua`), takes `gtip.subtle` (the .7 gray it drew).
 - **`GameTooltip`'s backdrop is never restyled.** Host tooltip lines take `gtip.*` tokens through
   `core/Compat.lua`'s Show* helpers; the frame is Blizzard's.
+- **The holdings tooltip's container icons** (#34b, D29) are Blizzard item icons
+  (`C.TIP_ICONS`, `Interface\Icons\...`, or the player's pick), drawn full color and trimmed through
+  `NS.IconTextureMarkup` and never tinted by the skin; the toasts' container counts draw the six defaults.
+  The separator above the block's header is one physical pixel of the owner token `lh.tipRule`
+  (`core/SkinSetup.lua`), painted again on `NS.Skin.OnLooksChanged` (`modules/HoldingsTipPaint.lua`).
 - **Stock Blizzard dialogs and pickers**: the reset and purge `StaticPopup`s and `ColorPickerFrame`.
 - **Constants' semantic tables** need no entry: the tables LH-04 kept are values, not paint calls,
   and the meaning colors that moved became `sem.*` tokens.
@@ -825,7 +844,7 @@ and registered below.
 | `scope.md` | What the history records, and the loot it deliberately does not |
 | `module-map.md` | Every non-vendored file, its responsibility, and load order |
 | `schema.md` | `LootHistoryDB`’s two scopes (account-wide history, per-profile settings), the loot record, the settings rows, carve-outs, migrations |
-| `settings-panel.md` | The panel tree, per-option behavior, and the write seam |
+| `settings-panel.md` | The panel tree (General, Tooltip, Toasts, Farm, Profiles), per-option behavior, and the write seam |
 | `data-flow.md` | Loot event in → gate → attribute → record |
 | `common-tasks.md` | Recipes for the changes made most often here |
 
@@ -1020,7 +1039,7 @@ and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` she
 - **Simulated items must be cached for full names.** The simulator's item, bind and price reads
   answer live from the client; an item the client has not cached yet records with the link's own
   name and color until it is.
-- **The holdings tooltip is as fresh as each holder's last flush** (#34). An alt's stored counts date from its last ledger flush, and the block dims the oldest stored container a day or more old with its age. A bank never visited is not flagged in the tooltip; the Holdings tab shows that holder as partial.
+- **The holdings tooltip is as fresh as each holder's last flush** (#34). An alt's stored counts date from its last ledger flush, and with **Show the age of old counts** on (off by default, D31) the block draws the holder's oldest stored container a day or more old muted, with its age. A bank never visited is not flagged in the tooltip; the Holdings tab shows that holder as partial.
 - **The live bank and warband-bank counts depend on the client holding that bank's data.** The tooltip and the API read the logged-in character's bank, and on Retail the warband bank, live from `C_Item.GetItemCount` diffs. Away from a banker, a live 0 over a stored count above 0 reads the store (the zero-suspect rule), so the store wins until the next banker visit.
 - **WoW Forever's tooltip post-call types and `GetItemCount` arity are assumed** from the interface files until smoke FOREVER-17 and FOREVER-18 pass ([forever-quirks.md](forever-quirks.md)).
 - **`trackLedger` is per profile, the ledger account-wide.** A character on a profile with Track holdings and losses off sees no holdings block, and the public API answers empty for it.

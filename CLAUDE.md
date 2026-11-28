@@ -65,9 +65,9 @@ slash-command interface, the settings panel and the filter-bar dropdowns, vendor
 into `libs/LibKa0s/` with its test kit under `tests/_kit/`, apart from `media/icons/`, which holds
 only the icons the declaration line above names. That line is what the tag's `tools/prune-icons.lua`
 and the vendor gate read. A mark the library draws for this addon (`close`, `copy`, `clear`,
-`info`, the scroll bar's `chevron-up` and `chevron-down`, the skin picker's `eye`, `settings` and `reset`, the Tooltip page's per-container `reset`,
+`info`, the scroll bar's `chevron-up` and `chevron-down`, the skin picker's `eye`, `settings` and `reset`,
 the reorder list's `move`, the sound row's `volume-high`) or one this addon passes in (the History
-window's header `lock`, `unlock` and `ph:timer`, the farm panel's `ph:timer`, `fullscreen-exit`, `fullscreen-enter`, `media-play` and `media-pause`, the farm session lists' `star`, among others) that is missing from the line resolves to a path, draws blank,
+window's header `lock`, `unlock` and `ph:timer`, the farm panel's `ph:timer`, `fullscreen-exit`, `fullscreen-enter`, `media-play` and `media-pause`, the farm session lists' `star`, the reorder handles' `segment` on the AH price table and the Tooltip page's segment editor, that editor's per-container `reset`, among others) that is missing from the line resolves to a path, draws blank,
 and leaves every suite green.
 
 The provenance line is not decoration. `tests/test_vendor_sync.lua` greps this file for it, resolves the tag

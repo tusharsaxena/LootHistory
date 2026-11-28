@@ -109,6 +109,6 @@ each with `rm <path> && git checkout -- <path>` (CRLF per `.gitattributes`), the
 | M5.2 | Tooltip settings page, Blizzard icons, age, layouts (D29-D31, D33) | done | `M5.2: Add the Tooltip settings page with item icons, layouts and the age option` |
 | M5.3 | Segment editor (show/hide, drag reorder) and icon picker (D32) | done | `M5.3: Add the Tooltip page's segment editor and icon picker` |
 | M5.3b | Header size and separator line (D34, D35) | done | `M5.3b: Add the tooltip separator line and the larger header` |
-| M5.4 | Docs + review pass + fixes; push M5 | todo | |
+| M5.4 | Docs + review pass + fixes; push M5 | docs done; review + push by lead | `M5.4: Document the Tooltip page, the binding and the tooltip follow-up` |
 | M6.1 | Whole-run review, doc sync, release notes; report to owner; wait for merge go-ahead | todo | |
 | M6.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |
