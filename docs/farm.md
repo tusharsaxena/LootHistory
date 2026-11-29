@@ -237,6 +237,21 @@ from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). A
 (`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
 `g s c` letters. Smoke FARM-25.
 
+**The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
+entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
+Currencies, the Log) draws the History window's source hue, `modules/AnalyticsFormat.lua`'s
+`SOURCE_COLOR`, the Insights charts' colors, read at call time through `FD.SourceColor`; Costs draws
+each reason in its own hue (a currency spent has none and keeps the body color), and a Log cost line
+draws its Source in its reason's hue. Gathering and Fishing took hues there for this. Item names keep
+their quality color. The columns fit the table: `FarmList.FitWidths` gives the fixed columns their
+widths and the name column the rest, and where the fixed widths would leave the name column under
+40 px they shrink in proportion, so no header or cell runs past the right edge. The list is handed
+the window's content width (`FD.ContentWidth`) rather than measuring its anchored pane, and each tab
+fits its columns on every bind, so a tab built at one size and shown at another is fitted too (a
+resize relays only the shown tab). The header band, the rows and the columns share one width, the
+table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
+History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
+
 ## The panel (feedback round 2026-11-29, F1-F6)
 
 The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a state badge, a **Gross /

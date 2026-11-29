@@ -19,6 +19,8 @@ local FL = NS.FarmList
 --                  text = fn(entry) -> string, color = fn(entry) -> r, g, b | nil,
 --                  sort = fn(entry) -> comparable (default: text), defaultAsc = bool }, ... },
 --   sortKey, sortAsc     the opening sort; sortable = false fixes the order the data came in
+--   width                fn() -> px, the table's width (default: the parent's GetWidth); a host whose
+--                        pane is anchored, not sized, hands in the width it knows (the Details window)
 --   rowH                 row height (default FL.ROW_H)
 --   empty                the line shown with no rows
 --   onClick(entry, button, row), onDoubleClick(entry, row), onEnter(entry, row), onSort(key, asc)
@@ -26,7 +28,7 @@ local FL = NS.FarmList
 --
 -- Binds nothing at load: NS.Pool, NS.Skin and the FauxScrollFrame globals are read at call time.
 
-FL.ROW_H, FL.HEADER_H, FL.BAR_W = 18, 20, 24
+FL.ROW_H, FL.HEADER_H, FL.BAR_W, FL.FLEX_MIN = 18, 20, 24, 40
 local CELL_PAD = 4
 
 local List = {}
@@ -103,17 +105,50 @@ function List:PaintHeader()
   end
 end
 
---- The column widths: every fixed width as given, the flexible column the rest (never under 40).
-function List:Relayout()
-  local total = (self.parent.GetWidth and self.parent:GetWidth() or 0) - FL.BAR_W
-  local fixed, flex = 0, nil
-  for _, col in ipairs(self.spec.columns) do
-    if col.width then fixed = fixed + col.width else flex = flex or col.key end
+--- The columns across `total` px (feedback round F8): every fixed width as given and the flexible
+--- column the rest, never under FL.FLEX_MIN. Where the fixed widths leave it less, they shrink in
+--- proportion so the columns still sum to `total` and no header or cell runs past the right edge.
+--- A table with no measured width (0) keeps the given widths and the floor. Pure; answers `out`.
+function FL.FitWidths(columns, total, out)
+  out = out or {}
+  local fixed, nFlex = 0, 0
+  for _, col in ipairs(columns) do
+    if col.width then fixed = fixed + col.width else nFlex = nFlex + 1 end
   end
+  local floor = nFlex * FL.FLEX_MIN
+  local scale = 1
+  if total > 0 and fixed > 0 and fixed + floor > total then scale = math.max(0, total - floor) / fixed end
+  local used = 0
+  for i, col in ipairs(columns) do
+    if col.width then
+      out[i] = math.floor(col.width * scale)
+      used = used + out[i]
+    end
+  end
+  local share = nFlex > 0 and math.max(FL.FLEX_MIN, math.floor((total - used) / nFlex)) or 0
+  for i, col in ipairs(columns) do
+    if not col.width then out[i] = share end
+  end
+  return out
+end
+
+--- The table's width: the host's measure where it gave one, else the parent's.
+function List:TableWidth()
+  if self.spec.width then return self.spec.width() or 0 end
+  return self.parent.GetWidth and self.parent:GetWidth() or 0
+end
+
+--- The column widths across the table (FL.FitWidths), the header cells placed on them.
+function List:Relayout()
+  local total = self:TableWidth() - FL.BAR_W
+  local flex = nil
+  for _, col in ipairs(self.spec.columns) do
+    if not col.width then flex = flex or col.key end
+  end
+  FL.FitWidths(self.spec.columns, total, self.widths)
   local x = 0
-  for i, col in ipairs(self.spec.columns) do
-    local w = col.width or math.max(40, total - fixed)
-    self.widths[i] = w
+  for i in ipairs(self.spec.columns) do
+    local w = self.widths[i]
     local b = self.headCells[i]
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", self.header, "TOPLEFT", x + CELL_PAD, 0)
@@ -196,6 +231,10 @@ local function buildRow(self)
   local row = CreateFrame("Button", nil, self.rowHost)
   row:SetPoint("LEFT", self.rowHost, "LEFT", 0, 0)
   row:SetPoint("RIGHT", self.rowHost, "RIGHT", 0, 0)
+  -- Every second row on the list.stripe background (F8), as on the History window's table; the
+  -- color is set at each bind, so a skin switch reaches a pooled row on the next one.
+  row.stripe = row:CreateTexture(nil, "BACKGROUND")
+  row.stripe:SetAllPoints(row)
   row.cells = {}
   for i, col in ipairs(self.spec.columns) do
     local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -249,6 +288,10 @@ function List:Bind()
     row:SetHeight(self.rowH)
     row:SetPoint("TOP", self.rowHost, "TOP", 0, -(i - 1) * self.rowH)
     row.entry = entry
+    -- Striped by the entry's place in the data, not on screen, so a scroll keeps each row's band.
+    row.striped = (offset + i) % 2 == 0
+    row.stripe:SetColorTexture(NS.SkinColor("list.stripe"))
+    row.stripe:SetShown(row.striped)
     bindCells(self, row, entry)
     self.visible[i] = entry
   end

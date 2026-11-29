@@ -2648,7 +2648,7 @@ Total.
 - FarmList: a 2000-row list binds only the visible slice onto pooled rows
 - FarmList: the empty line, and the row click routes
 
-### test_farm_details.lua (22)
+### test_farm_details.lua (26)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2659,6 +2659,10 @@ Total.
 - FarmDetails: the Log reads newest first and decodes each kind
 - FarmDetails: the Log binds only the visible slice of 2000 lines and notes the dropped ones
 - FarmDetails: a header click sorts Items; the Log is not re-sortable
+- FarmDetails: every tab stripes every second row, by its place in the data
+- FarmDetails: Source cells take the History window's source hues, Costs its reason hues
+- FarmDetails: every tab's columns fit the table at the minimum size and at a wide one
+- FarmList: FitWidths gives the name column the rest and shrinks fixed columns that would overflow
 - FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves
 - FarmDetails: the saved geometry comes back on the next build's restore
 - FarmDetails: the open session refreshes live, coalesced, and follows its finish into the saved list
@@ -3330,7 +3334,7 @@ Total.
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 31 |
-| test_farm_details.lua | 22 |
+| test_farm_details.lua | 26 |
 | test_farm_tab.lua | 23 |
 | test_toast_feed.lua | 51 |
 | test_toast_blizz.lua | 8 |
@@ -3359,4 +3363,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2852** |
+| **Total** | **2856** |

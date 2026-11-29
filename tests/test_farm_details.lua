@@ -296,6 +296,136 @@ test("FarmDetails: a header click sorts Items; the Log is not re-sortable", func
   end)
 end)
 
+-- ── the look: stripes, source colors, columns that fit (feedback round F8) ────────────────────
+
+--- The pooled row bound to the `i`th visible entry (the pool's order is not the screen's).
+local function rowAt(list, i)
+  local e = list:Visible()[i]
+  for _, r in ipairs(list.pool.active) do
+    if r.entry == e then return r end
+  end
+  error("no row bound to visible entry " .. i, 2)
+end
+
+--- The text color row `i`'s cell `col` was bound in, as "r,g,b" to two places.
+local function cellColor(list, i, col)
+  local r, g, b = rowAt(list, i).cells[col]:GetTextColor()
+  if r == nil then return "unset" end
+  return ("%.2f,%.2f,%.2f"):format(r, g, b)
+end
+
+local function hue(key)
+  local c = NS.Analytics._fmt.SOURCE_COLOR[key]
+  return ("%.2f,%.2f,%.2f"):format(c[1], c[2], c[3])
+end
+
+test("FarmDetails: every tab stripes every second row, by its place in the data", function()
+  -- red under: rows bound with no stripe, or striped on the first row.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } }, [3009] = { qty = 4, src = { QUEST = 4 } } }
+    s.activity.rep = { [2590] = { name = "Council of Dornogal", delta = 750 } }
+    FD:Open(save(s))
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      local list = dw().lists[name]
+      local n = #list:Visible()
+      assertTrue(n >= 2, name .. " binds two rows or more")
+      for i = 1, n do
+        local r = rowAt(list, i)
+        assertEqual(r.striped, i % 2 == 0, name .. " row " .. i)
+        assertEqual(r.stripe:IsShown(), i % 2 == 0, name .. " row " .. i .. "'s band")
+      end
+    end
+  end)
+end)
+
+test("FarmDetails: Source cells take the History window's source hues, Costs its reason hues", function()
+  -- red under: a Source column left in the body color, or Costs' reasons uncolored.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100, QUEST = 20 } } }
+    s.costCurrencies = { [3008] = 40 }
+    FD:Open(save(s))
+    -- By name: the Items list keeps the sort an earlier case's header click left it on.
+    local items = dw().lists.Items
+    local at = {}
+    for i, e in ipairs(items:Visible()) do at[e.name] = i end
+    assertEqual(cellColor(items, at["Stormcharged Bracers"], 7), hue("KILL"), "Stormcharged Bracers, a kill")
+    assertEqual(cellColor(items, at["Bismuth"], 7), hue("GATHERING"), "Bismuth, gathered")
+    local q = cellColor(items, at["Stormcharged Bracers"], 1)
+    local qq = ("%.2f,%.2f,%.2f"):format(NS.QualityColor(2))
+    assertEqual(q, qq, "the item name keeps its quality color")
+    FD:SelectTab("Money")
+    assertEqual(cellColor(dw().lists.Money, 1, 1), hue("KILL"))
+    assertEqual(cellColor(dw().lists.Money, 2, 1), hue("CONTAINER"))
+    FD:SelectTab("Currencies")
+    assertEqual(cellColor(dw().lists.Currencies, 1, 3), hue("KILL"))
+    FD:SelectTab("Costs")
+    local costs = dw().lists.Costs
+    assertEqual(cellColor(costs, 1, 1), hue("BUY"))
+    assertEqual(cellColor(costs, 2, 1), hue("REPAIR"))
+    local spent = cellColor(costs, 3, 1)
+    assertTrue(spent ~= hue("BUY") and spent ~= hue("REPAIR"), "a currency spent has no reason hue")
+    FD:SelectTab("Log")
+    local log = dw().lists.Log
+    assertEqual(cellColor(log, 1, 4), hue("QUEST"))
+    assertEqual(cellColor(log, 2, 4), hue("REPAIR"), "a cost line's source in its reason hue")
+    assertEqual(cellColor(log, 4, 4), hue("GATHERING"))
+    assertEqual(FD.SourceColor(nil), nil)
+    assertEqual(FD.SourceColor("NOT_A_SOURCE"), nil)
+  end)
+end)
+
+--- Every column of `list` inside the table: the widths sum to it and each header cell ends inside it.
+local function assertFits(list, what)
+  local total = FD.ContentWidth() - NS.FarmList.BAR_W
+  local sum = 0
+  for i, w in ipairs(list.widths) do
+    assertTrue(w > 0, what .. " column " .. i .. " has a width")
+    sum = sum + w
+  end
+  assertTrue(sum <= total, ("%s: the columns (%d) fit the table (%d)"):format(what, sum, total))
+  assertTrue(total - sum <= #list.widths, what .. ": the name column takes the rest")
+end
+
+test("FarmDetails: every tab's columns fit the table at the minimum size and at a wide one", function()
+  -- red under: a fixed column run past the right edge (Money's Share, Costs' Amount), or a tab
+  -- built at one size keeping its columns at another.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
+    FD:Open(save(s))
+    local f = dw()
+    for _, size in ipairs({ { 1920, 1080 }, { 480, 300 } }) do
+      f:SetSize(size[1], size[2])
+      for _, name in ipairs(FD.TABS) do
+        FD:SelectTab(name)
+        assertFits(f.lists[name], name .. " at " .. size[1])
+      end
+    end
+    -- Built wide, shrunk to the minimum on another tab: Money fits when it comes back.
+    f:SetSize(1920, 1080)
+    FD:SelectTab("Money")
+    FD:SelectTab("Items")
+    f:SetSize(480, 300)
+    FD:RelayoutShown()
+    FD:SelectTab("Money")
+    assertFits(f.lists.Money, "Money, shrunk behind another tab")
+  end)
+end)
+
+test("FarmList: FitWidths gives the name column the rest and shrinks fixed columns that would overflow", function()
+  local FL = NS.FarmList
+  local cols = { { key = "name" }, { key = "a", width = 100 }, { key = "b", width = 60 } }
+  assertEqual(table.concat(FL.FitWidths(cols, 400), ","), "240,100,60", "the rest to the name column")
+  local tight = FL.FitWidths(cols, 150)
+  assertTrue(tight[1] >= FL.FLEX_MIN, "the name column keeps its floor")
+  assertTrue(tight[1] + tight[2] + tight[3] <= 150, "and the fixed columns shrink to fit")
+  assertTrue(tight[2] > tight[3], "in proportion")
+  assertEqual(table.concat(FL.FitWidths(cols, 0), ","), "40,100,60", "unmeasured: the given widths and the floor")
+end)
+
 -- ── resize ───────────────────────────────────────────────────────────────────────────────────
 
 test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()

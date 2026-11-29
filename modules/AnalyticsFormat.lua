@@ -56,6 +56,9 @@ local SOURCE_CATEGORY_COLOR = {
   -- reasons beside their mail/trade cousins, and currency in a muted gold.
   WARBAND_DEPOSIT = { 0.35, 0.55, 0.85 }, WARBAND_WITHDRAW = { 0.55, 0.72, 0.95 },
   ALT_MAIL = { 0.45, 0.62, 0.78 }, ALT_TRADE = { 0.35, 0.72, 0.68 }, CURRENCY_TRANSFER = { 0.78, 0.66, 0.45 },
+  -- The two newest gain sources (2026-11-27, 2026-11-28), given hues when the farm windows took these
+  -- colors (feedback round F8): a node gathered in the green the mockup draws it, fishing in a sea blue.
+  GATHERING = { 0.24, 0.63, 0.44 }, FISHING = { 0.30, 0.72, 0.86 },
 }
 
 -- Bound-type display labels + colors. The colors are the skin's sem.bound* tokens (synced below):

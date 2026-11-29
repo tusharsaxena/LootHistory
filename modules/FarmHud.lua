@@ -223,7 +223,8 @@ function HUD:PaintBadge(s, idleMinutes)
   b.fs:SetText(words)
   tint(b.fs, token)
   local r, g, bl = NS.SkinColor(token)
-  for _, e in ipairs(b.edges) do e:SetColorTexture(r or 1, g or 1, bl or 1, 1) end
+  if not r then r, g, bl = NS.SkinColor("text.highlight") end
+  for _, e in ipairs(b.edges) do e:SetColorTexture(r, g, bl) end
   local w = b.fs:GetStringWidth()
   b:SetWidth((type(w) == "number" and w > 0) and (w + 12) or 96)
   self.badgeToken = token

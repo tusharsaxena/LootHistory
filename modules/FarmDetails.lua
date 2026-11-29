@@ -110,6 +110,16 @@ end
 
 local function sourceLabel(src) return L[C.SourceLabel[src] or tostring(src or "")] end
 
+--- A source's (or a cost reason's) hue: the History window's source colors (modules/AnalyticsFormat.lua's
+--- SOURCE_COLOR, read at call time), so a source reads the same in every window (F8). nil for a key
+--- it has no hue for, and the cell keeps the body text.
+function FD.SourceColor(src)
+  local fmt = NS.Analytics and NS.Analytics._fmt
+  local c = fmt and src ~= nil and fmt.SOURCE_COLOR[src]
+  if c then return c[1], c[2], c[3] end
+  return nil
+end
+
 -- The key with the largest count; a tie goes to the key that sorts first.
 local function largest(counts)
   local best, n
@@ -186,7 +196,8 @@ end
 function FD.CostRows(s)
   local copper, cur = {}, {}
   for reason, v in pairs(s.costs or {}) do
-    copper[#copper + 1] = { label = sourceLabel(reason), amount = v, text = FarmModel.Coins(-v), bad = true }
+    copper[#copper + 1] = { label = sourceLabel(reason), reason = reason, amount = v, text = FarmModel.Coins(-v),
+      bad = true }
   end
   for id, qty in pairs(s.costCurrencies or {}) do
     cur[#cur + 1] = { label = currencyName(id), amount = qty, text = "x" .. FarmModel.Grouped(qty), id = id }
@@ -274,13 +285,13 @@ function LOG.i(s, m, id, qty, src)
   local it = s.items and s.items[id]
   local unit = it and FD.UnitAt(it, m)
   return itemName(s, id) .. " x" .. FarmModel.Grouped(qty), unit and FarmModel.Coins(qty * unit) or "",
-    sourceLabel(src)
+    sourceLabel(src), src
 end
 function LOG.m(_, _, copper, src)
-  return FarmModel.Coins(copper) .. " " .. L["looted"], FarmModel.Coins(copper), sourceLabel(src)
+  return FarmModel.Coins(copper) .. " " .. L["looted"], FarmModel.Coins(copper), sourceLabel(src), src
 end
 function LOG.c(_, _, id, qty, src)
-  return currencyName(id) .. " x" .. FarmModel.Grouped(qty), "", sourceLabel(src)
+  return currencyName(id) .. " x" .. FarmModel.Grouped(qty), "", sourceLabel(src), src
 end
 function LOG.r(s, _, id, delta)
   local e = s.activity and s.activity.rep[id]
@@ -298,14 +309,14 @@ function LOG.a(s, _, id)
 end
 function LOG.q(_, _, id, title)
   if title == "" then title = "quest " .. tostring(id) end
-  return L["Quest turned in"] .. ": " .. title, "", sourceLabel(C.SourceType.QUEST)
+  return L["Quest turned in"] .. ": " .. title, "", sourceLabel(C.SourceType.QUEST), C.SourceType.QUEST
 end
 function LOG.o(_, _, reason, copper, currencyID, qty)
   local what = sourceLabel(reason)
   if currencyID > 0 then
-    return what .. ": " .. currencyName(currencyID) .. " x" .. FarmModel.Grouped(qty), "", L["Cost"]
+    return what .. ": " .. currencyName(currencyID) .. " x" .. FarmModel.Grouped(qty), "", L["Cost"], reason
   end
-  return what, FarmModel.Coins(-copper), L["Cost"]
+  return what, FarmModel.Coins(-copper), L["Cost"], reason
 end
 function LOG.d() return L["Died"], "", "" end
 function LOG.z(_, _, zone) return L["Entered"] .. " " .. zone, "", "" end
@@ -313,11 +324,12 @@ function LOG.p(_, _, reason) return L["Paused"] .. " (" .. (PAUSE_WORDS[reason] 
 function LOG.u() return L["Resumed"], "", "" end
 
 --- One packed line as the Log tab shows it: time ("hh:mm:ss" since the start), what, value and
---- source, with the item and money values at `measure`. nil for a line of an unknown kind.
+--- source, with the item and money values at `measure`, then the line's kind and the source (or
+--- cost reason) key its Source cell is colored by. nil for a line of an unknown kind.
 local function decodeLine(s, measure, t, k, ...)
   if not (t and LOG[k]) then return nil end
-  local what, value, source = LOG[k](s, measure, ...)
-  return FarmModel.Clock(t), what, value, source, k
+  local what, value, source, srcKey = LOG[k](s, measure, ...)
+  return FarmModel.Clock(t), what, value, source, k, srcKey
 end
 
 function FD.LogEntry(s, line, measure) return decodeLine(s, measure, FarmModel.Unpack(line)) end
@@ -330,7 +342,7 @@ local logCtx = { s = nil, measure = "ah", line = nil, cells = {} }
 local function logCells(line)
   if logCtx.line ~= line then
     local c = logCtx.cells
-    c[1], c[2], c[3], c[4], c[5] = FD.LogEntry(logCtx.s, line, logCtx.measure)
+    c[1], c[2], c[3], c[4], c[5], c[6] = FD.LogEntry(logCtx.s, line, logCtx.measure)
     logCtx.line = line
   end
   return logCtx.cells
@@ -348,6 +360,7 @@ end
 local function qualityColor(q) if q ~= nil then return NS.QualityColor(q) end end
 local function bad() return NS.SkinColor("sem.bad") end
 local function headingColor() return NS.SkinColor("text.heading") end
+local function entrySource(e) return FD.SourceColor(e.source) end
 
 local function itemEnter(e, row)
   if e.link then NS.Compat.ShowItemTooltip(row, e.link, "body") end
@@ -371,10 +384,12 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, onEnter = itemEnter, empty = "N
     sort = function(e) return e.au or -1 end },
   { key = "ah", label = "AH", width = 70, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
     sort = function(e) return e.ah end },
-  { key = "source", label = "Source", width = 76, text = function(e) return sourceLabel(e.source) end, defaultAsc = true },
+  { key = "source", label = "Source", width = 76, text = function(e) return sourceLabel(e.source) end,
+    color = entrySource, defaultAsc = true },
 } }
 SPECS.Money = { sortKey = "amount", sortAsc = false, empty = "No money looted yet.", columns = {
-  { key = "source", label = "Source", text = function(e) return sourceLabel(e.source) end, defaultAsc = true },
+  { key = "source", label = "Source", text = function(e) return sourceLabel(e.source) end, color = entrySource,
+    defaultAsc = true },
   { key = "amount", label = "Amount", width = 110, align = "RIGHT",
     text = function(e) return FarmModel.Coins(e.amount) end, sort = function(e) return e.amount end },
   { key = "share", label = "Share", width = 70, align = "RIGHT",
@@ -384,10 +399,12 @@ SPECS.Currencies = { sortKey = "qty", sortAsc = false, onEnter = currencyEnter, 
   { key = "name", label = "Currency", text = function(e) return e.name end, defaultAsc = true },
   { key = "qty", label = "Qty", width = 80, align = "RIGHT", text = function(e) return FarmModel.Grouped(e.qty) end,
     sort = function(e) return e.qty end },
-  { key = "source", label = "Source", width = 100, text = function(e) return sourceLabel(e.source) end, defaultAsc = true },
+  { key = "source", label = "Source", width = 100, text = function(e) return sourceLabel(e.source) end,
+    color = entrySource, defaultAsc = true },
 } }
 SPECS.Costs = { sortable = false, onEnter = currencyEnter, empty = "No costs yet.", columns = {
-  { key = "label", label = "Reason", text = function(e) return e.label end },
+  { key = "label", label = "Reason", text = function(e) return e.label end,
+    color = function(e) return FD.SourceColor(e.reason) end },
   { key = "text", label = "Amount", width = 120, align = "RIGHT", text = function(e) return e.text end,
     color = function(e) if e.bad then return bad() end end },
 } }
@@ -404,7 +421,8 @@ SPECS.Log = { sortable = false, empty = "Nothing logged yet.", columns = {
   { key = "what", label = "What", text = function(line) return logCells(line)[2] or "" end },
   { key = "value", label = "Value", width = 90, align = "RIGHT", text = function(line) return logCells(line)[3] or "" end,
     color = function(line) if logCells(line)[5] == "o" then return bad() end end },
-  { key = "source", label = "Source", width = 80, text = function(line) return logCells(line)[4] or "" end },
+  { key = "source", label = "Source", width = 80, text = function(line) return logCells(line)[4] or "" end,
+    color = function(line) return FD.SourceColor(logCells(line)[6]) end },
 } }
 
 local ROWS = {
@@ -529,6 +547,12 @@ local function restoreGeometry()
   end
 end
 
+--- The Details window's content width: the window's, less its side padding (0 before its first build).
+function FD.ContentWidth()
+  if not details then return 0 end
+  return (details:GetWidth() or 0) - 2 * PAD
+end
+
 --- Place the tab strip and the content under the title (and a mode strip, while one shows).
 function FD:LayoutDetails()
   local f = details
@@ -580,6 +604,9 @@ local function listFor(name)
     c.label = L[col.label]
     spec.columns[i] = c
   end
+  -- The pane is anchored, not sized, so the list is handed the width the window knows (F8): every
+  -- tab's columns fit it, whatever size the window had when the tab was first built.
+  spec.width = FD.ContentWidth
   f.panes[name] = pane
   f.lists[name] = FarmList.New(pane, spec)
   return f.lists[name]
@@ -684,6 +711,9 @@ end
 local function bindTab(f, s)
   local list = listFor(f.tab)
   for name, pane in pairs(f.panes) do pane:SetShown(name == f.tab) end
+  -- A tab built (or last shown) at another size takes this one's columns: a resize relays only the
+  -- shown tab, so the others are fitted here, on their next bind.
+  list:Relayout()
   if f.tab == "Log" then
     logCtx.s, logCtx.measure, logCtx.line = s, measureOf(), nil
     f.logRows = logRows(s, f.logRows or {})
