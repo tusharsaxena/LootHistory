@@ -799,6 +799,16 @@ Total.
 - ToastModel: Absorb ignores every other kind and a missing feed
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
 
+### test_toast_layout.lua (7)
+
+- ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)
+- ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
+- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
+- ToastLayout: a row is on only while one of its slots holds an element (F27)
+- ToastLayout: Normalize keeps an element in one slot, drops the unknown and clamps the style (F17)
+- ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)
+- ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
+
 ### test_toast_content.lua (23)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
@@ -3292,6 +3302,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 35 |
+| test_toast_layout.lua | 7 |
 | test_toast_content.lua | 23 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
@@ -3387,4 +3398,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2880** |
+| **Total** | **2887** |
