@@ -27,7 +27,7 @@ local PD = NS.defaults.profile
 
 local PAGE = "Toasts"
 ST.PAGE = PAGE
-ST.TABS = { "General", "Content", "Style", "Motion", "Behavior" }
+ST.TABS = { "General", "Content", "Style", "Motion", "Countdown", "Behavior" }
 
 -- One SETTINGS_CHANGED "toasts" per act: a write inside a bulk bracket (Reset feed, the page
 -- Defaults, Reset style to skin, the slash resets) only marks it owed, and the outermost close sends
@@ -287,10 +287,36 @@ local function motionRows(out, fid)
     tooltip = "How long the fade-out takes." })
   r("pulse", { type = "bool", label = "Pulse when a count rises",
     tooltip = "A toast that takes a repeat pulses once." })
-  r("timerBar", { type = "bool", label = "Countdown timer bar",
-    tooltip = "A thin bar along the foot of each toast runs down until it fades." })
   r("smooth", { type = "bool", label = "Slide rows smoothly when they move",
     tooltip = "Older toasts glide to their new place instead of jumping." })
+end
+
+-- The Countdown tab (feedback round F25): the bar's switch (moved from Motion), the canonical bar
+-- block (options-ui-§16: texture, opacity, color, class color, the skin's companions), the bar's
+-- shape, and its track (O.ColorPair, options-ui-§17). The shape rows gray while the bar is off
+-- (options-ui-§22); no swatch is ever disabled (anti-pattern #74).
+local function countdownRows(out, fid)
+  local P = prefix(fid)
+  out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Countdown timer bar",
+    tooltip = "A bar on each toast that runs down until it fades." })
+  add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
+    defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+      "barColorFromSkin" }) }, fid)
+  local bar = P .. "timerBar"
+  local function r(sub, leaf, s) s.disabledIf = bar; out[#out + 1] = row(fid, "Countdown", sub, leaf, s) end
+  r("Shape", "barHeight", { type = "number", min = 1, max = 12, step = 1, label = "Height (px)",
+    tooltip = "How thick the bar is." })
+  r("Shape", "barPosition", { type = "string", values = C.TOAST_BAR_POSITION_OPTIONS, label = "Edge",
+    tooltip = "The toast's edge the bar runs along." })
+  r("Shape", "barDirection", { type = "string", values = C.TOAST_BAR_DIRECTION_OPTIONS, label = "Direction",
+    tooltip = "Whether the bar shrinks or grows while the toast holds." })
+  r("Shape", "barFrom", { type = "string", values = C.TOAST_BAR_FROM_OPTIONS, label = "Side",
+    tooltip = "The side the bar is anchored to." })
+  r("Track", "barTrack", { type = "bool", label = "Background track",
+    tooltip = "A dim strip behind the bar across the full width, so the time left reads against the whole." })
+  add(out, O.ColorPair{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Track", key = "barTrackColor",
+    label = "Track color", hasAlpha = true,
+    defaults = defaultsOf(fid, { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" }) }, fid)
 end
 
 local function behaviorRows(out, fid)
@@ -316,6 +342,7 @@ local function feedRows(fid)
   contentRows(out, fid)
   styleRows(out, fid)
   motionRows(out, fid)
+  countdownRows(out, fid)
   behaviorRows(out, fid)
   return out
 end

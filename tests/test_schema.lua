@@ -712,9 +712,12 @@ local PARTITION = {
   -- whole-value rows, icon size, layout and age.
   ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
-  -- 35, Motion 7, Behavior 6 each), plus the page-wide alert row under Behavior.
+  -- 35, Motion 6, Countdown 15, Behavior 6 each), plus the page-wide alert row under Behavior. The
+  -- Countdown tab (feedback round F25) took Motion's timer bar switch and adds the bar block (6),
+  -- its shape (4), the track switch and the track's color pair (3).
   ["Toasts"] = {
-    { "General", 21 }, { "Content", 63 }, { "Style", 105 }, { "Motion", 21 }, { "Behavior", 19 },
+    { "General", 21 }, { "Content", 63 }, { "Style", 105 }, { "Motion", 18 }, { "Countdown", 45 },
+    { "Behavior", 19 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
@@ -851,7 +854,7 @@ test("Schema: every color row has its class-color companion beside it, and none 
           row.path .. ": both halves must declare the same classColorSource")
       end
     end
-    assertEqual(colors, 12, "four class-colored swatches per toast feed (#38); if that changed, say so here")
+    assertEqual(colors, 18, "six class-colored swatches per toast feed (#38; the countdown bar and its track, F25); if that changed, say so here")
   end)
 
 test("Schema: every slider declares a step it can actually be dragged to", function()

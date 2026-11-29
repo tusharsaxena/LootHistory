@@ -137,7 +137,12 @@ local STYLE_SAME = {
   "fontColorFromSkin", "fontColor",
 }
 
-local bgClass, bgClass2 = {}, {}   -- fid -> the reused class color of its fill (one per feed: alphas differ)
+local bgClass, bgClass2, barClass, trackClass = {}, {}, {}, {}
+local barFill = {}   -- fid -> the reused bar color with the opacity folded in
+
+-- The countdown bar's leaves under the Feed's own key names (F25).
+local BAR_SAME = { "barTexture", "barTextureFromSkin", "barColorFromSkin", "barHeight", "barPosition",
+  "barDirection", "barFrom", "barTrack", "barTrackColor", "barTrackColorFromSkin" }   -- fid -> the reused class color of its fill (one per feed: alphas differ)
 
 --- `stored` in the player's class color, its own alpha kept (options-ui-§17), in feed `fid`'s reused
 --- table of `cache`; nil when the class does not resolve, so the caller falls through to the skin,
@@ -167,11 +172,36 @@ local function classFill(t, f, fid)
   end
 end
 
+--- The bar's color for the Feed: the swatch, or the class color under Use class color (which turns
+--- the skin's off, as the background's does), with Bar opacity as its alpha; the track's class color
+--- the same way. Never writes the stored swatch.
+local function barFillOf(t, f, fid)
+  local src = f.barColor
+  if f.useClassColorBar == true then
+    local c = classColor(f.barColor, barClass, fid)
+    if c then src, t.barColorFromSkin = c, false end
+  end
+  if type(src) == "table" then
+    local into = barFill[fid] or {}
+    barFill[fid] = into
+    into.r, into.g, into.b = src.r, src.g, src.b
+    into.a = (tonumber(src.a) or 1) * (tonumber(f.barAlpha) or 1)
+    t.barColor = into
+  else
+    t.barColor = nil
+  end
+  if f.useClassColorBarTrackColor == true then
+    local c = classColor(f.barTrackColor, trackClass, fid)
+    if c then t.barTrackColor, t.barTrackColorFromSkin = c, false end
+  end
+end
+
 --- The Feed's `style` for feed `fid` (Feed doc *Style over the skin*): the stored leaves passed
 --- through, the three renamed toggles mapped, and the stored font sizes always drawn (Options' cause
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
---- left out, so the Feed's own resolution applies. The bar and glow keys are left out, so the
---- Feed's skin defaults apply.
+--- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
+--- opacity folded into the color's alpha and its class color resolved here; the glow keys are left
+--- out, so the Feed's skin defaults apply.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)
   if not f then return t end
@@ -184,6 +214,8 @@ function M.StyleFor(fid)
     f.useClassColorFont == true
   t.fontSizeFromSkin = false
   classFill(t, f, fid)
+  for i = 1, #BAR_SAME do t[BAR_SAME[i]] = f[BAR_SAME[i]] end
+  barFillOf(t, f, fid)
   return t
 end
 

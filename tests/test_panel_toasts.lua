@@ -65,6 +65,36 @@ local function feedRows(fid)
   return out
 end
 
+-- ── the Countdown tab (feedback round F25) ────────────────────────────────────────────────────
+
+test("Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)", function()
+  local P, leaves = prefix("main"), {}
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Countdown" then leaves[#leaves + 1] = row.path:sub(#P + 1) end
+  end
+  assertEqual(leaves[1], "timerBar", "the switch first, moved from Motion")
+  local have = {}
+  for _, l in ipairs(leaves) do have[l] = true end
+  for _, l in ipairs({ "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+                       "barColorFromSkin", "barHeight", "barPosition", "barDirection", "barFrom", "barTrack",
+                       "barTrackColor" }) do
+    assertTrue(have[l], "a Countdown row: " .. l)
+  end
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Motion" then assertTrue(row.path ~= P .. "timerBar", "no longer on Motion") end
+  end
+  local h = NS.Schema:FindRow(P .. "barHeight")
+  assertEqual(h.min, 1); assertEqual(h.max, 12); assertEqual(h.default, 2, "today's 2 px")
+  assertEqual(NS.Schema:FindRow(P .. "barPosition").default, "bottom")
+  assertEqual(NS.Schema:FindRow(P .. "barDirection").default, "drain")
+  assertEqual(NS.Schema:FindRow(P .. "barFrom").default, "left")
+  assertEqual(NS.Schema:FindRow(P .. "barTrack").default, false, "the track off by default")
+  -- options-ui-§22: a row that matters only while the bar is on is grayed, never hidden.
+  for _, l in ipairs({ "barHeight", "barPosition", "barDirection", "barFrom", "barTrack" }) do
+    assertEqual(NS.Schema:FindRow(P .. l).disabledIf, P .. "timerBar", l .. " grays with the bar off")
+  end
+end)
+
 -- ── registration and chrome ──────────────────────────────────────────────────────────────────
 
 test("Toasts page: registered as its own settings page, between General and Profiles", function()
@@ -90,10 +120,10 @@ test("Toasts page: the banner lists the three feeds, in order, and picks Main fi
   end)
 end)
 
-test("Toasts page: the strip is General, Content, Style, Motion, Behavior", function()
+test("Toasts page: the strip is General, Content, Style, Motion, Countdown, Behavior (F25)", function()
   onPage("main", "General", function(_, ctx)
-    assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs")
-    assertEqual(table.concat(ST.TABS, ","), "General,Content,Style,Motion,Behavior")
+    assertEqual(#ctx.__tabLayout.buttons, 6, "six tabs")
+    assertEqual(table.concat(ST.TABS, ","), "General,Content,Style,Motion,Countdown,Behavior")
     local groups, seen = {}, {}
     for _, row in ipairs(feedRows("main")) do
       if not seen[row.group] then seen[row.group] = true; groups[#groups + 1] = row.group end

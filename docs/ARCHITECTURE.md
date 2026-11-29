@@ -200,10 +200,10 @@ unchanged, then Show the Total line, Separator line and Header size increase (px
 Containers rows, `segments`, `hidden` and `icons`, are whole-value rows (`type = "table"`,
 `skipRender`, each with a `validate`) that the tab's segment editor writes whole through `Schema:Set`.
 The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
-setting (General, Content, Style, Motion and Behavior tabs; the same leaves on each of the three
+setting (General, Content, Style, Motion, Countdown and Behavior tabs; the same leaves on each of the three
 feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
-`settings.toasts.hideAlerts`: 76 rows per feed (General 7, Content 21, Style 35, Motion 7, Behavior 6)
-and 229 in all, of which the registry drops each feed's three appearance rows on WoW Forever. Its banner picks the feed the tabs edit (session state), and the
+`settings.toasts.hideAlerts`: 90 rows per feed (General 7, Content 21, Style 35, Motion 6, Countdown 15, Behavior 6)
+and 271 in all, of which the registry drops each feed's three appearance rows on WoW Forever. Its banner picks the feed the tabs edit (session state), and the
 descriptor's `rowsForPage` keeps only that feed's rows.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 25 rows
 (`settings/SchemaFarm.lua`): General 10 (the session's five under **Session**, then the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW

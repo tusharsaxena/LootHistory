@@ -761,7 +761,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (34)
+### test_toast_model.lua (35)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -797,6 +797,7 @@ Total.
 - ToastModel: Absorb of a known visual's other source marks it collected, never new
 - ToastModel: Absorb lets an item take over a one-look appearance toast for it
 - ToastModel: Absorb ignores every other kind and a missing feed
+- ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
 
 ### test_toast_content.lua (23)
 
@@ -2790,11 +2791,12 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (19)
+### test_panel_toasts.lua (20)
 
+- Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
 - Toasts page: the banner lists the three feeds, in order, and picks Main first
-- Toasts page: the strip is General, Content, Style, Motion, Behavior
+- Toasts page: the strip is General, Content, Style, Motion, Countdown, Behavior (F25)
 - Toasts page: picking a feed keeps the tab and filters the rows to that feed
 - Toasts rows: every feed emits the same leaves in the same order, stamped with its feed
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
@@ -3289,7 +3291,7 @@ Total.
 | test_appearance.lua | 17 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 34 |
+| test_toast_model.lua | 35 |
 | test_toast_content.lua | 23 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
@@ -3360,7 +3362,7 @@ Total.
 | test_farm_tab.lua | 29 |
 | test_toast_feed.lua | 56 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 19 |
+| test_panel_toasts.lua | 20 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3385,4 +3387,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2878** |
+| **Total** | **2880** |

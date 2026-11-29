@@ -298,6 +298,11 @@ C.TOAST_PRICE_OPTIONS = { { value = "none", text = "None" }, { value = "vendor",
 C.TOAST_ENTER_OPTIONS = { { value = "none", text = "None" }, { value = "fade", text = "Fade" },
   { value = "right", text = "Slide from the right" }, { value = "left", text = "Slide from the left" },
   { value = "up", text = "Slide up" }, { value = "down", text = "Slide down" } }
+-- The countdown bar's shape (feedback round F25), in LibKa0s-Feed-1.0's own style words.
+C.TOAST_BAR_POSITION_OPTIONS = { { value = "bottom", text = "Bottom" }, { value = "top", text = "Top" } }
+C.TOAST_BAR_DIRECTION_OPTIONS = { { value = "drain", text = "Drains as time runs out" },
+  { value = "fill", text = "Fills as time runs out" } }
+C.TOAST_BAR_FROM_OPTIONS = { { value = "left", text = "From the left" }, { value = "right", text = "From the right" } }
 C.TOAST_BG_TYPE_OPTIONS = { { value = "none", text = "None" }, { value = "solid", text = "Solid" },
   { value = "gradient", text = "Gradient" }, { value = "texture", text = "Texture" } }
 -- The Blizzard alert events toast hiding unregisters from AlertFrame (toast spec §10.2). Each is

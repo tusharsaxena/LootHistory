@@ -282,7 +282,7 @@ test("ToastModel: StyleFor passes the stored leaves through and maps the three t
     assertFalse(t.fontClass, "useClassColorFont -> fontClass")
     assertFalse(t.fontSizeFromSkin, "the stored font sizes always draw")
     assertEqual(t.borderByQuality, nil, "no stored leaf name leaks into the Feed's table")
-    assertEqual(t.barTextureFromSkin, nil, "the bar and glow keys are left to the Feed's skin defaults")
+    assertEqual(t.barTextureFromSkin, true, "the countdown bar's companions pass through (F25)")
     assertTrue(M().StyleFor("main") == t, "the same table each call")
   end)
 end)
@@ -316,7 +316,8 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(t) do n = n + 1 end
     local want = 0
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
-    assertEqual(n, want + #STYLE_COMPANIONS + 4, "no key beyond the mapped ones")
+    -- + 4 mapped toggles, + 11 countdown bar keys (F25: ten passed through and the folded barColor)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 11, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -507,4 +508,28 @@ test("ToastModel: Absorb ignores every other kind and a missing feed", function(
   assertFalse(M().Absorb(nil, gain({ kind = "APPEARANCE", itemID = 7 })))
   assertFalse(M().Absorb(NS.FeedStub, gain({ kind = "APPEARANCE", itemID = 7 })), "the stub answers no payload")
   f:Clear()
+end)
+
+test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)", function()
+  local t = M().StyleFor("main")
+  assertEqual(t.barHeight, 2); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
+  assertEqual(t.barFrom, "left"); assertEqual(t.barTrack, false)
+  assertTrue(t.barTextureFromSkin == true and t.barColorFromSkin == true, "the skin's bar by default")
+  withFeed("main", { barHeight = 6, barPosition = "top", barDirection = "fill", barFrom = "right", barTrack = true,
+                     barTrackColor = { r = 0.1, g = 0.2, b = 0.3, a = 0.4 }, barColorFromSkin = false,
+                     barColor = { r = 1, g = 0.5, b = 0, a = 1 }, barAlpha = 0.5, barTexture = "Flat" }, function(f)
+    local s = M().StyleFor("main")
+    assertEqual(s.barHeight, 6); assertEqual(s.barPosition, "top"); assertEqual(s.barDirection, "fill")
+    assertEqual(s.barFrom, "right"); assertTrue(s.barTrack); assertEqual(s.barTrackColor.a, 0.4)
+    assertEqual(s.barTexture, "Flat")
+    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 0.5, "the opacity rides the color's alpha")
+    assertEqual(f.barColor.a, 1, "the stored swatch is never written")
+  end)
+  withFeed("main", { useClassColorBar = true, barColorFromSkin = true }, function()
+    local s = M().StyleFor("main")
+    local r = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+    if r then
+      assertEqual(s.barColor.r, r, "the class color"); assertFalse(s.barColorFromSkin, "and it wins over the skin")
+    end
+  end)
 end)
