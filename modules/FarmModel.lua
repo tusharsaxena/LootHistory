@@ -490,9 +490,9 @@ end
 
 -- ── best per zone (§5.9) ─────────────────────────────────────────────────────────────────────
 
-local function grossRate(s, measure)
+local function rateOf(s, measure, basis)
   if (s.activeSec or 0) < F().MIN_RATE_SEC then return nil end
-  return M.PerHour(M.Value(s.totals or M.Totals(s), measure, "gross"), s.activeSec)
+  return M.PerHour(M.Value(s.totals or M.Totals(s), measure, basis or "gross"), s.activeSec)
 end
 
 -- Whether `s` beats the zone's best so far: a higher rate, a tie to the earlier session.
@@ -502,12 +502,12 @@ local function beats(s, rate, best)
   return s.startedAt < best.s.startedAt
 end
 
---- The ids of each zone's best session at `measure` (gross per hour, eligible from MIN_RATE_SEC
---- active seconds; a tie to the earlier session), as a set.
-function M.BestPerZone(sessions, measure)
+--- The ids of each zone's best session at `measure` (per hour on `basis`, gross when nil, eligible
+--- from MIN_RATE_SEC active seconds; a tie to the earlier session), as a set.
+function M.BestPerZone(sessions, measure, basis)
   local best = {}
   for _, s in ipairs(sessions) do
-    local rate, zone = grossRate(s, measure), s.primaryZone
+    local rate, zone = rateOf(s, measure, basis), s.primaryZone
     if rate and zone and beats(s, rate, best[zone]) then best[zone] = { s = s, rate = rate } end
   end
   local ids = {}

@@ -85,12 +85,6 @@ local function withTotals(t, fn) with(F, { Totals = function() return t end }, f
 
 local function win() return FP:Window() end
 
-local function texts(fsList)
-  local out = {}
-  for i, fs in ipairs(fsList) do out[i] = fs:GetText() or "" end
-  return table.concat(out, "|")
-end
-
 -- ── the header ───────────────────────────────────────────────────────────────────────────────
 
 --- The page key the settings mark `btn` opens (NS.Options.OpenOptionsPanel stubbed for the click).
@@ -159,52 +153,87 @@ end)
 
 -- ── the full view against the mockup ─────────────────────────────────────────────────────────
 
-test("FarmPanel: the running view draws the mockup's numbers (gross, AH value)", function()
+-- The HUD's two boxes and four chips as one string (feedback round F1), coin icons as letters.
+local function hudText(f)
+  local h = f.hud
+  local chips = {}
+  for i, c in ipairs(h.chips) do chips[i] = (c.fs:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+  return T.coinLetters(("%s/%s|%s/%s|%s"):format(h.boxes.vendor.total:GetText(), h.boxes.vendor.rate:GetText(),
+    h.boxes.ah.total:GetText(), h.boxes.ah.rate:GetText(), table.concat(chips, ",")))
+end
+
+local function rows(tbl)
+  local out = {}
+  for i = 1, tbl.shown do out[i] = T.coinLetters(tbl:RowText(i)) end
+  return table.concat(out, "\n")
+end
+
+local function colorOf(r, g, b) return ("%.2f %.2f %.2f"):format(r, g, b) end
+local function tokenColor(token) return colorOf(NS.SkinColor(token)) end
+
+test("FarmPanel: the running view draws the HUD and the three tables (gross, the mockup's numbers)", function()
+  -- red under: a box missing the money looted (F1), a rate on the wrong measure, the chips out of
+  -- order, a table without its column headers (F4), or a stripe on the wrong rows.
   world(function()
     mockSession()
     withTotals(MOCK_TOTALS, function()
       FP:Refresh()
       local f = win()
       assertEqual(f.view, "full")
-      assertEqual(f.zone:GetText(), "Isle of Dorn")
-      assertTrue(f.chip:GetText():find("Running", 1, true) ~= nil, "the chip reads Running")
-      assertTrue(f.chip:GetText():find(NS.Icon("media-play"), 1, true) ~= nil, "with the media-play mark")
-      assertEqual(T.coinLetters(f.value:GetText()), "763g 45s")
-      assertEqual(f.value:GetText(), NS.Compat.CoinMarkup(7634500), "the coin icons, not letters (F7)")
-      assertEqual(T.coinLetters(f.rate:GetText()), "1,083g/h")
-      assertEqual(T.coinLetters(f.sub:GetText()), "Gross, AH value \194\183 net 749g 25s \194\183 1,063g/h")
-      local kv = {}
-      for i, p in ipairs(f.kv) do kv[i] = p.k:GetText() .. "=" .. p.v:GetText() end
-      assertEqual(T.coinLetters(table.concat(kv, "|")), "Elapsed=00:42:17|Money looted=152g 40s|Items, vendor value=38g 12s"
-        .. "|Items, AH value=611g 05s|Costs=-14g 20s")
-      assertEqual(texts(f.grid[1]), "|Money|Vendor|AH")
-      assertEqual(T.coinLetters(texts(f.grid[2])), "Gross|216g|270g|1,083g")
-      assertEqual(T.coinLetters(texts(f.grid[3])), "Net|196g|250g|1,063g")
-      assertEqual(table.concat(f.shownButtons, ","), "pause,finish,details,sessions", "every footer window exists (M4.4)")
+      assertTrue(f.hud:IsShown(), "the HUD")
+      assertEqual(f.hud.zone:GetText(), "Isle of Dorn")
+      local badge = f.hud.badge.fs:GetText()
+      assertTrue(badge:find("Running", 1, true) ~= nil, "the badge reads Running")
+      assertTrue(badge:find(NS.Icon("media-play"), 1, true) ~= nil, "with the media-play mark")
+      assertEqual(hudText(f), "190g 52s/270g /h|763g 45s/1,083g /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
+      assertEqual(f.hud.boxes.ah.total:GetText(), NS.Compat.CoinMarkup(7634500), "the coin icons, not letters (F7)")
+      assertEqual(f.hud.boxes.vendor.label:GetText(), "Vendor value")
+      assertEqual(f.hud.boxes.ah.label:GetText(), "Auction value")
+      assertEqual(f.sessionTable.heading:GetText(), "Session")
+      assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
+      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g\nItems, vendor value|38g 12s|54g"
+        .. "\nItems, AH value|611g 05s|867g\nCosts|-14g 20s|-20g")
+      assertEqual(f.goldTable.heading:GetText(), "Gold per hour")
+      assertEqual(f.goldTable:HeaderText(), "|Money|Vendor|AH")
+      assertEqual(rows(f.goldTable), "Gross|216g|270g|1,083g\nNet|196g|250g|1,063g")
+      assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
+      local tbl = f.sessionTable
+      assertFalse(tbl.rows[1].striped, "row 1 plain")
+      assertTrue(tbl.rows[2].striped, "row 2 striped")
+      assertFalse(tbl.rows[3].striped); assertTrue(tbl.rows[4].striped)
+      assertEqual(colorOf(tbl.rows[4].cells[2]:GetTextColor()), tokenColor("sem.bad"), "costs in the bad color")
+      assertEqual(colorOf(tbl.heading:GetTextColor()), tokenColor("text.heading"), "the gold section heading")
+      assertEqual(table.concat(f.shownButtons, ","), "pause,finish,details,sessions", "every footer window exists")
+      assertEqual(f.sub, nil, "the old basis line is gone (F3)")
     end)
   end)
 end)
 
-test("FarmPanel: the headline follows headlineValue and headlineBasis", function()
+test("FarmPanel: the Gross / Net switch writes settings.farm.hudBasis and both boxes follow", function()
+  -- red under: the switch writing the profile directly (architecture-§5), only one box following, or
+  -- the pressed half not moving with the row.
   world(function()
     mockSession()
     withTotals(MOCK_TOTALS, function()
-      withFarm({ headlineBasis = "net", headlineValue = "ah" }, function()
-        FP:Refresh()
-        assertEqual(T.coinLetters(win().value:GetText()), "749g 25s")
-        assertEqual(T.coinLetters(win().rate:GetText()), "1,063g/h")
-        assertEqual(T.coinLetters(win().sub:GetText()), "Net, AH value \194\183 gross 763g 45s \194\183 1,083g/h")
+      FP:Refresh()
+      local f = win()
+      assertTrue(f.hud.seg.gross.__pressed, "Gross pressed by default")
+      assertFalse(f.hud.seg.net.__pressed)
+      local wrote = {}
+      local real = NS.Schema.Set
+      with(NS.Schema, { Set = function(self, path, v) wrote[#wrote + 1] = path .. "=" .. tostring(v); return real(self, path, v) end }, function()
+        f.hud.seg.net:__fire("OnClick", "LeftButton")
       end)
-      withFarm({ headlineBasis = "gross", headlineValue = "money" }, function()
-        FP:Refresh()
-        assertEqual(T.coinLetters(win().value:GetText()), "152g 40s")
-        assertEqual(T.coinLetters(win().rate:GetText()), "216g/h")
-      end)
-      withFarm({ headlineBasis = "gross", headlineValue = "vendor" }, function()
-        FP:Refresh()
-        assertEqual(T.coinLetters(win().value:GetText()), "190g 52s")
-        assertTrue(win().sub:GetText():find("^Gross, Vendor value \194\183") ~= nil, win().sub:GetText())
-      end)
+      assertEqual(table.concat(wrote, ","), "settings.farm.hudBasis=net", "through the schema")
+      M.__fireTimers()
+      FP:Refresh()
+      assertEqual(NS.db.profile.settings.farm.hudBasis, "net")
+      assertEqual(hudText(f), "176g 32s/250g /h|749g 25s/1,063g /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
+      assertTrue(f.hud.seg.net.__pressed, "Net pressed now"); assertFalse(f.hud.seg.gross.__pressed)
+      local n = 0
+      with(NS.Schema, { Set = function() n = n + 1 end }, function() f.hud.seg.net:__fire("OnClick", "LeftButton") end)
+      assertEqual(n, 0, "the pressed half writes nothing")
+      NS.Schema:Set("settings.farm.hudBasis", "gross")
     end)
   end)
 end)
@@ -215,7 +244,7 @@ test("FarmPanel: a rate under a minute reads the dash", function()
     s.activeSec = 30
     withTotals(MOCK_TOTALS, function()
       FP:Refresh()
-      assertEqual(win().rate:GetText(), "\226\128\148/h")
+      assertEqual(win().hud.boxes.ah.rate:GetText(), "\226\128\148 /h")
     end)
   end)
 end)
@@ -230,11 +259,9 @@ test("FarmPanel: Costs read n/a with ledger capture off", function()
         s[key] = false
         local ok, err = pcall(function()
           FP:Refresh()
-          local v = win().kv[5].v
+          local v = win().sessionTable.rows[4].cells[2]
           assertEqual(v:GetText(), "n/a (needs ledger capture)", key .. " off")
-          local r, g, b = v:GetTextColor()
-          local er, eg, eb = NS.SkinColor("text.disabled")
-          assertEqual(("%.2f %.2f %.2f"):format(r, g, b), ("%.2f %.2f %.2f"):format(er, eg, eb))
+          assertEqual(colorOf(v:GetTextColor()), tokenColor("text.disabled"))
         end)
         s[key] = before
         if not ok then error(err, 0) end
@@ -245,7 +272,7 @@ end)
 
 -- ── activity ─────────────────────────────────────────────────────────────────────────────────
 
-test("FarmPanel: the activity lines draw in §6 order, and hideZero drops the zero lines", function()
+test("FarmPanel: the activity lines draw in §6 order, two pairs a row, and hideZero drops the zero lines", function()
   world(function()
     local s = mockSession()
     local a = s.activity
@@ -253,24 +280,28 @@ test("FarmPanel: the activity lines draw in §6 order, and hideZero drops the ze
     a.quality[4], a.quality[2] = 1, 50
     a.rep[2590] = { name = "Council of Dornogal", delta = 1240 }
     FP:Refresh()
-    local labels = {}
-    for i, c in ipairs(win().actCells) do labels[i] = c.k:GetText() .. "=" .. c.v:GetText() end
-    local want = "Mobs looted=58|Items looted=214|Nodes gathered=41|Fish caught=0|Quests turned in=3"
-      .. "|Quest rewards=4|Containers opened=6|Epic+ drops=1|Reputation=+1,240|Experience=+18,400|Skill-ups=0"
-    if NS.Constants.FEATURE.appearances then want = want .. "|New appearances=0" end
-    assertEqual(table.concat(labels, "|"), want, "currencies and deaths are off by default")
+    local want = "Mobs looted|58|Items looted|214\nNodes gathered|41|Fish caught|0\nQuests turned in|3|Quest rewards|4"
+      .. "\nContainers opened|6|Epic+ drops|1\nReputation|+1,240|Experience|+18,400"
+    if NS.Constants.FEATURE.appearances then
+      want = want .. "\nSkill-ups|0|New appearances|0"
+    else
+      want = want .. "\nSkill-ups|0||"
+    end
+    assertEqual(rows(win().activityTable), want, "currencies and deaths are off by default")
+    assertTrue(hudText(win()):find("Mobs 58,Items 214,XP +18,400", 1, true) ~= nil, "the chips read the activity")
     withFarm({ hideZero = true }, function()
       FP:Refresh()
       local keys = {}
-      for i, c in ipairs(win().actCells) do keys[i] = c.key end
+      for i, line in ipairs(win().lines) do keys[i] = line.key end
       assertEqual(table.concat(keys, ","), "mobs,items,nodes,quests,questRewards,containers,quality,rep,xp")
+      assertEqual(win().activityTable.shown, 5)
     end)
   end)
 end)
 
 -- ── the other views ──────────────────────────────────────────────────────────────────────────
 
-test("FarmPanel: the paused view dims the headline and hints by the pause's reason", function()
+test("FarmPanel: the paused view dims the boxes and hints by the pause's reason", function()
   world(function()
     local s = mockSession()
     withTotals(MOCK_TOTALS, function()
@@ -278,15 +309,16 @@ test("FarmPanel: the paused view dims the headline and hints by the pause's reas
       FP:Refresh()
       local f = win()
       assertEqual(f.view, "paused")
-      assertTrue(f.chip:GetText():find("Paused: idle 5 min", 1, true) ~= nil, f.chip:GetText())
+      assertTrue(f.hud:IsShown(), "the HUD stays")
+      assertTrue(f.hud.badge.fs:GetText():find("Paused: idle 5 min", 1, true) ~= nil, f.hud.badge.fs:GetText())
+      assertTrue(f.hud.dimmed, "dimmed")
       assertEqual(f.note:GetText(), "The clock is stopped. Your next gain or Resume starts it again.")
       assertEqual(table.concat(f.shownButtons, ","), "resume,finish")
-      assertFalse(f.sub:IsShown(), "no basis line while paused")
-      assertFalse(f.kv[1].k:IsShown(), "no grid while paused")
+      assertFalse(f.sessionTable:IsShown(), "no tables while paused")
       s.pauseReason = "manual"
       FP:Refresh()
       assertEqual(f.note:GetText(), "The clock is stopped. Resume starts it again.")
-      assertTrue(f.chip:GetText():find("Paused: manual", 1, true) ~= nil)
+      assertTrue(f.hud.badge.fs:GetText():find("Paused: manual", 1, true) ~= nil)
       s.pauseReason = "standDown"
       assertEqual(select(1, FP.ChipFor(s)):match("Paused: (.*)$"), "addon disabled")
       s.pauseReason = "afk"
@@ -295,20 +327,23 @@ test("FarmPanel: the paused view dims the headline and hints by the pause's reas
   end)
 end)
 
-test("FarmPanel: minimized shows the headline, the elapsed line and Pause or Resume with Finish", function()
+test("FarmPanel: minimized shows just the HUD (F5)", function()
+  -- red under: a table or the action row left on a minimized panel.
   world(function()
     local s = mockSession()
     withTotals(MOCK_TOTALS, function()
       FP:ToggleMinimized()
       local f = win()
       assertEqual(f.view, "min")
-      assertEqual(T.coinLetters(f.value:GetText()), "763g 45s")
-      assertEqual(f.note:GetText(), "00:42:17 elapsed")
-      assertEqual(table.concat(f.shownButtons, ","), "pause,finish")
-      assertFalse(f.kv[1].k:IsShown(), "no grid while minimized")
+      assertTrue(f.hud:IsShown(), "the HUD")
+      assertTrue(hudText(f):find("763g 45s", 1, true) ~= nil)
+      assertEqual(#f.shownButtons, 0, "no buttons")
+      assertFalse(f.footer:IsShown(), "no action row")
+      assertFalse(f.sessionTable:IsShown(), "no tables")
       FM.Pause(s, "manual", clock.t)
       FP:Refresh()
-      assertEqual(table.concat(f.shownButtons, ","), "resume,finish")
+      assertEqual(f.view, "min", "a paused session minimized is still the HUD alone")
+      assertEqual(#f.shownButtons, 0)
     end)
   end)
 end)
@@ -319,12 +354,86 @@ test("FarmPanel: with no session the panel says so and offers Start", function()
     local f = win()
     assertEqual(f.view, "none")
     assertEqual(f.note:GetText(), "No farm session running.")
-    assertFalse(f.zone:IsShown())
+    assertFalse(f.hud:IsShown())
     assertEqual(table.concat(f.shownButtons, ","), "start,sessions")
     f.buttons.start:__fire("OnClick", "LeftButton")
     assertTrue(F:Active() ~= nil, "Start opened a session")
     FP:Refresh()
     assertEqual(f.view, "full")
+  end)
+end)
+
+-- ── the state color (F6) ─────────────────────────────────────────────────────────────────────
+
+test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)", function()
+  -- red under: a state drawn in the wrong token, the History window's mark left in its rest tint,
+  -- or the finished color missing while the summary shows.
+  world(function()
+    FP:Show()
+    local f = win()
+    if not NS.Browser:GetWindow() then NS.Browser:Show(); NS.Browser:Hide() end
+    local mark = NS.Browser:GetWindow().farmButton
+    assertTrue(mark ~= nil and mark.__lhState, "the History window's farm mark is the panel's to paint")
+    -- The base mock's texture is its frame, which records no vertex color, so both are spied.
+    local painted = {}
+    local function spy(tex, key)
+      rawset(tex, "SetVertexColor", function(_, r, g, b) painted[key] = colorOf(r, g, b) end)
+    end
+    spy(f.titleIcon, "title"); spy(mark.icon, "history")
+    FP:PaintStateMarks()
+    local function marks() return painted.title end
+    assertEqual(FP.State(), "none")
+    assertEqual(marks(), tokenColor("text.highlight"), "not started: white")
+    local s = mockSession()
+    FP:Refresh()
+    assertEqual(FP.State(), "running")
+    assertEqual(marks(), tokenColor("sem.good"), "running: green")
+    assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.good"), "the badge too")
+    assertEqual(painted.history, tokenColor("sem.good"), "the History window's mark")
+    FM.Pause(s, "manual", clock.t); FP:Refresh()
+    assertEqual(marks(), tokenColor("sem.statusWarn"), "paused: yellow")
+    s.pauseReason = "afk"; FP:Refresh()
+    assertEqual(marks(), tokenColor("sem.warn"), "AFK: orange")
+    s.pauseReason = "idle"; FP:Refresh()
+    assertEqual(FP.State(), "auto"); assertEqual(marks(), tokenColor("sem.warn"), "idle: orange")
+    -- Hover keeps the library's hot face; leave puts the state color back.
+    mark:__fire("OnEnter"); mark:__fire("OnLeave")
+    assertEqual(painted.history, tokenColor("sem.warn"), "back to the state after a hover")
+    F:Finish("manual", clock.t)
+    with(NS.FarmDetails, { SummaryWindow = function() return { IsShown = function() return true end } end }, function()
+      FP:PaintStateMarks()
+      assertEqual(FP.State(), "finished", "no open session, the summary showing")
+      assertEqual(marks(), tokenColor("text.muted"), "finished: muted")
+      assertEqual(painted.history, tokenColor("text.muted"))
+    end)
+    FP:PaintStateMarks()
+    assertEqual(marks(), tokenColor("text.highlight"), "the summary closed: not started again")
+    rawset(f.titleIcon, "SetVertexColor", nil); rawset(mark.icon, "SetVertexColor", nil)
+    rawset(f.titleIcon, "SetVertexColor", nil); rawset(mark.icon, "SetVertexColor", nil)
+  end)
+end)
+
+-- ── the Details toggle (F5) ──────────────────────────────────────────────────────────────────
+
+test("FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)", function()
+  world(function()
+    mockSession()
+    local f = win()
+    local b = f.buttons.details
+    assertFalse(b.__pressed == true, "at rest while the window is down")
+    b:__fire("OnClick", "LeftButton")
+    assertTrue(NS.FarmDetails:IsShown(), "the first press opens it")
+    assertTrue(b.__pressed, "pressed while it shows")
+    b:__fire("OnClick", "LeftButton")
+    assertFalse(NS.FarmDetails:IsShown(), "a second press hides it")
+    assertFalse(b.__pressed, "at rest again")
+    -- The base mock's Show and Hide fire no scripts, so the client's OnShow / OnHide are fired here.
+    NS.FarmDetails:Open(nil)
+    NS.FarmDetails:DetailsWindow():__fire("OnShow")
+    assertTrue(b.__pressed, "opened another way, it reads pressed too")
+    NS.FarmDetails:Hide()
+    NS.FarmDetails:DetailsWindow():__fire("OnHide")
+    assertFalse(b.__pressed, "and its close mark puts it back")
   end)
 end)
 
@@ -498,7 +607,7 @@ test("FarmPanel: the elapsed clock moves on the tick", function()
       FP:Refresh()
       clock.t = clock.t + 3
       FP:PaintNumbers()
-      assertEqual(win().kv[1].v:GetText(), "00:42:20")
+      assertEqual(win().hud.chips[1].fs:GetText():match("(%d%d:%d%d:%d%d)$"), "00:42:20")
     end)
   end)
 end)

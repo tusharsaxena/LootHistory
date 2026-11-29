@@ -270,8 +270,8 @@ test("FarmTab: the Measure cycle is part of the tab's saved view", function()
     FT._applyView({ sortKey = "quality", farmMeasure = "bogus" })
     assertEqual(FT.sortKey, "date", "a column the tab lacks reads as Date")
     assertFalse(FT.sortAsc)
-    assertEqual(FT.measure, nil, "an unknown measure reads as the headline value")
-    assertEqual(FT.Measure(), NS.db.profile.settings.farm.headlineValue or "ah")
+    assertEqual(FT.measure, nil, "an unknown measure reads as AH value (F3)")
+    assertEqual(FT.Measure(), "ah")
   end)
 end)
 
@@ -443,7 +443,7 @@ test("FarmPanel: test mode's sample never reaches the panel, which shows the liv
     FP:Refresh()
     assertEqual(FP:Window().view, "full")
     assertTrue(F:Active() == s, "the panel's session is the live one")
-    assertEqual(FP:Window().zone:GetText(), "Isle of Dorn")
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
   end)
 end)
 
@@ -476,7 +476,7 @@ test("FarmPanel sessions: a companion with close alone, docked, and one tooltip 
   end)
 end)
 
-test("FarmPanel sessions: this character's saved sessions, newest first, at the headline value", function()
+test("FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)", function()
   world(function()
     seed()
     FP:Show(); FP:ShowSessions()
@@ -492,6 +492,25 @@ test("FarmPanel sessions: this character's saved sessions, newest first, at the 
     F:Rename({ store = "live", char = me(), id = 2 }, "Deep run")
     M.__fireTimers()
     assertEqual(list:Visible()[1].s.name, "Deep run")
+  end)
+end)
+
+test("FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)", function()
+  -- red under: the list left on gross while the HUD reads net, or the star ranked on another basis.
+  world(function()
+    local store = seed()
+    -- The Isle of Dorn session paid 400g of costs: net, the Ringing Deeps one is the better rate.
+    local dorn = store[me()].sessions[1]
+    dorn.costs = { REPAIR = 4000000 }
+    dorn.totals = FM.Totals(dorn)
+    FP:Show(); FP:ShowSessions()
+    local list = FP:SessionsWindow().list
+    assertEqual(T.coinLetters(rowText(list:Visible()[2])), "24 Nov|Isle of Dorn|1:00|500g|500g|*", "gross")
+    NS.Schema:Set("settings.farm.hudBasis", "net")
+    FP:RefreshSessions()
+    assertEqual(T.coinLetters(rowText(list:Visible()[2])), "24 Nov|Isle of Dorn|1:00|100g|100g|*",
+      "net: costs off the total and the rate, still the zone's only session")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
   end)
 end)
 

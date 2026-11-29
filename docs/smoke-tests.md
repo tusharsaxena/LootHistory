@@ -54,7 +54,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 23 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| FARM-1 to 25 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, and the coin icons (F7) |
+| FARM-1 to 29 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -2576,9 +2576,9 @@ logout and a crash. Start from the Farm page's **Defaults** (Settings › AddOns
 gold**). Turn `/lh debug on` for the checks that read `[Farm]` lines. A check fails on any Lua error.
 
 **FARM-1. Start, pause, resume, finish.** Client: both. `/lh farm start` → `farm session started.`, and
-the panel opens with the zone, a green *Running* chip, a headline at 0 and the elapsed clock counting.
-Kill and loot a mob → the headline, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
-pause` → *Paused: manual*, the headline dims, the clock stops, and a loot now changes nothing.
+the panel opens with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
+Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
+pause` → a yellow *Paused: manual* badge, the boxes dim, the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
 finished: <zone>, <value> in <time>.` and the summary opens, its numbers matching the panel's last
 ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result:
@@ -2632,8 +2632,7 @@ and then a lootable bag item (a lockbox or a satchel) → *Containers opened* ri
 two for the bag item. Fail: a container missed or counted twice. Result:
 
 **FARM-12. A repair is a cost.** Client: both. With a session running and gear damaged, repair at a
-vendor → the panel's *Costs* line shows the repair, and the net headline (Farm › General › Headline:
-Net) falls by it. On Retail, a repair paid from the warband bank is not counted. Fail: no cost, the
+vendor → the panel's *Costs* row shows the repair, and with the HUD on **Net** both boxes fall by it. On Retail, a repair paid from the warband bank is not counted. Fail: no cost, the
 cost counted twice, or a warband repair counted. Result:
 
 **FARM-13. Costs need ledger capture.** Client: both. Turn **Track holdings and losses** off and start a
@@ -2641,8 +2640,8 @@ session → the *Costs* line reads `n/a (needs ledger capture)`, dimmed, and net
 back on. Fail: a cost of 0 shown as if counted. Result:
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
-**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the headline,
-the elapsed line and its buttons, its title bar staying put while the bottom edge moves up, and the
+**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD alone
+(zone, badge, switch, both boxes and the chips; no tables, no buttons), its title bar staying put while the bottom edge moves up, and the
 mark turns to the enlarge arrows; click again (or double-click the title) → full, growing downward,
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
@@ -2710,7 +2709,7 @@ first dungeon → it asks again. With the Start pop-up up, start a session from 
 start` → the pop-up closes. Fail: a pop-up on a run-back or a reload, one left open outside the
 instance, or a Start session button left up that does nothing. Result:
 
-**FARM-24. The Instances switches.** Client: both. On Farm → General the six session rows sit under
+**FARM-24. The Instances switches.** Client: both. On Farm → General the five session rows sit under
 **Session** and the five offer rows under **Instances**. Untick **Offer a farm session in instances**
 → the four kind rows gray out and their tooltips end *Needs Offer a farm session in instances.*;
 enter an instance → no pop-up. Tick it again, untick **Dungeons** → a dungeon is quiet and a
@@ -2723,11 +2722,44 @@ is disabled. Result:
 farm panel, **Details** (Items, Money, Costs and Log), the sessions list, a finished session's summary
 and History's Farm tab → every amount draws the gold, silver and copper coin icons, never `g s c`
 letters: totals as `763` gold `45` silver (two-digit silver and copper after gold), rates and the
-ranked lists as whole gold, an empty amount as `0` copper. The coins grow with the text (the headline's are
-larger than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
+ranked lists as whole gold, an empty amount as `0` copper. The coins grow with the text (a HUD box's total
+draws larger coins than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
 icons, and an item toast's vendor and AH prices too. The chat lines (`/lh farm`, the finish line) and
 the CSV exports still write `Ng Ns Nc` letters. On WoW Forever the same icons show. Fail: a letter
 form in a window or toast, a blank or green-box icon, or icons in a chat line. Result:
+
+**FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
+opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
+value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
+Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
+vendor value; the Auction value box its Money looted plus Items, AH value. Under the HUD, **Session**
+(Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
+(Money / Vendor / AH by Gross and Net) each have a gold heading with a rule, column headers and every
+second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
+ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
+drawn over another. Result:
+
+**FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
+**Net** on the HUD → it reads pressed, both boxes fall by the Costs total, and Settings › Farm ›
+General › **Show in the HUD** reads Net; set it back to Gross there → the HUD switch follows. Open the
+Sessions list → its totals and rates follow the same choice. The page has no **Headline value** row.
+After the update a profile that had **Headline** on Net opens on Net. Fail: one box moving and not the
+other, the setting and the switch disagreeing, or Headline value still on the page. Result:
+
+**FARM-28. The state colors (F6).** Client: both. With no session, the panel's title stopwatch and
+the History window's farm mark (beside its lock) are white. Start → both and the badge turn green.
+`/lh farm pause` → yellow. Resume, then `/afk` (with **Pause when AFK** on) → orange, and the same
+for an idle pause. Finish with the panel's Finish → the summary opens and both stopwatches turn the
+muted gray; close the summary → white. Hover the History window's farm mark → it lights as the other
+marks do, and on leave it returns to the state's color. Switch the skin (Settings › Appearance) →
+the colors follow the new skin's palette. Fail: a stopwatch left in its old color after a state change
+or a hover, or the two stopwatches disagreeing. Result:
+
+**FARM-29. Details is a toggle (F5).** Client: both. With a session running click the panel's
+**Details** → the Details window opens and the button reads pressed (gold). Click it again → the
+window closes and the button returns to rest. Open Details from a Farm tab row instead → the panel's
+button reads pressed too; close the window with its X → the button returns to rest. Fail: a second
+press that leaves the window open, or a pressed look while the window is closed. Result:
 
 ## Simulator
 
@@ -3570,6 +3602,10 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the feedback round's farm panel redesign (F1-F6, N1.2, 2026-11-29), awaiting the owner:
+FARM-26 to FARM-29, new, on both clients; FARM-1, FARM-12, FARM-14, FARM-24 and FARM-25, changed (the
+HUD in place of the headline, five session rows on Farm › General).
 
 Added by the feedback round's coin icons (F7, N1.1, 2026-11-29), awaiting the owner: FARM-25, new,
 on both clients.

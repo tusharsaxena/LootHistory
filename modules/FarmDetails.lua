@@ -140,7 +140,8 @@ local function duration(sec)
   return ("%d m"):format(m)
 end
 
-local function measureOf() return farmSettings().headlineValue or "ah" end
+-- The Log tab's value measure: AH value (F3 retired the Headline value setting).
+local function measureOf() return "ah" end
 
 -- ── the six tabs' rows (pure over the session) ───────────────────────────────────────────────
 
@@ -584,6 +585,18 @@ local function listFor(name)
   return f.lists[name]
 end
 
+-- The panel hears the Details window's show and hide (its pressed Details button, F5) and the
+-- summary's (the finished state color, F6), at call time: modules/FarmPanel.lua loads above.
+local function panelDetailsChanged()
+  local FP = NS.FarmPanel
+  if FP and FP.PaintDetailsButton then FP:PaintDetailsButton() end
+end
+
+local function panelStateChanged()
+  local FP = NS.FarmPanel
+  if FP and FP.PaintStateMarks then FP:PaintStateMarks() end
+end
+
 local function ensureDetails()
   if details then return details end
   details = buildWindow("LootHistoryFarmDetails", DEFAULT_W, DEFAULT_H, {
@@ -612,6 +625,9 @@ local function ensureDetails()
     end,
   })
   f:HookScript("OnSizeChanged", function() FD:QueueRelayout() end)
+  -- The panel's Details button is a toggle drawn pressed while this window shows (F5).
+  f:HookScript("OnShow", panelDetailsChanged)
+  f:HookScript("OnHide", panelDetailsChanged)
   restoreGeometry()
   FD:LayoutDetails()
   return f
@@ -846,7 +862,7 @@ end
 --- Everything the summary draws for finished session `s`, as text (the golden the suite pins).
 function FD.SummaryModel(s)
   local fs = farmSettings()
-  local measure, basis = fs.headlineValue or "ah", fs.headlineBasis or "gross"
+  local measure, basis = "ah", fs.hudBasis == "net" and "net" or "gross"
   local t = NS.Farm:Totals(s)
   local other = basis == "net" and "gross" or "net"
   local n = { measure = measure, basis = basis, other = other, totals = t, elapsed = s.activeSec,
@@ -911,6 +927,8 @@ local function ensureSummary()
     relayout = function() FD:LayoutSummary() end,
   })
   summary:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+  summary:HookScript("OnShow", panelStateChanged)
+  summary:HookScript("OnHide", panelStateChanged)
   buildSummaryBody(summary)
   return summary
 end
@@ -1064,6 +1082,11 @@ function FD:Hide()
 end
 
 function FD:IsShown() return details ~= nil and details:IsShown() end
+
+--- Hide the Details window alone (the panel's Details toggle, F5); the summary stays.
+function FD:HideDetails()
+  if details then details:Hide() end
+end
 
 --- A visibility edge (`inCombat`, as B:VisibilityAllows takes) or a settings change: a window the
 --- setting no longer allows goes. Only ever hides, as on the History window.

@@ -452,7 +452,7 @@ test("FarmOffer: the Farm page's General rows carry two subsections and the kind
   -- red under: the session rows unheaded (options-ui-§7), or a kind switch live-looking while the
   -- master is off (options-ui-§21, §22).
   local SF = NS.SchemaFarm
-  for _, leaf in ipairs({ "headlineBasis", "headlineValue", "pauseOnAFK", "idleMinutes", "showPanelOnStart", "keep" }) do
+  for _, leaf in ipairs({ "hudBasis", "pauseOnAFK", "idleMinutes", "showPanelOnStart", "keep" }) do
     assertEqual(NS.Schema:FindRow("settings.farm." .. leaf).subgroup, "Session", leaf .. " subsection")
   end
   local master = NS.Schema:FindRow("settings.farm.offer.enabled")

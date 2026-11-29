@@ -995,7 +995,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 16
+- Database: a fresh store at schemaVersion 0 walks every step to 17
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1939,7 +1939,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (18)
+### test_views.lua (19)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -1959,6 +1959,7 @@ Total.
 - Migrate v13->v14: a corrupt (non-table) saved view is dropped, and no slot is made of it
 - Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in every profile, Blizzard's Friz kept
 - Migrate v15->v16: the removed Item sources switch leaves every stored profile, other settings kept
+- Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped
 
 ### test_panel.lua (56)
 
@@ -2613,18 +2614,20 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (29)
+### test_farm_panel.lua (31)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
-- FarmPanel: the running view draws the mockup's numbers (gross, AH value)
-- FarmPanel: the headline follows headlineValue and headlineBasis
+- FarmPanel: the running view draws the HUD and the three tables (gross, the mockup's numbers)
+- FarmPanel: the Gross / Net switch writes settings.farm.hudBasis and both boxes follow
 - FarmPanel: a rate under a minute reads the dash
 - FarmPanel: Costs read n/a with ledger capture off
-- FarmPanel: the activity lines draw in §6 order, and hideZero drops the zero lines
-- FarmPanel: the paused view dims the headline and hints by the pause's reason
-- FarmPanel: minimized shows the headline, the elapsed line and Pause or Resume with Finish
+- FarmPanel: the activity lines draw in §6 order, two pairs a row, and hideZero drops the zero lines
+- FarmPanel: the paused view dims the boxes and hints by the pause's reason
+- FarmPanel: minimized shows just the HUD (F5)
 - FarmPanel: with no session the panel says so and offers Start
+- FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
 - FarmPanel: Details and Sessions appear once their windows exist
 - FarmPanel: the footer buttons run the verbs
 - FarmPanel: Start shows the panel when showPanelOnStart is on, and not when it is off
@@ -2670,7 +2673,7 @@ Total.
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
 
-### test_farm_tab.lua (22)
+### test_farm_tab.lua (23)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2692,7 +2695,8 @@ Total.
 - FarmTab: test mode publishes the sample, and combat start ends it and clears the sample
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel
-- FarmPanel sessions: this character's saved sessions, newest first, at the headline value
+- FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
+- FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
 - FarmPanel sessions: rows route like the tab's
 
 ### test_toast_feed.lua (51)
@@ -3294,7 +3298,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 18 |
+| test_views.lua | 19 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3325,9 +3329,9 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 29 |
+| test_farm_panel.lua | 31 |
 | test_farm_details.lua | 22 |
-| test_farm_tab.lua | 22 |
+| test_farm_tab.lua | 23 |
 | test_toast_feed.lua | 51 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
@@ -3355,4 +3359,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2848** |
+| **Total** | **2852** |

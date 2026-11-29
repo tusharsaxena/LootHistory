@@ -244,11 +244,16 @@ modules\FarmOffer.lua
 # modules\FarmTab.lua bind NS.FarmList as a file-scope upvalue at load, so it must be above them. It
 # binds nothing at load itself (NS.Pool, NS.Skin and the FauxScrollFrame globals at call time).
 modules\FarmList.lua
-# LOAD-BEARING POSITION: binds NS.FarmModel as a file-scope upvalue at load; modules\FarmModel.lua must
-# be above. Reaches NS.Farm, NS.Browser and NS.Pool at call time only (it builds its frame lazily).
+# LOAD-BEARING POSITION: the farm HUD (feedback round F1, F6); binds NS.FarmModel as a file-scope
+# upvalue at load, so modules\FarmModel.lua must be above, and modules\FarmPanel.lua binds NS.FarmHud,
+# so it must be below. Reaches NS.Farm, NS.Browser and NS.Skin at call time only.
+modules\FarmHud.lua
+# LOAD-BEARING POSITION: binds NS.FarmModel, NS.FarmList and NS.FarmHud as file-scope upvalues at load;
+# all three must be above. Reaches NS.Farm, NS.FarmDetails, NS.Browser and NS.Pool at call time only (it
+# builds its frame lazily).
 modules\FarmPanel.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues at load; both must
-# be above. Reaches NS.Farm, NS.FarmPanel (SubLine), NS.Browser and NS.MakeResizable at call time only
+# be above. Reaches NS.Farm, NS.FarmPanel (SubLine, PaintDetailsButton, PaintStateMarks), NS.Browser and NS.MakeResizable at call time only
 # (it builds both windows lazily).
 modules\FarmDetails.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues and calls

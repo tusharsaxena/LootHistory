@@ -352,7 +352,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 16)
+  assertEqual(sv.global.schemaVersion, 17)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -400,7 +400,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 16)
+  assertEqual(sv.global.schemaVersion, 17)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -421,7 +421,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 16)
+  assertEqual(sv.global.schemaVersion, 17)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -429,6 +429,42 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
   assertEqual(sv.profiles.Empty.settings, nil, "a profile with no settings gains none")
   local after = ser(sv.profiles)
   sv.global.schemaVersion = 15
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- Feedback round 2026-11-29, F2 and F3: the farm panel's Headline (Gross or Net) becomes the HUD's
+-- switch, so v17 moves a stored `settings.farm.headlineBasis` to `hudBasis` (unless the profile set
+-- one), and drops the retired Headline value, `headlineValue`, whatever it held. red under: no v17
+-- step, one that drops the basis instead of carrying it, one that overwrites a set hudBasis, one
+-- that reaches only the active profile, or one that touches another farm setting.
+test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped", function()
+  local sv = {
+    global = { schemaVersion = 16, history = {} },
+    profiles = {
+      Default = { settings = { farm = { headlineBasis = "net", headlineValue = "money", idleMinutes = 9 } } },
+      Alt     = { settings = { farm = { headlineValue = "vendor" } } },
+      Set     = { settings = { farm = { headlineBasis = "net", hudBasis = "gross" } } },
+      Plain   = { settings = { farm = { pauseOnAFK = false } } },
+      Empty   = {},
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 17)
+  local d = sv.profiles.Default.settings.farm
+  assertEqual(d.hudBasis, "net", "the basis is carried")
+  assertEqual(d.headlineBasis, nil, "the old basis key is gone")
+  assertEqual(d.headlineValue, nil, "Headline value is dropped")
+  assertEqual(d.idleMinutes, 9, "another farm setting is kept")
+  local a = sv.profiles.Alt.settings.farm
+  assertEqual(a.headlineValue, nil, "another profile's Headline value is dropped")
+  assertEqual(a.hudBasis, nil, "no basis stored, none invented (the default applies)")
+  assertEqual(sv.profiles.Set.settings.farm.hudBasis, "gross", "a set hudBasis wins")
+  assertEqual(sv.profiles.Set.settings.farm.headlineBasis, nil)
+  assertEqual(sv.profiles.Plain.settings.farm.pauseOnAFK, false, "a profile with neither key is untouched")
+  assertEqual(sv.profiles.Empty.settings, nil, "a profile with no settings gains none")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 16
   migrate({ global = sv.global, sv = sv })
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
 end)

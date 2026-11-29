@@ -37,7 +37,7 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 |---|---|---|---|
 | N0 | Spec, plan, mockup | done | `N0: Feedback round spec, plan and mockup` |
 | N1.1 | Coin icon markup (F7) through Compat, used by every money render | done | `N1.1: Draw farm and toast money with the client's coin icons` |
-| N1.2 | Farm panel HUD, Gross / Net setting, retire Headline value, tables with headers, alt rows, Details toggle, state colors (F1-F6) | todo | |
+| N1.2 | Farm panel HUD, Gross / Net setting, retire Headline value, tables with headers, alt rows, Details toggle, state colors (F1-F6) | done | `N1.2: Redesign the farm panel around a Gross / Net HUD and tables` |
 | N1.3 | Details window: alt rows, source colors, column fit on every tab (F8) | todo | |
 | N1.4 | Sessions list and summary rework (F9) | todo | |
 | N1.5 | Tooltips across every farm window (F23); review pass + fixes; push | todo | |

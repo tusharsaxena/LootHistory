@@ -38,11 +38,6 @@ local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
 end
 
-local function farmSettings()
-  local s = NS.db and NS.db.profile and NS.db.profile.settings
-  return (s and s.farm) or {}
-end
-
 -- ── the saved-session rows (shared with the sessions list) ───────────────────────────────────
 
 --- Which store the session lists read now: "test" (the sample), "sim" or "live".
@@ -52,29 +47,32 @@ function FT.StoreKind()
   return "live"
 end
 
---- The measure the Farm tab shows: its own pick, else the headline value setting.
+--- The measure the Farm tab shows: its own pick, else AH value (the feedback round's F3 retired the
+--- Headline value setting it used to follow).
 function FT.Measure()
-  return FT.measure or farmSettings().headlineValue or "ah"
+  return FT.measure or "ah"
 end
 
---- One list entry for saved session `s` of character `char` in store `kind`, at `measure` (gross).
-function FT.Entry(s, kind, char, measure)
-  local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, "gross")
+--- One list entry for saved session `s` of character `char` in store `kind`, at `measure` on `basis`
+--- ("gross" when nil; the sessions list passes the HUD's, F2).
+function FT.Entry(s, kind, char, measure, basis)
+  local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, basis or "gross")
   return { s = s, ref = { store = kind, char = char, id = s.id }, total = total,
     rate = FarmModel.PerHour(total, s.activeSec or 0), best = false }
 end
 
---- Mark each zone's best entry (FarmModel.BestPerZone over the sessions listed, at `measure`). A
+--- Mark each zone's best entry (FarmModel.BestPerZone over the sessions listed, at `measure` on
+--- `basis`, gross when nil). A
 --- session id is unique only within its character, and the tab lists every character, so the model
 --- reads a proxy per entry whose id is the entry's index.
-function FT.MarkBest(entries, measure)
+function FT.MarkBest(entries, measure, basis)
   local proxies = {}
   for i, e in ipairs(entries) do
     local s = e.s
     proxies[i] = { id = i, primaryZone = s.primaryZone, activeSec = s.activeSec, totals = s.totals,
       startedAt = s.startedAt, items = s.items, money = s.money, costs = s.costs }
   end
-  local best = FarmModel.BestPerZone(proxies, measure)
+  local best = FarmModel.BestPerZone(proxies, measure, basis)
   for i, e in ipairs(entries) do e.best = best[i] == true end
   return entries
 end

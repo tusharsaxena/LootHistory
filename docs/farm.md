@@ -14,12 +14,13 @@ and test mode do with it.
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
 | `modules/FarmOffer.lua` | The instance offer (D37): the popup that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
 | `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
-| `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw. |
+| `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
+| `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 26 rows, General 11 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 25 rows, General 10 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -235,6 +236,36 @@ from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). A
 `Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money text uses too. The chat lines
 (`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
 `g s c` letters. Smoke FARM-25.
+
+## The panel (feedback round 2026-11-29, F1-F6)
+
+The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a state badge, a **Gross /
+Net** switch, two boxes, **Vendor value** and **Auction value**, each the session total large and its
+per-hour rate small, and four chips, Elapsed, Mobs, Items and XP. Money looted counts in both boxes
+(Vendor value is money plus items at their vendor price, Auction value money plus items at their AH
+price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Show in the
+HUD on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
+totals, rates and best-per-zone star, the summary and the finish chat line follow it. The old
+headline, its rate badge and the **Headline value** setting are retired (F3): schema v17 moved a
+stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
+show AH value, and the Farm tab's Measure starts at AH.
+
+Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
+headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
+vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
+a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
+with its boxes dimmed and the paused hint; minimized (F5), the HUD alone, no tables and no buttons.
+**Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
+that window (the summary stays).
+
+**The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): not started `text.highlight` (white),
+running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
+(orange), finished `text.muted` (while the summary shows and no session is open). The badge, the
+stopwatch before the panel's title and the History window's title-bar farm mark all draw it. The
+History mark is a header mark whose library paint sets `icon.tint` at rest and `text.link` under the
+pointer, so `FP:AttachHistoryMark` keeps the hover face and puts the state color back on leave;
+`FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
+summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
 
 ## Storage and caps
 

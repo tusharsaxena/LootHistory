@@ -256,3 +256,185 @@ end
 
 --- The entries bound right now, in screen order.
 function List:Visible() return self.visible end
+
+-- ── the static table (feedback round F4) ─────────────────────────────────────────────────────
+--
+-- The farm panel's sections (and, from N1.4, the summary's): a few fixed rows, never scrolled, so
+-- no FauxScrollFrame and no virtualization. A gold section heading with its rule, a column-header
+-- band in the list header's skin, then the rows, every second one on the `list.stripe` background.
+--
+--   FL.Table(parent, spec)   the table, hidden, built once; answers the table object
+--   tbl:SetRows(rows)        the rows to draw (an array of cell arrays; a cell is text, or
+--                            { text, token }), each column's `token` when a cell names none
+--   tbl:Place(y)             anchor it `y` px under the parent's top and show it; answers the y under it
+--   tbl:Hide()               hide it and every row
+--
+-- `spec` = { title, inset (px from each side, default 12), rowH (default 15),
+--            columns = { { label, width (nil: shares the rest), align, pad, token }, ... } }
+
+FL.SECTION_H, FL.TABLE_HEAD_H, FL.TABLE_ROW_H = 18, 16, 15
+
+local Table = {}
+Table.__index = Table
+
+local function tableTint(fs, token)
+  local r, g, b = NS.SkinColor(token)
+  if r then fs:SetTextColor(r, g, b) end
+end
+
+local function tableText(parent, justify, template)
+  local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  NS.Skin.Font(fs)
+  fs:SetJustifyH(justify or "LEFT")
+  fs:SetWordWrap(false)
+  return fs
+end
+
+local function tableHead(self)
+  local parent = self.parent
+  self.heading = tableText(parent, "LEFT", "GameFontNormal")
+  self.heading:SetText(self.spec.title or "")
+  -- The rule is a one-pixel frame holding its texture, so showing and hiding it is a frame's.
+  self.rule = CreateFrame("Frame", nil, parent)
+  self.rule:SetHeight(1)
+  self.rule.tex = self.rule:CreateTexture(nil, "ARTWORK")
+  self.rule.tex:SetAllPoints(self.rule)
+  local band = CreateFrame("Frame", nil, parent)
+  band:SetHeight(FL.TABLE_HEAD_H)
+  if NS.Skin and NS.Skin.SortHeaderBar then NS.Skin.SortHeaderBar(band) end
+  self.band, self.headCells = band, {}
+  for i, col in ipairs(self.spec.columns) do
+    local fs = tableText(band, col.align)
+    fs:SetText(col.label or "")
+    self.headCells[i] = fs
+  end
+end
+
+--- A new static table over `parent` (see above), hidden.
+function FL.Table(parent, spec)
+  local self = setmetatable({ parent = parent, spec = spec, rowH = spec.rowH or FL.TABLE_ROW_H,
+    inset = spec.inset or 12, rows = {}, shown = 0, widths = {}, xs = {} }, Table)
+  tableHead(self)
+  self:Hide()
+  return self
+end
+
+--- The column widths across `total` px: every fixed width as given, the flexible columns share the rest.
+function Table:Widths(total)
+  local fixed, flex = 0, 0
+  for _, col in ipairs(self.spec.columns) do
+    if col.width then fixed = fixed + col.width else flex = flex + 1 end
+  end
+  local share = flex > 0 and math.max(30, (total - fixed) / flex) or 0
+  local x = 0
+  for i, col in ipairs(self.spec.columns) do
+    self.widths[i], self.xs[i] = col.width or share, x
+    x = x + self.widths[i]
+  end
+  return self.widths
+end
+
+local function placeCells(self, cells, host)
+  for i, col in ipairs(self.spec.columns) do
+    local fs, pad = cells[i], (col.pad or 0) + CELL_PAD
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", host, "LEFT", self.xs[i] + pad, 0)
+    fs:SetWidth(math.max(1, self.widths[i] - pad - CELL_PAD))
+  end
+end
+
+local function tableRow(self, i)
+  local row = self.rows[i]
+  if row then return row end
+  row = CreateFrame("Frame", nil, self.parent)
+  row:SetHeight(self.rowH)
+  row.stripe = row:CreateTexture(nil, "BACKGROUND")
+  row.stripe:SetAllPoints(row)
+  row.cells = {}
+  for c, col in ipairs(self.spec.columns) do row.cells[c] = tableText(row, col.align) end
+  self.rows[i] = row
+  return row
+end
+
+local function paintCell(fs, cell, col)
+  local text, token = cell, col.token or "text.body"
+  if type(cell) == "table" then text, token = cell[1], cell[2] or token end
+  fs:SetText(text or "")
+  tableTint(fs, token)
+end
+
+--- The rows to draw: `rows[i]` is an array of cells, one per column.
+function Table:SetRows(rows)
+  self.shown = #rows
+  for i, cells in ipairs(rows) do
+    local row = tableRow(self, i)
+    for c, col in ipairs(self.spec.columns) do paintCell(row.cells[c], cells[c] or "", col) end
+    -- Every second row striped; the others' stripe drawn clear, so the texture is never hidden.
+    local r, g, b, a = NS.SkinColor("list.stripe")
+    row.striped = i % 2 == 0
+    row.stripe:SetColorTexture(r, g, b, row.striped and (a or 1) or 0)
+  end
+  for i = #rows + 1, #self.rows do self.rows[i]:Hide() end
+end
+
+--- The table's height for the rows it holds.
+function Table:Height() return FL.SECTION_H + FL.TABLE_HEAD_H + self.shown * self.rowH end
+
+--- Anchor the table `y` px under the parent's top and show it; answers the y under its last row.
+function Table:Place(y)
+  local parent, inset = self.parent, self.inset
+  local total = (parent.GetWidth and parent:GetWidth() or 0) - 2 * inset
+  self:Widths(total)
+  self.heading:ClearAllPoints()
+  self.heading:SetPoint("TOPLEFT", parent, "TOPLEFT", inset, -y)
+  tableTint(self.heading, "text.heading")
+  self.heading:Show()
+  self.rule:ClearAllPoints()
+  self.rule:SetPoint("LEFT", self.heading, "RIGHT", 6, 0)
+  self.rule:SetPoint("RIGHT", parent, "RIGHT", -inset, 0)
+  self.rule.tex:SetColorTexture(NS.SkinColor("section.rule"))
+  self.rule:Show()
+  y = y + FL.SECTION_H
+  self.band:ClearAllPoints()
+  self.band:SetPoint("TOPLEFT", parent, "TOPLEFT", inset, -y)
+  self.band:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -inset, -y)
+  placeCells(self, self.headCells, self.band)
+  for _, fs in ipairs(self.headCells) do tableTint(fs, "list.header.text") end
+  self.band:Show()
+  y = y + FL.TABLE_HEAD_H
+  for i = 1, self.shown do
+    local row = self.rows[i]
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", parent, "TOPLEFT", inset, -y)
+    row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -inset, -y)
+    placeCells(self, row.cells, row)
+    row:Show()
+    y = y + self.rowH
+  end
+  return y
+end
+
+function Table:Hide()
+  self.heading:Hide()
+  self.rule:Hide()
+  self.band:Hide()
+  for _, row in ipairs(self.rows) do row:Hide() end
+end
+
+--- Whether the table is drawn (its heading shows).
+function Table:IsShown() return self.heading:IsShown() == true end
+
+--- Row `i`'s cell texts joined by "|" (a test seam).
+function Table:RowText(i)
+  local row, out = self.rows[i], {}
+  if not row or i > self.shown then return nil end
+  for c, fs in ipairs(row.cells) do out[c] = fs:GetText() or "" end
+  return table.concat(out, "|")
+end
+
+--- The header labels joined by "|" (a test seam).
+function Table:HeaderText()
+  local out = {}
+  for c, fs in ipairs(self.headCells) do out[c] = fs:GetText() or "" end
+  return table.concat(out, "|")
+end

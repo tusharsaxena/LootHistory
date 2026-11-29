@@ -1,0 +1,301 @@
+local _, NS = ...
+-- luacheck: ignore 212/self
+NS.FarmHud = NS.FarmHud or {}
+local FH = NS.FarmHud
+local FarmModel = NS.FarmModel  -- load-time upvalue: modules/FarmModel.lua loads above
+local L = NS.L
+
+-- modules/FarmHud.lua — the farm session's HUD (feedback round 2026-11-29, F1, F2, F6; mockup
+-- "Farm panel: two-part HUD"): the block at the top of the companion panel, and from N1.4 the
+-- summary's. One row of zone, state badge and the Gross / Net switch; two boxes, Vendor value and
+-- Auction value, each the session total large and its per-hour rate small; then four chips, Elapsed,
+-- Mobs, Items and XP.
+--
+--   FH.StateOf(s, finished)   the clock's state: none | running | paused | auto | finished
+--   FH.STATE_TOKEN[state]     the skin token that state is drawn in (F6)
+--   FH.BadgeFor(s, idleMin)   the badge's text and token for session `s`
+--   FH.Model(s, now, basis)   the numbers the HUD draws (pure over the session and its totals)
+--   FH.New(parent, opts)      the HUD widget, hidden; `opts.onBasis(v)` is the switch's write
+--   hud:Paint(m, s)           the texts for model `m`; hud:Place(y) shows it there, answers the y under it
+--
+-- Money looted counts in both boxes (F1): Vendor value is money plus items at their vendor price,
+-- Auction value money plus items at their AH price (the vendor price for an item with none). Net
+-- takes the session's costs off both.
+
+FH.HEIGHT = 104                    -- the whole block: the top row, the boxes and the chips
+local PAD = 12
+local TOP_H, BOX_H, CHIP_H, GAP = 18, 56, 16, 6
+local SEG_W, SEG_H = 38, 16
+local PLAY_FALLBACK = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
+local PAUSE_FALLBACK = "Interface\\RaidFrame\\ReadyCheck-Waiting"
+local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disabled" }
+
+-- ── state (F6) ───────────────────────────────────────────────────────────────────────────────
+
+-- Each state's color is a library token, so every skin draws its own palette's: not started
+-- white, running green, paused yellow, an idle or AFK auto-pause orange, finished muted.
+FH.STATE_TOKEN = { none = "text.highlight", running = "sem.good", paused = "sem.statusWarn",
+  auto = "sem.warn", finished = "text.muted" }
+
+--- The clock's state for session `s` (nil: no open session; `finished` true while the summary shows).
+function FH.StateOf(s, finished)
+  if not s then return finished and "finished" or "none" end
+  if s.endedAt then return "finished" end
+  if s.runningSince then return "running" end
+  if s.pauseReason == "idle" or s.pauseReason == "afk" then return "auto" end
+  return "paused"
+end
+
+--- The state's color, r, g, b.
+function FH.StateColor(state)
+  local r, g, b = NS.SkinColor(FH.STATE_TOKEN[state] or FH.STATE_TOKEN.none)
+  return r or 1, g or 1, b or 1
+end
+
+local function pauseWords(s, idleMinutes)
+  if s.pauseReason == "idle" then return ("idle %d min"):format(idleMinutes or 0) end
+  return PAUSE_WORDS[s.pauseReason] or tostring(s.pauseReason or "manual")
+end
+
+--- The badge's text and color token for session `s`: Running with the play mark, Paused with its
+--- reason and the pause mark, Finished for a closed one, Not started for none.
+function FH.BadgeFor(s, idleMinutes)
+  local state = FH.StateOf(s)
+  local token = FH.STATE_TOKEN[state]
+  local r, g, b = NS.SkinColor(token)
+  if state == "running" then
+    return NS.IconMarkup("media-play", PLAY_FALLBACK, 0, r, g, b) .. " " .. L["Running"], token
+  elseif state == "finished" then
+    return L["Finished"], token
+  elseif state == "none" then
+    return L["Not started"], token
+  end
+  return NS.IconMarkup("media-pause", PAUSE_FALLBACK, 0, r, g, b) .. " " .. L["Paused"] .. ": "
+    .. pauseWords(s, idleMinutes), token
+end
+
+-- ── the numbers ──────────────────────────────────────────────────────────────────────────────
+
+--- What the HUD draws for session `s` at `now` on `basis` ("gross"|"net"), from `totals`
+--- (Farm:Totals(s) when nil): { elapsed, totals, basis, vendor, ah, vendorRate, ahRate, mobs, items, xp }.
+function FH.Model(s, now, basis, totals)
+  local t = totals or NS.Farm:Totals(s)
+  local elapsed = s.endedAt and (s.activeSec or 0) or FarmModel.Elapsed(s, now)
+  basis = basis == "net" and "net" or "gross"
+  local vendor, ah = FarmModel.Value(t, "vendor", basis), FarmModel.Value(t, "ah", basis)
+  local a = s.activity or {}
+  return { elapsed = elapsed, totals = t, basis = basis, vendor = vendor, ah = ah,
+    vendorRate = FarmModel.PerHour(vendor, elapsed), ahRate = FarmModel.PerHour(ah, elapsed),
+    mobs = a.mobs or 0, items = a.items or 0, xp = a.xp or 0 }
+end
+
+--- The chips' four texts for model `m`, label then value.
+function FH.Chips(m)
+  return {
+    { L["Elapsed"], FarmModel.Clock(m.elapsed) },
+    { L["Mobs"], FarmModel.Grouped(m.mobs) },
+    { L["Items"], FarmModel.Grouped(m.items) },
+    { L["XP"], FarmModel.Signed(m.xp) },
+  }
+end
+
+-- ── the pressed look (the switch's half and the panel's Details) ─────────────────────────────
+
+local function tint(fs, token)
+  local r, g, b = NS.SkinColor(token)
+  if r and fs then fs:SetTextColor(r, g, b) end
+end
+
+local function pressedFace(btn)
+  local fs = rawget(btn, "text")
+  -- The fill is drawn clear at rest rather than hidden, so it is never a region to show again.
+  local r, g, b, a = NS.SkinColor("list.hover")
+  btn.__pressedFill:SetColorTexture(r, g, b, btn.__pressed and (a or 1) or 0)
+  tint(fs, btn.__pressed and "tab.onText" or "btn.text")
+end
+
+--- Draw flat button `btn` pressed (`on`) or at rest: a gold fill and the selected tab's text color.
+--- The skin's hover rewrites the label's color on leave, so the face is put back after it.
+function FH.SetPressed(btn, on)
+  if not btn then return end
+  if not btn.__pressedFill then
+    btn.__pressedFill = btn:CreateTexture(nil, "ARTWORK")
+    btn.__pressedFill:SetPoint("TOPLEFT", btn, "TOPLEFT", 1, -1)
+    btn.__pressedFill:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
+    btn:HookScript("OnLeave", function(b) if b.__pressed then pressedFace(b) end end)
+  end
+  btn.__pressed = on == true
+  pressedFace(btn)
+end
+
+-- ── the widget ───────────────────────────────────────────────────────────────────────────────
+
+local HUD = {}
+HUD.__index = HUD
+
+local function text(parent, template, justify)
+  local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  NS.Skin.Font(fs)
+  fs:SetJustifyH(justify or "LEFT")
+  fs:SetWordWrap(false)
+  return fs
+end
+
+-- The badge: its words inside a one-pixel outline, both in the state's color.
+local function badge(host)
+  local b = CreateFrame("Frame", nil, host)
+  b:SetHeight(TOP_H)
+  b.fs = text(b, "GameFontHighlightSmall", "CENTER")
+  b.fs:SetPoint("CENTER", b, "CENTER", 0, 0)
+  b.edges = {}
+  for i, p in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" },
+    { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+    local e = b:CreateTexture(nil, "BORDER")
+    e:SetPoint(p[1], b, p[1], 0, 0)
+    e:SetPoint(p[2], b, p[2], 0, 0)
+    if i <= 2 then e:SetHeight(1) else e:SetWidth(1) end
+    b.edges[i] = e
+  end
+  return b
+end
+
+local function box(host, label)
+  local b = CreateFrame("Frame", nil, host, "BackdropTemplate")
+  b:SetHeight(BOX_H)
+  if NS.Skin and NS.Skin.Card then NS.Skin.Card(b) end
+  b.label = text(b, "GameFontHighlightSmall", "CENTER")
+  b.label:SetPoint("TOP", b, "TOP", 0, -6)
+  b.label:SetText(label)
+  b.total = text(b, "GameFontNormalLarge", "CENTER")
+  b.total:SetPoint("CENTER", b, "CENTER", 0, 0)
+  b.rate = text(b, "GameFontHighlightSmall", "CENTER")
+  b.rate:SetPoint("BOTTOM", b, "BOTTOM", 0, 6)
+  return b
+end
+
+local function chip(host)
+  local c = CreateFrame("Frame", nil, host, "BackdropTemplate")
+  c:SetHeight(CHIP_H)
+  if NS.Skin and NS.Skin.Card then NS.Skin.Card(c) end
+  c.fs = text(c, "GameFontHighlightSmall", "CENTER")
+  c.fs:SetPoint("CENTER", c, "CENTER", 0, 0)
+  return c
+end
+
+local function switch(hud, host, onBasis)
+  hud.seg = {}
+  for i, v in ipairs({ "gross", "net" }) do
+    local b = NS.Browser.MakeFlatButton(host, L[v == "gross" and "Gross" or "Net"], SEG_W, SEG_H,
+      function() if onBasis then onBasis(v) end end)
+    b.basis = v
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD - (2 - i) * SEG_W, 0)
+    hud.seg[v] = b
+  end
+end
+
+--- The HUD over `parent`, hidden until Place. `opts.onBasis(v)` writes the switch's pick.
+function FH.New(parent, opts)
+  opts = opts or {}
+  local host = CreateFrame("Frame", nil, parent)
+  host:SetHeight(FH.HEIGHT)
+  local hud = setmetatable({ parent = parent, host = host }, HUD)
+  switch(hud, host, opts.onBasis)
+  hud.badge = badge(host)
+  hud.badge:SetPoint("TOPRIGHT", hud.seg.gross, "TOPLEFT", -6, 1)
+  -- The zone takes the row's spare width, on the badge's middle line.
+  hud.zone = text(host, "GameFontNormal")
+  hud.zone:SetPoint("LEFT", host, "TOPLEFT", PAD, -SEG_H / 2)
+  hud.zone:SetPoint("RIGHT", hud.badge, "LEFT", -6, 0)
+  hud.boxes = { vendor = box(host, L["Vendor value"]), ah = box(host, L["Auction value"]) }
+  hud.boxes.vendor:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -(TOP_H + GAP))
+  hud.boxes.ah:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -(TOP_H + GAP))
+  hud.chips = {}
+  for i = 1, 4 do hud.chips[i] = chip(host) end
+  host:Hide()
+  return hud
+end
+
+--- Paint the badge for session `s` (its text, its outline and its words in the state's color).
+function HUD:PaintBadge(s, idleMinutes)
+  local words, token = FH.BadgeFor(s, idleMinutes)
+  local b = self.badge
+  b.fs:SetText(words)
+  tint(b.fs, token)
+  local r, g, bl = NS.SkinColor(token)
+  for _, e in ipairs(b.edges) do e:SetColorTexture(r or 1, g or 1, bl or 1, 1) end
+  local w = b.fs:GetStringWidth()
+  b:SetWidth((type(w) == "number" and w > 0) and (w + 12) or 96)
+  self.badgeToken = token
+end
+
+--- The switch's pressed half for `basis`.
+function HUD:PaintSwitch(basis)
+  for v, b in pairs(self.seg) do FH.SetPressed(b, v == basis) end
+end
+
+-- Lay the chips centered on their row, each as wide as its words (equal widths when the client
+-- cannot measure them).
+local function layoutChips(hud, y)
+  local widths, total = {}, 0
+  local room = (hud.parent.GetWidth and hud.parent:GetWidth() or 0) - 2 * PAD
+  for i, c in ipairs(hud.chips) do
+    local w = c.fs:GetStringWidth()
+    widths[i] = (type(w) == "number" and w > 0) and (w + 12) or math.floor((room - 3 * GAP) / 4)
+    total = total + widths[i]
+  end
+  local x = math.max(PAD, PAD + (room - total - 3 * GAP) / 2)
+  for i, c in ipairs(hud.chips) do
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", hud.host, "TOPLEFT", x, -y)
+    c:SetWidth(widths[i])
+    x = x + widths[i] + GAP
+  end
+end
+
+--- Paint every number for model `m` (the boxes, their rates, the chips); `dim` dims the boxes (paused).
+function HUD:PaintNumbers(m, dim)
+  local muted = NS.SkinEscape("text.muted") or ""
+  for key, b in pairs(self.boxes) do
+    b.total:SetText(FarmModel.Coins(m[key]))
+    tint(b.total, "text.highlight")
+    b.rate:SetText(FarmModel.RateCoins(m[key .. "Rate"]) .. " /h")
+    tint(b.rate, "sem.gold")
+    tint(b.label, "text.muted")
+    b:SetAlpha(dim and 0.6 or 1)
+  end
+  self.dimmed = dim == true
+  for i, pair in ipairs(FH.Chips(m)) do
+    local c = self.chips[i]
+    c.fs:SetText(muted .. pair[1] .. (muted ~= "" and "|r" or "") .. " " .. pair[2])
+    tint(c.fs, "text.body")
+  end
+  layoutChips(self, TOP_H + GAP + BOX_H + GAP)
+end
+
+--- Paint the whole HUD: zone, badge, switch and numbers, for model `m` of session `s`.
+function HUD:Paint(m, s, opts)
+  opts = opts or {}
+  self.zone:SetText((s and s.zone and s.zone ~= "") and s.zone or (s and s.primaryZone) or L["Unknown"])
+  tint(self.zone, "text.heading")
+  self:PaintBadge(s, opts.idleMinutes)
+  self:PaintSwitch(m.basis)
+  self:PaintNumbers(m, opts.dim)
+end
+
+--- Show the HUD `y` px under its parent's top, across its width; answers the y under it.
+function HUD:Place(y)
+  self.host:ClearAllPoints()
+  self.host:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 0, -y)
+  self.host:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", 0, -y)
+  local room = (self.parent.GetWidth and self.parent:GetWidth() or 0) - 2 * PAD
+  local w = math.max(60, (room - GAP) / 2)
+  self.boxes.vendor:SetWidth(w)
+  self.boxes.ah:SetWidth(w)
+  self.host:Show()
+  return y + FH.HEIGHT
+end
+
+function HUD:Hide() self.host:Hide() end
+
+function HUD:IsShown() return self.host:IsShown() == true end

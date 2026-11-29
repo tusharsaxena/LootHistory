@@ -307,8 +307,8 @@ listed; it lives on the companion panel ([farm.md](farm.md)).
 star on each zone's best session per hour (`FarmModel.BestPerZone`, marked per listed entry because
 session ids are unique only within a character). A header click sorts; an unknown saved column falls
 back to Date, newest first. The **Measure** button beside the title cycles Money, Vendor value and AH
-value for the Total and Gross/h columns; until the player cycles it, it follows the Farm page's
-**Headline value**. The sort and the measure are part of the tab's saved view (`sortKey`, `sortAsc`,
+value for the Total and Gross/h columns; until the player cycles it, it reads AH value (the Farm
+page's Headline value it used to follow is retired, feedback round F3). The sort and the measure are part of the tab's saved view (`sortKey`, `sortAsc`,
 `farmMeasure`).
 
 **Filters.** Search (name or zone), Character and Zone, with both option sources `"farm"`

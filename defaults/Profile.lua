@@ -133,8 +133,10 @@ NS.defaults.profile = {
     -- Farm mode (#39, farm spec §9.1). New keys with defaults, so AceDB merges them into every
     -- existing profile and no migration is owed. The rows that write them are M4.5's. `panel` and
     -- `details` are named non-setting state (the farm windows' geometry, §4.5), like `window`.
+    -- `hudBasis` (feedback round F2) is the HUD's Gross / Net switch; schema v17 carried the retired
+    -- `headlineBasis` into it and dropped `headlineValue` (F3).
     farm = {
-      headlineBasis = "gross", headlineValue = "ah", pauseOnAFK = true, idleMinutes = 5,
+      hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
