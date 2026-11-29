@@ -47,7 +47,7 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 | N2.3 | `/lh test`: every toast type, farm panel sample, placeholder tooltip (F13); review pass + fixes; push | done | `N2.3a`/`N2.3b`/`N2.3c`, review fixes `N2.3: Review fixes ...` |
 | N2.4 | Countdown tab: bar texture, color, height, position, direction, background track; LibKa0s knobs on the run's branch, unreleased re-vendor (F25); review pass + fixes; push | done | `N2.4: Countdown tab for the toast timer bar` + review fix (LibKa0s `4bdc0214`) |
 | N3.1 | Toast layout model: slots (F27: three bottom rows), multi-element slots, separators, element registry with Change / Amount / Progress, per-slot style (F16-F18, F27) | done | `N3.1: The toast layout model` |
-| N3.2 | Render toasts from layouts; defaults reproduce today; feeds not built in, Loot and Progress as new-profile defaults; migration (F19) | todo | |
+| N3.2 | Render toasts from layouts; defaults reproduce today; feeds not built in, Loot and Progress as new-profile defaults; migration (F19) | done | `N3.2a`, `N3.2b`, `N3.2c` (LibKa0s `8df37dd6`) |
 | N3.3 | Toasts settings redesign: sidebar, tabs, Layout tab with preview editor and inspector, copy and reset (F20), keeping F25's Countdown tab; review pass + fixes; push | todo | |
 | N4.1 | Tooltip hint spacing; Containers rows: Choose icon, clear, color; Glyphs tab, `all` icon declaration, header renamed "Loot History: Holdings" (F21, F22, F24); review pass + fixes; push | todo | |
 | N5.1 | Whole-run review, doc sync, report to owner; wait for merge go-ahead | todo | |

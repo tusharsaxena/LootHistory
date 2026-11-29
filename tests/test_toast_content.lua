@@ -691,3 +691,26 @@ test("ToastContent: a stored layout is normalized on read and the defaults need 
   end)
   assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "price", "the default again")
 end)
+
+test("ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)", function()
+  quiet(nil, function()
+    local layouts = itemLayout(function(sl)
+      sl.tl.size, sl.tl.outline, sl.tl.shadow, sl.tl.font = 14, "OUTLINE", false, "Ka0s Ubuntu"
+      sl.r2l = { elements = { "vendor", "source", "count" }, sep = "pipe", colorMode = "element" }
+      sl.r2r.elements, sl.tr.elements, sl.r1r.elements = {}, {}, {}
+    end)
+    withMain({ layouts = layouts, price = "vendor" }, function()
+      local spec = content(item({ link = nil, extrasRead = true, sellUnit = 500, qty = 2, source = "KILL" }))
+      local st = spec.titleStyle
+      assertTrue(st ~= nil, "the title slot's style reaches the row")
+      assertEqual(st.size, 14); assertEqual(st.outline, "OUTLINE"); assertEqual(st.shadow, false)
+      assertEqual(st.font, "Ka0s Ubuntu")
+      assertEqual(spec.lines[1].leftStyle, nil, "a slot with no style of its own inherits the row's")
+      local l = spec.lines[2]
+      assertEqual(#l.leftParts, 3, "every piece, for the row to drop from the end")
+      assertEqual(l.leftParts[3], "x2"); assertEqual(l.leftSep, " | ")
+      assertEqual(l.left, table.concat(l.leftParts, " | "), "and the whole join as the text")
+      assertEqual(spec.titleParts, nil, "a one-element slot hands no pieces")
+    end)
+  end)
+end)

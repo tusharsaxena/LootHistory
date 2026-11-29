@@ -596,29 +596,49 @@ local function renderSlot(name, s, p, cfg)
   end
   for i = n + 1, #TEXTS do TEXTS[i] = nil end
   if n == 0 then return nil, nil, prefix, spill end
-  local text = table.concat(TEXTS, NS.ToastLayout.SepText(s), 1, n)
+  local sep = NS.ToastLayout.SepText(s)
+  if not own then for i = 1, n do TEXTS[i] = stripColors(TEXTS[i]) end end
+  local text = table.concat(TEXTS, sep, 1, n)
+  -- Two or more pieces go to the row as well, which drops them from the end to fit (F17). A fresh
+  -- table: the row may lay itself out again later, from the spec it kept, without a new content call.
+  local parts
+  if n > 1 then
+    parts = {}
+    for i = 1, n do parts[i] = TEXTS[i] end
+  end
   if not own then
-    text = stripColors(text)
     base = nil
     if s.color then
       slotColors[name] = slotColors[name] or {}
       base = fill(slotColors[name], s.color.r, s.color.g, s.color.b, s.color.a)
     end
   end
-  return text, base, prefix, spill
+  return text, base, prefix, spill, parts, sep
+end
+
+--- Slot `s`'s own text style for the row (F17), or nil when it sets nothing (the row's look).
+local function styleOf(s)
+  if s.size == nil and s.font == nil and s.outline == nil and s.shadow == nil then return nil end
+  return { size = s.size, font = s.font, outline = s.outline, shadow = s.shadow }
 end
 
 local ROW_LINE = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
 
---- Draw slot `name`'s text into the Feed's row spec.
-local function place(spec, name, text, color, prefix)
-  if name == "icon" then spec.badge = text
-  elseif name == "tl" then spec.title, spec.titleColor, spec.prefix = text or "", color, prefix
-  elseif name == "tr" then spec.count = text
-  elseif name == "sub" then spec.sub = text
+--- Draw slot `name`'s text, its style and its pieces into the Feed's row spec.
+local function place(spec, name, text, color, prefix, parts, sep, style)
+  if name == "icon" then spec.badge, spec.badgeStyle = text, style
+  elseif name == "tl" then
+    spec.title, spec.titleColor, spec.prefix = text or "", color, prefix
+    spec.titleStyle, spec.prefixStyle, spec.titleParts, spec.titleSep = style, style, parts, sep
+  elseif name == "tr" then spec.count, spec.countStyle, spec.countParts, spec.countSep = text, style, parts, sep
+  elseif name == "sub" then spec.sub, spec.subStyle, spec.subParts, spec.subSep = text, style, parts, sep
   else
     local l = spec.lines[ROW_LINE[name]]
-    if name:sub(-1) == "l" then l.left, l.leftColor = text, color else l.right, l.rightColor = text, color end
+    if name:sub(-1) == "l" then
+      l.left, l.leftColor, l.leftStyle, l.leftParts, l.leftSep = text, color, style, parts, sep
+    else
+      l.right, l.rightColor, l.rightStyle, l.rightParts, l.rightSep = text, color, style, parts, sep
+    end
   end
 end
 
@@ -692,9 +712,10 @@ function TC.Content(fid, spec, payload)
   local layout = M and M.LayoutOf and M.LayoutOf(fid, p.kind) or NS.ToastLayout.Default(p.kind)
   local spills = {}
   for _, name in ipairs(NS.ToastLayout.SLOTS) do
-    local done, text, color, prefix, spill = pcall(renderSlot, name, layout.slots[name], p, cfg)
+    local slot = layout.slots[name]
+    local done, text, color, prefix, spill, parts, sep = pcall(renderSlot, name, slot, p, cfg)
     if done then
-      place(spec, name, text, color, prefix)
+      place(spec, name, text, color, prefix, parts, sep, text and styleOf(slot) or nil)
       if spill then spills[name] = spill end
     else
       debugFail(p, name, text)
