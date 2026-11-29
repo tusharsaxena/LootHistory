@@ -373,8 +373,12 @@ sim session tallying exactly the gains the feed sent.
 the History sample's characters, in Isle of Dorn three times, the Ringing Deeps twice and Hallowfall
 once, each with 40 log lines, built from a fixed seed so two builds for one time are equal. The Farm
 tab and the sessions list read it through `ActiveStore()`; nothing writes it, so Rename and Delete
-refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never shows it:
-it reads `Store()` and always shows the live (or simulated) session. Test mode ends at combat start,
+refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never reads it:
+it reads `Store()` and always shows the live (or simulated) session. With none open, test mode gives
+the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running, under
+the amber Test strip, with no action row (its verbs would act on no session), stored nowhere. Test
+mode opens the panel for it if it was shut, and closes it again when test mode ends; a panel the
+player had open stays. Test mode ends at combat start,
 which clears the sample with it.
 
 ## Where to look next

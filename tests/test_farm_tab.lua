@@ -448,6 +448,39 @@ test("FarmPanel: test mode's sample never reaches the panel, which shows the liv
   end)
 end)
 
+test("FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)", function()
+  -- red under: no sample on the panel, a sample that writes the live store, a sample over a live
+  -- session, or a panel left open on the sample after test mode ends.
+  world(function()
+    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    local f = FP:Window()
+    assertTrue(FP:IsShown(), "test mode opens the panel")
+    assertEqual(f.view, "full", "a running sample")
+    assertTrue(f.testStrip ~= nil and f.testStrip:IsShown(), "marked Test")
+    assertEqual(#f.shownButtons, 0, "no action row: its verbs would act on no session")
+    assertEqual(f.hud.zone:GetText(), NS.FarmTestData.SESSIONS[1].zone)
+    assertEqual(F:Active(), nil, "nothing written to the live store")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertFalse(FP:IsShown(), "test mode opened it, so ending it closes it")
+    -- Opened by the player first: the sample shows, and ending test mode leaves the panel up.
+    FP:Show()
+    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    assertEqual(FP:Window().view, "full")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the player's panel stays")
+    assertEqual(FP:Window().view, "none")
+    assertFalse(FP:Window().testStrip:IsShown())
+    -- A live session wins: the sample never covers it.
+    local s = F:Start()
+    s.zone = "Isle of Dorn"
+    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn", "the live session, not the sample")
+    assertFalse(FP:Window().testStrip:IsShown(), "and no Test strip over it")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+  end)
+  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+end)
+
 -- ── the sessions list ────────────────────────────────────────────────────────────────────────
 
 test("FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel", function()

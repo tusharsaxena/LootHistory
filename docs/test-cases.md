@@ -2687,7 +2687,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (27)
+### test_farm_tab.lua (28)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2708,6 +2708,7 @@ Total.
 - FarmTab: TD.Publish publishes the farm sample and clears it, and says so on the bus
 - FarmTab: test mode publishes the sample, and combat start ends it and clears the sample
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
+- FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
 - FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel
 - FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
 - FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
@@ -3352,7 +3353,7 @@ Total.
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 34 |
 | test_farm_details.lua | 31 |
-| test_farm_tab.lua | 27 |
+| test_farm_tab.lua | 28 |
 | test_toast_feed.lua | 54 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
@@ -3380,4 +3381,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2873** |
+| **Total** | **2874** |

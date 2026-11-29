@@ -436,6 +436,8 @@ function BrowserTable:SetTestMode(on, why)
   showTestDataset(self, on)
   -- The toast feeds' half (#38, toast spec §8.7): each enabled feed's samples and test strip.
   if NS.Toasts and NS.Toasts.SetTestMode then NS.Toasts:SetTestMode(on) end
+  -- The farm panel's half (feedback round F13): a running sample session marked Test.
+  if NS.FarmPanel and NS.FarmPanel.SetTestMode then NS.FarmPanel:SetTestMode(on) end
   refreshPanel()
   return true
 end

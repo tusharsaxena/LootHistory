@@ -19,7 +19,7 @@ local L = NS.L
 -- and clamped, below every window opened to read.
 --
 -- Four views, picked per paint from the open session (Farm:Active(), so the simulator's store while
--- one runs) and `settings.farm.panel.minimized`:
+-- one runs; with none open in test mode, the running sample, F13) and `settings.farm.panel.minimized`:
 --   full       the HUD (modules/FarmHud.lua: zone, state badge, Gross / Net switch, the Vendor value
 --              and Auction value boxes, the four chips), then three tables with gold section headers,
 --              column headers and alternating rows: Session (Value / Total / Per hour), Activity
@@ -91,6 +91,18 @@ local function tint(fs, token)
 end
 
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
+
+-- F13: test mode's running sample (FarmTestData.Running), shown only while no live session is open
+-- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the panel.
+local testSample, openedByTest = nil, false
+
+--- The session the panel draws: the live (or simulated) one, else test mode's sample. The second
+--- answer says it is the sample.
+local function session()
+  local s = NS.Farm:Active()
+  if s then return s, false end
+  return testSample, testSample ~= nil
+end
 
 -- Costs need ledger capture (§5.6): OUT gold rows exist only with both switches on.
 local function costsTracked()
@@ -405,6 +417,8 @@ local function ensureFrame()
   f:SetClampedToScreen(true)
   titleBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:Layout() end)
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:Layout() end)
+  if f.testStrip then f.testStrip:Hide() end
   bodyTexts(f)
   footerButtons(f)
   f:HookScript("OnShow", function() FP:SyncTicker() end)
@@ -425,8 +439,9 @@ end
 -- ── painting ─────────────────────────────────────────────────────────────────────────────────
 
 local function stripOffset(f)
-  local strip = f.simStrip
-  if strip and strip:IsShown() and strip.BodyOffset then return strip:BodyOffset() or 0 end
+  for _, strip in ipairs({ f.simStrip, f.testStrip }) do
+    if strip and strip:IsShown() and strip.BodyOffset then return strip:BodyOffset() or 0 end
+  end
   return 0
 end
 
@@ -461,7 +476,7 @@ local VIEW_BUTTONS = {
 -- paused's, under the HUD; only the tables go.
 local function buttonsFor(view)
   if view ~= "min" then return VIEW_BUTTONS[view] end
-  local s = NS.Farm:Active()
+  local s = session()
   return VIEW_BUTTONS[(s and s.runningSince) and "full" or "paused"]
 end
 
@@ -478,7 +493,8 @@ function FP:LayoutButtons(view)
   for _, b in pairs(f.buttons) do b:Hide() end
   local x = 8
   f.shownButtons = {}
-  for _, key in ipairs(buttonsFor(view)) do
+  local _, isSample = session()
+  for _, key in ipairs(isSample and {} or buttonsFor(view)) do
     local b = f.buttons[key]
     if b and buttonAvailable(key) then
       b:ClearAllPoints()
@@ -521,7 +537,7 @@ end
 --- per hour table (the 1 Hz OnUpdate's whole job), for the open session.
 function FP:PaintNumbers()
   local f = frame
-  local s = f and NS.Farm:Active()
+  local s = f and session()
   if not s then return end
   local n = FP.Numbers(s, time())
   f.numbers = n
@@ -548,8 +564,8 @@ local function paintStatic(f, s)
 end
 
 --- The simulation's strip while one runs and the panel is expanded; minimized (or with no strip),
---- the title's badge instead (preview-mode). Test mode never reaches the panel: it always shows the
---- live (or simulated) session (§12.3).
+--- the title's badge instead (preview-mode). Test mode's strip while the panel draws its sample
+--- (F13); a live (or simulated) session is always drawn instead, with no Test strip.
 function FP:UpdateStrip()
   local f = frame
   if not f then return end
@@ -557,13 +573,15 @@ function FP:UpdateStrip()
   local min = panelState().minimized == true
   if f.simStrip then f.simStrip:SetShown(sim and not min) end
   f.simBadge:SetShown(sim and (min or f.simStrip == nil))
+  local _, isSample = session()
+  if f.testStrip then f.testStrip:SetShown(isSample and not sim) end
 end
 
 --- A full repaint: the view, the strip, the texts, the layout, the buttons, the marks and the ticker.
 function FP:Refresh()
   local f = frame
   if not f then return end
-  local s = NS.Farm:Active()
+  local s = session()
   f.view = FP.ViewFor(s, panelState().minimized == true)
   self:UpdateStrip()
   paintStatic(f, s)
@@ -580,7 +598,7 @@ end
 function FP.State()
   local FD = NS.FarmDetails
   local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
-  return FarmHud.StateOf(NS.Farm and NS.Farm:Active(), summary ~= nil and summary:IsShown())
+  return FarmHud.StateOf(NS.Farm and session(), summary ~= nil and summary:IsShown())
 end
 
 -- The History window's stopwatch is a W.HeaderButtons mark, which paints itself `icon.tint` at rest
@@ -652,7 +670,7 @@ end
 function FP:SyncTicker()
   local f = frame
   if not f then return end
-  local s = NS.Farm:Active()
+  local s = session()
   local on = f:IsShown() and s ~= nil and s.runningSince ~= nil and not NS.IsStoodDown()
   f:SetScript("OnUpdate", on and onUpdate or nil)
 end
@@ -731,6 +749,27 @@ function FP:Toggle()
 end
 
 function FP:IsShown() return frame ~= nil and frame:IsShown() end
+
+--- Test mode's half (F13, BrowserTable:SetTestMode after its switch): on, the panel shows a running
+--- sample under the Test strip while no live session is open, opening it if needed; off, the sample
+--- goes, and a panel test mode opened closes. A live session is always drawn instead of the sample.
+function FP:SetTestMode(on)
+  if on then
+    testSample = NS.FarmTestData and NS.FarmTestData.Running(time()) or nil
+    if NS.Farm:Active() then return self:Refresh() end
+    if not self:IsShown() then
+      self:Show()
+      openedByTest = self:IsShown()
+    end
+    return self:Refresh()
+  end
+  testSample = nil
+  if openedByTest then
+    openedByTest = false
+    return self:Hide()
+  end
+  return self:Refresh()
+end
 
 --- F9: hide a panel the visibility setting no longer allows (remembering it), and bring back one it
 --- hid once the setting allows it again. `inCombat` is the combat edge, as B:VisibilityAllows takes.

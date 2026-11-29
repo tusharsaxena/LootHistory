@@ -2690,11 +2690,12 @@ list too. Fail: a missing star, a lost rename, or a delete with no confirm. Resu
 
 **FARM-20. Test mode and the simulator's strips.** Client: both. `/lh test` → the Farm tab lists six
 sample sessions over the sample characters with an amber strip on the History window; Rename on one
-prints `test mode shows sample sessions; nothing to rename or delete.`; the panel still shows your
-own session (or none). Pull a mob → test mode ends and the sample is gone. `/lh sim start loot`, then
+prints `test mode shows sample sessions; nothing to rename or delete.`. With no session of your own,
+the panel opens on a running sample under the amber Test strip, with no buttons (F13); `/lh test`
+again closes it. With your own session open, the panel shows yours and no strip. Pull a mob → test mode ends and the sample is gone. `/lh sim start loot`, then
 `/lh farm start` → the panel wears the cyan *Sim mode* strip (the minimized panel a title badge), and
 the session tallies the simulated loot. `/lh sim stop` → that session is gone, and your real session
-(if one was open) is untouched. Fail: a sample session on the panel, or a sim session left behind.
+(if one was open) is untouched. Fail: a sample over your own session, a sample left after test mode, or a sim session left behind.
 Result:
 
 **FARM-21. The instance offer starts a session.** Client: both. With no session open and the Farm
