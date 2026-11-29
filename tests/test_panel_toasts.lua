@@ -90,9 +90,18 @@ test("Toasts rows: the Countdown tab holds the bar's switch, the canonical bar b
   assertEqual(NS.Schema:FindRow(P .. "barFrom").default, "left")
   assertEqual(NS.Schema:FindRow(P .. "barTrack").default, false, "the track off by default")
   -- options-ui-§22: a row that matters only while the bar is on is grayed, never hidden.
+  -- (review of N2.4: a path here grays while the bar is ON, so it is a predicate on the bar being off)
+  local saved = NS.Schema:Get(P .. "timerBar")
   for _, l in ipairs({ "barHeight", "barPosition", "barDirection", "barFrom", "barTrack" }) do
-    assertEqual(NS.Schema:FindRow(P .. l).disabledIf, P .. "timerBar", l .. " grays with the bar off")
+    local row = NS.Schema:FindRow(P .. l)
+    assertEqual(type(row.disabledIf), "function", l .. ": a predicate")
+    NS.Schema:Set(P .. "timerBar", true)
+    assertFalse(row.disabledIf(row), l .. " is live with the bar on")
+    NS.Schema:Set(P .. "timerBar", false)
+    assertTrue(row.disabledIf(row), l .. " grays with the bar off")
+    assertTrue(row.tooltip:find("Needs Countdown timer bar.", 1, true) ~= nil, l .. " says what it needs")
   end
+  NS.Schema:Set(P .. "timerBar", saved)
 end)
 
 -- ── registration and chrome ──────────────────────────────────────────────────────────────────

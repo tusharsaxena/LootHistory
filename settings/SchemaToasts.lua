@@ -302,8 +302,14 @@ local function countdownRows(out, fid)
   add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
     defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
       "barColorFromSkin" }) }, fid)
+  -- A predicate on the bar being OFF: a string disabledIf grays while its path is on (OptionsWidgets).
   local bar = P .. "timerBar"
-  local function r(sub, leaf, s) s.disabledIf = bar; out[#out + 1] = row(fid, "Countdown", sub, leaf, s) end
+  local function barOff() return NS.Schema:Get(bar) == false end
+  local function r(sub, leaf, s)
+    s.disabledIf = barOff
+    s.tooltip = s.tooltip .. " Needs Countdown timer bar."
+    out[#out + 1] = row(fid, "Countdown", sub, leaf, s)
+  end
   r("Shape", "barHeight", { type = "number", min = 1, max = 12, step = 1, label = "Height (px)",
     tooltip = "How thick the bar is." })
   r("Shape", "barPosition", { type = "string", values = C.TOAST_BAR_POSITION_OPTIONS, label = "Edge",
