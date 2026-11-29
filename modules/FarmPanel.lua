@@ -26,7 +26,7 @@ local L = NS.L
 --              (Source / Count, two pairs) and Gold per hour (Money / Vendor / AH by Gross and Net);
 --              Pause · Finish · Details · Sessions
 --   paused     the HUD with its boxes dimmed, the paused hint; Resume · Finish
---   min        the HUD alone (F5)
+--   min        the HUD and the action row of the state it shrank (F5, F26)
 --   none       "No farm session running."; Start · Sessions
 -- Details and Sessions are drawn only once their windows exist (modules/FarmDetails.lua; the sessions
 -- list below), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
@@ -454,9 +454,16 @@ end
 local VIEW_BUTTONS = {
   full = { "pause", "finish", "details", "sessions" },
   paused = { "resume", "finish" },
-  min = {},
   none = { "start", "sessions" },
 }
+
+-- F26 (owner, 2026-11-29): minimized keeps the action row of the state it shrank, running's or
+-- paused's, under the HUD; only the tables go.
+local function buttonsFor(view)
+  if view ~= "min" then return VIEW_BUTTONS[view] end
+  local s = NS.Farm:Active()
+  return VIEW_BUTTONS[(s and s.runningSince) and "full" or "paused"]
+end
 
 -- The footer's buttons for `view`: Details only once the Details window exists, Sessions only once
 -- the sessions list does.
@@ -471,7 +478,7 @@ function FP:LayoutButtons(view)
   for _, b in pairs(f.buttons) do b:Hide() end
   local x = 8
   f.shownButtons = {}
-  for _, key in ipairs(VIEW_BUTTONS[view]) do
+  for _, key in ipairs(buttonsFor(view)) do
     local b = f.buttons[key]
     if b and buttonAvailable(key) then
       b:ClearAllPoints()
@@ -503,10 +510,6 @@ function FP:Layout()
       put(f.note, y + SECTION_GAP)
       y = y + SECTION_GAP + 30
     end
-  end
-  if view == "min" then
-    f:SetHeight(y + ACT_BOTTOM)
-    return
   end
   f.footer:ClearAllPoints()
   f.footer:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(y + ACT_TOP))

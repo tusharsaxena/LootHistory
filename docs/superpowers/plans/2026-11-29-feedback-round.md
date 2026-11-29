@@ -4,7 +4,7 @@
 verifies its last commit matches the ledger, and continues at the first task not `done`. Every task
 ends green (gate below) and with a commit that updates its ledger row.
 
-- Spec (decisions F1 to F24): [`../specs/2026-11-29-feedback-round-design.md`](../specs/2026-11-29-feedback-round-design.md)
+- Spec (decisions F1 to F26): [`../specs/2026-11-29-feedback-round-design.md`](../specs/2026-11-29-feedback-round-design.md)
 - Mockup (revision 3, owner-approved 2026-11-29): [`../specs/2026-11-29-feedback-round-mockups.html`](../specs/2026-11-29-feedback-round-mockups.html)
 - Owner instructions: one branch, commit per task, push after each milestone, **never merge without the
   owner's go-ahead**; after the merge, delete every branch, stash and worktree this run created.
@@ -41,12 +41,14 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 | N1.3 | Details window: alt rows, source colors, column fit on every tab (F8) | done | `N1.3: Stripe, color and fit the farm Details window's tables` |
 | N1.4 | Sessions list and summary rework (F9) | done | `N1.4: Rework the farm sessions list and summary to the HUD look` |
 | N1.5 | Tooltips across every farm window (F23); review pass + fixes; push | done | `N1.5: Add tooltips across every farm window` |
+| N1.6 | Minimized panel keeps its action row (F26, owner request mid-run) | done | `N1.6: Keep the farm panel's action row when minimized` |
 | N2.1 | Toast quick fixes: countdown default, slide direction, gap setting (F14, F15) | todo | |
 | N2.2 | Unlock anchors, strip placement, right-click to the feed's settings, drag snap-back fix, `/lh toasts` verbs (F10-F12) | todo | |
 | N2.3 | `/lh test`: every toast type, farm panel sample, placeholder tooltip (F13); review pass + fixes; push | todo | |
+| N2.4 | Countdown tab: bar texture, color, height, position, direction, background track; LibKa0s knobs on the run's branch, unreleased re-vendor (F25); review pass + fixes; push | todo | |
 | N3.1 | Toast layout model: slots, multi-element slots, separators, element registry with Change / Amount / Progress, per-slot style (F16-F18) | todo | |
 | N3.2 | Render toasts from layouts; defaults reproduce today; feeds not built in, Loot and Progress as new-profile defaults; migration (F19) | todo | |
-| N3.3 | Toasts settings redesign: sidebar, tabs, Layout tab with preview editor and inspector, copy and reset (F20); review pass + fixes; push | todo | |
+| N3.3 | Toasts settings redesign: sidebar, tabs, Layout tab with preview editor and inspector, copy and reset (F20), keeping F25's Countdown tab; review pass + fixes; push | todo | |
 | N4.1 | Tooltip hint spacing; Containers rows: Choose icon, clear, color; Glyphs tab, `all` icon declaration, header renamed "Loot History: Holdings" (F21, F22, F24); review pass + fixes; push | todo | |
 | N5.1 | Whole-run review, doc sync, report to owner; wait for merge go-ahead | todo | |
 | N5.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |

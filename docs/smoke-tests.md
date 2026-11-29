@@ -2640,8 +2640,8 @@ session → the *Costs* line reads `n/a (needs ledger capture)`, dimmed, and net
 back on. Fail: a cost of 0 shown as if counted. Result:
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
-**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD alone
-(zone, badge, switch, both boxes and the chips; no tables, no buttons), its title bar staying put while the bottom edge moves up, and the
+**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD and the action row
+(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume and Finish; no tables), its title bar staying put while the bottom edge moves up, and the
 mark turns to the enlarge arrows; click again (or double-click the title) → full, growing downward,
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock

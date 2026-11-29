@@ -269,7 +269,8 @@ Under the HUD, three tables (`FarmList.Table`), each with a gold section heading
 headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
 vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
 a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
-with its boxes dimmed and the paused hint; minimized (F5), the HUD alone, no tables and no buttons.
+with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
+Details, Sessions; paused: Resume, Finish), no tables.
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
 
