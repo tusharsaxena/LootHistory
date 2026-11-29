@@ -58,9 +58,11 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "cap")
   assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
   local rep = TL().Default(K.REPUTATION)
-  assertEqual(ids(rep.slots.tl.elements), "standing,name", "the standing before the faction, today's prefix")
+  assertEqual(ids(rep.slots.tl.elements), "standing,change,name", "today's prefix, colored delta, faction")
   assertEqual(ids(rep.slots.r1l.elements), "progress"); assertEqual(ids(rep.slots.r1r.elements), "source")
-  assertEqual(ids(TL().Default(K.XP).slots.tl.elements), "level,name")
+  assertEqual(ids(TL().Default(K.XP).slots.tl.elements), "level,change", "today's prefix and +N XP")
+  assertEqual(ids(TL().Default(K.SKILL).slots.tl.elements), "name,change", "the skill, then +N")
+  assertEqual(ids(TL().Default(K.GOLD).slots.tl.elements), "change", "the amount looted")
   assertEqual(ids(TL().Default(K.SKILL).slots.r1r.elements), "", "a skill-up shows no source today")
   assertEqual(ids(TL().Default(K.APPEARANCE).slots.sub.elements), "look")
   for _, kind in ipairs(KINDS) do

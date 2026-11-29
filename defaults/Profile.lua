@@ -36,6 +36,9 @@ local function feed(over)
     barHeight = 2, barPosition = "bottom", barDirection = "drain", barFrom = "left",
     barTrack = false, barTrackColor = { r = 0, g = 0, b = 0, a = 0.5 }, useClassColorBarTrackColor = false,
     barTrackColorFromSkin = true,
+    -- The toast layouts (feedback round F16-F19, F27): { [GainKind] = layout }, a kind with none
+    -- stored drawing modules/ToastLayout.lua's default, which reproduces today's toast.
+    layouts = {},
     shown = 5, merge = 3, showInCombat = true, clickThrough = false, pin = true, hoverTip = true,
   }
   for k, v in pairs(over) do f[k] = v end

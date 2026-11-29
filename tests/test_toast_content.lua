@@ -607,3 +607,87 @@ test("ToastContent: a sample carries its own upgrade and cap, and no client read
     end)
   end)
 end)
+
+-- ── rendering from the layout (feedback round N3.2, F16-F18, F27) ────────────────────────────
+
+--- An item layout: today's default with `edit(slots)` applied, stored as a profile would store it.
+local function itemLayout(edit)
+  local L = NS.ToastLayout.Default("ITEM")
+  edit(L.slots)
+  return { ITEM = L }
+end
+
+test("ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)", function()
+  quiet(nil, function()
+    local layouts = itemLayout(function(s)
+      s.r1r.elements = {}
+      s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element" }
+      s.r2r.elements = {}
+      s.r3l.elements = {}
+      s.tr.elements = { "count", "ilvl" }
+      s.tr.sep = "dot"
+      s.icon.elements = {}
+    end)
+    withMain({ layouts = layouts, price = "both", ilvl = true }, function()
+      local spec = content(item({ link = nil, extrasRead = true, ilvl = 620, sellUnit = 500, qty = 2, source = "KILL" }))
+      assertEqual(spec.lines[2].left, NS.L["Vendor"] .. " " .. NS.Compat.CoinMarkup(1000) .. " | Kill")
+      assertEqual(spec.lines[2].right, nil, "the price element is not placed, so nothing spills")
+      assertEqual(spec.lines[1].right, nil, "the source moved off row 1")
+      assertEqual(spec.count, "x2 \194\183 620", "the title row's right slot, joined by a dot")
+      assertEqual(spec.badge, nil, "the icon slot emptied")
+    end)
+  end)
+end)
+
+test("ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)", function()
+  quiet(nil, function()
+    local rep = NS.ToastLayout.Default("REPUTATION")
+    rep.slots.tl.colorMode = "slot"
+    rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 1 }
+    withMain({ layouts = { REPUTATION = rep } }, function()
+      local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+      assertEqual(spec.title, "+250 Dornogal", "no inline color left")
+      assertEqual(spec.titleColor.r, 1); assertEqual(spec.titleColor.g, 0)
+      assertTrue(spec.prefix ~= nil, "the standing still leads as the prefix")
+    end)
+  end)
+end)
+
+test("ToastContent: the new elements read what they name, and an unread one draws nothing (F18)", function()
+  quiet({ RestedXP = function() return 4200 end, CurrencyWeekly = function() return 300, 1000 end,
+          ItemTypeName = function() return "Plate" end, ItemBindState = function() return "BOE", true end },
+    function()
+      local L = NS.ToastLayout
+      local xp = L.Default("XP");       xp.slots.r2l.elements = { "rested" }
+      local cur = L.Default("CURRENCY"); cur.slots.r2l.elements = { "weeklyCap" }
+      local it = L.Default("ITEM");     it.slots.r2l.elements = { "itemType", "bind" }; it.slots.r2l.sep = "dot"
+      withMain({ layouts = { XP = xp, CURRENCY = cur, ITEM = it } }, function()
+        assertTrue(content({ kind = "XP", dir = "IN", qty = 10 }).lines[2].left:find("4200", 1, true) ~= nil, "rested")
+        local w = content({ kind = "CURRENCY", dir = "IN", id = 3008, qty = 5, name = "V", quality = 1 }).lines[2].left
+        assertTrue(w:find("300 / 1000", 1, true) ~= nil, "the weekly cap: " .. tostring(w))
+        local line = content(item()).lines[2].left
+        assertTrue(line:find("Plate", 1, true) ~= nil and line:find(NS.L["Binds when equipped"], 1, true) ~= nil,
+          "item type and bind: " .. tostring(line))
+      end)
+    end)
+  quiet({ RestedXP = function() return nil end }, function()
+    local xp = NS.ToastLayout.Default("XP"); xp.slots.r2l.elements = { "rested" }
+    withMain({ layouts = { XP = xp } }, function()
+      assertEqual(content({ kind = "XP", dir = "IN", qty = 10 }).lines[2].left, nil, "no rested: nothing drawn")
+    end)
+  end)
+end)
+
+test("ToastContent: a stored layout is normalized on read and the defaults need nothing stored (F19)", function()
+  local P = "settings.toasts.feeds.main."
+  local row = NS.Schema:FindRow(P .. "layouts")
+  assertTrue(row ~= nil and row.type == "table" and row.skipRender == true, "one table row per feed, drawn by the editor")
+  assertEqual(next(NS.defaults.profile.settings.toasts.feeds.main.layouts), nil, "nothing stored by default")
+  withMain({ layouts = { ITEM = { slots = { tl = { elements = { "name", "bogus" } } } } } }, function()
+    local L = M().LayoutOf("main", "ITEM")
+    assertEqual(table.concat(L.slots.tl.elements, ","), "name")
+    assertEqual(#L.slots.r1l.elements, 0, "a stored layout is the player's whole layout")
+    assertTrue(M().LayoutOf("main", "ITEM") == L, "cached until the next Rebuild")
+  end)
+  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "price", "the default again")
+end)

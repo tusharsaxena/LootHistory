@@ -68,7 +68,7 @@ read_globals = {
   "CURRENCY_GAINED_MULTIPLE_BONUS", "CURRENCY_GAINED_MULTIPLE_OVERFLOW",
   "Settings", "CreateColor", "tinsert", "tremove", "wipe", "select",
   -- core/CompatGain.lua's gain-feed reads only (#38, toast spec §3; tests/test_compat_routing.lua)
-  "UnitXP", "UnitXPMax", "UnitLevel", "IsXPUserDisabled", "GetMaxPlayerLevel", "GetProfessions", "GetProfessionInfo",
+  "UnitXP", "UnitXPMax", "UnitLevel", "IsXPUserDisabled", "GetXPExhaustion", "GetMaxPlayerLevel", "GetProfessions", "GetProfessionInfo",
   "C_SkillInfo", "C_MountJournal", "HandleModifiedItemClick", "AlertFrame", "PlaySoundFile",
   -- core/CompatFarm.lua's farm-session reads only (#39, farm spec §11.6; tests/test_compat_routing.lua)
   "UnitIsAFK", "C_QuestLog", "C_UI", "GetInstanceInfo",

@@ -809,7 +809,7 @@ Total.
 - ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)
 - ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
 
-### test_toast_content.lua (23)
+### test_toast_content.lua (27)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -834,6 +834,10 @@ Total.
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
+- ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)
+- ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)
+- ToastContent: the new elements read what they name, and an unread one draws nothing (F18)
+- ToastContent: a stored layout is normalized on read and the defaults need nothing stored (F19)
 
 ### test_farm_model.lua (29)
 
@@ -3303,7 +3307,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 35 |
 | test_toast_layout.lua | 7 |
-| test_toast_content.lua | 23 |
+| test_toast_content.lua | 27 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3398,4 +3402,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2887** |
+| **Total** | **2891** |

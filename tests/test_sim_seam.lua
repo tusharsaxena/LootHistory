@@ -52,6 +52,8 @@ local CLASSIFIED = {
   PlayerXP = "wrapped", ProfessionSkills = "wrapped", CurrencyCap = "wrapped", ItemEquipInfo = "wrapped",
   ItemLevelOf = "wrapped", EquippedLink = "wrapped", IsMountItem = "wrapped", IsUncollectedLook = "wrapped",
   CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped",
+  -- the toast layouts' element reads (feedback round F18): client reads, wrapped like their neighbors
+  CurrencyWeekly = "wrapped", RestedXP = "wrapped", ItemTypeName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
   HookLogoutFamily = "pure", CoinMarkup = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
   -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)

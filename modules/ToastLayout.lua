@@ -101,12 +101,12 @@ function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == 
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
                r2l = { "price" }, r3l = { "upgrade" }, sub = { "look" } },
-  [K.GOLD] = { tl = { "name" }, r1l = { "bags" }, r1r = { "source" } },
+  [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
-  [K.REPUTATION] = { tl = { "standing", "name" }, r1l = { "progress" }, r1r = { "source" } },
+  [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
   [K.APPEARANCE] = { tl = { "name" }, r1r = { "source" }, sub = { "look" } },
-  [K.XP] = { tl = { "level", "name" }, r1l = { "progress" } },
-  [K.SKILL] = { tl = { "name" } },
+  [K.XP] = { tl = { "level", "change" }, r1l = { "progress" } },
+  [K.SKILL] = { tl = { "name", "change" } },
 }
 
 local function newSlot(elements)

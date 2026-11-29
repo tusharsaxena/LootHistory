@@ -138,6 +138,33 @@ function Compat.CurrencyCap(id)
   return plainNumber(info.quantity), max, plainNumber(info.totalEarned), info.useTotalEarnedForMaxQty == true
 end
 
+--- A currency's week (feedback round F18): quantityEarnedThisWeek and maxWeeklyQuantity, the max nil
+--- when the currency has no weekly cap (0). Both nil when unreadable.
+function Compat.CurrencyWeekly(id)
+  local info = currencyInfo(id)
+  if not info then return nil end
+  local max = plainNumber(info.maxWeeklyQuantity)
+  if max == 0 then max = nil end
+  return plainNumber(info.quantityEarnedThisWeek), max
+end
+
+--- The player's rested experience (GetXPExhaustion), a plain number, or nil with none or unreadable.
+function Compat.RestedXP()
+  if type(GetXPExhaustion) ~= "function" then return nil end
+  local v = plainNumber(GetXPExhaustion())
+  return (v and v > 0) and v or nil
+end
+
+--- An item's subtype name, else its type name (C_Item.GetItemInfoInstant's 3rd and 2nd: no item cache
+--- needed), or nil.
+function Compat.ItemTypeName(linkOrID)
+  if not (linkOrID and C_Item and C_Item.GetItemInfoInstant) then return nil end
+  local _, itemType, subType = C_Item.GetItemInfoInstant(linkOrID)
+  subType, itemType = plainText(subType), plainText(itemType)
+  if subType and subType ~= "" then return subType end
+  return itemType ~= "" and itemType or nil
+end
+
 --- C_CurrencyInfo.GetCurrencyInfo(id).iconFileID, a plain number, else nil.
 function Compat.CurrencyIcon(id)
   local info = currencyInfo(id)

@@ -23,6 +23,8 @@ local C = NS.Constants
 
 local function wipe(t) for k in pairs(t) do t[k] = nil end end
 
+local layoutCache = {}   -- fid -> { [kind] = the normalized layout }, dropped on Rebuild
+
 local function feedSettings(fid)
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   local feeds = s and s.toasts and s.toasts.feeds
@@ -85,6 +87,23 @@ end
 --- Drop every cached snapshot (a settings write, a profile switch); the next Config re-reads.
 function M.Rebuild()
   for _, c in pairs(cfgCache) do c.fresh = nil end
+  for fid in pairs(layoutCache) do layoutCache[fid] = nil end
+end
+
+--- Feed `fid`'s layout for toast type `kind` (feedback round F16-F19), normalized from what the profile
+--- stores (NS.ToastLayout.Normalize; nothing stored: the default, today's toast). Cached per feed and
+--- kind until the next Rebuild (every SETTINGS_CHANGED `toasts` / `profile`). Read-only.
+function M.LayoutOf(fid, kind)
+  local byKind = layoutCache[fid]
+  if not byKind then byKind = {}; layoutCache[fid] = byKind end
+  local L = byKind[kind]
+  if not L then
+    local f = feedSettings(fid)
+    local stored = f and type(f.layouts) == "table" and f.layouts[kind] or nil
+    L = NS.ToastLayout.Normalize(stored, kind)
+    byKind[kind] = L
+  end
+  return L
 end
 
 -- ── The descriptor getters (§7.1) ────────────────────────────────────────────────────────────

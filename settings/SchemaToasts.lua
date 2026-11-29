@@ -239,6 +239,15 @@ local function backgroundRows(out, fid)
     tooltip = "The background texture.", shownWhen = { path = P .. "bgType", equals = "texture" } })
 end
 
+--- The layouts row's validate: kind -> a table (ToastLayout.Normalize cleans the inside on read).
+function ST.ValidLayouts(v)
+  if type(v) ~= "table" then return false end
+  for k, l in pairs(v) do
+    if type(k) ~= "string" or type(l) ~= "table" then return false end
+  end
+  return true
+end
+
 local function styleRows(out, fid)
   local P = prefix(fid)
   backgroundRows(out, fid)
@@ -265,6 +274,10 @@ local function styleRows(out, fid)
     tooltip = "Space inside each toast." })
   r("Size", "gap", { type = "number", min = 0, max = 24, step = 1, label = "Gap between toasts (px)",
     tooltip = "The space between one toast and the next." })
+  -- The toast layouts (feedback round F16-F19), one whole table per feed, written by the Layout editor
+  -- (N3.3) through Schema:Set; drawn by no widget. Read through ToastModel.LayoutOf, which normalizes.
+  r("Layout", "layouts", { type = "table", widget = "LayoutEditor", skipRender = true, label = "Toast layouts",
+    tooltip = "Where each toast type draws each piece of text.", validate = ST.ValidLayouts })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do
     r("Kind colors", "colors." .. k[1], { type = "color", hasAlpha = true, startsLine = true, label = k[2],
       tooltip = "The color of " .. k[2]:lower() .. " toasts' title. Not read while Use the skin's color is on." })
