@@ -1759,7 +1759,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (41)
+### test_holdings_tip.lua (42)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1802,6 +1802,7 @@ Total.
 - HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
 - HoldingsTip: a stray layout or icon size is read as the default
+- HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 
 ### test_holdings_tip_paint.lua (13)
 
@@ -3314,7 +3315,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 41 |
+| test_holdings_tip.lua | 42 |
 | test_holdings_tip_paint.lua | 13 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3381,4 +3382,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2874** |
+| **Total** | **2875** |

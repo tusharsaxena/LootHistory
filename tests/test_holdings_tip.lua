@@ -726,3 +726,34 @@ test("HoldingsTip: a stray layout or icon size is read as the default", function
     assertEqual(cfg.layout, "line"); assertEqual(cfg.iconSize, C.TIP_ICON_SIZE_MAX)
   end)
 end)
+
+-- ── test mode's placeholder tooltip (feedback round F13) ─────────────────────────────────────
+
+test("HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)", function()
+  -- red under: no placeholder, a block not built from the Tooltip settings, a stale block after a
+  -- settings change, or a placeholder left up after test mode ends.
+  with({}, function(h)
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    HT()._placeholderTip = tip
+    local ok, err = pcall(function()
+      HT():ShowPlaceholder(true)
+      local texts = h.texts(tip)
+      assertEqual(texts[1], NS.L["Sample item"], "the item's name alone above the block")
+      local joined = table.concat(texts, "\n")
+      assertTrue(joined:find(NS.BRAND, 1, true) ~= nil, "the Loot History block: " .. joined)
+      assertTrue(joined:find("Total", 1, true) ~= nil, "the Total line, on by default")
+      assertTrue(tip:IsShown(), "shown")
+      setTip("showTotal", false)
+      joined = table.concat(h.texts(tip), "\n")
+      assertTrue(joined:find("Total", 1, true) == nil, "a settings change repaints it at once: " .. joined)
+      setTip("enabled", false)
+      assertEqual(#h.texts(tip), 1, "the block off: the name alone")
+      HT():ShowPlaceholder(false)
+      assertFalse(tip:IsShown(), "hidden when test mode ends")
+      setTip("showTotal", true)
+      assertFalse(tip:IsShown(), "and a later settings change does not bring it back")
+    end)
+    HT()._placeholderTip = nil
+    if not ok then error(err, 0) end
+  end)
+end)

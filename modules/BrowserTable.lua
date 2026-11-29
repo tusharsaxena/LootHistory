@@ -438,6 +438,8 @@ function BrowserTable:SetTestMode(on, why)
   if NS.Toasts and NS.Toasts.SetTestMode then NS.Toasts:SetTestMode(on) end
   -- The farm panel's half (feedback round F13): a running sample session marked Test.
   if NS.FarmPanel and NS.FarmPanel.SetTestMode then NS.FarmPanel:SetTestMode(on) end
+  -- And the tooltip's (F13): a stand-alone placeholder with the Loot History block.
+  if NS.HoldingsTip and NS.HoldingsTip.ShowPlaceholder then NS.HoldingsTip:ShowPlaceholder(on) end
   refreshPanel()
   return true
 end

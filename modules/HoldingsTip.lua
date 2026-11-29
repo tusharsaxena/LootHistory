@@ -169,6 +169,7 @@ function HT.RefreshConfig()
   readOrder(t)
   buildIcons(t)
   cfg.cfgVer = cfg.cfgVer + 1
+  if HT._placeholderUp and HT.PaintPlaceholder then HT.PaintPlaceholder() end   -- F13: follows live
 end
 
 -- ── tints ─────────────────────────────────────────────────────────────────────────────────────
@@ -478,6 +479,67 @@ function HT.OnTooltip(tip, data, kind)
   end
   if t0 then Perf.Note("tooltipBlock", debugprofilestop() - t0) end
   return wrote
+end
+
+-- ── test mode's placeholder (feedback round F13) ───────────────────────────────────────────────
+
+-- A stand-alone tooltip with a sample item's name and the block, built from fixed rows through the
+-- same buildLines as a live tooltip, so it follows every Tooltip setting the moment it changes
+-- (RefreshConfig repaints it). It reads no tally and no client count, and needs no modifier.
+local placeholderMemo = { lines = {}, nLines = 0 }
+local placeholderRows
+
+local function sampleRows()
+  if not placeholderRows then
+    placeholderRows = {
+      { holder = NS.Util.PlayerKey(), isMe = true, isWarband = false, classFile = NS.Compat.PlayerClassFile(),
+        count = 14, containers = { [CONT.BAGS] = 9, [CONT.BANK] = 5 } },
+      { holder = "Ann-Sample", isMe = false, isWarband = false, classFile = "PRIEST", count = 6,
+        containers = { [CONT.BAGS] = 2, [CONT.MAIL] = 4 } },
+    }
+  end
+  return placeholderRows
+end
+
+local function placeholderTip()
+  if HT._placeholderTip then return HT._placeholderTip end
+  if not HT._ownTip and CreateFrame then
+    HT._ownTip = CreateFrame("GameTooltip", "LootHistoryTipPlaceholder", UIParent, "GameTooltipTemplate")
+  end
+  return HT._ownTip
+end
+
+--- Repaint the placeholder from the current settings (a no-op while it is down).
+function HT.PaintPlaceholder()
+  local tip = HT._placeholderUp and placeholderTip()
+  if not tip then return end
+  NS.HoldingsTipPaint.Release(tip)
+  if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
+  if tip.ClearLines then tip:ClearLines() end
+  if tip.SetPoint then tip:ClearAllPoints(); tip:SetPoint("RIGHT", UIParent, "RIGHT", -80, 0) end
+  tip:AddLine(NS.L["Sample item"], NS.QualityColor(4))   -- epic, the skin's q.* or the client's
+  if cfg.active then
+    if not HT._iconsBuilt then HT.RefreshConfig() end
+    readTints(tint)
+    local rows = sampleRows()
+    local n = buildLines(placeholderMemo, rows, #rows, time(), ITEM)
+    if n > 0 then
+      local first = NS.Compat.AppendTooltipRows(tip, placeholderMemo.lines, n)
+      NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize)
+    end
+  end
+  tip:Show()
+end
+
+--- Test mode's half (BrowserTable:SetTestMode): show the placeholder, or take it down.
+function HT.ShowPlaceholder(_, on)
+  HT._placeholderUp = on and true or nil
+  if on then return HT.PaintPlaceholder() end
+  local tip = placeholderTip()
+  if tip then
+    NS.HoldingsTipPaint.Release(tip)
+    tip:Hide()
+  end
 end
 
 local function fnItem(tip, data) HT.OnTooltip(tip, data, ITEM) end
