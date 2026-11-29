@@ -97,7 +97,7 @@ test("Toasts: the stand-up builds the three feeds through NS.NewFeed with the ho
       assertEqual(d.name, "LootHistoryToastFeed_" .. fid)
       assertEqual(d.owner, "LootHistory", "the seam stamps the skin owner, the folder name")
       for _, k in ipairs({ "content", "merge", "layout", "motion", "style", "onClick", "onEnter", "onLeave",
-                           "onMoved", "debug" }) do
+                           "onMoved", "onAnchorClick", "debug" }) do
         assertEqual(type(d[k]), "function", fid .. ": d." .. k)
       end
       assertTrue(d.merge == NS.ToastModel.Merge, "the merge reducer is the model's")
@@ -110,14 +110,18 @@ test("Toasts: the stand-up builds the three feeds through NS.NewFeed with the ho
     -- The Feed's onClick and onMoved are closures over their feed id, handing the host everything.
     local savedClick, savedMoved, calls = Toasts._Click, Toasts._Moved, {}
     Toasts._Click = function(_, fid, p, button, key) calls[#calls + 1] = { fid, p, button, key } end
-    Toasts._Moved = function(_, fid, x, y) calls[#calls + 1] = { fid, x, y } end
+    Toasts._Moved = function(_, fid, x, y, slot) calls[#calls + 1] = { fid, x, y, slot } end
+    local savedOpen = Toasts.OpenFeedSettings
+    Toasts.OpenFeedSettings = function(_, fid) calls[#calls + 1] = { "open", fid } end
     local p = item(7)
     seen[3].onClick(p, "LeftButton", "i:7")
-    seen[2].onMoved(10, -20)
-    Toasts._Click, Toasts._Moved = savedClick, savedMoved
+    seen[2].onMoved(10, -20, "LEFT")
+    seen[3].onAnchorClick("RightButton")
+    Toasts._Click, Toasts._Moved, Toasts.OpenFeedSettings = savedClick, savedMoved, savedOpen
+    assertEqual(table.concat(calls[3], ","), "open,extra", "the anchor's right-click opens its own feed's settings (F10)")
     assertEqual(calls[1][1], "extra"); assertTrue(calls[1][2] == p)
     assertEqual(calls[1][3], "LeftButton"); assertEqual(calls[1][4], "i:7")
-    assertEqual(table.concat(calls[2], ","), "progress,10,-20")
+    assertEqual(table.concat(calls[2], ","), "progress,10,-20,LEFT", "the drop's slot rides along (F11)")
     local spec = { lines = { {}, {}, {} } }
     assertEqual(seen[1].content(spec, gold(500), "g"), nil, "the content closure draws a known kind")
     assertEqual(spec.title, NS.Compat.CoinMarkup(500))
@@ -554,6 +558,12 @@ test("Toasts: a drag's nudge is written through the Schema seam as one batch", f
     assertEqual(#seen, 2)
     assertEqual(seen[1].path, "settings.toasts.feeds.progress.x"); assertEqual(seen[1].value, 40)
     assertEqual(seen[2].path, "settings.toasts.feeds.progress.y"); assertEqual(seen[2].value, -120)
+    -- F11: a drop re-slots the feed to the nearest slot, so the slot is written in the same batch.
+    assertTrue(Toasts:_Moved("progress", 12, 30, "TOPLEFT"))
+    assertEqual(#seen, 3)
+    assertEqual(seen[3].path, "settings.toasts.feeds.progress.slot"); assertEqual(seen[3].value, "TOPLEFT")
+    assertTrue(Toasts:_Moved("progress", 12, 30, "NOWHERE"))
+    assertEqual(#seen, 2, "a slot the addon does not know is not written")
   end)
   NS.Schema.SetMany = saved
   if not ok then error(err, 0) end
@@ -568,6 +578,49 @@ test("Toasts: NS.Schema:SetMany refuses a batch holding a path no row owns, and 
   assertFalse(ok == true)
   assertEqual(index, 2)
   assertEqual(feedRow("main").x, before, "the valid entry is not stored either")
+end)
+
+test("Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)", function()
+  local O, TP = NS.Options, NS.ToastsPage
+  local savedOpen, opened = O.OpenOptionsPanel, nil
+  O.OpenOptionsPanel = function(page) opened = page end
+  local ok, err = pcall(function()
+    Toasts:OpenFeedSettings("extra")
+    assertEqual(opened, "Toasts")
+    assertEqual(TP.Selected(), "extra")
+  end)
+  O.OpenOptionsPanel = savedOpen
+  TP.Select("main")
+  if not ok then error(err, 0) end
+end)
+
+test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)", function()
+  withFeeds({ main = { enabled = true }, extra = { enabled = true } }, function()
+    local savedU, savedT, calls = Toasts.SetUnlocked, Toasts.Test, {}
+    Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
+    Toasts.Test = function(_, fid) calls[#calls + 1] = "t:" .. fid; return 1 end
+    local lockedBefore = NS.Schema:Get("settings.locked")
+    local ok, err = pcall(function()
+      NS.Slash:OnSlash("toasts unlock")
+      assertEqual(table.concat(calls, ","), "u:main,u:extra", "the enabled feeds, in feed order")
+      assertEqual(NS.Schema:Get("settings.locked"), lockedBefore, "the windows' lock is not touched")
+      calls = {}
+      NS.Slash:OnSlash("toasts lock")
+      assertEqual(table.concat(calls, ","), "l:main,l:extra")
+      calls = {}
+      NS.Slash:OnSlash("toasts TEST")
+      assertEqual(table.concat(calls, ","), "t:main,t:extra", "the word is case-blind")
+      calls = {}
+      NS.Slash:OnSlash("toasts wobble")
+      assertEqual(#calls, 0, "an unknown word does nothing but print the usage")
+    end)
+    Toasts.SetUnlocked, Toasts.Test = savedU, savedT
+    if not ok then error(err, 0) end
+  end)
+  local found
+  for _, c in ipairs(NS.COMMANDS) do if c[1] == "toasts" then found = c end end
+  assertTrue(found ~= nil, "a toasts row in NS.COMMANDS")
+  assertTrue(found[2]:find("unlock", 1, true) ~= nil and found[2]:find("test", 1, true) ~= nil, found[2])
 end)
 
 -- ── settings and lifecycle (§10.1) ───────────────────────────────────────────────────────────

@@ -56,7 +56,8 @@ local function descriptor(fid)
     onClick = function(p, button, key) Toasts:_Click(fid, p, button, key) end,
     onEnter = function(row, p) Toasts:_Enter(fid, row, p) end,
     onLeave = function(row) Toasts._Leave(row) end,
-    onMoved = function(x, y) Toasts:_Moved(fid, x, y) end,
+    onMoved = function(x, y, slot) Toasts:_Moved(fid, x, y, slot) end,
+    onAnchorClick = function() Toasts:OpenFeedSettings(fid) end,
     strings = { HANDLE = L[C.TOAST_FEED_LABEL[fid]],
                 HANDLE_TIP = L["Drag to move this feed. Lock it again on the Toasts page."] },
     debug   = function(tag, fmt, ...) if NS.State.debug and NS.Debug then NS.Debug(tag, fmt, ...) end end,
@@ -228,12 +229,53 @@ function Toasts.Test(_, fid)
   return n
 end
 
---- The Feed's onMoved: the clamped nudge for the current slot, written through the single write seam.
---- The SETTINGS_CHANGED it causes re-reads the same values on Refresh().
-function Toasts._Moved(_, fid, x, y)
+--- The Feed's onMoved: the drop's nudge and the slot nearest it (F11: the Feed re-slots a drop, so a
+--- feed lands where it is let go instead of snapping back to a clamp off its old slot), written
+--- through the single write seam as one batch; a slot the addon does not know is left out. The
+--- SETTINGS_CHANGED it causes re-reads the same values on Refresh().
+function Toasts._Moved(_, fid, x, y, slot)
   if not (NS.Schema and NS.Schema.SetMany) then return false end
   local P = prefix(fid)
-  return NS.Schema:SetMany({ { path = P .. "x", value = x }, { path = P .. "y", value = y } })
+  local batch = { { path = P .. "x", value = x }, { path = P .. "y", value = y } }
+  for _, s in ipairs(C.TOAST_SLOTS) do
+    if s == slot then batch[3] = { path = P .. "slot", value = slot } end
+  end
+  return NS.Schema:SetMany(batch)
+end
+
+--- The unlock anchor's right-click (F10): Settings > Toasts with feed `fid` selected.
+function Toasts.OpenFeedSettings(_, fid)
+  if NS.ToastsPage and NS.ToastsPage.Select then NS.ToastsPage.Select(fid) end
+  local O = NS.Options
+  if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Toasts") end
+end
+
+-- `/lh toasts <word>` (F12): unlock, lock or test the enabled toast feeds, in feed order, and nothing
+-- else (the windows' lock is `/lh lock` / `/lh unlock`, unchanged).
+local TOAST_VERBS = {
+  unlock = function(self, fid) return self:SetUnlocked(fid, true) end,
+  lock   = function(self, fid) return self:SetUnlocked(fid, false) end,
+  test   = function(self, fid) return self:Test(fid) end,
+}
+
+--- The `toasts` verb's body: `rest` is "unlock", "lock" or "test" (case-blind); anything else prints
+--- the usage. With no feed on it says so.
+function Toasts:RunVerb(rest)
+  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  local act = TOAST_VERBS[word]
+  if not act then
+    NS.Print(L["Usage: /lh toasts unlock | lock | test"])
+    return false
+  end
+  local n = 0
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    if NS.Schema:Get(prefix(fid) .. "enabled") == true then
+      act(self, fid)
+      n = n + 1
+    end
+  end
+  if n == 0 then NS.Print(L["No toast feed is on. Turn one on in Settings > Toasts."]) end
+  return n > 0
 end
 
 -- ── Combat (§8.5) ────────────────────────────────────────────────────────────────────────────

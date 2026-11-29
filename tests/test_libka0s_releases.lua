@@ -807,11 +807,26 @@ test("v1.121.0: the vendored minors and the kit revision match the release", fun
   end
   local feed = modules("LibKa0s-Feed-1.0")
   assertEqual(feed.Feed, 1)
-  assertEqual(feed.FeedModel, 1)
+  assertTrue(feed.FeedModel >= 1) -- 2 since v1.122.0 (unreleased), pinned there
   assertEqual(feed.FeedRow, 1)
-  assertEqual(feed.FeedInput, 1)
+  assertTrue(feed.FeedInput >= 1) -- 2 since v1.122.0 (unreleased), pinned there
   assertEqual(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 14)
   assertEqual(modules("LibKa0s-Sim-1.0").Sim, 6)
   assertEqual(modules("LibKa0s-Verdict-1.0").Verdict, 3)
+  assertEqual(T.KIT_VERSION, 67)
+end)
+
+-- v1.122.0 (unreleased, branch feat/2026-11-29-lh-feedback; the feedback round's N2.2, F10/F11):
+-- LibKa0s-Feed-1.0 key 1.2.1.2. FeedModel 2 (PlaceFromRect: a drop re-slots to the nearest slot, so a
+-- dragged feed lands where it is let go) and FeedInput 2 (onMoved(x, y, slot), the handle docked on
+-- the side the feed grows away from at the toasts' width, d.onAnchorClick); the shell and FeedRow
+-- unmoved, the kit unmoved.
+test("v1.122.0 (unreleased): the vendored Feed minors match the branch", function()
+  local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
+  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor the branch")
+  assertEqual(feed.MODULES.Feed, 1)
+  assertEqual(feed.MODULES.FeedModel, 2)
+  assertEqual(feed.MODULES.FeedRow, 1)
+  assertEqual(feed.MODULES.FeedInput, 2)
   assertEqual(T.KIT_VERSION, 67)
 end)

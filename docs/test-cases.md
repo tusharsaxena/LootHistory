@@ -2329,7 +2329,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (29)
+### test_libka0s_releases.lua (30)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2360,6 +2360,7 @@ Total.
 - v1.114.0: the vendored minors and the kit revision match the release
 - v1.118.0: the vendored minors and the kit revision match the release
 - v1.121.0: the vendored minors and the kit revision match the release
+- v1.122.0 (unreleased): the vendored Feed minors match the branch
 
 ### test_surface_parity.lua (22)
 
@@ -2715,7 +2716,7 @@ Total.
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 
-### test_toast_feed.lua (51)
+### test_toast_feed.lua (53)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2745,6 +2746,8 @@ Total.
 - Toasts: a real pull during a sim session still reaches the combat rows
 - Toasts: a drag's nudge is written through the Schema seam as one batch
 - Toasts: NS.Schema:SetMany refuses a batch holding a path no row owns, and stores nothing
+- Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
+- Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
 - Toasts: SETTINGS_CHANGED (toasts, profile, enabled) re-snapshots and refreshes every feed
 - Toasts: Reset feed, Reset style to skin and the page Defaults each refresh every feed once
 - Toasts: a settings write reaches the next gain without a reload
@@ -3334,7 +3337,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 29 |
+| test_libka0s_releases.lua | 30 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3348,7 +3351,7 @@ Total.
 | test_farm_panel.lua | 34 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 27 |
-| test_toast_feed.lua | 51 |
+| test_toast_feed.lua | 53 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
 | test_sim_seam.lua | 11 |
@@ -3375,4 +3378,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2868** |
+| **Total** | **2871** |

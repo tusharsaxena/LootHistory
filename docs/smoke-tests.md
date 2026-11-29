@@ -2455,9 +2455,15 @@ stays on screen. Set **Text alignment** and **Icon side** to Right → each line
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result:
 
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** on General → the feed shows a drag
-handle naming it and sample cards while it is empty. Drag it, press **Lock** → the handle and samples
-go, the feed stays where it was dropped, and the nudge sliders show the new place. `/reload` → it is
-still there. Fail: the place not kept, or a handle left behind. Result:
+handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
+cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
+outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
+Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
+→ the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
+the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toasts unlock`,
+`/lh toasts lock` and `/lh toasts test` do the same to every enabled feed and leave the History
+window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
+snap back, or a handle left behind. Result:
 
 **TOAST-8. Pin on hover.** Client: both. With three cards showing, hover one → no card fades or
 moves while the pointer is on the feed, and a gain looted meanwhile appears only after you move away.

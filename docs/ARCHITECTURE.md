@@ -259,7 +259,7 @@ Settings panel on its landing page** by running the `config` verb (slash-command
 Verbs dispatch from `NS.COMMANDS`; `/lh help` is generated from the same table.
 
 **The slash surface is unchanged while the addon is disabled** (slash-commands-§2/§7): only the
-feature verbs `show` / `hide` / `toggle` / `skin` / `lock` / `unlock` / `test` / `purge` / `holdings` / `farm` / `sim` refuse, with the collection's one refusal
+feature verbs `show` / `hide` / `toggle` / `skin` / `lock` / `unlock` / `test` / `purge` / `holdings` / `toasts` / `farm` / `sim` refuse, with the collection's one refusal
 line, and the addon itself is genuinely inert. See [disabled-state.md](disabled-state.md).
 
 | Verb | Action |
