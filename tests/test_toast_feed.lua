@@ -467,7 +467,7 @@ test("Toasts: an unlocked, empty feed previews its samples; a lock clears them",
   end)
   assertEqual(table.concat(log, ","), "SetLocked:false,Preview:" .. #NS.ToastSample.ForFeed("main")
     .. ",SetLocked:true,ClearPreview", "one sample per kind the feed shows, cleared on the lock")
-  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 7 or 6, "the Main feed shows every kind")
+  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 10 or 9, "the Main feed shows every sample (F13)")
 end)
 
 test("Toasts: an unlock over live rows previews nothing", function()
@@ -621,6 +621,33 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
   for _, c in ipairs(NS.COMMANDS) do if c[1] == "toasts" then found = c end end
   assertTrue(found ~= nil, "a toasts row in NS.COMMANDS")
   assertTrue(found[2]:find("unlock", 1, true) ~= nil and found[2]:find("test", 1, true) ~= nil, found[2])
+end)
+
+test("ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)", function()
+  withFeeds({ main = { enabled = true },
+              progress = { enabled = true, kinds = { item = false, money = false, currency = false, reputation = true,
+                                                     appearance = false, xp = true, skill = true } } }, function()
+    local names = {}
+    for i, pair in ipairs(NS.ToastSample.ForFeed("main")) do names[i] = pair[2].sample end
+    local want = "upgrade,stack,junk,money,currency,"
+      .. (C.FEATURE.appearances and "appearance," or "") .. "repGain,repLoss,xp,skill"
+    assertEqual(table.concat(names, ","), want, "every type, in order")
+    local keys = {}
+    for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
+      assertTrue(keys[pair[1]] == nil, "a key of its own: " .. tostring(pair[1]))
+      keys[pair[1]] = true
+    end
+    names = {}
+    for i, pair in ipairs(NS.ToastSample.ForFeed("progress")) do names[i] = pair[2].sample end
+    assertEqual(table.concat(names, ","), "repGain,repLoss,xp,skill", "routed by the feed's kinds")
+    local byName = {}
+    for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do byName[pair[2].sample] = pair[2] end
+    assertEqual(byName.junk.quality, 0, "junk is poor quality")
+    assertTrue(byName.stack.qty > 1, "a stack")
+    assertEqual(byName.repLoss.dir, "OUT", "a reputation loss")
+    assertTrue(byName.upgrade.sampleUpgrade > 0 and byName.upgrade.ilvl ~= nil, "the upgrade's own numbers")
+    assertTrue(byName.currency.sampleCap[1] / byName.currency.sampleCap[2] >= 0.9, "near its cap")
+  end)
 end)
 
 -- ── settings and lifecycle (§10.1) ───────────────────────────────────────────────────────────

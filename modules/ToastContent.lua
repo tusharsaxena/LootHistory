@@ -175,7 +175,9 @@ end
 --- A currency's cap (§7.4): "have / max", in sem.warn from 70% and sem.bad from 90%; with no cap,
 --- the quantity alone (a count, so only while the feed shows counts).
 local function capLine(p, cfg)
-  local q, max, earned, uses = NS.Compat.CurrencyCap(p.id)
+  local q, max, earned, uses
+  if p.sampleCap then q, max = p.sampleCap[1], p.sampleCap[2]   -- a test-mode sample's own (F13)
+  else q, max, earned, uses = NS.Compat.CurrencyCap(p.id) end
   if not max then
     if cfg.counts and q then return fmtCount(q) end
     return nil
@@ -337,6 +339,7 @@ end
 
 local function upgradeOf(p)
   if p.kind ~= K.ITEM then return nil end
+  if p.sampleUpgrade then return p.sampleUpgrade end   -- a test-mode sample's own (F13)
   extras(p)
   local equipLoc, classID, subclassID = NS.Compat.ItemEquipInfo(p.link or p.id)
   return TC.Upgrade(equipLoc, classID, subclassID, p.ilvl, p.quality, NS.Compat.PlayerClassFile(),

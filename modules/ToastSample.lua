@@ -13,50 +13,52 @@ local C = NS.Constants
 
 local L = NS.L
 
--- The sample of each kind, in C.TOAST_KIND_KEYS' settings order. Read-only once built: the Feed stores
--- a preview payload untouched, and Preview frees its rows (never the payloads) on the next call.
-local ORDER = { "item", "money", "currency", "reputation", "appearance", "xp", "skill" }
+-- Test mode's samples (F13): one toast of every type, in this order, each carrying the values a live
+-- gain would read from the client (item level, sell price, the upgrade, the cap), so a sample never
+-- reads the client and looks the same on any character. `sample` names it; `kind` routes it through
+-- each feed's kinds. Ids are distinct per kind so every key is its own (ToastModel.Key).
+local K = C.GainKind
+local SAMPLES = {
+  { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
+    extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 },
+  { sample = "stack", kind = K.ITEM, dir = "IN", id = 900002, qty = 20, name = L["Sample cloth"], quality = 1,
+    extrasRead = true, sellUnit = 1500 },
+  { sample = "junk", kind = K.ITEM, dir = "IN", id = 900003, qty = 1, name = L["Sample junk"], quality = 0,
+    extrasRead = true, sellUnit = 2875 },
+  { sample = "money", kind = K.GOLD, dir = "IN", qty = 123456 },
+  { sample = "currency", kind = K.CURRENCY, dir = "IN", id = 900005, qty = 40, name = L["Sample currency"],
+    quality = 1, sampleCap = { 1910, 2000 } },
+  { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
+    quality = 4 },
+  { sample = "repGain", kind = K.REPUTATION, dir = "IN", id = 900007, qty = 250, name = L["Sample faction"],
+    standing = 4250, threshold = 12000 },
+  { sample = "repLoss", kind = K.REPUTATION, dir = "OUT", id = 900008, qty = 75, name = L["Sample rival faction"] },
+  { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, cur = 61200, max = 98000 },
+  { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"] },
+}
 
-local function sampleFor(kind)
-  if kind == C.GainKind.ITEM then
-    return { kind = kind, dir = "IN", id = 6948, qty = 3, name = L["Sample item"], quality = 3 }
-  elseif kind == C.GainKind.GOLD then
-    return { kind = kind, dir = "IN", qty = 123456 }
-  elseif kind == C.GainKind.CURRENCY then
-    return { kind = kind, dir = "IN", id = 1, qty = 25, name = L["Sample currency"], quality = 1 }
-  elseif kind == C.GainKind.REPUTATION then
-    return { kind = kind, dir = "IN", id = 1, qty = 250, name = L["Sample faction"] }
-  elseif kind == C.GainKind.APPEARANCE then
-    return { kind = kind, dir = "IN", id = 1, qty = 1, name = L["Sample appearance"], quality = 4 }
-  elseif kind == C.GainKind.XP then
-    return { kind = kind, dir = "IN", qty = 1500 }
-  end
-  return { kind = kind, dir = "IN", id = 1, qty = 1, name = L["Sample profession"] }
-end
-
-local built = {}       -- GainKind -> its { key, payload } pair, made once
+local built = {}       -- index -> its { key, payload } pair, made once
 local lists = {}       -- fid -> the reused list handed to Preview
 
-local function pair(kind)
-  local e = built[kind]
+local function pair(i)
+  local e = built[i]
   if not e then
-    local p = sampleFor(kind)
+    local p = SAMPLES[i]
     e = { NS.ToastModel.Key(p), p }
-    built[kind] = e
+    built[i] = e
   end
   return e
 end
 
---- The preview list for feed `fid`: one sample per kind the feed shows, as the Feed's
+--- The preview list for feed `fid`: every sample of a kind the feed shows, as the Feed's
 --- `{ { key, payload }, ... }`. The same table every call, refilled.
 function TS.ForFeed(fid)
   local list = lists[fid]
   if not list then list = {}; lists[fid] = list end
   for i = #list, 1, -1 do list[i] = nil end
   local cfg = NS.ToastModel.Config(fid)
-  for _, leaf in ipairs(ORDER) do
-    local kind = C.TOAST_KIND_KEYS[leaf]
-    if cfg.kinds[kind] then list[#list + 1] = pair(kind) end
+  for i, p in ipairs(SAMPLES) do
+    if cfg.kinds[p.kind] then list[#list + 1] = pair(i) end
   end
   return list
 end

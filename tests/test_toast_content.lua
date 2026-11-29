@@ -587,3 +587,23 @@ test("ToastContent: HoverTip picks what each kind's hover shows", function()
   end
   assertEqual(HT(nil), nil)
 end)
+
+-- ── the test-mode samples' own values (F13) ──────────────────────────────────────────────────
+
+test("ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)", function()
+  local boom = function() error("a sample reads nothing from the client") end
+  quiet({ GetItemExtras = boom, ItemEquipInfo = boom, CurrencyCap = boom }, function()
+    withMain({ ilvl = true, hl = { upgrade = true } }, function()
+      local up = item({ link = nil, quality = 4, extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 })
+      local spec = content(up)
+      assertEqual(spec.badge, "639", "the sample's item level")
+      assertTrue(spec.lines[3].left ~= nil and spec.lines[3].left:find("13", 1, true) ~= nil,
+        "the sample's upgrade line: " .. tostring(spec.lines[3].left))
+      local cur = { kind = "CURRENCY", dir = "IN", id = 3008, qty = 40, name = "Valorstones", quality = 1,
+                    sampleCap = { 1910, 2000 } }
+      local l = content(cur).lines[1]
+      assertEqual(l.left, "1910 / 2000")
+      sameColor(l.leftColor, "sem.bad", "a sample near its cap")
+    end)
+  end)
+end)

@@ -2527,7 +2527,10 @@ WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden wi
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
-one sample card per kind it takes, under a *Test mode* strip. Real loot still toasts. Untick it, or
+the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
+and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
+appearance (Retail), a reputation gain and a loss, experience and a skill-up. A feed shows as many as
+its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
 pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
 test mode ends. Result:
 
