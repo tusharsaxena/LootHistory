@@ -15,8 +15,9 @@ local L = NS.L
 --                            FarmList; resizable, the size ticks relaying the columns only and the
 --                            rebind and the save running once, on release; the Log binds only the
 --                            visible slice of up to 2000 lines
---   LootHistoryFarmSummary   the finished session at a glance: meta line, headline, sub-totals,
---                            activity, top earners, by source; Details · Close
+--   LootHistoryFarmSummary   the finished session at a glance (the post-farm screen, F9): the HUD with
+--                            its Finished badge and two meta lines, then the Activity, Top items
+--                            and By source tables; Details · Close
 --
 -- Both are SECONDARY WINDOWS (standalone-windows): more than one surface opens them (the panel, the
 -- Finish verb and, from M4.4, the Farm tab and the sessions list), so neither is a companion and
@@ -43,8 +44,6 @@ FD.TABS = { "Items", "Money", "Currencies", "Costs", "Activity", "Log" }
 -- The reasons a SAVED session's window can be touched by (an open session's moves on every one).
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
 local PAUSE_WORDS = { manual = "manual", idle = "idle", afk = "AFK", standDown = "addon disabled" }
-local COST_ORDER = { "REPAIR", "BUY", "AH_POST_FEE" }
-local COST_WORDS = { REPAIR = "repairs", BUY = "buys", AH_POST_FEE = "AH deposits" }
 
 local details, summary   -- the two frames, built on first show
 
@@ -54,11 +53,6 @@ end
 
 local function settings() return (NS.db and NS.db.profile and NS.db.profile.settings) or {} end
 local function farmSettings() return settings().farm or {} end
-
-local function tint(fs, token)
-  local r, g, b = NS.SkinColor(token)
-  if r then fs:SetTextColor(r, g, b) end
-end
 
 -- Costs need ledger capture (§5.6): OUT gold rows exist only with both switches on.
 local function costsTracked()
@@ -783,8 +777,35 @@ end
 function FD:DetailsWindow() return details end
 
 -- ── the summary window ───────────────────────────────────────────────────────────────────────
+--
+-- The post-farm screen (F9): the same window whether a manual finish opens it or a Sessions row
+-- does. On top, the panel's HUD (modules/FarmHud.lua: the zone, the Finished badge, the Gross / Net
+-- switch, the Vendor value and Auction value boxes) with two meta lines under its top row, the date,
+-- times and active time, then the character and the zones; no chips, since Activity carries them.
+-- Under it three static tables (FarmList.Table: a gold heading, column headers, every second row
+-- striped): Activity (Source / Count, two pairs a row, as on the panel), Top items (Item / Qty /
+-- AH value, names in their quality color) and By source (Source / Value / Share, the History
+-- window's source hues). A table with no rows is not drawn. The window's height is the sum of what
+-- it places, and the meta lines cut with an ellipsis rather than wrap, so nothing draws past the
+-- frame.
+
+local SUMMARY_GAP = 4      -- between the HUD and each table
+local SUMMARY_ACTIVITY = { { label = "Source" }, { label = "Count", width = 44, align = "RIGHT" },
+  { label = "Source", pad = 10 }, { label = "Count", width = 50, align = "RIGHT" } }
+local SUMMARY_TOP = { { label = "Item" }, { label = "Qty", width = 44, align = "RIGHT" },
+  { label = "AH value", width = 100, align = "RIGHT" } }
+local SUMMARY_SOURCES = { { label = "Source" }, { label = "Value", width = 100, align = "RIGHT" },
+  { label = "Share", width = 56, align = "RIGHT" } }
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+
+local function colorByte(v) return math.floor(v * 255 + 0.5) end
+
+-- `text` in r, g, b as a |cff escape (the character's class color); the bare text with no color.
+local function hued(text, r, g, b)
+  if not r then return text end
+  return ("|cff%02x%02x%02x"):format(colorByte(r), colorByte(g), colorByte(b)) .. text .. "|r"
+end
 
 local function zonesBySeconds(s)
   local order, out = {}, {}
@@ -798,44 +819,30 @@ local function zonesBySeconds(s)
   return out
 end
 
---- The meta line: "27 Nov 2026 · 19:02 to 20:31 · 1 h 12 m active (17 m paused) · Charone · zones".
-function FD.MetaLine(s)
+--- The two meta lines under the HUD's top row: "27 Nov 2026 · 19:02 to 20:31 · 1 h 12 m active,
+--- 17 m paused", then the character (in its class color) and the zones by time spent.
+function FD.MetaLines(s)
   local ended = s.endedAt or s.startedAt
-  local parts = {
+  local first = table.concat({
     FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt),
     date("%H:%M", s.startedAt) .. " " .. L["to"] .. " " .. date("%H:%M", ended),
-    ("%s %s (%s %s)"):format(duration(s.activeSec), L["active"], duration(FarmModel.PausedSec(s)), L["paused"]),
-    charName(s.char),
-  }
+    ("%s %s, %s %s"):format(duration(s.activeSec), L["active"], duration(FarmModel.PausedSec(s)), L["paused"]),
+  }, " \194\183 ")
+  local second = { hued(charName(s.char), NS.Compat.ClassColor(s.classFile)) }
   local zones = zonesBySeconds(s)
-  if #zones > 0 then parts[#parts + 1] = table.concat(zones, ", ") end
-  return table.concat(parts, " \194\183 ")
+  if #zones > 0 then second[2] = table.concat(zones, ", ") end
+  return { first, table.concat(second, " \194\183 ") }
 end
 
---- The Costs line's label: "Costs (repairs 9g, buys 11g)", each non-zero reason in a fixed order.
-function FD.CostsLabel(s)
-  local parts = {}
-  for _, reason in ipairs(COST_ORDER) do
-    local v = s.costs and s.costs[reason]
-    if v and v > 0 then parts[#parts + 1] = L[COST_WORDS[reason]] .. " " .. goldText(v) end
-  end
-  if #parts == 0 then return L["Costs"] end
-  return L["Costs"] .. " (" .. table.concat(parts, ", ") .. ")"
-end
+-- The item measure the ranked lists use: AH value (F3), the vendor price standing in.
+local RANK_MEASURE = "ah"
 
--- The item measure the ranked lists use: the headline's, or AH under the money measure (which
--- values no item).
-local function itemMeasure(measure) return measure == "money" and "ah" or measure end
-
---- Top earners: the TOP_N items by value at the measure, { name, q, value }, "<name> x<qty>" (the
---- quantity only past one, as the mockup draws it).
-function FD.TopEarners(s, measure)
-  local m, out = itemMeasure(measure), {}
+--- Top items: the TOP_N items by AH value, { name, qty, q, value }.
+function FD.TopEarners(s)
+  local out = {}
   for id, it in pairs(s.items or {}) do
-    local v = it.qty * (FD.UnitAt(it, m) or 0)
-    local name = itemName(s, id)
-    if it.qty > 1 then name = name .. " x" .. FarmModel.Grouped(it.qty) end
-    out[#out + 1] = { name = name, q = it.q, value = v }
+    out[#out + 1] = { name = itemName(s, id), qty = it.qty, q = it.q,
+      value = it.qty * (FD.UnitAt(it, RANK_MEASURE) or 0) }
   end
   table.sort(out, function(a, b)
     if a.value ~= b.value then return a.value > b.value end
@@ -865,12 +872,12 @@ local function percents(values, total)
   return pct
 end
 
---- By source: every source's value at the measure (its items' share and its money), the TOP_N
---- largest as { label, value, pct }, the percents of the whole (largest remainder over all sources).
-function FD.BySource(s, measure)
-  local m, by = itemMeasure(measure), {}
+--- By source: every source's AH value (its items' share and its money), the TOP_N largest as
+--- { src, label, value, pct }, the percents of the whole (largest remainder over all sources).
+function FD.BySource(s)
+  local by = {}
   for _, it in pairs(s.items or {}) do
-    local unit = FD.UnitAt(it, m) or 0
+    local unit = FD.UnitAt(it, RANK_MEASURE) or 0
     for src, n in pairs(it.src or {}) do by[src] = (by[src] or 0) + n * unit end
   end
   for src, v in pairs(s.money or {}) do by[src] = (by[src] or 0) + v end
@@ -884,63 +891,58 @@ function FD.BySource(s, measure)
   local pct = percents(values, total)
   local out = {}
   for i = 1, math.min(TOP_N, #list) do
-    out[i] = { label = sourceLabel(list[i].src), value = list[i].value, pct = pct[i] }
+    out[i] = { src = list[i].src, label = sourceLabel(list[i].src), value = list[i].value, pct = pct[i] }
   end
   return out
 end
 
---- Everything the summary draws for finished session `s`, as text (the golden the suite pins).
+--- The Top items table's rows: the name in its quality color, the quantity, the AH value.
+function FD.TopRows(top)
+  local rows = {}
+  for i, e in ipairs(top) do
+    local r, g, b = qualityColor(e.q)
+    rows[i] = { { e.name, rgb = r and { r, g, b } or nil }, FarmModel.Grouped(e.qty), goldText(e.value) }
+  end
+  return rows
+end
+
+--- The By source table's rows: the source in its hue (FD.SourceColor), the value, the share.
+function FD.SourceRows(sources)
+  local rows = {}
+  for i, e in ipairs(sources) do
+    local r, g, b = FD.SourceColor(e.src)
+    rows[i] = { { e.label, rgb = r and { r, g, b } or nil }, goldText(e.value), e.pct .. "%" }
+  end
+  return rows
+end
+
+--- Everything the summary draws for finished session `s` (the suite's golden reads it): the HUD's
+--- model on the HUD's basis (F2), the meta lines, the activity lines (the panel's hideZero) and
+--- the two ranked lists.
 function FD.SummaryModel(s)
   local fs = farmSettings()
-  local measure, basis = "ah", fs.hudBasis == "net" and "net" or "gross"
-  local t = NS.Farm:Totals(s)
-  local other = basis == "net" and "gross" or "net"
-  local n = { measure = measure, basis = basis, other = other, totals = t, elapsed = s.activeSec,
-    value = FarmModel.Value(t, measure, basis), otherValue = FarmModel.Value(t, measure, other) }
-  n.rate = FarmModel.PerHour(n.value, s.activeSec)
-  n.otherRate = FarmModel.PerHour(n.otherValue, s.activeSec)
-  local tracked = costsTracked()
+  local basis = fs.hudBasis == "net" and "net" or "gross"
   return {
-    meta = FD.MetaLine(s),
-    value = FarmModel.Coins(n.value),
-    rate = FarmModel.RateCoins(n.rate) .. "/h",
-    sub = NS.FarmPanel.SubLine(n),
-    money = FarmModel.Coins(t.money),
-    items = FarmModel.Coins(t.vendor) .. " / " .. FarmModel.Coins(t.ah),
-    costsLabel = tracked and FD.CostsLabel(s) or L["Costs"],
-    costs = tracked and (t.costs > 0 and goldText(-t.costs) or FarmModel.Coins(0))
-      or L["n/a (needs ledger capture)"],
-    costsTracked = tracked,
-    activity = FarmModel.ActivityLines(s.activity, fs.activity, true),
-    top = FD.TopEarners(s, measure),
-    sources = FD.BySource(s, measure),
+    hud = NS.FarmHud.Model(s, nil, basis, NS.Farm:Totals(s)),
+    meta = FD.MetaLines(s),
+    activity = FarmModel.ActivityLines(s.activity, fs.activity, fs.hideZero),
+    top = FD.TopEarners(s),
+    sources = FD.BySource(s),
   }
 end
 
-local function summaryKV(f, count)
+local function localized(cols)
   local out = {}
-  for i = 1, count do out[i] = { k = makeText(f), v = makeText(f, nil, "RIGHT") } end
+  for i, c in ipairs(cols) do out[i] = { label = L[c.label], width = c.width, align = c.align, pad = c.pad } end
   return out
 end
 
 local function buildSummaryBody(f)
-  f.meta = makeText(f, "GameFontHighlightSmall")
-  f.meta:SetWordWrap(true)
-  f.value = makeText(f, "GameFontNormalHuge")
-  f.rate = makeText(f, "GameFontHighlight", "RIGHT")
-  f.sub = makeText(f)
-  f.kv = summaryKV(f, 3)
-  f.kv[1].k:SetText(L["Money looted"])
-  f.kv[2].k:SetText(L["Items, vendor / AH"])
-  f.actHead = makeText(f, "GameFontNormal")
-  f.actHead:SetText(L["Activity"])
-  f.act = summaryKV(f, #FarmModel.ACTIVITY)
-  f.topHead = makeText(f, "GameFontNormal")
-  f.topHead:SetText(L["Top earners"])
-  f.top = summaryKV(f, TOP_N)
-  f.srcHead = makeText(f, "GameFontNormal")
-  f.srcHead:SetText(L["By source"])
-  f.src = summaryKV(f, TOP_N)
+  f.hud = NS.FarmHud.New(f, { meta = 2, chips = false,
+    onBasis = function(v) if NS.FarmPanel and NS.FarmPanel.SetBasis then NS.FarmPanel:SetBasis(v) end end })
+  f.activityTable = FarmList.Table(f, { title = L["Activity"], columns = localized(SUMMARY_ACTIVITY) })
+  f.topTable = FarmList.Table(f, { title = L["Top items"], columns = localized(SUMMARY_TOP) })
+  f.sourceTable = FarmList.Table(f, { title = L["By source"], columns = localized(SUMMARY_SOURCES) })
   f.footer = NS.MakeFooter(f)
   f.buttons = {
     details = NS.Browser.MakeFlatButton(f.footer, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
@@ -963,100 +965,26 @@ local function ensureSummary()
   return summary
 end
 
-local function put(f, fs, y, right, x)
-  fs:ClearAllPoints()
-  if right then
-    fs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -(x or PAD + 2), -y)
-  else
-    fs:SetPoint("TOPLEFT", f, "TOPLEFT", x or PAD + 2, -y)
-  end
-  fs:Show()
-end
-
--- One kv block: a heading (or none), then `n` shown pairs, one per row; the rest hidden.
-local function layoutBlock(f, head, pairsList, n, y)
-  if head then
-    if n == 0 then head:Hide(); return y end
-    put(f, head, y)
-    y = y + 18
-  end
-  for i, p in ipairs(pairsList) do
-    p.k:SetShown(i <= n); p.v:SetShown(i <= n)
-    if i <= n then
-      put(f, p.k, y); put(f, p.v, y, true)
-      y = y + 15
-    end
-  end
-  return y + 6
-end
-
--- The activity block: two columns, as on the panel.
-local function layoutActivity(f, n, y)
-  if n == 0 then
-    f.actHead:Hide()
-    for _, p in ipairs(f.act) do p.k:Hide(); p.v:Hide() end
-    return y
-  end
-  put(f, f.actHead, y)
-  y = y + 18
-  local colW = (SUMMARY_W - 2 * PAD) / 2
-  for i, p in ipairs(f.act) do
-    p.k:SetShown(i <= n); p.v:SetShown(i <= n)
-    if i <= n then
-      local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-      local x = PAD + 2 + col * colW
-      put(f, p.k, y + row * 15, false, x)
-      put(f, p.v, y + row * 15, true, SUMMARY_W - x - colW + 12)
-    end
-  end
-  return y + math.ceil(n / 2) * 15 + 6
-end
-
---- Place the summary's blocks for what it shows and size it to them.
+--- Place the HUD and every table with rows, then size the window to them, so the footer sits under
+--- the last row and nothing draws past the frame (F9). Answers the body's bottom y (a test seam).
 function FD:LayoutSummary()
   local f = summary
   if not (f and f.model) then return end
-  local m = f.model
-  f.meta:SetWidth(SUMMARY_W - 2 * PAD)
-  local y = TITLE_H + stripOffset(f) + 8
-  put(f, f.meta, y)
-  y = y + 30
-  put(f, f.value, y); put(f, f.rate, y + 6, true)
-  y = y + 28
-  put(f, f.sub, y)
-  y = layoutBlock(f, nil, f.kv, 3, y + 20)
-  y = layoutActivity(f, #m.activity, y)
-  y = layoutBlock(f, f.topHead, f.top, #m.top, y)
-  y = layoutBlock(f, f.srcHead, f.src, #m.sources, y)
+  local y = f.hud:Place(TITLE_H + stripOffset(f) + 8)
+  for _, t in ipairs({ f.activityTable, f.topTable, f.sourceTable }) do
+    if t.shown > 0 then y = t:Place(y + SUMMARY_GAP) else t:Hide() end
+  end
+  f.bodyBottom = y
   f:SetHeight(y + 8 + NS.FooterHeight())
+  return y
 end
 
-local function paintSummary(f, m)
-  f.meta:SetText(m.meta); tint(f.meta, "text.muted")
-  f.value:SetText(m.value); tint(f.value, "sem.gold")
-  f.rate:SetText(m.rate); tint(f.rate, "text.body")
-  f.sub:SetText(m.sub); tint(f.sub, "text.muted")
-  f.kv[1].v:SetText(m.money)
-  f.kv[2].v:SetText(m.items)
-  f.kv[3].k:SetText(m.costsLabel)
-  f.kv[3].v:SetText(m.costs)
-  for _, p in ipairs(f.kv) do tint(p.k, "text.muted"); tint(p.v, "text.body") end
-  tint(f.kv[3].v, m.costsTracked and "sem.bad" or "text.disabled")
-  for i, line in ipairs(m.activity) do
-    f.act[i].k:SetText(L[line.label]); tint(f.act[i].k, "text.muted")
-    f.act[i].v:SetText(line.text); tint(f.act[i].v, "text.body")
-  end
-  for i, e in ipairs(m.top) do
-    f.top[i].k:SetText(e.name)
-    local r, g, b = qualityColor(e.q)
-    if r then f.top[i].k:SetTextColor(r, g, b) else tint(f.top[i].k, "text.body") end
-    f.top[i].v:SetText(goldText(e.value)); tint(f.top[i].v, "text.body")
-  end
-  for i, e in ipairs(m.sources) do
-    f.src[i].k:SetText(e.label); tint(f.src[i].k, "text.body")
-    f.src[i].v:SetText(goldText(e.value) .. " \194\183 " .. e.pct .. "%"); tint(f.src[i].v, "text.body")
-  end
-  for _, h in ipairs({ f.actHead, f.topHead, f.srcHead }) do tint(h, "text.heading") end
+local function paintSummary(f, s, m)
+  f.hud:Paint(m.hud, s, { zone = s.primaryZone })
+  f.hud:SetMeta(m.meta)
+  f.activityTable:SetRows(NS.FarmPanel.ActivityRows(m.activity))
+  f.topTable:SetRows(FD.TopRows(m.top))
+  f.sourceTable:SetRows(FD.SourceRows(m.sources))
 end
 
 --- Repaint the summary for its reference; a summary whose session is gone closes.
@@ -1071,7 +999,7 @@ function FD:RefreshSummary()
   f.model = FD.SummaryModel(s)
   f.title:SetText(L["Session summary"] .. ": " .. (s.name ~= "" and s.name or L["Unknown"]))
   paintStrips(f, f.ref)
-  paintSummary(f, f.model)
+  paintSummary(f, s, f.model)
   self:LayoutSummary()
 end
 

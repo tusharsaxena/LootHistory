@@ -44,7 +44,7 @@ local L = NS.L
 -- on C.LAYERS.STRATA.WINDOW (HIGH, the owner's call, §11.3) beside it. The pair is one tooltip group
 -- (LibKa0s-Tooltip-1.0 SetGroup), so a row's tooltip opens outside both. It lists this character's
 -- saved sessions in Farm:ActiveStore(), newest first, through FarmList, at AH value (F3) on the HUD's
--- basis (F2); the row half (columns, clicks, the menu and the popups) is modules/FarmTab.lua's, read
+-- basis (F2), under a zone filter and its own Gross / Net switch on the same row (F9); the row half (columns, clicks, the menu and the popups) is modules/FarmTab.lua's, read
 -- at call time.
 --
 -- Refresh: a full paint on FARM_CHANGED and SETTINGS_CHANGED, coalesced (0.25 s) on the panel's own
@@ -64,7 +64,6 @@ local SECTION_GAP = 4                -- between the HUD and each table
 local DEFAULT_POINT = { point = "RIGHT", x = -40, y = 80 }
 local BASIS_PATH = "settings.farm.hudBasis"
 
-local MEASURE_LABEL = { money = "Money", vendor = "Vendor value", ah = "AH value" }
 local GRID_COLS = { "money", "vendor", "ah" }
 
 local frame
@@ -120,23 +119,13 @@ function FP.ChipFor(s)
   return FarmHud.BadgeFor(s, farmSettings().idleMinutes)
 end
 
---- The numbers for session `s` at `now`: the HUD's model (FarmHud.Model on the HUD's basis) plus the
---- AH value on the basis and the other one, which the summary's basis line reads.
+--- The numbers for session `s` at `now`: the HUD's model (FarmHud.Model on the HUD's basis), its
+--- AH value and rate as `value` and `rate`.
 function FP.Numbers(s, now)
   local n = FarmHud.Model(s, now, FP.Basis())
   n.measure = "ah"
-  n.other = n.basis == "net" and "gross" or "net"
   n.value, n.rate = n.ah, n.ahRate
-  n.otherValue = FarmModel.Value(n.totals, "ah", n.other)
-  n.otherRate = FarmModel.PerHour(n.otherValue, n.elapsed)
   return n
-end
-
---- The basis line the summary draws: "Gross, AH value · net 749g 25s · 1,063g/h" (coin icons for g s c).
-function FP.SubLine(n)
-  local basis = n.basis == "net" and "Net" or "Gross"
-  return ("%s, %s \194\183 %s %s \194\183 %s/h"):format(basis, MEASURE_LABEL[n.measure] or n.measure,
-    n.other, FarmModel.Coins(n.otherValue), FarmModel.RateCoins(n.otherRate))
 end
 
 --- The paused view's hint: an idle or AFK pause resumes on the next gain (F2), a manual one does not.
@@ -756,11 +745,27 @@ function FP:OpenDetails()
   if NS.FarmDetails and NS.FarmDetails.Open then NS.FarmDetails:Open(nil) end
 end
 
--- ── the sessions list (§7.2, M4.4) ───────────────────────────────────────────────────────────
+-- ── the sessions list (§7.2, M4.4; reworked in the feedback round, F9) ───────────────────────
+--
+-- Under the title, a tool row: the zone filter (a library dropdown, "All zones" then every primary
+-- zone this character's saved sessions have) on the left, the Gross / Net switch (FarmHud.Switch,
+-- the same `settings.farm.hudBasis` row as the HUD's) on the right. Then the list: Date, Zone (the
+-- flexible column, so it takes the spare width and cuts with an ellipsis only when narrow), Active,
+-- AH total, AH /h and the best-per-zone star, every second row striped (FarmList). Two hint lines
+-- close the window. The zone pick is the window's own state for the session (not a setting): a
+-- pick whose zone has no session left reads as All zones again.
 
-local SESSIONS_W, SESSIONS_H = 360, 320
+local SESSIONS_W, SESSIONS_H = 440, 340
 local SESSION_KEYS = { "date", "zone", "active", "total", "rate", "star" }
-local SESSION_WIDTHS = { 52, nil, 44, 72, 64, 22 }
+local SESSION_WIDTHS = { 52, nil, 44, 80, 64, 22 }
+local SESSION_LABELS = { total = "AH total", rate = "AH /h" }
+local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
+local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it
+local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
+FP.SESSIONS_HINT = { "Click a row for its summary; double-click for its full record.",
+  "Right-click to rename or delete. %s marks the best per hour in its zone." }
+
+FP.sessionsZone = nil   -- the zone filter's pick, nil for All zones
 
 local function sessionsBar(f)
   local bar = CreateFrame("Frame", nil, f)
@@ -789,17 +794,64 @@ local function sessionsBar(f)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
---- Place the list under the title (and a mode strip, while one shows).
+--- The zone filter's pick (nil: All zones).
+function FP:SetSessionsZone(zone)
+  FP.sessionsZone = (zone ~= nil and zone ~= ALL_ZONES) and zone or nil
+  debug("farm sessions zone -> %s", tostring(FP.sessionsZone))
+  self:RefreshSessions()
+end
+
+-- The tool row: the zone filter left (none on an install without the library's dropdown: the
+-- list then shows every zone), the switch right.
+local function sessionsTools(f)
+  local tools = CreateFrame("Frame", nil, f)
+  tools:SetHeight(TOOL_H)
+  f.tools = tools
+  local dd = NS.MakeDropdown(tools, ZONE_W)
+  if dd then
+    dd:SetHeight(20)
+    dd:ClearAllPoints()
+    dd:SetPoint("LEFT", tools, "LEFT", 0, 0)
+    dd.onSelect = function(v) FP:SetSessionsZone(v) end
+  end
+  f.zoneFilter = dd
+  f.seg = FarmHud.Switch(tools, function(v) FP:SetBasis(v) end, 0)
+  f.hints = {}
+  for i = 1, #FP.SESSIONS_HINT do
+    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    NS.Skin.Font(fs)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    fs:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
+    fs:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
+    f.hints[i] = fs
+  end
+end
+
+local function paintHints(f)
+  local r, g, b = NS.SkinColor("sem.gold")
+  local star = NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
+  for i, fs in ipairs(f.hints) do
+    fs:SetText(L[FP.SESSIONS_HINT[i]]:format(star))
+    tint(fs, "text.disabled")
+  end
+end
+
+--- Place the tool row and the list under the title (and a mode strip, while one shows), the hint
+--- lines under the list.
 function FP:LayoutSessions()
   local f = sessions
   if not f then return end
-  local top = TITLE_H + 4
+  local top = TITLE_H + 6
   for _, strip in ipairs({ f.simStrip, f.testStrip }) do
     if strip and strip:IsShown() and strip.BodyOffset then top = top + (strip:BodyOffset() or 0) end
   end
+  f.tools:ClearAllPoints()
+  f.tools:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -top)
+  f.tools:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -top)
   f.host:ClearAllPoints()
-  f.host:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -top)
-  f.host:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
+  f.host:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(top + TOOL_H + 6))
+  f.host:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8 + #f.hints * HINT_H + 4)
   if f.list then f.list:Relayout() end
 end
 
@@ -824,14 +876,18 @@ local function ensureSessions()
   sessionsBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:LayoutSessions() end)
   f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end)
+  sessionsTools(f)
   f.host = CreateFrame("Frame", nil, f)
   f:HookScript("OnHide", function() debug("farm sessions hidden") end)
   NS.Browser:ApplySkin(f, nil, { noTopBar = true })
   NS.Browser:ApplyChrome(f)
   FP:LayoutSessions()
   f.list = NS.FarmList.New(f.host, {
-    columns = FT.Columns(SESSION_KEYS, SESSION_WIDTHS, { rate = "/h" }),
+    columns = FT.Columns(SESSION_KEYS, SESSION_WIDTHS, SESSION_LABELS),
     sortKey = "date", sortAsc = false,
+    -- The host is anchored, not sized: the list is handed the width it spans (the window less its
+    -- 8 px sides), as the Details window's lists are (F8).
+    width = function() return (f:GetWidth() or SESSIONS_W) - 16 end,
     empty = L["No saved farm sessions yet."],
     onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, onEnter = FT.RowEnter,
   })
@@ -840,19 +896,53 @@ local function ensureSessions()
   return f
 end
 
---- This character's saved sessions in Farm:ActiveStore(), as list entries at AH value (F3) on the
---- HUD's basis (F2).
+local function mySessions()
+  local mine = NS.Farm:ActiveStore()[NS.Util.PlayerKey()]
+  return mine and mine.sessions or {}
+end
+
+--- The zone filter's choices: the primary zones of this character's saved sessions in
+--- Farm:ActiveStore(), sorted, each once.
+function FP.SessionZones()
+  local seen, out = {}, {}
+  for _, s in ipairs(mySessions()) do
+    local z = s.primaryZone or ""
+    if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
+  end
+  table.sort(out)
+  return out
+end
+
+--- This character's saved sessions in Farm:ActiveStore() in the zone filter's zone (every zone
+--- when none is picked), as list entries at AH value (F3) on the HUD's basis (F2), each zone's best
+--- starred. A pick no session has any more is dropped first.
 function FP.SessionEntries()
   local FT = NS.FarmTab
   local kind, char = FT.StoreKind(), NS.Util.PlayerKey()
-  local mine = NS.Farm:ActiveStore()[char]
+  local zone = FP.sessionsZone
+  if zone then
+    local found = false
+    for _, z in ipairs(FP.SessionZones()) do found = found or z == zone end
+    if not found then FP.sessionsZone, zone = nil, nil end
+  end
   local basis = FP.Basis()
   local out = {}
-  for _, s in ipairs(mine and mine.sessions or {}) do out[#out + 1] = FT.Entry(s, kind, char, "ah", basis) end
+  for _, s in ipairs(mySessions()) do
+    if not zone or s.primaryZone == zone then out[#out + 1] = FT.Entry(s, kind, char, "ah", basis) end
+  end
   return FT.MarkBest(out, "ah", basis)
 end
 
---- Repaint the sessions list: its strips and its rows.
+local function paintZoneFilter(f)
+  local dd = f.zoneFilter
+  if not dd then return end
+  local opts = { { value = ALL_ZONES, label = L["All zones"] } }
+  for _, z in ipairs(FP.SessionZones()) do opts[#opts + 1] = { value = z, label = z } end
+  dd:SetOptions(opts)
+  dd:SelectValue(FP.sessionsZone or ALL_ZONES)
+end
+
+--- Repaint the sessions list: its strips, the tool row and its rows.
 function FP:RefreshSessions()
   local f = sessions
   if not f then return end
@@ -860,7 +950,11 @@ function FP:RefreshSessions()
   if f.simStrip then f.simStrip:SetShown(kind == "sim") end
   if f.testStrip then f.testStrip:SetShown(kind == "test") end
   self:LayoutSessions()
-  f.list:SetData(FP.SessionEntries())
+  local entries = FP.SessionEntries()
+  paintZoneFilter(f)
+  FarmHud.PaintSwitch(f.seg, FP.Basis())
+  paintHints(f)
+  f.list:SetData(entries)
 end
 
 --- Show the sessions list beside the panel (the panel must be up; it closes with it).

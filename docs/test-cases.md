@@ -2648,7 +2648,7 @@ Total.
 - FarmList: a 2000-row list binds only the visible slice onto pooled rows
 - FarmList: the empty line, and the row click routes
 
-### test_farm_details.lua (26)
+### test_farm_details.lua (28)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2670,14 +2670,16 @@ Total.
 - FarmDetails: Open refuses with no session, while stood down and while visibility hides
 - FarmDetails: a visibility edge hides both windows; the panel's Details button opens the open session
 - FarmDetails: a simulation's session shows the sim strip, a saved one none
-- FarmDetails: the summary reads the mockup's golden text
-- FarmDetails: the summary's costs read n/a with ledger capture off
+- FarmDetails: the summary is the HUD with its Finished badge, two meta lines and three tables (F9)
+- FarmDetails: the summary's Activity follows the panel's hideZero
+- FarmDetails: nothing in the summary draws past its frame (F9)
+- FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow
 - FarmDetails: the manual Finish opens the summary; its Details button opens the record
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
 
-### test_farm_tab.lua (23)
+### test_farm_tab.lua (25)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2702,6 +2704,8 @@ Total.
 - FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
 - FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
 - FarmPanel sessions: rows route like the tab's
+- FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)
+- FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 
 ### test_toast_feed.lua (51)
 
@@ -3334,8 +3338,8 @@ Total.
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 31 |
-| test_farm_details.lua | 26 |
-| test_farm_tab.lua | 23 |
+| test_farm_details.lua | 28 |
+| test_farm_tab.lua | 25 |
 | test_toast_feed.lua | 51 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
@@ -3363,4 +3367,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2856** |
+| **Total** | **2860** |

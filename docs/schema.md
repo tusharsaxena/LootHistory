@@ -437,7 +437,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 
 | Path | Tab | Widget | Default | Notes |
 |---|---|---|---|---|
-| `settings.farm.hudBasis` | General (Session) | Dropdown | `"gross"` | **Show in the HUD**: `gross` or `net` (net takes costs off), feedback round F2. The farm panel's Gross / Net switch writes it through `Schema:Set` (`FP:SetBasis`); the HUD's two boxes, the sessions list's totals, rates and star, the summary and the finish chat line all read it. Schema v17 carried the retired `headlineBasis` into it. The retired **Headline value** (`headlineValue`, F3) has no row: the HUD shows vendor and AH value side by side, the sessions list and the summary rank by AH value, and the Farm tab's Measure starts at AH. |
+| `settings.farm.hudBasis` | General (Session) | Dropdown | `"gross"` | **Show in the HUD**: `gross` or `net` (net takes costs off), feedback round F2. The Gross / Net switches on the farm panel's HUD, the sessions list and the summary write it through `Schema:Set` (`FP:SetBasis`); the HUD's two boxes, the sessions list's totals, rates and star, the summary and the finish chat line all read it. Schema v17 carried the retired `headlineBasis` into it. The retired **Headline value** (`headlineValue`, F3) has no row: the HUD shows vendor and AH value side by side, the sessions list and the summary rank by AH value, and the Farm tab's Measure starts at AH. |
 | `settings.farm.pauseOnAFK` | General (Session) | CheckBox | `true` | **Pause when AFK** (F3). |
 | `settings.farm.idleMinutes` | General (Session) | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
 | `settings.farm.showPanelOnStart` | General (Session) | CheckBox | `true` | **Show the panel when a session starts**. |
@@ -449,7 +449,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.offer.scenario` | General (Instances) | CheckBox | `true` | **Delves and scenarios** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `scenario`. |
 | `settings.farm.offer.pvp` | General (Instances) | CheckBox | `true` | **Battlegrounds and arenas** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kinds `pvp` and `arena`. |
 | `settings.farm.activity.<line>` | Activity | CheckBox | on, but `currency` and `deaths` off | One per activity line (`mobs`, `items`, `nodes`, `fish`, `quests`, `questRewards`, `containers`, `quality`, `rep`, `xp`, `skill`, `looks`, `currency`, `deaths`): which lines the panel and the summary draw. A switch only hides a line; the session counts every kind regardless. `looks` (**New appearances**) is Retail only (`clients = C.FEATURE_CLIENTS.appearances`), so WoW Forever has 13. |
-| `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary. |
+| `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary's Activity table. |
 
 `tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 11 with the skipRender
 minimized row, Activity 15).

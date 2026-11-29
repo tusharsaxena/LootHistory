@@ -302,13 +302,14 @@ function List:Visible() return self.visible end
 
 -- ── the static table (feedback round F4) ─────────────────────────────────────────────────────
 --
--- The farm panel's sections (and, from N1.4, the summary's): a few fixed rows, never scrolled, so
+-- The farm panel's sections and the summary's (F4, F9): a few fixed rows, never scrolled, so
 -- no FauxScrollFrame and no virtualization. A gold section heading with its rule, a column-header
 -- band in the list header's skin, then the rows, every second one on the `list.stripe` background.
 --
 --   FL.Table(parent, spec)   the table, hidden, built once; answers the table object
---   tbl:SetRows(rows)        the rows to draw (an array of cell arrays; a cell is text, or
---                            { text, token }), each column's `token` when a cell names none
+--   tbl:SetRows(rows)        the rows to draw (an array of cell arrays; a cell is text, { text, token },
+--                            or { text, rgb = { r, g, b } } for a hue no token names: an item's
+--                            quality, a source's color), each column's `token` when a cell names none
 --   tbl:Place(y)             anchor it `y` px under the parent's top and show it; answers the y under it
 --   tbl:Hide()               hide it and every row
 --
@@ -403,7 +404,8 @@ local function paintCell(fs, cell, col)
   local text, token = cell, col.token or "text.body"
   if type(cell) == "table" then text, token = cell[1], cell[2] or token end
   fs:SetText(text or "")
-  tableTint(fs, token)
+  local rgb = type(cell) == "table" and cell.rgb
+  if rgb and rgb[1] then fs:SetTextColor(rgb[1], rgb[2], rgb[3]) else tableTint(fs, token) end
 end
 
 --- The rows to draw: `rows[i]` is an array of cells, one per column.

@@ -15,17 +15,26 @@ local L = NS.L
 --   FH.STATE_TOKEN[state]     the skin token that state is drawn in (F6)
 --   FH.BadgeFor(s, idleMin)   the badge's text and token for session `s`
 --   FH.Model(s, now, basis)   the numbers the HUD draws (pure over the session and its totals)
---   FH.New(parent, opts)      the HUD widget, hidden; `opts.onBasis(v)` is the switch's write
+--   FH.New(parent, opts)      the HUD widget, hidden; `opts.onBasis(v)` is the switch's write,
+--                             `opts.meta` the number of meta lines under the top row (the summary's
+--                             date, times and character, F9; none on the panel), `opts.chips = false`
+--                             drops the chip row (the summary, whose Activity table carries them)
 --   hud:Paint(m, s)           the texts for model `m`; hud:Place(y) shows it there, answers the y under it
+--   hud:SetMeta(lines)        the meta lines' texts (escapes allowed); hud:Height() the block's height
+--   FH.Switch(host, onBasis)  a Gross / Net switch on its own (the sessions list's, F9), its two
+--                             halves `{ gross, net }`; FH.PaintSwitch(seg, basis) presses one
 --
 -- Money looted counts in both boxes (F1): Vendor value is money plus items at their vendor price,
 -- Auction value money plus items at their AH price (the vendor price for an item with none). Net
 -- takes the session's costs off both.
 
-FH.HEIGHT = 104                    -- the whole block: the top row, the boxes and the chips
+FH.HEIGHT = 104                    -- the panel's block: the top row, the boxes and the chips
 local PAD = 12
 local TOP_H, BOX_H, CHIP_H, GAP = 18, 56, 16, 6
-local SEG_W, SEG_H = 38, 16
+local META_H = 14                  -- one meta line (the summary's)
+local TAIL = FH.HEIGHT - (TOP_H + GAP + BOX_H + GAP + CHIP_H)   -- the room under the last row
+FH.SEG_W, FH.SEG_H = 38, 16
+local SEG_W, SEG_H = FH.SEG_W, FH.SEG_H
 local PLAY_FALLBACK = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
 local PAUSE_FALLBACK = "Interface\\RaidFrame\\ReadyCheck-Waiting"
 local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disabled" }
@@ -182,38 +191,78 @@ local function chip(host)
   return c
 end
 
-local function switch(hud, host, onBasis)
-  hud.seg = {}
+--- A Gross / Net switch over `host`, its right edge `right` px in from the host's (PAD when nil), on
+--- the host's top: two flat buttons side by side, `onBasis(v)` their write. Answers `{ gross, net }`.
+function FH.Switch(host, onBasis, right)
+  local seg = {}
+  right = right or PAD
   for i, v in ipairs({ "gross", "net" }) do
     local b = NS.Browser.MakeFlatButton(host, L[v == "gross" and "Gross" or "Net"], SEG_W, SEG_H,
       function() if onBasis then onBasis(v) end end)
     b.basis = v
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD - (2 - i) * SEG_W, 0)
-    hud.seg[v] = b
+    b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -right - (2 - i) * SEG_W, 0)
+    seg[v] = b
   end
+  return seg
+end
+
+--- Press the switch's half for `basis`.
+function FH.PaintSwitch(seg, basis)
+  for v, b in pairs(seg) do FH.SetPressed(b, v == basis) end
 end
 
 --- The HUD over `parent`, hidden until Place. `opts.onBasis(v)` writes the switch's pick.
 function FH.New(parent, opts)
   opts = opts or {}
   local host = CreateFrame("Frame", nil, parent)
-  host:SetHeight(FH.HEIGHT)
-  local hud = setmetatable({ parent = parent, host = host }, HUD)
-  switch(hud, host, opts.onBasis)
+  local hud = setmetatable({ parent = parent, host = host, nMeta = opts.meta or 0,
+    hasChips = opts.chips ~= false }, HUD)
+  host:SetHeight(hud:Height())
+  hud.seg = FH.Switch(host, opts.onBasis)
   hud.badge = badge(host)
   hud.badge:SetPoint("TOPRIGHT", hud.seg.gross, "TOPLEFT", -6, 1)
   -- The zone takes the row's spare width, on the badge's middle line.
   hud.zone = text(host, "GameFontNormal")
   hud.zone:SetPoint("LEFT", host, "TOPLEFT", PAD, -SEG_H / 2)
   hud.zone:SetPoint("RIGHT", hud.badge, "LEFT", -6, 0)
+  -- The meta lines (the summary's), one per row under the top row, each cut with an ellipsis at the
+  -- host's width rather than wrapped, so the block's height never depends on the text (F9).
+  hud.meta = {}
+  for i = 1, hud.nMeta do
+    local fs = text(host, "GameFontHighlightSmall")
+    fs:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -(TOP_H + 2 + (i - 1) * META_H))
+    fs:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -(TOP_H + 2 + (i - 1) * META_H))
+    hud.meta[i] = fs
+  end
+  local boxTop = hud:BoxTop()
   hud.boxes = { vendor = box(host, L["Vendor value"]), ah = box(host, L["Auction value"]) }
-  hud.boxes.vendor:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -(TOP_H + GAP))
-  hud.boxes.ah:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -(TOP_H + GAP))
+  hud.boxes.vendor:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -boxTop)
+  hud.boxes.ah:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -boxTop)
   hud.chips = {}
-  for i = 1, 4 do hud.chips[i] = chip(host) end
+  if hud.hasChips then
+    for i = 1, 4 do hud.chips[i] = chip(host) end
+  end
   host:Hide()
   return hud
+end
+
+--- The boxes' top, px under the block's: the top row, the meta lines, a gap.
+function HUD:BoxTop()
+  return TOP_H + (self.nMeta > 0 and (self.nMeta * META_H + 2) or 0) + GAP
+end
+
+--- The block's height: FH.HEIGHT on the panel; the summary's adds its meta lines and drops the chips.
+function HUD:Height()
+  return self:BoxTop() + BOX_H + (self.hasChips and (GAP + CHIP_H) or 0) + TAIL
+end
+
+--- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own).
+function HUD:SetMeta(lines)
+  for i, fs in ipairs(self.meta) do
+    fs:SetText(lines and lines[i] or "")
+    tint(fs, "text.muted")
+  end
 end
 
 --- Paint the badge for session `s` (its text, its outline and its words in the state's color).
@@ -232,7 +281,7 @@ end
 
 --- The switch's pressed half for `basis`.
 function HUD:PaintSwitch(basis)
-  for v, b in pairs(self.seg) do FH.SetPressed(b, v == basis) end
+  FH.PaintSwitch(self.seg, basis)
 end
 
 -- Lay the chips centered on their row, each as wide as its words (equal widths when the client
@@ -266,18 +315,20 @@ function HUD:PaintNumbers(m, dim)
     b:SetAlpha(dim and 0.6 or 1)
   end
   self.dimmed = dim == true
+  if not self.hasChips then return end
   for i, pair in ipairs(FH.Chips(m)) do
     local c = self.chips[i]
     c.fs:SetText(muted .. pair[1] .. (muted ~= "" and "|r" or "") .. " " .. pair[2])
     tint(c.fs, "text.body")
   end
-  layoutChips(self, TOP_H + GAP + BOX_H + GAP)
+  layoutChips(self, self:BoxTop() + BOX_H + GAP)
 end
 
 --- Paint the whole HUD: zone, badge, switch and numbers, for model `m` of session `s`.
 function HUD:Paint(m, s, opts)
   opts = opts or {}
-  self.zone:SetText((s and s.zone and s.zone ~= "") and s.zone or (s and s.primaryZone) or L["Unknown"])
+  local zone = opts.zone or (s and s.zone ~= "" and s.zone) or (s and s.primaryZone)
+  self.zone:SetText((zone and zone ~= "") and zone or L["Unknown"])
   tint(self.zone, "text.heading")
   self:PaintBadge(s, opts.idleMinutes)
   self:PaintSwitch(m.basis)
@@ -294,7 +345,7 @@ function HUD:Place(y)
   self.boxes.vendor:SetWidth(w)
   self.boxes.ah:SetWidth(w)
   self.host:Show()
-  return y + FH.HEIGHT
+  return y + self:Height()
 end
 
 function HUD:Hide() self.host:Hide() end

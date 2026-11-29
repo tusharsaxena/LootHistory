@@ -282,6 +282,34 @@ pointer, so `FP:AttachHistoryMark` keeps the hover face and puts the state color
 `FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
 summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
 
+## The sessions list and the summary (F9)
+
+**The sessions list** (`LootHistoryFarmSessions`, 440 x 340, docked to the panel) opens on a tool
+row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
+zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
+the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
+pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
+whose zone has no session left reads as All zones again. The columns are Date, Zone, Active, AH
+total, AH /h and the best-per-zone star; Zone is the flexible column, so it takes the spare width and
+cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
+the Details window's are. Every second row is striped. Two hint lines close the window (click for
+the summary, double-click for the record, right-click to rename or delete, the star). On an install
+without the library's dropdown the filter is not drawn and the list shows every zone.
+
+**The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
+finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
+`chips = false`): the session's primary zone, the **Finished** badge in `text.muted`, the Gross / Net
+switch, then two meta lines (the date, the start and end times, active and paused time; the
+character in its class color and the zones by time spent), then the Vendor value and Auction value
+boxes. Under it three static tables with gold headings, column headers and striped rows:
+**Activity** (Source / Count twice, the panel's lines and its `hideZero`), **Top items** (Item / Qty /
+AH value, the three best items by AH value, names in their quality color) and **By source**
+(Source / Value / Share, the three largest sources in the History window's source hues, the shares
+summing to 100 over every source). A table with no rows is not drawn. The old meta line, headline,
+basis line and Money / Items / Costs lines are gone: the boxes carry the totals and Net carries the
+costs, and the Details window's Costs tab lists them. The meta lines cut rather than wrap and the
+window's height is the sum of what it places, so nothing draws past the frame. Smoke FARM-31.
+
 ## Storage and caps
 
 The log is one packed string per line, `<t>|<k>|<fields>`, `t` the seconds since the start; a `|`

@@ -2774,6 +2774,22 @@ and the sessions list at their smallest widths → no header runs past the right
 or cell cut off at the right edge, a tab without shaded rows, or a Source in the plain body color.
 Result:
 
+**FARM-31. The sessions list and the summary (F9).** Client: both. Finish three sessions, two in
+one zone with a long name and one elsewhere, then open the panel's **Sessions** → a tool row with
+**All zones** on the left and the Gross / Net switch on the right, then the headers Date, Zone,
+Active, AH total and AH /h, every second row shaded, the zone names in full, the coin icons, and a
+star on the better session in each zone. Pick the long zone in the filter → only its two sessions,
+one star. Click **Net** → the totals and rates drop by the costs and the panel's HUD switch moves
+with it. Two hint lines close the window. Click a row → the summary opens: the zone, a muted
+**Finished** badge and the switch, then the date, times and active time, then the character in its
+class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
+**Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
+Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
+the Details and Close buttons under the last table. Finish a session with only coin looted → the
+summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
+frame, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+that does not move the HUD's. Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -3615,6 +3631,9 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the feedback round's sessions list and summary rework (F9, N1.4, 2026-11-29), awaiting
+the owner: FARM-31, new, on both clients.
 
 Added by the feedback round's Details window tables (F8, N1.3, 2026-11-29), awaiting the owner:
 FARM-30, new, on both clients.

@@ -4,7 +4,8 @@
 -- rows against the filter, the test sample's mockup rows and its best-per-zone stars, the Measure
 -- cycle in the saved view, the click, double-click and right-click routes, the Rename and Delete
 -- popups (a sim row edits the sim store), the test-mode refusal, TD.Publish, and the sessions list
--- (a companion with close alone, docked, one tooltip group with the panel).
+-- (a companion with close alone, docked, one tooltip group with the panel; F9's zone filter, Gross /
+-- Net switch, column fit and hint lines).
 --
 -- After tests/test_farm_details.lua, with the whole addon brought up. Every case runs on a scratch
 -- db.global.farm with time() on a test clock, and closes every window it opened.
@@ -487,7 +488,7 @@ test("FarmPanel sessions: this character's saved sessions, newest first, at AH v
     assertEqual(T.coinLetters(rowText(vis[2])), "24 Nov|Isle of Dorn|1:00|500g|500g|*")
     local labels = {}
     for i, col in ipairs(list.spec.columns) do labels[i] = col.label end
-    assertEqual(table.concat(labels, ","), "Date,Zone,Active,Total,/h,")
+    assertEqual(table.concat(labels, ","), "Date,Zone,Active,AH total,AH /h,")
     -- A rename repaints the open list (coalesced).
     F:Rename({ store = "live", char = me(), id = 2 }, "Deep run")
     M.__fireTimers()
@@ -527,5 +528,61 @@ test("FarmPanel sessions: rows route like the tab's", function()
       row:__fire("OnDoubleClick", "LeftButton")
     end)
     assertEqual(table.concat(got, ","), "summary:2,details:2")
+  end)
+end)
+
+test("FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)", function()
+  -- red under: a filter that lists another character's zones, keeps a stale pick, or filters nothing.
+  world(function()
+    local store = seed()
+    put(store, finished(me(), 3, T0 - 4 * 86400, "Isle of Dorn", 1800, 100))
+    FP:Show(); FP:ShowSessions()
+    local f = FP:SessionsWindow()
+    local dd = f.zoneFilter
+    assertTrue(dd ~= nil, "the library's dropdown")
+    local labels = {}
+    for i, o in ipairs(dd._options) do labels[i] = o.label end
+    assertEqual(table.concat(labels, ","), "All zones,Isle of Dorn,Ringing Deeps")
+    assertEqual(dd.text:GetText(), "All zones")
+    assertEqual(#f.list:Visible(), 3)
+    dd.onSelect("Isle of Dorn")
+    local vis = f.list:Visible()
+    assertEqual(#vis, 2, "Isle of Dorn only")
+    assertEqual(vis[1].s.primaryZone, "Isle of Dorn"); assertEqual(vis[2].s.primaryZone, "Isle of Dorn")
+    assertEqual(dd.text:GetText(), "Isle of Dorn")
+    assertTrue(vis[1].best and not vis[2].best, "one star in the zone")
+    -- Both Isle of Dorn sessions go: the pick reads as All zones again.
+    store[me()].sessions = { store[me()].sessions[2] }
+    FP:RefreshSessions()
+    assertEqual(FP.sessionsZone, nil)
+    assertEqual(#f.list:Visible(), 1)
+    assertEqual(dd.text:GetText(), "All zones")
+    FP:SetSessionsZone(nil)
+  end)
+end)
+
+test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width", function()
+  world(function()
+    seed()
+    FP:Show(); FP:ShowSessions()
+    local f = FP:SessionsWindow()
+    assertTrue(f.seg.gross.__pressed and not f.seg.net.__pressed, "gross by default")
+    f.seg.net:__fire("OnClick", "LeftButton")
+    M.__fireTimers()
+    assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "the same setting as the HUD's (F2)")
+    assertTrue(f.seg.net.__pressed, "the switch follows the row")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
+    M.__fireTimers()
+    local list = f.list
+    local widest, at = 0, nil
+    for i, w in ipairs(list.widths) do if w > widest then widest, at = w, i end end
+    assertEqual(list.spec.columns[at].key, "zone", "the zone column is the widest")
+    assertTrue(widest >= 130, "room for a full zone name: " .. widest)
+    local sum = 0
+    for _, w in ipairs(list.widths) do sum = sum + w end
+    assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")
+    assertEqual(#f.hints, 2)
+    assertTrue(f.hints[1]:GetText():find("summary", 1, true) ~= nil)
+    assertTrue(f.hints[2]:GetText():find("best per hour", 1, true) ~= nil)
   end)
 end)

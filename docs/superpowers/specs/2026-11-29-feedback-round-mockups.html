@@ -308,6 +308,11 @@ section.req>h2 small{color:var(--muted);font-weight:500;font-size:13px;margin-le
           </div>
         </div>
         <div class="wbody" style="padding-top:2px">
+          <div class="sh">Activity</div>
+          <table class="tbl alt2"><colgroup><col><col style="width:13%"><col><col style="width:15%"></colgroup>
+            <thead><tr><th>Source</th><th>Count</th><th style="text-align:left;padding-left:14px">Source</th><th>Count</th></tr></thead>
+            <tbody><tr><td class="k">Mobs looted</td><td>129</td><td class="k" style="padding-left:14px">Items looted</td><td>191</td></tr>
+            <tr><td class="k">Nodes gathered</td><td>0</td><td class="k" style="padding-left:14px">Experience</td><td>+13,744</td></tr></tbody></table>
           <div class="sh">Top items</div>
           <table class="tbl alt2"><colgroup><col><col style="width:14%"><col style="width:28%"></colgroup>
             <thead><tr><th>Item</th><th>Qty</th><th>AH value</th></tr></thead>
@@ -327,7 +332,7 @@ section.req>h2 small{color:var(--muted);font-weight:500;font-size:13px;margin-le
     <ul class="notes">
       <li><b>Sessions list:</b> column headers, full zone names (the zone column takes the spare width and ellipsizes only when the window is narrow), a zone filter, the same Gross / Net switch, alternating rows, and the star for the best rate in each zone.</li>
       <li><b>Summary:</b> the same HUD as the live panel (zone, Finished badge, the two boxes), the date, times and character under it, then Top items and By source as real tables inside the window. The stray lines that floated outside the frame are gone.</li>
-      <li>The summary opens when a session finishes and when you click a row in the list.</li>
+      <li>The summary is the post-farm screen: it opens when a session finishes, and when you click a row in the list. It now carries Activity too, as a table with column headers.</li>
     </ul>
   </div>
 </section>

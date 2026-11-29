@@ -4,8 +4,9 @@
 -- the Log's visible-slice binding over 2000 lines and its dropped-lines note, the resize spy (a size
 -- tick relays only; one rebind and one save on release), the header marks (settings and close, not a
 -- companion), the session reference and its follow into the saved list, the coalesced live refresh,
--- the summary's golden text against the mockup's values, Finish opening it, the refusals and the
--- stand-down.
+-- the summary (F9: the HUD with its Finished badge and meta lines, the Activity, Top items and By
+-- source tables, nothing past the frame, the Gross / Net switch), Finish opening it, the refusals
+-- and the stand-down.
 --
 -- After tests/test_farm_panel.lua, with the whole addon brought up. Every case runs on a scratch
 -- db.global.farm with time() on a test clock, closes what it opened and hides both windows.
@@ -585,48 +586,118 @@ end)
 
 -- ── the summary ──────────────────────────────────────────────────────────────────────────────
 
-test("FarmDetails: the summary reads the mockup's golden text", function()
+--- The farm settings row `key` set to `v` for the call, then put back.
+local function withFarm(key, v, fn)
+  local fs = NS.db.profile.settings.farm
+  local old = fs[key]
+  fs[key] = v
+  local ok, err = pcall(fn)
+  fs[key] = old
+  if not ok then error(err, 0) end
+end
+
+local function tableRows(t)
+  local out = {}
+  for i = 1, t.shown do out[i] = T.coinLetters(t:RowText(i)) end
+  return table.concat(out, ";")
+end
+
+test("FarmDetails: the summary is the HUD with its Finished badge, two meta lines and three tables (F9)", function()
+  -- red under: the old meta/headline/kv lines, a table without headers, or names without their hue.
+  world(function()
+    local ref = save(mockFinished())
+    withFarm("hideZero", true, function()
+      FD:OpenSummary(ref)
+      local f = sw()
+      assertTrue(f:IsShown())
+      assertEqual(f.title:GetText(), "Session summary: Isle of Dorn")
+      assertTrue(f.hud:IsShown(), "the panel's HUD")
+      assertEqual(f.hud.zone:GetText(), "Isle of Dorn", "the primary zone")
+      assertEqual(f.hud.badge.fs:GetText(), "Finished")
+      assertEqual(f.hud.badgeToken, "text.muted", "the finished state color (F6)")
+      assertEqual(#f.hud.chips, 0, "no chips: Activity carries them")
+      assertEqual(f.hud.meta[1]:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active, 17 m paused")
+      local second = f.hud.meta[2]:GetText()
+      assertTrue(second:find("Charone", 1, true) ~= nil, "the character")
+      assertTrue(second:find("Isle of Dorn, Ringing Deeps", 1, true) ~= nil, "the zones by time")
+      assertFalse(f.hud.meta[1]:GetWordWrap() == true, "a meta line cuts, never wraps")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,466g")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g /h")
+      assertEqual(T.coinLetters(f.hud.boxes.vendor.total:GetText()), "327g 50s")
+      assertTrue(f.hud.seg.gross.__pressed, "the HUD's basis")
+      assertEqual(f.activityTable.heading:GetText(), "Activity")
+      assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
+      assertEqual(tableRows(f.activityTable), "Mobs looted|97|Items looted|402;Nodes gathered|88|Quests turned in|5")
+      assertEqual(f.topTable.heading:GetText(), "Top items")
+      assertEqual(f.topTable:HeaderText(), "Item|Qty|AH value")
+      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g;Ironclaw Ore|96|278g")
+      local r, g, b = NS.QualityColor(2)
+      local cr, cg, cb = f.topTable.rows[1].cells[1]:GetTextColor()
+      assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(r, g, b), "the quality color")
+      assertEqual(f.sourceTable.heading:GetText(), "By source")
+      assertEqual(f.sourceTable:HeaderText(), "Source|Value|Share")
+      -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
+      assertEqual(tableRows(f.sourceTable), "Gathering|723g|49%;Kill|677g|46%;Container|65g|5%")
+      local kr, kg, kb = FD.SourceColor("KILL")
+      cr, cg, cb = f.sourceTable.rows[2].cells[1]:GetTextColor()
+      assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(kr, kg, kb), "the source hue (F8)")
+      assertTrue(f.topTable.rows[2].striped and not f.topTable.rows[1].striped, "every second row striped")
+      assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
+      assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
+    end)
+  end)
+end)
+
+test("FarmDetails: the summary's Activity follows the panel's hideZero", function()
+  world(function()
+    local ref = save(mockFinished())
+    withFarm("hideZero", false, function()
+      FD:OpenSummary(ref)
+      local rows = tableRows(sw().activityTable)
+      assertTrue(rows:find("Fish caught|0", 1, true) ~= nil, "a zero line shows with hideZero off: " .. rows)
+    end)
+  end)
+end)
+
+test("FarmDetails: nothing in the summary draws past its frame (F9)", function()
+  -- red under: a height that ignores a table or the strip, so a row lands under the footer or outside.
+  world(function()
+    local function check(what)
+      local f = sw()
+      local footerTop = f:GetHeight() - NS.FooterHeight()
+      assertTrue(f.bodyBottom ~= nil and f.bodyBottom <= footerTop, what .. ": the body ends above the footer")
+      for _, t in ipairs({ f.activityTable, f.topTable, f.sourceTable }) do
+        for i = 1, t.shown do
+          local y = t.rows[i].__points[1].y
+          assertTrue(-y + t.rowH <= footerTop, what .. ": a row inside the frame")
+        end
+      end
+    end
+    local ref = save(mockFinished())
+    FD:OpenSummary(ref)
+    check("the mockup's session")
+    -- A money-only session: no items, so Top items is not drawn and the window shrinks to fit.
+    local s = mockFinished(2)
+    s.items, s.money = {}, { KILL = 50000 }
+    s.totals = FM.Totals(s)
+    FD:OpenSummary(save(s))
+    assertFalse(sw().topTable:IsShown(), "no items, no Top items table")
+    assertTrue(sw().sourceTable:IsShown())
+    check("a money-only session")
+  end)
+end)
+
+test("FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow", function()
   world(function()
     local ref = save(mockFinished())
     FD:OpenSummary(ref)
     local f = sw()
-    assertTrue(f:IsShown())
-    assertEqual(f.title:GetText(), "Session summary: Isle of Dorn")
-    assertEqual(f.meta:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active (17 m paused)"
-      .. " \194\183 Charone \194\183 Isle of Dorn, Ringing Deeps")
-    assertEqual(T.coinLetters(f.value:GetText()), "1,466g")
-    assertTrue(f.value:GetText():find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(f.rate:GetText()), "1,221g/h")
-    assertEqual(T.coinLetters(f.sub:GetText()), "Gross, AH value \194\183 net 1,446g \194\183 1,205g/h")
-    local kv = {}
-    for i, p in ipairs(f.kv) do kv[i] = p.k:GetText() .. "=" .. p.v:GetText() end
-    assertEqual(T.coinLetters(table.concat(kv, "|")), "Money looted=261g 10s|Items, vendor / AH=66g 40s / 1,204g 90s"
-      .. "|Costs (repairs 9g, buys 11g)=-20g")
-    local m = f.model
-    local act = {}
-    for i, line in ipairs(m.activity) do act[i] = line.label .. "=" .. line.text end
-    assertEqual(table.concat(act, "|"), "Mobs looted=97|Items looted=402|Nodes gathered=88|Quests turned in=5",
-      "the enabled, non-zero lines")
-    local top = {}
-    for i, p in ipairs(f.top) do if p.k:IsShown() then top[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    assertEqual(T.coinLetters(table.concat(top, "|")), "Stormcharged Bracers=480g|Bismuth x212=445g|Ironclaw Ore x96=278g")
-    local src = {}
-    for i, p in ipairs(f.src) do if p.k:IsShown() then src[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
-    assertEqual(T.coinLetters(table.concat(src, "|")), "Gathering=723g \194\183 49%|Kill=677g \194\183 46%|Container=65g \194\183 5%")
-    assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
-    assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
-  end)
-end)
-
-test("FarmDetails: the summary's costs read n/a with ledger capture off", function()
-  world(function()
-    local ref = save(mockFinished())
-    withSettings({ recordGold = false }, function()
-      FD:OpenSummary(ref)
-      assertEqual(sw().kv[3].k:GetText(), "Costs")
-      assertEqual(sw().kv[3].v:GetText(), "n/a (needs ledger capture)")
-    end)
+    f.hud.seg.net:__fire("OnClick", "LeftButton")
+    M.__fireTimers()
+    assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "through the schema")
+    assertTrue(f.hud.seg.net.__pressed)
+    assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,446g", "net: costs off")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
   end)
 end)
 
