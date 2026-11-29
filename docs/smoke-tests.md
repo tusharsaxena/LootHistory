@@ -2423,7 +2423,7 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
 the **Feed** bar at the top picks which feed the five tabs edit. Start from the shipped defaults
-(press the Toasts page's **Defaults** first): only the Main feed is on, at Bottom Right. A check
+(press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center (reputation, experience, skill-ups) (F19). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
 **TOAST-1. A gain toasts at the slot, newest nearest it.** Client: both. Loot two different items a
@@ -2525,7 +2525,7 @@ each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** 
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 
-**TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Main feed on, take a reward the game
+**TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
 pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on Behavior → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
@@ -2583,7 +2583,7 @@ tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Be
 tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
 left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
-**TOAST-24. The Countdown tab (F25).** Client: both. Settings > Toasts, pick the Main feed, open the
+**TOAST-24. The Countdown tab (F25).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
 **Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
 color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class

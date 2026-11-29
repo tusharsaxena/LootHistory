@@ -1011,7 +1011,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 17
+- Database: a fresh store at schemaVersion 0 walks every step to 18
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1956,7 +1956,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (19)
+### test_views.lua (21)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -1977,6 +1977,8 @@ Total.
 - Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in every profile, Blizzard's Friz kept
 - Migrate v15->v16: the removed Item sources switch leaves every stored profile, other settings kept
 - Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped
+- Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults
+- Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)
 
 ### test_panel.lua (56)
 
@@ -2809,7 +2811,7 @@ Total.
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
-- Toasts page: the banner lists the three feeds, in order, and picks Main first
+- Toasts page: the banner lists the three feeds, in order, and picks Loot first
 - Toasts page: the strip is General, Content, Style, Motion, Countdown, Behavior (F25)
 - Toasts page: picking a feed keeps the tab and filters the rows to that feed
 - Toasts rows: every feed emits the same leaves in the same order, stamped with its feed
@@ -3341,7 +3343,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 19 |
+| test_views.lua | 21 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3402,4 +3404,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2891** |
+| **Total** | **2893** |

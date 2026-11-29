@@ -117,13 +117,13 @@ test("Toasts page: registered as its own settings page, between General and Prof
   if at.Profiles then assertTrue(at.Toasts < at.Profiles, "and before Profiles") end
 end)
 
-test("Toasts page: the banner lists the three feeds, in order, and picks Main first", function()
+test("Toasts page: the banner lists the three feeds, in order, and picks Loot first", function()
   onPage("main", "General", function(_, ctx)
     local dd = ctx.__bannerDropdown
     assertTrue(dd ~= nil, "the banner draws its picker")
     assertEqual(dd.labelText, "Feed")
     assertEqual(table.concat(dd.order, ","), "main,progress,extra")
-    assertEqual(dd.list.main, "Main feed"); assertEqual(dd.list.progress, "Progress feed")
+    assertEqual(dd.list.main, "Loot"); assertEqual(dd.list.progress, "Progress", "F19's names")
     assertEqual(dd.list.extra, "Third feed")
     assertEqual(dd.value, "main")
   end)
@@ -302,10 +302,9 @@ end)
 
 test("Toasts page: New feed turns on the next feed that is off and picks it; none left says so", function()
   onPage("main", "General", function()
+    -- F19: Loot and Progress both ship on, so the third feed is the one New feed turns on.
     assertTrue(TP.AddFeed())
-    assertTrue(stored("progress").enabled, "Progress was the first off")
-    assertEqual(TP.Selected(), "progress")
-    assertTrue(TP.AddFeed())
+    assertTrue(stored("extra").enabled, "the third feed was the first off")
     assertEqual(TP.Selected(), "extra")
     local lines = {}
     local savedPrint = NS.Print

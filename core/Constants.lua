@@ -237,7 +237,8 @@ C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] =
 -- The toast feeds' host constants (#38, toast spec §4.3, §8). The schema loads before any feed exists
 -- and must load without LibKa0s-Feed-1.0, so it reads these, never the major; tests/test_toast_model.lua
 -- pins SLOTS, NUDGE_MAX and SHOWN_MAX equal to NS.FeedLib's.
-C.TOAST_FEED_LABEL = { main = "Main feed", progress = "Progress feed", extra = "Third feed" }
+-- Feedback round F19: the feeds are ordinary, named for what a new profile shows on them.
+C.TOAST_FEED_LABEL = { main = "Loot", progress = "Progress", extra = "Third feed" }
 C.TOAST_SLOTS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 C.TOAST_NUDGE_MAX = 600     -- = LibKa0s-Feed-1.0 NUDGE_MAX; the nudge sliders' range, either way
 C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Shown at once" slider's top

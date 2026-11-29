@@ -313,6 +313,38 @@ local function retireFarmHeadline()
   return n
 end
 
+-- v17 -> v18 (feedback round F19): a new profile's feeds become Loot (items, money, currency,
+-- appearance) and Progress (reputation, XP, skill-ups), both on. An existing profile keeps what it
+-- had: wherever it stored nothing, the old defaults are written down (Main showed every kind, Progress
+-- was off), so the new defaults change nothing on screen. A fresh install, no history yet, has nothing
+-- to keep and is left on the new defaults. Idempotent (only unset values are written).
+local OLD_MAIN_KINDS = { "reputation", "xp", "skill" }
+local function keepFeedsUnderNewDefaults(g)
+  if type(g.history) ~= "table" or next(g.history) == nil then return 0 end
+  local sv = NS.db and NS.db.sv
+  local profiles = type(sv) == "table" and sv.profiles
+  if type(profiles) ~= "table" then return 0 end
+  local n = 0
+  for _, prof in pairs(profiles) do
+    if type(prof) == "table" then
+      prof.settings = type(prof.settings) == "table" and prof.settings or {}
+      local t = prof.settings
+      t.toasts = type(t.toasts) == "table" and t.toasts or {}
+      t.toasts.feeds = type(t.toasts.feeds) == "table" and t.toasts.feeds or {}
+      local feeds = t.toasts.feeds
+      feeds.main = type(feeds.main) == "table" and feeds.main or {}
+      feeds.main.kinds = type(feeds.main.kinds) == "table" and feeds.main.kinds or {}
+      for _, k in ipairs(OLD_MAIN_KINDS) do
+        if feeds.main.kinds[k] == nil then feeds.main.kinds[k] = true end
+      end
+      feeds.progress = type(feeds.progress) == "table" and feeds.progress or {}
+      if feeds.progress.enabled == nil then feeds.progress.enabled = false end
+      n = n + 1
+    end
+  end
+  return n
+end
+
 local MIGRATIONS = {
   -- v1 -> v2: point-in-time filtering (removed soft-add/soft-delete). Strip the retired
   -- per-record `viaWhitelist` flag; rows are never hidden/resurrected after capture. Non-
@@ -467,6 +499,10 @@ local MIGRATIONS = {
   -- v16 -> v17 (feedback round 2026-11-29, F2, F3): the farm headline's basis moves to
   -- `settings.farm.hudBasis`, and the retired Headline value leaves every stored profile. Idempotent.
   { to = 17, apply = function() return retireFarmHeadline() end },
+
+  -- v17 -> v18 (feedback round F19): existing profiles keep their feeds under the new Loot and
+  -- Progress defaults. Idempotent.
+  { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

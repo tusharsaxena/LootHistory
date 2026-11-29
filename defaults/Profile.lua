@@ -116,8 +116,12 @@ NS.defaults.profile = {
     toasts = {
       hideAlerts = false,
       feeds = {
-        main     = feed{ enabled = true, slot = "BOTTOMRIGHT", x = -220, y = 180, grow = "up" },
-        progress = feed{ slot = "TOP", x = 0, y = -160, grow = "down",
+        -- Feedback round F19: no feed is built in; a new profile gets Loot and Progress, both on, and
+        -- core/Database.lua's v18 step keeps an existing profile's feeds as they were.
+        main     = feed{ enabled = true, slot = "BOTTOMRIGHT", x = -220, y = 180, grow = "up",
+                         kinds = { item = true, money = true, currency = true, reputation = false,
+                                   appearance = true, xp = false, skill = false } },
+        progress = feed{ enabled = true, slot = "TOP", x = 0, y = -160, grow = "down",
                          kinds = { item = false, money = false, currency = false, reputation = true,
                                    appearance = false, xp = true, skill = true } },
         extra    = feed{ slot = "TOPLEFT", x = 0, y = -120, grow = "down" },

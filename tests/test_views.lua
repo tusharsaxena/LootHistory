@@ -352,7 +352,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 17)
+  assertEqual(sv.global.schemaVersion, 18)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -400,7 +400,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 17)
+  assertEqual(sv.global.schemaVersion, 18)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -421,7 +421,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 17)
+  assertEqual(sv.global.schemaVersion, 18)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -450,7 +450,7 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 17)
+  assertEqual(sv.global.schemaVersion, 18)
   local d = sv.profiles.Default.settings.farm
   assertEqual(d.hudBasis, "net", "the basis is carried")
   assertEqual(d.headlineBasis, nil, "the old basis key is gone")
@@ -467,4 +467,50 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
   sv.global.schemaVersion = 16
   migrate({ global = sv.global, sv = sv })
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- Feedback round F19: a new profile gets two ordinary feeds, Loot (items, money, currency,
+-- appearance) and Progress (reputation, XP, skill-ups), both on. Existing profiles keep what they had:
+-- v18 writes the old defaults down wherever a profile stored nothing (Main showed every kind,
+-- Progress was off), so the new defaults change nothing on screen for them. A brand-new install (no
+-- history yet) has nothing to keep. red under: no v18 step, one that overwrites a player's own pick,
+-- one that pins the old defaults on a fresh install, or one that is not idempotent.
+test("Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults", function()
+  local sv = {
+    global = { schemaVersion = 17, history = { { ts = 1 } } },
+    profiles = {
+      Untouched = {},
+      Picked    = { settings = { toasts = { feeds = { main = { kinds = { xp = false } },
+                                                      progress = { enabled = true } } } } },
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 18)
+  local u = sv.profiles.Untouched.settings.toasts.feeds
+  assertEqual(u.main.kinds.reputation, true); assertEqual(u.main.kinds.xp, true)
+  assertEqual(u.main.kinds.skill, true, "the old Main showed every kind")
+  assertEqual(u.progress.enabled, false, "the old Progress was off")
+  local pk = sv.profiles.Picked.settings.toasts.feeds
+  assertEqual(pk.main.kinds.xp, false, "a player's own pick is kept")
+  assertEqual(pk.main.kinds.skill, true, "and the kinds left unset are written down")
+  assertEqual(pk.progress.enabled, true, "a Progress the player turned on stays on")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 17
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+  local fresh = { global = { schemaVersion = 17, history = {} }, profiles = { Default = {} } }
+  migrate({ global = fresh.global, sv = fresh })
+  assertEqual(fresh.profiles.Default.settings, nil, "a fresh install keeps the new defaults")
+end)
+
+test("Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)", function()
+  local f = NS.defaults.profile.settings.toasts.feeds
+  assertEqual(NS.Constants.TOAST_FEED_LABEL.main, "Loot"); assertEqual(NS.Constants.TOAST_FEED_LABEL.progress, "Progress")
+  assertEqual(f.main.enabled, true); assertEqual(f.progress.enabled, true)
+  for _, k in ipairs({ "item", "money", "currency", "appearance" }) do assertEqual(f.main.kinds[k], true, "Loot: " .. k) end
+  for _, k in ipairs({ "reputation", "xp", "skill" }) do
+    assertEqual(f.main.kinds[k], false, "Loot leaves " .. k .. " to Progress")
+    assertEqual(f.progress.kinds[k], true, "Progress: " .. k)
+  end
+  assertEqual(f.extra.enabled, false, "the third feed ships off")
 end)

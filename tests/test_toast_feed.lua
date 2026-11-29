@@ -467,7 +467,7 @@ test("Toasts: an unlocked, empty feed previews its samples; a lock clears them",
   end)
   assertEqual(table.concat(log, ","), "SetLocked:false,Preview:" .. #NS.ToastSample.ForFeed("main")
     .. ",SetLocked:true,ClearPreview", "one sample per kind the feed shows, cleared on the lock")
-  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 10 or 9, "the Main feed shows every sample (F13)")
+  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 6 or 5, "Loot shows its kinds' samples (F13, F19)")
 end)
 
 test("Toasts: an unlock over live rows previews nothing", function()
@@ -597,7 +597,7 @@ test("Toasts: a drop through the real seam keeps its nudge and the feed's grow (
 end)
 
 test("Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)", function()
-  withFeeds({ main = { enabled = true } }, function()
+  withFeeds({ main = { enabled = true }, progress = { enabled = false } }, function()
     local savedU, calls = Toasts.SetUnlocked, {}
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
     NS.State.toastUnlocked.extra = true
@@ -626,7 +626,7 @@ test("Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)"
 end)
 
 test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)", function()
-  withFeeds({ main = { enabled = true }, extra = { enabled = true } }, function()
+  withFeeds({ main = { enabled = true }, progress = { enabled = false }, extra = { enabled = true } }, function()
     local savedU, savedT, calls = Toasts.SetUnlocked, Toasts.Test, {}
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
     Toasts.Test = function(_, fid) calls[#calls + 1] = "t:" .. fid; return 1 end
@@ -655,7 +655,8 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
 end)
 
 test("ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)", function()
-  withFeeds({ main = { enabled = true },
+  withFeeds({ main = { enabled = true, kinds = { item = true, money = true, currency = true, reputation = true,
+                                                 appearance = true, xp = true, skill = true } },
               progress = { enabled = true, kinds = { item = false, money = false, currency = false, reputation = true,
                                                      appearance = false, xp = true, skill = true } } }, function()
     local names = {}

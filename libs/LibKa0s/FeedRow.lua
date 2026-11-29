@@ -33,7 +33,12 @@
 --            `bar.border`, else borderColor. A merge pulses its alpha (Animate)
 --   fonts    every string through S.HudFont, one font object per look; no string gets a SetFont of
 --            its own. The title at fontSize, every other string at fontSize2, each scaled by
---            S.HudFontSize; the drawn sizes are kept on the row for Place
+--            S.HudFontSize, the drawn sizes kept for Place. A spec's <part>Style (minor 3; { size
+--            8..24, font, outline, shadow }) changes what it names through the same S.HudFont, one
+--            object per resolved look, and Place counts its size. Unstyled, the row's object
+--   parts    minor 3: a spec's <part>Parts joined with <part>Sep into the string, then fitted in
+--            Place to the width its line leaves, pieces dropped from the end; the first stays,
+--            bounded to ellipsize. An unmeasurable width (none above 0) shows every piece
 --   text     the spec's own color, then fontClass, then the skin's HudTextColor (the title) or
 --            HudLabelColor (the rest), else fontColor
 --   bar      the two parts O.BarGroup emits, each on its own: barTextureFromSkin, S.BarTexture,
@@ -58,8 +63,8 @@
 -- the text fontColor (white) and the spec's colors where given, the bar barColor, flat. The fonts
 -- are the client's templates, GameFontHighlight for the title and GameFontHighlightSmall for the
 -- rest: the font, fontSize, fontSize2, fontFlags and fontShadow overrides need the facade's
--- S.HudFont and do not draw here, and Place measures the templates' own sizes. Every facade call
--- is presence-checked; none raises.
+-- S.HudFont and do not draw here, and neither does a part's style; Place measures the templates'
+-- own sizes. Parts still fit. Every facade call is presence-checked; none raises.
 --
 -- LEVELS (frame-layering-§3). A row's band is ROW_BAND levels over its base, the container's level
 -- plus 1 plus ROW_BAND times its build index (wrapping after ROW_BANDS): the row at +0, the icon
@@ -71,11 +76,12 @@
 -- Minor 2 (Loot History's feedback round, F25): the bar's height, edge, anchor side and direction,
 -- and its track, from the style; the anchor moves from Place to Restyle, which also drops the
 -- bar's width cache, so a Refresh that changes only the direction re-sizes the bar.
+-- Minor 3 (Loot History's feedback round, F17): a part's own text style; parts that fit their line.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 2
+local ROW_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -84,13 +90,16 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.FeedRow = ROW_MINOR
 
 local sin, pi, max, min, floor = math.sin, math.pi, math.max, math.min, math.floor
+local concat = table.concat
 local HUGE = math.huge
 
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 local ICON_CROP = 0.07
 local BAR_HEIGHT = 2
 local GLOW_SIZE = 2
-local TITLE_GAP, COUNT_GAP = 3, 4
+local TITLE_GAP, COUNT_GAP, LINE_GAP = 3, 4, 4
+local STYLE_MIN, STYLE_MAX = 8, 24   -- a part style's size, clamped like the style's fontSize2
+local OUTLINES = { NONE = "", OUTLINE = "OUTLINE", THICKOUTLINE = "THICKOUTLINE" }
 local FONT_TITLE, FONT_SMALL = "GameFontHighlight", "GameFontHighlightSmall"
 local DEGRADED_EDGE = { 0.3, 0.3, 0.3, 1 }
 local ROW_BAND, ROW_BANDS = 6, 20   -- levels per row, and bands before they wrap (2 * SHOWN_MAX)
@@ -189,6 +198,90 @@ local function partOf(spec, i)
   return EMPTY
 end
 
+-- == parts ====================================================================================
+
+local PIECES = {}   -- one scratch list: every join and fit below fills it and keeps nothing
+--- The filled strings of `parts` in order, into PIECES. Answers how many.
+local function piecesOf(parts)
+  local n = 0
+  for _, p in ipairs(type(parts) == "table" and parts or EMPTY) do
+    if filled(p) then n = n + 1; PIECES[n] = p end
+  end
+  for i = #PIECES, n + 1, -1 do PIECES[i] = nil end
+  return n
+end
+local function sepOf(sep) return type(sep) == "string" and sep or " " end
+
+--- t[name] set to the full join of t[partsKey] when it holds a filled piece; else left as given.
+local function joinInto(t, name, partsKey, sepKey)
+  local n = piecesOf(t[partsKey])
+  if n > 0 then t[name] = concat(PIECES, sepOf(t[sepKey]), 1, n) end
+end
+local function rawWidth(fs) return (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs) end
+--- The drawn width of `fs`'s text, or nil when the client answers none above 0.
+local function widthOf(fs)
+  local ok, w = pcall(rawWidth, fs)
+  if ok and finite(w) and w > 0 then return w end
+  return nil
+end
+
+--- A bound a fit set on `fs` let go, so it measures and draws unbounded again.
+local function unbind(R, fs)
+  if R.bound[fs] then R.bound[fs] = nil; fs:SetWidth(0) end
+end
+
+--- `fs` drawn from `parts`, its pieces dropped from the end until the text fits `avail`; the first
+--- one stays, bounded to `avail` when it is still wider. An unmeasurable width shows every piece.
+local function fit(R, fs, parts, sep, avail)
+  unbind(R, fs)
+  local n = piecesOf(parts)
+  if n == 0 then return end
+  sep = sepOf(sep)
+  for k = n, 1, -1 do
+    fs:SetText(concat(PIECES, sep, 1, k))
+    local w = widthOf(fs)
+    if not w then return k < n and fs:SetText(concat(PIECES, sep, 1, n)) end
+    if w <= avail then return end
+  end
+  R.bound[fs] = true
+  fs:SetWidth(max(1, avail))
+end
+
+--- The width `fs` takes with its gap, 0 when it shows nothing.
+local function taken(fs, gap) return filled(fs:GetText()) and (widthOf(fs) or 0) + gap or 0 end
+--- The least `fs` will take with its gap: its first piece's width, or its text's without parts.
+local function least(fs, parts, gap)
+  if piecesOf(parts) > 0 then fs:SetText(PIECES[1]) end
+  return taken(fs, gap)
+end
+
+--- One line's two strings fitted to `avail`: `s` (the count, a line's right part) first, against
+--- what the first piece of `p` (the title, the left part) leaves it, then `p` against what `s` took.
+local function fitPair(R, p, pParts, pSep, s, sParts, sSep, avail, gap)
+  unbind(R, p)
+  unbind(R, s)
+  local hasP, hasS = piecesOf(pParts) > 0, piecesOf(sParts) > 0
+  if not (hasP or hasS) then return end
+  if hasS and filled(s:GetText()) then fit(R, s, sParts, sSep, avail - least(p, pParts, gap)) end
+  if hasP then fit(R, p, pParts, pSep, avail - taken(s, gap)) end
+end
+
+--- Every parted string of the row fitted to the `inner` width its line leaves it.
+local function fitRow(R, spec, inner)
+  local lead = 0
+  if filled(spec.prefix) and (piecesOf(spec.titleParts) > 0 or piecesOf(spec.countParts) > 0) then
+    lead = taken(R.prefix, TITLE_GAP)
+  end
+  fitPair(R, R.title, spec.titleParts, spec.titleSep, R.count, spec.countParts, spec.countSep, inner - lead,
+    COUNT_GAP)
+  for i = 1, 3 do
+    local part, line = partOf(spec, i), R.lines[i]
+    fitPair(R, line.left, part.leftParts, part.leftSep, line.right, part.rightParts, part.rightSep, inner,
+      LINE_GAP)
+  end
+  fit(R, R.sub, spec.subParts, spec.subSep, inner)
+end
+
 -- == build ====================================================================================
 
 local function level(f)
@@ -283,7 +376,7 @@ function Row.Build(container, n)
   local band = ((tonumber(n) or 1) - 1) % ROW_BANDS
   f:SetFrameLevel(level(container) + 1 + ROW_BAND * band)
   f:Hide()
-  local R = { frame = f, spec = { lines = { {}, {}, {} } } }
+  local R = { frame = f, spec = { lines = { {}, {}, {} } }, sized = {}, steps = {}, bound = {} }
   R.specLines = R.spec.lines   -- the three sub-tables the shell hands back after every wipe
   R.bg = f:CreateTexture(nil, "BACKGROUND", nil, -6)
   R.bg:SetAllPoints(f)
@@ -400,16 +493,39 @@ local function placeSub(R, f, l, r, y, right)
   R.sub:SetJustifyH(right and "RIGHT" or "LEFT")
 end
 
+--- The size a styled string draws at (the last paint kept it), else `default`.
+local function sizeOn(R, fs, default) return R.sized[fs] or default end
+--- The title line's size and what styled secondary lines add past lineSize; R.steps[i] line i's
+--- size (0 empty). Unstyled: titleSize and 0, as at minor 2.
+local function lineSizes(R, spec, titleSize, lineSize)
+  local top = sizeOn(R, R.title, titleSize)
+  if filled(spec.prefix) then top = max(top, sizeOn(R, R.prefix, 0)) end
+  if filled(spec.count) then top = max(top, sizeOn(R, R.count, 0)) end
+  local extra = 0
+  for i = 1, 3 do
+    local part, line, size = partOf(spec, i), R.lines[i], 0
+    if filled(part.left) then size = sizeOn(R, line.left, lineSize) end
+    if filled(part.right) then size = max(size, sizeOn(R, line.right, lineSize)) end
+    R.steps[i] = size
+    if size > 0 then extra = extra + size - lineSize end
+  end
+  if filled(spec.sub) then extra = extra + sizeOn(R, R.sub, lineSize) - lineSize end
+  return top, extra
+end
+
 --- The regions laid out for R.spec: the icon on its side, the title line and each filled secondary
---- line under it, the bar on its edge. Sizes the row to `layout.width` and its height, which it
---- answers. The height and the line steps count the sizes the strings are DRAWN at, which the last
---- paint kept on the row; `st` (the style snapshot) answers for a row not painted yet.
+--- line under it, the bar on its edge, then every parted string fitted to its line. Sizes the row to
+--- `layout.width` and its height, which it answers. The height and the line steps count the sizes
+--- the strings are DRAWN at (a styled part's own), which the last paint kept on the row; `st` (the
+--- style snapshot) answers for a row not painted yet. What styled lines add past lineSize rides on
+--- the model's title term, so the rowHeight floor still applies to the whole.
 function Row.Place(R, L, st)
   local model = lib.__model
   local spec, f = R.spec, R.frame
   local titleSize = R.titleSize or (st and st.fontSize) or model.FONT_SIZE
   local lineSize = R.lineSize or (st and st.fontSize2) or model.FONT_SIZE2
-  local h = model.RowHeight(spec, L, titleSize, lineSize)
+  local top, extra = lineSizes(R, spec, titleSize, lineSize)
+  local h = model.RowHeight(spec, L, top + extra, lineSize)
   f:SetSize(L.width, h)
   local iconW = placeIcon(R, f, L)
   local onRight = L.iconSide == "right"
@@ -418,12 +534,13 @@ function Row.Place(R, L, st)
   local right = L.align == "right"
   local y = -L.padding
   placeTitle(R, f, l, r, y, right)
-  y = y - (titleSize + 2)
+  y = y - (top + 2)
   for i = 1, 3 do
-    if placeLine(R.lines[i], partOf(spec, i), f, l, r, y, right) then y = y - (lineSize + 2) end
+    if placeLine(R.lines[i], partOf(spec, i), f, l, r, y, right) then y = y - (R.steps[i] + 2) end
   end
   placeSub(R, f, l, r, y, right)
   placeBar(R, st)
+  fitRow(R, spec, L.width - l - r)
   R.width = L.width
   return h
 end
@@ -556,13 +673,42 @@ local function faceOf(S, st)
   return media("font", v)
 end
 
-local function hudFont(S, fs, face, size, st)
+--- A part style's face as a path (an LSM font name through LibSharedMedia-3.0), or nil.
+local function styleFace(ps)
+  local v = ps.font
+  if not filled(v) then return nil end
+  return v:find("[\\/]") and v or media("font", v)
+end
+--- A part style's size clamped to STYLE_MIN..STYLE_MAX, or nil.
+local function styleSize(ps) return finite(ps.size) and min(max(ps.size, STYLE_MIN), STYLE_MAX) or nil end
+
+--- `fs`'s look through S.HudFont: the row's, with what a part style `ps` names over it.
+local function hudFont(S, fs, face, size, st, ps)
+  local flags, shadow, shadowFromSkin = st.fontFlags, st.fontShadow, st.fontShadowFromSkin
+  if ps then
+    face = styleFace(ps) or face
+    flags = OUTLINES[ps.outline] or flags
+    if type(ps.shadow) == "boolean" then shadow, shadowFromSkin = ps.shadow, false end
+  end
   FONT_OPTS.face = face
   FONT_OPTS.size = size
-  FONT_OPTS.flags = type(S.FontFlags) == "function" and S.FontFlags(st.fontFlags) or st.fontFlags
-  FONT_OPTS.shadow = st.fontShadow
-  FONT_OPTS.shadowFromSkin = st.fontShadowFromSkin
+  FONT_OPTS.flags = type(S.FontFlags) == "function" and S.FontFlags(flags) or flags
+  FONT_OPTS.shadow = shadow
+  FONT_OPTS.shadowFromSkin = shadowFromSkin
   S.HudFont(fs, FONT_OPTS)
+end
+
+--- `fs` drawn at `size` (the row's), or at its part style's own size, scaled as fontSize2 is; the
+--- styled size kept on the row for Place.
+local function fontFor(R, fs, S, face, size, st, ps)
+  ps = type(ps) == "table" and ps or nil
+  local own = ps and styleSize(ps)
+  if own then
+    size = type(S.HudFontSize) == "function" and S.HudFontSize(own, st.fontSizeFromSkin) or own
+    if not finite(size) then size = own end
+  end
+  hudFont(S, fs, face, size, st, ps)
+  R.sized[fs] = own and size or nil
 end
 
 --- `fn(fs, ...)` for every string of the row but the title.
@@ -572,7 +718,6 @@ local function eachSmall(R, fn, ...)
 end
 
 local function setObject(fs, name) fs:SetFontObject(name) end
-local function fontOn(fs, S, face, size, st) hudFont(S, fs, face, size, st) end
 
 --- The size the client font object named `name` draws at, else `fallback`.
 local function objectSize(name, fallback)
@@ -589,6 +734,7 @@ local function paintFonts(R, S, st)
   if not (S and type(S.HudFont) == "function") then
     setObject(R.title, FONT_TITLE)
     eachSmall(R, setObject, FONT_SMALL)
+    for fs in pairs(R.sized) do R.sized[fs] = nil end
     local model = lib.__model
     R.titleSize = objectSize(FONT_TITLE, model.FONT_SIZE)
     R.lineSize = objectSize(FONT_SMALL, model.FONT_SIZE2)
@@ -600,8 +746,17 @@ local function paintFonts(R, S, st)
   if type(sizeFn) == "function" then
     big, small = sizeFn(big, st.fontSizeFromSkin), sizeFn(small, st.fontSizeFromSkin)
   end
-  hudFont(S, R.title, face, big, st)
-  eachSmall(R, fontOn, S, face, small, st)
+  local spec = R.spec
+  fontFor(R, R.title, S, face, big, st, spec.titleStyle)
+  fontFor(R, R.prefix, S, face, small, st, spec.prefixStyle)
+  fontFor(R, R.count, S, face, small, st, spec.countStyle)
+  fontFor(R, R.sub, S, face, small, st, spec.subStyle)
+  fontFor(R, R.badge, S, face, small, st, spec.badgeStyle)
+  for i = 1, 3 do
+    local part, line = partOf(spec, i), R.lines[i]
+    fontFor(R, line.left, S, face, small, st, part.leftStyle)
+    fontFor(R, line.right, S, face, small, st, part.rightStyle)
+  end
   R.titleSize = finite(big) and big or st.fontSize
   R.lineSize = finite(small) and small or st.fontSize2
 end
@@ -755,9 +910,24 @@ end
 
 local function setText(fs, s) fs:SetText(filled(s) and s or "") end
 
---- `spec` (R.spec) drawn: every string's text, then the style over it.
+--- `spec`'s parted strings joined into their fields, each line's too.
+local function joinAll(spec)
+  joinInto(spec, "title", "titleParts", "titleSep")
+  joinInto(spec, "count", "countParts", "countSep")
+  joinInto(spec, "sub", "subParts", "subSep")
+  for i = 1, 3 do
+    local part = partOf(spec, i)
+    if part ~= EMPTY then
+      joinInto(part, "left", "leftParts", "leftSep")
+      joinInto(part, "right", "rightParts", "rightSep")
+    end
+  end
+end
+
+--- `spec` (R.spec) drawn: every string's text (parts joined whole; Place fits them), then its style.
 function Row.Paint(R, spec, cfg)
   spec = spec or R.spec
+  joinAll(spec)
   setText(R.prefix, spec.prefix)
   setText(R.title, spec.title)
   setText(R.count, spec.count)

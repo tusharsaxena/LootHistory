@@ -51,7 +51,8 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
                      showInCombat = false }, function()
     local c = M().Config("main")
     assertTrue(c.enabled)
-    assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.XP and c.kinds.SKILL)
+    assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.CURRENCY, "Loot's kinds (F19)")
+    assertFalse(c.kinds.XP or c.kinds.SKILL or c.kinds.REPUTATION, "the progress kinds are Progress's (F19)")
     assertEqual(c.kinds.APPEARANCE, C.FEATURE.appearances == true, "appearances only where they are a feature")
     assertEqual(c.minQuality, 2)
     assertTrue(c.hideSources.VENDOR)
@@ -63,12 +64,12 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
 end)
 
 test("ToastModel: Rebuild makes the next Config re-read the profile", function()
-  withFeed("progress", nil, function(f)
-    assertFalse(M().Config("progress").enabled)
+  withFeed("extra", nil, function(f)
+    assertFalse(M().Config("extra").enabled)
     f.enabled = true
-    assertFalse(M().Config("progress").enabled, "the cached snapshot does not see the write")
+    assertFalse(M().Config("extra").enabled, "the cached snapshot does not see the write")
     M().Rebuild()
-    assertTrue(M().Config("progress").enabled, "after Rebuild it does")
+    assertTrue(M().Config("extra").enabled, "after Rebuild it does")
   end)
 end)
 
@@ -104,7 +105,8 @@ test("ToastModel: Accepts gates only items on the minimum quality", function()
 end)
 
 test("ToastModel: Accepts drops a hidden source and every loss but a reputation one", function()
-  withFeed("main", { hideSources = { VENDOR = true } }, function()
+  withFeed("main", { hideSources = { VENDOR = true }, kinds = { item = true, money = true, currency = true,
+                     reputation = true, appearance = true, xp = true, skill = true } }, function()
     local c = M().Config("main")
     assertFalse(M().Accepts(c, gain{ kind = "ITEM", quality = 1, source = "VENDOR" }))
     assertTrue(M().Accepts(c, gain{ kind = "ITEM", quality = 1, source = "KILL" }))
