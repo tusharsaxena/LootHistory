@@ -45,14 +45,28 @@ local LIB_FILES = {
   -- addon reads nothing from it since IS-LH-01 removed Item sources; the client loads every file
   -- of the XML, so the suite must too.
   "libs/LibKa0s/ForeverDB.lua",
+  -- New in v1.119.0 (master; carried here from v1.121.0): LibKa0s-Verdict-1.0 (the Verdict shell and
+  -- its ten secondaries, in XML order), Drop Watcher's verdict engine. Nothing here wires it; the
+  -- client loads every file of the XML, so the suite must too.
+  "libs/LibKa0s/Verdict.lua",
+  "libs/LibKa0s/VerdictConstants.lua",
+  "libs/LibKa0s/VerdictClassData.lua",
+  "libs/LibKa0s/VerdictTierTokens.lua",
+  "libs/LibKa0s/VerdictEvaluate.lua",
+  "libs/LibKa0s/VerdictReads.lua",
+  "libs/LibKa0s/VerdictCollect.lua",
+  "libs/LibKa0s/VerdictFacts.lua",
+  "libs/LibKa0s/VerdictScore.lua",
+  "libs/LibKa0s/VerdictGear.lua",
+  "libs/LibKa0s/VerdictSettings.lua",
   -- New in v1.75.0: LibKa0s-Glow-1.0, the stateless LibCustomGlow driver. This addon draws no
   -- glow and wires nothing from it; the client loads every file of the XML, so the suite must too.
   "libs/LibKa0s/Glow.lua",
   -- New in v1.79.0 (unreleased): LibKa0s-Toast-1.0, the toast notifier. This addon raises no toast
   -- and wires nothing from it; the client loads every file of the XML, so the suite must too.
   "libs/LibKa0s/Toast.lua",
-  -- New in v1.119.0 (unreleased, branch feat/2026-11-27-feed): LibKa0s-Feed-1.0 (Feed, FeedModel,
-  -- FeedRow, FeedInput), in XML order: the gain-feed host behind #38's loot toasts.
+  -- New in v1.121.0 (vendored first from its branch as v1.119.0, unreleased): LibKa0s-Feed-1.0
+  -- (Feed, FeedModel, FeedRow, FeedInput), in XML order: the gain-feed host behind #38's loot toasts.
   "libs/LibKa0s/Feed.lua",
   "libs/LibKa0s/FeedModel.lua",
   "libs/LibKa0s/FeedRow.lua",

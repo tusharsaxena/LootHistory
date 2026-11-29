@@ -18,11 +18,11 @@ branch). See "Aligned to M3" under the Owner rulings for what moved.
 >   tier, the key is added upstream in WowAddonStandards first (task M4.0), then used here. No deviation row.
 > - **D-2 → widen the existing localization-§4 register row (plan D27)** to cover Gathering and the shipped
 >   Fishing name match alongside deconstruct, same reasoning and re-check trigger.
-> - **D-1 resolved upstream (M4.0 done):** WowAddonStandards v2.122.0 gives T4 two keys, `WINDOW_PERSISTENT`
+> - **D-1 resolved upstream (M4.0 done):** WowAddonStandards v2.123.0 gives T4 two keys, `WINDOW_PERSISTENT`
 >   (`MEDIUM`, a window kept up while playing) and `WINDOW` (`HIGH`, opened to read). M4.2 adds
 >   `WINDOW_PERSISTENT = "MEDIUM"` to `C.LAYERS.STRATA` and builds the companion panel on it; the Details,
 >   Summary and sessions-list windows stay on `WINDOW`. `tests/test_layers.lua` pins both. The key exists
->   from standard v2.122.0 (the standards reference here is unversioned, so nothing else moves). Every "builds the panel at `WINDOW` (`HIGH`)" line
+>   from standard v2.123.0 (the standards reference here is unversioned, so nothing else moves). Every "builds the panel at `WINDOW` (`HIGH`)" line
 >   below is superseded by this.
 > - **D-3:** the launcher column edit to `standards/ADDONS.md` is done in WowAddonStandards in task M4.0.
 > - **D-4:** cite the Forever interface source for the logout-hook routing before M4 merges (M4.1).
@@ -874,7 +874,7 @@ Every frame is `CreateFrame("Frame", <name>, UIParent, "BackdropTemplate")` and 
 checklist the Export modal and the History window use (`modules/Export.lua:473-592`,
 `modules/Browser.lua:554-700`):
 - `SetFrameStrata(...)` from `C.LAYERS.STRATA` (`core/Constants.lua:617-624`): the companion panel
-  uses **`WINDOW_PERSISTENT`** (`MEDIUM`, added in M4.2, frame-layering-§1 T4 since standard v2.122.0).
+  uses **`WINDOW_PERSISTENT`** (`MEDIUM`, added in M4.2, frame-layering-§1 T4 since standard v2.123.0).
   The sessions list, Details and Summary use **`WINDOW`** (`HIGH`), the History window's tier.
   Every window also gets `SetToplevel(true)` and is clamped and movable, with a title-bar drag
   gated by `B:IsLocked()`.
@@ -1256,7 +1256,7 @@ paths, and `tests/perf.lua` adds a `farmGain` scenario (1000 item gains with a s
 
 ### 11.3 Layers (frame-layering-§1/§5)
 
-Owner ruling D26, resolved upstream in standard v2.122.0: frame-layering-§1 T4 now has two keys.
+Owner ruling D26, resolved upstream in standard v2.123.0: frame-layering-§1 T4 now has two keys.
 M4.2 adds `WINDOW_PERSISTENT = "MEDIUM"` to `C.LAYERS.STRATA` (`core/Constants.lua:617-624`) beside
 `WINDOW = "HIGH"`.
 - The companion panel (`LootHistoryFarmPanel`) is built on **`WINDOW_PERSISTENT`** (`MEDIUM`),
@@ -1396,7 +1396,7 @@ done in M4.1a). D-4 is **recorded** (M4.1a: no local Forever source; a per-clien
 row FOREVER-22 instead). The D-1 text below is history. Its
 "builds the panel at `WINDOW`" and its interim register row are superseded (§11.3).
 
-- **D-1 `frame-layering-§1` (resolved: standard v2.122.0 `WINDOW_PERSISTENT`).** T4 puts a persistent window at `MEDIUM` and an on-demand one at
+- **D-1 `frame-layering-§1` (resolved: standard v2.123.0 `WINDOW_PERSISTENT`).** T4 puts a persistent window at `MEDIUM` and an on-demand one at
   `HIGH` under the single key `WINDOW` (`frame-layering.md:19`). The farm panel is persistent, but
   this addon's `WINDOW` is `HIGH` for the History window (`core/Constants.lua:617-624` today), and a table
   key holds one value. The spec builds the panel at `WINDOW` (`HIGH`). The recommended route is a
@@ -1410,7 +1410,7 @@ row FOREVER-22 instead). The D-1 text below is history. Its
   seed-name fallback shipped 2026-11-27 (`modules/Attribution.lua:451-482`) is not named in that row
   either. Recommendation: widen the existing row to "deconstruct, fishing and gathering casts". The
   trigger is unchanged.
-- **D-3 `launcher-§2` (done upstream in M4.0, WowAddonStandards v2.122.1).** The extra entry must be listed in `standards/ADDONS.md`'s LootHistory
+- **D-3 `launcher-§2` (done upstream in M4.0, WowAddonStandards v2.123.1).** The extra entry must be listed in `standards/ADDONS.md`'s LootHistory
   launcher column. That file is upstream, so it is an upstream edit, not a deviation, and it is due
   with M4.5.
 - **D-4 `events-frames-taint-§9` (recorded in M4.1a; verified in game by FOREVER-22).** The

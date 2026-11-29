@@ -663,7 +663,7 @@ C.TIMELINE = {
 --
 -- The whole stack, bottom to top, the tiers this addon borrows included:
 --   MEDIUM   WINDOW_PERSISTENT  the farm session's companion panel (#39, modules/FarmPanel.lua):
---                      a window kept up while playing (frame-layering-§1 T4, standard v2.122.0),
+--                      a window kept up while playing (frame-layering-§1 T4, standard v2.123.0),
 --                      toplevel and clamped, below every window opened to read. Its sessions list,
 --                      Details and Summary are on-demand windows and sit on WINDOW (HIGH).
 --   MEDIUM             LibDBIcon minimap button (the library's, fixed).

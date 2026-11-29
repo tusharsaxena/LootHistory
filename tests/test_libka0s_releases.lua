@@ -762,7 +762,7 @@ test("v1.113.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.113.0")
     return lib.MODULES
   end
-  assertEqual(modules("LibKa0s-Sim-1.0").Sim, 5)
+  assertTrue(modules("LibKa0s-Sim-1.0").Sim >= 5) -- 6 since v1.121.0, pinned there
   assertEqual(modules("LibKa0s-Widgets-1.0").WidgetsDropdown, 4)
   assertTrue(T.KIT_VERSION >= 60) -- 62 since v1.114.0, pinned there
 end)
@@ -777,7 +777,7 @@ test("v1.114.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   assertTrue(modules("LibKa0s-ForeverDB-1.0").ForeverDB >= 1) -- 4 since v1.118.0, pinned there
-  assertTrue(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 12) -- 13 since v1.119.0, pinned there
+  assertTrue(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 12) -- 14 since v1.121.0, pinned there
   assertTrue(T.KIT_VERSION >= 62) -- 65 since v1.118.0, pinned there
 end)
 
@@ -792,16 +792,17 @@ test("v1.118.0: the vendored minors and the kit revision match the release", fun
   end
   assertEqual(modules("LibKa0s-ForeverDB-1.0").ForeverDB, 4)
   assertEqual(modules("LibKa0s-Media-1.0").Media, 14)
-  assertEqual(T.KIT_VERSION, 65)
+  assertTrue(T.KIT_VERSION >= 65) -- 67 since v1.121.0, pinned there
 end)
 
-test("v1.119.0 (unreleased): the vendored minors and the kit revision match the branch", function()
-  -- The re-vendor for #38 (plan M3.0): the new major LibKa0s-Feed-1.0 (Feed 1 with FeedModel 1,
-  -- FeedRow 1 and FeedInput 1), the gain-feed host behind the loot toasts, and DebugLogDiagnostics 13
-  -- (the report's Feed line). Kit revision unchanged at 65.
+test("v1.121.0: the vendored minors and the kit revision match the release", function()
+  -- The Feed branch this addon vendored for #38 as v1.119.0 (unreleased, plan M3.0), released as
+  -- v1.121.0 after master shipped v1.119.0 (LibKa0s-Verdict-1.0) and v1.120.0 first (plan M6.1):
+  -- LibKa0s-Feed-1.0 key 1.1.1.1 (the gain-feed host behind the loot toasts), DebugLogDiagnostics 14
+  -- (the report names Verdict and Feed), Sim 6 (Sim:Cover), the Verdict shell 3, and kit revision 67.
   local function modules(major)
     local lib = T.mocks.LibStub(major, true)
-    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.119.0")
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.121.0")
     return lib.MODULES
   end
   local feed = modules("LibKa0s-Feed-1.0")
@@ -809,6 +810,8 @@ test("v1.119.0 (unreleased): the vendored minors and the kit revision match the 
   assertEqual(feed.FeedModel, 1)
   assertEqual(feed.FeedRow, 1)
   assertEqual(feed.FeedInput, 1)
-  assertEqual(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 13)
-  assertEqual(T.KIT_VERSION, 65)
+  assertEqual(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 14)
+  assertEqual(modules("LibKa0s-Sim-1.0").Sim, 6)
+  assertEqual(modules("LibKa0s-Verdict-1.0").Verdict, 3)
+  assertEqual(T.KIT_VERSION, 67)
 end)

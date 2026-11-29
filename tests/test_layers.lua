@@ -62,7 +62,7 @@ test("Layers: NS.Constants.LAYERS names its strata by the standard's tier keys",
   for k in pairs(L.STRATA) do
     assertTrue(TIER_KEYS[k] == true, "LAYERS.STRATA." .. tostring(k) .. " is not a frame-layering-§1 tier key")
   end
-  -- T4's two keys (standard v2.122.0): the window kept up while playing, and the one opened to read.
+  -- T4's two keys (standard v2.123.0): the window kept up while playing, and the one opened to read.
   assertEqual(L.STRATA.WINDOW_PERSISTENT, "MEDIUM")
   assertEqual(L.STRATA.WINDOW, "HIGH")
   assertEqual(L.STRATA.MODAL, "DIALOG")

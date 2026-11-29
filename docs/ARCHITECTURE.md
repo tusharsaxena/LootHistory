@@ -576,7 +576,7 @@ Every strata this addon writes is read from the one layers table, `NS.Constants.
 `core/Constants.lua` (frame-layering-§5), whose header comment states the whole stack, the library's
 and Blizzard's tiers included. The addon owns four tiers, by the standard's keys: `WINDOW_PERSISTENT`
 (MEDIUM: the farm session's companion panel, #39, a window kept up while playing, toplevel and
-clamped; frame-layering-§1 T4, standard v2.122.0), `WINDOW` (HIGH:
+clamped; frame-layering-§1 T4, standard v2.123.0), `WINDOW` (HIGH:
 the History window, the farm Details and summary windows and the farm sessions list docked to the panel, #39, each toplevel and clamped, every
 pane inside them inherited), `MODAL` (DIALOG: the
 Export modal, toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
