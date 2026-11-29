@@ -2688,7 +2688,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (28)
+### test_farm_tab.lua (29)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2710,6 +2710,7 @@ Total.
 - FarmTab: test mode publishes the sample, and combat start ends it and clears the sample
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
+- FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
 - FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel
 - FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
 - FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
@@ -2719,7 +2720,7 @@ Total.
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 
-### test_toast_feed.lua (54)
+### test_toast_feed.lua (56)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2749,6 +2750,8 @@ Total.
 - Toasts: a real pull during a sim session still reaches the combat rows
 - Toasts: a drag's nudge is written through the Schema seam as one batch
 - Toasts: NS.Schema:SetMany refuses a batch holding a path no row owns, and stores nothing
+- Toasts: a drop through the real seam keeps its nudge and the feed's grow (review of F11)
+- Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)
 - Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
 - Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
 - ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)
@@ -3354,8 +3357,8 @@ Total.
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 34 |
 | test_farm_details.lua | 31 |
-| test_farm_tab.lua | 28 |
-| test_toast_feed.lua | 54 |
+| test_farm_tab.lua | 29 |
+| test_toast_feed.lua | 56 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
 | test_sim_seam.lua | 11 |
@@ -3382,4 +3385,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2875** |
+| **Total** | **2878** |

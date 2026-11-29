@@ -580,6 +580,37 @@ test("Toasts: NS.Schema:SetMany refuses a batch holding a path no row owns, and 
   assertEqual(feedRow("main").x, before, "the valid entry is not stored either")
 end)
 
+test("Toasts: a drop through the real seam keeps its nudge and the feed's grow (review of F11)", function()
+  -- red under: the slot row's own reset (grow to the slot's, offsets to 0) firing on a drag's batch.
+  withFeeds({ progress = { enabled = true, slot = "TOPRIGHT", grow = "up", x = 0, y = 0 } }, function()
+    assertTrue(Toasts:_Moved("progress", 80, -40, "LEFT"))
+    local f = feedRow("progress")
+    assertEqual(f.slot, "LEFT"); assertEqual(f.x, 80); assertEqual(f.y, -40)
+    assertEqual(f.grow, "up", "a drop keeps the grow the player set")
+    assertTrue(Toasts:_Moved("progress", 12, 7, "LEFT"))
+    assertEqual(feedRow("progress").x, 12, "a drop in the same slot keeps its nudge too")
+    -- A slot picked on the page still resets, as it always has.
+    NS.Schema:Set("settings.toasts.feeds.progress.slot", "TOP")
+    f = feedRow("progress")
+    assertEqual(f.x, 0); assertEqual(f.y, 0); assertEqual(f.grow, C.TOAST_SLOT_GROW.TOP)
+  end)
+end)
+
+test("Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)", function()
+  withFeeds({ main = { enabled = true } }, function()
+    local savedU, calls = Toasts.SetUnlocked, {}
+    Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
+    NS.State.toastUnlocked.extra = true
+    local ok, err = pcall(function()
+      NS.Slash:OnSlash("toasts lock")
+      assertEqual(table.concat(calls, ","), "l:main,l:extra", "the enabled feed and the unlocked off one")
+    end)
+    Toasts.SetUnlocked = savedU
+    NS.State.toastUnlocked.extra = nil
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)", function()
   local O, TP = NS.Options, NS.ToastsPage
   local savedOpen, opened = O.OpenOptionsPanel, nil

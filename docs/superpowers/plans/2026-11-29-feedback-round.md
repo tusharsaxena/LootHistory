@@ -44,7 +44,7 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 | N1.6 | Minimized panel keeps its action row (F26, owner request mid-run) | done | `N1.6: Keep the farm panel's action row when minimized` |
 | N2.1 | Toast quick fixes: countdown default, slide direction, gap setting (F14, F15) | done | `N2.1: Default the countdown bar on, fix Slide up, name the gap` |
 | N2.2 | Unlock anchors, strip placement, right-click to the feed's settings, drag snap-back fix, `/lh toasts` verbs (F10-F12) | done | `N2.2: Toast anchors, the drag snap-back fix and /lh toasts` (LibKa0s `a0a96941` on `feat/2026-11-29-lh-feedback`, unreleased re-vendor) |
-| N2.3 | `/lh test`: every toast type, farm panel sample, placeholder tooltip (F13); review pass + fixes; push | todo | |
+| N2.3 | `/lh test`: every toast type, farm panel sample, placeholder tooltip (F13); review pass + fixes; push | done | `N2.3a`/`N2.3b`/`N2.3c`, review fixes `N2.3: Review fixes ...` |
 | N2.4 | Countdown tab: bar texture, color, height, position, direction, background track; LibKa0s knobs on the run's branch, unreleased re-vendor (F25); review pass + fixes; push | todo | |
 | N3.1 | Toast layout model: slots, multi-element slots, separators, element registry with Change / Amount / Progress, per-slot style (F16-F18) | todo | |
 | N3.2 | Render toasts from layouts; defaults reproduce today; feeds not built in, Loot and Progress as new-profile defaults; migration (F19) | todo | |

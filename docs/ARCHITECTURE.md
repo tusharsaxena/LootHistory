@@ -637,7 +637,7 @@ this addon's code:
   the library's to place, and the row menu's entries carry no tooltip.
 - **The library's own windows** (the debug console, the copy window, the sim panel, the skin picker)
   and the title-bar marks (`W.HeaderButtons`, `AttachTitleTip`): placed by LibKa0s v1.105.0.
-- **The holdings block appended to any item or currency tooltip** (#34, `modules/HoldingsTip.lua`): it places nothing. It adds lines to a tooltip someone else owns, through `Compat.AppendTooltipRows`, and never calls `SetOwner` or `PlaceTooltip` (`tests/test_holdings_tip.lua` pins it through `tests/tip_spy.lua`).
+- **The holdings block appended to any item or currency tooltip** (#34, `modules/HoldingsTip.lua`): it places nothing. It adds lines to a tooltip someone else owns, through `Compat.AppendTooltipRows`, and never calls `SetOwner` or `PlaceTooltip` on it; the one tooltip it owns, test mode's stand-alone placeholder (F13), it places itself at the screen's right edge (`tests/test_holdings_tip.lua` pins it through `tests/tip_spy.lua`).
 - **`AnalyticsCharts.lua`'s `ANCHOR_TOP`**: not a placement. It is the legacy anchor the Charts library
   still hands a host's `tip` for a strip column, read only to pick that column's line token.
 

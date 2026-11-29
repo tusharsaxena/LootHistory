@@ -481,6 +481,22 @@ test("FarmPanel: test mode opens the panel on a running sample marked Test; endi
   if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
 end)
 
+test("FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)", function()
+  -- red under: test mode's close taking down a panel that now draws the player's own session, or a
+  -- stand-down leaving test mode's claim on the panel.
+  world(function()
+    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    assertTrue(FP:IsShown(), "opened on the sample")
+    local s = F:Start()
+    s.zone = "Isle of Dorn"
+    FP:Refresh()
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the live session's panel stays")
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
+  end)
+  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+end)
+
 -- ── the sessions list ────────────────────────────────────────────────────────────────────────
 
 test("FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel", function()

@@ -240,7 +240,14 @@ function Toasts._Moved(_, fid, x, y, slot)
   for _, s in ipairs(C.TOAST_SLOTS) do
     if s == slot then batch[3] = { path = P .. "slot", value = slot } end
   end
-  return NS.Schema:SetMany(batch)
+  -- The slot row's own onChange resets the grow and both offsets for a slot picked on the page; a drop
+  -- must keep both, so it is told this write is a drop (NS.SchemaToasts.dropping, always cleared).
+  local ST = NS.SchemaToasts
+  if ST then ST.dropping = true end
+  local ok, res, b, c = pcall(NS.Schema.SetMany, NS.Schema, batch)
+  if ST then ST.dropping = nil end
+  if not ok then error(res, 0) end
+  return res, b, c
 end
 
 --- The unlock anchor's right-click (F10): Settings > Toasts with feed `fid` selected.
@@ -267,9 +274,10 @@ function Toasts:RunVerb(rest)
     NS.Print(L["Usage: /lh toasts unlock | lock | test"])
     return false
   end
+  -- The enabled feeds; a lock also frees an unlocked feed that has since been turned off.
   local n = 0
   for _, fid in ipairs(C.TOAST_FEEDS) do
-    if NS.Schema:Get(prefix(fid) .. "enabled") == true then
+    if NS.Schema:Get(prefix(fid) .. "enabled") == true or (word == "lock" and NS.State.toastUnlocked[fid]) then
       act(self, fid)
       n = n + 1
     end

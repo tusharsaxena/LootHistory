@@ -573,6 +573,10 @@ end
 --- return at their IsStoodDown rung.
 function HT:Disable()
   for tip in pairs(shownOn) do shownOn[tip] = nil end
+  -- Test mode's placeholder comes down with the addon; `_placeholderUp` is kept, so the stand-up's
+  -- RefreshConfig paints it again while test mode is still on (F13).
+  local tip = HT._placeholderUp and (HT._placeholderTip or HT._ownTip)
+  if tip then tip:Hide() end
   NS.HoldingsTipPaint.ReleaseAll()
   HT._icons, HT._smallIcons, HT._iconsBuilt = {}, {}, false
   if not self.__ev then return end

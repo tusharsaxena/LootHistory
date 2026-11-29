@@ -11,7 +11,8 @@
 --   Paint(R, spec, cfg)       the spec's text and icon drawn, then Restyle
 --   Restyle(R, cfg)           the style re-applied (fill, border, fonts, text colors, bar, icon
 --                             edge, glow color), after a skin switch or a Refresh too
---   Bar(R, frac)              the countdown bar at `frac` of the row (nil or 0 hides it)
+--   Bar(R, frac)              the countdown bar for `frac` of the hold left (nil or 0 hides it),
+--                             drawn draining or filling as the style says, with its track
 --   Animate(R, pulse, clock)  the merge pulse on the border and the count, and the glow's breath
 --   Reset(R)                  a released row's look put back: hidden, alpha 1, no pulse, no glow
 --
@@ -37,7 +38,15 @@
 --            HudLabelColor (the rest), else fontColor
 --   bar      the two parts O.BarGroup emits, each on its own: barTextureFromSkin, S.BarTexture,
 --            else the LSM statusbar barTexture, flat where none resolves; barColorFromSkin,
---            S.BarFillColor(), else barColor
+--            S.BarFillColor(), else barColor. Its shape (minor 2): barHeight px (1..12, default 2),
+--            barPosition "bottom" (the row's foot) or "top" (its top inner edge), barFrom "left" or
+--            "right" (the edge it is anchored at, inset by the border), barDirection "drain" (it
+--            shrinks as the hold runs out) or "fill" (it grows from empty, drawing 1 - frac). Set in
+--            Restyle, so a Refresh re-anchors and re-sizes it; the row reserves no space for it
+--   track    barTrack (default off): a flat texture behind the bar across the whole inner width,
+--            at its height and edge, in barTrackColor, the skin's `bar.bg` under
+--            barTrackColorFromSkin; made on first use, shown while the countdown runs (a frac over
+--            0, whichever the direction) and hidden with the bar's fade
 --   icon     S.IconBorder(holder, { fromSkin, hud }) crops 0.07 and draws the HUD's icon edge; a
 --            spec.tint draws its edge in the tint, over the skin's
 --   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight when it
@@ -59,11 +68,14 @@
 -- so overlapping rows (one fading where it stood while the stack slides over it) never interleave.
 --
 -- Minor 1 (LootHistory#38, task S2 of the Feed build): the rows.
+-- Minor 2 (Loot History's feedback round, F25): the bar's height, edge, anchor side and direction,
+-- and its track, from the style; the anchor moves from Place to Restyle, which also drops the
+-- bar's width cache, so a Refresh that changes only the direction re-sizes the bar.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 1
+local ROW_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -358,6 +370,27 @@ local function placeIcon(R, f, L)
   return L.iconSize + L.padding
 end
 
+--- The bar and its track on the edge and side the style names, at its height, inset by the border;
+--- drops the width cache so the next Bar re-sizes. `st` nil (an older model) is the old look.
+local function placeBar(R, st)
+  st = st or EMPTY
+  local f, e = R.frame, R.edgeSize
+  local top, right = st.barPosition == "top", st.barFrom == "right"
+  local edge, y = top and "TOP" or "BOTTOM", top and -e or e
+  local point = edge .. (right and "RIGHT" or "LEFT")
+  local h = finite(st.barHeight) and st.barHeight or BAR_HEIGHT
+  at(R.bar, point, f, point, right and -e or e, y)
+  R.bar:SetHeight(h)
+  local track = R.track
+  if track then
+    at(track, edge .. "LEFT", f, edge .. "LEFT", e, y)
+    track:SetPoint(edge .. "RIGHT", f, edge .. "RIGHT", -e, y)
+    track:SetHeight(h)
+  end
+  R.barFill = st.barDirection == "fill"
+  R.barW, R.trackShown = nil, nil
+end
+
 local function placeSub(R, f, l, r, y, right)
   local has = filled(R.spec.sub)
   R.sub:SetShown(has)
@@ -368,7 +401,7 @@ local function placeSub(R, f, l, r, y, right)
 end
 
 --- The regions laid out for R.spec: the icon on its side, the title line and each filled secondary
---- line under it, the bar along the foot. Sizes the row to `layout.width` and its height, which it
+--- line under it, the bar on its edge. Sizes the row to `layout.width` and its height, which it
 --- answers. The height and the line steps count the sizes the strings are DRAWN at, which the last
 --- paint kept on the row; `st` (the style snapshot) answers for a row not painted yet.
 function Row.Place(R, L, st)
@@ -390,7 +423,7 @@ function Row.Place(R, L, st)
     if placeLine(R.lines[i], partOf(spec, i), f, l, r, y, right) then y = y - (lineSize + 2) end
   end
   placeSub(R, f, l, r, y, right)
-  at(R.bar, "BOTTOMLEFT", f, "BOTTOMLEFT", R.edgeSize, R.edgeSize)
+  placeBar(R, st)
   R.width = L.width
   return h
 end
@@ -622,8 +655,36 @@ local function barColor(S, st)
   return c[1], c[2], c[3], c[4]
 end
 
---- The texture and the color, each following the skin on its own companion.
+--- The track's color: the skin's `bar.bg` under barTrackColorFromSkin, else barTrackColor.
+local function trackColor(S, st)
+  if S and st.barTrackColorFromSkin then
+    local r, g, b, a = tokenColor(S, "bar.bg")
+    if r then return r, g, b, a end
+  end
+  local r, g, b, a = rgba(st.barTrackColor)
+  if r then return r, g, b, a end
+  return 0, 0, 0, 0.5
+end
+
+--- The track, made on first use under the bar (ARTWORK -1) and flat; hidden while barTrack is off.
+local function paintTrack(R, S, st)
+  R.trackOn = st.barTrack == true
+  if not R.trackOn then
+    if R.track then R.track:Hide() end
+    return
+  end
+  if not R.track then
+    R.track = R.frame:CreateTexture(nil, "ARTWORK", nil, -1)
+    R.track:Hide()
+  end
+  R.track:SetColorTexture(trackColor(S, st))
+end
+
+--- The texture and the color, each following the skin on its own companion, then the bar's shape
+--- and its track.
 local function paintBar(R, S, st)
+  paintTrack(R, S, st)
+  placeBar(R, st)
   local r, g, b, a = barColor(S, st)
   if S and st.barTextureFromSkin and type(S.BarTexture) == "function" then
     return S.BarTexture(R.bar, r, g, b, a)
@@ -709,15 +770,24 @@ function Row.Paint(R, spec, cfg)
   Row.Restyle(R, cfg)
 end
 
---- The countdown bar at `frac` (0..1) of the row's inner width; nil or 0 hides it. Touches the
---- texture only when the drawn width moves by a pixel.
+--- The countdown bar for `frac` (0..1) of the hold left, across the row's inner width: `frac` of
+--- it draining, 1 - frac filling. nil or 0 hides it, and the track with it, in either direction.
+--- Touches the textures only when the drawn width moves by a pixel or the track's state changes.
 function Row.Bar(R, frac)
+  local run = finite(frac) and frac > 0
   local w = 0
-  if finite(frac) and frac > 0 then
-    w = floor(max(0, (R.width or lib.WIDTH) - 2 * R.edgeSize) * min(frac, 1) + 0.5)
+  if run then
+    local k = min(frac, 1)
+    if R.barFill then k = 1 - k end
+    w = floor(max(0, (R.width or lib.WIDTH) - 2 * R.edgeSize) * k + 0.5)
   end
-  if w == R.barW then return end
+  local track = R.trackOn and run or false
+  if w == R.barW and track == R.trackShown then return end
   R.barW = w
+  if track ~= R.trackShown then
+    R.trackShown = track
+    if R.track then R.track:SetShown(track) end
+  end
   if w <= 0 then return R.bar:Hide() end
   R.bar:SetWidth(w)
   R.bar:Show()
@@ -750,9 +820,10 @@ function Row.Reset(R)
   f:Hide()
   f:SetAlpha(1)
   alphaEdges(R.edges, 1)
-  R.pulsing, R.countPulsing, R.glowOn, R.barW = nil, nil, nil, nil
+  R.pulsing, R.countPulsing, R.glowOn, R.barW, R.trackShown = nil, nil, nil, nil, nil
   R.glowHolder:Hide()
   R.bar:Hide()
+  if R.track then R.track:Hide() end
 end
 
 lib.__row = Row

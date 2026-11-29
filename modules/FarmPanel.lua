@@ -764,10 +764,10 @@ function FP:SetTestMode(on)
     return self:Refresh()
   end
   testSample = nil
-  if openedByTest then
-    openedByTest = false
-    return self:Hide()
-  end
+  -- Closed only when test mode opened it and it still draws no session of the player's own.
+  local close = openedByTest and not NS.Farm:Active()
+  openedByTest = false
+  if close then return self:Hide() end
   return self:Refresh()
 end
 
@@ -1071,6 +1071,7 @@ end
 
 --- Stand-down: the bus target goes (the panel itself goes in the Hide step).
 function FP:Disable()
+  openedByTest = false   -- the stand-down hid the panel: test mode no longer owns it
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev = nil

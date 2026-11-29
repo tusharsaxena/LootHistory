@@ -123,7 +123,8 @@ local function generalRows(out, fid)
       .. "growth direction and clears both offsets.",
     onChange = function(v)
       local grow = C.TOAST_SLOT_GROW[v]
-      if grow and NS.Schema and NS.Schema.SetMany then
+      -- A drag's drop writes the slot with its own nudge and keeps the grow (F11): no reset then.
+      if grow and not ST.dropping and NS.Schema and NS.Schema.SetMany then
         NS.Schema:SetMany({ { path = P .. "grow", value = grow }, { path = P .. "x", value = 0 },
                             { path = P .. "y", value = 0 } })
       end
