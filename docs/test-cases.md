@@ -2614,7 +2614,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (31)
+### test_farm_panel.lua (34)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2647,8 +2647,11 @@ Total.
 - FarmList: a fixed-order list ignores the header
 - FarmList: a 2000-row list binds only the visible slice onto pooled rows
 - FarmList: the empty line, and the row click routes
+- FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
+- FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
+- FarmPanel: the tables' headers and rows explain themselves (F23)
 
-### test_farm_details.lua (28)
+### test_farm_details.lua (31)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2678,8 +2681,11 @@ Total.
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
+- FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)
+- FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
+- FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (25)
+### test_farm_tab.lua (27)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2706,6 +2712,8 @@ Total.
 - FarmPanel sessions: rows route like the tab's
 - FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
+- FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
+- FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 
 ### test_toast_feed.lua (51)
 
@@ -3337,9 +3345,9 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 31 |
-| test_farm_details.lua | 28 |
-| test_farm_tab.lua | 25 |
+| test_farm_panel.lua | 34 |
+| test_farm_details.lua | 31 |
+| test_farm_tab.lua | 27 |
 | test_toast_feed.lua | 51 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 19 |
@@ -3367,4 +3375,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2860** |
+| **Total** | **2868** |

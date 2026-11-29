@@ -136,13 +136,23 @@ function FP.PausedHint(s)
   return L["The clock is stopped. Resume starts it again."]
 end
 
+-- The Session table's rows' hovers (F23): what each line counts.
+local SESSION_TIPS = {
+  ["Money looted"] = "Coin looted from mobs, containers and quests.",
+  ["Items, vendor value"] = "Every item looted, at what a vendor pays.",
+  ["Items, AH value"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
+  ["Costs"] = "Repairs, vendor buys and other gold spent, from History's loss rows. Net takes them off.",
+}
+
+local function rowTip(label) return { "text", L[label], L[SESSION_TIPS[label]] } end
+
 --- The Session table's rows for numbers `n` (F4): Value / Total / Per hour, costs in the bad color
---- (or n/a with ledger capture off).
+--- (or n/a with ledger capture off); each row's hover says what it counts (F23).
 function FP.SessionRows(n)
   local t, e = n.totals, n.elapsed
   local function line(label, copper)
     return { { L[label], "text.muted" }, FarmModel.Coins(copper),
-      FarmModel.RateCoins(FarmModel.PerHour(copper, e)) }
+      FarmModel.RateCoins(FarmModel.PerHour(copper, e)), tip = rowTip(label) }
   end
   local rows = { line("Money looted", t.money), line("Items, vendor value", t.vendor),
     line("Items, AH value", t.ah) }
@@ -150,9 +160,10 @@ function FP.SessionRows(n)
     local c = t.costs or 0
     local rate = FarmModel.PerHour(c, e)
     rows[4] = { { L["Costs"], "text.muted" }, { FarmModel.Coins(-c), "sem.bad" },
-      { rate and FarmModel.RateCoins(-rate) or FarmModel.RateCoins(nil), "sem.bad" } }
+      { rate and FarmModel.RateCoins(-rate) or FarmModel.RateCoins(nil), "sem.bad" }, tip = rowTip("Costs") }
   else
-    rows[4] = { { L["Costs"], "text.muted" }, { L["n/a (needs ledger capture)"], "text.disabled" }, "" }
+    rows[4] = { { L["Costs"], "text.muted" }, { L["n/a (needs ledger capture)"], "text.disabled" }, "",
+      tip = { "text", L["Costs"], L["Costs need Track holdings and losses and Record gold (General > Capture)."] } }
   end
   return rows
 end
@@ -168,11 +179,15 @@ function FP.ActivityRows(lines)
   return rows
 end
 
---- The Gold per hour table's rows for numbers `n`: Gross and Net, by Money / Vendor / AH.
+FP.BASIS_TIP = { gross = "Before costs.", net = "With the session's costs taken off." }
+
+--- The Gold per hour table's rows for numbers `n`: Gross and Net, by Money / Vendor / AH; each row's
+--- hover names its basis (F23).
 function FP.GoldRows(n)
   local rows = {}
   for r, basis in ipairs({ "gross", "net" }) do
-    local row = { { L[basis == "gross" and "Gross" or "Net"], "text.muted" } }
+    local word = L[basis == "gross" and "Gross" or "Net"]
+    local row = { { word, "text.muted" }, tip = { "text", word, L[FP.BASIS_TIP[basis]] } }
     for c, measure in ipairs(GRID_COLS) do
       row[c + 1] = FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(n.totals, measure, basis), n.elapsed))
     end
@@ -311,20 +326,34 @@ function FP:SetBasis(v)
   NS.Schema:Set(BASIS_PATH, v)
 end
 
-local SESSION_COLUMNS = { { label = "Value" }, { label = "Total", width = 104, align = "RIGHT" },
-  { label = "Per hour", width = 80, align = "RIGHT" } }
-local ACTIVITY_COLUMNS = { { label = "Source" }, { label = "Count", width = 44, align = "RIGHT" },
-  { label = "Source", pad = 10 }, { label = "Count", width = 50, align = "RIGHT" } }
-local GOLD_COLUMNS = { { label = "" }, { label = "Money", width = 70, align = "RIGHT" },
-  { label = "Vendor", width = 70, align = "RIGHT" }, { label = "AH", width = 70, align = "RIGHT" } }
+-- Each column's `tip` is its header's one-line explanation (F23).
+local PER_HOUR = "per active hour. Paused time is not counted."
+local SESSION_COLUMNS = { { label = "Value", tip = "What the session earned, line by line." },
+  { label = "Total", width = 104, align = "RIGHT", tip = "The session so far." },
+  { label = "Per hour", width = 80, align = "RIGHT", tip = "The total " .. PER_HOUR } }
+local ACTIVITY_TIPS = { source = "What the session counted. Settings > Farm picks the lines.",
+  count = "How many this session." }
+local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },
+  { label = "Count", width = 44, align = "RIGHT", tip = ACTIVITY_TIPS.count },
+  { label = "Source", pad = 10, tip = ACTIVITY_TIPS.source },
+  { label = "Count", width = 50, align = "RIGHT", tip = ACTIVITY_TIPS.count } }
+local GOLD_COLUMNS = { { label = "" },
+  { label = "Money", width = 70, align = "RIGHT", tip = "Money looted " .. PER_HOUR },
+  { label = "Vendor", width = 70, align = "RIGHT", tip = "Money plus items at their vendor price, " .. PER_HOUR },
+  { label = "AH", width = 70, align = "RIGHT",
+    tip = "Money plus items at their AH price (the vendor price standing in), " .. PER_HOUR } }
 
 local function localized(cols)
   local out = {}
   for i, c in ipairs(cols) do
-    out[i] = { label = L[c.label], width = c.width, align = c.align, pad = c.pad }
+    out[i] = { label = L[c.label], width = c.width, align = c.align, pad = c.pad, tip = c.tip and L[c.tip] }
   end
   return out
 end
+
+--- The Activity table's columns, two Source / Count pairs with their tips (the panel's and the
+--- summary's, F4, F9, F23).
+function FP.ActivityColumns() return localized(ACTIVITY_COLUMNS) end
 
 local function bodyTexts(f)
   f.hud = FarmHud.New(f, { onBasis = function(v) FP:SetBasis(v) end })
@@ -889,7 +918,7 @@ local function ensureSessions()
     -- 8 px sides), as the Details window's lists are (F8).
     width = function() return (f:GetWidth() or SESSIONS_W) - 16 end,
     empty = L["No saved farm sessions yet."],
-    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, onEnter = FT.RowEnter,
+    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, tip = FT.RowTip,
   })
   f:Hide()
   tooltipGroup()

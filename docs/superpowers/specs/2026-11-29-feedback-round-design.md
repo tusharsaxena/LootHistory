@@ -32,6 +32,7 @@ the decisions; the mockup shows the look. Where they disagree, this file wins.
 | F21 | Tooltip | Half a line of space above the "Ctrl-Alt-L: open in Loot History" hint. |
 | F22 | Tooltip | Each Containers row gets "Choose icon…", a clear mark (back to the default Blizzard icon) and an icon color swatch, laid out like Quick Comms; clicking the icon still opens the picker. The picker shows the Glyphs tab with its filter, color toggle and search (the addon ships the full glyph set: the `LibKa0s icons:` line declares `all`, as Quick Comms does). The color tints glyphs only. Item Search's version is ItemSearch#7. |
 | F23 | Farm windows | Tooltips wherever they help, in every farm window (panel, Details, Sessions, summary): an item row or log line shows the item's tooltip (its link); a currency row the currency tooltip; a reputation or XP log line a short text tooltip; every column header and HUD box, chip and badge a one-line explanation (what Vendor value counts, what Net takes off, what Active excludes); a Sessions row its zone, character, times and both rates. Built on the Compat tooltip helpers, hidden on leave, refused while the addon stands down. Owner request, 2026-11-29. |
+| F24 | Tooltip | The holdings block's header reads **"Loot History: Holdings"** instead of "Ka0s Loot History". Owner request, 2026-11-29. If the standard requires the full brand on a tooltip block, flag it rather than deviate. |
 
 ## Standards
 

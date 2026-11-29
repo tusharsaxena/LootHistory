@@ -27,6 +27,10 @@ local L = NS.L
 -- Money looted counts in both boxes (F1): Vendor value is money plus items at their vendor price,
 -- Auction value money plus items at their AH price (the vendor price for an item with none). Net
 -- takes the session's costs off both.
+--
+-- TOOLTIPS (F23): each box, chip, the badge and both halves of the switch carry a one-line
+-- explanation (FH.TIPS, FH.TipFor), through NS.FarmList.Hover (modules/FarmList.lua, read at call
+-- time), so they are placed, hidden on leave and refused while stood down as every farm hover is.
 
 FH.HEIGHT = 104                    -- the panel's block: the top row, the boxes and the chips
 local PAD = 12
@@ -83,6 +87,42 @@ function FH.BadgeFor(s, idleMinutes)
     .. pauseWords(s, idleMinutes), token
 end
 
+-- ── the explanations (F23) ───────────────────────────────────────────────────────────────────
+
+FH.TIPS = {
+  vendor = "Money looted plus every item at what a vendor pays. The small line is the same per active hour.",
+  ah = "Money looted plus every item at its AH price, the vendor price standing in where there is none. "
+    .. "The small line is the same per active hour.",
+  gross = "Values before costs.",
+  net = "Values with the session's costs (repairs, vendor buys) taken off.",
+  Elapsed = "Active time: the clock stops while paused, so pauses are not counted.",
+  Mobs = "Mobs looted this session.",
+  Items = "Items looted this session, each stack counted by its quantity.",
+  XP = "Experience gained this session.",
+  running = "The clock is running.",
+  paused = "The clock is stopped. Resume starts it again.",
+  auto = "Paused on its own (idle or AFK). Your next gain or Resume starts the clock again.",
+  finished = "The session is over and saved.",
+  none = "No farm session is open.",
+}
+local BOX_TITLE = { vendor = "Vendor value", ah = "Auction value" }
+local STATE_TITLE = { running = "Running", paused = "Paused", auto = "Paused", finished = "Finished",
+  none = "Not started" }
+
+--- The tooltip descriptor for HUD element `key` (a box, a chip's label, a state or a basis) on
+--- `basis`: a box names the basis it shows, the box's explanation then the basis's.
+function FH.TipFor(key, basis)
+  if BOX_TITLE[key] then
+    local b = basis == "net" and "net" or "gross"
+    return "text", L[BOX_TITLE[key]] .. " (" .. L[b == "net" and "Net" or "Gross"] .. ")",
+      L[FH.TIPS[key]] .. " " .. L[FH.TIPS[b]]
+  end
+  if STATE_TITLE[key] then return "text", L[STATE_TITLE[key]], L[FH.TIPS[key]] end
+  if key == "gross" or key == "net" then return "text", L[key == "net" and "Net" or "Gross"], L[FH.TIPS[key]] end
+  if FH.TIPS[key] then return "text", L[key], L[FH.TIPS[key]] end
+  return nil
+end
+
 -- ── the numbers ──────────────────────────────────────────────────────────────────────────────
 
 --- What the HUD draws for session `s` at `now` on `basis` ("gross"|"net"), from `totals`
@@ -97,6 +137,8 @@ function FH.Model(s, now, basis, totals)
     vendorRate = FarmModel.PerHour(vendor, elapsed), ahRate = FarmModel.PerHour(ah, elapsed),
     mobs = a.mobs or 0, items = a.items or 0, xp = a.xp or 0 }
 end
+
+local CHIP_KEYS = { "Elapsed", "Mobs", "Items", "XP" }
 
 --- The chips' four texts for model `m`, label then value.
 function FH.Chips(m)
@@ -200,6 +242,7 @@ function FH.Switch(host, onBasis, right)
     local b = NS.Browser.MakeFlatButton(host, L[v == "gross" and "Gross" or "Net"], SEG_W, SEG_H,
       function() if onBasis then onBasis(v) end end)
     b.basis = v
+    NS.FarmList.Hover(b, function() return FH.TipFor(v) end)
     b:ClearAllPoints()
     b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -right - (2 - i) * SEG_W, 0)
     seg[v] = b
@@ -239,9 +282,14 @@ function FH.New(parent, opts)
   hud.boxes = { vendor = box(host, L["Vendor value"]), ah = box(host, L["Auction value"]) }
   hud.boxes.vendor:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -boxTop)
   hud.boxes.ah:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -boxTop)
+  for key, b in pairs(hud.boxes) do NS.FarmList.Hover(b, function() return FH.TipFor(key, hud.basis) end) end
+  NS.FarmList.Hover(hud.badge, function() return FH.TipFor(hud.state or "none") end)
   hud.chips = {}
   if hud.hasChips then
-    for i = 1, 4 do hud.chips[i] = chip(host) end
+    for i = 1, 4 do
+      hud.chips[i] = chip(host)
+      NS.FarmList.Hover(hud.chips[i], function(c) return FH.TipFor(c.key) end)
+    end
   end
   host:Hide()
   return hud
@@ -277,6 +325,7 @@ function HUD:PaintBadge(s, idleMinutes)
   local w = b.fs:GetStringWidth()
   b:SetWidth((type(w) == "number" and w > 0) and (w + 12) or 96)
   self.badgeToken = token
+  self.state = FH.StateOf(s)
 end
 
 --- The switch's pressed half for `basis`.
@@ -315,9 +364,11 @@ function HUD:PaintNumbers(m, dim)
     b:SetAlpha(dim and 0.6 or 1)
   end
   self.dimmed = dim == true
+  self.basis = m.basis
   if not self.hasChips then return end
   for i, pair in ipairs(FH.Chips(m)) do
     local c = self.chips[i]
+    c.key = CHIP_KEYS[i]
     c.fs:SetText(muted .. pair[1] .. (muted ~= "" and "|r" or "") .. " " .. pair[2])
     tint(c.fs, "text.body")
   end

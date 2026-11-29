@@ -23,13 +23,54 @@ local FL = NS.FarmList
 --                        pane is anchored, not sized, hands in the width it knows (the Details window)
 --   rowH                 row height (default FL.ROW_H)
 --   empty                the line shown with no rows
---   onClick(entry, button, row), onDoubleClick(entry, row), onEnter(entry, row), onSort(key, asc)
+--   onClick(entry, button, row), onDoubleClick(entry, row), onSort(key, asc)
+--   tip(entry)           the row's hover (F23): answers a tooltip descriptor (FL.ShowTip's kind, a, b)
 -- }
+-- A column's `tip` is its header's one-line explanation (`tipTitle` names a column with no label).
 --
 -- Binds nothing at load: NS.Pool, NS.Skin and the FauxScrollFrame globals are read at call time.
 
 FL.ROW_H, FL.HEADER_H, FL.BAR_W, FL.FLEX_MIN = 18, 20, 24, 40
 local CELL_PAD = 4
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+--
+-- Every farm window's hovers go through these three, so each is built on the Compat tooltip
+-- helpers, placed beside its window (a body element, ARCHITECTURE.md *Tooltip placement*), hidden
+-- on leave only while its element still owns the tooltip, and refused while the addon stands down.
+
+--- Show the tooltip descriptor `kind`, `a`, `b` for `owner`: "item" (a = link), "currency" (a = id),
+--- "text" (a = title, b = body) or "lines" (a = title, b = Compat.ShowLinesTooltip's rows). Answers
+--- false, drawing nothing, while stood down or for an empty descriptor.
+function FL.ShowTip(owner, kind, a, b)
+  if NS.IsStoodDown() or a == nil then return false end
+  local C = NS.Compat
+  if kind == "item" then return C.ShowItemTooltip(owner, a, "body") end
+  if kind == "currency" then return C.ShowCurrencyTooltip(owner, a, "body") end
+  if kind == "text" then return C.ShowTextTooltip(owner, a, b, "body") end
+  if kind == "lines" then return C.ShowLinesTooltip(owner, a, b, "body") end
+  return false
+end
+
+--- Hide the tooltip while `owner` still owns it (another element's, or another addon's, stays).
+function FL.HideTip(owner) return NS.Compat.HideTooltipFor(owner) end
+
+--- Give `frame` a hover: `describe(frame)` answers the descriptor at hover time (nil: none), and a
+--- leave hides it. Hooked, so a skin's own hover pair on the frame keeps running.
+function FL.Hover(frame, describe)
+  frame:EnableMouse(true)
+  frame:HookScript("OnEnter", function(f) FL.ShowTip(f, describe(f)) end)
+  frame:HookScript("OnLeave", function(f) FL.HideTip(f) end)
+  return frame
+end
+
+-- A header's hover: its label (or `tipTitle`) and the column's explanation.
+local function headerTip(col)
+  return function()
+    if not col.tip then return nil end
+    return "text", (col.tipTitle or col.label or ""), col.tip
+  end
+end
 
 local List = {}
 List.__index = List
@@ -50,6 +91,7 @@ local function header(self)
     NS.Skin.Font(fs)
     b.fs, b.col = fs, col
     b:SetScript("OnClick", function() self:HeaderClick(col.key) end)
+    if col.tip then FL.Hover(b, headerTip(col)) end
     self.headCells[i] = b
   end
 end
@@ -222,9 +264,9 @@ local function rowScripts(self, row)
     if r.entry and self.spec.onDoubleClick then self.spec.onDoubleClick(r.entry, r) end
   end)
   row:SetScript("OnEnter", function(r)
-    if r.entry and self.spec.onEnter then self.spec.onEnter(r.entry, r) end
+    if r.entry and self.spec.tip then FL.ShowTip(r, self.spec.tip(r.entry)) end
   end)
-  row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  row:SetScript("OnLeave", function(r) FL.HideTip(r) end)
 end
 
 local function buildRow(self)
@@ -309,12 +351,14 @@ function List:Visible() return self.visible end
 --   FL.Table(parent, spec)   the table, hidden, built once; answers the table object
 --   tbl:SetRows(rows)        the rows to draw (an array of cell arrays; a cell is text, { text, token },
 --                            or { text, rgb = { r, g, b } } for a hue no token names: an item's
---                            quality, a source's color), each column's `token` when a cell names none
+--                            quality, a source's color), each column's `token` when a cell names none;
+--                            a row's `tip` field, { kind, a, b }, is its hover (FL.ShowTip, F23)
 --   tbl:Place(y)             anchor it `y` px under the parent's top and show it; answers the y under it
 --   tbl:Hide()               hide it and every row
 --
 -- `spec` = { title, inset (px from each side, default 12), rowH (default 15),
---            columns = { { label, width (nil: shares the rest), align, pad, token }, ... } }
+--            columns = { { label, width (nil: shares the rest), align, pad, token, tip }, ... } }
+-- A column's `tip` is its header's one-line explanation (F23).
 
 FL.SECTION_H, FL.TABLE_HEAD_H, FL.TABLE_ROW_H = 18, 16, 15
 
@@ -347,10 +391,17 @@ local function tableHead(self)
   band:SetHeight(FL.TABLE_HEAD_H)
   if NS.Skin and NS.Skin.SortHeaderBar then NS.Skin.SortHeaderBar(band) end
   self.band, self.headCells = band, {}
+  self.headHits = {}
   for i, col in ipairs(self.spec.columns) do
     local fs = tableText(band, col.align)
     fs:SetText(col.label or "")
     self.headCells[i] = fs
+    -- A font string takes no mouse: a header with a tip gets a hover frame over its cell.
+    if col.tip then
+      local hit = CreateFrame("Frame", nil, band)
+      hit:SetAllPoints(fs)
+      self.headHits[i] = FL.Hover(hit, headerTip(col))
+    end
   end
 end
 
@@ -396,6 +447,11 @@ local function tableRow(self, i)
   row.stripe:SetAllPoints(row)
   row.cells = {}
   for c, col in ipairs(self.spec.columns) do row.cells[c] = tableText(row, col.align) end
+  FL.Hover(row, function(r)
+    local t = r.tip
+    if t then return t[1], t[2], t[3] end
+    return nil
+  end)
   self.rows[i] = row
   return row
 end
@@ -413,6 +469,7 @@ function Table:SetRows(rows)
   self.shown = #rows
   for i, cells in ipairs(rows) do
     local row = tableRow(self, i)
+    row.tip = cells.tip
     for c, col in ipairs(self.spec.columns) do paintCell(row.cells[c], cells[c] or "", col) end
     -- Every second row striped; the others' stripe drawn clear, so the texture is never hidden.
     local r, g, b, a = NS.SkinColor("list.stripe")
@@ -476,6 +533,15 @@ function Table:RowText(i)
   for c, fs in ipairs(row.cells) do out[c] = fs:GetText() or "" end
   return table.concat(out, "|")
 end
+
+--- Row `i`'s frame, nil past the rows drawn (a test seam: its hover).
+function Table:Row(i)
+  if i > self.shown then return nil end
+  return self.rows[i]
+end
+
+--- Column `c`'s header hover frame, nil for a column with no tip (a test seam).
+function Table:HeaderHit(c) return self.headHits[c] end
 
 --- The header labels joined by "|" (a test seam).
 function Table:HeaderText()

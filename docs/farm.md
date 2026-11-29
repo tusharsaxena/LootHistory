@@ -310,6 +310,34 @@ basis line and Money / Items / Costs lines are gone: the boxes carry the totals 
 costs, and the Details window's Costs tab lists them. The meta lines cut rather than wrap and the
 window's height is the sum of what it places, so nothing draws past the frame. Smoke FARM-31.
 
+## Tooltips (F23)
+
+Every farm window explains itself on hover: the panel, the sessions list, the Details window, the
+summary and the History window's Farm tab. All of it goes through three helpers in
+`modules/FarmList.lua`. `FL.ShowTip(owner, kind, a, b)` draws one descriptor through the Compat
+tooltip helpers: `item` (a link) through `Compat.ShowItemTooltip`, `currency` (an id) through
+`Compat.ShowCurrencyTooltip`, `text` (a title and a body) through `Compat.ShowTextTooltip`, and
+`lines` (a title over label and value rows) through `Compat.ShowLinesTooltip`. Each opens beside its
+window as a body element (ARCHITECTURE.md *Tooltip placement*), and the panel's and the docked
+list's open outside the pair. `FL.HideTip(owner)` is `Compat.HideTooltipFor`, so a leave takes down
+only the tooltip its element still owns. `FL.Hover(frame, describe)` hooks the pair onto a frame and
+reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` draws nothing.**
+
+| Where | Hover | Shows |
+|---|---|---|
+| Every list and table | a column header | its label and a one-line explanation (the column's `tip`; a font-string header in a static table gets a hover frame over its cell) |
+| HUD (panel and summary) | the Vendor value and Auction value boxes | what the box counts, and the basis it shows (Gross: before costs; Net: costs taken off) |
+| HUD | the Elapsed, Mobs, Items and XP chips, the state badge, the Gross and Net halves of the switch | one line each (`FH.TIPS`, `FH.TipFor`); the sessions list's switch is the same widget |
+| Panel | the Session and Gold per hour rows | what the line counts (Costs: History's loss rows, taken off by Net; `n/a`: the two capture switches it needs) |
+| Details > Items, summary > Top items | a row | the item's tooltip (its link) |
+| Details > Currencies, Costs | a currency row | the currency's tooltip; a copper cost a short line (Net takes it off) |
+| Details > Money | a row | the source, the amount and its share |
+| Details > Log | a line | `FD.LogTip`: an item or appearance line its item, a currency line or currency cost the currency, a reputation, experience or skill line a short text tooltip, a copper cost a short line; money, quest, death, zone and pause lines none, since the row says it all |
+| Sessions list, Farm tab | a row | `FT.RowTip`: the session's name over its zone, character (in its class color), date, start and end times, active time, and Vendor and AH per hour on the list's basis |
+
+The click hint is not in a row's tooltip any more: the sessions list's two hint lines and the Farm
+tab's header band carry it. Smoke FARM-32.
+
 ## Storage and caps
 
 The log is one packed string per line, `<t>|<k>|<fields>`, `t` the seconds since the start; a `|`

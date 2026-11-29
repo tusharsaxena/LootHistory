@@ -759,3 +759,91 @@ test("FarmDetails: Resolve reads without writing and answers nil for a missing s
     assertEqual(FD.Ref().store, "sim", "a simulation's store while one runs")
   end)
 end)
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+
+local tips = dofile("tests/farm_tips.lua")(M)
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+local function has(got, piece) return got:find(piece, 1, true) ~= nil end
+local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+
+test("FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)", function()
+  -- red under: an Items or Currencies row with no tooltip, a copper cost or money row left mute, a
+  -- column header with no explanation, or a row tooltip at the cursor.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 40, src = { KILL = 40 } } }
+    s.costCurrencies = { [3008] = 5 }
+    FD:Open(save(s))
+    local items = dw().lists.Items
+    local got = hover(rowAt(items, 1))
+    assertEqual(got, "SetOwner SetHyperlink(" .. items:Visible()[1].link .. ") Hide", "the row's own item")
+    tipSpy.assertBody(tipSpy(function() rowAt(items, 1):__fire("OnEnter") end), rowAt(items, 1), "an Items row")
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      for i, col in ipairs(dw().lists[name].spec.columns) do
+        local h = hover(dw().lists[name].headCells[i])
+        assertTrue(has(h, "AddLine(" .. col.label .. ")") and #h > #("SetOwner AddLine(" .. col.label .. ") Hide"),
+          name .. " > " .. col.label .. " explains itself: " .. h)
+      end
+    end
+    assertTrue(has(hover(dw().lists.Items.headCells[6]), "the vendor price standing in"), "what AH counts")
+    FD:SelectTab("Currencies")
+    assertEqual(hover(rowAt(dw().lists.Currencies, 1)), "SetOwner SetCurrencyByID(3008) Hide")
+    FD:SelectTab("Money")
+    got = hover(rowAt(dw().lists.Money, 1))
+    assertTrue(has(got, "AddLine(Kill)") and has(got, "75% of the money looted."), T.coinLetters(got))
+    FD:SelectTab("Costs")
+    local costs = dw().lists.Costs
+    got = hover(rowAt(costs, 1))
+    assertTrue(has(got, "AddLine(" .. costs:Visible()[1].label .. ")"), "the reason: " .. got)
+    assertTrue(has(got, "Net takes it off."), "a copper cost says Net takes it off: " .. got)
+    assertEqual(hover(rowAt(costs, 3)), "SetOwner SetCurrencyByID(3008) Hide", "a currency cost its currency")
+  end)
+end)
+
+test("FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)", function()
+  -- red under: an item line with no item tooltip, a reputation or experience line with none, or a
+  -- tooltip on a line whose row already says it all.
+  world(function()
+    local s = mockFinished()
+    s.activity.rep = { [2590] = { name = "Council of Dornogal", delta = 250 } }
+    assertEqual(select(2, FD.LogTip(s, FM.Pack(10, "i", 210930, 5, "GATHERING"))), LINK_BISMUTH)
+    assertEqual(FD.LogTip(s, FM.Pack(10, "i", 999, 1, "KILL")), "item", "an item the session has no link for")
+    assertEqual(select(2, FD.LogTip(s, FM.Pack(10, "i", 999, 1, "KILL"))), "item:999")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "c", 3008, 4, "KILL")) }, ","), "currency,3008")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "r", 2590, 250)) }, ","),
+      "text,Council of Dornogal,+250 reputation with this faction.")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "x", 1200)) }, ","), "text,Experience,+1,200 experience points.")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "o", "REPAIR", 0, 3008, 5)) }, ","), "currency,3008")
+    assertEqual(FD.LogTip(s, FM.Pack(10, "m", 100, "KILL")), nil, "a money line says it all")
+    assertEqual(FD.LogTip(s, FM.Pack(10, "q", 7001, "A Glint of Ore")), nil)
+    s.log[#s.log + 1] = FM.Pack(50, "x", 1200)
+    FD:Open(save(s))
+    FD:SelectTab("Log")
+    local list = dw().lists.Log
+    assertEqual(hover(rowAt(list, 1)), "SetOwner AddLine(Experience) AddLine(+1,200 experience points.) Hide",
+      "the newest line, experience")
+    assertEqual(hover(rowAt(list, 5)), "SetOwner SetHyperlink(" .. LINK_BISMUTH .. ") Hide", "the item line")
+    assertEqual(hover(rowAt(list, 2)), "", "the quest line draws none")
+  end)
+end)
+
+test("FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)", function()
+  world(function()
+    FD:OpenSummary(save(mockFinished()))
+    local f = sw()
+    assertEqual(hover(f.topTable:Row(1)), "SetOwner SetHyperlink(" .. LINK_BRACERS .. ") Hide")
+    assertTrue(has(hover(f.topTable:HeaderHit(3)), "AddLine(AH value)"))
+    assertTrue(has(hover(f.sourceTable:HeaderHit(3)), "AddLine(Share)"))
+    assertTrue(has(hover(f.activityTable:HeaderHit(1)), "AddLine(Source)"))
+    assertEqual(hover(f.sourceTable:Row(1)), "", "a source row says it all")
+    assertTrue(has(hover(f.hud.badge), "AddLine(Finished)"))
+    assertTrue(has(hover(f.hud.boxes.ah), "AddLine(Auction value (Gross))"))
+    tipSpy.assertBody(tipSpy(function() f.topTable:Row(1):__fire("OnEnter") end), f.topTable:Row(1), "a summary row")
+    with(NS, { IsStoodDown = function() return true end }, function()
+      assertEqual(hover(f.topTable:Row(1)), "", "refused while stood down")
+    end)
+  end)
+end)

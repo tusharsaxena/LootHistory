@@ -751,3 +751,95 @@ test("FarmList: the empty line, and the row click routes", function()
   row:__fire("OnDoubleClick", "LeftButton")
   assertEqual(table.concat(got, ","), "a:LeftButton,a:RightButton,dbl:a")
 end)
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+
+local tips = dofile("tests/farm_tips.lua")(M)
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+local function has(got, piece) return got:find(piece, 1, true) ~= nil end
+
+test("FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)", function()
+  -- red under: a header with no hover, a row hover left on GameTooltip:Hide (another element's
+  -- tooltip taken down), a row tooltip at the cursor or a corner, or a hover drawn while stood down.
+  local cols = {
+    { key = "name", label = "Name", text = function(e) return e.name end, tip = "Who it is." },
+    { key = "n", label = "N", width = 60, align = "RIGHT", text = function(e) return tostring(e.n) end },
+  }
+  local list = newList({ columns = cols, tip = function(e) return "text", e.name, "row body" end })
+  list:SetData({ { name = "a", n = 1 } })
+  local head, row = list.headCells[1], list.pool.active[1]
+  local got = tips(function()
+    head:__fire("OnEnter")
+    head:__fire("OnLeave")
+  end)
+  assertEqual(got, "SetOwner AddLine(Name) AddLine(Who it is.) Hide", "the header's label and its explanation")
+  assertEqual(list.headCells[2]:GetScript("OnEnter"), nil, "a column with no tip has no hover")
+  got = tips(function()
+    row:__fire("OnEnter")
+    row:__fire("OnLeave")
+  end)
+  assertEqual(got, "SetOwner AddLine(a) AddLine(row body) Hide")
+  got = tips(function()
+    row:__fire("OnEnter")
+    M.GameTooltip:SetOwner(head, "ANCHOR_NONE")   -- another element took the tooltip
+    row:__fire("OnLeave")
+  end)
+  assertFalse(has(got, "Hide"), "the leave leaves another element's tooltip up: " .. got)
+  tipSpy.assertBody(tipSpy(function() row:__fire("OnEnter") end), row, "a farm list row")
+  with(NS, { IsStoodDown = function() return true end }, function()
+    got = tips(function() row:__fire("OnEnter"); head:__fire("OnEnter") end)
+  end)
+  assertEqual(got, "", "refused while stood down")
+end)
+
+test("FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)", function()
+  -- red under: a box with no hover, a box that does not name the basis it shows, a chip or the badge
+  -- left mute, or the switch's halves with no explanation.
+  world(function()
+    mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      local h = win().hud
+      local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+      local got = hover(h.boxes.vendor)
+      assertTrue(has(got, "AddLine(Vendor value (Gross))"), got)
+      assertTrue(has(got, "what a vendor pays") and has(got, "before costs"), got)
+      assertTrue(has(hover(h.boxes.ah), "AddLine(Auction value (Gross))"))
+      assertTrue(has(hover(h.chips[1]), "AddLine(Elapsed)"), "the Elapsed chip")
+      assertTrue(has(hover(h.chips[1]), "pauses are not counted"))
+      assertTrue(has(hover(h.chips[4]), "AddLine(XP)"))
+      assertTrue(has(hover(h.badge), "AddLine(Running) AddLine(The clock is running.)"))
+      assertTrue(has(hover(h.seg.net), "AddLine(Net)"), "the switch's Net half")
+      assertTrue(has(hover(h.seg.gross), "AddLine(Values before costs.)"))
+      NS.Schema:Set("settings.farm.hudBasis", "net")
+      FP:Refresh()
+      got = hover(h.boxes.vendor)
+      assertTrue(has(got, "AddLine(Vendor value (Net))") and has(got, "costs (repairs, vendor buys) taken off"), got)
+      NS.Schema:Set("settings.farm.hudBasis", "gross")
+      tipSpy.assertBody(tipSpy(function() h.boxes.ah:__fire("OnEnter") end), h.boxes.ah, "an HUD box")
+    end)
+  end)
+end)
+
+test("FarmPanel: the tables' headers and rows explain themselves (F23)", function()
+  -- red under: a font-string header with no hover frame, or a Session or Gross / Net row left mute.
+  world(function()
+    mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      local f = win()
+      local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+      assertTrue(has(hover(f.sessionTable:HeaderHit(3)), "AddLine(Per hour) AddLine(The total per active hour."))
+      local got = hover(f.sessionTable:Row(4))
+      assertTrue(has(got, "AddLine(Costs)") and has(got, "Net takes them off."), got)
+      assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money looted)"))
+      assertTrue(has(hover(f.goldTable:HeaderHit(4)), "AddLine(AH)"))
+      assertEqual(f.goldTable:HeaderHit(1), nil, "the unlabeled column has no hover")
+      assertTrue(has(hover(f.goldTable:Row(2)), "AddLine(Net) AddLine(With the session's costs taken off.)"))
+      assertTrue(has(hover(f.activityTable:HeaderHit(2)), "AddLine(Count)"))
+      tipSpy.assertBody(tipSpy(function() f.sessionTable:Row(2):__fire("OnEnter") end), f.sessionTable:Row(2),
+        "a panel table row")
+    end)
+  end)
+end)

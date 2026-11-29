@@ -586,3 +586,62 @@ test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone
     assertTrue(f.hints[2]:GetText():find("best per hour", 1, true) ~= nil)
   end)
 end)
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+
+local tips = dofile("tests/farm_tips.lua")(M)
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+
+local function rowFor(list, i)
+  local e = list:Visible()[i]
+  for _, r in ipairs(list.pool.active) do
+    if r.entry == e then return r end
+  end
+  error("no row bound to visible entry " .. i, 2)
+end
+
+test("FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)", function()
+  -- red under: the old name-and-hint tooltip, a rate on the wrong basis, or a missing line.
+  world(function()
+    local store = seed()
+    local s = store[me()].sessions[1]
+    s.items = { [210930] = { link = "x", q = 1, qty = 100, vu = 1000, au = 5000, src = { GATHERING = 100 } } }
+    s.costs = { REPAIR = 500000 }
+    s.totals = FM.Totals(s)
+    local kind, title, lines = FT.RowTip(FT.Entry(s, "live", me(), "ah", "gross"))
+    assertEqual(kind, "lines")
+    assertEqual(title, "Morning ore")
+    local out = {}
+    for i, l in ipairs(lines) do out[i] = l.label .. "=" .. T.coinLetters(l.text) end
+    local start = os.date("%H:%M", s.startedAt)
+    local stop = os.date("%H:%M", s.endedAt)
+    assertEqual(table.concat(out, "|"), "Zone=Isle of Dorn|Character=" .. (me():match("^(.-)%-") or me()) .. "|Date=24 Nov 2026"
+      .. "|Time=" .. start .. " to " .. stop .. "|Active=1:00|Vendor /h (Gross)=510g|AH /h (Gross)=550g")
+    local _, _, net = FT.RowTip(FT.Entry(s, "live", me(), "ah", "net"))
+    assertEqual(net[7].label .. "=" .. T.coinLetters(net[7].text), "AH /h (Net)=500g", "costs off on Net")
+  end)
+end)
+
+test("FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)", function()
+  world(function()
+    seed()
+    FP:Show(); FP:ShowSessions()
+    local list = FP:SessionsWindow().list
+    local row = rowFor(list, 1)
+    local got = hover(row)
+    assertTrue(got:find("AddLine(Ringing Deeps)", 1, true) ~= nil, "the session's name: " .. got)
+    assertTrue(got:find("AddDoubleLine(Zone,Ringing Deeps)", 1, true) ~= nil, got)
+    assertTrue(got:find("AddDoubleLine(Active,0:30)", 1, true) ~= nil, got)
+    assertTrue(got:find("Hide", 1, true) ~= nil, "a leave hides it")
+    tipSpy.assertBody(tipSpy(function() row:__fire("OnEnter") end), row, "a sessions-list row")
+    got = hover(list.headCells[3])
+    assertTrue(got:find("AddLine(Active) AddLine(Hours and minutes the clock ran. Paused time is not counted.)", 1, true) ~= nil, got)
+    got = hover(list.headCells[6])
+    assertTrue(got:find("AddLine(Best)", 1, true) ~= nil, "the star column is titled Best: " .. got)
+    with(NS, { IsStoodDown = function() return true end }, function()
+      assertEqual(hover(row), "", "refused while stood down")
+    end)
+  end)
+end)

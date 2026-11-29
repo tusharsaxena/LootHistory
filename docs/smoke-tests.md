@@ -2790,6 +2790,22 @@ summary has no Top items table and is shorter. Fail: a line or table drawn outsi
 frame, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
 that does not move the HUD's. Result:
 
+**FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
+a currency, a repair, a reputation gain and some experience, hover in turn: the panel's Vendor value
+and Auction value boxes (each names Gross or Net and what it counts; click **Net** and hover again →
+the title reads Net), each chip, the state badge, both halves of the switch, every column header of
+the Session, Activity and Gold per hour tables, and each Session row (Costs says Net takes it off) →
+each shows a short explanation beside the panel. Open **Details** → an Items row shows the item's
+own tooltip, a Currencies row the currency's, a Costs row its reason; on the Log an item line shows
+the item, a reputation line the faction and the gain, an experience line the amount; every column
+header on every tab explains itself. Finish the session → in the summary a Top items row shows the
+item, and the boxes, badge and headers explain themselves. Open the panel's **Sessions** and
+History's Farm tab → a row shows the session's name, zone, character, date, times, active time and
+Vendor and AH per hour. Move off each element → its tooltip goes. `/lh disable` with History's Farm
+tab up, hover a row → no tooltip. Fail: an element above with no tooltip, a tooltip at the pointer or
+over the window, one left up after the pointer leaves, or one drawn while the addon is disabled.
+Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -3631,6 +3647,9 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the feedback round's farm tooltips (F23, N1.5, 2026-11-29), awaiting the owner: FARM-32,
+new, on both clients.
 
 Added by the feedback round's sessions list and summary rework (F9, N1.4, 2026-11-29), awaiting
 the owner: FARM-31, new, on both clients.
