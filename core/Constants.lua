@@ -293,7 +293,8 @@ C.TOAST_GROW_OPTIONS = { { value = "up", text = "Up" }, { value = "down", text =
 C.TOAST_SIDE_OPTIONS = { { value = "left", text = "Left" }, { value = "right", text = "Right" } }
 C.TOAST_PRICE_OPTIONS = { { value = "none", text = "None" }, { value = "vendor", text = "Vendor" },
   { value = "ah", text = "AH" }, { value = "both", text = "Vendor and AH" }, { value = "highest", text = "Highest" } }
--- The Feed's enter vocabulary (LibKa0s-Feed-1.0 motion.enter), in the order the dropdown draws.
+-- The stored enter words, in the order the dropdown draws. "up" / "down" name the way the toast moves;
+-- ToastModel.MotionFor swaps them into the Feed's side-it-comes-from words (F14).
 C.TOAST_ENTER_OPTIONS = { { value = "none", text = "None" }, { value = "fade", text = "Fade" },
   { value = "right", text = "Slide from the right" }, { value = "left", text = "Slide from the left" },
   { value = "up", text = "Slide up" }, { value = "down", text = "Slide down" } }

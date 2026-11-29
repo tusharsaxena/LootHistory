@@ -110,18 +110,20 @@ function M.LayoutFor(fid)
   return t
 end
 
--- The Feed's enter words (Feed doc *motion keys*), which the profile stores as is.
-local ENTER = { none = true, fade = true, left = true, right = true, up = true, down = true }
+-- The stored enter word -> the Feed's (Feed doc *motion keys*). The profile names the way the toast
+-- moves ("up": it rises into place), the Feed the side it comes in from, so up and down swap here and
+-- only here (F14: "Slide up" moved the toast down); the rest are the same word.
+local ENTER = { none = "none", fade = "fade", left = "left", right = "right", up = "down", down = "up" }
 
---- The Feed's `motion` for feed `fid` (Feed doc *motion keys*). `enter` is stored in the Feed's own
---- vocabulary, and a word outside it (a hand-edited profile) is left out, so the Feed's default
---- applies; right-click dismiss is not a setting (D14); `settle` re-reads the counts (§7.4).
+--- The Feed's `motion` for feed `fid` (Feed doc *motion keys*). `enter` is translated through ENTER,
+--- and a word outside it (a hand-edited profile) is left out, so the Feed's default applies; the
+--- countdown bar is on unless turned off (F14); right-click dismiss is not a setting (D14); `settle` re-reads the counts (§7.4).
 function M.MotionFor(fid)
   local t, f = reused(motions, fid), feedSettings(fid)
   if not f then return t end
-  t.enter = ENTER[f.enter] and f.enter or nil
+  t.enter = ENTER[f.enter]
   t.enterTime, t.hold, t.fadeTime, t.mergeWindow = f.enterTime, f.hold, f.fade, f.merge
-  t.pulse, t.timerBar, t.smooth, t.pin = f.pulse ~= false, f.timerBar == true, f.smooth ~= false, f.pin ~= false
+  t.pulse, t.timerBar, t.smooth, t.pin = f.pulse ~= false, f.timerBar ~= false, f.smooth ~= false, f.pin ~= false
   t.rightDismiss = true
   t.settle = C.TOAST_COUNT_SETTLE
   return t

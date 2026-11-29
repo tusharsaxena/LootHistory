@@ -42,7 +42,7 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 | N1.4 | Sessions list and summary rework (F9) | done | `N1.4: Rework the farm sessions list and summary to the HUD look` |
 | N1.5 | Tooltips across every farm window (F23); review pass + fixes; push | done | `N1.5: Add tooltips across every farm window` |
 | N1.6 | Minimized panel keeps its action row (F26, owner request mid-run) | done | `N1.6: Keep the farm panel's action row when minimized` |
-| N2.1 | Toast quick fixes: countdown default, slide direction, gap setting (F14, F15) | todo | |
+| N2.1 | Toast quick fixes: countdown default, slide direction, gap setting (F14, F15) | done | `N2.1: Default the countdown bar on, fix Slide up, name the gap` |
 | N2.2 | Unlock anchors, strip placement, right-click to the feed's settings, drag snap-back fix, `/lh toasts` verbs (F10-F12) | todo | |
 | N2.3 | `/lh test`: every toast type, farm panel sample, placeholder tooltip (F13); review pass + fixes; push | todo | |
 | N2.4 | Countdown tab: bar texture, color, height, position, direction, background track; LibKa0s knobs on the run's branch, unreleased re-vendor (F25); review pass + fixes; push | todo | |

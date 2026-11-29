@@ -2624,7 +2624,7 @@ Total.
 - FarmPanel: Costs read n/a with ledger capture off
 - FarmPanel: the activity lines draw in §6 order, two pairs a row, and hideZero drops the zero lines
 - FarmPanel: the paused view dims the boxes and hints by the pause's reason
-- FarmPanel: minimized shows just the HUD (F5)
+- FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)

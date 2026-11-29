@@ -2506,8 +2506,10 @@ Result:
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
-holds and fades as set.
-Turn **Countdown timer bar** on → a bar runs down each card's hold. Turn **Slide rows smoothly when
+holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
+way the feed grows (F14). On a fresh profile **Countdown timer bar** is already on → a bar runs down
+each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 
 **TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Main feed on, take a reward the game

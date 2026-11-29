@@ -175,6 +175,10 @@ test("Toasts rows: the nudge sliders span the Feed's clamp, and the enter values
   for i, o in ipairs(NS.Schema:FindRow(prefix("main") .. "slot").values) do slots[i] = o.value end
   assertEqual(table.concat(slots, ","), table.concat(C.TOAST_SLOTS, ","))
   assertEqual(NS.Schema:FindRow(prefix("main") .. "shown").max, C.TOAST_SHOWN_MAX)
+  local gap = NS.Schema:FindRow(prefix("main") .. "gap")   -- F15: the space between toasts, named for it
+  assertEqual(gap.label, "Gap between toasts (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
+  assertEqual(gap.default, 5, "today's spacing, kept")
+  assertEqual(NS.Schema:FindRow(prefix("main") .. "timerBar").default, true, "the countdown bar on by default (F14)")
 end)
 
 test("Toasts rows: every color has its class companion beside it, but the kind palette, and none is disabled", function()

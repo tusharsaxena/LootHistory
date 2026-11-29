@@ -258,7 +258,7 @@ test("ToastModel: MotionFor renames fade and merge, fixes right-click dismiss an
   withFeed("main", { enter = "left", enterTime = 0.4, hold = 7, fade = 2, merge = 4, pulse = false,
                      timerBar = true, smooth = false, pin = false }, function()
     local t = M().MotionFor("main")
-    assertEqual(t.enter, "left", "stored in the Feed's own vocabulary")
+    assertEqual(t.enter, "left", "left and right pass as is")
     assertEqual(t.enterTime, 0.4); assertEqual(t.hold, 7)
     assertEqual(t.fadeTime, 2); assertEqual(t.mergeWindow, 4)
     assertFalse(t.pulse); assertTrue(t.timerBar); assertFalse(t.smooth); assertFalse(t.pin)
@@ -344,9 +344,13 @@ test("ToastModel: MotionFor maps the defaults and every enter word, and leaves a
   local t = M().MotionFor("main")
   assertEqual(t.enter, "right"); assertEqual(t.enterTime, 0.3); assertEqual(t.hold, 5)
   assertEqual(t.fadeTime, 1); assertEqual(t.mergeWindow, 3)
-  assertTrue(t.pulse); assertFalse(t.timerBar); assertTrue(t.smooth); assertTrue(t.pin)
-  for _, word in ipairs({ "none", "fade", "left", "right", "up", "down" }) do
-    withFeed("main", { enter = word }, function() assertEqual(M().MotionFor("main").enter, word) end)
+  assertTrue(t.pulse); assertTrue(t.timerBar, "the countdown bar is on by default (F14)"); assertTrue(t.smooth); assertTrue(t.pin)
+  withFeed("main", { timerBar = false }, function() assertFalse(M().MotionFor("main").timerBar, "off when turned off") end)
+  -- F14: the stored word names the way the toast moves; the Feed's names the side it comes from, so
+  -- "up" (moves up, from below) is the Feed's "down" and the other way round. The rest pass as is.
+  local feedWord = { none = "none", fade = "fade", left = "left", right = "right", up = "down", down = "up" }
+  for word, want in pairs(feedWord) do
+    withFeed("main", { enter = word }, function() assertEqual(M().MotionFor("main").enter, want, word) end)
   end
   withFeed("main", { enter = "slideRight" }, function()
     assertEqual(M().MotionFor("main").enter, nil, "a word the Feed does not know: its default applies")
@@ -358,7 +362,7 @@ test("ToastModel: each feed's getters answer its own table from its own leaves",
     assertEqual(M().StyleFor("extra").bgColorFromSkin, false)
     assertEqual(M().StyleFor("main").bgColorFromSkin, true, "Main keeps the skin")
     assertEqual(M().StyleFor("extra").fontSize, 18)
-    assertEqual(M().MotionFor("extra").enter, "up"); assertEqual(M().MotionFor("extra").hold, 9)
+    assertEqual(M().MotionFor("extra").enter, "down", "stored up is the Feed's down (F14)"); assertEqual(M().MotionFor("extra").hold, 9)
     assertTrue(M().StyleFor("extra") ~= M().StyleFor("main"), "one table per feed")
     assertTrue(M().MotionFor("extra") ~= M().MotionFor("main"))
   end)

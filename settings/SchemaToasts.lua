@@ -262,8 +262,8 @@ local function styleRows(out, fid)
     tooltip = "The icon's edge." })
   r("Size", "padding", { type = "number", min = 0, max = 16, step = 1, label = "Padding (px)",
     tooltip = "Space inside each toast." })
-  r("Size", "gap", { type = "number", min = 0, max = 20, step = 1, label = "Gap (px)",
-    tooltip = "Space between toasts." })
+  r("Size", "gap", { type = "number", min = 0, max = 24, step = 1, label = "Gap between toasts (px)",
+    tooltip = "The space between one toast and the next." })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do
     r("Kind colors", "colors." .. k[1], { type = "color", hasAlpha = true, startsLine = true, label = k[2],
       tooltip = "The color of " .. k[2]:lower() .. " toasts' title. Not read while Use the skin's color is on." })
