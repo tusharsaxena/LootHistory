@@ -127,13 +127,10 @@ function FD.UnitAt(it, measure)
   return nil
 end
 
-local function perUnit(v) return v and FarmModel.CopperText(v) or L["n/a"] end
+local function perUnit(v) return v and FarmModel.Coins(v) or L["n/a"] end
 
--- Whole gold, rounded, for the ranked lists ("445g"); under a gold the copper text.
-local function goldText(copper)
-  if math.abs(copper) < 10000 then return FarmModel.CopperText(copper) end
-  return FarmModel.Grouped(copper / 10000) .. "g"
-end
+-- Whole gold for the ranked lists ("445<g>", rounded down); under a gold the full coin form (F7).
+local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 -- Seconds as "1 h 12 m" (or "17 m" under an hour).
 local function duration(sec)
@@ -188,7 +185,7 @@ end
 function FD.CostRows(s)
   local copper, cur = {}, {}
   for reason, v in pairs(s.costs or {}) do
-    copper[#copper + 1] = { label = sourceLabel(reason), amount = v, text = "-" .. FarmModel.CopperText(v), bad = true }
+    copper[#copper + 1] = { label = sourceLabel(reason), amount = v, text = FarmModel.Coins(-v), bad = true }
   end
   for id, qty in pairs(s.costCurrencies or {}) do
     cur[#cur + 1] = { label = currencyName(id), amount = qty, text = "x" .. FarmModel.Grouped(qty), id = id }
@@ -275,11 +272,11 @@ local LOG = {}
 function LOG.i(s, m, id, qty, src)
   local it = s.items and s.items[id]
   local unit = it and FD.UnitAt(it, m)
-  return itemName(s, id) .. " x" .. FarmModel.Grouped(qty), unit and FarmModel.CopperText(qty * unit) or "",
+  return itemName(s, id) .. " x" .. FarmModel.Grouped(qty), unit and FarmModel.Coins(qty * unit) or "",
     sourceLabel(src)
 end
 function LOG.m(_, _, copper, src)
-  return FarmModel.CopperText(copper) .. " " .. L["looted"], FarmModel.CopperText(copper), sourceLabel(src)
+  return FarmModel.Coins(copper) .. " " .. L["looted"], FarmModel.Coins(copper), sourceLabel(src)
 end
 function LOG.c(_, _, id, qty, src)
   return currencyName(id) .. " x" .. FarmModel.Grouped(qty), "", sourceLabel(src)
@@ -307,7 +304,7 @@ function LOG.o(_, _, reason, copper, currencyID, qty)
   if currencyID > 0 then
     return what .. ": " .. currencyName(currencyID) .. " x" .. FarmModel.Grouped(qty), "", L["Cost"]
   end
-  return what, "-" .. FarmModel.CopperText(copper), L["Cost"]
+  return what, FarmModel.Coins(-copper), L["Cost"]
 end
 function LOG.d() return L["Died"], "", "" end
 function LOG.z(_, _, zone) return L["Entered"] .. " " .. zone, "", "" end
@@ -368,17 +365,17 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, onEnter = itemEnter, empty = "N
   { key = "vu", label = "Vendor/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.vu) end,
     sort = function(e) return e.vu or -1 end },
   { key = "vendor", label = "Vendor", width = 66, align = "RIGHT",
-    text = function(e) return FarmModel.CopperText(e.vendor) end, sort = function(e) return e.vendor end },
+    text = function(e) return FarmModel.Coins(e.vendor) end, sort = function(e) return e.vendor end },
   { key = "au", label = "AH/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.au) end,
     sort = function(e) return e.au or -1 end },
-  { key = "ah", label = "AH", width = 70, align = "RIGHT", text = function(e) return FarmModel.CopperText(e.ah) end,
+  { key = "ah", label = "AH", width = 70, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
     sort = function(e) return e.ah end },
   { key = "source", label = "Source", width = 76, text = function(e) return sourceLabel(e.source) end, defaultAsc = true },
 } }
 SPECS.Money = { sortKey = "amount", sortAsc = false, empty = "No money looted yet.", columns = {
   { key = "source", label = "Source", text = function(e) return sourceLabel(e.source) end, defaultAsc = true },
   { key = "amount", label = "Amount", width = 110, align = "RIGHT",
-    text = function(e) return FarmModel.CopperText(e.amount) end, sort = function(e) return e.amount end },
+    text = function(e) return FarmModel.Coins(e.amount) end, sort = function(e) return e.amount end },
   { key = "share", label = "Share", width = 70, align = "RIGHT",
     text = function(e) return ("%d%%"):format(math.floor(e.share * 100 + 0.5)) end, sort = function(e) return e.share end },
 } }
@@ -859,13 +856,13 @@ function FD.SummaryModel(s)
   local tracked = costsTracked()
   return {
     meta = FD.MetaLine(s),
-    value = FarmModel.CopperText(n.value),
-    rate = FarmModel.RateText(n.rate) .. "/h",
+    value = FarmModel.Coins(n.value),
+    rate = FarmModel.RateCoins(n.rate) .. "/h",
     sub = NS.FarmPanel.SubLine(n),
-    money = FarmModel.CopperText(t.money),
-    items = FarmModel.CopperText(t.vendor) .. " / " .. FarmModel.CopperText(t.ah),
+    money = FarmModel.Coins(t.money),
+    items = FarmModel.Coins(t.vendor) .. " / " .. FarmModel.Coins(t.ah),
     costsLabel = tracked and FD.CostsLabel(s) or L["Costs"],
-    costs = tracked and (t.costs > 0 and "-" .. goldText(t.costs) or FarmModel.CopperText(0))
+    costs = tracked and (t.costs > 0 and goldText(-t.costs) or FarmModel.Coins(0))
       or L["n/a (needs ledger capture)"],
     costsTracked = tracked,
     activity = FarmModel.ActivityLines(s.activity, fs.activity, true),

@@ -130,11 +130,11 @@ function FP.Numbers(s, now)
     otherRate = FarmModel.PerHour(otherValue, elapsed) }
 end
 
---- The basis line under the headline: "Gross, AH value · net 749g 25s · 1,063g/h".
+--- The basis line under the headline: "Gross, AH value · net 749g 25s · 1,063g/h" (coin icons for g s c).
 function FP.SubLine(n)
   local basis = n.basis == "net" and "Net" or "Gross"
   return ("%s, %s \194\183 %s %s \194\183 %s/h"):format(basis, MEASURE_LABEL[n.measure] or n.measure,
-    n.other, FarmModel.CopperText(n.otherValue), FarmModel.RateText(n.otherRate))
+    n.other, FarmModel.Coins(n.otherValue), FarmModel.RateCoins(n.otherRate))
 end
 
 --- The paused view's hint: an idle or AFK pause resumes on the next gain (F2), a manual one does not.
@@ -505,7 +505,7 @@ local function paintCosts(f, n)
     tint(v, "text.disabled")
   else
     local c = n.totals.costs or 0
-    v:SetText(c > 0 and ("-" .. FarmModel.CopperText(c)) or FarmModel.CopperText(0))
+    v:SetText(FarmModel.Coins(-c))
     tint(v, "sem.bad")
   end
 end
@@ -514,7 +514,7 @@ local function paintGrid(f, n)
   for r, basis in ipairs({ "gross", "net" }) do
     for c, measure in ipairs(GRID_COLS) do
       local rate = FarmModel.PerHour(FarmModel.Value(n.totals, measure, basis), n.elapsed)
-      f.grid[r + 1][c + 1]:SetText(FarmModel.RateText(rate))
+      f.grid[r + 1][c + 1]:SetText(FarmModel.RateCoins(rate))
     end
   end
 end
@@ -526,15 +526,15 @@ function FP:PaintNumbers()
   local s = f and NS.Farm:Active()
   if not s then return end
   local n = FP.Numbers(s, time())
-  f.value:SetText(FarmModel.CopperText(n.value))
-  f.rate:SetText(FarmModel.RateText(n.rate) .. "/h")
+  f.value:SetText(FarmModel.Coins(n.value))
+  f.rate:SetText(FarmModel.RateCoins(n.rate) .. "/h")
   if f.view == "min" then f.note:SetText(FarmModel.Clock(n.elapsed) .. " " .. L["elapsed"]) end
   if f.view ~= "full" then return end
   f.sub:SetText(FP.SubLine(n))
   f.kv[1].v:SetText(FarmModel.Clock(n.elapsed))
-  f.kv[2].v:SetText(FarmModel.CopperText(n.totals.money))
-  f.kv[3].v:SetText(FarmModel.CopperText(n.totals.vendor))
-  f.kv[4].v:SetText(FarmModel.CopperText(n.totals.ah))
+  f.kv[2].v:SetText(FarmModel.Coins(n.totals.money))
+  f.kv[3].v:SetText(FarmModel.Coins(n.totals.vendor))
+  f.kv[4].v:SetText(FarmModel.Coins(n.totals.ah))
   paintCosts(f, n)
   paintGrid(f, n)
 end

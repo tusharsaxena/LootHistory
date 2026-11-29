@@ -272,10 +272,10 @@ test("ToastContent: money reads the purse, and the warband's stored money where 
     end }, function()
       withMain(nil, function()
         local spec = content({ kind = "GOLD", dir = "IN", qty = 12345, source = "KILL" })
-        assertEqual(spec.title, NS.Util.FormatMoney(12345))
-        local want = mark(C.Container.BAGS) .. " " .. NS.Util.FormatMoney(1230000)
+        assertEqual(spec.title, NS.Compat.CoinMarkup(12345))
+        local want = mark(C.Container.BAGS) .. " " .. NS.Compat.CoinMarkup(1230000)
         if C.FEATURE.warbandBank then
-          want = want .. "  " .. mark(C.Container.TABS) .. " " .. NS.Util.FormatMoney(152000000)
+          want = want .. "  " .. mark(C.Container.TABS) .. " " .. NS.Compat.CoinMarkup(152000000)
         end
         assertEqual(spec.lines[1].left, want)
         assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
@@ -350,7 +350,7 @@ local function priceLine(mode, ahUnit, qty)
 end
 
 test("ToastContent: the five price modes, with and without an AH price", function()
-  local F = NS.Util.FormatMoney
+  local F = NS.Compat.CoinMarkup
   local l = priceLine("both", 21000)
   assertEqual(l.left, "Vendor " .. F(1800)); assertEqual(l.right, "AH " .. F(42000))
   l = priceLine("both", nil)
@@ -377,7 +377,7 @@ test("ToastContent: prices are cached on the payload, and a recorded gain reuses
       content(p)
       assertEqual(gathers(), 1, "a repaint does not gather again")
       local r = item({ qty = 1, recorded = true, record = { auctionPrice = { tsm = { dbmarket = 500 } } } })
-      assertEqual(content(r).lines[2].right, "AH " .. NS.Util.FormatMoney(500))
+      assertEqual(content(r).lines[2].right, "AH " .. NS.Compat.CoinMarkup(500))
       assertEqual(gathers(), 1, "the recorded row's own price, GatherAll not called")
       local none = item({ qty = 1 })
       with(NS.AuctionPrice, { GatherAll = function() return nil end }, function()

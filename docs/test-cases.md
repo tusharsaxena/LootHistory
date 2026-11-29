@@ -373,13 +373,16 @@ Total.
 - Compat progress: AppearanceSource guards a secret name or link
 - Compat progress: IsNewLook is true only when no other source of the visual is collected
 
-### test_compat_farm.lua (5)
+### test_compat_farm.lua (8)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
 - CompatFarm QuestTitle: a plain non-empty title, else nil
 - CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
+- CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
+- CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold
+- CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 
 ### test_tooltip_place.lua (9)
 
@@ -820,7 +823,7 @@ Total.
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 
-### test_farm_model.lua (28)
+### test_farm_model.lua (29)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -847,6 +850,7 @@ Total.
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
 - FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
+- FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.CoinMarkup (F7)
 - FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
@@ -3240,7 +3244,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 30 |
 | test_compat_progress.lua | 13 |
-| test_compat_farm.lua | 5 |
+| test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 9 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
@@ -3257,7 +3261,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 34 |
 | test_toast_content.lua | 22 |
-| test_farm_model.lua | 28 |
+| test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3351,4 +3355,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2844** |
+| **Total** | **2848** |

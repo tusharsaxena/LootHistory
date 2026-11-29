@@ -444,6 +444,18 @@ test("FarmModel formatters: clock, h:mm, grouped and signed counts, copper text,
   assertEqual(FM().DayLabel(t), "27 Nov")
 end)
 
+test("FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.CoinMarkup (F7)", function()
+  local cm = NS.Compat.CoinMarkup
+  assertEqual(FM().Coins(31207), cm(31207)); assertEqual(T.coinLetters(FM().Coins(31207)), "3g 12s 07c")
+  assertEqual(T.coinLetters(FM().Coins(-142000)), "-14g 20s")
+  assertEqual(T.coinLetters(FM().GoldCoins(14669999)), "1,466g", "whole gold, rounded down")
+  assertEqual(T.coinLetters(FM().GoldCoins(5500)), "55s", "under a gold the full form")
+  assertEqual(T.coinLetters(FM().RateCoins(10830000)), "1,083g")
+  assertEqual(T.coinLetters(FM().RateCoins(0)), "0g")
+  assertEqual(FM().RateCoins(nil), "\226\128\148", "a nil rate shows an em dash")
+  assertEqual(FM().CopperText(31207), "3g 12s 07c", "the chat lines keep their letters")
+end)
+
 -- ── the instance offer (D37) ─────────────────────────────────────────────────────────────────
 
 local OFFER_ON = { enabled = true, party = true, raid = true, scenario = true, pvp = true }

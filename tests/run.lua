@@ -327,6 +327,15 @@ Kit.skinValues = {
     { file = "modules/BrowserTable.lua", substring = "return 1, 1, 1",
       why = "an item quality the client has no color for draws the common quality's white: an item quality color, the same under every skin",
       cause = "MC" },
+    { file = "core/CompatFarm.lua", substring = 'g = "Interface\\\\MoneyFrame\\\\UI-GoldIcon"',
+      why = "the client's gold coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
+    { file = "core/CompatFarm.lua", substring = 's = "Interface\\\\MoneyFrame\\\\UI-SilverIcon"',
+      why = "the client's silver coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
+    { file = "core/CompatFarm.lua", substring = 'c = "Interface\\\\MoneyFrame\\\\UI-CopperIcon"',
+      why = "the client's copper coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
   },
 }
 -- The painted surfaces the skin-switch test flips, one object each (tests/skin_surfaces.lua).
@@ -407,6 +416,14 @@ local function ka0sDefault(fn)
   end
 end
 
+-- The coin markup (F7, NS.Compat.CoinMarkup) read back as letters, so a farm or toast pin stays
+-- readable: "763<gold icon> 45<silver icon>" is "763g 45s". Anything else passes through.
+local COIN_LETTER = { Gold = "g", Silver = "s", Copper = "c" }
+local function coinLetters(s)
+  if type(s) ~= "string" then return s end
+  return (s:gsub("|TInterface\\MoneyFrame\\UI%-(%a+)Icon[^|]*|t", COIN_LETTER))
+end
+
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -415,6 +432,7 @@ _G.LH_TEST = Kit.expose{
   addonFiles = ADDON_FILES, suites = SUITES, lifecycle = LIFECYCLE,
   forever = FOREVER, bagIndex = bagIndex, ME = ME, nameKey = nameKey, ka0sDefault = ka0sDefault,
   RETAIL_ONLY = RETAIL_ONLY, retailWords = retailWords, rollWonLine = rollWonLine,
+  coinLetters = coinLetters,
 }
 
 -- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the

@@ -104,11 +104,8 @@ function FT.Rows(store, kind, f, measure)
   return FT.MarkBest(out, measure)
 end
 
--- Whole gold, rounded ("1,466g"); under a gold the copper text.
-local function goldText(copper)
-  if math.abs(copper or 0) < 10000 then return FarmModel.CopperText(copper) end
-  return FarmModel.Grouped(copper / 10000) .. "g"
-end
+-- Whole gold ("1,466<g>", rounded down); under a gold the full coin form (F7).
+local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
 
@@ -130,7 +127,7 @@ FT.COLUMNS = {
     sort = function(e) return e.s.activeSec or 0 end },
   total = { key = "total", label = "Total", align = "RIGHT", text = function(e) return goldText(e.total) end,
     sort = function(e) return e.total end },
-  rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateText(e.rate) end,
+  rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateCoins(e.rate) end,
     sort = function(e) return e.rate or -1 end },
   star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end },
 }

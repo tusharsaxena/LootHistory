@@ -228,6 +228,14 @@ paused or running. **Costs need ledger capture**: with **Track holdings and loss
 gold** off, no loss row exists, so the Costs line reads `n/a (needs ledger capture)` and net equals
 gross.
 
+**Money on screen** (F7) draws the client's gold, silver and copper coin icons in every farm window
+(the panel, Details, the sessions list, the summary and History's Farm tab): `FarmModel.Coins` for an
+amount, `GoldCoins` for the ranked lists and the sessions list's totals (whole gold, rounded down,
+from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). All three call the pure
+`Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money text uses too. The chat lines
+(`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
+`g s c` letters. Smoke FARM-25.
+
 ## Storage and caps
 
 The log is one packed string per line, `<t>|<k>|<fields>`, `t` the seconds since the start; a `|`

@@ -184,9 +184,10 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone",
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(rowText(rows[1]), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g|*")
-    assertEqual(rowText(rows[2]), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
-    assertEqual(rowText(rows[3]), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g|*")
+    assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
+    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
+    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
       zones[e.s.primaryZone] = (zones[e.s.primaryZone] or 0) + 1
@@ -225,9 +226,9 @@ test("FarmTab: the Total and Gross/h columns follow the measure", function()
     s.totals = FM.Totals(s)
     put(store, s)
     local function at(m) local e = FT.Rows(store, "live", {}, m)[1]; return cell(e, "total") .. "/" .. cell(e, "rate") end
-    assertEqual(at("money"), "100g/100g")
-    assertEqual(at("vendor"), "110g/110g")
-    assertEqual(at("ah"), "150g/150g")
+    assertEqual(T.coinLetters(at("money")), "100g/100g")
+    assertEqual(T.coinLetters(at("vendor")), "110g/110g")
+    assertEqual(T.coinLetters(at("ah")), "150g/150g")
   end)
 end)
 
@@ -482,8 +483,8 @@ test("FarmPanel sessions: this character's saved sessions, newest first, at the 
     local list = FP:SessionsWindow().list
     local vis = list:Visible()
     assertEqual(#vis, 2, "this character's only")
-    assertEqual(rowText(vis[1]), "26 Nov|Ringing Deeps|0:30|400g|800g|*")
-    assertEqual(rowText(vis[2]), "24 Nov|Isle of Dorn|1:00|500g|500g|*")
+    assertEqual(T.coinLetters(rowText(vis[1])), "26 Nov|Ringing Deeps|0:30|400g|800g|*")
+    assertEqual(T.coinLetters(rowText(vis[2])), "24 Nov|Isle of Dorn|1:00|500g|500g|*")
     local labels = {}
     for i, col in ipairs(list.spec.columns) do labels[i] = col.label end
     assertEqual(table.concat(labels, ","), "Date,Zone,Active,Total,/h,")

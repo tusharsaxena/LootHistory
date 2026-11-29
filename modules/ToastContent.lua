@@ -36,7 +36,8 @@ local floor = math.floor
 
 local function L(s) return NS.L[s] end
 local function fmtCount(n) return NS.Compat.FormatCount(n) end
-local function money(v) return NS.Util.FormatMoney(v) end
+-- Money with the client's coin icons (F7), the farm windows' form.
+local function money(v) return NS.Compat.CoinMarkup(v) end
 
 -- ── colors (reused tables, refilled per call: a skin switch's repaint reads the new values) ─────
 

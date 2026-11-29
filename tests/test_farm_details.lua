@@ -188,9 +188,9 @@ test("FarmDetails: Items reads both prices per unit and in total, AH desc, n/a w
       list.spec.columns[4].label, list.spec.columns[5].label, list.spec.columns[6].label,
       list.spec.columns[7].label }, ","), "Item,Qty,Vendor/u,Vendor,AH/u,AH,Source")
     assertEqual(cells(list, 1), "Stormcharged Bracers|Bismuth|Ironclaw Ore|Broken Fang", "AH value, largest first")
-    assertEqual(row(list, 1), "Stormcharged Bracers|1|14g|14g|480g|480g|Kill")
-    assertEqual(row(list, 2), "Bismuth|212|12s 05c|25g 54s 60c|2g 09s 91c|445g 92c|Gathering")
-    assertEqual(row(list, 4), "Broken Fang|2|94s 22c|1g 88s 44c|n/a|1g 88s 44c|Kill",
+    assertEqual(T.coinLetters(row(list, 1)), "Stormcharged Bracers|1|14g|14g|480g|480g|Kill")
+    assertEqual(T.coinLetters(row(list, 2)), "Bismuth|212|12s 05c|25g 54s 60c|2g 09s 91c|445g 92c|Gathering")
+    assertEqual(T.coinLetters(row(list, 4)), "Broken Fang|2|94s 22c|1g 88s 44c|n/a|1g 88s 44c|Kill",
       "no AH price: n/a per unit, the vendor price in the total (F8)")
     local r, g = list.spec.columns[1].color(list:Visible()[1])
     assertTrue(r ~= nil and g ~= nil, "the item name is quality-colored")
@@ -207,12 +207,12 @@ test("FarmDetails: Money shares, Costs by reason then currency, Currencies by qu
       FD:Open(ref)
       FD:SelectTab("Money")
       local money = dw().lists.Money
-      assertEqual(row(money, 1), "Kill|196g 10s|75%")
-      assertEqual(row(money, 2), "Container|65g|25%")
+      assertEqual(T.coinLetters(row(money, 1)), "Kill|196g 10s|75%")
+      assertEqual(T.coinLetters(row(money, 2)), "Container|65g|25%")
       FD:SelectTab("Costs")
       local costs = dw().lists.Costs
-      assertEqual(row(costs, 1), "Buy|-11g")
-      assertEqual(row(costs, 2), "Repair|-9g")
+      assertEqual(T.coinLetters(row(costs, 1)), "Buy|-11g")
+      assertEqual(T.coinLetters(row(costs, 2)), "Repair|-9g")
       assertEqual(row(costs, 3), "Valorstones|x40", "the currency spent comes after the copper")
       FD:SelectTab("Currencies")
       assertEqual(row(dw().lists.Currencies, 1), "Valorstones|120|Kill")
@@ -256,9 +256,9 @@ test("FarmDetails: the Log reads newest first and decodes each kind", function()
     FD:SelectTab("Log")
     local list = dw().lists.Log
     assertEqual(row(list, 1), "00:00:40|Quest turned in: A Glint of Ore||Quest")
-    assertEqual(row(list, 2), "00:00:30|Repair|-9g|Cost")
-    assertEqual(row(list, 3), "00:00:20|3g 12s looted|3g 12s|Kill")
-    assertEqual(row(list, 4), "00:00:10|Bismuth x5|10g 49s 55c|Gathering", "the value at the headline measure (AH)")
+    assertEqual(T.coinLetters(row(list, 2)), "00:00:30|Repair|-9g|Cost")
+    assertEqual(T.coinLetters(row(list, 3)), "00:00:20|3g 12s looted|3g 12s|Kill")
+    assertEqual(T.coinLetters(row(list, 4)), "00:00:10|Bismuth x5|10g 49s 55c|Gathering", "the value at the headline measure (AH)")
     assertFalse(dw().note:IsShown(), "nothing was dropped")
   end)
 end)
@@ -464,12 +464,13 @@ test("FarmDetails: the summary reads the mockup's golden text", function()
     assertEqual(f.title:GetText(), "Session summary: Isle of Dorn")
     assertEqual(f.meta:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active (17 m paused)"
       .. " \194\183 Charone \194\183 Isle of Dorn, Ringing Deeps")
-    assertEqual(f.value:GetText(), "1,466g")
-    assertEqual(f.rate:GetText(), "1,221g/h")
-    assertEqual(f.sub:GetText(), "Gross, AH value \194\183 net 1,446g \194\183 1,205g/h")
+    assertEqual(T.coinLetters(f.value:GetText()), "1,466g")
+    assertTrue(f.value:GetText():find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
+    assertEqual(T.coinLetters(f.rate:GetText()), "1,221g/h")
+    assertEqual(T.coinLetters(f.sub:GetText()), "Gross, AH value \194\183 net 1,446g \194\183 1,205g/h")
     local kv = {}
     for i, p in ipairs(f.kv) do kv[i] = p.k:GetText() .. "=" .. p.v:GetText() end
-    assertEqual(table.concat(kv, "|"), "Money looted=261g 10s|Items, vendor / AH=66g 40s / 1,204g 90s"
+    assertEqual(T.coinLetters(table.concat(kv, "|")), "Money looted=261g 10s|Items, vendor / AH=66g 40s / 1,204g 90s"
       .. "|Costs (repairs 9g, buys 11g)=-20g")
     local m = f.model
     local act = {}
@@ -478,10 +479,11 @@ test("FarmDetails: the summary reads the mockup's golden text", function()
       "the enabled, non-zero lines")
     local top = {}
     for i, p in ipairs(f.top) do if p.k:IsShown() then top[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    assertEqual(table.concat(top, "|"), "Stormcharged Bracers=480g|Bismuth x212=445g|Ironclaw Ore x96=278g")
+    assertEqual(T.coinLetters(table.concat(top, "|")), "Stormcharged Bracers=480g|Bismuth x212=445g|Ironclaw Ore x96=278g")
     local src = {}
     for i, p in ipairs(f.src) do if p.k:IsShown() then src[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    assertEqual(table.concat(src, "|"), "Gathering=723g \194\183 49%|Kill=678g \194\183 46%|Container=65g \194\183 5%")
+    -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
+    assertEqual(T.coinLetters(table.concat(src, "|")), "Gathering=723g \194\183 49%|Kill=677g \194\183 46%|Container=65g \194\183 5%")
     assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
     assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
   end)
