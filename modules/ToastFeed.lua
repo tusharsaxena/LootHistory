@@ -215,7 +215,8 @@ function Toasts:SetTestMode(on)
 end
 
 --- The per-feed Test act: each sample this feed shows pushed once with no key (never merging, the
---- normal lifecycle, not sticky), even while the feed is off. Refused in combat. Answers how many.
+--- normal lifecycle, not sticky), even while the feed is off, as a copy carrying the sample's own
+--- values (ToastSample.Copy, F37). Refused in combat. Answers how many.
 function Toasts.Test(_, fid)
   local feed = feeds[fid]
   if not (feed and NS.ToastSample) then return 0 end
@@ -225,7 +226,7 @@ function Toasts.Test(_, fid)
   end
   local n = 0
   for _, pair in ipairs(NS.ToastSample.ForFeed(fid)) do
-    if feed:Push(nil, M.NewPayload(pair[2])) then n = n + 1 end
+    if feed:Push(nil, NS.ToastSample.Copy(pair[2])) then n = n + 1 end
   end
   return n
 end

@@ -18,7 +18,9 @@ local O = NS.Options
 --                      "Add row N" box below turns the next one on (F27)
 --   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove), then the
 --                      flow engine's controls over path-less rows bound to the slot: Add element
---                      (each tagged with the slot it sits in), the separator and its custom text,
+--                      (every element not in this slot, sorted by name, each tagged with the slots
+--                      it sits in: an element may sit in several, round 2's F36), the separator and
+--                      its custom text,
 --                      the text style, the color mode and the swatches
 --
 -- EVERY EDIT WRITES THE FEED'S WHOLE `layouts` TABLE through NS.Schema:Set, the edited type's
@@ -263,16 +265,18 @@ local function editSlot(edit)
   return write(fid, kind, layout)
 end
 
---- Add element `id` to the end of the selected slot, out of any slot it sat in. Redraws next frame.
+--- Add element `id` to the end of the selected slot; any other slot it sits in keeps it (F36). Redraws
+--- next frame.
 function TLP.Add(id)
   local ok = editSlot(function(layout) return TL.Place(layout, id, TLP.Slot()) end)
   if ok then redrawSoon() end
   return ok
 end
 
---- Take element `id` out of the layout (the list's remove control). Redraws.
+--- Take element `id` out of the selected slot (the list's remove control); any other slot it sits in
+--- keeps it (F36). Redraws.
 function TLP.Remove(id)
-  local ok = editSlot(function(layout) return TL.Remove(layout, id) end)
+  local ok = editSlot(function(layout) return TL.Remove(layout, id, TLP.Slot()) end)
   if ok then redraw() end
   return ok
 end
@@ -407,11 +411,22 @@ local ROW_H = 24
 local MAX_ROWS = 0
 for _, k in ipairs(KIND_ORDER) do MAX_ROWS = math.max(MAX_ROWS, #TL.ElementsFor(k)) end
 
-local function labelOf(kind, id)
+local function entryOf(kind, id)
   for _, e in ipairs(TL.ElementsFor(kind)) do
-    if e.id == id then return L[e.label] end
+    if e.id == id then return e end
   end
-  return id
+  return nil
+end
+
+local function labelOf(kind, id)
+  local e = entryOf(kind, id)
+  return e and L[e.label] or id
+end
+
+--- Element `id`'s one-line description (F37), or nil.
+local function descOf(kind, id)
+  local e = entryOf(kind, id)
+  return e and L[e.desc] or nil
 end
 
 local function handleGutter()
@@ -438,6 +453,13 @@ local function buildRows(hf)
     fs:SetPoint("LEFT", rf, "LEFT", gutter + 4, 0)
     fs:SetJustifyH("LEFT")
     local r = { frame = rf, label = fs }
+    -- The row's tooltip: the element's name and its description (F37). The drag reads the cursor,
+    -- not the row's mouse, so a hover here never takes a drag from the handle.
+    rf:EnableMouse(true)
+    rf:SetScript("OnEnter", function()
+      if r.id then NS.Compat.ShowTextTooltip(rf, labelOf(r.kind, r.id), descOf(r.kind, r.id)) end
+    end)
+    rf:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(rf) end)
     local x = CreateFrame("Button", nil, rf)
     x:SetSize(14, 14)
     x:SetPoint("RIGHT", rf, "RIGHT", -6, 0)
@@ -472,7 +494,7 @@ local function paintList(ctx, disabled)
   ctx._tlList = list
   for i, r in ipairs(rows) do
     local id = s.elements[i]
-    r.id = id
+    r.id, r.kind = id, kind
     if id then
       r.label:SetText(labelOf(kind, id))
       paintText(r.label, disabled and "text.disabled" or "text.body")
@@ -532,19 +554,41 @@ local function fontValues()
   end
 end
 
---- Add element's list: every element of the type outside the selected slot, tagged with its slot.
+local DASH = " \226\128\148 "
+
+--- Add element's list (F36, F37): every element of the type not in the selected slot, by name, each
+--- placed one tagged with every slot it sits in ("AH price — in Row 2 right"), sorted by name.
 local function addValues(fid, kind, slot)
   return function()
     local layout, out = TLP.Layout(fid, kind), {}
     for _, e in ipairs(TL.ElementsFor(kind)) do
-      local at = TL.SlotOf(layout, e.id)
-      if at ~= slot then
-        local where = at and L[SLOT_LABEL[at]] or L["not placed"]
-        out[#out + 1] = { value = e.id, text = L[e.label] .. " (" .. where .. ")" }
+      local slots = TL.SlotsOf(layout, e.id)
+      local here = false
+      for i, at in ipairs(slots) do
+        here = here or at == slot
+        slots[i] = L[SLOT_LABEL[at]]
+      end
+      if not here then
+        local text = L[e.label]
+        if #slots > 0 then text = text .. DASH .. L["in"] .. " " .. table.concat(slots, ", ") end
+        out[#out + 1] = { value = e.id, text = text, name = L[e.label]:lower() }
       end
     end
+    table.sort(out, function(a, b) return a.name < b.name end)
     return out
   end
+end
+
+--- Add element's tooltip: what it does, then every element of the type named with its description
+--- (F37; a dropdown entry carries no tooltip of its own).
+local function addTooltip(kind)
+  local lines = { L["Put an element at the end of this slot. An element may sit in several slots; "
+    .. "each entry names the slots it sits in now."], "" }
+  local sorted = {}
+  for _, e in ipairs(TL.ElementsFor(kind)) do sorted[#sorted + 1] = e end
+  table.sort(sorted, function(a, b) return L[a.label]:lower() < L[b.label]:lower() end)
+  for _, e in ipairs(sorted) do lines[#lines + 1] = L[e.label] .. ": " .. L[e.desc] end
+  return table.concat(lines, "\n")
 end
 
 --- An element's own color on the type's sample (its reader's), else the skin's body text color.
@@ -575,8 +619,7 @@ local function inspectorRows(fid, kind, slot)
   end
   local rows = {
     bound("add", function() return nil end, { type = "string", label = "Add element", values = addValues(fid, kind, slot),
-      tooltip = "Put an element at the end of this slot. Each one is tagged with the slot it sits in now; "
-        .. "choosing it moves it here, since an element sits in one slot only.",
+      tooltip = addTooltip(kind),
       set = function(v) if v and v ~= "" then TLP.Add(v) end end }),
     bound("sep", GET.sep, { type = "string", label = "Separator", values = SEP_VALUES,
       tooltip = "What joins this slot's elements.",

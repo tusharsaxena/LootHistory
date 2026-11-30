@@ -1,7 +1,7 @@
 -- tests/test_toast_layout.lua — modules/ToastLayout.lua, the toast layout model (feedback round
 -- F16-F18, F27, docs/superpowers/specs/2026-11-29-feedback-round-design.md): the slots, the element
 -- registry (Change, Amount and Progress on every kind, plus each kind's own), the default layouts
--- that reproduce today's toasts, Normalize (an element in at most one slot, the separators, the
+-- that reproduce today's toasts, Normalize (an element once per slot, in any number of slots (F36), the separators, the
 -- per-slot style clamps), the editor's moves, and Compose's overflow rule. Pure: no frame is built.
 
 local T = _G.LH_TEST
@@ -84,17 +84,17 @@ test("ToastLayout: a row is on only while one of its slots holds an element (F27
   assertFalse(TL().RowOn(s, 2)); assertFalse(TL().RowOn(s, 3))
 end)
 
-test("ToastLayout: Normalize keeps an element in one slot, drops the unknown and clamps the style (F17)", function()
+test("ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)", function()
   local raw = { slots = {
     tl = { elements = { "name", "bogus", "name" }, sep = "pipe", size = 99, colorMode = "slot",
            color = { r = 1, g = 0, b = 0, a = 1 }, outline = "WIBBLE", shadow = "yes" },
-    tr = { elements = { "name", "count" }, sep = "custom", custom = " ~ " },
+    tr = { elements = { "name", "count", "count" }, sep = "custom", custom = " ~ " },
     r2l = { elements = "not a list", sep = 7 },
     nowhere = { elements = { "ilvl" } },
   } }
   local n = TL().Normalize(raw, K.ITEM)
   assertEqual(ids(n.slots.tl.elements), "name", "the unknown and the repeat go")
-  assertEqual(ids(n.slots.tr.elements), "count", "an element already placed is not placed twice")
+  assertEqual(ids(n.slots.tr.elements), "name,count", "an element in another slot too is kept (F36), once here")
   assertEqual(n.slots.tl.sep, "pipe"); assertEqual(n.slots.tl.size, 24, "the size clamps to 8..24")
   assertEqual(n.slots.tl.colorMode, "slot"); assertEqual(n.slots.tl.color.r, 1)
   assertEqual(n.slots.tl.outline, nil, "an unknown outline is the inherited one")
@@ -111,21 +111,48 @@ test("ToastLayout: Normalize keeps an element in one slot, drops the unknown and
   end
 end)
 
-test("ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)", function()
+test("ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)", function()
+  -- red under: Place moving the element out of its other slot (F17's rule, amended by F36), Remove
+  -- taking it out of every slot, or a second copy inside one slot.
   local L = TL().Default(K.ITEM)
   assertTrue(TL().Place(L, "ah", "r1r", 1), "an unplaced element placed")
   assertEqual(ids(L.slots.r1r.elements), "ah,source")
-  assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element moves")
-  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "price,source")
+  assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element placed in a second slot")
+  assertEqual(ids(L.slots.r1r.elements), "ah,source", "it stays where it was")
+  assertEqual(ids(L.slots.r2l.elements), "price,source")
   assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
-  assertEqual(ids(L.slots.r2l.elements), "source,price")
-  assertEqual(TL().SlotOf(L, "source"), "r2l"); assertEqual(TL().SlotOf(L, "rested"), nil)
-  assertTrue(TL().Remove(L, "price")); assertEqual(ids(L.slots.r2l.elements), "source")
-  assertFalse(TL().Remove(L, "price"), "removing an unplaced element changes nothing")
+  assertEqual(ids(L.slots.r2l.elements), "source,price", "never twice in one slot")
+  assertEqual(TL().SlotOf(L, "source"), "r1r", "SlotOf answers the first slot in TL.SLOTS order")
+  assertEqual(table.concat(TL().SlotsOf(L, "source"), ","), "r1r,r2l", "SlotsOf answers every slot")
+  assertEqual(#TL().SlotsOf(L, "rested"), 0); assertEqual(TL().SlotOf(L, "rested"), nil)
+  assertTrue(TL().Remove(L, "source", "r1r"), "out of one slot")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,price", "kept in the other")
+  assertFalse(TL().Remove(L, "source", "r1r"), "removing it from a slot it is not in changes nothing")
+  assertFalse(TL().Remove(L, "source"), "no slot named: nothing removed")
   assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
   assertFalse(TL().Place(L, "ah", "attic", 1), "no such slot")
   assertTrue(TL().Place(L, "vendor", "r3r", 99), "an index past the end appends")
   assertEqual(ids(L.slots.r3r.elements), "vendor")
+end)
+
+test("ToastLayout: every element has a name and a one-line description with an example (F37)", function()
+  -- red under: an element with no description, a description over one line, or one without an
+  -- example in parentheses (the owner could not tell Change from Amount from Count, F37).
+  for _, kind in ipairs(KINDS) do
+    for _, e in ipairs(TL().ElementsFor(kind)) do
+      local where = kind .. "/" .. e.id
+      assertTrue(type(e.desc) == "string" and #e.desc > 10, where .. ": a description")
+      assertTrue(e.desc:find("\n", 1, true) == nil, where .. ": one line")
+      assertTrue(e.desc:find("(", 1, true) ~= nil, where .. ": an example in parentheses: " .. e.desc)
+    end
+  end
+  local function desc(kind, id)
+    for _, e in ipairs(TL().ElementsFor(kind)) do if e.id == id then return e.desc end end
+  end
+  assertTrue(desc(K.ITEM, "count"):find("x20", 1, true) ~= nil, "Count: how many this toast is for")
+  assertTrue(desc(K.REPUTATION, "change"):find("+250", 1, true) ~= nil, "Change: what this gain added")
+  assertTrue(desc(K.REPUTATION, "amount"):find("Honored", 1, true) ~= nil, "Amount: what you have now")
+  assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Count in bags: by container")
 end)
 
 test("ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)", function()
@@ -162,14 +189,18 @@ test("ToastLayout: a slot's per-element colors are validated and kept for its ow
   assertTrue(raw.slots.r2l.colors.source == "red", "the stored table is never written")
 end)
 
-test("ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)", function()
+test("ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)", function()
   local L = TL().Default(K.ITEM)
   L.slots.r1r.colors.source = { r = 1, g = 0, b = 0, a = 1 }
   assertTrue(TL().Place(L, "source", "r2l"))
-  assertEqual(L.slots.r1r.colors.source, nil, "not left behind")
-  assertEqual(L.slots.r2l.colors.source.r, 1, "moved with the element")
-  assertTrue(TL().Remove(L, "source"))
-  assertEqual(L.slots.r2l.colors.source, nil, "a removed element keeps no color")
+  assertEqual(L.slots.r1r.colors.source.r, 1, "the first slot keeps its own color")
+  assertEqual(L.slots.r2l.colors.source, nil, "a second placement starts with the element's own color")
+  L.slots.r2l.colors.source = { r = 0, g = 0, b = 1, a = 1 }
+  assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder")
+  assertEqual(L.slots.r2l.colors.source.b, 1, "a reorder keeps the slot's color")
+  assertTrue(TL().Remove(L, "source", "r1r"))
+  assertEqual(L.slots.r1r.colors.source, nil, "a removed element keeps no color in that slot")
+  assertEqual(L.slots.r2l.colors.source.b, 1, "and the other slot's stays")
 end)
 
 test("ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)", function()

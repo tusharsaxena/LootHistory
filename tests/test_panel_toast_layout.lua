@@ -184,36 +184,60 @@ test("Layout tab: a type with no bottom row offers to turn row 1 on, and the row
     assertEqual(stored().SKILL, nil, "showing a row stores nothing until an element goes in")
     assertTrue(TLP.Add("change"))
     assertEqual(ids(stored().SKILL.slots.r1l.elements), "change", "the element lands in the row")
-    assertEqual(ids(stored().SKILL.slots.tl.elements), "name", "and leaves the title")
+    assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
   end)
 end)
 
 -- ── the inspector: the elements ──────────────────────────────────────────────────────────────
 
-test("Layout tab: Add element lists the type's elements tagged with their slot, and moves one here (F20)", function()
-  -- red under: an element listed twice, a list without where each one sits, or a second copy kept
-  -- in its old slot (TL.Place keeps one slot per element).
+local DASH = " \226\128\148 "
+
+test("Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)", function()
+  -- red under: an element in this slot offered again, one placed elsewhere left out or not tagged with
+  -- where it sits, the list in the registry's order, or a pick that moves the element out of its
+  -- other slot (F36: an element may sit in several slots).
   onLayout("main", K.ITEM, function(_, ctx)
-    local widgets = redrawn(function() box(ctx, "r2r"):__fire("OnClick") end)
+    local widgets = redrawn(function() TLP.SelectSlot("r2l") end)
     local dd = findByLabel(widgets, "Add element")
     assertTrue(dd ~= nil, "the add dropdown")
-    local found
-    for _, item in ipairs(dd.order or {}) do
-      if item == "source" then found = true end
+    assertEqual(dd.list.price, nil, "Price sits in this slot: not offered again")
+    assertEqual(dd.list.source, "Source" .. DASH .. "in Row 1 right", "tagged with where it sits")
+    assertEqual(dd.list.vendor, "Vendor price", "an unplaced element: its name alone")
+    assertEqual(#dd.order, #TL.ElementsFor(K.ITEM) - 1, "every other element of the type")
+    local function name(id) return (dd.list[id]:gsub(DASH .. ".*$", "")):lower() end
+    for k = 2, #dd.order do
+      local a, b = name(dd.order[k - 1]), name(dd.order[k])
+      assertTrue(a <= b, "sorted by name: " .. a .. " before " .. b)
     end
-    assertTrue(found, "the source is offered")
-    assertEqual(dd.list.source, "Source (Row 1 right)", "tagged with where it sits")
-    assertEqual(dd.list.vendor, "Vendor price (not placed)")
     local mark = #mocks.__timers
     local before = #AceGUI.__created
     dd.callbacks.OnValueChanged(dd, nil, "source")
     settle(mark)
     assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
     local L = stored().ITEM
-    assertEqual(ids(L.slots.r2r.elements), "source", "placed here")
-    assertEqual(ids(L.slots.r1r.elements), "", "and gone from row 1")
+    assertEqual(ids(L.slots.r2l.elements), "price,source", "placed here")
+    assertEqual(ids(L.slots.r1r.elements), "source", "and still in row 1 (F36)")
     assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
-    assertEqual(#ctx._tlList.rows, 1, "the list shows it")
+    assertEqual(#ctx._tlList.rows, 2, "the list shows it")
+    widgets = redrawn(function() TLP.SelectSlot("r3r") end)
+    dd = findByLabel(widgets, "Add element")
+    assertEqual(dd.list.source, "Source" .. DASH .. "in Row 1 right, Row 2 left", "every slot it sits in")
+  end)
+end)
+
+test("Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)", function()
+  onLayout("main", K.ITEM, function(_, ctx)
+    local rows = TLP._rows("main", K.ITEM, "tl")
+    assertEqual(rows[1].field, "add")
+    assertTrue(rows[1].tooltip:find("Count: How many this toast is for (x20)", 1, true) ~= nil,
+      "each element named with its description: " .. rows[1].tooltip)
+    local shown, real = {}, NS.Compat.ShowTextTooltip
+    NS.Compat.ShowTextTooltip = function(_, title, body) shown[#shown + 1] = { title, body } end
+    local ok, err = pcall(function() ctx._tlRows[1].frame:__fire("OnEnter") end)
+    NS.Compat.ShowTextTooltip = real
+    if not ok then error(err, 0) end
+    assertEqual(shown[1] and shown[1][1], "Name", "the row's element named")
+    assertTrue(shown[1][2]:find("quality color", 1, true) ~= nil, "and described: " .. tostring(shown[1][2]))
   end)
 end)
 
@@ -234,8 +258,8 @@ test("Layout tab: the list's remove control and a drag write the whole layout, o
       assertEqual(ids(stored().ITEM.slots.tl.elements), "count,name", "the drag's order")
       assertEqual(sends, 1, "one write, one SETTINGS_CHANGED")
       redrawn(function() ctx._tlRows[1].remove:__fire("OnClick") end)
-      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the count removed")
-      assertEqual(TL.SlotOf(TL.Normalize(stored().ITEM, K.ITEM), "count"), nil, "and placed nowhere")
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the count removed from this slot")
+      assertEqual(ids(stored().ITEM.slots.tr.elements), "count", "and kept in the other it sits in (F36)")
     end)
     NS.bus.SendMessage = real
     if not ok then error(err, 0) end

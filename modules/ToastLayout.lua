@@ -4,8 +4,8 @@ local TL = NS.ToastLayout
 local C = NS.Constants
 
 -- The toast layout model (feedback round F16-F18, F27; docs/superpowers/specs/2026-11-29-feedback-
--- round-design.md): pure data, no frame and no client read. A layout is one toast type's (`kind`), on one
--- feed, and says which ELEMENTS draw in which SLOT:
+-- round-design.md; round 2's F36, F37): pure data, no frame and no client read. A layout is one
+-- toast type's (`kind`), on one feed, and says which ELEMENTS draw in which SLOT:
 --
 --   icon          the overlay on the icon (today: an item's level)
 --   tl, tr        the title row's left and right (today: the name, with a reputation's standing or
@@ -15,7 +15,8 @@ local C = NS.Constants
 --   sub           the full-width line under them (today: "Appearance collected")
 --
 -- A slot holds an ordered list of element ids joined by its separator (space, pipe, dot, slash,
--- dash, comma, or custom text), and an element sits in at most one slot of a layout. Each slot
+-- dash, comma, or custom text); an element sits once in a slot, and may sit in several slots (F36,
+-- amending F17's one slot per element). Each slot
 -- carries its style: text size (nil inherits the row's), the color mode (each element's own color,
 -- one slot color, or the class color), font, outline and shadow (nil inherits), and `colors`, the
 -- per-element color overrides the element mode reads ({ [id] = color }, for its own elements only). A row is on only while one of its
@@ -46,55 +47,118 @@ local COLOR_MODES = { element = true, slot = true, class = true }
 
 -- ── the element registry (F18) ───────────────────────────────────────────────────────────────
 
--- Every kind offers these three first; then its own, in the order the editor lists them.
-local COMMON = {
-  { id = "change", label = "Change" },
-  { id = "amount", label = "Amount" },
-  { id = "progress", label = "Progress" },
-}
-local OWN = {
+-- Every kind offers these three first; then its own, in the order the editor lists them. Each entry
+-- is { id, label, desc }: the name the editor shows and a one-line description with an example (F37),
+-- the Add element list's and the element list's tooltip. The three shared ones read differently per
+-- kind, so their descriptions are per kind; one a kind draws nothing for says so.
+local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "Amount" },
+                 { id = "progress", label = "Progress" } }
+local NOTHING = "Draws nothing on %s toast (%s)"
+local COMMON_DESC = {
   [K.ITEM] = {
-    { id = "name", label = "Name" }, { id = "count", label = "Count" }, { id = "ilvl", label = "Item level" },
-    { id = "upgrade", label = "Upgrade" }, { id = "price", label = "Price (the feed's price mode)" },
-    { id = "ah", label = "AH price" }, { id = "vendor", label = "Vendor price" }, { id = "source", label = "Source" },
-    { id = "itemType", label = "Item type" }, { id = "bind", label = "Bind type" },
-    { id = "bags", label = "Count in bags" }, { id = "look", label = "Appearance collected" },
+    change = "How many this gain added (+1, +20)",
+    amount = "How many you hold now, every container together (132 held)",
+    progress = NOTHING:format("an item", "an item has no next step"),
   },
   [K.GOLD] = {
-    { id = "name", label = "Amount looted" }, { id = "bags", label = "Gold held" }, { id = "source", label = "Source" },
-    { id = "sessionTotal", label = "Session total" }, { id = "perHour", label = "Per hour" },
+    change = "The money this gain added (12g 34s 56c)",
+    amount = NOTHING:format("a money", "Gold held shows what you hold"),
+    progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
-    { id = "name", label = "Name" }, { id = "count", label = "Count" }, { id = "cap", label = "Held / cap" },
-    { id = "weeklyCap", label = "Weekly cap" }, { id = "source", label = "Source" },
+    change = "How much this gain added (+40)",
+    amount = "How much of it you hold now (1,910 held)",
+    progress = "How much you hold out of its cap (1,910 / 2,000)",
   },
   [K.REPUTATION] = {
-    { id = "standing", label = "Standing name" }, { id = "name", label = "Faction" },
-    { id = "source", label = "Source" },
+    change = "How much reputation this gain added or took (+250, -75)",
+    amount = "Your standing and reputation now (Honored 4,250)",
+    progress = "Reputation toward the next standing (4,250 / 12,000)",
   },
   [K.APPEARANCE] = {
-    { id = "name", label = "Name" }, { id = "source", label = "Source" }, { id = "look", label = "Appearance collected" },
-    { id = "sourceItem", label = "Source item" },
+    change = "How many appearances this toast is for (+1)",
+    amount = NOTHING:format("an appearance", "an appearance is collected or not"),
+    progress = NOTHING:format("an appearance", "an appearance has no next step"),
   },
   [K.XP] = {
-    { id = "level", label = "Level" }, { id = "name", label = "Experience" }, { id = "percent", label = "Percent to level" },
-    { id = "rested", label = "Rested" },
+    change = "The experience this gain added (+1,500 XP)",
+    amount = "Your experience into this level now (61,200 XP)",
+    progress = "How far into this level you are (62.4% of level, or Level 71 on a level-up)",
   },
   [K.SKILL] = {
-    { id = "name", label = "Skill" }, { id = "skillCap", label = "Skill cap" },
+    change = "How many skill points this gain added (+1)",
+    amount = "Your skill now (skill 87)",
+    progress = "Your skill out of its cap (87 / 100)",
+  },
+}
+local SOURCE = { id = "source", label = "Source", desc = "Where it came from, while Source tag is on (Kill, Mail, Quest)" }
+local OWN = {
+  [K.ITEM] = {
+    { id = "name", label = "Name", desc = "The item's name, in its quality color (Sample upgrade)" },
+    { id = "count", label = "Count", desc = "How many this toast is for (x20)" },
+    { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
+    { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
+    { id = "price", label = "Price",
+      desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s)" },
+    { id = "ah", label = "AH price", desc = "What this many fetch on the auction house (AH 48g)" },
+    { id = "vendor", label = "Vendor price", desc = "What a vendor pays for this many (Vendor 5g 20s)" },
+    SOURCE,
+    { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloth, Trade Goods)" },
+    { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
+    { id = "bags", label = "Count in bags",
+      desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
+    { id = "look", label = "Appearance collected", desc = "Says the item collected a new look (Appearance collected)" },
+  },
+  [K.GOLD] = {
+    { id = "name", label = "Amount looted", desc = "The money looted, in coins (12g 34s 56c)" },
+    { id = "bags", label = "Gold held", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
+    SOURCE,
+    { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
+    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g/h)" },
+  },
+  [K.CURRENCY] = {
+    { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
+    { id = "count", label = "Count", desc = "How many this toast is for (x40)" },
+    { id = "cap", label = "Held / cap", desc = "How much you hold out of its cap, warning near it (1,910 / 2,000)" },
+    { id = "weeklyCap", label = "Weekly cap", desc = "What you earned this week out of its weekly cap (300 / 500 this week)" },
+    SOURCE,
+  },
+  [K.REPUTATION] = {
+    { id = "standing", label = "Standing name", desc = "The standing's name, before the title in Top left (Honored)" },
+    { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
+    SOURCE,
+  },
+  [K.APPEARANCE] = {
+    { id = "name", label = "Name", desc = "The appearance's name, in its quality color (Sample appearance)" },
+    SOURCE,
+    { id = "look", label = "Appearance collected", desc = "Says a new look was collected (Appearance collected)" },
+    { id = "sourceItem", label = "Source item", desc = "The item the appearance came from (Sample source item)" },
+  },
+  [K.XP] = {
+    { id = "level", label = "Level", desc = "Your level, before the title in Top left (70)" },
+    { id = "name", label = "Experience", desc = "The word Experience, in the XP color (Experience)" },
+    { id = "percent", label = "Percent to level", desc = "How far into your level you are now (62.4% of level)" },
+    { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
+  },
+  [K.SKILL] = {
+    { id = "name", label = "Skill", desc = "The profession's name and your skill now (Sample profession 87)" },
+    { id = "skillCap", label = "Skill cap", desc = "The highest your skill goes today (cap 100)" },
   },
 }
 
 local LISTS, OFFERS = {}, {}
 for kind, own in pairs(OWN) do
   local list, offers = {}, {}
-  for _, e in ipairs(COMMON) do list[#list + 1] = e; offers[e.id] = true end
+  for _, e in ipairs(COMMON) do
+    list[#list + 1] = { id = e.id, label = e.label, desc = COMMON_DESC[kind][e.id] }
+    offers[e.id] = true
+  end
   for _, e in ipairs(own) do list[#list + 1] = e; offers[e.id] = true end
   LISTS[kind], OFFERS[kind] = list, offers
 end
 local NONE = {}
 
---- The elements kind `kind` offers, in the editor's order: { { id, label }, ... }. Read-only.
+--- The elements kind `kind` offers, in the editor's order: { { id, label, desc }, ... }. Read-only.
 function TL.ElementsFor(kind) return LISTS[kind] or NONE end
 
 --- Whether kind `kind` offers element `id`.
@@ -154,8 +218,8 @@ local function size(v)
   return math.max(TL.SIZE_MIN, math.min(TL.SIZE_MAX, math.floor(v + 0.5)))
 end
 
-local function normSlot(raw, kind, placed)
-  local s = newSlot()
+local function normSlot(raw, kind)
+  local s, placed = newSlot(), {}
   if type(raw) ~= "table" then return s end
   if type(raw.elements) == "table" then
     for _, id in ipairs(raw.elements) do
@@ -183,12 +247,13 @@ local function normSlot(raw, kind, placed)
 end
 
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
---- element the kind offers placed once (its first slot in that order wins), the separator, color
---- mode and style validated. Nothing stored (not a table) answers the default. Never writes `raw`.
+--- element the kind offers kept once per slot (an element may sit in several slots, F36), the
+--- separator, color mode and style validated. Nothing stored (not a table) answers the default.
+--- Never writes `raw`.
 function TL.Normalize(raw, kind)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
-  local out, placed = { kind = kind, slots = {} }, {}
-  for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind, placed) end
+  local out = { kind = kind, slots = {} }
+  for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
   return out
 end
 
@@ -201,42 +266,53 @@ end
 
 -- ── the editor's moves (F17, F20) ────────────────────────────────────────────────────────────
 
---- The slot element `id` sits in on `layout`, or nil.
-function TL.SlotOf(layout, id)
-  for _, slot in ipairs(TL.SLOTS) do
-    for _, e in ipairs(layout.slots[slot].elements) do
-      if e == id then return slot end
-    end
+local function indexIn(list, id)
+  for i, e in ipairs(list) do
+    if e == id then return i end
   end
   return nil
 end
 
---- Take element `id` out of whichever slot holds it. Answers whether it was placed.
-function TL.Remove(layout, id)
-  local slot = TL.SlotOf(layout, id)
-  if not slot then return false end
-  local s = layout.slots[slot]
-  local list = s.elements
-  for i = #list, 1, -1 do
-    if list[i] == id then table.remove(list, i) end
+--- Every slot element `id` sits in on `layout`, in TL.SLOTS order (F36): a fresh list, empty when
+--- it sits nowhere.
+function TL.SlotsOf(layout, id)
+  local out = {}
+  for _, slot in ipairs(TL.SLOTS) do
+    if indexIn(layout.slots[slot].elements, id) then out[#out + 1] = slot end
   end
+  return out
+end
+
+--- The first slot (in TL.SLOTS order) element `id` sits in on `layout`, or nil.
+function TL.SlotOf(layout, id)
+  for _, slot in ipairs(TL.SLOTS) do
+    if indexIn(layout.slots[slot].elements, id) then return slot end
+  end
+  return nil
+end
+
+--- Take element `id` out of slot `slot` alone (it stays in any other slot it sits in, F36); its color
+--- override in that slot goes with it. Answers whether it was there.
+function TL.Remove(layout, id, slot)
+  local s = IS_SLOT[slot] and layout.slots[slot]
+  local at = s and indexIn(s.elements, id)
+  if not at then return false end
+  table.remove(s.elements, at)
   if s.colors then s.colors[id] = nil end
   return true
 end
 
---- Put element `id` at position `index` (clamped; past the end appends) of slot `slot`, out of any
---- slot it was in first; its color override goes with it. Refuses an element the layout's kind
---- (stamped by Default and Normalize) does not offer, or a slot the model lacks. Answers whether it
---- moved.
+--- Put element `id` at position `index` (clamped; past the end appends) of slot `slot`. An element
+--- already in that slot moves inside it, its color override kept; one placed elsewhere stays there
+--- too (F36) and starts here with its own color. Refuses an element the layout's kind (stamped by
+--- Default and Normalize) does not offer, or a slot the model lacks. Answers whether it was placed.
 function TL.Place(layout, id, slot, index)
   if not (IS_SLOT[slot] and TL.Offers(layout.kind, id)) then return false end
-  local from = TL.SlotOf(layout, id)
-  local keep = from and layout.slots[from].colors and layout.slots[from].colors[id] or nil
-  TL.Remove(layout, id)
   local s = layout.slots[slot]
   s.colors = s.colors or {}
-  s.colors[id] = keep
   local list = s.elements
+  local at = indexIn(list, id)
+  if at then table.remove(list, at) end
   index = math.max(1, math.min(tonumber(index) or (#list + 1), #list + 1))
   table.insert(list, index, id)
   return true

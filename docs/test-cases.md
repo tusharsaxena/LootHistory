@@ -800,20 +800,21 @@ Total.
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
 
-### test_toast_layout.lua (10)
+### test_toast_layout.lua (11)
 
 - ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)
 - ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
-- ToastLayout: Normalize keeps an element in one slot, drops the unknown and clamps the style (F17)
-- ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)
+- ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
+- ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
+- ToastLayout: every element has a name and a one-line description with an example (F37)
 - ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
-- ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)
+- ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 
-### test_toast_content.lua (34)
+### test_toast_content.lua (38)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -838,6 +839,10 @@ Total.
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
+- ToastContent: an AH price placed beside the price or in its own slot draws on the item sample (F37)
+- ToastContent: every element of every type draws on its type's sample, with no client read (F37)
+- ToastContent: each test-mode item sample carries its prices, counts, type and bind (F37)
+- ToastSample: the editor's item sample is the upgrade, the richest one (F37)
 - ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)
 - ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)
 - ToastContent: the new elements read what they name, and an unread one draws nothing (F18)
@@ -2766,7 +2771,7 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (61)
+### test_toast_feed.lua (62)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2818,6 +2823,7 @@ Total.
 - Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
 - Toasts: the Test act pushes each sample once with no key, works on a disabled feed, refused in combat
 - Toasts: a Test push is a copy, never the shared sample
+- Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 - Toasts: the Feed's onEnter and onLeave are closures over their feed id
 - Toasts: a hover shows each kind's tooltip beside the row, and nothing for gold, XP or a skill-up
@@ -2867,14 +2873,15 @@ Total.
 - Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
 
-### test_panel_toast_layout.lua (15)
+### test_panel_toast_layout.lua (16)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
 - Layout tab: the preview shows each slot's text for the item sample, as TC.Content renders it (F20)
 - Layout tab: clicking a slot selects it, highlights it and opens it in the inspector (F20)
 - Layout tab: a type with no bottom row offers to turn row 1 on, and the row then shows (F27)
-- Layout tab: Add element lists the type's elements tagged with their slot, and moves one here (F20)
+- Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)
+- Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
 - Layout tab: each text style control writes its own field of the slot (F17)
@@ -3363,8 +3370,8 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 36 |
-| test_toast_layout.lua | 10 |
-| test_toast_content.lua | 34 |
+| test_toast_layout.lua | 11 |
+| test_toast_content.lua | 38 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3432,10 +3439,10 @@ Total.
 | test_farm_panel.lua | 35 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
-| test_toast_feed.lua | 61 |
+| test_toast_feed.lua | 62 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 23 |
-| test_panel_toast_layout.lua | 15 |
+| test_panel_toast_layout.lua | 16 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3460,4 +3467,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2945** |
+| **Total** | **2952** |

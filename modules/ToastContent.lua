@@ -150,7 +150,9 @@ local function itemCounts(p)
   local id = tonumber(p.id)
   if not id then return nil end
   local bags, bank, tabs
-  if ledgerOn() and NS.HoldingsTally then
+  local sc = p.sampleCounts
+  if sc then bags, bank, tabs = sc[1], sc[2], sc[3]   -- a sample's own (F37)
+  elseif ledgerOn() and NS.HoldingsTally then
     bags, bank, tabs = tallyCounts(id)
   else
     bags, bank, tabs = NS.Compat.LiveItemCounts(id)
@@ -161,7 +163,13 @@ local function itemCounts(p)
   return joined(addPart(n, C.Container.TABS, tabs, fmtCount))
 end
 
-local function goldCounts()
+local function goldCounts(p)
+  local sc = p.sampleCounts
+  if sc then   -- a sample's own (F37)
+    local n = addPart(0, C.Container.BAGS, sc[1], money)
+    if C.FEATURE.warbandBank then n = addPart(n, C.Container.TABS, sc[3], money) end
+    return joined(n)
+  end
   local n = addPart(0, C.Container.BAGS, NS.Compat.GetMoney(), money)
   if C.FEATURE.warbandBank and ledgerOn() and NS.Holdings then
     local e = NS.Holdings:Get(C.WARBAND_HOLDER)
@@ -177,7 +185,7 @@ end
 local function capLine(p, cfg)
   local q, max, earned, uses
   if p.sampleCap then q, max = p.sampleCap[1], p.sampleCap[2]   -- a test-mode sample's own (F13)
-  else q, max, earned, uses = NS.Compat.CurrencyCap(p.id) end
+  elseif not p.sample then q, max, earned, uses = NS.Compat.CurrencyCap(p.id) end
   if not max then
     if cfg.counts and q then return fmtCount(q) end
     return nil
@@ -225,14 +233,20 @@ local function vendorTotal(p, qty)
   return p.vendor
 end
 
--- The AH price: the recorded row's own map when the gain was recorded, else gathered once.
+-- The AH price: a sample's own unit price (F37), else the recorded row's own map when the gain was
+-- recorded, else gathered once.
+local function ahUnit(p)
+  if p.sampleAH then return p.sampleAH end
+  if p.sample then return nil end
+  local AP = NS.AuctionPrice
+  local map = type(p.record) == "table" and p.record.auctionPrice or nil
+  if map == nil and AP and p.link then map = AP:GatherAll(p.link, p.id) end
+  return AP and map and AP:Pick(map)
+end
+
 local function ahTotal(p, qty)
   if p.ah == nil then
-    local AP = NS.AuctionPrice
-    local map = type(p.record) == "table" and p.record.auctionPrice or nil
-    if map == nil and AP and p.link then map = AP:GatherAll(p.link, p.id) end
-    local unit = AP and map and AP:Pick(map)
-    unit = tonumber(unit)
+    local unit = tonumber(ahUnit(p))
     p.ah = (unit and unit > 0) and unit * qty or false
   end
   return p.ah or nil
@@ -314,6 +328,7 @@ end
 local function upgradeOf(p)
   if p.kind ~= K.ITEM then return nil end
   if p.sampleUpgrade then return p.sampleUpgrade end   -- a test-mode sample's own (F13)
+  if p.sample then return nil end                      -- and a sample never asks the client
   extras(p)
   local equipLoc, classID, subclassID = NS.Compat.ItemEquipInfo(p.link or p.id)
   return TC.Upgrade(equipLoc, classID, subclassID, p.ilvl, p.quality, NS.Compat.PlayerClassFile(),
@@ -323,10 +338,11 @@ end
 -- ── the highlight (§7.4: the first switched-on one that applies) ─────────────────────────────
 
 local function itemHighlight(p, hl, diff)
-  if hl.mount and NS.Compat.IsMountItem(tonumber(p.id)) then return "mount" end
+  local live = not p.sample   -- a sample asks the client nothing (F37)
+  if hl.mount and live and NS.Compat.IsMountItem(tonumber(p.id)) then return "mount" end
   if hl.legendary and tonumber(p.quality) == 5 then return "legendary" end
   if hl.upgrade and diff then return "upgrade" end
-  if hl.appearance and (p.newLook or NS.Compat.IsUncollectedLook(p.link)) then return "appearance" end
+  if hl.appearance and (p.newLook or (live and NS.Compat.IsUncollectedLook(p.link))) then return "appearance" end
   return nil
 end
 
@@ -428,7 +444,7 @@ end
 function READ.bags(p, cfg)
   if not cfg.counts then return nil end
   if p.kind == K.ITEM then return itemCounts(p) end
-  if p.kind == K.GOLD then return goldCounts() end
+  if p.kind == K.GOLD then return goldCounts(p) end
   return nil
 end
 
@@ -492,17 +508,21 @@ function READ.amount(p)
     return p.label and tostring(p.label) or nil
   end
   if kind == K.CURRENCY then
-    local q = NS.Compat.CurrencyQuantity(p.id)
+    local q = p.sampleHeld
+    if not p.sample then q = NS.Compat.CurrencyQuantity(p.id) end
     return q and L("%s held"):format(fmtCount(q)) or nil
   end
   if kind == K.ITEM then
-    local b, k, a, w = NS.Compat.LiveItemCounts(p.id)
+    local b, k, a, w
+    if p.sampleCounts then b, k, a = p.sampleCounts[1], p.sampleCounts[2], p.sampleCounts[3]
+    elseif not p.sample then b, k, a, w = NS.Compat.LiveItemCounts(p.id) end
     local n = (tonumber(b) or 0) + (tonumber(k) or 0) + (tonumber(a) or 0) + (tonumber(w) or 0)
     return n > 0 and L("%s held"):format(fmtCount(n)) or nil
   end
   if kind == K.SKILL then return p.new and L("skill %s"):format(tostring(p.new)) or nil end
   if kind == K.XP then
-    local cur = NS.Compat.PlayerXP()
+    local cur = p.cur
+    if not p.sample then cur = NS.Compat.PlayerXP() end
     return cur and fmtCount(cur) .. " XP" or nil
   end
   return nil
@@ -510,32 +530,41 @@ end
 
 function READ.itemType(p)
   if p.kind ~= K.ITEM then return nil end
+  if p.sample then return p.sampleType end
   return NS.Compat.ItemTypeName(p.link or p.id)
 end
 
 function READ.bind(p)
   if p.kind ~= K.ITEM then return nil end
-  local state = NS.Compat.ItemBindState(p.id, p.link)
+  local state = p.sampleBind
+  if not p.sample then state = NS.Compat.ItemBindState(p.id, p.link) end
   return state and BIND_LABEL[state] and L(BIND_LABEL[state]) or nil
 end
 
 function READ.weeklyCap(p)
   if p.kind ~= K.CURRENCY then return nil end
-  local earned, max = NS.Compat.CurrencyWeekly(p.id)
+  local earned, max
+  if p.sampleWeekly then earned, max = p.sampleWeekly[1], p.sampleWeekly[2]
+  elseif not p.sample then earned, max = NS.Compat.CurrencyWeekly(p.id) end
   if not max then return nil end
   return L("%s / %s this week"):format(fmtCount(earned or 0), fmtCount(max))
 end
 
 function READ.sessionTotal(p)
   if p.kind ~= K.GOLD then return nil end
-  local v = farmMoney()
+  local v
+  if p.sampleSession then v = p.sampleSession[1] elseif not p.sample then v = farmMoney() end
   return v and L("Session %s"):format(money(v)) or nil
 end
 
 function READ.perHour(p)
   if p.kind ~= K.GOLD then return nil end
-  local v, s = farmMoney()
   local FM = NS.FarmModel
+  if p.sample then
+    local rate = p.sampleSession and p.sampleSession[2]
+    return rate and FM and FM.RateCoins and FM.RateCoins(rate) or nil
+  end
+  local v, s = farmMoney()
   if not (v and s and FM.PerHour and FM.RateCoins) then return nil end
   local rate = FM.PerHour(v, FM.Elapsed(s, time()))
   return rate and FM.RateCoins(rate) or nil
@@ -543,14 +572,16 @@ end
 
 function READ.percent(p)
   if p.kind ~= K.XP then return nil end
-  local cur, max = NS.Compat.PlayerXP()
+  local cur, max = p.cur, p.max
+  if not p.sample then cur, max = NS.Compat.PlayerXP() end
   if not (cur and max and max > 0) then return nil end
   return L("%.1f%% of level"):format(cur / max * 100)
 end
 
 function READ.rested(p)
   if p.kind ~= K.XP then return nil end
-  local v = NS.Compat.RestedXP()
+  local v = p.sampleRested
+  if not p.sample then v = NS.Compat.RestedXP() end
   return v and L("Rested %s"):format(fmtCount(v)) or nil
 end
 
@@ -561,7 +592,7 @@ end
 
 function READ.sourceItem(p)
   if p.kind ~= K.APPEARANCE then return nil end
-  return linkName(p.link)
+  return p.sampleSourceItem or linkName(p.link)
 end
 
 TC.READ = READ   -- tests

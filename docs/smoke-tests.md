@@ -2560,13 +2560,16 @@ addon disabled. Result:
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
 the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
 and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
-appearance (Retail), a reputation gain and a loss, experience and a skill-up. A feed shows as many as
+appearance (Retail), a reputation gain and a loss, experience and a skill-up. Each draws every part its
+layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
+vendor price, the upgrade *Appearance collected* too; the reputation gain its *Honored* standing; the
+experience card its level. A feed shows as many as
 its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
 pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
 test mode ends. Result:
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
-**Test feed** → one sample card per kind shows, then fades. Press **New feed** → the next feed that is off
+**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). Press **New feed** → the next feed that is off
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
 Test refused on a disabled feed, or Reset feed touching another feed. Result:

@@ -1094,6 +1094,21 @@ test("Toasts: a Test push is a copy, never the shared sample", function()
   assertEqual(pushed.kind, sample.kind)
 end)
 
+test("Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)", function()
+  -- red under: the push copying the gain's fields alone (ToastModel.NewPayload), which dropped the
+  -- sample's cap, AH price, counts and upgrade, so the pushed toast read the client for them.
+  local pushed = {}
+  local f = stripFake()
+  f.Push = function(_, _, p) pushed[#pushed + 1] = p; return "new" end
+  withFake(f, function() Toasts:Test("main") end)
+  local by = {}
+  for _, p in ipairs(pushed) do if p.sample then by[p.sample] = p end end
+  assertTrue(by.upgrade ~= nil, "the upgrade pushed, named")
+  assertEqual(by.upgrade.sampleUpgrade, NS.ToastSample.ForKind("ITEM").sampleUpgrade)
+  assertTrue(by.upgrade.sampleAH ~= nil and by.upgrade.ilvl ~= nil and by.upgrade.extrasRead, "its prices and level")
+  assertTrue(by.currency and by.currency.sampleCap ~= nil, "the currency's cap")
+end)
+
 test("Toasts: the sim strip wins over the test strip while a session runs", function()
   local f, log = stripFake()
   local savedSim = NS.Sim.IsActive
