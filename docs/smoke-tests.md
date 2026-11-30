@@ -2485,7 +2485,7 @@ nudge resets to 0. Move **X offset (px)** and **Y offset (px)** to each end (±6
 stays on screen. Set **Text alignment** and **Icon side** to Right → each line and the icon flip.
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result:
 
-**TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** on General → the feed shows a drag
+**TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
 cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.

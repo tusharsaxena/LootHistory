@@ -599,7 +599,7 @@ test("v1.93.0: the vendored minors and the kit revision match the release", func
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Options-1.0 missing: re-vendor v1.93.0")
   assertEqual(lib.MODULES.Options, 38)
   assertTrue(lib.MODULES.OptionsNav >= 6) -- 7 since v1.105.0, pinned there
-  assertEqual(lib.MODULES.OptionsTabs, 17)
+  assertTrue(lib.MODULES.OptionsTabs >= 17) -- 18 since v1.123.0 (unreleased), pinned there
   assertEqual(lib.MODULES.OptionsHeader, 1)
   assertTrue(T.mocks.LibStub("LibKa0s-Compat-1.0", true).MODULES.Compat >= 3) -- 4 since v1.105.0, pinned there
   assertEqual(T.mocks.LibStub("LibKa0s-Slash-1.0", true).MODULES.Slash, 23)
@@ -806,7 +806,7 @@ test("v1.121.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local feed = modules("LibKa0s-Feed-1.0")
-  assertEqual(feed.Feed, 1)
+  assertTrue(feed.Feed >= 1) -- 2 since v1.123.0 (unreleased), pinned there
   assertTrue(feed.FeedModel >= 1) -- 3 since v1.122.0, pinned there
   assertTrue(feed.FeedRow >= 1) -- 3 since v1.122.0, pinned there
   assertTrue(feed.FeedInput >= 1) -- 2 since v1.122.0, pinned there
@@ -825,9 +825,23 @@ end)
 test("v1.122.0: the vendored minors and the kit revision match the release", function()
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.122.0")
-  assertEqual(feed.MODULES.Feed, 1)
-  assertEqual(feed.MODULES.FeedModel, 3)
-  assertEqual(feed.MODULES.FeedRow, 3)
+  assertTrue(feed.MODULES.Feed >= 1) -- 2 since v1.123.0 (unreleased), pinned there
+  assertTrue(feed.MODULES.FeedModel >= 3) -- 4 since v1.123.0 (unreleased), pinned there
+  assertTrue(feed.MODULES.FeedRow >= 3) -- 4 since v1.123.0 (unreleased), pinned there
   assertEqual(feed.MODULES.FeedInput, 2)
+  assertEqual(T.KIT_VERSION, 67)
+end)
+
+-- v1.123.0 (unreleased, branch feat/2026-11-30-lh-feedback-2; Loot History feedback round 2): LibKa0s-Feed-1.0
+-- key 2.4.4.1.2.1 (Feed 2, FeedModel 4: exit animations; FeedRow 4: the pixel-snapped bar; FeedRowFit 1, peeled
+-- from FeedRow; FeedInput 2; FeedPreview 1: Feed.PreviewRow) and OptionsTabs 18 (a fourth banner act, F32);
+-- the kit unmoved at 67.
+test("v1.123.0 (unreleased): the vendored minors match the branch", function()
+  local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
+  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor the branch")
+  assertEqual(feed.MODULES.Feed, 2); assertEqual(feed.MODULES.FeedModel, 4); assertEqual(feed.MODULES.FeedRow, 4)
+  assertEqual(feed.MODULES.FeedRowFit, 1); assertEqual(feed.MODULES.FeedInput, 2); assertEqual(feed.MODULES.FeedPreview, 1)
+  assertTrue(type(feed.PreviewRow) == "function", "Feed.PreviewRow")
+  assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs, 18)
   assertEqual(T.KIT_VERSION, 67)
 end)

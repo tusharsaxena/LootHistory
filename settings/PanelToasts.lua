@@ -119,20 +119,24 @@ end
 
 -- ── the host-drawn blocks ────────────────────────────────────────────────────────────────────
 
-local function generalActs(ctx)
+-- F32 (options-ui-§14): the band's one row carries the picker, the create control and the feed's acts,
+-- New feed first; the library's banner holds four acts beside the picker (OptionsTabs 18).
+local function bannerActs()
   local fid = selected
   local unlocked = NS.State.toastUnlocked[fid] and true or false
-  O.InlineButtonPair(ctx,
+  return {
+    { text = L["New feed"], tooltip = L["Turn on the next feed that is off, and edit it."],
+      onClick = function() TP.AddFeed() end },
     { text = L["Test feed"], tooltip = L["Show one sample toast of each kind this feed shows, even while it is off."],
       onClick = function() NS.Toasts:Test(fid) end },
     { text = unlocked and L["Lock"] or L["Unlock"],
       tooltip = unlocked and L["Stop moving this feed. Its place is saved as the nudge."]
         or L["Show this feed with a handle, and drag it where you want it."],
-      onClick = function() TP.ToggleUnlock(fid) end })
-  O.InlineButtonPair(ctx,
+      onClick = function() TP.ToggleUnlock(fid) end },
     { text = L["Reset feed\226\128\166"],
       tooltip = L["Put every setting of this feed back to its default. Asks first."],
-      onClick = function() confirmReset(fid) end }, nil)
+      onClick = function() confirmReset(fid) end },
+  }
 end
 
 local function styleActs(ctx)
@@ -143,7 +147,7 @@ local function styleActs(ctx)
       onClick = function() TP.ResetStyle(fid) end }, nil)
 end
 
-TP.AFTER_GROUP = { General = generalActs, Style = styleActs }
+TP.AFTER_GROUP = { Style = styleActs }
 
 local function drawHideSources(ctx)
   local row = NS.Schema:FindRow(prefix(selected) .. "hideSources")
@@ -174,8 +178,7 @@ local function render(ctx)
     label = L["Feed"], list = C.TOAST_FEED_LABEL, order = C.TOAST_FEEDS, value = selected,
     tooltip = L["The feed every tab below edits."],
     onSelect = function(fid) TP.Select(fid) end,
-    action = { text = L["New feed"], tooltip = L["Turn on the next feed that is off, and edit it."],
-               onClick = function() TP.AddFeed() end },
+    acts = bannerActs(),
   })
   O.RenderTabbedSchema(ctx, NS.SchemaToasts.PAGE, TP.AFTER_GROUP, nil, TAB_OPTS)
   if ctx.scroll and ctx.scroll.DoLayout then ctx.scroll:DoLayout() end

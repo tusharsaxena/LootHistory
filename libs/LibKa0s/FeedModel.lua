@@ -13,7 +13,8 @@
 --   PlaceFromRect(...)     the nearest slot to a dropped rect, and NudgeFromRect from it
 --   RowHeight(spec, layout, titleSize, lineSize)   a row's height for the lines its spec fills
 --   Layout(entries, layout)   every entry's targetY, newest first; answers the stack's height
---   Advance(e, m, dt, paused, width)   one tick of an entry's phase machine
+--   Advance(e, m, dt, paused, width)   one tick of an entry's phase machine: enter, hold, the exit
+--                          (its phase named "fade"), and a drop
 --   Merge(e, payload, key, m, now, fn)   a push folded into a live or waiting entry
 --   Drain(waiting, n, present, freed)   which waiting entries present when the wait ends
 --
@@ -23,11 +24,16 @@
 -- Minor 3 (Loot History's feedback round, F25): the countdown bar's look in the style snapshot,
 -- barHeight (clamped to BAR_HEIGHT_MIN..BAR_HEIGHT_MAX), barPosition, barDirection, barFrom,
 -- barTrack, barTrackColor and its barTrackColorFromSkin companion, each defaulting to the old look.
+-- Minor 4 (Loot History's feedback round 2, F31): the exit. motion.exit ("none", "fade", "left",
+-- "right", "up", "down": the side the row LEAVES toward) and motion.exitTime (defaulting to fadeTime),
+-- so an untouched host fades exactly as before. A slide exit moves the row out by its width or height,
+-- eased in, while its alpha falls linearly to 0; "none" ends the row at the end of its hold. A drop
+-- (the shown cap, a dismiss) leaves by the same exit over DROP_FADE, from where the row stood.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 3
+local MODEL_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -109,7 +115,7 @@ end
 local SLOT_SET = setOf(lib.SLOTS)
 local GROW = setOf({ "UP", "DOWN" })
 local SIDE = setOf({ "left", "right" })
-local ENTER = setOf({ "none", "fade", "left", "right", "up", "down" })
+local ENTER = setOf({ "none", "fade", "left", "right", "up", "down" })   -- the exit's words too
 local BG_TYPE = setOf({ "none", "solid", "gradient", "texture" })
 local BAR_POSITION = setOf({ "bottom", "top" })
 local BAR_DIRECTION = setOf({ "drain", "fill" })
@@ -162,6 +168,8 @@ local function snapMotion(raw)
   m.enterTime = m.enter == "none" and 0 or nonNegative(rawget(raw, "enterTime"), lib.ENTER_TIME)
   m.hold = nonNegative(rawget(raw, "hold"), lib.HOLD)
   m.fadeTime = nonNegative(rawget(raw, "fadeTime"), lib.FADE_TIME)
+  m.exit = oneOf(rawget(raw, "exit"), ENTER, "fade")
+  m.exitTime = m.exit == "none" and 0 or nonNegative(rawget(raw, "exitTime"), m.fadeTime)
   m.mergeWindow = nonNegative(rawget(raw, "mergeWindow"), lib.MERGE_WINDOW)
   m.pulse = bool(rawget(raw, "pulse"), true)
   m.timerBar = bool(rawget(raw, "timerBar"), false)
@@ -350,20 +358,37 @@ local function slide(enter, k, width, h)
   return 0, 0
 end
 
-local function advanceDrop(e, dt)
-  local D = lib.DROP_FADE
+--- The exit's offset at progress `u` (0..1): toward the side it leaves by, eased in (u * u), a full
+--- width or height at the end. Zero for "fade" and "none".
+local function slideOut(exit, u, width, h)
+  local k = u * u
+  if exit == "left" then return -k * width, 0 end
+  if exit == "right" then return k * width, 0 end
+  if exit == "up" then return 0, k * h end
+  if exit == "down" then return 0, -k * h end
+  return 0, 0
+end
+
+--- A drop: the exit over DROP_FADE from the alpha and (for a slide) the offset the row had; "none"
+--- ends at once. The shell keeps the row's last offsets on the entry (e.dx, e.dy).
+local function advanceDrop(e, m, dt, width)
+  local D, exit = lib.DROP_FADE, m.exit
   e.t = e.t + dt
-  if e.t >= D then
+  if e.t >= D or exit == "none" then
     e.alpha = 0
     return 0, 0, 0, 0, true
   end
-  e.alpha = (e.a0 or 1) * (1 - e.t / D)
-  return e.alpha, 0, 0, 0, false
+  local u = e.t / D
+  e.alpha = (e.a0 or 1) * (1 - u)
+  if exit == "fade" or exit == nil then return e.alpha, 0, 0, 0, false end
+  if e.ox0 == nil then e.ox0, e.oy0 = e.dx or 0, e.dy or 0 end
+  local dx, dy = slideOut(exit, u, width, e.h or lib.ROW_HEIGHT)
+  return e.alpha, e.ox0 + dx, e.oy0 + dy, 0, false
 end
 
 --- The alpha, offsets and bar for an entry `t` seconds into its life.
 local function phaseAt(e, m, width)
-  local E, H, Fd, t = m.enterTime, m.hold, m.fadeTime, e.t
+  local E, H, X, t = m.enterTime, m.hold, m.exitTime or m.fadeTime, e.t
   if t < E then
     e.phase = "enter"
     local p = 1 - t / E
@@ -380,9 +405,11 @@ local function phaseAt(e, m, width)
     e.phase = "hold"
     return 1, 0, 0, 1 - (t - E) / H
   end
-  if t < E + H + Fd then
+  if t < E + H + X then   -- the exit; its phase keeps the old name, "fade"
     e.phase = "fade"
-    return 1 - (t - E - H) / Fd, 0, 0, 0
+    local u = (t - E - H) / X
+    local dx, dy = slideOut(m.exit, u, width, e.h or lib.ROW_HEIGHT)
+    return 1 - u, dx, dy, 0
   end
   return nil
 end
@@ -393,7 +420,7 @@ end
 function M.Advance(e, m, dt, paused, width)
   dt = finite(dt) and dt > 0 and dt or 0
   if (e.pulse or 0) > 0 then e.pulse = max(0, e.pulse - dt) end
-  if e.phase == "drop" then return advanceDrop(e, dt) end
+  if e.phase == "drop" then return advanceDrop(e, m, dt, width or lib.WIDTH) end
   e.t = e.t or 0
   if not paused then e.t = e.t + dt end
   if e.sticky and e.t > m.enterTime then e.t = m.enterTime end

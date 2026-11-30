@@ -2373,7 +2373,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (30)
+### test_libka0s_releases.lua (31)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2405,6 +2405,7 @@ Total.
 - v1.118.0: the vendored minors and the kit revision match the release
 - v1.121.0: the vendored minors and the kit revision match the release
 - v1.122.0: the vendored minors and the kit revision match the release
+- v1.123.0 (unreleased): the vendored minors match the branch
 
 ### test_surface_parity.lua (22)
 
@@ -2850,7 +2851,7 @@ Total.
 - Toasts rows: the appearance rows are Retail's
 - Toasts rows: a slot pick sets its growth and clears the nudge
 - Toasts rows: a drag's nudge now lands through the Schema seam
-- Toasts page: the General tab carries Test feed, Unlock and Reset feed; Style carries Reset style to skin
+- Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)
 - Toasts page: the Behavior tab draws Hide sources with the set picker (F28)
 - Toasts page: New feed turns on the next feed that is off and picks it; none left says so
 - Toasts page: Reset style to skin turns on exactly the feed's Style companions
@@ -3410,7 +3411,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 30 |
+| test_libka0s_releases.lua | 31 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3452,4 +3453,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2937** |
+| **Total** | **2938** |

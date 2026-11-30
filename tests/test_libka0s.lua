@@ -67,10 +67,13 @@ local LIB_FILES = {
   "libs/LibKa0s/Toast.lua",
   -- New in v1.121.0 (vendored first from its branch as v1.119.0, unreleased): LibKa0s-Feed-1.0
   -- (Feed, FeedModel, FeedRow, FeedInput), in XML order: the gain-feed host behind #38's loot toasts.
+  -- v1.123.0 (unreleased, feedback round 2) adds FeedRowFit (peeled from FeedRow) and FeedPreview.
   "libs/LibKa0s/Feed.lua",
   "libs/LibKa0s/FeedModel.lua",
   "libs/LibKa0s/FeedRow.lua",
+  "libs/LibKa0s/FeedRowFit.lua",
   "libs/LibKa0s/FeedInput.lua",
+  "libs/LibKa0s/FeedPreview.lua",
   -- New in v1.96.0 and v1.99.0: LibKa0s-Callout-1.0 (Callout, CalloutSettings) and
   -- LibKa0s-WaypointArrow-1.0 (WaypointArrow, WaypointArrowSettings), in XML order. Nothing here
   -- wires either; the client loads them, so the suite must too.

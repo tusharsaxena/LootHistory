@@ -279,13 +279,16 @@ end)
 
 -- ── the acts (§9.1) ──────────────────────────────────────────────────────────────────────────
 
-test("Toasts page: the General tab carries Test feed, Unlock and Reset feed; Style carries Reset style to skin", function()
-  onPage("main", "General", function(widgets)
-    assertTrue(findByLabel(widgets, "Test feed") ~= nil, "Test feed (options-ui-§21: never a bare Test)")
-    assertTrue(findByLabel(widgets, "Test") == nil, "no bare Test")
-    assertTrue(findByLabel(widgets, "Unlock") ~= nil, "Unlock (the feed is locked)")
-    assertTrue(findByLabel(widgets, "Reset feed\226\128\166") ~= nil, "Reset feed...")
-    assertTrue(findByLabel(widgets, "Reset style to skin") == nil, "not on General")
+test("Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)", function()
+  onPage("main", "General", function(_, ctx)
+    local texts = {}
+    for i, w in ipairs(ctx.__bannerActs or {}) do texts[i] = w.text end
+    assertEqual(table.concat(texts, ","), "New feed,Test feed,Unlock,Reset feed\226\128\166",
+      "the identity control first, then the acts, beside the picker on the band's one row (options-ui-§14)")
+    local scroll = NS.Options.EnsureScroll(ctx)
+    for _, w in ipairs(scroll and scroll.children or {}) do
+      assertTrue(w.text ~= "Test feed" and w.text ~= "Reset feed\226\128\166", "no act left on the General tab")
+    end
   end)
   onPage("main", "Style", function(widgets)
     assertTrue(findByLabel(widgets, "Reset style to skin") ~= nil)

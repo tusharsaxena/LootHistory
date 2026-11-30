@@ -38,7 +38,8 @@
 --            object per resolved look, and Place counts its size. Unstyled, the row's object
 --   parts    minor 3: a spec's <part>Parts joined with <part>Sep into the string, then fitted in
 --            Place to the width its line leaves, pieces dropped from the end; the first stays,
---            bounded to ellipsize. An unmeasurable width (none above 0) shows every piece
+--            bounded to ellipsize. An unmeasurable width (none above 0) shows every piece. The
+--            join and the fit are FeedRowFit.lua's (`lib.__fit`, minor 4), read at call time
 --   text     the spec's own color, then fontClass, then the skin's HudTextColor (the title) or
 --            HudLabelColor (the rest), else fontColor
 --   bar      the two parts O.BarGroup emits, each on its own: barTextureFromSkin, S.BarTexture,
@@ -47,7 +48,11 @@
 --            barPosition "bottom" (the row's foot) or "top" (its top inner edge), barFrom "left" or
 --            "right" (the edge it is anchored at, inset by the border), barDirection "drain" (it
 --            shrinks as the hold runs out) or "fill" (it grows from empty, drawing 1 - frac). Set in
---            Restyle, so a Refresh re-anchors and re-sizes it; the row reserves no space for it
+--            Restyle, so a Refresh re-anchors and re-sizes it; the row reserves no space for it.
+--            On the pixel grid (minor 4) where the client answers PixelUtil's factor and the row
+--            an effective scale: barHeight is that many PHYSICAL pixels (rounded) and the border
+--            inset a whole number of them, so every row draws the same lines wherever it sits;
+--            otherwise UI units, as before
 --   track    barTrack (default off): a flat texture behind the bar across the whole inner width,
 --            at its height and edge, in barTrackColor, the skin's `bar.bg` under
 --            barTrackColorFromSkin; made on first use, shown while the countdown runs (a frac over
@@ -77,11 +82,16 @@
 -- and its track, from the style; the anchor moves from Place to Restyle, which also drops the
 -- bar's width cache, so a Refresh that changes only the direction re-sizes the bar.
 -- Minor 3 (Loot History's feedback round, F17): a part's own text style; parts that fit their line.
+-- Minor 4 (Loot History's feedback round 2, F34 and F38): the parts-and-fit block peeled to
+-- FeedRowFit.lua (this file would otherwise pass layout-§1's 1000-line band); Place records the
+-- row's geometry on R.geo for FeedPreview's Regions; the bar's height and inset snap to the pixel
+-- grid (Row.Bar's width counts the snapped inset). Row.PartOf, Row.EMPTY and the three gaps are
+-- published for FeedRowFit.lua.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 3
+local ROW_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -90,7 +100,6 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.FeedRow = ROW_MINOR
 
 local sin, pi, max, min, floor = math.sin, math.pi, math.max, math.min, math.floor
-local concat = table.concat
 local HUGE = math.huge
 
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
@@ -109,6 +118,7 @@ local SHELL_SKIN = { noTopBar = true, noBands = true, noBorder = true }
 local SHELL_KEEP = { keepEdge = true, noTopBar = true, noBands = true }
 
 local Row = {}
+Row.TITLE_GAP, Row.COUNT_GAP, Row.LINE_GAP = TITLE_GAP, COUNT_GAP, LINE_GAP
 
 -- == readers ==================================================================================
 
@@ -197,90 +207,7 @@ local function partOf(spec, i)
   if type(part) == "table" then return part end
   return EMPTY
 end
-
--- == parts ====================================================================================
-
-local PIECES = {}   -- one scratch list: every join and fit below fills it and keeps nothing
---- The filled strings of `parts` in order, into PIECES. Answers how many.
-local function piecesOf(parts)
-  local n = 0
-  for _, p in ipairs(type(parts) == "table" and parts or EMPTY) do
-    if filled(p) then n = n + 1; PIECES[n] = p end
-  end
-  for i = #PIECES, n + 1, -1 do PIECES[i] = nil end
-  return n
-end
-local function sepOf(sep) return type(sep) == "string" and sep or " " end
-
---- t[name] set to the full join of t[partsKey] when it holds a filled piece; else left as given.
-local function joinInto(t, name, partsKey, sepKey)
-  local n = piecesOf(t[partsKey])
-  if n > 0 then t[name] = concat(PIECES, sepOf(t[sepKey]), 1, n) end
-end
-local function rawWidth(fs) return (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs) end
---- The drawn width of `fs`'s text, or nil when the client answers none above 0.
-local function widthOf(fs)
-  local ok, w = pcall(rawWidth, fs)
-  if ok and finite(w) and w > 0 then return w end
-  return nil
-end
-
---- A bound a fit set on `fs` let go, so it measures and draws unbounded again.
-local function unbind(R, fs)
-  if R.bound[fs] then R.bound[fs] = nil; fs:SetWidth(0) end
-end
-
---- `fs` drawn from `parts`, its pieces dropped from the end until the text fits `avail`; the first
---- one stays, bounded to `avail` when it is still wider. An unmeasurable width shows every piece.
-local function fit(R, fs, parts, sep, avail)
-  unbind(R, fs)
-  local n = piecesOf(parts)
-  if n == 0 then return end
-  sep = sepOf(sep)
-  for k = n, 1, -1 do
-    fs:SetText(concat(PIECES, sep, 1, k))
-    local w = widthOf(fs)
-    if not w then return k < n and fs:SetText(concat(PIECES, sep, 1, n)) end
-    if w <= avail then return end
-  end
-  R.bound[fs] = true
-  fs:SetWidth(max(1, avail))
-end
-
---- The width `fs` takes with its gap, 0 when it shows nothing.
-local function taken(fs, gap) return filled(fs:GetText()) and (widthOf(fs) or 0) + gap or 0 end
---- The least `fs` will take with its gap: its first piece's width, or its text's without parts.
-local function least(fs, parts, gap)
-  if piecesOf(parts) > 0 then fs:SetText(PIECES[1]) end
-  return taken(fs, gap)
-end
-
---- One line's two strings fitted to `avail`: `s` (the count, a line's right part) first, against
---- what the first piece of `p` (the title, the left part) leaves it, then `p` against what `s` took.
-local function fitPair(R, p, pParts, pSep, s, sParts, sSep, avail, gap)
-  unbind(R, p)
-  unbind(R, s)
-  local hasP, hasS = piecesOf(pParts) > 0, piecesOf(sParts) > 0
-  if not (hasP or hasS) then return end
-  if hasS and filled(s:GetText()) then fit(R, s, sParts, sSep, avail - least(p, pParts, gap)) end
-  if hasP then fit(R, p, pParts, pSep, avail - taken(s, gap)) end
-end
-
---- Every parted string of the row fitted to the `inner` width its line leaves it.
-local function fitRow(R, spec, inner)
-  local lead = 0
-  if filled(spec.prefix) and (piecesOf(spec.titleParts) > 0 or piecesOf(spec.countParts) > 0) then
-    lead = taken(R.prefix, TITLE_GAP)
-  end
-  fitPair(R, R.title, spec.titleParts, spec.titleSep, R.count, spec.countParts, spec.countSep, inner - lead,
-    COUNT_GAP)
-  for i = 1, 3 do
-    local part, line = partOf(spec, i), R.lines[i]
-    fitPair(R, line.left, part.leftParts, part.leftSep, line.right, part.rightParts, part.rightSep, inner,
-      LINE_GAP)
-  end
-  fit(R, R.sub, spec.subParts, spec.subSep, inner)
-end
+Row.PartOf, Row.EMPTY = partOf, EMPTY
 
 -- == build ====================================================================================
 
@@ -376,7 +303,8 @@ function Row.Build(container, n)
   local band = ((tonumber(n) or 1) - 1) % ROW_BANDS
   f:SetFrameLevel(level(container) + 1 + ROW_BAND * band)
   f:Hide()
-  local R = { frame = f, spec = { lines = { {}, {}, {} } }, sized = {}, steps = {}, bound = {} }
+  local R = { frame = f, spec = { lines = { {}, {}, {} } }, sized = {}, steps = {}, bound = {},
+    geo = { lineY = {}, lineH = {} } }
   R.specLines = R.spec.lines   -- the three sub-tables the shell hands back after every wipe
   R.bg = f:CreateTexture(nil, "BACKGROUND", nil, -6)
   R.bg:SetAllPoints(f)
@@ -463,15 +391,30 @@ local function placeIcon(R, f, L)
   return L.iconSize + L.padding
 end
 
---- The bar and its track on the edge and side the style names, at its height, inset by the border;
---- drops the width cache so the next Bar re-sizes. `st` nil (an older model) is the old look.
+--- One physical pixel in `f`'s UI units: PixelUtil's factor over its effective scale, or nil where
+--- the client answers either with nothing usable (the bar then draws in UI units, as before).
+local function pixelOf(f)
+  local pu = PixelUtil
+  local fn = type(pu) == "table" and pu.GetPixelToUIUnitFactor
+  local s = type(f.GetEffectiveScale) == "function" and f:GetEffectiveScale()
+  if type(fn) ~= "function" or not finite(s) or s <= 0 then return nil end
+  local ok, k = pcall(fn)
+  if ok and finite(k) and k > 0 then return k / s end
+  return nil
+end
+
+--- The bar and its track on the edge and side the style names, at its height, inset by the border,
+--- both on the pixel grid where the client answers one (minor 4); drops the width cache so the next
+--- Bar re-sizes. `st` nil (an older model) is the old look.
 local function placeBar(R, st)
   st = st or EMPTY
   local f, e = R.frame, R.edgeSize
+  local h = finite(st.barHeight) and st.barHeight or BAR_HEIGHT
+  local px = pixelOf(f)
+  if px then e, h = floor(e / px + 0.5) * px, max(1, floor(h + 0.5)) * px end
   local top, right = st.barPosition == "top", st.barFrom == "right"
   local edge, y = top and "TOP" or "BOTTOM", top and -e or e
   local point = edge .. (right and "RIGHT" or "LEFT")
-  local h = finite(st.barHeight) and st.barHeight or BAR_HEIGHT
   at(R.bar, point, f, point, right and -e or e, y)
   R.bar:SetHeight(h)
   local track = R.track
@@ -481,6 +424,7 @@ local function placeBar(R, st)
     track:SetHeight(h)
   end
   R.barFill = st.barDirection == "fill"
+  R.barE, R.barH, R.barTop = e, h, top
   R.barW, R.trackShown = nil, nil
 end
 
@@ -513,6 +457,18 @@ local function lineSizes(R, spec, titleSize, lineSize)
   return top, extra
 end
 
+--- The three secondary lines from `y` down, each filled one stepping by its drawn size; every line's
+--- top and height (the height it would draw at, when empty) recorded on R.geo. Answers the next y.
+local function placeLines(R, spec, f, l, r, y, right, lineSize)
+  local G = R.geo
+  for i = 1, 3 do
+    local on = placeLine(R.lines[i], partOf(spec, i), f, l, r, y, right)
+    G.lineY[i], G.lineH[i] = y, (on and R.steps[i] or lineSize) + 2
+    if on then y = y - (R.steps[i] + 2) end
+  end
+  return y
+end
+
 --- The regions laid out for R.spec: the icon on its side, the title line and each filled secondary
 --- line under it, the bar on its edge, then every parted string fitted to its line. Sizes the row to
 --- `layout.width` and its height, which it answers. The height and the line steps count the sizes
@@ -533,14 +489,16 @@ function Row.Place(R, L, st)
   local r = L.padding + (onRight and iconW or 0)
   local right = L.align == "right"
   local y = -L.padding
+  local G = R.geo   -- what FeedPreview's Regions reads (minor 4)
+  G.W, G.H, G.l, G.r, G.IW, G.right, G.pad = L.width, h, l, r, L.width - l - r, right, L.padding
+  G.iconSize, G.iconRight, G.lineSize, G.titleY, G.titleH = L.iconSize, onRight, lineSize, y, top + 2
   placeTitle(R, f, l, r, y, right)
-  y = y - (top + 2)
-  for i = 1, 3 do
-    if placeLine(R.lines[i], partOf(spec, i), f, l, r, y, right) then y = y - (R.steps[i] + 2) end
-  end
+  y = placeLines(R, spec, f, l, r, y - (top + 2), right, lineSize)
+  G.subY, G.subH = y, sizeOn(R, R.sub, lineSize) + 2
   placeSub(R, f, l, r, y, right)
   placeBar(R, st)
-  fitRow(R, spec, L.width - l - r)
+  local fit = lib.__fit
+  if fit then fit.FitRow(R, spec, L.width - l - r) end
   R.width = L.width
   return h
 end
@@ -910,24 +868,11 @@ end
 
 local function setText(fs, s) fs:SetText(filled(s) and s or "") end
 
---- `spec`'s parted strings joined into their fields, each line's too.
-local function joinAll(spec)
-  joinInto(spec, "title", "titleParts", "titleSep")
-  joinInto(spec, "count", "countParts", "countSep")
-  joinInto(spec, "sub", "subParts", "subSep")
-  for i = 1, 3 do
-    local part = partOf(spec, i)
-    if part ~= EMPTY then
-      joinInto(part, "left", "leftParts", "leftSep")
-      joinInto(part, "right", "rightParts", "rightSep")
-    end
-  end
-end
-
 --- `spec` (R.spec) drawn: every string's text (parts joined whole; Place fits them), then its style.
 function Row.Paint(R, spec, cfg)
   spec = spec or R.spec
-  joinAll(spec)
+  local fit = lib.__fit   -- FeedRowFit.lua; a payload without it draws the strings unjoined
+  if fit then fit.JoinAll(spec) end
   setText(R.prefix, spec.prefix)
   setText(R.title, spec.title)
   setText(R.count, spec.count)
@@ -949,7 +894,7 @@ function Row.Bar(R, frac)
   if run then
     local k = min(frac, 1)
     if R.barFill then k = 1 - k end
-    w = floor(max(0, (R.width or lib.WIDTH) - 2 * R.edgeSize) * k + 0.5)
+    w = floor(max(0, (R.width or lib.WIDTH) - 2 * (R.barE or R.edgeSize)) * k + 0.5)
   end
   local track = R.trackOn and run or false
   if w == R.barW and track == R.trackShown then return end
