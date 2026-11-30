@@ -6,7 +6,8 @@
 -- `lib.__shell`, also at call time:
 --
 --   Hook(S, R)              a newly built row's OnEnter, OnLeave and OnMouseUp, set once
---   Dock(S)                 the drag handle on the stack's far edge and every strip re-placed
+--   Dock(S)                 the drag handle on the edge the stack grows away from, as wide as the
+--                           toasts, and every strip re-placed
 --   Strip(S)                the strip of the kind set, built once per kind, docked by Widgets
 --   Lock(S)                 locked: a drag under way ends and is saved, the handle hides
 --   Unlock(S)               unlocked unless in combat or without Widgets; answers still-locked
@@ -23,11 +24,15 @@
 -- the freeze, and drains, because the client sends no OnLeave to a row whose mouse is off.
 --
 -- THE DRAG. SetLocked(false) docks a LibKa0s-Widgets-1.0 DragHandle with `d.strings.HANDLE` on
--- the stack's far edge (over it growing up, under it growing down) and makes the container
--- movable. In combat it is refused and answers true; without Widgets it answers true and stays
--- locked (the host's nudge rows still move the feed). On drag stop the container's rect, in
--- UIParent units, becomes a nudge from the slot (FeedModel's NudgeFromRect), kept in the snapshot,
--- the container is anchored from the slot again and `d.onMoved(x, y)` tells the host.
+-- the edge the stack grows away from (under it growing up, over it growing down), as wide as the
+-- toasts (`layout.width`, the floor of the handle's own ApplyWidth, re-applied when a Refresh
+-- changes it), and makes the container movable. In combat it is refused and answers true; without
+-- Widgets it answers true and stays locked (the host's nudge rows still move the feed). On drag
+-- stop the container's rect, in UIParent units, becomes the nearest slot and a nudge from it
+-- (FeedModel's PlaceFromRect), kept in the snapshot, the container is anchored from that slot
+-- again and `d.onMoved(x, y, slot)` tells the host, who saves all three. `d.onAnchorClick(button)`,
+-- when the host passes one, answers the handle's right-click ("RightButton") and its settings
+-- mark's left click ("LeftButton") under pcall; without it those clicks are the handle's own.
 --
 -- THE STRIP. SetStrip("test" | "sim", text) builds a W.TestStrip with the host's text and docks it
 -- through the library's own HUD docking (Widgets minor 27, `dock = "hud"`, preview-mode's *Where the
@@ -38,11 +43,15 @@
 -- whenever its kind is set, locked or not.
 --
 -- Minor 1 (LootHistory#38, task S3 of the Feed build): the input.
+-- Minor 2 (Loot History's feedback round, F10 and F11): a drop goes to the nearest slot
+-- (PlaceFromRect) and onMoved takes the slot as a third argument, so a drop far from the slot no
+-- longer snaps back; the handle docks on the edge the stack grows away from, as wide as the
+-- toasts; `d.onAnchorClick(button)`.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local INPUT_MINOR = 1
+local INPUT_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua and FeedRow.lua are.
 if lib.__inputMinor and lib.__inputMinor >= INPUT_MINOR and lib.__inputShellMinor == lib.MINOR then return end
 lib.__inputMinor, lib.__inputShellMinor = INPUT_MINOR, lib.MINOR
@@ -51,7 +60,7 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.FeedInput = INPUT_MINOR
 
 local HUGE = math.huge
-local CHROME_GAP = 2   -- px between the stack and the drag handle (its far edge) or the strip (its top)
+local CHROME_GAP = 2   -- px between the stack and the drag handle (its near edge) or the strip (its top)
 
 local I = {}
 
@@ -61,15 +70,21 @@ local function finite(v) return type(v) == "number" and v == v and v ~= HUGE and
 
 local function widgets() return LibStub and LibStub("LibKa0s-Widgets-1.0", true) or nil end
 
--- == the far edge =============================================================================
+-- == the handle's edge ========================================================================
 
---- The drag handle on the stack's far edge, CHROME_GAP clear of it and centered: over the stack
---- growing up, under it growing down. (The strips are Widgets' to place, below.)
-local function dockFar(S, f)
-  local c, up = S.container, S.cfg.layout.grow ~= "DOWN"
-  local near, far = up and "BOTTOM" or "TOP", up and "TOP" or "BOTTOM"
+--- The drag handle on the edge the stack grows away from, CHROME_GAP clear of it and centered:
+--- under the stack growing up, over it growing down (minor 2; minor 1 docked it on the far edge).
+--- Its width is the toasts', through its own ApplyWidth with that floor, re-applied only when the
+--- width changes, so a skin repaint's re-fit keeps the same floor. (The strips are Widgets', below.)
+local function dockHandle(S, f)
+  local c, L = S.container, S.cfg.layout
+  local up = L.grow ~= "DOWN"
   f:ClearAllPoints()
-  f:SetPoint(near, c, far, 0, up and CHROME_GAP or -CHROME_GAP)
+  if up then f:SetPoint("TOP", c, "BOTTOM", 0, -CHROME_GAP) else f:SetPoint("BOTTOM", c, "TOP", 0, CHROME_GAP) end
+  if S.handleWidth ~= L.width and type(f.ApplyWidth) == "function" then
+    f:ApplyWidth(L.width)
+    S.handleWidth = L.width
+  end
 end
 
 --- Widgets' HUD dock spec for the feed's strips: the container's top edge, clear of the handle.
@@ -86,7 +101,7 @@ local function redockStrips(S)
 end
 
 function I.Dock(S)
-  if S.handle then dockFar(S, S.handle) end
+  if S.handle then dockHandle(S, S.handle) end
   for _, strip in pairs(S.strips) do
     if type(strip.Place) == "function" then strip:Place() end
   end
@@ -186,18 +201,34 @@ local function rectOf(c)
   return l * k, b * k, r * k, t * k
 end
 
---- A drag ended: the rect as a nudge from the slot, kept in the snapshot, the container anchored
---- from the slot again, then the host told through d.onMoved(x, y).
+--- The nearest slot to the rect and the nudge from it (FeedModel minor 2), else, beside an older
+--- model, the nudge from the current slot.
+local function place(L, l, b, r, t, W, H)
+  local M = lib.__model
+  if type(M.PlaceFromRect) == "function" then return M.PlaceFromRect(L.grow, l, b, r, t, W, H) end
+  return L.slot, M.NudgeFromRect(L.slot, L.grow, l, b, r, t, W, H)
+end
+
+--- A drag ended: the rect as the nearest slot and a nudge from it, kept in the snapshot, the
+--- container anchored from that slot again, then the host told through d.onMoved(x, y, slot).
 local function moved(S)
   local c, L = S.container, S.cfg.layout
   if type(c.SetUserPlaced) == "function" then c:SetUserPlaced(false) end   -- the slot is the save
   local l, b, r, t = rectOf(c)
   local W, H = measure(UIParent, "GetWidth"), measure(UIParent, "GetHeight")
   if not (l and W and H) then return K().anchor(S) end
-  local x, y = lib.__model.NudgeFromRect(L.slot, L.grow, l, b, r, t, W, H)
-  L.x, L.y = x, y
+  local slot, x, y = place(L, l, b, r, t, W, H)
+  L.slot, L.x, L.y = slot, x, y
   K().anchor(S)
-  K().hostCall(S, S.d.onMoved, x, y)
+  K().hostCall(S, S.d.onMoved, x, y, slot)
+end
+
+--- The host's onAnchorClick(button) as the handle's right-click and settings-mark action, or nil
+--- for each when the host passed none (the handle's own clicks then, as at minor 1).
+local function anchorClicks(S)
+  if type(S.d.onAnchorClick) ~= "function" then return nil, nil end
+  local function click(button) K().hostCall(S, S.d.onAnchorClick, button) end
+  return function() click("RightButton") end, function() click("LeftButton") end
 end
 
 --- The drag handle, built once on the first unlock when Widgets is present, with the host's label.
@@ -208,17 +239,18 @@ local function buildHandle(S)
   local str = type(S.d.strings) == "table" and S.d.strings or {}
   local label, tip = rawget(str, "HANDLE"), rawget(str, "HANDLE_TIP")
   label = type(label) == "string" and label or ""
+  local onRight, onSettings = anchorClicks(S)
   local handle = W.DragHandle(S.container, {
     label = label, moveFrame = S.container, owner = S.d.owner,
     tooltip = type(tip) == "string" and { title = label, body = { tip } } or nil,
     canDrag = function() return not S.locked end,
     onDragStart = function() S.moving = true end,
     onDragStop = function() S.moving = nil; moved(S) end,
+    onRightClick = onRight, onSettings = onSettings,
   })
   if not handle then return nil end
-  if type(handle.ApplyWidth) == "function" then handle:ApplyWidth() end
-  S.handle = handle
-  dockFar(S, handle)
+  S.handle, S.handleWidth = handle, nil
+  dockHandle(S, handle)
   redockStrips(S)
   return handle
 end
@@ -243,7 +275,7 @@ function I.Unlock(S)
   if not handle then return true end
   S.locked = false
   S.container:SetMovable(true)
-  dockFar(S, handle)
+  dockHandle(S, handle)
   handle:Show()
   showStrips(S)
   return false

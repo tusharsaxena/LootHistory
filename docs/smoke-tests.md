@@ -49,12 +49,12 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 19 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11) |
+| TIP-1 to 21 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 23 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups |
+| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| FARM-1 to 24 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, and the instance offer (D37): its two shapes, no nagging, leaving and the switches |
+| FARM-1 to 30 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), and the Details window's stripes, source colors and column fit (F8) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -117,7 +117,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 - Skins (`core/SkinSetup.lua`, a `NS.Skin` / `NS.SkinColor` call site, an `owner` passed to a
   LibKa0s factory, a `libs/LibKa0s/Skin*.lua` refresh): SKIN, then HIST-43, HIST-44, INS-23, TL-18,
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
-- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
+- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
   `HoldingsTipPaint.lua`, `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
   `core/IconBrowserSetup.lua`, the Open in Loot History binding): TIP, API and ICON-8, then FOREVER-17
@@ -2108,11 +2108,11 @@ History › **Tooltip** (#34b), on the General and Containers tabs; start from t
 A check fails on any Lua error.
 
 **TIP-1. An item two characters hold.** Client: both. Hover a bag item that this character and an
-alt both hold → under the client's own lines, a spacer, the **Ka0s Loot History** header, one line per
+alt both hold → under the client's own lines, a spacer, the **Loot History: Holdings** header (F24), one line per
 holder in its class color, each with a container icon (a Blizzard item icon) and a count per place
 it is kept, and a **Total** line with the sum. The holder with the most is first. Fail: a blank square
-or a question mark where an icon should be, a holder in the wrong color, or a Total that does not add
-up. Result:
+or a question mark where an icon should be, a header that reads *Ka0s Loot History*, a holder in the
+wrong color, or a Total that does not add up. Result:
 
 **TIP-2. An item only this character holds.** Client: both. Hover an item no alt holds → one holder
 line and no Total line (the default **Show the Total only with 2 or more holders**). Fail: a Total
@@ -2171,11 +2171,14 @@ opens nothing. Fail: no window, the wrong item, a row that closes, a Lua error, 
 press. Result:
 
 **TIP-11. The hint line.** Client: both. With the default Ctrl-Alt-L, an item's block ends with a dim
-"Ctrl-Alt-L: open in Loot History"; a currency's block has no hint. Clear the key → the block ends at
+"Ctrl-Alt-L: open in Loot History", with about half a line of space above it (F21: less than a full
+blank line, more than none); a currency's block has no hint and no gap. Hover the item, then a spell
+and an item from another addon's list → their lines sit at their normal spacing, none squashed. Clear the key → the block ends at
 the Total (or its last holder); bind Ctrl-Alt-L again → the hint is back. Rebind it to another key with the
 tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
-hint** (Tooltip → General) → no hint line. Fail: a hint while unbound, a stale key after a rebind, a
-hint on a currency, or a hint with the row off. Result:
+hint** (Tooltip → General) → no hint line and no gap. Fail: a hint while unbound, a stale key after a
+rebind, a hint on a currency, a hint with the row off, a full blank line or no space above the hint,
+or a short line left on another tooltip. Result:
 
 **TIP-12. The Tooltip page (#34b, D33).** Client: both. `/lh config` → the sidebar reads General,
 Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History window* and *Simulator*, with
@@ -2208,48 +2211,76 @@ Put both back. Fail: a layout that draws like another, a key line naming a conta
 showed, a Layout row that stays live, or a Lua error. Result:
 
 **TIP-15. The segment editor: show, hide, reorder (D32).** Client: both. Tooltip → Containers → the
-line *Tick a container to show it, drag it by the handle to reorder, and click its icon to pick
-another.*, then six rows (Bags, Equipped, Bank, Warband bank, Mail, Auctions), each a drag handle, a
-box, an icon, the name and a reset mark. Untick **Bank**, hover an item kept in a bank → no bank icon
+line *Tick a container to show it, drag it by the handle to reorder, and click its icon or Choose
+icon… to pick another. A glyph takes the Icon color; the game's icons keep their own.*, then six rows
+(Bags, Equipped, Bank, Warband bank, Mail, Auctions), each a drag handle, a box, the name, the icon,
+**Choose icon…**, a clear mark and an **Icon color** swatch (TIP-21). Untick **Bank**, hover an item kept in a bank → no bank icon
 or count on any line. Drag **Mail** to the top, hover an item in the mail → its mail count comes
 first. `/reload` → the order and the unticked box are kept. Untick **Show the per-container
 breakdown** → every row grays, the handles go and nothing drags; tick it. On WoW Forever: the Warband
-bank row's box, icon and reset are disabled, and hovering them says this client has no warband bank;
+bank row's box, icon, Choose icon…, clear mark and swatch are disabled, and hovering them says this
+client has no warband bank;
 the row can still be dragged. Fail: a hidden container still drawn, an order that does not hold, a
 drag while the breakdown is off, a live Warband bank row on WoW Forever, or a Lua error. Result:
 
 **TIP-16. The icon picker (D32).** Client: both. Tooltip → Containers → click **Bank**'s icon → the
-icon browser opens on Game icons, filtered to items, with no Glyphs tab. Pick an icon and press
-**Choose** → the row's icon changes, and the next hover draws the bank count with it. Hover the row's
-reset mark → *Put back this container's default icon.*; click it → the box icon is back and the mark
-says *The default icon is in use.* Open the browser and press **Cancel** → nothing changes. Open it,
+icon browser opens on Game icons, filtered to items; its tabs are Markers, Game icons and Glyphs
+(F22). Pick an icon and press **Choose** → the row's icon changes, and the next hover draws the bank
+count with it. Hover the row's clear mark → *Put back this container's default icon, the game's own,
+and drop its color.*; click it → the box icon is back and the mark says *The default icon is in use.* Open the browser and press **Cancel** → nothing changes. Open it,
 then click the General tab → the browser closes and nothing is written; the same when Settings
 closes. Open it and type `/lh disable` → the browser closes and the icon buttons gray, their tooltip
 the disabled line; `/lh enable` → they work again. Pick an icon, `/reload` → it is kept. Fail: a
-browser that opens on Markers or Glyphs, a pick that is not drawn, a write on Cancel or on leaving, a
+browser that opens on Markers or Glyphs for a default, a pick that is not drawn, a write on Cancel or on leaving, a
 browser left open while disabled, or a Lua error. Result:
 
 **TIP-17. Reset tooltip layout and the page Defaults.** Client: both. On Tooltip → Containers, drag a
-row, untick one, pick an icon, set Icon size to 20 and Layout to *One line plus a key row*; on General
+row, untick one, pick an icon and on another row a glyph with a color, set Icon size to 20 and Layout to *One line plus a key row*; on General
 untick **Separator line**. Click **Reset tooltip layout…** → it asks first; **Cancel** → nothing
-changes. Click it again and accept → the order, the boxes, the icons, Icon size 12 and *One line per
-holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
+changes. Click it again and accept → the order, the boxes, the icons (the glyph's color gone with
+it), Icon size 12 and *One line per holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
 row is back (Separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
 that skips its confirm, a layout row left changed, a General-tab row moved by Reset tooltip layout, a
 Defaults that reaches another page, or a Lua error. Result:
 
 **TIP-18. The separator line (D34).** Client: both. Hover an item you hold → a thin line, one pixel
-tall, runs across the blank line above the **Ka0s Loot History** header, inset from both edges. Hold
+tall, runs across the blank line above the **Loot History: Holdings** header, inset from both edges. Hold
 the mouse there for 10 seconds → the line stays still, with no blink. Move straight to an item no one
 holds, then to a spell → no stray line on either. Switch the skin to High Contrast and back → the
 line's color follows the skin. Untick **Separator line** → no blank line and no line above the header.
 Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result:
 
-**TIP-19. The larger header (D35).** Client: both. With the default, the **Ka0s Loot History** header
+**TIP-19. The larger header (D35).** Client: both. With the default, the **Loot History: Holdings** header
 reads a little larger (2 px) than the tooltip's own text. Set **Header size increase (px, 0 = same)** to 6 → clearly
 larger; to 0 → the same size as the body. Back at 2, hover the item, then a long spell tooltip and an
 item with many lines → their lines draw at their normal size. Fail: a header that stays large on
 another tooltip, a header in another face, or a Lua error. Result:
+
+**TIP-20. Test mode's placeholder tooltip (F13).** Client: both. `/lh test` → a stand-alone tooltip
+shows at the right of the screen: a purple *Sample item* line, then the holdings block for two sample
+characters. Open Settings > Tooltip and change the layout, the icon size, **Show the Total line** and
+the separator → the placeholder follows each change at once; untick **Show holdings in item and
+currency tooltips** → the name alone. `/lh test` again → it goes, and a settings change does not bring
+it back. Fail: a block that ignores a setting, or a placeholder left after test mode. Result:
+
+**TIP-21. A row's Choose icon…, clear mark and glyph color (F22).** Client: both. Tooltip → Containers
+→ each row reads, after the name, the icon, **Choose icon…**, a clear mark right after the button and
+an **Icon color** swatch, the run laid out as Quick Comms' icon chooser (its group's or callout's
+General tab). On a default (a Blizzard item icon) the swatch is grayed. Click **Mail**'s **Choose
+icon…** → the same browser the icon opens, for Mail; click the icon itself → it still opens. On the
+**Glyphs** tab the toolbar has the icon-set filter (*All*, Open Iconic, Phosphor, Game-icons), the color
+swatch and the search box; every cell draws a glyph (no blank squares), and typing `star` narrows the
+grid. Pick a glyph, set the browser's swatch to orange, **Choose** → the row's icon draws the glyph in
+orange, whole (not cropped), and the row's swatch is live and orange. Hover an item kept in the mail →
+the mail icon is the orange glyph. Set the row's swatch to green → the next hover draws it green, and
+dragging the picker repaints the row as it goes; open the swatch's picker and leave the page → the
+picker closes. Set it to white → the glyph draws white. Pick a game icon for Mail → the swatch grays
+and the icon draws in its own colors, never tinted. Click the clear mark → the letter is back,
+untinted, and the swatch grays. Switch the skin to Obsidian and back → a glyph's color does not
+change. `/reload` → a picked glyph and its color are kept. Fail: a Choose icon… that opens nothing or
+another container, a blank Glyphs cell, a glyph drawn cropped or in the wrong color, a tint on a
+Blizzard item icon, a clear that keeps the color, a picker left up after leaving the page, or a Lua
+error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -2415,8 +2446,8 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
-the **Feed** bar at the top picks which feed the five tabs edit. Start from the shipped defaults
-(press the Toasts page's **Defaults** first): only the Main feed is on, at Bottom Right. A check
+the **Feed** bar at the top picks which feed the six tabs (General, Layout, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
+(press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center (reputation, experience, skill-ups) (F19). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
 **TOAST-1. A gain toasts at the slot, newest nearest it.** Client: both. Loot two different items a
@@ -2433,7 +2464,7 @@ with the percent through the level, the skill-up with its name, new rank and `+N
 no card, or reputation with no amount. Result:
 
 **TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2 without the
-appearance (its kind and its highlight rows are not on the Content tab) → item, money, currency,
+appearance (its kind and its highlight rows are not on the Behavior tab) → item, money, currency,
 reputation, experience and a profession skill-up each toast. Fail: an Appearances row on the page, or
 a kind with no card. Result:
 
@@ -2455,9 +2486,15 @@ stays on screen. Set **Text alignment** and **Icon side** to Right → each line
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result:
 
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** on General → the feed shows a drag
-handle naming it and sample cards while it is empty. Drag it, press **Lock** → the handle and samples
-go, the feed stays where it was dropped, and the nudge sliders show the new place. `/reload` → it is
-still there. Fail: the place not kept, or a handle left behind. Result:
+handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
+cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
+outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
+Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
+→ the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
+the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toasts unlock`,
+`/lh toasts lock` and `/lh toasts test` do the same to every enabled feed and leave the History
+window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
+snap back, or a handle left behind. Result:
 
 **TOAST-8. Pin on hover.** Client: both. With three cards showing, hover one → no card fades or
 moves while the pointer is on the feed, and a gain looted meanwhile appears only after you move away.
@@ -2506,11 +2543,13 @@ Result:
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
-holds and fades as set.
-Turn **Countdown timer bar** on → a bar runs down each card's hold. Turn **Slide rows smoothly when
+holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
+way the feed grows (F14). On a fresh profile **Countdown timer bar** is already on → a bar runs down
+each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 
-**TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Main feed on, take a reward the game
+**TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
 pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on Behavior → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
@@ -2519,7 +2558,10 @@ WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden wi
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
-one sample card per kind it takes, under a *Test mode* strip. Real loot still toasts. Untick it, or
+the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
+and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
+appearance (Retail), a reputation gain and a loss, experience and a skill-up. A feed shows as many as
+its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
 pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
 test mode ends. Result:
 
@@ -2565,6 +2607,38 @@ tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Be
 tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
 left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
+**TOAST-24. The Countdown tab (F25).** Client: both. Settings > Toasts, pick the Loot feed, open the
+new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
+**Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
+color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class
+color** → your class color. Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
+unchanged. **Edge** Top → the bar runs along the top; **Side** From the right → it is anchored right;
+**Direction** Fills → it grows from empty instead of shrinking. Tick **Background track** → a dim
+strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
+the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
+Fail: a setting with no effect, a toast that changes size, or a track left without the bar. Result:
+
+**TOAST-25. The Layout editor (F20, F27).** Client: both. Settings > Toasts, pick the Loot feed, open
+**Layout** (second on the strip), test mode up so a sample of each type shows. The type strip reads
+Item, Money, Currency, Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up. On
+**Item** the preview's boxes read what the sample item toast draws: the item level on **Icon**, the
+name on **Top left**, the count on **Top right**, the bag counts and source on row 1, the price on row
+2, the upgrade on row 3. Click **Row 1 right** → it highlights and the inspector reads *Row 1 right
+slot* with **Source** in the list. Open **Add element** → each entry names the slot it sits in (*Vendor
+price (not placed)*, *Item level (Icon)*); pick **Vendor price** → it joins the list and the live item
+toast shows it beside the source. Set **Separator** to Pipe → the two join with ` | `; pick **Custom
+text**, type `~` and press Enter → they join with `~`. Drag **Vendor price** above **Source** by its
+handle → the toast's order follows. Tick **Own text size** and set 18 → that slot's text grows on the
+toast; pick a **Font**, **Outline** Thick outline and **Shadow** Off → each shows; set them back. Set
+**Text color** to One slot color and pick a **Slot color** → the slot draws in it; Class color → your
+class color, the swatch's opacity kept. Back on Each element's own color, untick **Use the element's
+color** beside **Source color** and pick a color → only the source changes. Remove **Vendor price** with
+its close mark → it leaves the slot and the toast. Pick **Skill-up** → no bottom row is drawn and
+**Add row 1** shows; click it → row 1's boxes appear with its left slot selected; add **Change** →
+the skill-up toast grows a line with the rise. Switch the banner to Progress → the editor shows that
+feed's layouts, the Loot feed's edits untouched. Press the page's **Defaults** → every type's toast is
+today's again. Fail: a box whose text differs from the toast, an edit that leaves the live toast
+unchanged, an element in two slots, Appearance offered on WoW Forever, or a Lua error. Then pick **Copy to** *This type on every other feed* and press **Copy layout** → the Progress and third feeds' item toasts take the same layout; *Every other type on this feed* → the currency toast takes the elements it offers and leaves out the item-only ones. Press **Reset item layout**, confirm → the item toast is as it shipped and the other types keep their edits. Result:
 
 ## Farm mode
 
@@ -2576,9 +2650,9 @@ logout and a crash. Start from the Farm page's **Defaults** (Settings › AddOns
 gold**). Turn `/lh debug on` for the checks that read `[Farm]` lines. A check fails on any Lua error.
 
 **FARM-1. Start, pause, resume, finish.** Client: both. `/lh farm start` → `farm session started.`, and
-the panel opens with the zone, a green *Running* chip, a headline at 0 and the elapsed clock counting.
-Kill and loot a mob → the headline, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
-pause` → *Paused: manual*, the headline dims, the clock stops, and a loot now changes nothing.
+the panel opens with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
+Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
+pause` → a yellow *Paused: manual* badge, the boxes dim, the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
 finished: <zone>, <value> in <time>.` and the summary opens, its numbers matching the panel's last
 ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result:
@@ -2632,8 +2706,7 @@ and then a lootable bag item (a lockbox or a satchel) → *Containers opened* ri
 two for the bag item. Fail: a container missed or counted twice. Result:
 
 **FARM-12. A repair is a cost.** Client: both. With a session running and gear damaged, repair at a
-vendor → the panel's *Costs* line shows the repair, and the net headline (Farm › General › Headline:
-Net) falls by it. On Retail, a repair paid from the warband bank is not counted. Fail: no cost, the
+vendor → the panel's *Costs* row shows the repair, and with the HUD on **Net** both boxes fall by it. On Retail, a repair paid from the warband bank is not counted. Fail: no cost, the
 cost counted twice, or a warband repair counted. Result:
 
 **FARM-13. Costs need ledger capture.** Client: both. Turn **Track holdings and losses** off and start a
@@ -2641,8 +2714,8 @@ session → the *Costs* line reads `n/a (needs ledger capture)`, dimmed, and net
 back on. Fail: a cost of 0 shown as if counted. Result:
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
-**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the headline,
-the elapsed line and its buttons, its title bar staying put while the bottom edge moves up, and the
+**Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD and the action row
+(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume and Finish; no tables), its title bar staying put while the bottom edge moves up, and the
 mark turns to the enlarge arrows; click again (or double-click the title) → full, growing downward,
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
@@ -2680,11 +2753,12 @@ list too. Fail: a missing star, a lost rename, or a delete with no confirm. Resu
 
 **FARM-20. Test mode and the simulator's strips.** Client: both. `/lh test` → the Farm tab lists six
 sample sessions over the sample characters with an amber strip on the History window; Rename on one
-prints `test mode shows sample sessions; nothing to rename or delete.`; the panel still shows your
-own session (or none). Pull a mob → test mode ends and the sample is gone. `/lh sim start loot`, then
+prints `test mode shows sample sessions; nothing to rename or delete.`. With no session of your own,
+the panel opens on a running sample under the amber Test strip, with no buttons (F13); `/lh test`
+again closes it. With your own session open, the panel shows yours and no strip. Pull a mob → test mode ends and the sample is gone. `/lh sim start loot`, then
 `/lh farm start` → the panel wears the cyan *Sim mode* strip (the minimized panel a title badge), and
 the session tallies the simulated loot. `/lh sim stop` → that session is gone, and your real session
-(if one was open) is untouched. Fail: a sample session on the panel, or a sim session left behind.
+(if one was open) is untouched. Fail: a sample over your own session, a sample left after test mode, or a sim session left behind.
 Result:
 
 **FARM-21. The instance offer starts a session.** Client: both. With no session open and the Farm
@@ -2710,7 +2784,7 @@ first dungeon → it asks again. With the Start pop-up up, start a session from 
 start` → the pop-up closes. Fail: a pop-up on a run-back or a reload, one left open outside the
 instance, or a Start session button left up that does nothing. Result:
 
-**FARM-24. The Instances switches.** Client: both. On Farm → General the six session rows sit under
+**FARM-24. The Instances switches.** Client: both. On Farm → General the five session rows sit under
 **Session** and the five offer rows under **Instances**. Untick **Offer a farm session in instances**
 → the four kind rows gray out and their tooltips end *Needs Offer a farm session in instances.*;
 enter an instance → no pop-up. Tick it again, untick **Dungeons** → a dungeon is quiet and a
@@ -2718,6 +2792,94 @@ raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it 
 scenarios). Switch the addon off with `/lh disable` inside an instance → no pop-up; `/lh enable` there
 → it asks (unless that instance was answered). Fail: a pop-up with its switch off, or while the addon
 is disabled. Result:
+
+**FARM-25. Coin icons (F7).** Client: both. Start a session, loot coin and a few items, then open the
+farm panel, **Details** (Items, Money, Costs and Log), the sessions list, a finished session's summary
+and History's Farm tab → every amount draws the gold, silver and copper coin icons, never `g s c`
+letters: totals as `763` gold `45` silver (two-digit silver and copper after gold), rates and the
+ranked lists as whole gold, an empty amount as `0` copper. The coins grow with the text (a HUD box's total
+draws larger coins than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
+icons, and an item toast's vendor and AH prices too. The chat lines (`/lh farm`, the finish line) and
+the CSV exports still write `Ng Ns Nc` letters. On WoW Forever the same icons show. Fail: a letter
+form in a window or toast, a blank or green-box icon, or icons in a chat line. Result:
+
+**FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
+opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
+value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
+Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
+vendor value; the Auction value box its Money looted plus Items, AH value. Under the HUD, **Session**
+(Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
+(Money / Vendor / AH by Gross and Net) each have a gold heading with a rule, column headers and every
+second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
+ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
+drawn over another. Result:
+
+**FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
+**Net** on the HUD → it reads pressed, both boxes fall by the Costs total, and Settings › Farm ›
+General › **Show in the HUD** reads Net; set it back to Gross there → the HUD switch follows. Open the
+Sessions list → its totals and rates follow the same choice. The page has no **Headline value** row.
+After the update a profile that had **Headline** on Net opens on Net. Fail: one box moving and not the
+other, the setting and the switch disagreeing, or Headline value still on the page. Result:
+
+**FARM-28. The state colors (F6).** Client: both. With no session, the panel's title stopwatch and
+the History window's farm mark (beside its lock) are white. Start → both and the badge turn green.
+`/lh farm pause` → yellow. Resume, then `/afk` (with **Pause when AFK** on) → orange, and the same
+for an idle pause. Finish with the panel's Finish → the summary opens and both stopwatches turn the
+muted gray; close the summary → white. Hover the History window's farm mark → it lights as the other
+marks do, and on leave it returns to the state's color. Switch the skin (Settings › Appearance) →
+the colors follow the new skin's palette. Fail: a stopwatch left in its old color after a state change
+or a hover, or the two stopwatches disagreeing. Result:
+
+**FARM-29. Details is a toggle (F5).** Client: both. With a session running click the panel's
+**Details** → the Details window opens and the button reads pressed (gold). Click it again → the
+window closes and the button returns to rest. Open Details from a Farm tab row instead → the panel's
+button reads pressed too; close the window with its X → the button returns to rest. Fail: a second
+press that leaves the window open, or a pressed look while the window is closed. Result:
+
+**FARM-30. The Details window's tables (F8).** Client: both. With a session that has kills, a
+container, a gathered node, a repair and a vendor buy, open **Details** → on every tab (Items, Money,
+Currencies, Costs, Activity, Log) every second row is shaded. Items' and Money's Source cells draw
+Kill in red, Container in orange and Gathering in green, the same hues the History window's Insights
+source chart draws them; Costs draws Repair and Buy each in its own hue; item names keep their
+quality color. Drag the window to its smallest size, then as wide as the screen allows → on every tab
+the last column header (Money's **Share**, Costs' **Amount**, Items' **Source**) stays inside the
+window, the header band spans the table above the rows, and the name column takes the spare width.
+Shrink the window while on Items, then switch to Money → its columns fit too. Open History's Farm tab
+and the sessions list at their smallest widths → no header runs past the right edge. Fail: a header
+or cell cut off at the right edge, a tab without shaded rows, or a Source in the plain body color.
+Result:
+
+**FARM-31. The sessions list and the summary (F9).** Client: both. Finish three sessions, two in
+one zone with a long name and one elsewhere, then open the panel's **Sessions** → a tool row with
+**All zones** on the left and the Gross / Net switch on the right, then the headers Date, Zone,
+Active, AH total and AH /h, every second row shaded, the zone names in full, the coin icons, and a
+star on the better session in each zone. Pick the long zone in the filter → only its two sessions,
+one star. Click **Net** → the totals and rates drop by the costs and the panel's HUD switch moves
+with it. Two hint lines close the window. Click a row → the summary opens: the zone, a muted
+**Finished** badge and the switch, then the date, times and active time, then the character in its
+class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
+**Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
+Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
+the Details and Close buttons under the last table. Finish a session with only coin looted → the
+summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
+frame, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+that does not move the HUD's. Result:
+
+**FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
+a currency, a repair, a reputation gain and some experience, hover in turn: the panel's Vendor value
+and Auction value boxes (each names Gross or Net and what it counts; click **Net** and hover again →
+the title reads Net), each chip, the state badge, both halves of the switch, every column header of
+the Session, Activity and Gold per hour tables, and each Session row (Costs says Net takes it off) →
+each shows a short explanation beside the panel. Open **Details** → an Items row shows the item's
+own tooltip, a Currencies row the currency's, a Costs row its reason; on the Log an item line shows
+the item, a reputation line the faction and the gain, an experience line the amount; every column
+header on every tab explains itself. Finish the session → in the summary a Top items row shows the
+item, and the boxes, badge and headers explain themselves. Open the panel's **Sessions** and
+History's Farm tab → a row shows the session's name, zone, character, date, times, active time and
+Vendor and AH per hour. Move off each element → its tooltip goes. `/lh disable` with History's Farm
+tab up, hover a row → no tooltip. Fail: an element above with no tooltip, a tooltip at the pointer or
+over the window, one left up after the pointer leaves, or one drawn while the addon is disabled.
+Result:
 
 ## Simulator
 
@@ -3294,8 +3456,8 @@ square in either state. Result:
 both. Since #34b the container icons are Blizzard item icons, not vendored ones (TIP-13), so a missing
 one draws the client's question mark rather than a blank. With **Show the per-container breakdown**
 ticked, hover items you hold in each place → six icons on Retail, five on WoW Forever, none a question
-mark or a blank square. On Tooltip → Containers, each row's drag handle and default-icon reset mark
-(the catalog's `segment` and `reset`) draw. Fail: an empty square in place of any of them. Result:
+mark or a blank square. On Tooltip → Containers, each row's drag handle and clear mark (the
+catalog's `segment` and `reset`) draw. Fail: an empty square in place of any of them. Result:
 
 **SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the History and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
 
@@ -3560,6 +3722,30 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the feedback round's tooltip header, hint gap and container chooser (F21, F22, F24, N4.1,
+2026-11-30), awaiting the owner: TIP-21, new, on both clients; TIP-1, TIP-11, TIP-15, TIP-16, TIP-17,
+TIP-18 and TIP-19 amended (the *Loot History: Holdings* header, the half-line gap above the hint, the
+row's chooser, the Glyphs tab and the glyph color), and ICON-8 amended (the clear mark).
+
+Added by the feedback round's Layout editor (F20, F27, F28, N3.3b, 2026-11-30), awaiting the owner:
+TOAST-25, new, on both clients.
+
+Added by the feedback round's farm tooltips (F23, N1.5, 2026-11-29), awaiting the owner: FARM-32,
+new, on both clients.
+
+Added by the feedback round's sessions list and summary rework (F9, N1.4, 2026-11-29), awaiting
+the owner: FARM-31, new, on both clients.
+
+Added by the feedback round's Details window tables (F8, N1.3, 2026-11-29), awaiting the owner:
+FARM-30, new, on both clients.
+
+Added by the feedback round's farm panel redesign (F1-F6, N1.2, 2026-11-29), awaiting the owner:
+FARM-26 to FARM-29, new, on both clients; FARM-1, FARM-12, FARM-14, FARM-24 and FARM-25, changed (the
+HUD in place of the headline, five session rows on Farm › General).
+
+Added by the feedback round's coin icons (F7, N1.1, 2026-11-29), awaiting the owner: FARM-25, new,
+on both clients.
 
 Added by the instance offer (#39, D37, M5.5, 2026-11-29), awaiting the owner: FARM-21 to FARM-24, new,
 on both clients.

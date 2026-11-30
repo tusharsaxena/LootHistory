@@ -38,11 +38,6 @@ local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
 end
 
-local function farmSettings()
-  local s = NS.db and NS.db.profile and NS.db.profile.settings
-  return (s and s.farm) or {}
-end
-
 -- ── the saved-session rows (shared with the sessions list) ───────────────────────────────────
 
 --- Which store the session lists read now: "test" (the sample), "sim" or "live".
@@ -52,29 +47,32 @@ function FT.StoreKind()
   return "live"
 end
 
---- The measure the Farm tab shows: its own pick, else the headline value setting.
+--- The measure the Farm tab shows: its own pick, else AH value (the feedback round's F3 retired the
+--- Headline value setting it used to follow).
 function FT.Measure()
-  return FT.measure or farmSettings().headlineValue or "ah"
+  return FT.measure or "ah"
 end
 
---- One list entry for saved session `s` of character `char` in store `kind`, at `measure` (gross).
-function FT.Entry(s, kind, char, measure)
-  local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, "gross")
+--- One list entry for saved session `s` of character `char` in store `kind`, at `measure` on `basis`
+--- ("gross" when nil; the sessions list passes the HUD's, F2).
+function FT.Entry(s, kind, char, measure, basis)
+  local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, basis or "gross")
   return { s = s, ref = { store = kind, char = char, id = s.id }, total = total,
-    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false }
+    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, basis = basis or "gross" }
 end
 
---- Mark each zone's best entry (FarmModel.BestPerZone over the sessions listed, at `measure`). A
+--- Mark each zone's best entry (FarmModel.BestPerZone over the sessions listed, at `measure` on
+--- `basis`, gross when nil). A
 --- session id is unique only within its character, and the tab lists every character, so the model
 --- reads a proxy per entry whose id is the entry's index.
-function FT.MarkBest(entries, measure)
+function FT.MarkBest(entries, measure, basis)
   local proxies = {}
   for i, e in ipairs(entries) do
     local s = e.s
     proxies[i] = { id = i, primaryZone = s.primaryZone, activeSec = s.activeSec, totals = s.totals,
       startedAt = s.startedAt, items = s.items, money = s.money, costs = s.costs }
   end
-  local best = FarmModel.BestPerZone(proxies, measure)
+  local best = FarmModel.BestPerZone(proxies, measure, basis)
   for i, e in ipairs(entries) do e.best = best[i] == true end
   return entries
 end
@@ -104,11 +102,8 @@ function FT.Rows(store, kind, f, measure)
   return FT.MarkBest(out, measure)
 end
 
--- Whole gold, rounded ("1,466g"); under a gold the copper text.
-local function goldText(copper)
-  if math.abs(copper or 0) < 10000 then return FarmModel.CopperText(copper) end
-  return FarmModel.Grouped(copper / 10000) .. "g"
-end
+-- Whole gold ("1,466<g>", rounded down); under a gold the full coin form (F7).
+local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
 
@@ -118,24 +113,29 @@ local function starText(e)
   return NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
 end
 
---- The list columns by key, as FarmList column specs (the two lists pick and size their own).
+--- The list columns by key, as FarmList column specs (the two lists pick and size their own). Each
+--- `tip` is its header's one-line explanation (F23).
 FT.COLUMNS = {
   date = { key = "date", label = "Date", align = "LEFT", text = function(e) return FarmModel.DayLabel(e.s.startedAt) end,
-    sort = function(e) return e.s.startedAt or 0 end },
+    sort = function(e) return e.s.startedAt or 0 end, tip = "The day the session started." },
   char = { key = "char", label = "Character", align = "LEFT", text = function(e) return charName(e.ref.char) end,
-    color = function(e) return NS.Compat.ClassColor(e.s.classFile) end, defaultAsc = true },
+    color = function(e) return NS.Compat.ClassColor(e.s.classFile) end, defaultAsc = true,
+    tip = "The character who farmed it." },
   zone = { key = "zone", label = "Zone", align = "LEFT", text = function(e) return e.s.primaryZone or "" end,
-    defaultAsc = true },
+    defaultAsc = true, tip = "The zone the session spent the most time in." },
   active = { key = "active", label = "Active", align = "RIGHT", text = function(e) return FarmModel.Short(e.s.activeSec) end,
-    sort = function(e) return e.s.activeSec or 0 end },
+    sort = function(e) return e.s.activeSec or 0 end,
+    tip = "Hours and minutes the clock ran. Paused time is not counted." },
   total = { key = "total", label = "Total", align = "RIGHT", text = function(e) return goldText(e.total) end,
-    sort = function(e) return e.total end },
-  rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateText(e.rate) end,
-    sort = function(e) return e.rate or -1 end },
-  star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end },
+    sort = function(e) return e.total end,
+    tip = "Money looted plus the items at the column's price. Net takes the session's costs off." },
+  rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateCoins(e.rate) end,
+    sort = function(e) return e.rate or -1 end, tip = "The total per active hour." },
+  star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end,
+    tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone." },
 }
 
---- Copies of the columns `keys` names, each with its width (nil: the flexible one) and label.
+--- Copies of the columns `keys` names, each with its width (nil: the flexible one), label and tip.
 function FT.Columns(keys, widths, labels)
   local out = {}
   for i, key in ipairs(keys) do
@@ -143,6 +143,8 @@ function FT.Columns(keys, widths, labels)
     for k, v in pairs(FT.COLUMNS[key]) do c[k] = v end
     c.width = widths[i]
     c.label = L[(labels and labels[key]) or c.label]
+    c.tip = c.tip and L[c.tip]
+    c.tipTitle = c.tipTitle and L[c.tipTitle]
     out[i] = c
   end
   return out
@@ -201,9 +203,28 @@ function FT.RowDoubleClick(e)
   NS.FarmDetails:Open(e.ref)
 end
 
---- A row's hover: the session's name and what a click does, beside the row's window group.
-function FT.RowEnter(e, row)
-  NS.Compat.ShowTextTooltip(row, e.s.name ~= "" and e.s.name or (e.s.primaryZone or ""), L[FT.HINT], "body")
+local function clockOf(epoch) return epoch and date("%H:%M", epoch) or "" end
+
+--- A row's hover (F23): the session's name over its zone, character, times and both rates (Vendor and
+--- AH per hour, on the entry's basis), as FarmList.ShowTip's "lines" descriptor. The click hint is
+--- each list's own (the sessions list's foot, the Farm tab's header band), so the tooltip leaves it out.
+function FT.RowTip(e)
+  local s = e.s
+  local title = (s.name ~= "" and s.name) or s.primaryZone or L["Unknown"]
+  local t = s.totals or FarmModel.Totals(s)
+  local active, basis = s.activeSec or 0, e.basis or "gross"
+  local function rate(measure) return FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(t, measure, basis), active)) end
+  local r, g, b = NS.Compat.ClassColor(s.classFile)
+  local word = L[basis == "net" and "Net" or "Gross"]
+  return "lines", title, {
+    { label = L["Zone"], text = s.primaryZone or "" },
+    { label = L["Character"], text = charName(e.ref.char), valueColor = r and { r, g, b } or nil },
+    { label = L["Date"], text = FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt) },
+    { label = L["Time"], text = clockOf(s.startedAt) .. " " .. L["to"] .. " " .. clockOf(s.endedAt or s.startedAt) },
+    { label = L["Active"], text = FarmModel.Short(active) },
+    { label = L["Vendor"] .. " /h (" .. word .. ")", text = rate("vendor") },
+    { label = L["AH"] .. " /h (" .. word .. ")", text = rate("ah") },
+  }
 end
 
 local function editBox(dialog)
@@ -302,7 +323,7 @@ function FT:Attach(pane)
     columns = FT.Columns(TAB_KEYS, TAB_WIDTHS),
     sortKey = FT.sortKey, sortAsc = FT.sortAsc,
     empty = L["No saved farm sessions match the filters."],
-    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, onEnter = FT.RowEnter,
+    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, tip = FT.RowTip,
     onSort = function(key, asc) FT.sortKey, FT.sortAsc = key, asc end,
   })
   pane:SetScript("OnSizeChanged", function() if FT.list then FT.list:Relayout(); FT.list:Bind() end end)

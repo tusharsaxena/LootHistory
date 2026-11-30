@@ -42,8 +42,6 @@ end
 -- ── General ──────────────────────────────────────────────────────────────────────────────────
 
 SF.BASIS_OPTIONS = { { value = "gross", text = "Gross" }, { value = "net", text = "Net" } }
-SF.VALUE_OPTIONS = { { value = "money", text = "Money only" }, { value = "vendor", text = "Vendor value" },
-  { value = "ah", text = "AH value" } }
 
 -- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts
 -- and keeps, then the instance offer.
@@ -88,12 +86,13 @@ local function generalRows(out)
     spec.subgroup = SF.SESSION_SUBGROUP
     out[#out + 1] = row("General", leaf, spec)
   end
-  r("headlineBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Headline",
-    tooltip = "Whether the headline and the per-hour rate subtract costs. Net needs Track holdings and "
-      .. "losses and Record gold (the General page > Capture)." })
-  r("headlineValue", { type = "string", widget = "Dropdown", values = SF.VALUE_OPTIONS, label = "Headline value",
-    tooltip = "What the headline counts: money alone, or money plus items at vendor or AH value. AH value "
-      .. "uses the vendor price for an item with no AH price." })
+  -- The HUD's Gross / Net switch (feedback round F2): the panel's switch writes this row through
+  -- Schema:Set, and the HUD, the Sessions list and the summary all read it. The retired Headline
+  -- value (F3) has no row: the HUD shows vendor and AH value side by side, the lists rank by AH value.
+  r("hudBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Show in the HUD",
+    tooltip = "Whether the farm panel's Vendor value and Auction value boxes, the Sessions list and the "
+      .. "summary take costs off (Net) or not (Gross). The panel's Gross / Net switch sets this too. Net "
+      .. "needs Track holdings and losses and Record gold (the General page > Capture)." })
   r("pauseOnAFK", { type = "bool", widget = "CheckBox", label = "Pause when AFK",
     tooltip = "Stops the clock while you are flagged AFK and starts it again when the flag clears." })
   r("idleMinutes", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,

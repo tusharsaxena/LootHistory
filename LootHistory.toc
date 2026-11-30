@@ -244,11 +244,16 @@ modules\FarmOffer.lua
 # modules\FarmTab.lua bind NS.FarmList as a file-scope upvalue at load, so it must be above them. It
 # binds nothing at load itself (NS.Pool, NS.Skin and the FauxScrollFrame globals at call time).
 modules\FarmList.lua
-# LOAD-BEARING POSITION: binds NS.FarmModel as a file-scope upvalue at load; modules\FarmModel.lua must
-# be above. Reaches NS.Farm, NS.Browser and NS.Pool at call time only (it builds its frame lazily).
+# LOAD-BEARING POSITION: the farm HUD (feedback round F1, F6); binds NS.FarmModel as a file-scope
+# upvalue at load, so modules\FarmModel.lua must be above, and modules\FarmPanel.lua binds NS.FarmHud,
+# so it must be below. Reaches NS.Farm, NS.FarmList, NS.Browser and NS.Skin at call time only.
+modules\FarmHud.lua
+# LOAD-BEARING POSITION: binds NS.FarmModel, NS.FarmList and NS.FarmHud as file-scope upvalues at load;
+# all three must be above. Reaches NS.Farm, NS.FarmDetails, NS.Browser and NS.Pool at call time only (it
+# builds its frame lazily).
 modules\FarmPanel.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues at load; both must
-# be above. Reaches NS.Farm, NS.FarmPanel (SubLine), NS.Browser and NS.MakeResizable at call time only
+# be above. Reaches NS.Farm, NS.FarmPanel (SubLine, PaintDetailsButton, PaintStateMarks), NS.Browser and NS.MakeResizable at call time only
 # (it builds both windows lazily).
 modules\FarmDetails.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues and calls
@@ -261,6 +266,8 @@ modules\FarmTestData.lua
 modules\TestData.lua
 # CONVENTIONAL: the toast feeds' pure config, filter and merge (#38); binds NS.Constants at load only.
 modules\ToastModel.lua
+# CONVENTIONAL: the toast layout model (feedback round F16-F18, F27); binds NS.Constants at load only.
+modules\ToastLayout.lua
 # CONVENTIONAL: the toast row content (#38); binds NS.Constants at load only, every other read at
 # call time.
 modules\ToastContent.lua
@@ -334,6 +341,9 @@ settings\PanelTooltip.lua
 # LOAD-BEARING POSITION: binds settings\Panel.lua's P._makeMultiCheck as a file-scope local at load;
 # settings\Panel.lua must be above. Its builder is registered from P:Register at call time.
 settings\PanelToasts.lua
+# CONVENTIONAL: the Toasts page's Layout tab editor (F20); settings\PanelToasts.lua reaches it at
+# call time, and it reaches NS.ToastsPage, NS.Options and the toast modules at call time only.
+settings\PanelToastLayout.lua
 # CONVENTIONAL: the Farm page's builder, registered from P:Register (settings\Panel.lua) at call time.
 settings\PanelFarm.lua
 # CONVENTIONAL: the Profiles page's builder is registered from P:Register (settings\Panel.lua) at

@@ -3,11 +3,14 @@ local _, NS = ...
 NS.FarmPanel = NS.FarmPanel or {}
 local FP = NS.FarmPanel
 local FarmModel = NS.FarmModel  -- load-time upvalue: modules/FarmModel.lua loads above
+local FarmList = NS.FarmList    -- load-time upvalue: modules/FarmList.lua loads above
+local FarmHud = NS.FarmHud      -- load-time upvalue: modules/FarmHud.lua loads above
 local C = NS.Constants
 local L = NS.L
 
 -- modules/FarmPanel.lua — the farm session's companion panel, `LootHistoryFarmPanel` (#39, farm spec
--- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §7.1, mockups #39 "Companion panel").
+-- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §7.1; redesigned in the feedback round of
+-- 2026-11-29, docs/superpowers/specs/2026-11-29-feedback-round-design.md F1-F6).
 --
 -- A PRIMARY WINDOW (standalone-windows): a key binding, the launcher and the verb open it, and the
 -- player keeps it up and moves it under the master lock, so its header is minimize · lock ·
@@ -16,45 +19,52 @@ local L = NS.L
 -- and clamped, below every window opened to read.
 --
 -- Four views, picked per paint from the open session (Farm:Active(), so the simulator's store while
--- one runs) and `settings.farm.panel.minimized`:
---   full       zone + status chip, the headline and its rate, the basis line, the money / vendor /
---              AH / costs grid, the activity lines (§6), the gold-per-hour grid; Pause · Finish ·
---              Details · Sessions
---   paused     zone + chip, the dimmed headline, the paused hint; Resume · Finish
---   min        zone + chip, the headline, "<elapsed> elapsed"; Pause or Resume · Finish
+-- one runs; with none open in test mode, the running sample, F13) and `settings.farm.panel.minimized`:
+--   full       the HUD (modules/FarmHud.lua: zone, state badge, Gross / Net switch, the Vendor value
+--              and Auction value boxes, the four chips), then three tables with gold section headers,
+--              column headers and alternating rows: Session (Value / Total / Per hour), Activity
+--              (Source / Count, two pairs) and Gold per hour (Money / Vendor / AH by Gross and Net);
+--              Pause · Finish · Details · Sessions
+--   paused     the HUD with its boxes dimmed, the paused hint; Resume · Finish
+--   min        the HUD and the action row of the state it shrank (F5, F26)
 --   none       "No farm session running."; Start · Sessions
--- Details and Sessions are drawn only once their windows exist (modules/FarmDetails.lua, M4.3; the
--- sessions list, M4.4), so no button here is ever dead.
+-- Details and Sessions are drawn only once their windows exist (modules/FarmDetails.lua; the sessions
+-- list below), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
+-- Details window shows, and a second press hides it.
+--
+-- THE STATE COLOR (F6): the stopwatch before the panel's title, the HUD's badge and the History
+-- window's title-bar stopwatch all draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN):
+-- not started, running, paused, an idle or AFK auto-pause, finished (the summary showing).
+-- FP:PaintStateMarks repaints the two stopwatches; it runs on every FARM_CHANGED and SETTINGS_CHANGED,
+-- the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
 --
 -- THE SESSIONS LIST (`LootHistoryFarmSessions`, §7.2) is the panel's COMPANION: only its Sessions
 -- button opens it, so its header is close alone (B:MakeTitleMarks' companion form). It is docked to
 -- the panel's right edge and moves with it (its title bar drags the panel), closes with it, and sits
 -- on C.LAYERS.STRATA.WINDOW (HIGH, the owner's call, §11.3) beside it. The pair is one tooltip group
 -- (LibKa0s-Tooltip-1.0 SetGroup), so a row's tooltip opens outside both. It lists this character's
--- saved sessions in Farm:ActiveStore(), newest first, through FarmList, at the headline value, gross;
--- the row half (columns, clicks, the menu and the popups) is modules/FarmTab.lua's, read at call time.
+-- saved sessions in Farm:ActiveStore(), newest first, through FarmList, at AH value (F3) on the HUD's
+-- basis (F2), under a zone filter and its own Gross / Net switch on the same row (F9); the row half (columns, clicks, the menu and the popups) is modules/FarmTab.lua's, read
+-- at call time.
 --
 -- Refresh: a full paint on FARM_CHANGED and SETTINGS_CHANGED, coalesced (0.25 s) on the panel's own
 -- bus target; a 1 Hz OnUpdate repaints the clock and the rates, set on show only while the session
 -- runs and cleared on hide. Visibility (F9): General visibility hides the panel at a combat edge or
--- a settings change, and the next allowing edge shows it again. Position and the minimized state are
--- `settings.farm.panel` (named non-setting state, §4.5); this file is their only writer.
+-- a settings change, and the next allowing edge shows it again. Position is `settings.farm.panel`
+-- (named non-setting state, §4.5), this file its only writer; the minimized state and the HUD's basis
+-- are schema rows (`settings.farm.panel.minimized`, `settings.farm.hudBasis`), written through Schema:Set.
 
-local WIDTH, TITLE_H, PAD = 300, 30, 12
+local WIDTH, TITLE_H, PAD = 320, 30, 12
 local TICK = 1                 -- the OnUpdate's repaint period, seconds
 local COALESCE = 0.25          -- FARM_CHANGED / SETTINGS_CHANGED repaint window
 local DOUBLE_CLICK = 0.35      -- two title-bar presses this close toggle minimized
-local BTN_W, BTN_H, BTN_GAP = 64, 20, 6
+local BTN_W, BTN_H, BTN_GAP = 68, 20, 6
 local ACT_TOP, ACT_BOTTOM = 12, 12   -- the action row's gap above and below (owner, 2026-11-28)
+local SECTION_GAP = 4                -- between the HUD and each table
 local DEFAULT_POINT = { point = "RIGHT", x = -40, y = 80 }
+local BASIS_PATH = "settings.farm.hudBasis"
 
-local MEASURE_LABEL = { money = "Money", vendor = "Vendor value", ah = "AH value" }
 local GRID_COLS = { "money", "vendor", "ah" }
-local GRID_HEAD = { "Money", "Vendor", "AH" }
-local KV_LABELS = { "Elapsed", "Money looted", "Items, vendor value", "Items, AH value", "Costs" }
-local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disabled" }
-local PLAY_FALLBACK = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
-local PAUSE_FALLBACK = "Interface\\RaidFrame\\ReadyCheck-Waiting"
 
 local frame
 local sessions   -- the docked sessions list, built on its first show
@@ -82,10 +92,28 @@ end
 
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
 
+-- F13: test mode's running sample (FarmTestData.Running), shown only while no live session is open
+-- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the panel.
+local testSample, openedByTest = nil, false
+
+--- The session the panel draws: the live (or simulated) one, else test mode's sample. The second
+--- answer says it is the sample.
+local function session()
+  local s = NS.Farm:Active()
+  if s then return s, false end
+  return testSample, testSample ~= nil
+end
+
 -- Costs need ledger capture (§5.6): OUT gold rows exist only with both switches on.
 local function costsTracked()
   local s = settings()
   return s.trackLedger ~= false and s.recordGold ~= false
+end
+
+--- The HUD's basis, "gross" or "net" (F2: the `settings.farm.hudBasis` row, which the HUD's switch,
+--- the Sessions list and the summary all read).
+function FP.Basis()
+  return farmSettings().hudBasis == "net" and "net" or "gross"
 end
 
 -- ── the view ─────────────────────────────────────────────────────────────────────────────────
@@ -98,43 +126,18 @@ function FP.ViewFor(s, minimized)
   return "full"
 end
 
-local function pauseWords(s)
-  if s.pauseReason == "idle" then
-    return ("idle %d min"):format(farmSettings().idleMinutes or 0)
-  end
-  return PAUSE_WORDS[s.pauseReason] or tostring(s.pauseReason or "manual")
-end
-
---- The status chip's text and color token for session `s`.
+--- The state badge's text and color token for session `s` (FarmHud.BadgeFor at the idle setting).
 function FP.ChipFor(s)
-  if s.runningSince then
-    local r, g, b = NS.SkinColor("sem.good")
-    return NS.IconMarkup("media-play", PLAY_FALLBACK, 0, r, g, b) .. " " .. L["Running"], "sem.good"
-  end
-  local r, g, b = NS.SkinColor("text.disabled")
-  return NS.IconMarkup("media-pause", PAUSE_FALLBACK, 0, r, g, b) .. " " .. L["Paused"] .. ": "
-    .. pauseWords(s), "text.disabled"
+  return FarmHud.BadgeFor(s, farmSettings().idleMinutes)
 end
 
---- The headline's numbers for session `s` at `now`: { elapsed, totals, measure, basis, value, rate,
---- other, otherValue, otherRate }; `other` is the basis the headline does not show.
+--- The numbers for session `s` at `now`: the HUD's model (FarmHud.Model on the HUD's basis), its
+--- AH value and rate as `value` and `rate`.
 function FP.Numbers(s, now)
-  local fs = farmSettings()
-  local measure, basis = fs.headlineValue or "ah", fs.headlineBasis or "gross"
-  local t = NS.Farm:Totals(s)
-  local elapsed = FarmModel.Elapsed(s, now)
-  local other = basis == "net" and "gross" or "net"
-  local value, otherValue = FarmModel.Value(t, measure, basis), FarmModel.Value(t, measure, other)
-  return { elapsed = elapsed, totals = t, measure = measure, basis = basis, value = value,
-    rate = FarmModel.PerHour(value, elapsed), other = other, otherValue = otherValue,
-    otherRate = FarmModel.PerHour(otherValue, elapsed) }
-end
-
---- The basis line under the headline: "Gross, AH value · net 749g 25s · 1,063g/h".
-function FP.SubLine(n)
-  local basis = n.basis == "net" and "Net" or "Gross"
-  return ("%s, %s \194\183 %s %s \194\183 %s/h"):format(basis, MEASURE_LABEL[n.measure] or n.measure,
-    n.other, FarmModel.CopperText(n.otherValue), FarmModel.RateText(n.otherRate))
+  local n = FarmHud.Model(s, now, FP.Basis())
+  n.measure = "ah"
+  n.value, n.rate = n.ah, n.ahRate
+  return n
 end
 
 --- The paused view's hint: an idle or AFK pause resumes on the next gain (F2), a manual one does not.
@@ -143,6 +146,66 @@ function FP.PausedHint(s)
     return L["The clock is stopped. Your next gain or Resume starts it again."]
   end
   return L["The clock is stopped. Resume starts it again."]
+end
+
+-- The Session table's rows' hovers (F23): what each line counts.
+local SESSION_TIPS = {
+  ["Money looted"] = "Coin looted from mobs, containers and quests.",
+  ["Items, vendor value"] = "Every item looted, at what a vendor pays.",
+  ["Items, AH value"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
+  ["Costs"] = "Repairs, vendor buys and other gold spent, from History's loss rows. Net takes them off.",
+}
+
+local function rowTip(label) return { "text", L[label], L[SESSION_TIPS[label]] } end
+
+--- The Session table's rows for numbers `n` (F4): Value / Total / Per hour, costs in the bad color
+--- (or n/a with ledger capture off); each row's hover says what it counts (F23).
+function FP.SessionRows(n)
+  local t, e = n.totals, n.elapsed
+  local function line(label, copper)
+    return { { L[label], "text.muted" }, FarmModel.Coins(copper),
+      FarmModel.RateCoins(FarmModel.PerHour(copper, e)), tip = rowTip(label) }
+  end
+  local rows = { line("Money looted", t.money), line("Items, vendor value", t.vendor),
+    line("Items, AH value", t.ah) }
+  if costsTracked() then
+    local c = t.costs or 0
+    local rate = FarmModel.PerHour(c, e)
+    rows[4] = { { L["Costs"], "text.muted" }, { FarmModel.Coins(-c), "sem.bad" },
+      { rate and FarmModel.RateCoins(-rate) or FarmModel.RateCoins(nil), "sem.bad" }, tip = rowTip("Costs") }
+  else
+    rows[4] = { { L["Costs"], "text.muted" }, { L["n/a (needs ledger capture)"], "text.disabled" }, "",
+      tip = { "text", L["Costs"], L["Costs need Track holdings and losses and Record gold (General > Capture)."] } }
+  end
+  return rows
+end
+
+--- The Activity table's rows for `lines` (FarmModel.ActivityLines), two Source / Count pairs a row.
+function FP.ActivityRows(lines)
+  local rows = {}
+  for i = 1, #lines, 2 do
+    local a, b = lines[i], lines[i + 1]
+    rows[#rows + 1] = { { L[a.label], "text.muted" }, a.text,
+      b and { L[b.label], "text.muted" } or "", b and b.text or "" }
+  end
+  return rows
+end
+
+FP.BASIS_TIP = { gross = "Before costs.", net = "With the session's costs taken off." }
+
+--- The Gold per hour table's rows for numbers `n`: Gross and Net, by Money / Vendor / AH; each row's
+--- hover names its basis (F23).
+function FP.GoldRows(n)
+  local rows = {}
+  for r, basis in ipairs({ "gross", "net" }) do
+    local word = L[basis == "gross" and "Gross" or "Net"]
+    local row = { { word, "text.muted" }, tip = { "text", word, L[FP.BASIS_TIP[basis]] } }
+    for c, measure in ipairs(GRID_COLS) do
+      row[c + 1] = FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(n.totals, measure, basis), n.elapsed))
+    end
+    rows[r] = row
+  end
+  return rows
 end
 
 -- ── the frame ────────────────────────────────────────────────────────────────────────────────
@@ -245,12 +308,12 @@ local function titleBar(f)
   title:SetText(L["Farm session"])
   f.title = title
   -- The farm mark before the title (owner, 2026-11-28): the same stopwatch as the History window's
-  -- farm mark, in the title's color.
+  -- farm mark, in the clock's state color (F6, FP:PaintStateMarks).
   local icon = bar:CreateTexture(nil, "OVERLAY")
   icon:SetSize(14, 14)
   icon:SetPoint("RIGHT", title, "LEFT", -4, 0)
   icon:SetTexture(NS.Icon("ph:timer"))
-  icon:SetVertexColor(title:GetTextColor())
+  icon:SetVertexColor(FarmHud.StateColor("none"))
   f.titleIcon = icon
   -- The mode badge beside the title: the simulation's word, shown while one runs and its strip is
   -- not drawn (minimized, or a degraded install with no strip) -- preview-mode's header-word rule.
@@ -268,32 +331,50 @@ local function titleBar(f)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
+--- The HUD switch's write (F2): the basis row through the schema, whose onChange repaints.
+function FP:SetBasis(v)
+  if v ~= "gross" and v ~= "net" then return end
+  if FP.Basis() == v then return end
+  NS.Schema:Set(BASIS_PATH, v)
+end
+
+-- Each column's `tip` is its header's one-line explanation (F23).
+local PER_HOUR = "per active hour. Paused time is not counted."
+local SESSION_COLUMNS = { { label = "Value", tip = "What the session earned, line by line." },
+  { label = "Total", width = 104, align = "RIGHT", tip = "The session so far." },
+  { label = "Per hour", width = 80, align = "RIGHT", tip = "The total " .. PER_HOUR } }
+local ACTIVITY_TIPS = { source = "What the session counted. Settings > Farm picks the lines.",
+  count = "How many this session." }
+local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },
+  { label = "Count", width = 44, align = "RIGHT", tip = ACTIVITY_TIPS.count },
+  { label = "Source", pad = 10, tip = ACTIVITY_TIPS.source },
+  { label = "Count", width = 50, align = "RIGHT", tip = ACTIVITY_TIPS.count } }
+local GOLD_COLUMNS = { { label = "" },
+  { label = "Money", width = 70, align = "RIGHT", tip = "Money looted " .. PER_HOUR },
+  { label = "Vendor", width = 70, align = "RIGHT", tip = "Money plus items at their vendor price, " .. PER_HOUR },
+  { label = "AH", width = 70, align = "RIGHT",
+    tip = "Money plus items at their AH price (the vendor price standing in), " .. PER_HOUR } }
+
+local function localized(cols)
+  local out = {}
+  for i, c in ipairs(cols) do
+    out[i] = { label = L[c.label], width = c.width, align = c.align, pad = c.pad, tip = c.tip and L[c.tip] }
+  end
+  return out
+end
+
+--- The Activity table's columns, two Source / Count pairs with their tips (the panel's and the
+--- summary's, F4, F9, F23).
+function FP.ActivityColumns() return localized(ACTIVITY_COLUMNS) end
+
 local function bodyTexts(f)
-  f.zone = makeText(f, "GameFontNormal")
-  f.chip = makeText(f, "GameFontHighlightSmall", "RIGHT")
-  f.value = makeText(f, "GameFontNormalHuge")
-  f.rate = makeText(f, "GameFontHighlight", "RIGHT")
-  f.sub = makeText(f)
+  f.hud = FarmHud.New(f, { onBasis = function(v) FP:SetBasis(v) end })
   f.note = makeText(f)
-  f.kv = {}
-  for i, label in ipairs(KV_LABELS) do
-    local k, v = makeText(f), makeText(f, nil, "RIGHT")
-    k:SetText(L[label])
-    f.kv[i] = { k = k, v = v }
-  end
-  f.actHead = makeText(f, "GameFontNormal")
-  f.actHead:SetText(L["Activity"])
-  f.gpHead = makeText(f, "GameFontNormal")
-  f.gpHead:SetText(L["Gold per hour"])
-  f.grid = {}
-  for r = 1, 3 do
-    f.grid[r] = {}
-    for c = 1, 4 do f.grid[r][c] = makeText(f, nil, c == 1 and "LEFT" or "RIGHT") end
-  end
-  for c = 2, 4 do f.grid[1][c]:SetText(L[GRID_HEAD[c - 1]]) end
-  f.grid[2][1]:SetText(L["Gross"])
-  f.grid[3][1]:SetText(L["Net"])
-  f.actPool = NS.Pool.New()
+  f.note:SetWordWrap(true)
+  f.note:SetWidth(WIDTH - 2 * PAD)
+  f.sessionTable = FarmList.Table(f, { title = L["Session"], columns = localized(SESSION_COLUMNS) })
+  f.activityTable = FarmList.Table(f, { title = L["Activity"], columns = localized(ACTIVITY_COLUMNS) })
+  f.goldTable = FarmList.Table(f, { title = L["Gold per hour"], columns = localized(GOLD_COLUMNS) })
 end
 
 -- The action row, one button of each; a paint shows the view's subset, laid left to right. A body
@@ -310,7 +391,7 @@ local function footerButtons(f)
     pause = { "Pause", function() NS.Farm:PauseVerb() end },
     resume = { "Resume", function() NS.Farm:ResumeVerb() end },
     finish = { "Finish", function() NS.Farm:FinishVerb() end },
-    details = { "Details", function() FP:OpenDetails() end },
+    details = { "Details", function() FP:ToggleDetails() end },
     sessions = { "Sessions", function() FP:ToggleSessions() end },
   }
   f.buttons = {}
@@ -336,6 +417,8 @@ local function ensureFrame()
   f:SetClampedToScreen(true)
   titleBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:Layout() end)
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:Layout() end)
+  if f.testStrip then f.testStrip:Hide() end
   bodyTexts(f)
   footerButtons(f)
   f:HookScript("OnShow", function() FP:SyncTicker() end)
@@ -356,112 +439,62 @@ end
 -- ── painting ─────────────────────────────────────────────────────────────────────────────────
 
 local function stripOffset(f)
-  local strip = f.simStrip
-  if strip and strip:IsShown() and strip.BodyOffset then return strip:BodyOffset() or 0 end
+  for _, strip in ipairs({ f.simStrip, f.testStrip }) do
+    if strip and strip:IsShown() and strip.BodyOffset then return strip:BodyOffset() or 0 end
+  end
   return 0
 end
 
--- Anchor `fs` at (x, -y) from the panel's top-left (or its right edge for a RIGHT text), shown.
-local function put(fs, y, right, x)
+-- Anchor `fs` at (PAD, -y) from the panel's top-left, shown.
+local function put(fs, y)
   fs:ClearAllPoints()
-  if right then
-    fs:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(x or PAD), -y)
-  else
-    fs:SetPoint("TOPLEFT", frame, "TOPLEFT", x or PAD, -y)
-  end
+  fs:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -y)
   fs:Show()
 end
 
 local function hideBody(f)
-  for _, k in ipairs({ "zone", "chip", "value", "rate", "sub", "note", "actHead", "gpHead" }) do f[k]:Hide() end
-  for _, p in ipairs(f.kv) do p.k:Hide(); p.v:Hide() end
-  for _, row in ipairs(f.grid) do for _, fs in ipairs(row) do fs:Hide() end end
-  NS.Pool.ReleaseAll(f.actPool)
-end
-
-local function layoutHead(f, y, dim)
-  put(f.zone, y); put(f.chip, y, true)
-  y = y + 20
-  put(f.value, y); put(f.rate, y + 6, true)
-  f.value:SetAlpha(dim and 0.6 or 1); f.rate:SetAlpha(dim and 0.6 or 1)
-  return y + 28
-end
-
-local function layoutGrid(f, y)
-  put(f.gpHead, y)
-  y = y + 18
-  for r, row in ipairs(f.grid) do
-    put(row[1], y)
-    for c = 2, 4 do put(row[c], y, true, PAD + (4 - c) * 70) end
-    if r < #f.grid then y = y + 15 end
-  end
-  return y + 15
-end
-
-local function activityCell(f)
-  return NS.Pool.Acquire(f.actPool, function()
-    local cell = CreateFrame("Frame", nil, f)
-    cell:SetSize((WIDTH - 3 * PAD) / 2, 15)
-    cell.k = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    cell.k:SetPoint("LEFT", cell, "LEFT", 0, 0)
-    cell.v = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    cell.v:SetPoint("RIGHT", cell, "RIGHT", 0, 0)
-    NS.Skin.Font(cell.k); NS.Skin.Font(cell.v)
-    return cell
-  end)
-end
-
-local function layoutActivity(f, y, lines)
-  if #lines == 0 then return y end
-  put(f.actHead, y)
-  y = y + 18
-  f.actCells = {}
-  for i, line in ipairs(lines) do
-    local cell = activityCell(f)
-    local col = (i - 1) % 2
-    cell:ClearAllPoints()
-    cell:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + col * ((WIDTH - PAD) / 2), -(y + math.floor((i - 1) / 2) * 15))
-    cell.k:SetText(L[line.label]); tint(cell.k, "text.muted")
-    cell.v:SetText(line.text); tint(cell.v, "text.body")
-    cell.key = line.key
-    f.actCells[i] = cell
-  end
-  return y + math.ceil(#lines / 2) * 15 + 6
+  f.hud:Hide()
+  f.note:Hide()
+  f.sessionTable:Hide()
+  f.activityTable:Hide()
+  f.goldTable:Hide()
 end
 
 local function layoutFull(f, y)
-  put(f.sub, y)
-  y = y + 20
-  for _, p in ipairs(f.kv) do
-    put(p.k, y); put(p.v, y, true)
-    y = y + 16
-  end
-  y = layoutActivity(f, y + 6, f.lines or {})
-  return layoutGrid(f, y + 4)
+  y = f.sessionTable:Place(y + SECTION_GAP)
+  if f.activityTable.shown > 0 then y = f.activityTable:Place(y + SECTION_GAP) end
+  return f.goldTable:Place(y + SECTION_GAP)
 end
 
 local VIEW_BUTTONS = {
   full = { "pause", "finish", "details", "sessions" },
   paused = { "resume", "finish" },
-  min = { "toggle", "finish" },
   none = { "start", "sessions" },
 }
 
--- The footer's buttons for `view`: Details only once the Details window exists (M4.3), Sessions
--- only once the sessions list does (M4.4); `toggle` is Pause or Resume as the clock stands.
+-- F26 (owner, 2026-11-29): minimized keeps the action row of the state it shrank, running's or
+-- paused's, under the HUD; only the tables go.
+local function buttonsFor(view)
+  if view ~= "min" then return VIEW_BUTTONS[view] end
+  local s = session()
+  return VIEW_BUTTONS[(s and s.runningSince) and "full" or "paused"]
+end
+
+-- The footer's buttons for `view`: Details only once the Details window exists, Sessions only once
+-- the sessions list does.
 local function buttonAvailable(key)
   if key == "details" then return NS.FarmDetails ~= nil and NS.FarmDetails.Open ~= nil end
   if key == "sessions" then return FP.ToggleSessions ~= nil end
   return true
 end
 
-function FP:LayoutButtons(view, s)
+function FP:LayoutButtons(view)
   local f = frame
   for _, b in pairs(f.buttons) do b:Hide() end
   local x = 8
   f.shownButtons = {}
-  for _, key in ipairs(VIEW_BUTTONS[view]) do
-    if key == "toggle" then key = (s and s.runningSince) and "pause" or "resume" end
+  local _, isSample = session()
+  for _, key in ipairs(isSample and {} or buttonsFor(view)) do
     local b = f.buttons[key]
     if b and buttonAvailable(key) then
       b:ClearAllPoints()
@@ -471,6 +504,8 @@ function FP:LayoutButtons(view, s)
       f.shownButtons[#f.shownButtons + 1] = key
     end
   end
+  f.footer:SetShown(#f.shownButtons > 0)
+  self:PaintDetailsButton()
 end
 
 --- Place every element of the current view and size the panel to it.
@@ -484,12 +519,12 @@ function FP:Layout()
     put(f.note, y)
     y = y + 18
   else
-    y = layoutHead(f, y, view == "paused")
+    y = f.hud:Place(y)
     if view == "full" then
       y = layoutFull(f, y)
-    else
-      put(f.note, y)
-      y = y + 18
+    elseif view == "paused" then
+      put(f.note, y + SECTION_GAP)
+      y = y + SECTION_GAP + 30
     end
   end
   f.footer:ClearAllPoints()
@@ -498,67 +533,39 @@ function FP:Layout()
   f:SetHeight(y + ACT_TOP + BTN_H + ACT_BOTTOM)
 end
 
-local function paintCosts(f, n)
-  local v = f.kv[5].v
-  if not costsTracked() then
-    v:SetText(L["n/a (needs ledger capture)"])
-    tint(v, "text.disabled")
-  else
-    local c = n.totals.costs or 0
-    v:SetText(c > 0 and ("-" .. FarmModel.CopperText(c)) or FarmModel.CopperText(0))
-    tint(v, "sem.bad")
-  end
-end
-
-local function paintGrid(f, n)
-  for r, basis in ipairs({ "gross", "net" }) do
-    for c, measure in ipairs(GRID_COLS) do
-      local rate = FarmModel.PerHour(FarmModel.Value(n.totals, measure, basis), n.elapsed)
-      f.grid[r + 1][c + 1]:SetText(FarmModel.RateText(rate))
-    end
-  end
-end
-
---- The numbers that move with the clock: the headline, its rate, the basis line, Elapsed and the
---- gold-per-hour grid (the 1 Hz OnUpdate's whole job), for the open session.
+--- The numbers that move with the clock: the HUD's boxes and chips, the Session table and the Gold
+--- per hour table (the 1 Hz OnUpdate's whole job), for the open session.
 function FP:PaintNumbers()
   local f = frame
-  local s = f and NS.Farm:Active()
+  local s = f and session()
   if not s then return end
   local n = FP.Numbers(s, time())
-  f.value:SetText(FarmModel.CopperText(n.value))
-  f.rate:SetText(FarmModel.RateText(n.rate) .. "/h")
-  if f.view == "min" then f.note:SetText(FarmModel.Clock(n.elapsed) .. " " .. L["elapsed"]) end
+  f.numbers = n
+  f.hud:PaintNumbers(n, f.view == "paused")
   if f.view ~= "full" then return end
-  f.sub:SetText(FP.SubLine(n))
-  f.kv[1].v:SetText(FarmModel.Clock(n.elapsed))
-  f.kv[2].v:SetText(FarmModel.CopperText(n.totals.money))
-  f.kv[3].v:SetText(FarmModel.CopperText(n.totals.vendor))
-  f.kv[4].v:SetText(FarmModel.CopperText(n.totals.ah))
-  paintCosts(f, n)
-  paintGrid(f, n)
+  f.sessionTable:SetRows(FP.SessionRows(n))
+  f.goldTable:SetRows(FP.GoldRows(n))
 end
 
 local function paintStatic(f, s)
-  for _, p in ipairs(f.kv) do tint(p.k, "text.muted"); tint(p.v, "text.body") end
-  tint(f.value, "sem.gold"); tint(f.rate, "text.body"); tint(f.sub, "text.muted"); tint(f.note, "text.muted")
-  tint(f.actHead, "text.heading"); tint(f.gpHead, "text.heading")
+  tint(f.note, "text.muted")
   if not s then
     f.note:SetText(L["No farm session running."])
     return
   end
-  f.zone:SetText(s.zone ~= "" and s.zone or L["Unknown"])
-  local chip, token = FP.ChipFor(s)
-  f.chip:SetText(chip)
-  tint(f.chip, token)
+  local n = FP.Numbers(s, time())
+  f.hud:Paint(n, s, { idleMinutes = farmSettings().idleMinutes, dim = f.view == "paused" })
   if f.view == "paused" then f.note:SetText(FP.PausedHint(s)) end
   local fs = farmSettings()
   f.lines = FarmModel.ActivityLines(s.activity, fs.activity, fs.hideZero, f.lines)
+  f.activityTable:SetRows(FP.ActivityRows(f.lines))
+  f.sessionTable:SetRows(FP.SessionRows(n))
+  f.goldTable:SetRows(FP.GoldRows(n))
 end
 
 --- The simulation's strip while one runs and the panel is expanded; minimized (or with no strip),
---- the title's badge instead (preview-mode). Test mode never reaches the panel: it always shows the
---- live (or simulated) session (§12.3).
+--- the title's badge instead (preview-mode). Test mode's strip while the panel draws its sample
+--- (F13); a live (or simulated) session is always drawn instead, with no Test strip.
 function FP:UpdateStrip()
   local f = frame
   if not f then return end
@@ -566,21 +573,89 @@ function FP:UpdateStrip()
   local min = panelState().minimized == true
   if f.simStrip then f.simStrip:SetShown(sim and not min) end
   f.simBadge:SetShown(sim and (min or f.simStrip == nil))
+  local _, isSample = session()
+  if f.testStrip then f.testStrip:SetShown(isSample and not sim) end
 end
 
---- A full repaint: the view, the strip, the texts, the layout, the buttons and the ticker.
+--- A full repaint: the view, the strip, the texts, the layout, the buttons, the marks and the ticker.
 function FP:Refresh()
   local f = frame
   if not f then return end
-  local s = NS.Farm:Active()
+  local s = session()
   f.view = FP.ViewFor(s, panelState().minimized == true)
   self:UpdateStrip()
   paintStatic(f, s)
   self:Layout()
   self:PaintNumbers()
-  self:LayoutButtons(f.view, s)
+  self:LayoutButtons(f.view)
+  self:PaintStateMarks()
   self:SyncTicker()
 end
+
+-- ── the state color (F6) and the Details toggle (F5) ─────────────────────────────────────────
+
+--- The clock's state now: the open session's, else finished while the summary shows, else none.
+function FP.State()
+  local FD = NS.FarmDetails
+  local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
+  return FarmHud.StateOf(NS.Farm and session(), summary ~= nil and summary:IsShown())
+end
+
+-- The History window's stopwatch is a W.HeaderButtons mark, which paints itself `icon.tint` at rest
+-- and `text.link` under the pointer. The state color is its rest face, put back after each leave.
+local function paintHistoryMark(mark, r, g, b)
+  if not (mark and mark.icon) or mark.__lhHot then return end
+  mark.icon:SetVertexColor(r, g, b)
+end
+
+--- Take on the History window's farm mark (modules/Browser.lua, at its build): hover keeps the
+--- library's hot face, leave puts the state color back.
+function FP:AttachHistoryMark(mark)
+  if not mark or mark.__lhState then return end
+  mark.__lhState = true
+  mark:HookScript("OnEnter", function(m) m.__lhHot = true end)
+  mark:HookScript("OnLeave", function(m)
+    m.__lhHot = nil
+    paintHistoryMark(m, FarmHud.StateColor(FP.State()))
+  end)
+  self:PaintStateMarks()
+end
+
+--- Paint both stopwatches (the panel's title mark, the History window's farm mark) in the state color.
+function FP:PaintStateMarks()
+  local state = FP.State()
+  local r, g, b = FarmHud.StateColor(state)
+  if frame and frame.titleIcon then frame.titleIcon:SetVertexColor(r, g, b) end
+  local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
+  paintHistoryMark(w and w.farmButton, r, g, b)
+  FP._state = state
+end
+
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() FP:PaintStateMarks() end) end
+
+local function detailsShown()
+  local FD = NS.FarmDetails
+  return FD ~= nil and FD.IsShown ~= nil and FD:IsShown() == true
+end
+
+--- Draw the Details button pressed while the Details window shows (F5).
+function FP:PaintDetailsButton()
+  local b = frame and frame.buttons and frame.buttons.details
+  if b then FarmHud.SetPressed(b, detailsShown()) end
+end
+
+--- The Details button (F5): open the open session's record, or hide the Details window it shows.
+function FP:ToggleDetails()
+  local FD = NS.FarmDetails
+  if not FD then return end
+  if detailsShown() then
+    FD:HideDetails()
+  else
+    self:OpenDetails()
+  end
+  self:PaintDetailsButton()
+end
+
 
 -- ── the ticker (1 Hz while shown and running) ────────────────────────────────────────────────
 
@@ -595,7 +670,7 @@ end
 function FP:SyncTicker()
   local f = frame
   if not f then return end
-  local s = NS.Farm:Active()
+  local s = session()
   local on = f:IsShown() and s ~= nil and s.runningSince ~= nil and not NS.IsStoodDown()
   f:SetScript("OnUpdate", on and onUpdate or nil)
 end
@@ -675,6 +750,27 @@ end
 
 function FP:IsShown() return frame ~= nil and frame:IsShown() end
 
+--- Test mode's half (F13, BrowserTable:SetTestMode after its switch): on, the panel shows a running
+--- sample under the Test strip while no live session is open, opening it if needed; off, the sample
+--- goes, and a panel test mode opened closes. A live session is always drawn instead of the sample.
+function FP:SetTestMode(on)
+  if on then
+    testSample = NS.FarmTestData and NS.FarmTestData.Running(time()) or nil
+    if NS.Farm:Active() then return self:Refresh() end
+    if not self:IsShown() then
+      self:Show()
+      openedByTest = self:IsShown()
+    end
+    return self:Refresh()
+  end
+  testSample = nil
+  -- Closed only when test mode opened it and it still draws no session of the player's own.
+  local close = openedByTest and not NS.Farm:Active()
+  openedByTest = false
+  if close then return self:Hide() end
+  return self:Refresh()
+end
+
 --- F9: hide a panel the visibility setting no longer allows (remembering it), and bring back one it
 --- hid once the setting allows it again. `inCombat` is the combat edge, as B:VisibilityAllows takes.
 function FP:ApplyVisibility(inCombat)
@@ -715,16 +811,32 @@ function FP:Window() return frame end
 
 -- ── the other farm windows (M4.3, M4.4) ──────────────────────────────────────────────────────
 
---- Details opens the open session's record (modules/FarmDetails.lua, M4.3).
+--- Open the open session's record in the Details window (modules/FarmDetails.lua, M4.3).
 function FP:OpenDetails()
   if NS.FarmDetails and NS.FarmDetails.Open then NS.FarmDetails:Open(nil) end
 end
 
--- ── the sessions list (§7.2, M4.4) ───────────────────────────────────────────────────────────
+-- ── the sessions list (§7.2, M4.4; reworked in the feedback round, F9) ───────────────────────
+--
+-- Under the title, a tool row: the zone filter (a library dropdown, "All zones" then every primary
+-- zone this character's saved sessions have) on the left, the Gross / Net switch (FarmHud.Switch,
+-- the same `settings.farm.hudBasis` row as the HUD's) on the right. Then the list: Date, Zone (the
+-- flexible column, so it takes the spare width and cuts with an ellipsis only when narrow), Active,
+-- AH total, AH /h and the best-per-zone star, every second row striped (FarmList). Two hint lines
+-- close the window. The zone pick is the window's own state for the session (not a setting): a
+-- pick whose zone has no session left reads as All zones again.
 
-local SESSIONS_W, SESSIONS_H = 360, 320
+local SESSIONS_W, SESSIONS_H = 440, 340
 local SESSION_KEYS = { "date", "zone", "active", "total", "rate", "star" }
-local SESSION_WIDTHS = { 52, nil, 44, 72, 64, 22 }
+local SESSION_WIDTHS = { 52, nil, 44, 80, 64, 22 }
+local SESSION_LABELS = { total = "AH total", rate = "AH /h" }
+local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
+local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it
+local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
+FP.SESSIONS_HINT = { "Click a row for its summary; double-click for its full record.",
+  "Right-click to rename or delete. %s marks the best per hour in its zone." }
+
+FP.sessionsZone = nil   -- the zone filter's pick, nil for All zones
 
 local function sessionsBar(f)
   local bar = CreateFrame("Frame", nil, f)
@@ -753,17 +865,64 @@ local function sessionsBar(f)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
---- Place the list under the title (and a mode strip, while one shows).
+--- The zone filter's pick (nil: All zones).
+function FP:SetSessionsZone(zone)
+  FP.sessionsZone = (zone ~= nil and zone ~= ALL_ZONES) and zone or nil
+  debug("farm sessions zone -> %s", tostring(FP.sessionsZone))
+  self:RefreshSessions()
+end
+
+-- The tool row: the zone filter left (none on an install without the library's dropdown: the
+-- list then shows every zone), the switch right.
+local function sessionsTools(f)
+  local tools = CreateFrame("Frame", nil, f)
+  tools:SetHeight(TOOL_H)
+  f.tools = tools
+  local dd = NS.MakeDropdown(tools, ZONE_W)
+  if dd then
+    dd:SetHeight(20)
+    dd:ClearAllPoints()
+    dd:SetPoint("LEFT", tools, "LEFT", 0, 0)
+    dd.onSelect = function(v) FP:SetSessionsZone(v) end
+  end
+  f.zoneFilter = dd
+  f.seg = FarmHud.Switch(tools, function(v) FP:SetBasis(v) end, 0)
+  f.hints = {}
+  for i = 1, #FP.SESSIONS_HINT do
+    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    NS.Skin.Font(fs)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    fs:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
+    fs:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
+    f.hints[i] = fs
+  end
+end
+
+local function paintHints(f)
+  local r, g, b = NS.SkinColor("sem.gold")
+  local star = NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
+  for i, fs in ipairs(f.hints) do
+    fs:SetText(L[FP.SESSIONS_HINT[i]]:format(star))
+    tint(fs, "text.disabled")
+  end
+end
+
+--- Place the tool row and the list under the title (and a mode strip, while one shows), the hint
+--- lines under the list.
 function FP:LayoutSessions()
   local f = sessions
   if not f then return end
-  local top = TITLE_H + 4
+  local top = TITLE_H + 6
   for _, strip in ipairs({ f.simStrip, f.testStrip }) do
     if strip and strip:IsShown() and strip.BodyOffset then top = top + (strip:BodyOffset() or 0) end
   end
+  f.tools:ClearAllPoints()
+  f.tools:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -top)
+  f.tools:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -top)
   f.host:ClearAllPoints()
-  f.host:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -top)
-  f.host:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
+  f.host:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(top + TOOL_H + 6))
+  f.host:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8 + #f.hints * HINT_H + 4)
   if f.list then f.list:Relayout() end
 end
 
@@ -788,34 +947,73 @@ local function ensureSessions()
   sessionsBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:LayoutSessions() end)
   f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end)
+  sessionsTools(f)
   f.host = CreateFrame("Frame", nil, f)
   f:HookScript("OnHide", function() debug("farm sessions hidden") end)
   NS.Browser:ApplySkin(f, nil, { noTopBar = true })
   NS.Browser:ApplyChrome(f)
   FP:LayoutSessions()
   f.list = NS.FarmList.New(f.host, {
-    columns = FT.Columns(SESSION_KEYS, SESSION_WIDTHS, { rate = "/h" }),
+    columns = FT.Columns(SESSION_KEYS, SESSION_WIDTHS, SESSION_LABELS),
     sortKey = "date", sortAsc = false,
+    -- The host is anchored, not sized: the list is handed the width it spans (the window less its
+    -- 8 px sides), as the Details window's lists are (F8).
+    width = function() return (f:GetWidth() or SESSIONS_W) - 16 end,
     empty = L["No saved farm sessions yet."],
-    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, onEnter = FT.RowEnter,
+    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, tip = FT.RowTip,
   })
   f:Hide()
   tooltipGroup()
   return f
 end
 
---- This character's saved sessions in Farm:ActiveStore(), as list entries at the headline value.
+local function mySessions()
+  local mine = NS.Farm:ActiveStore()[NS.Util.PlayerKey()]
+  return mine and mine.sessions or {}
+end
+
+--- The zone filter's choices: the primary zones of this character's saved sessions in
+--- Farm:ActiveStore(), sorted, each once.
+function FP.SessionZones()
+  local seen, out = {}, {}
+  for _, s in ipairs(mySessions()) do
+    local z = s.primaryZone or ""
+    if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
+  end
+  table.sort(out)
+  return out
+end
+
+--- This character's saved sessions in Farm:ActiveStore() in the zone filter's zone (every zone
+--- when none is picked), as list entries at AH value (F3) on the HUD's basis (F2), each zone's best
+--- starred. A pick no session has any more is dropped first.
 function FP.SessionEntries()
   local FT = NS.FarmTab
   local kind, char = FT.StoreKind(), NS.Util.PlayerKey()
-  local mine = NS.Farm:ActiveStore()[char]
-  local measure = farmSettings().headlineValue or "ah"
+  local zone = FP.sessionsZone
+  if zone then
+    local found = false
+    for _, z in ipairs(FP.SessionZones()) do found = found or z == zone end
+    if not found then FP.sessionsZone, zone = nil, nil end
+  end
+  local basis = FP.Basis()
   local out = {}
-  for _, s in ipairs(mine and mine.sessions or {}) do out[#out + 1] = FT.Entry(s, kind, char, measure) end
-  return FT.MarkBest(out, measure)
+  for _, s in ipairs(mySessions()) do
+    if not zone or s.primaryZone == zone then out[#out + 1] = FT.Entry(s, kind, char, "ah", basis) end
+  end
+  return FT.MarkBest(out, "ah", basis)
 end
 
---- Repaint the sessions list: its strips and its rows.
+local function paintZoneFilter(f)
+  local dd = f.zoneFilter
+  if not dd then return end
+  local opts = { { value = ALL_ZONES, label = L["All zones"] } }
+  for _, z in ipairs(FP.SessionZones()) do opts[#opts + 1] = { value = z, label = z } end
+  dd:SetOptions(opts)
+  dd:SelectValue(FP.sessionsZone or ALL_ZONES)
+end
+
+--- Repaint the sessions list: its strips, the tool row and its rows.
 function FP:RefreshSessions()
   local f = sessions
   if not f then return end
@@ -823,7 +1021,11 @@ function FP:RefreshSessions()
   if f.simStrip then f.simStrip:SetShown(kind == "sim") end
   if f.testStrip then f.testStrip:SetShown(kind == "test") end
   self:LayoutSessions()
-  f.list:SetData(FP.SessionEntries())
+  local entries = FP.SessionEntries()
+  paintZoneFilter(f)
+  FarmHud.PaintSwitch(f.seg, FP.Basis())
+  paintHints(f)
+  f.list:SetData(entries)
 end
 
 --- Show the sessions list beside the panel (the panel must be up; it closes with it).
@@ -852,6 +1054,7 @@ function FP:SessionsWindow() return sessions end
 -- ── the bus (lifecycle steps, core/LifecycleSetup.lua) ───────────────────────────────────────
 
 local function onChanged()
+  FP:PaintStateMarks()
   if frame and frame:IsShown() and FP._refresh then FP._refresh() end
   if sessions and sessions:IsShown() and FP._refreshSessions then FP._refreshSessions() end
 end
@@ -868,6 +1071,7 @@ end
 
 --- Stand-down: the bus target goes (the panel itself goes in the Hide step).
 function FP:Disable()
+  openedByTest = false   -- the stand-down hid the panel: test mode no longer owns it
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev = nil

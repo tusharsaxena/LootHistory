@@ -500,8 +500,7 @@ local function finishMine(self, mine, reason, at)
 end
 
 local function headline(s)
-  local measure, basis = farmOpt("headlineValue") or "ah", farmOpt("headlineBasis") or "gross"
-  return FarmModel.Value(Farm:Totals(s), measure, basis)
+  return FarmModel.Value(Farm:Totals(s), "ah", farmOpt("hudBasis") == "net" and "net" or "gross")
 end
 
 --- Finish the open session (Store()) at `at` for `reason`. Answers the saved session or nil.

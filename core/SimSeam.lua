@@ -83,6 +83,8 @@ local PURE = {
   -- The farm session's logout-family installer (#39, farm spec §11.6): it runs once at stand-up and
   -- installs hooks, so a simulation never replays it.
   HookLogoutFamily = true,
+  -- The coin markup (F7): a text helper over the client's coin textures, answering for nobody.
+  CoinMarkup = true,
 }
 
 -- The safe answers while a session is active (req-lh-sim §2.4). A provider, when one is set, gets

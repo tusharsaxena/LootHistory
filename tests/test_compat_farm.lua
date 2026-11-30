@@ -1,7 +1,8 @@
 -- tests/test_compat_farm.lua — core/CompatFarm.lua's farm-session reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): LootSourceGUIDs (every GUID of
 -- a slot, the tail wiped, the absent API), IsPlayerAFK (a secret or non-boolean answers nil),
--- QuestTitle, and HookLogoutFamily's count. Each case plants the client globals it needs on the mock
+-- QuestTitle, HookLogoutFamily's count, and CoinMarkup (F7: the coin icons, the zeros and compact
+-- forms, the sign, the icon height). Each case plants the client globals it needs on the mock
 -- and puts them back; a secret is the kit's secret double (T.secret) with issecretvalue planted.
 
 local T = _G.LH_TEST
@@ -141,4 +142,44 @@ test("CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on Ca
   names.Quit = NIL
   run(names, { Reload = f }, 5, "a missing global is skipped, presence-gated")
   assertTrue(#hooked == 16, "one hook per installed member, nothing twice")
+end)
+
+-- ── CoinMarkup (F7) ──────────────────────────────────────────────────────────────────────────
+
+local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+local COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+
+test("CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold", function()
+  local cm = C().CoinMarkup
+  assertEqual(cm(7634500), "763" .. GOLD .. " 45" .. SILVER, "the icons replace the g s c letters")
+  assertEqual(cm(31207), "3" .. GOLD .. " 12" .. SILVER .. " 07" .. COPPER)
+  assertEqual(cm(5500), "55" .. SILVER, "a leading part keeps no leading zero")
+  assertEqual(cm(507), "5" .. SILVER .. " 07" .. COPPER)
+  assertEqual(cm(0), "0" .. COPPER, "none is 0 copper")
+  assertEqual(cm(12345678), "1,234" .. GOLD .. " 56" .. SILVER .. " 78" .. COPPER, "gold groups its thousands")
+  assertEqual(cm(-1420000), "-142" .. GOLD, "a negative amount is signed")
+  assertEqual(cm(nil), "0" .. COPPER, "a non-number is 0")
+  assertEqual(cm("12"), "0" .. COPPER)
+  assertEqual(T.coinLetters(cm(6110500)), "611g 05s", "the suite's reader turns the icons back into letters")
+end)
+
+test("CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold", function()
+  local cm = C().CoinMarkup
+  assertEqual(T.coinLetters(cm(140000, { zeros = true })), "14g 00s 00c")
+  assertEqual(T.coinLetters(cm(500, { zeros = true })), "5s 00c")
+  assertEqual(T.coinLetters(cm(7, { zeros = true })), "7c")
+  assertEqual(T.coinLetters(cm(0, { zeros = true })), "0c")
+  assertEqual(T.coinLetters(cm(14669999, { compact = true })), "1,466g", "whole gold, rounded down")
+  assertEqual(T.coinLetters(cm(-14669999, { compact = true })), "-1,466g")
+  assertEqual(T.coinLetters(cm(9922, { compact = true })), "99s 22c", "under a gold the full form")
+  assertEqual(T.coinLetters(cm(0, { compact = true })), "0g", "none is 0 gold in the compact form")
+end)
+
+test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared", function()
+  local cm = C().CoinMarkup
+  assertEqual(cm(10000, { height = 12 }), "1|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t")
+  with(M, SECRETS, function()
+    assertEqual(cm(T.secret(5)), "0" .. COPPER)
+  end)
 end)

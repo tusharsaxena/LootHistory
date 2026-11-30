@@ -704,17 +704,20 @@ end)
 -- still rows, still writable from `/lh set`, and still counted here — the panel-side truth is
 -- tests/test_panel.lua's business.
 local PARTITION = {
-  -- The Farm page (#39, D23): the session's six settings, the panel's skipRender minimized state and
+  -- The Farm page (#39, D23): the session's five settings, the panel's skipRender minimized state and
   -- the instance offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 12 }, { "Activity", 15 } },
+  ["Farm"] = { { "General", 11 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
-  -- line, Separator line and Header text size (D34, D35), then the Containers tab's three
-  -- whole-value rows, icon size, layout and age.
-  ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
-  -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
-  -- 35, Motion 7, Behavior 6 each), plus the page-wide alert row under Behavior.
+  -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
+  -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
+  ["Tooltip"] = { { "General", 9 }, { "Containers", 7 } },
+  -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
+  -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
+  -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 33 (its 36
+  -- less width, gap and the layouts table: 99); Motion 6; Countdown 15 (F25); Behavior 27 (the old
+  -- Content tab's 21, then its own 6). 28 + 3 + 99 + 18 + 45 + 81 = 274, the page's count unchanged.
   ["Toasts"] = {
-    { "General", 21 }, { "Content", 63 }, { "Style", 105 }, { "Motion", 21 }, { "Behavior", 19 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
@@ -851,7 +854,7 @@ test("Schema: every color row has its class-color companion beside it, and none 
           row.path .. ": both halves must declare the same classColorSource")
       end
     end
-    assertEqual(colors, 12, "four class-colored swatches per toast feed (#38); if that changed, say so here")
+    assertEqual(colors, 18, "six class-colored swatches per toast feed (#38; the countdown bar and its track, F25); if that changed, say so here")
   end)
 
 test("Schema: every slider declares a step it can actually be dragged to", function()

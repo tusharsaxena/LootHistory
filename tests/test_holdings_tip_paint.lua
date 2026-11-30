@@ -137,7 +137,7 @@ test("HoldingsTipPaint: Separator line off writes no spacer and draws no rule", 
     assertTrue(ruleShown(tip))
     setTip("separator", false)
     h.refresh(tip, "Item", { id = ITEM })
-    assertEqual(tip.__lines[2].text, NS.BRAND, "the header is the block's first line")
+    assertEqual(tip.__lines[2].text, "Loot History: Holdings", "the header is the block's first line")
     assertEqual(#tip.__lines, 3, "the client's line, the header and Ann")
     assertFalse(ruleShown(tip), "the rule is down at once")
     M.__fireTimers()
@@ -220,6 +220,80 @@ test("HoldingsTipPaint: a string someone else gave a font of its own is left alo
   end)
 end)
 
+-- ── the hint's gap (F21) ──────────────────────────────────────────────────────────────────────
+
+local OPEN_ITEM_BINDING = "CLICK LootHistoryOpenItem:LeftButton"
+local HINT = "Ctrl-Alt-L: open in Loot History"
+
+--- Run `fn()` with CTRL-ALT-L bound to Open in Loot History, so an item's block ends with the hint.
+local function withKey(fn)
+  M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+  local ok, err = pcall(fn)
+  for _, k in ipairs({ M.GetBindingKey(OPEN_ITEM_BINDING) }) do M.SetBinding(k, nil) end
+  if not ok then error(err, 0) end
+end
+
+test("HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)", function()
+  -- red under: no gap line, SetFont on the client's string, a size other than half, the gap font
+  -- on the hint itself or on the separator's spacer, or a gap font that is the header's.
+  with({ fonts = true }, function(h, tip)
+    withKey(function()
+      show(h, tip)
+      local n = #tip.__lines
+      assertEqual(tip.__lines[n].text, HINT, "the hint closes the block")
+      assertEqual(tip.__lines[n - 1].text, " ", "the gap above it")
+      local fs = h.leftLine(tip, n - 1)
+      local obj = fs:GetFontObject()
+      assertTrue(obj ~= TDP.LINE_FONT, "the gap has the block's font object")
+      assertEqual(obj:GetName(), "LootHistoryTipGapFont")
+      local face, size, flags = fs:GetFont()
+      assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size * C.TIP_GAP_SCALE); assertEqual(flags, "")
+      assertEqual(C.TIP_GAP_SCALE, 0.5, "half a line")
+      assertTrue(fs.__face == nil, "never SetFont on the client's string")
+      assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the hint keeps its font")
+      assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the separator's spacer keeps its font")
+      assertEqual(P().Held(tip), 2, "the header's string and the gap's")
+    end)
+  end)
+end)
+
+test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)", function()
+  -- red under: no restore (the client's pooled line keeps the small font for the next tooltip, a
+  -- squashed line on someone else's tooltip), or the gap found by a fixed offset from the first line.
+  with({ fonts = true }, function(h, tip)
+    withKey(function()
+      show(h, tip)
+      local n = #tip.__lines
+      local fs = h.leftLine(tip, n - 1)
+      tip:ClearLines()
+      assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the clear put the client's object back")
+      assertEqual(P().Held(tip), 0)
+      show(h, tip)
+      assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size * C.TIP_GAP_SCALE, "the refill draws it again")
+      h.repost(tip, "Item", { id = ITEM })
+      h.hide(tip)
+      assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the hide put it back")
+      setTip("separator", false); setTip("headerSize", 0)
+      show(h, tip)
+      n = #tip.__lines
+      assertEqual(tip.__lines[n - 1].text, " ")
+      assertEqual(h.leftLine(tip, n - 1):GetFontObject():GetName(), "LootHistoryTipGapFont", "found with no spacer")
+      assertEqual(P().Held(tip), 1, "the gap alone, with the header at 0")
+    end)
+  end)
+end)
+
+test("HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)", function()
+  -- red under: a gap claimed on the last holder line when the binding has no key.
+  with({ fonts = true }, function(h, tip)
+    show(h, tip)
+    local n = #tip.__lines
+    assertTrue(tip.__lines[n].text ~= HINT, "no key, no hint")
+    assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the last line keeps its font")
+    assertEqual(P().Held(tip), 1, "the header alone")
+  end)
+end)
+
 -- ── forbidden and stand-down ──────────────────────────────────────────────────────────────────
 
 test("HoldingsTipPaint: a forbidden tooltip is never touched", function()
@@ -231,7 +305,8 @@ test("HoldingsTipPaint: a forbidden tooltip is never touched", function()
     P().Release(tip)
     M.__fireTimers()
     assertTrue(tex:IsShown() and fs:GetFontObject() ~= TDP.LINE_FONT, "a release on a forbidden tooltip does nothing")
-    P().Claim(tip, 2, true, 2)
+    P().Claim(tip, 2, true, 2, 4)
+    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "a claim on a forbidden tooltip sizes no gap (F21)")
     P().ReleaseAll()
     assertTrue(tex:IsShown(), "nor the stand-down")
     tip.forbidden = false

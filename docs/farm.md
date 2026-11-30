@@ -14,12 +14,13 @@ and test mode do with it.
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
 | `modules/FarmOffer.lua` | The instance offer (D37): the popup that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
 | `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
-| `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw. |
+| `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
+| `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 26 rows, General 11 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 25 rows, General 10 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -228,6 +229,116 @@ paused or running. **Costs need ledger capture**: with **Track holdings and loss
 gold** off, no loss row exists, so the Costs line reads `n/a (needs ledger capture)` and net equals
 gross.
 
+**Money on screen** (F7) draws the client's gold, silver and copper coin icons in every farm window
+(the panel, Details, the sessions list, the summary and History's Farm tab): `FarmModel.Coins` for an
+amount, `GoldCoins` for the ranked lists and the sessions list's totals (whole gold, rounded down,
+from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). All three call the pure
+`Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money text uses too. The chat lines
+(`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
+`g s c` letters. Smoke FARM-25.
+
+**The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
+entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
+Currencies, the Log) draws the History window's source hue, `modules/AnalyticsFormat.lua`'s
+`SOURCE_COLOR`, the Insights charts' colors, read at call time through `FD.SourceColor`; Costs draws
+each reason in its own hue (a currency spent has none and keeps the body color), and a Log cost line
+draws its Source in its reason's hue. Gathering and Fishing took hues there for this. Item names keep
+their quality color. The columns fit the table: `FarmList.FitWidths` gives the fixed columns their
+widths and the name column the rest, and where the fixed widths would leave the name column under
+40 px they shrink in proportion, so no header or cell runs past the right edge. The list is handed
+the window's content width (`FD.ContentWidth`) rather than measuring its anchored pane, and each tab
+fits its columns on every bind, so a tab built at one size and shown at another is fitted too (a
+resize relays only the shown tab). The header band, the rows and the columns share one width, the
+table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
+History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
+
+## The panel (feedback round 2026-11-29, F1-F6)
+
+The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a state badge, a **Gross /
+Net** switch, two boxes, **Vendor value** and **Auction value**, each the session total large and its
+per-hour rate small, and four chips, Elapsed, Mobs, Items and XP. Money looted counts in both boxes
+(Vendor value is money plus items at their vendor price, Auction value money plus items at their AH
+price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Show in the
+HUD on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
+totals, rates and best-per-zone star, the summary and the finish chat line follow it. The old
+headline, its rate badge and the **Headline value** setting are retired (F3): schema v17 moved a
+stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
+show AH value, and the Farm tab's Measure starts at AH.
+
+Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
+headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
+vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
+a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
+with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
+Details, Sessions; paused: Resume, Finish), no tables.
+**Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
+that window (the summary stays).
+
+**The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): not started `text.highlight` (white),
+running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
+(orange), finished `text.muted` (while the summary shows and no session is open). The badge, the
+stopwatch before the panel's title and the History window's title-bar farm mark all draw it. The
+History mark is a header mark whose library paint sets `icon.tint` at rest and `text.link` under the
+pointer, so `FP:AttachHistoryMark` keeps the hover face and puts the state color back on leave;
+`FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
+summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
+
+## The sessions list and the summary (F9)
+
+**The sessions list** (`LootHistoryFarmSessions`, 440 x 340, docked to the panel) opens on a tool
+row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
+zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
+the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
+pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
+whose zone has no session left reads as All zones again. The columns are Date, Zone, Active, AH
+total, AH /h and the best-per-zone star; Zone is the flexible column, so it takes the spare width and
+cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
+the Details window's are. Every second row is striped. Two hint lines close the window (click for
+the summary, double-click for the record, right-click to rename or delete, the star). On an install
+without the library's dropdown the filter is not drawn and the list shows every zone.
+
+**The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
+finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
+`chips = false`): the session's primary zone, the **Finished** badge in `text.muted`, the Gross / Net
+switch, then two meta lines (the date, the start and end times, active and paused time; the
+character in its class color and the zones by time spent), then the Vendor value and Auction value
+boxes. Under it three static tables with gold headings, column headers and striped rows:
+**Activity** (Source / Count twice, the panel's lines and its `hideZero`), **Top items** (Item / Qty /
+AH value, the three best items by AH value, names in their quality color) and **By source**
+(Source / Value / Share, the three largest sources in the History window's source hues, the shares
+summing to 100 over every source). A table with no rows is not drawn. The old meta line, headline,
+basis line and Money / Items / Costs lines are gone: the boxes carry the totals and Net carries the
+costs, and the Details window's Costs tab lists them. The meta lines cut rather than wrap and the
+window's height is the sum of what it places, so nothing draws past the frame. Smoke FARM-31.
+
+## Tooltips (F23)
+
+Every farm window explains itself on hover: the panel, the sessions list, the Details window, the
+summary and the History window's Farm tab. All of it goes through three helpers in
+`modules/FarmList.lua`. `FL.ShowTip(owner, kind, a, b)` draws one descriptor through the Compat
+tooltip helpers: `item` (a link) through `Compat.ShowItemTooltip`, `currency` (an id) through
+`Compat.ShowCurrencyTooltip`, `text` (a title and a body) through `Compat.ShowTextTooltip`, and
+`lines` (a title over label and value rows) through `Compat.ShowLinesTooltip`. Each opens beside its
+window as a body element (ARCHITECTURE.md *Tooltip placement*), and the panel's and the docked
+list's open outside the pair. `FL.HideTip(owner)` is `Compat.HideTooltipFor`, so a leave takes down
+only the tooltip its element still owns. `FL.Hover(frame, describe)` hooks the pair onto a frame and
+reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` draws nothing.**
+
+| Where | Hover | Shows |
+|---|---|---|
+| Every list and table | a column header | its label and a one-line explanation (the column's `tip`; a font-string header in a static table gets a hover frame over its cell) |
+| HUD (panel and summary) | the Vendor value and Auction value boxes | what the box counts, and the basis it shows (Gross: before costs; Net: costs taken off) |
+| HUD | the Elapsed, Mobs, Items and XP chips, the state badge, the Gross and Net halves of the switch | one line each (`FH.TIPS`, `FH.TipFor`); the sessions list's switch is the same widget |
+| Panel | the Session and Gold per hour rows | what the line counts (Costs: History's loss rows, taken off by Net; `n/a`: the two capture switches it needs) |
+| Details > Items, summary > Top items | a row | the item's tooltip (its link) |
+| Details > Currencies, Costs | a currency row | the currency's tooltip; a copper cost a short line (Net takes it off) |
+| Details > Money | a row | the source, the amount and its share |
+| Details > Log | a line | `FD.LogTip`: an item or appearance line its item, a currency line or currency cost the currency, a reputation, experience or skill line a short text tooltip, a copper cost a short line; money, quest, death, zone and pause lines none, since the row says it all |
+| Sessions list, Farm tab | a row | `FT.RowTip`: the session's name over its zone, character (in its class color), date, start and end times, active time, and Vendor and AH per hour on the list's basis |
+
+The click hint is not in a row's tooltip any more: the sessions list's two hint lines and the Farm
+tab's header band carry it. Smoke FARM-32.
+
 ## Storage and caps
 
 The log is one packed string per line, `<t>|<k>|<fields>`, `t` the seconds since the start; a `|`
@@ -262,8 +373,12 @@ sim session tallying exactly the gains the feed sent.
 the History sample's characters, in Isle of Dorn three times, the Ringing Deeps twice and Hallowfall
 once, each with 40 log lines, built from a fixed seed so two builds for one time are equal. The Farm
 tab and the sessions list read it through `ActiveStore()`; nothing writes it, so Rename and Delete
-refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never shows it:
-it reads `Store()` and always shows the live (or simulated) session. Test mode ends at combat start,
+refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never reads it:
+it reads `Store()` and always shows the live (or simulated) session. With none open, test mode gives
+the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running, under
+the amber Test strip, with no action row (its verbs would act on no session), stored nowhere. Test
+mode opens the panel for it if it was shut, and closes it again when test mode ends; a panel the
+player had open stays. Test mode ends at combat start,
 which clears the sample with it.
 
 ## Where to look next

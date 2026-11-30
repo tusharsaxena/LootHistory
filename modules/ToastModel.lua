@@ -23,6 +23,8 @@ local C = NS.Constants
 
 local function wipe(t) for k in pairs(t) do t[k] = nil end end
 
+local layoutCache = {}   -- fid -> { [kind] = the normalized layout }, dropped on Rebuild
+
 local function feedSettings(fid)
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   local feeds = s and s.toasts and s.toasts.feeds
@@ -85,6 +87,23 @@ end
 --- Drop every cached snapshot (a settings write, a profile switch); the next Config re-reads.
 function M.Rebuild()
   for _, c in pairs(cfgCache) do c.fresh = nil end
+  for fid in pairs(layoutCache) do layoutCache[fid] = nil end
+end
+
+--- Feed `fid`'s layout for toast type `kind` (feedback round F16-F19), normalized from what the profile
+--- stores (NS.ToastLayout.Normalize; nothing stored: the default, today's toast). Cached per feed and
+--- kind until the next Rebuild (every SETTINGS_CHANGED `toasts` / `profile`). Read-only.
+function M.LayoutOf(fid, kind)
+  local byKind = layoutCache[fid]
+  if not byKind then byKind = {}; layoutCache[fid] = byKind end
+  local L = byKind[kind]
+  if not L then
+    local f = feedSettings(fid)
+    local stored = f and type(f.layouts) == "table" and f.layouts[kind] or nil
+    L = NS.ToastLayout.Normalize(stored, kind)
+    byKind[kind] = L
+  end
+  return L
 end
 
 -- ── The descriptor getters (§7.1) ────────────────────────────────────────────────────────────
@@ -110,18 +129,20 @@ function M.LayoutFor(fid)
   return t
 end
 
--- The Feed's enter words (Feed doc *motion keys*), which the profile stores as is.
-local ENTER = { none = true, fade = true, left = true, right = true, up = true, down = true }
+-- The stored enter word -> the Feed's (Feed doc *motion keys*). The profile names the way the toast
+-- moves ("up": it rises into place), the Feed the side it comes in from, so up and down swap here and
+-- only here (F14: "Slide up" moved the toast down); the rest are the same word.
+local ENTER = { none = "none", fade = "fade", left = "left", right = "right", up = "down", down = "up" }
 
---- The Feed's `motion` for feed `fid` (Feed doc *motion keys*). `enter` is stored in the Feed's own
---- vocabulary, and a word outside it (a hand-edited profile) is left out, so the Feed's default
---- applies; right-click dismiss is not a setting (D14); `settle` re-reads the counts (§7.4).
+--- The Feed's `motion` for feed `fid` (Feed doc *motion keys*). `enter` is translated through ENTER,
+--- and a word outside it (a hand-edited profile) is left out, so the Feed's default applies; the
+--- countdown bar is on unless turned off (F14); right-click dismiss is not a setting (D14); `settle` re-reads the counts (§7.4).
 function M.MotionFor(fid)
   local t, f = reused(motions, fid), feedSettings(fid)
   if not f then return t end
-  t.enter = ENTER[f.enter] and f.enter or nil
+  t.enter = ENTER[f.enter]
   t.enterTime, t.hold, t.fadeTime, t.mergeWindow = f.enterTime, f.hold, f.fade, f.merge
-  t.pulse, t.timerBar, t.smooth, t.pin = f.pulse ~= false, f.timerBar == true, f.smooth ~= false, f.pin ~= false
+  t.pulse, t.timerBar, t.smooth, t.pin = f.pulse ~= false, f.timerBar ~= false, f.smooth ~= false, f.pin ~= false
   t.rightDismiss = true
   t.settle = C.TOAST_COUNT_SETTLE
   return t
@@ -135,7 +156,12 @@ local STYLE_SAME = {
   "fontColorFromSkin", "fontColor",
 }
 
-local bgClass, bgClass2 = {}, {}   -- fid -> the reused class color of its fill (one per feed: alphas differ)
+local bgClass, bgClass2, barClass, trackClass = {}, {}, {}, {}
+local barFill = {}   -- fid -> the reused bar color with the opacity folded in
+
+-- The countdown bar's leaves under the Feed's own key names (F25).
+local BAR_SAME = { "barTexture", "barTextureFromSkin", "barColorFromSkin", "barHeight", "barPosition",
+  "barDirection", "barFrom", "barTrack", "barTrackColor", "barTrackColorFromSkin" }   -- fid -> the reused class color of its fill (one per feed: alphas differ)
 
 --- `stored` in the player's class color, its own alpha kept (options-ui-§17), in feed `fid`'s reused
 --- table of `cache`; nil when the class does not resolve, so the caller falls through to the skin,
@@ -165,11 +191,36 @@ local function classFill(t, f, fid)
   end
 end
 
+--- The bar's color for the Feed: the swatch, or the class color under Use class color (which turns
+--- the skin's off, as the background's does), with Bar opacity as its alpha; the track's class color
+--- the same way. Never writes the stored swatch.
+local function barFillOf(t, f, fid)
+  local src = f.barColor
+  if f.useClassColorBar == true then
+    local c = classColor(f.barColor, barClass, fid)
+    if c then src, t.barColorFromSkin = c, false end
+  end
+  if type(src) == "table" then
+    local into = barFill[fid] or {}
+    barFill[fid] = into
+    into.r, into.g, into.b = src.r, src.g, src.b
+    into.a = (tonumber(src.a) or 1) * (tonumber(f.barAlpha) or 1)
+    t.barColor = into
+  else
+    t.barColor = nil
+  end
+  if f.useClassColorBarTrackColor == true then
+    local c = classColor(f.barTrackColor, trackClass, fid)
+    if c then t.barTrackColor, t.barTrackColorFromSkin = c, false end
+  end
+end
+
 --- The Feed's `style` for feed `fid` (Feed doc *Style over the skin*): the stored leaves passed
 --- through, the three renamed toggles mapped, and the stored font sizes always drawn (Options' cause
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
---- left out, so the Feed's own resolution applies. The bar and glow keys are left out, so the
---- Feed's skin defaults apply.
+--- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
+--- opacity folded into the color's alpha and its class color resolved here; the glow keys are left
+--- out, so the Feed's skin defaults apply.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)
   if not f then return t end
@@ -182,6 +233,8 @@ function M.StyleFor(fid)
     f.useClassColorFont == true
   t.fontSizeFromSkin = false
   classFill(t, f, fid)
+  for i = 1, #BAR_SAME do t[BAR_SAME[i]] = f[BAR_SAME[i]] end
+  barFillOf(t, f, fid)
   return t
 end
 

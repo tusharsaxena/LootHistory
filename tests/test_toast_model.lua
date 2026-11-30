@@ -51,7 +51,8 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
                      showInCombat = false }, function()
     local c = M().Config("main")
     assertTrue(c.enabled)
-    assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.XP and c.kinds.SKILL)
+    assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.CURRENCY, "Loot's kinds (F19)")
+    assertFalse(c.kinds.XP or c.kinds.SKILL or c.kinds.REPUTATION, "the progress kinds are Progress's (F19)")
     assertEqual(c.kinds.APPEARANCE, C.FEATURE.appearances == true, "appearances only where they are a feature")
     assertEqual(c.minQuality, 2)
     assertTrue(c.hideSources.VENDOR)
@@ -63,12 +64,12 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
 end)
 
 test("ToastModel: Rebuild makes the next Config re-read the profile", function()
-  withFeed("progress", nil, function(f)
-    assertFalse(M().Config("progress").enabled)
+  withFeed("extra", nil, function(f)
+    assertFalse(M().Config("extra").enabled)
     f.enabled = true
-    assertFalse(M().Config("progress").enabled, "the cached snapshot does not see the write")
+    assertFalse(M().Config("extra").enabled, "the cached snapshot does not see the write")
     M().Rebuild()
-    assertTrue(M().Config("progress").enabled, "after Rebuild it does")
+    assertTrue(M().Config("extra").enabled, "after Rebuild it does")
   end)
 end)
 
@@ -104,7 +105,8 @@ test("ToastModel: Accepts gates only items on the minimum quality", function()
 end)
 
 test("ToastModel: Accepts drops a hidden source and every loss but a reputation one", function()
-  withFeed("main", { hideSources = { VENDOR = true } }, function()
+  withFeed("main", { hideSources = { VENDOR = true }, kinds = { item = true, money = true, currency = true,
+                     reputation = true, appearance = true, xp = true, skill = true } }, function()
     local c = M().Config("main")
     assertFalse(M().Accepts(c, gain{ kind = "ITEM", quality = 1, source = "VENDOR" }))
     assertTrue(M().Accepts(c, gain{ kind = "ITEM", quality = 1, source = "KILL" }))
@@ -246,7 +248,7 @@ test("ToastModel: LayoutFor maps the placement and size leaves, grow upper-cased
   withFeed("main", { grow = "up" }, function() assertEqual(M().LayoutFor("main").grow, "UP") end)
 end)
 
-test("ToastModel: the Main feed's default layout is Bottom Right, growing up, nudged clear of the bars", function()
+test("ToastModel: the Loot feed's default layout is Bottom Right, growing up, nudged clear of the bars", function()
   local t = M().LayoutFor("main")
   assertEqual(t.slot, "BOTTOMRIGHT"); assertEqual(t.grow, "UP")
   assertEqual(t.x, -220); assertEqual(t.y, 180)
@@ -258,7 +260,7 @@ test("ToastModel: MotionFor renames fade and merge, fixes right-click dismiss an
   withFeed("main", { enter = "left", enterTime = 0.4, hold = 7, fade = 2, merge = 4, pulse = false,
                      timerBar = true, smooth = false, pin = false }, function()
     local t = M().MotionFor("main")
-    assertEqual(t.enter, "left", "stored in the Feed's own vocabulary")
+    assertEqual(t.enter, "left", "left and right pass as is")
     assertEqual(t.enterTime, 0.4); assertEqual(t.hold, 7)
     assertEqual(t.fadeTime, 2); assertEqual(t.mergeWindow, 4)
     assertFalse(t.pulse); assertTrue(t.timerBar); assertFalse(t.smooth); assertFalse(t.pin)
@@ -282,7 +284,7 @@ test("ToastModel: StyleFor passes the stored leaves through and maps the three t
     assertFalse(t.fontClass, "useClassColorFont -> fontClass")
     assertFalse(t.fontSizeFromSkin, "the stored font sizes always draw")
     assertEqual(t.borderByQuality, nil, "no stored leaf name leaks into the Feed's table")
-    assertEqual(t.barTextureFromSkin, nil, "the bar and glow keys are left to the Feed's skin defaults")
+    assertEqual(t.barTextureFromSkin, true, "the countdown bar's companions pass through (F25)")
     assertTrue(M().StyleFor("main") == t, "the same table each call")
   end)
 end)
@@ -316,7 +318,8 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(t) do n = n + 1 end
     local want = 0
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
-    assertEqual(n, want + #STYLE_COMPANIONS + 4, "no key beyond the mapped ones")
+    -- + 4 mapped toggles, + 11 countdown bar keys (F25: ten passed through and the folded barColor)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 11, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -344,9 +347,13 @@ test("ToastModel: MotionFor maps the defaults and every enter word, and leaves a
   local t = M().MotionFor("main")
   assertEqual(t.enter, "right"); assertEqual(t.enterTime, 0.3); assertEqual(t.hold, 5)
   assertEqual(t.fadeTime, 1); assertEqual(t.mergeWindow, 3)
-  assertTrue(t.pulse); assertFalse(t.timerBar); assertTrue(t.smooth); assertTrue(t.pin)
-  for _, word in ipairs({ "none", "fade", "left", "right", "up", "down" }) do
-    withFeed("main", { enter = word }, function() assertEqual(M().MotionFor("main").enter, word) end)
+  assertTrue(t.pulse); assertTrue(t.timerBar, "the countdown bar is on by default (F14)"); assertTrue(t.smooth); assertTrue(t.pin)
+  withFeed("main", { timerBar = false }, function() assertFalse(M().MotionFor("main").timerBar, "off when turned off") end)
+  -- F14: the stored word names the way the toast moves; the Feed's names the side it comes from, so
+  -- "up" (moves up, from below) is the Feed's "down" and the other way round. The rest pass as is.
+  local feedWord = { none = "none", fade = "fade", left = "left", right = "right", up = "down", down = "up" }
+  for word, want in pairs(feedWord) do
+    withFeed("main", { enter = word }, function() assertEqual(M().MotionFor("main").enter, want, word) end)
   end
   withFeed("main", { enter = "slideRight" }, function()
     assertEqual(M().MotionFor("main").enter, nil, "a word the Feed does not know: its default applies")
@@ -358,7 +365,7 @@ test("ToastModel: each feed's getters answer its own table from its own leaves",
     assertEqual(M().StyleFor("extra").bgColorFromSkin, false)
     assertEqual(M().StyleFor("main").bgColorFromSkin, true, "Main keeps the skin")
     assertEqual(M().StyleFor("extra").fontSize, 18)
-    assertEqual(M().MotionFor("extra").enter, "up"); assertEqual(M().MotionFor("extra").hold, 9)
+    assertEqual(M().MotionFor("extra").enter, "down", "stored up is the Feed's down (F14)"); assertEqual(M().MotionFor("extra").hold, 9)
     assertTrue(M().StyleFor("extra") ~= M().StyleFor("main"), "one table per feed")
     assertTrue(M().MotionFor("extra") ~= M().MotionFor("main"))
   end)
@@ -407,7 +414,7 @@ end)
 test("ToastContent: money, experience and reputation take the kind art and their own titles", function()
   local spec = content({ kind = "GOLD", qty = 12345 })
   assertEqual(spec.icon, C.TOAST_KIND_ICON.GOLD)
-  assertEqual(spec.title, NS.Util.FormatMoney(12345))
+  assertEqual(spec.title, NS.Compat.CoinMarkup(12345), "the coin icons (F7)")
   assertEqual(spec.count, nil, "money carries no count chip")
   spec = content({ kind = "XP", qty = 1500 })
   assertEqual(spec.icon, C.TOAST_KIND_ICON.XP)
@@ -503,4 +510,28 @@ test("ToastModel: Absorb ignores every other kind and a missing feed", function(
   assertFalse(M().Absorb(nil, gain({ kind = "APPEARANCE", itemID = 7 })))
   assertFalse(M().Absorb(NS.FeedStub, gain({ kind = "APPEARANCE", itemID = 7 })), "the stub answers no payload")
   f:Clear()
+end)
+
+test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)", function()
+  local t = M().StyleFor("main")
+  assertEqual(t.barHeight, 2); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
+  assertEqual(t.barFrom, "left"); assertEqual(t.barTrack, false)
+  assertTrue(t.barTextureFromSkin == true and t.barColorFromSkin == true, "the skin's bar by default")
+  withFeed("main", { barHeight = 6, barPosition = "top", barDirection = "fill", barFrom = "right", barTrack = true,
+                     barTrackColor = { r = 0.1, g = 0.2, b = 0.3, a = 0.4 }, barColorFromSkin = false,
+                     barColor = { r = 1, g = 0.5, b = 0, a = 1 }, barAlpha = 0.5, barTexture = "Flat" }, function(f)
+    local s = M().StyleFor("main")
+    assertEqual(s.barHeight, 6); assertEqual(s.barPosition, "top"); assertEqual(s.barDirection, "fill")
+    assertEqual(s.barFrom, "right"); assertTrue(s.barTrack); assertEqual(s.barTrackColor.a, 0.4)
+    assertEqual(s.barTexture, "Flat")
+    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 0.5, "the opacity rides the color's alpha")
+    assertEqual(f.barColor.a, 1, "the stored swatch is never written")
+  end)
+  withFeed("main", { useClassColorBar = true, barColorFromSkin = true }, function()
+    local s = M().StyleFor("main")
+    local r = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+    if r then
+      assertEqual(s.barColor.r, r, "the class color"); assertFalse(s.barColorFromSkin, "and it wins over the skin")
+    end
+  end)
 end)

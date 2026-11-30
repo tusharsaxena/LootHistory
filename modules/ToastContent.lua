@@ -36,7 +36,8 @@ local floor = math.floor
 
 local function L(s) return NS.L[s] end
 local function fmtCount(n) return NS.Compat.FormatCount(n) end
-local function money(v) return NS.Util.FormatMoney(v) end
+-- Money with the client's coin icons (F7), the farm windows' form.
+local function money(v) return NS.Compat.CoinMarkup(v) end
 
 -- ── colors (reused tables, refilled per call: a skin switch's repaint reads the new values) ─────
 
@@ -174,7 +175,9 @@ end
 --- A currency's cap (§7.4): "have / max", in sem.warn from 70% and sem.bad from 90%; with no cap,
 --- the quantity alone (a count, so only while the feed shows counts).
 local function capLine(p, cfg)
-  local q, max, earned, uses = NS.Compat.CurrencyCap(p.id)
+  local q, max, earned, uses
+  if p.sampleCap then q, max = p.sampleCap[1], p.sampleCap[2]   -- a test-mode sample's own (F13)
+  else q, max, earned, uses = NS.Compat.CurrencyCap(p.id) end
   if not max then
     if cfg.counts and q then return fmtCount(q) end
     return nil
@@ -199,23 +202,8 @@ local function xpProgress(p)
   return L("%.1f%% of level"):format(cur / max * 100)
 end
 
-local LEFT1 = {
-  [K.ITEM]       = function(p, cfg) if cfg.counts then return itemCounts(p) end end,
-  [K.GOLD]       = function(_, cfg) if cfg.counts then return goldCounts() end end,
-  [K.CURRENCY]   = capLine,
-  [K.REPUTATION] = repProgress,
-  [K.XP]         = xpProgress,
-}
-
 local SOURCE_KINDS = { [K.ITEM] = true, [K.CURRENCY] = true, [K.GOLD] = true, [K.APPEARANCE] = true,
                        [K.REPUTATION] = true }
-
-local function line1(spec, p, cfg)
-  local l = spec.lines[1]
-  local fn = LEFT1[p.kind]
-  if fn then l.left, l.leftColor = fn(p, cfg) end
-  if cfg.source and p.source and SOURCE_KINDS[p.kind] then l.right = C.SourceLabel[p.source] or tostring(p.source) end
-end
 
 -- ── item extras and the value line (§7.4) ────────────────────────────────────────────────────
 
@@ -262,17 +250,6 @@ local function priceParts(mode, vendor, ah)
   if mode == "ah" then return priced("AH", ah) end
   if mode == "highest" and ah and (not vendor or ah > vendor) then return priced("AH", ah) end
   return priced("Vendor", vendor)
-end
-
-local function priceLine(spec, p, cfg)
-  local mode = cfg.price
-  if p.kind ~= K.ITEM or type(mode) ~= "string" or mode == "none" then return end
-  local qty = tonumber(p.qty) or 1
-  local vendor = mode ~= "ah" and vendorTotal(p, qty) or nil
-  local ah = mode ~= "vendor" and ahTotal(p, qty) or nil
-  local l = spec.lines[2]
-  l.left, l.right = priceParts(mode, vendor, ah)
-  if vendor or ah then p.value = math.max(vendor or 0, ah or 0) end
 end
 
 -- ── the upgrade rule (§7.4, T13) ─────────────────────────────────────────────────────────────
@@ -336,19 +313,11 @@ end
 
 local function upgradeOf(p)
   if p.kind ~= K.ITEM then return nil end
+  if p.sampleUpgrade then return p.sampleUpgrade end   -- a test-mode sample's own (F13)
   extras(p)
   local equipLoc, classID, subclassID = NS.Compat.ItemEquipInfo(p.link or p.id)
   return TC.Upgrade(equipLoc, classID, subclassID, p.ilvl, p.quality, NS.Compat.PlayerClassFile(),
     NS.Compat.EquippedLink)
-end
-
-local function upgradeLine(spec, diff)
-  local good = token("sem.good")
-  local icon = NS.IconMarkup("chevron-up", C.TIP_ICON_FALLBACK, 0, good and good.r, good and good.g,
-    good and good.b)
-  local l = spec.lines[3]
-  l.left = icon .. " " .. L("+%s over equipped"):format(tostring(diff))
-  l.leftColor = good
 end
 
 -- ── the highlight (§7.4: the first switched-on one that applies) ─────────────────────────────
@@ -380,85 +349,346 @@ end
 
 local function qtyOf(p) return tonumber(p.qty) or 0 end
 
-local function goldTitle(p) return money(qtyOf(p)) end
-
-local function xpTitle(p, cfg)
-  return "+" .. fmtCount(qtyOf(p)) .. " XP", kindColor(cfg, K.XP)
-end
-
--- The delta (sem.good up, sem.bad down) before the faction's name, as the mockup draws it.
-local function repTitle(p, cfg)
-  local up = p.dir ~= "OUT"
-  local delta = colored(token(up and "sem.good" or "sem.bad"), (up and "+" or "-") .. fmtCount(qtyOf(p)))
-  return delta .. " " .. tostring(p.name or ""), kindColor(cfg, K.REPUTATION)
-end
-
-local function skillTitle(p, cfg)
-  local s = colored(kindColor(cfg, K.SKILL), tostring(p.name or ""))
-  if p.new then s = s .. " " .. tostring(p.new) end
-  return s .. " " .. colored(token("sem.good"), "+" .. fmtCount(qtyOf(p)))
-end
-
 local function labelPrefix(p) return p.label and ("\226\128\185" .. tostring(p.label) .. "\226\128\186") or nil end
 local function levelPrefix(p) return p.level and ("\226\128\185" .. tostring(p.level) .. "\226\128\186") or nil end
 
 -- Per kind: the icon, whether the quality tints it, the title (text and color), the count chip and
 -- the dim prefix.
+local EMPTY = {}
+
+-- Per kind: the icon and whether the quality tints it (the title row's words are the layout's).
 local KINDS = {
-  [K.ITEM]       = { icon = itemIcon, tint = true, count = true },
-  [K.CURRENCY]   = { icon = currencyIcon, tint = true, count = true },
+  [K.ITEM]       = { icon = itemIcon, tint = true },
+  [K.CURRENCY]   = { icon = currencyIcon, tint = true },
   [K.APPEARANCE] = { tint = true },
-  [K.GOLD]       = { title = goldTitle },
-  [K.REPUTATION] = { title = repTitle, prefix = labelPrefix },
-  [K.XP]         = { title = xpTitle, prefix = levelPrefix },
-  [K.SKILL]      = { title = skillTitle },
+  [K.GOLD]       = {},
+  [K.REPUTATION] = {},
+  [K.XP]         = {},
+  [K.SKILL]      = {},
 }
 
-local function firstLine(spec, p, cfg, k)
-  spec.icon = k.icon and k.icon(p) or C.TOAST_KIND_ICON[p.kind] or C.TOAST_ICON_UNKNOWN
-  local tint = k.tint and qualityTint(p.quality) or nil
-  spec.tint = tint
-  if k.title then
-    spec.title, spec.titleColor = k.title(p, cfg)
-  else
-    spec.title, spec.titleColor = tostring(p.name or ""), tint
+-- ── the element readers (feedback round N3.2, F18) ───────────────────────────────────────────
+--
+-- READ[id](p, cfg) answers an element's text for payload `p` (nil: nothing to say today), the color
+-- it draws in (nil: the row's own, or inline codes already in the text) and, for the price alone, the
+-- text that spills into its row's other slot while that slot is empty (`both`: vendor left, AH right,
+-- today's value line). Each reader keeps today's switch: Item level (cfg.ilvl), Counts (cfg.counts),
+-- Source (cfg.source) and the price mode (cfg.price).
+
+local BIND_LABEL = { BOE = "Binds when equipped", BOP = "Soulbound", WARBAND = "Warbound",
+                     WARBAND_UE = "Warbound until equipped" }
+
+local function linkName(link) return type(link) == "string" and link:match("%[(.-)%]") or nil end
+
+local function farmMoney()
+  local F, FM = NS.Farm, NS.FarmModel
+  local s = F and F.Active and F:Active()
+  if not (s and FM) then return nil end
+  return FM.Totals(s).money, s
+end
+
+local READ = {}
+
+function READ.name(p, cfg)
+  local kind = p.kind
+  if kind == K.SKILL then
+    local s = colored(kindColor(cfg, K.SKILL), tostring(p.name or ""))
+    if p.new then s = s .. " " .. tostring(p.new) end
+    return s
   end
-  if k.count then spec.count = "x" .. qtyOf(p) end
-  if k.prefix then spec.prefix = k.prefix(p) end
+  if kind == K.REPUTATION then return tostring(p.name or ""), kindColor(cfg, K.REPUTATION) end
+  if kind == K.GOLD then return money(qtyOf(p)) end
+  if kind == K.XP then return L("Experience"), kindColor(cfg, K.XP) end
+  local k = KINDS[kind]
+  return tostring(p.name or ""), k and k.tint and qualityTint(p.quality) or nil
 end
 
--- ── the secondary parts ──────────────────────────────────────────────────────────────────────
+function READ.change(p, cfg)
+  local kind, q = p.kind, qtyOf(p)
+  if kind == K.REPUTATION then
+    local up = p.dir ~= "OUT"
+    return colored(token(up and "sem.good" or "sem.bad"), (up and "+" or "-") .. fmtCount(q))
+  end
+  if kind == K.XP then return "+" .. fmtCount(q) .. " XP", kindColor(cfg, K.XP) end
+  if kind == K.SKILL then return colored(token("sem.good"), "+" .. fmtCount(q)) end
+  if kind == K.GOLD then return money(q) end
+  return "+" .. fmtCount(q)
+end
 
-local function badge(spec, p, cfg)
-  if not (cfg.ilvl and p.kind == K.ITEM) then return end
+function READ.count(p) return "x" .. qtyOf(p) end
+function READ.standing(p) return labelPrefix(p) end
+function READ.level(p) return levelPrefix(p) end
+
+function READ.ilvl(p, cfg)
+  if not (cfg.ilvl and p.kind == K.ITEM) then return nil end
   extras(p)
-  if p.ilvl then spec.badge = tostring(p.ilvl) end
+  return p.ilvl and tostring(p.ilvl) or nil
 end
 
+function READ.bags(p, cfg)
+  if not cfg.counts then return nil end
+  if p.kind == K.ITEM then return itemCounts(p) end
+  if p.kind == K.GOLD then return goldCounts() end
+  return nil
+end
+
+function READ.cap(p, cfg) return capLine(p, cfg) end
+
+function READ.progress(p, cfg)
+  local kind = p.kind
+  if kind == K.REPUTATION then return repProgress(p) end
+  if kind == K.XP then return xpProgress(p) end
+  if kind == K.CURRENCY then return capLine(p, cfg) end
+  if kind == K.SKILL and p.new and p.max then return tostring(p.new) .. " / " .. tostring(p.max) end
+  return nil
+end
+
+function READ.source(p, cfg)
+  if not (cfg.source and p.source and SOURCE_KINDS[p.kind]) then return nil end
+  return C.SourceLabel[p.source] or tostring(p.source)
+end
+
+function READ.price(p, cfg)
+  local mode = cfg.price
+  if p.kind ~= K.ITEM or type(mode) ~= "string" or mode == "none" then return nil end
+  local qty = tonumber(p.qty) or 1
+  local vendor = mode ~= "ah" and vendorTotal(p, qty) or nil
+  local ah = mode ~= "vendor" and ahTotal(p, qty) or nil
+  if vendor or ah then p.value = math.max(vendor or 0, ah or 0) end
+  local left, right = priceParts(mode, vendor, ah)
+  return left, nil, right
+end
+
+function READ.ah(p)
+  if p.kind ~= K.ITEM then return nil end
+  return priced("AH", ahTotal(p, tonumber(p.qty) or 1))
+end
+
+function READ.vendor(p)
+  if p.kind ~= K.ITEM then return nil end
+  return priced("Vendor", vendorTotal(p, tonumber(p.qty) or 1))
+end
+
+function READ.upgrade(p)
+  local diff = p._diff
+  if not diff then return nil end
+  local good = token("sem.good")
+  local icon = NS.IconMarkup("chevron-up", C.TIP_ICON_FALLBACK, 0, good and good.r, good and good.g,
+    good and good.b)
+  return icon .. " " .. L("+%s over equipped"):format(tostring(diff)), good
+end
+
+function READ.look(p)
+  if p.kind == K.APPEARANCE or (p.kind == K.ITEM and (p.lookGot or p.newLook)) then
+    return L("Appearance collected")
+  end
+  return nil
+end
+
+function READ.amount(p)
+  local kind = p.kind
+  if kind == K.REPUTATION then
+    if p.label and p.standing then return tostring(p.label) .. " " .. fmtCount(p.standing) end
+    return p.label and tostring(p.label) or nil
+  end
+  if kind == K.CURRENCY then
+    local q = NS.Compat.CurrencyQuantity(p.id)
+    return q and L("%s held"):format(fmtCount(q)) or nil
+  end
+  if kind == K.ITEM then
+    local b, k, a, w = NS.Compat.LiveItemCounts(p.id)
+    local n = (tonumber(b) or 0) + (tonumber(k) or 0) + (tonumber(a) or 0) + (tonumber(w) or 0)
+    return n > 0 and L("%s held"):format(fmtCount(n)) or nil
+  end
+  if kind == K.SKILL then return p.new and L("skill %s"):format(tostring(p.new)) or nil end
+  if kind == K.XP then
+    local cur = NS.Compat.PlayerXP()
+    return cur and fmtCount(cur) .. " XP" or nil
+  end
+  return nil
+end
+
+function READ.itemType(p)
+  if p.kind ~= K.ITEM then return nil end
+  return NS.Compat.ItemTypeName(p.link or p.id)
+end
+
+function READ.bind(p)
+  if p.kind ~= K.ITEM then return nil end
+  local state = NS.Compat.ItemBindState(p.id, p.link)
+  return state and BIND_LABEL[state] and L(BIND_LABEL[state]) or nil
+end
+
+function READ.weeklyCap(p)
+  if p.kind ~= K.CURRENCY then return nil end
+  local earned, max = NS.Compat.CurrencyWeekly(p.id)
+  if not max then return nil end
+  return L("%s / %s this week"):format(fmtCount(earned or 0), fmtCount(max))
+end
+
+function READ.sessionTotal(p)
+  if p.kind ~= K.GOLD then return nil end
+  local v = farmMoney()
+  return v and L("Session %s"):format(money(v)) or nil
+end
+
+function READ.perHour(p)
+  if p.kind ~= K.GOLD then return nil end
+  local v, s = farmMoney()
+  local FM = NS.FarmModel
+  if not (v and s and FM.PerHour and FM.RateCoins) then return nil end
+  local rate = FM.PerHour(v, FM.Elapsed(s, time()))
+  return rate and FM.RateCoins(rate) or nil
+end
+
+function READ.percent(p)
+  if p.kind ~= K.XP then return nil end
+  local cur, max = NS.Compat.PlayerXP()
+  if not (cur and max and max > 0) then return nil end
+  return L("%.1f%% of level"):format(cur / max * 100)
+end
+
+function READ.rested(p)
+  if p.kind ~= K.XP then return nil end
+  local v = NS.Compat.RestedXP()
+  return v and L("Rested %s"):format(fmtCount(v)) or nil
+end
+
+function READ.skillCap(p)
+  if p.kind ~= K.SKILL or not p.max then return nil end
+  return L("cap %s"):format(tostring(p.max))
+end
+
+function READ.sourceItem(p)
+  if p.kind ~= K.APPEARANCE then return nil end
+  return linkName(p.link)
+end
+
+TC.READ = READ   -- tests
+
+-- ── the slots (F16, F17, F27) ────────────────────────────────────────────────────────────────
+
+local TEXTS = {}
+local slotColors, elemColors = {}, {}
+
+--- Element `id`'s color in slot `name`: the slot's override for it (F20, refilled into a reused
+--- table), else what its reader answered.
+local function elementColor(name, s, id, color)
+  local o = s.colors and s.colors[id]
+  if type(o) ~= "table" then return color end
+  local key = name .. "." .. id
+  elemColors[key] = elemColors[key] or {}
+  return fill(elemColors[key], o.r, o.g, o.b, o.a)
+end
+
+--- The slot's one color: the player's class color with the swatch's alpha in the class mode (options-ui-
+--- §17; an unresolved class falls through to the swatch), else the swatch; nil with neither.
+local function slotColor(name, s)
+  local c = s.color
+  if s.colorMode == "class" then
+    local r, g, b = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+    if r then
+      slotColors[name] = slotColors[name] or {}
+      return fill(slotColors[name], r, g, b, type(c) == "table" and c.a or 1)
+    end
+  end
+  if not c then return nil end
+  slotColors[name] = slotColors[name] or {}
+  return fill(slotColors[name], c.r, c.g, c.b, c.a)
+end
+
+local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+--- Slot `name` of layout `slot` for payload `p`: its joined text, its color, the title row's prefix
+--- (a standing or level leading the title slot) and the price's spill.
+local function renderSlot(name, s, p, cfg)
+  local n, base, prefix, spill = 0, nil, nil, nil
+  local plainBefore = false   -- a piece with no color of its own came first: it keeps the row's color
+  local own = s.colorMode ~= "slot" and s.colorMode ~= "class"
+  for i, id in ipairs(s.elements) do
+    local fn = READ[id]
+    if fn then
+      local text, color, sp = fn(p, cfg)
+      if own then color = elementColor(name, s, id, color) end
+      if name == "tl" and i == 1 and (id == "standing" or id == "level") then
+        prefix = text
+      elseif text ~= nil and text ~= "" then
+        n = n + 1
+        -- The first colored piece is the slot's color only while every piece before it carries its own
+        -- inline codes (today's reputation title); after a plain piece it is drawn inline instead, so
+        -- it never tints the plain text before it.
+        if color and own then
+          if base or plainBefore then text = colored(color, text) else base = color end
+        elseif not text:find("^|c") then
+          plainBefore = true
+        end
+        TEXTS[n] = text
+      end
+      -- The price's other half spills even with nothing on its own side (both mode, no vendor price).
+      if sp and not spill then spill = sp end
+    end
+  end
+  for i = n + 1, #TEXTS do TEXTS[i] = nil end
+  if n == 0 then return nil, nil, prefix, spill end
+  local sep = NS.ToastLayout.SepText(s)
+  if not own then for i = 1, n do TEXTS[i] = stripColors(TEXTS[i]) end end
+  local text = table.concat(TEXTS, sep, 1, n)
+  -- Two or more pieces go to the row as well, which drops them from the end to fit (F17). A fresh
+  -- table: the row may lay itself out again later, from the spec it kept, without a new content call.
+  local parts
+  if n > 1 then
+    parts = {}
+    for i = 1, n do parts[i] = TEXTS[i] end
+  end
+  if not own then base = slotColor(name, s) end
+  return text, base, prefix, spill, parts, sep
+end
+
+--- Slot `s`'s own text style for the row (F17), or nil when it sets nothing (the row's look).
+local function styleOf(s)
+  if s.size == nil and s.font == nil and s.outline == nil and s.shadow == nil then return nil end
+  return { size = s.size, font = s.font, outline = s.outline, shadow = s.shadow }
+end
+
+local ROW_LINE = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
+
+--- Draw slot `name`'s text, its style and its pieces into the Feed's row spec.
+local function place(spec, name, text, color, prefix, parts, sep, style)
+  if name == "icon" then spec.badge, spec.badgeStyle = text, style
+  elseif name == "tl" then
+    spec.title, spec.titleColor, spec.prefix = text or "", color, prefix
+    spec.titleStyle, spec.prefixStyle, spec.titleParts, spec.titleSep = style, style, parts, sep
+  elseif name == "tr" then spec.count, spec.countStyle, spec.countParts, spec.countSep = text, style, parts, sep
+  elseif name == "sub" then spec.sub, spec.subStyle, spec.subParts, spec.subSep = text, style, parts, sep
+  else
+    local l = spec.lines[ROW_LINE[name]]
+    if name:sub(-1) == "l" then
+      l.left, l.leftColor, l.leftStyle, l.leftParts, l.leftSep = text, color, style, parts, sep
+    else
+      l.right, l.rightColor, l.rightStyle, l.rightParts, l.rightSep = text, color, style, parts, sep
+    end
+  end
+end
+
+local function firstLine(spec, p, k)
+  spec.icon = k.icon and k.icon(p) or C.TOAST_KIND_ICON[p.kind] or C.TOAST_ICON_UNKNOWN
+  spec.tint = k.tint and qualityTint(p.quality) or nil
+  spec.title = ""
+end
+
+-- The upgrade and the highlight, before the slots: the highlight is the feed's, whatever the layout
+-- shows, and the upgrade element reads the diff kept on the payload.
 local function upgradeAndHighlight(spec, p, cfg)
   local hl = type(cfg.hl) == "table" and cfg.hl or {}
   local diff = hl.upgrade and upgradeOf(p) or nil
-  if diff then upgradeLine(spec, diff) end
+  p._diff = diff
   p.highlight = highlightOf(p, cfg, diff)
   spec.highlight = p.highlight ~= nil or nil
 end
 
-local function sub(spec, p)
-  if p.kind == K.APPEARANCE or (p.kind == K.ITEM and (p.lookGot or p.newLook)) then
-    spec.sub = L("Appearance collected")
-  end
-end
-
-local PARTS_IN_ORDER = { line1, priceLine, badge, upgradeAndHighlight, sub }
-local PART_NAMES = { "line1", "price", "badge", "upgrade", "sub" }
-
-local EMPTY = {}
-
--- One part under pcall; a raise leaves that part empty and is logged while debug is on.
-local function part(i, spec, p, cfg)
-  local ok, err = pcall(PARTS_IN_ORDER[i], spec, p, cfg)
-  if not ok and NS.State and NS.State.debug and NS.Debug then
-    NS.Debug("Feed", "content %s part=%s failed: %s", tostring(p.kind), PART_NAMES[i], tostring(err))
+local function debugFail(p, what, err)
+  if NS.State and NS.State.debug and NS.Debug then
+    NS.Debug("Feed", "content %s part=%s failed: %s", tostring(p.kind), what, tostring(err))
   end
 end
 
@@ -496,11 +726,61 @@ function TC.HoverTip(p)
 end
 
 --- Fill the Feed's row `spec` for `payload` on feed `fid`. False skips a payload of no known kind.
+--- Each slot of the payload's layout on feed `fid` (ToastModel.LayoutOf) is read under pcall: a client
+--- read that raises leaves that slot empty and the rest of the row draws.
 function TC.Content(fid, spec, payload)
   local p = payload
   local k = type(p) == "table" and KINDS[p.kind]
   if not k then return false end
-  local cfg = NS.ToastModel and NS.ToastModel.Config(fid) or EMPTY
-  firstLine(spec, p, cfg, k)
-  for i = 1, #PARTS_IN_ORDER do part(i, spec, p, cfg) end
+  local M = NS.ToastModel
+  local cfg = M and M.Config(fid) or EMPTY
+  firstLine(spec, p, k)
+  local ok, err = pcall(upgradeAndHighlight, spec, p, cfg)
+  if not ok then debugFail(p, "upgrade", err) end
+  local layout = M and M.LayoutOf and M.LayoutOf(fid, p.kind) or NS.ToastLayout.Default(p.kind)
+  local spills = {}
+  for _, name in ipairs(NS.ToastLayout.SLOTS) do
+    local slot = layout.slots[name]
+    local done, text, color, prefix, spill, parts, sep = pcall(renderSlot, name, slot, p, cfg)
+    if done then
+      place(spec, name, text, color, prefix, parts, sep, text and styleOf(slot) or nil)
+      if spill then spills[name] = spill end
+    else
+      debugFail(p, name, text)
+    end
+  end
+  for name, spill in pairs(spills) do
+    local line = spec.lines[ROW_LINE[name] or 0]
+    if line and name:sub(-1) == "l" and line.right == nil then line.right = spill end
+  end
+end
+
+-- ── the Layout editor's preview (F20) ────────────────────────────────────────────────────────
+
+local preview, previewLines = {}, { {}, {}, {} }
+local SLOT_FIELD = { icon = "badge", tr = "count", sub = "sub" }
+local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" },
+                     r3l = { 3, "left" }, r3r = { 3, "right" } }
+
+--- What each slot draws for `payload` on feed `fid`, read off TC.Content's own row spec (so the
+--- preview is the toast, never a second composition): { [slot] = text }, the title slot's prefix
+--- before its text. A fresh table; nil for a payload of no known kind.
+local previewPayload = {}
+
+function TC.SlotTexts(fid, payload)
+  -- A copy: TC.Content caches reads and the upgrade diff on its payload, and the sample is shared.
+  wipe(previewPayload)
+  for k, v in pairs(payload or {}) do previewPayload[k] = v end
+  payload = previewPayload
+  wipe(preview)
+  for i = 1, 3 do wipe(previewLines[i]) end
+  preview.lines = previewLines
+  if TC.Content(fid, preview, payload) == false then return nil end
+  local out = {}
+  for slot, field in pairs(SLOT_FIELD) do out[slot] = preview[field] end
+  for slot, at in pairs(LINE_FIELD) do out[slot] = preview.lines[at[1]][at[2]] end
+  local title = preview.title ~= "" and preview.title or nil
+  if preview.prefix and title then out.tl = preview.prefix .. " " .. title
+  else out.tl = preview.prefix or title end
+  return out
 end

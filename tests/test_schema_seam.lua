@@ -399,9 +399,8 @@ settings.farm.activity.quests | bool | true | nil | nil | nil
 settings.farm.activity.rep | bool | true | nil | nil | nil
 settings.farm.activity.skill | bool | true | nil | nil | nil
 settings.farm.activity.xp | bool | true | nil | nil | nil
-settings.farm.headlineBasis | string | "gross" | nil | nil | nil
-settings.farm.headlineValue | string | "ah" | nil | nil | nil
 settings.farm.hideZero | bool | false | nil | nil | nil
+settings.farm.hudBasis | string | "gross" | nil | nil | nil
 settings.farm.idleMinutes | number | 5 | 0 | 30 | 1
 settings.farm.keep | number | 100 | 0 | 500 | 10
 settings.farm.offer.enabled | bool | true | nil | nil | nil
@@ -429,6 +428,7 @@ settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
 settings.tooltip.headerSize | number | 2 | 0 | 6 | 1
 settings.tooltip.hidden | table | {} | nil | nil | nil
+settings.tooltip.iconColors | table | {} | nil | nil | nil
 settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
 settings.tooltip.icons | table | {} | nil | nil | nil
 settings.tooltip.layout | string | "line" | nil | nil | nil

@@ -216,6 +216,8 @@ NS.SKIN_FALLBACK = {
   ["sem.statusOk"]  = { 0.30, 0.95, 0.35, 1 },
   ["sem.statusWarn"] = { 1, 0.82, 0.10, 1 },
   ["sem.statusBad"] = { 1, 0.32, 0.32, 1 },
+  -- The farm clock's idle or AFK auto-pause (feedback round F6, modules/FarmHud.lua STATE_TOKEN).
+  ["sem.warn"]      = { 1, 0.5, 0, 1 },
   ["sem.boundBoPAlt"] = { 0.85, 0.45, 0.45, 1 },
   ["sem.boundBoEAlt"] = { 0.55, 0.80, 0.60, 1 },
   ["sem.boundNoneAlt"] = { 0.60, 0.60, 0.65, 1 },

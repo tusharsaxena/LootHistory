@@ -272,10 +272,10 @@ test("ToastContent: money reads the purse, and the warband's stored money where 
     end }, function()
       withMain(nil, function()
         local spec = content({ kind = "GOLD", dir = "IN", qty = 12345, source = "KILL" })
-        assertEqual(spec.title, NS.Util.FormatMoney(12345))
-        local want = mark(C.Container.BAGS) .. " " .. NS.Util.FormatMoney(1230000)
+        assertEqual(spec.title, NS.Compat.CoinMarkup(12345))
+        local want = mark(C.Container.BAGS) .. " " .. NS.Compat.CoinMarkup(1230000)
         if C.FEATURE.warbandBank then
-          want = want .. "  " .. mark(C.Container.TABS) .. " " .. NS.Util.FormatMoney(152000000)
+          want = want .. "  " .. mark(C.Container.TABS) .. " " .. NS.Compat.CoinMarkup(152000000)
         end
         assertEqual(spec.lines[1].left, want)
         assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
@@ -350,7 +350,7 @@ local function priceLine(mode, ahUnit, qty)
 end
 
 test("ToastContent: the five price modes, with and without an AH price", function()
-  local F = NS.Util.FormatMoney
+  local F = NS.Compat.CoinMarkup
   local l = priceLine("both", 21000)
   assertEqual(l.left, "Vendor " .. F(1800)); assertEqual(l.right, "AH " .. F(42000))
   l = priceLine("both", nil)
@@ -377,7 +377,7 @@ test("ToastContent: prices are cached on the payload, and a recorded gain reuses
       content(p)
       assertEqual(gathers(), 1, "a repaint does not gather again")
       local r = item({ qty = 1, recorded = true, record = { auctionPrice = { tsm = { dbmarket = 500 } } } })
-      assertEqual(content(r).lines[2].right, "AH " .. NS.Util.FormatMoney(500))
+      assertEqual(content(r).lines[2].right, "AH " .. NS.Compat.CoinMarkup(500))
       assertEqual(gathers(), 1, "the recorded row's own price, GatherAll not called")
       local none = item({ qty = 1 })
       with(NS.AuctionPrice, { GatherAll = function() return nil end }, function()
@@ -586,4 +586,236 @@ test("ToastContent: HoverTip picks what each kind's hover shows", function()
     assertEqual(HT({ kind = kind, name = "x", link = link, id = 1 }), nil, kind .. " shows nothing")
   end
   assertEqual(HT(nil), nil)
+end)
+
+-- ── the test-mode samples' own values (F13) ──────────────────────────────────────────────────
+
+test("ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)", function()
+  local boom = function() error("a sample reads nothing from the client") end
+  quiet({ GetItemExtras = boom, ItemEquipInfo = boom, CurrencyCap = boom }, function()
+    withMain({ ilvl = true, hl = { upgrade = true } }, function()
+      local up = item({ link = nil, quality = 4, extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 })
+      local spec = content(up)
+      assertEqual(spec.badge, "639", "the sample's item level")
+      assertTrue(spec.lines[3].left ~= nil and spec.lines[3].left:find("13", 1, true) ~= nil,
+        "the sample's upgrade line: " .. tostring(spec.lines[3].left))
+      local cur = { kind = "CURRENCY", dir = "IN", id = 3008, qty = 40, name = "Valorstones", quality = 1,
+                    sampleCap = { 1910, 2000 } }
+      local l = content(cur).lines[1]
+      assertEqual(l.left, "1910 / 2000")
+      sameColor(l.leftColor, "sem.bad", "a sample near its cap")
+    end)
+  end)
+end)
+
+-- ── rendering from the layout (feedback round N3.2, F16-F18, F27) ────────────────────────────
+
+--- An item layout: today's default with `edit(slots)` applied, stored as a profile would store it.
+local function itemLayout(edit)
+  local L = NS.ToastLayout.Default("ITEM")
+  edit(L.slots)
+  return { ITEM = L }
+end
+
+test("ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)", function()
+  quiet(nil, function()
+    local layouts = itemLayout(function(s)
+      s.r1r.elements = {}
+      s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element" }
+      s.r2r.elements = {}
+      s.r3l.elements = {}
+      s.tr.elements = { "count", "ilvl" }
+      s.tr.sep = "dot"
+      s.icon.elements = {}
+    end)
+    withMain({ layouts = layouts, price = "both", ilvl = true }, function()
+      local spec = content(item({ link = nil, extrasRead = true, ilvl = 620, sellUnit = 500, qty = 2, source = "KILL" }))
+      assertEqual(spec.lines[2].left, NS.L["Vendor"] .. " " .. NS.Compat.CoinMarkup(1000) .. " | Kill")
+      assertEqual(spec.lines[2].right, nil, "the price element is not placed, so nothing spills")
+      assertEqual(spec.lines[1].right, nil, "the source moved off row 1")
+      assertEqual(spec.count, "x2 \194\183 620", "the title row's right slot, joined by a dot")
+      assertEqual(spec.badge, nil, "the icon slot emptied")
+    end)
+  end)
+end)
+
+test("ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)", function()
+  quiet(nil, function()
+    local rep = NS.ToastLayout.Default("REPUTATION")
+    rep.slots.tl.colorMode = "slot"
+    rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 1 }
+    withMain({ layouts = { REPUTATION = rep } }, function()
+      local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+      assertEqual(spec.title, "+250 Dornogal", "no inline color left")
+      assertEqual(spec.titleColor.r, 1); assertEqual(spec.titleColor.g, 0)
+      assertTrue(spec.prefix ~= nil, "the standing still leads as the prefix")
+    end)
+  end)
+end)
+
+test("ToastContent: the new elements read what they name, and an unread one draws nothing (F18)", function()
+  quiet({ RestedXP = function() return 4200 end, CurrencyWeekly = function() return 300, 1000 end,
+          ItemTypeName = function() return "Plate" end, ItemBindState = function() return "BOE", true end },
+    function()
+      local L = NS.ToastLayout
+      local xp = L.Default("XP");       xp.slots.r2l.elements = { "rested" }
+      local cur = L.Default("CURRENCY"); cur.slots.r2l.elements = { "weeklyCap" }
+      local it = L.Default("ITEM");     it.slots.r2l.elements = { "itemType", "bind" }; it.slots.r2l.sep = "dot"
+      withMain({ layouts = { XP = xp, CURRENCY = cur, ITEM = it } }, function()
+        assertTrue(content({ kind = "XP", dir = "IN", qty = 10 }).lines[2].left:find("4200", 1, true) ~= nil, "rested")
+        local w = content({ kind = "CURRENCY", dir = "IN", id = 3008, qty = 5, name = "V", quality = 1 }).lines[2].left
+        assertTrue(w:find("300 / 1000", 1, true) ~= nil, "the weekly cap: " .. tostring(w))
+        local line = content(item()).lines[2].left
+        assertTrue(line:find("Plate", 1, true) ~= nil and line:find(NS.L["Binds when equipped"], 1, true) ~= nil,
+          "item type and bind: " .. tostring(line))
+      end)
+    end)
+  quiet({ RestedXP = function() return nil end }, function()
+    local xp = NS.ToastLayout.Default("XP"); xp.slots.r2l.elements = { "rested" }
+    withMain({ layouts = { XP = xp } }, function()
+      assertEqual(content({ kind = "XP", dir = "IN", qty = 10 }).lines[2].left, nil, "no rested: nothing drawn")
+    end)
+  end)
+end)
+
+test("ToastContent: a stored layout is normalized on read and the defaults need nothing stored (F19)", function()
+  local P = "settings.toasts.feeds.main."
+  local row = NS.Schema:FindRow(P .. "layouts")
+  assertTrue(row ~= nil and row.type == "table" and row.skipRender == true, "one table row per feed, drawn by the editor")
+  assertEqual(next(NS.defaults.profile.settings.toasts.feeds.main.layouts), nil, "nothing stored by default")
+  withMain({ layouts = { ITEM = { slots = { tl = { elements = { "name", "bogus" } } } } } }, function()
+    local L = M().LayoutOf("main", "ITEM")
+    assertEqual(table.concat(L.slots.tl.elements, ","), "name")
+    assertEqual(#L.slots.r1l.elements, 0, "a stored layout is the player's whole layout")
+    assertTrue(M().LayoutOf("main", "ITEM") == L, "cached until the next Rebuild")
+  end)
+  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "price", "the default again")
+end)
+
+test("ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)", function()
+  quiet(nil, function()
+    local layouts = itemLayout(function(sl)
+      sl.tl.size, sl.tl.outline, sl.tl.shadow, sl.tl.font = 14, "OUTLINE", false, "Ka0s Ubuntu"
+      sl.r2l = { elements = { "vendor", "source", "count" }, sep = "pipe", colorMode = "element" }
+      sl.r2r.elements, sl.tr.elements, sl.r1r.elements = {}, {}, {}
+    end)
+    withMain({ layouts = layouts, price = "vendor" }, function()
+      local spec = content(item({ link = nil, extrasRead = true, sellUnit = 500, qty = 2, source = "KILL" }))
+      local st = spec.titleStyle
+      assertTrue(st ~= nil, "the title slot's style reaches the row")
+      assertEqual(st.size, 14); assertEqual(st.outline, "OUTLINE"); assertEqual(st.shadow, false)
+      assertEqual(st.font, "Ka0s Ubuntu")
+      assertEqual(spec.lines[1].leftStyle, nil, "a slot with no style of its own inherits the row's")
+      local l = spec.lines[2]
+      assertEqual(#l.leftParts, 3, "every piece, for the row to drop from the end")
+      assertEqual(l.leftParts[3], "x2"); assertEqual(l.leftSep, " | ")
+      assertEqual(l.left, table.concat(l.leftParts, " | "), "and the whole join as the text")
+      assertEqual(spec.titleParts, nil, "a one-element slot hands no pieces")
+    end)
+  end)
+end)
+
+test("ToastContent: an element's own color override draws it in that color, in the element mode (F20)", function()
+  -- The Layout editor's per-element color (N3.3b). The first colored piece is the slot's color and
+  -- the later ones go inline, as an element's own color always has. red under: the override
+  -- ignored, or read in the slot mode too.
+  quiet(nil, function()
+    local layouts = itemLayout(function(s)
+      s.r1r.elements, s.r2r.elements, s.r3l.elements = {}, {}, {}
+      s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element",
+                colors = { vendor = { r = 0, g = 1, b = 0, a = 1 }, source = { r = 1, g = 0, b = 0, a = 1 } } }
+    end)
+    withMain({ layouts = layouts, price = "both" }, function()
+      local l = content(item({ link = nil, extrasRead = true, sellUnit = 500, source = "KILL" })).lines[2]
+      assertEqual(l.leftColor.r, 0); assertEqual(l.leftColor.g, 1, "the first piece's override is the slot's color")
+      assertTrue(l.left:find("|cffff0000Kill|r", 1, true) ~= nil, "the second's goes inline: " .. tostring(l.left))
+    end)
+    layouts.ITEM.slots.r2l.colorMode = "slot"
+    withMain({ layouts = layouts, price = "both" }, function()
+      local l = content(item({ link = nil, extrasRead = true, sellUnit = 500, source = "KILL" })).lines[2]
+      assertTrue(l.left:find("|c", 1, true) == nil, "one slot color: no override drawn")
+    end)
+  end)
+end)
+
+test("ToastContent: the class color mode draws the slot in the player's class, the slot alpha kept (options-ui-§17)", function()
+  quiet({ ClassColor = function() return 0.25, 0.5, 0.75 end, PlayerClassFile = function() return "MAGE" end },
+    function()
+      local rep = NS.ToastLayout.Default("REPUTATION")
+      rep.slots.tl.colorMode = "class"
+      rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 0.5 }
+      withMain({ layouts = { REPUTATION = rep } }, function()
+        local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+        assertEqual(spec.title, "+250 Dornogal", "no inline color left")
+        assertEqual(spec.titleColor.r, 0.25); assertEqual(spec.titleColor.b, 0.75)
+        assertEqual(spec.titleColor.a, 0.5, "the slot swatch's alpha always applies")
+      end)
+    end)
+  quiet({ ClassColor = function() return nil end }, function()
+    local rep = NS.ToastLayout.Default("REPUTATION")
+    rep.slots.tl.colorMode = "class"
+    rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 1 }
+    withMain({ layouts = { REPUTATION = rep } }, function()
+      local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+      assertEqual(spec.titleColor.r, 1, "an unresolved class falls through to the swatch")
+    end)
+  end)
+end)
+
+test("ToastContent: SlotTexts answers each slot's text as Content draws it, for the editor's preview (F20)", function()
+  -- red under: a preview that composes its own text (a second copy of the join), or a slot mapped
+  -- to the wrong spec field.
+  quiet(nil, function()
+    withMain({ price = "vendor", ilvl = true }, function()
+      local p = item({ link = nil, extrasRead = true, ilvl = 620, sellUnit = 500, qty = 2, source = "KILL" })
+      local spec = content(p)
+      local t = TC().SlotTexts("main", p)
+      assertEqual(t.icon, spec.badge); assertEqual(t.tl, spec.title); assertEqual(t.tr, spec.count)
+      assertEqual(t.r1r, spec.lines[1].right); assertEqual(t.r2l, spec.lines[2].left)
+      assertEqual(t.r2l, NS.L["Vendor"] .. " " .. NS.Compat.CoinMarkup(1000))
+      assertEqual(t.sub, spec.sub)
+      local rep = TC().SlotTexts("main", { kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal",
+                                           label = "Honored" })
+      assertTrue(rep.tl:find("Honored", 1, true) ~= nil and rep.tl:find("Dornogal", 1, true) ~= nil,
+        "the title slot shows its prefix too: " .. tostring(rep.tl))
+      assertEqual(TC().SlotTexts("main", { kind = "BOGUS" }), nil, "no known kind: nothing")
+    end)
+  end)
+end)
+
+-- ── the N3 milestone review's fixes ─────────────────────────────────────────────────────────
+
+test("ToastContent: both mode with an AH price and no vendor price draws the AH part on the right, as before (review)", function()
+  local AP = NS.AuctionPrice
+  with(AP, { GatherAll = function() return { tsm = { dbmarket = 5000 } } end,
+             Pick = function(_, map) return map and map.tsm and map.tsm.dbmarket, "tsm:dbmarket" end }, function()
+    quiet({ GetItemExtras = function() return nil, nil, nil end }, function()
+      withMain({ price = "both" }, function()
+        local l = content(item({ qty = 1 })).lines[2]
+        assertEqual(l.left, nil, "no vendor price")
+        assertEqual(l.right, "AH " .. NS.Compat.CoinMarkup(5000), "the AH part still draws on the right")
+      end)
+    end)
+  end)
+end)
+
+test("ToastContent: a later element's color does not tint the plain text before it (review)", function()
+  quiet({ CurrencyCap = function() return 95, 100, nil, false end }, function()
+    local cur = NS.ToastLayout.Default("CURRENCY")
+    cur.slots.tr.elements = {}
+    cur.slots.r1l.elements = { "count", "cap" }
+    withMain({ layouts = { CURRENCY = cur } }, function()
+      local l = content({ kind = "CURRENCY", dir = "IN", id = 3008, qty = 5, name = "V", quality = 1 }).lines[1]
+      assertEqual(l.leftColor, nil, "the count keeps the row's color")
+      assertTrue(l.left:find("^x5 |c", 1) ~= nil, "the cap carries its warn color inline: " .. tostring(l.left))
+    end)
+  end)
+end)
+
+test("ToastContent: the preview's texts never write onto the shared sample payload (review)", function()
+  local p = NS.ToastSample.ForKind("ITEM")
+  local before = p.highlight
+  TC().SlotTexts("main", p)
+  assertEqual(p._diff, nil, "no upgrade diff left on the sample")
+  assertEqual(p.highlight, before, "no highlight written")
 end)

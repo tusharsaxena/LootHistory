@@ -13,9 +13,9 @@ local PD = NS.defaults.profile
 -- `feed = fid`. The page's banner picks a feed (session state, settings/PanelToasts.lua) and the
 -- descriptor's rowsForPage keeps only that feed's rows (settings/OptionsSetup.lua), so the CLI, the
 -- resets and the Defaults reach every feed as ordinary rows. One page-wide row (no `feed`) closes the
--- set: hiding Blizzard's alert toasts, drawn under every feed's Behavior tab.
+-- set: hiding Blizzard's alert toasts, drawn under every feed's General tab (F28, options-ui-§14).
 --
--- `group` is the TAB (options-ui-§13): General, Content, Style, Motion, Behavior. Every row's default
+-- `group` is the TAB (options-ui-§13): General, Style, Motion, Countdown, Behavior (F28). Every row's default
 -- READS defaults/Profile.lua (savedvariables-§2), and every write sends SETTINGS_CHANGED `toasts`,
 -- which the gain feed, the feeds and the alert hiding all hear.
 --
@@ -27,7 +27,9 @@ local PD = NS.defaults.profile
 
 local PAGE = "Toasts"
 ST.PAGE = PAGE
-ST.TABS = { "General", "Content", "Style", "Motion", "Behavior" }
+-- F28 (options-ui-§13/§14): General first, holding the switch, the placement and the acts; then the
+-- Layout tab, its one row drawn by the page's layout editor (N3.3b, settings/PanelToastLayout.lua).
+ST.TABS = { "General", "Layout", "Style", "Motion", "Countdown", "Behavior" }
 
 -- One SETTINGS_CHANGED "toasts" per act: a write inside a bulk bracket (Reset feed, the page
 -- Defaults, Reset style to skin, the slash resets) only marks it owed, and the outermost close sends
@@ -123,7 +125,8 @@ local function generalRows(out, fid)
       .. "growth direction and clears both offsets.",
     onChange = function(v)
       local grow = C.TOAST_SLOT_GROW[v]
-      if grow and NS.Schema and NS.Schema.SetMany then
+      -- A drag's drop writes the slot with its own nudge and keeps the grow (F11): no reset then.
+      if grow and not ST.dropping and NS.Schema and NS.Schema.SetMany then
         NS.Schema:SetMany({ { path = P .. "grow", value = grow }, { path = P .. "x", value = 0 },
                             { path = P .. "y", value = 0 } })
       end
@@ -140,6 +143,11 @@ local function generalRows(out, fid)
     tooltip = "Left is the default. Right flips each line." })
   r("Placement", "iconSide", { type = "string", values = C.TOAST_SIDE_OPTIONS, label = "Icon side",
     tooltip = "Left is the default." })
+  -- F28: the toast's width and the gap between toasts are placement, on General.
+  r("Placement", "width", { type = "number", min = 200, max = 600, step = 1, label = "Width (px)",
+    tooltip = "How wide each toast is." })
+  r("Placement", "gap", { type = "number", min = 0, max = 24, step = 1, label = "Gap between toasts (px)",
+    tooltip = "The space between one toast and the next." })
 end
 
 -- The kind toggles, in the settings order (C.TOAST_KIND_KEYS' leaves), with their labels.
@@ -165,7 +173,8 @@ end
 
 local function contentRows(out, fid)
   local P = prefix(fid)
-  local function r(sub, leaf, spec) out[#out + 1] = row(fid, "Content", sub, leaf, spec) end
+  -- F28: what a feed shows (kinds, details, highlights) is its Behavior tab's first part.
+  local function r(sub, leaf, spec) out[#out + 1] = row(fid, "Behavior", sub, leaf, spec) end
   for _, k in ipairs(KINDS) do
     r("Kinds on this feed", "kinds." .. k[1], { type = "bool", label = k[2],
       tooltip = "Show " .. k[2]:lower() .. " on this feed.",
@@ -188,7 +197,7 @@ local function contentRows(out, fid)
   -- Host-drawn (settings/PanelToasts.lua, the Details subsection's afterSubgroup hook), the same set
   -- picker as settings.excludedSources: type = "table" draws nothing on the generic path. LAST of
   -- its subsection, so the hook lands it where the row would sit.
-  local hide = row(fid, "Content", "Details", "hideSources", { type = "table", widget = "MultiCheck",
+  local hide = row(fid, "Behavior", "Details", "hideSources", { type = "table", widget = "MultiCheck",
     wide = true, invert = false, values = C.SOURCE_OPTIONS, label = "Hide sources",
     tooltip = "Gains from a ticked source never toast on this feed. Recording is not changed." })
   hide.default = {}
@@ -238,6 +247,15 @@ local function backgroundRows(out, fid)
     tooltip = "The background texture.", shownWhen = { path = P .. "bgType", equals = "texture" } })
 end
 
+--- The layouts row's validate: kind -> a table (ToastLayout.Normalize cleans the inside on read).
+function ST.ValidLayouts(v)
+  if type(v) ~= "table" then return false end
+  for k, l in pairs(v) do
+    if type(k) ~= "string" or type(l) ~= "table" then return false end
+  end
+  return true
+end
+
 local function styleRows(out, fid)
   local P = prefix(fid)
   backgroundRows(out, fid)
@@ -254,16 +272,12 @@ local function styleRows(out, fid)
     extra = { { path = P .. "fontSize2", type = "number", min = 8, max = 24, step = 1, label = "Secondary size",
       default = default(fid, "fontSize2"), tooltip = "Height of every line under the title, in points." } } }, fid)
   local function r(sub, leaf, s) out[#out + 1] = row(fid, "Style", sub, leaf, s) end
-  r("Size", "width", { type = "number", min = 200, max = 600, step = 1, label = "Width (px)",
-    tooltip = "How wide each toast is." })
   r("Size", "rowHeight", { type = "number", min = 24, max = 96, step = 1, label = "Row height (px)",
     tooltip = "The least height; a toast with more lines is taller." })
   r("Size", "iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
     tooltip = "The icon's edge." })
   r("Size", "padding", { type = "number", min = 0, max = 16, step = 1, label = "Padding (px)",
     tooltip = "Space inside each toast." })
-  r("Size", "gap", { type = "number", min = 0, max = 20, step = 1, label = "Gap (px)",
-    tooltip = "Space between toasts." })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do
     r("Kind colors", "colors." .. k[1], { type = "color", hasAlpha = true, startsLine = true, label = k[2],
       tooltip = "The color of " .. k[2]:lower() .. " toasts' title. Not read while Use the skin's color is on." })
@@ -286,10 +300,42 @@ local function motionRows(out, fid)
     tooltip = "How long the fade-out takes." })
   r("pulse", { type = "bool", label = "Pulse when a count rises",
     tooltip = "A toast that takes a repeat pulses once." })
-  r("timerBar", { type = "bool", label = "Countdown timer bar",
-    tooltip = "A thin bar along the foot of each toast runs down until it fades." })
   r("smooth", { type = "bool", label = "Slide rows smoothly when they move",
     tooltip = "Older toasts glide to their new place instead of jumping." })
+end
+
+-- The Countdown tab (feedback round F25): the bar's switch (moved from Motion), the canonical bar
+-- block (options-ui-§16: texture, opacity, color, class color, the skin's companions), the bar's
+-- shape, and its track (O.ColorPair, options-ui-§17). The shape rows gray while the bar is off
+-- (options-ui-§22); no swatch is ever disabled (anti-pattern #74).
+local function countdownRows(out, fid)
+  local P = prefix(fid)
+  out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Countdown timer bar",
+    tooltip = "A bar on each toast that runs down until it fades." })
+  add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
+    defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+      "barColorFromSkin" }) }, fid)
+  -- A predicate on the bar being OFF: a string disabledIf grays while its path is on (OptionsWidgets).
+  local bar = P .. "timerBar"
+  local function barOff() return NS.Schema:Get(bar) == false end
+  local function r(sub, leaf, s)
+    s.disabledIf = barOff
+    s.tooltip = s.tooltip .. " Needs Countdown timer bar."
+    out[#out + 1] = row(fid, "Countdown", sub, leaf, s)
+  end
+  r("Shape", "barHeight", { type = "number", min = 1, max = 12, step = 1, label = "Height (px)",
+    tooltip = "How thick the bar is." })
+  r("Shape", "barPosition", { type = "string", values = C.TOAST_BAR_POSITION_OPTIONS, label = "Edge",
+    tooltip = "The toast's edge the bar runs along." })
+  r("Shape", "barDirection", { type = "string", values = C.TOAST_BAR_DIRECTION_OPTIONS, label = "Direction",
+    tooltip = "Whether the bar shrinks or grows while the toast holds." })
+  r("Shape", "barFrom", { type = "string", values = C.TOAST_BAR_FROM_OPTIONS, label = "Side",
+    tooltip = "The side the bar is anchored to." })
+  r("Track", "barTrack", { type = "bool", label = "Background track",
+    tooltip = "A dim strip behind the bar across the full width, so the time left reads against the whole." })
+  add(out, O.ColorPair{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Track", key = "barTrackColor",
+    label = "Track color", hasAlpha = true,
+    defaults = defaultsOf(fid, { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" }) }, fid)
 end
 
 local function behaviorRows(out, fid)
@@ -308,24 +354,34 @@ local function behaviorRows(out, fid)
     tooltip = "Hovering a toast shows the gain's tooltip beside the feed: the item, the currency or the faction." })
 end
 
+-- The Layout tab (F20, F28): the toast layouts (feedback round F16-F19), one whole table per feed,
+-- kind -> layout, written whole by the page's layout editor through Schema:Set; drawn by no widget
+-- (skipRender, the editor is the tab's host render). Read through ToastModel.LayoutOf, which normalizes.
+local function layoutRows(out, fid)
+  out[#out + 1] = row(fid, "Layout", nil, "layouts", { type = "table", widget = "LayoutEditor", skipRender = true,
+    label = "Toast layouts", tooltip = "Where each toast type draws each piece of text.", validate = ST.ValidLayouts })
+end
+
 --- Every row of feed `fid`, in the page's order (the order is the layout).
 local function feedRows(fid)
   local out = {}
   generalRows(out, fid)
-  contentRows(out, fid)
+  layoutRows(out, fid)
   styleRows(out, fid)
   motionRows(out, fid)
+  countdownRows(out, fid)
+  contentRows(out, fid)
   behaviorRows(out, fid)
   return out
 end
 ST.FeedRows = feedRows
 
--- The one page-wide row: no `feed`, so every feed's Behavior tab draws it, under a heading that says
+-- The one page-wide row: no `feed`, so every feed's General tab draws it (F28), under a heading that says
 -- so (toast spec §15.2).
 ST.ALERTS_SUBGROUP = "Hide Blizzard alerts (all feeds)"
 local function alertRow()
   return { path = "settings.toasts.hideAlerts", default = PD.settings.toasts.hideAlerts, type = "bool",
-    widget = "CheckBox", page = PAGE, group = "Behavior", subgroup = ST.ALERTS_SUBGROUP,
+    widget = "CheckBox", page = PAGE, group = "General", subgroup = ST.ALERTS_SUBGROUP,
     label = "Loot and money alert toasts",
     tooltip = "Hide the game's own loot and money pop-ups while a toast feed is enabled. Turned off, with "
       .. "every feed off, or with the addon disabled, they come back.",

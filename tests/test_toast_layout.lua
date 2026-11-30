@@ -1,0 +1,183 @@
+-- tests/test_toast_layout.lua — modules/ToastLayout.lua, the toast layout model (feedback round
+-- F16-F18, F27, docs/superpowers/specs/2026-11-29-feedback-round-design.md): the slots, the element
+-- registry (Change, Amount and Progress on every kind, plus each kind's own), the default layouts
+-- that reproduce today's toasts, Normalize (an element in at most one slot, the separators, the
+-- per-slot style clamps), the editor's moves, and Compose's overflow rule. Pure: no frame is built.
+
+local T = _G.LH_TEST
+local NS = T.NS
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local function TL() return NS.ToastLayout end
+local K = NS.Constants.GainKind
+local KINDS = { K.ITEM, K.GOLD, K.CURRENCY, K.REPUTATION, K.APPEARANCE, K.XP, K.SKILL }
+
+local function ids(list) return table.concat(list or {}, ",") end
+
+test("ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)", function()
+  assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r,sub")
+end)
+
+test("ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)", function()
+  for _, kind in ipairs(KINDS) do
+    local list = TL().ElementsFor(kind)
+    assertTrue(#list >= 4, kind .. " has elements")
+    local have = {}
+    for _, e in ipairs(list) do
+      assertTrue(type(e.id) == "string" and type(e.label) == "string", kind .. ": an id and a label")
+      assertTrue(not have[e.id], kind .. ": " .. e.id .. " listed once")
+      have[e.id] = true
+    end
+    for _, id in ipairs({ "change", "amount", "progress" }) do assertTrue(have[id], kind .. " offers " .. id) end
+  end
+  local item = {}
+  for _, e in ipairs(TL().ElementsFor(K.ITEM)) do item[e.id] = true end
+  for _, id in ipairs({ "name", "ilvl", "upgrade", "ah", "vendor", "source", "itemType", "bind", "bags" }) do
+    assertTrue(item[id], "an item offers " .. id)
+  end
+  local function offers(kind, id)
+    for _, e in ipairs(TL().ElementsFor(kind)) do if e.id == id then return true end end
+    return false
+  end
+  assertTrue(offers(K.GOLD, "sessionTotal") and offers(K.GOLD, "perHour"), "money: session total, per hour")
+  assertTrue(offers(K.CURRENCY, "weeklyCap"), "currency: weekly cap")
+  assertTrue(offers(K.REPUTATION, "standing"), "reputation: standing name")
+  assertTrue(offers(K.XP, "percent") and offers(K.XP, "rested"), "XP: percent to level, rested")
+  assertTrue(offers(K.SKILL, "skillCap"), "skill-up: skill cap")
+  assertTrue(offers(K.APPEARANCE, "sourceItem"), "appearance: source item")
+  assertEqual(#TL().ElementsFor("NOPE"), 0, "an unknown kind offers nothing")
+end)
+
+test("ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)", function()
+  local d = TL().Default(K.ITEM)
+  assertEqual(ids(d.slots.icon.elements), "ilvl")
+  assertEqual(ids(d.slots.tl.elements), "name"); assertEqual(ids(d.slots.tr.elements), "count")
+  assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
+  assertEqual(ids(d.slots.r2l.elements), "price"); assertEqual(ids(d.slots.r3l.elements), "upgrade")
+  assertEqual(ids(d.slots.sub.elements), "look")
+  assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "cap")
+  assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
+  local rep = TL().Default(K.REPUTATION)
+  assertEqual(ids(rep.slots.tl.elements), "standing,change,name", "today's prefix, colored delta, faction")
+  assertEqual(ids(rep.slots.r1l.elements), "progress"); assertEqual(ids(rep.slots.r1r.elements), "source")
+  assertEqual(ids(TL().Default(K.XP).slots.tl.elements), "level,change", "today's prefix and +N XP")
+  assertEqual(ids(TL().Default(K.SKILL).slots.tl.elements), "name,change", "the skill, then +N")
+  assertEqual(ids(TL().Default(K.GOLD).slots.tl.elements), "change", "the amount looted")
+  assertEqual(ids(TL().Default(K.SKILL).slots.r1r.elements), "", "a skill-up shows no source today")
+  assertEqual(ids(TL().Default(K.APPEARANCE).slots.sub.elements), "look")
+  for _, kind in ipairs(KINDS) do
+    local a, b = TL().Default(kind), TL().Default(kind)
+    assertTrue(a ~= b and a.slots ~= b.slots, kind .. ": a fresh copy each call")
+    for _, slot in ipairs(TL().SLOTS) do
+      local s = a.slots[slot]
+      assertTrue(s ~= nil, kind .. ": slot " .. slot)
+      assertEqual(s.sep, "space", kind .. "/" .. slot .. ": the space separator")
+      assertEqual(s.colorMode, "element", kind .. "/" .. slot .. ": each element's own color")
+    end
+  end
+end)
+
+test("ToastLayout: a row is on only while one of its slots holds an element (F27)", function()
+  local d = TL().Default(K.ITEM)
+  assertTrue(TL().RowOn(d, 1)); assertTrue(TL().RowOn(d, 2)); assertTrue(TL().RowOn(d, 3))
+  local s = TL().Default(K.SKILL)
+  assertFalse(TL().RowOn(s, 2)); assertFalse(TL().RowOn(s, 3))
+end)
+
+test("ToastLayout: Normalize keeps an element in one slot, drops the unknown and clamps the style (F17)", function()
+  local raw = { slots = {
+    tl = { elements = { "name", "bogus", "name" }, sep = "pipe", size = 99, colorMode = "slot",
+           color = { r = 1, g = 0, b = 0, a = 1 }, outline = "WIBBLE", shadow = "yes" },
+    tr = { elements = { "name", "count" }, sep = "custom", custom = " ~ " },
+    r2l = { elements = "not a list", sep = 7 },
+    nowhere = { elements = { "ilvl" } },
+  } }
+  local n = TL().Normalize(raw, K.ITEM)
+  assertEqual(ids(n.slots.tl.elements), "name", "the unknown and the repeat go")
+  assertEqual(ids(n.slots.tr.elements), "count", "an element already placed is not placed twice")
+  assertEqual(n.slots.tl.sep, "pipe"); assertEqual(n.slots.tl.size, 24, "the size clamps to 8..24")
+  assertEqual(n.slots.tl.colorMode, "slot"); assertEqual(n.slots.tl.color.r, 1)
+  assertEqual(n.slots.tl.outline, nil, "an unknown outline is the inherited one")
+  assertEqual(n.slots.tl.shadow, nil, "a shadow that is not a boolean is the inherited one")
+  assertEqual(n.slots.tr.sep, "custom"); assertEqual(TL().SepText(n.slots.tr), " ~ ")
+  assertEqual(ids(n.slots.r2l.elements), "", "a broken list is empty"); assertEqual(n.slots.r2l.sep, "space")
+  assertEqual(n.slots.nowhere, nil, "a slot the model does not have goes")
+  assertEqual(ids(n.slots.icon.elements), "", "a slot the stored layout lacks is empty, not the default")
+  assertTrue(raw.slots.tl.elements[2] == "bogus", "the stored table is never written")
+  assertEqual(TL().Normalize(nil, K.ITEM).slots.tl.elements[1], "name", "nothing stored: the default")
+  for sep, text in pairs({ space = " ", pipe = " | ", dot = " \194\183 ", slash = " / ", dash = " \226\128\147 ",
+                           comma = ", " }) do
+    assertEqual(TL().SepText({ sep = sep }), text, sep)
+  end
+end)
+
+test("ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)", function()
+  local L = TL().Default(K.ITEM)
+  assertTrue(TL().Place(L, "ah", "r1r", 1), "an unplaced element placed")
+  assertEqual(ids(L.slots.r1r.elements), "ah,source")
+  assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element moves")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "price,source")
+  assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
+  assertEqual(ids(L.slots.r2l.elements), "source,price")
+  assertEqual(TL().SlotOf(L, "source"), "r2l"); assertEqual(TL().SlotOf(L, "rested"), nil)
+  assertTrue(TL().Remove(L, "price")); assertEqual(ids(L.slots.r2l.elements), "source")
+  assertFalse(TL().Remove(L, "price"), "removing an unplaced element changes nothing")
+  assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
+  assertFalse(TL().Place(L, "ah", "attic", 1), "no such slot")
+  assertTrue(TL().Place(L, "vendor", "r3r", 99), "an index past the end appends")
+  assertEqual(ids(L.slots.r3r.elements), "vendor")
+end)
+
+test("ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)", function()
+  local parts = { "AH 48g", "V 2g 10s", "Kill" }
+  local function under(n) return function(text) return #text <= n end end
+  assertEqual(select(1, TL().Compose(parts, " | ", under(99))), "AH 48g | V 2g 10s | Kill", "all fit")
+  local text, dropped, cut = TL().Compose(parts, " | ", under(17))
+  assertEqual(text, "AH 48g | V 2g 10s"); assertEqual(dropped, 1); assertFalse(cut)
+  text, dropped, cut = TL().Compose(parts, " | ", under(4))
+  assertEqual(text, "AH 48g", "the first element stays, for the row to ellipsize")
+  assertEqual(dropped, 2); assertTrue(cut, "it still does not fit")
+  assertEqual(select(1, TL().Compose({}, " ", under(5))), nil, "nothing to show")
+  local gappy = { "a", nil, "c" }
+  assertEqual(select(1, TL().Compose(gappy, "-", under(9), 3)), "a-c", "an element with no text today is skipped")
+end)
+
+test("ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)", function()
+  -- The Layout editor's per-element color override (N3.3b). red under: a color kept for an element
+  -- the slot does not hold, a malformed color kept, or a slot with no `colors` table to write into.
+  local raw = { slots = {
+    r2l = { elements = { "vendor", "source" }, colorMode = "element",
+            colors = { vendor = { r = 0, g = 1, b = 0 }, source = "red", ilvl = { r = 1, g = 1, b = 1 },
+                       bogus = { r = 1, g = 0, b = 0 } } },
+    tl = { elements = { "name" }, colors = "not a table" },
+  } }
+  local n = TL().Normalize(raw, K.ITEM)
+  local c = n.slots.r2l.colors
+  assertEqual(c.vendor.g, 1); assertEqual(c.vendor.a, 1, "alpha defaults to opaque")
+  assertEqual(c.source, nil, "a color that is not a color goes")
+  assertEqual(c.ilvl, nil, "an element this slot does not hold keeps no color here")
+  assertEqual(c.bogus, nil)
+  assertEqual(next(n.slots.tl.colors), nil, "a broken colors table is an empty one")
+  assertEqual(next(TL().Default(K.ITEM).slots.tl.colors), nil, "a default slot overrides nothing")
+  assertTrue(raw.slots.r2l.colors.source == "red", "the stored table is never written")
+end)
+
+test("ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)", function()
+  local L = TL().Default(K.ITEM)
+  L.slots.r1r.colors.source = { r = 1, g = 0, b = 0, a = 1 }
+  assertTrue(TL().Place(L, "source", "r2l"))
+  assertEqual(L.slots.r1r.colors.source, nil, "not left behind")
+  assertEqual(L.slots.r2l.colors.source.r, 1, "moved with the element")
+  assertTrue(TL().Remove(L, "source"))
+  assertEqual(L.slots.r2l.colors.source, nil, "a removed element keeps no color")
+end)
+
+test("ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)", function()
+  -- The class color is the slot color's companion (options-ui-§17's color-mode form): the slot
+  -- swatch's alpha still applies under it. red under: "class" refused, or an unknown mode kept.
+  local n = TL().Normalize({ slots = { tl = { elements = { "name" }, colorMode = "class" },
+                                       tr = { elements = { "count" }, colorMode = "rainbow" } } }, K.ITEM)
+  assertEqual(n.slots.tl.colorMode, "class")
+  assertEqual(n.slots.tr.colorMode, "element", "an unknown mode is each element's")
+  assertEqual(table.concat(TL().COLOR_MODES, ","), "element,slot,class", "the editor's order")
+end)

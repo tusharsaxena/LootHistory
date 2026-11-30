@@ -4,8 +4,9 @@
 -- the Log's visible-slice binding over 2000 lines and its dropped-lines note, the resize spy (a size
 -- tick relays only; one rebind and one save on release), the header marks (settings and close, not a
 -- companion), the session reference and its follow into the saved list, the coalesced live refresh,
--- the summary's golden text against the mockup's values, Finish opening it, the refusals and the
--- stand-down.
+-- the summary (F9: the HUD with its Finished badge and meta lines, the Activity, Top items and By
+-- source tables, nothing past the frame, the Gross / Net switch), Finish opening it, the refusals
+-- and the stand-down.
 --
 -- After tests/test_farm_panel.lua, with the whole addon brought up. Every case runs on a scratch
 -- db.global.farm with time() on a test clock, closes what it opened and hides both windows.
@@ -188,9 +189,9 @@ test("FarmDetails: Items reads both prices per unit and in total, AH desc, n/a w
       list.spec.columns[4].label, list.spec.columns[5].label, list.spec.columns[6].label,
       list.spec.columns[7].label }, ","), "Item,Qty,Vendor/u,Vendor,AH/u,AH,Source")
     assertEqual(cells(list, 1), "Stormcharged Bracers|Bismuth|Ironclaw Ore|Broken Fang", "AH value, largest first")
-    assertEqual(row(list, 1), "Stormcharged Bracers|1|14g|14g|480g|480g|Kill")
-    assertEqual(row(list, 2), "Bismuth|212|12s 05c|25g 54s 60c|2g 09s 91c|445g 92c|Gathering")
-    assertEqual(row(list, 4), "Broken Fang|2|94s 22c|1g 88s 44c|n/a|1g 88s 44c|Kill",
+    assertEqual(T.coinLetters(row(list, 1)), "Stormcharged Bracers|1|14g|14g|480g|480g|Kill")
+    assertEqual(T.coinLetters(row(list, 2)), "Bismuth|212|12s 05c|25g 54s 60c|2g 09s 91c|445g 92c|Gathering")
+    assertEqual(T.coinLetters(row(list, 4)), "Broken Fang|2|94s 22c|1g 88s 44c|n/a|1g 88s 44c|Kill",
       "no AH price: n/a per unit, the vendor price in the total (F8)")
     local r, g = list.spec.columns[1].color(list:Visible()[1])
     assertTrue(r ~= nil and g ~= nil, "the item name is quality-colored")
@@ -207,12 +208,12 @@ test("FarmDetails: Money shares, Costs by reason then currency, Currencies by qu
       FD:Open(ref)
       FD:SelectTab("Money")
       local money = dw().lists.Money
-      assertEqual(row(money, 1), "Kill|196g 10s|75%")
-      assertEqual(row(money, 2), "Container|65g|25%")
+      assertEqual(T.coinLetters(row(money, 1)), "Kill|196g 10s|75%")
+      assertEqual(T.coinLetters(row(money, 2)), "Container|65g|25%")
       FD:SelectTab("Costs")
       local costs = dw().lists.Costs
-      assertEqual(row(costs, 1), "Buy|-11g")
-      assertEqual(row(costs, 2), "Repair|-9g")
+      assertEqual(T.coinLetters(row(costs, 1)), "Buy|-11g")
+      assertEqual(T.coinLetters(row(costs, 2)), "Repair|-9g")
       assertEqual(row(costs, 3), "Valorstones|x40", "the currency spent comes after the copper")
       FD:SelectTab("Currencies")
       assertEqual(row(dw().lists.Currencies, 1), "Valorstones|120|Kill")
@@ -256,9 +257,9 @@ test("FarmDetails: the Log reads newest first and decodes each kind", function()
     FD:SelectTab("Log")
     local list = dw().lists.Log
     assertEqual(row(list, 1), "00:00:40|Quest turned in: A Glint of Ore||Quest")
-    assertEqual(row(list, 2), "00:00:30|Repair|-9g|Cost")
-    assertEqual(row(list, 3), "00:00:20|3g 12s looted|3g 12s|Kill")
-    assertEqual(row(list, 4), "00:00:10|Bismuth x5|10g 49s 55c|Gathering", "the value at the headline measure (AH)")
+    assertEqual(T.coinLetters(row(list, 2)), "00:00:30|Repair|-9g|Cost")
+    assertEqual(T.coinLetters(row(list, 3)), "00:00:20|3g 12s looted|3g 12s|Kill")
+    assertEqual(T.coinLetters(row(list, 4)), "00:00:10|Bismuth x5|10g 49s 55c|Gathering", "the value at the headline measure (AH)")
     assertFalse(dw().note:IsShown(), "nothing was dropped")
   end)
 end)
@@ -294,6 +295,136 @@ test("FarmDetails: a header click sorts Items; the Log is not re-sortable", func
     log:HeaderClick("t")
     assertEqual(cells(log, 1), before)
   end)
+end)
+
+-- ── the look: stripes, source colors, columns that fit (feedback round F8) ────────────────────
+
+--- The pooled row bound to the `i`th visible entry (the pool's order is not the screen's).
+local function rowAt(list, i)
+  local e = list:Visible()[i]
+  for _, r in ipairs(list.pool.active) do
+    if r.entry == e then return r end
+  end
+  error("no row bound to visible entry " .. i, 2)
+end
+
+--- The text color row `i`'s cell `col` was bound in, as "r,g,b" to two places.
+local function cellColor(list, i, col)
+  local r, g, b = rowAt(list, i).cells[col]:GetTextColor()
+  if r == nil then return "unset" end
+  return ("%.2f,%.2f,%.2f"):format(r, g, b)
+end
+
+local function hue(key)
+  local c = NS.Analytics._fmt.SOURCE_COLOR[key]
+  return ("%.2f,%.2f,%.2f"):format(c[1], c[2], c[3])
+end
+
+test("FarmDetails: every tab stripes every second row, by its place in the data", function()
+  -- red under: rows bound with no stripe, or striped on the first row.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } }, [3009] = { qty = 4, src = { QUEST = 4 } } }
+    s.activity.rep = { [2590] = { name = "Council of Dornogal", delta = 750 } }
+    FD:Open(save(s))
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      local list = dw().lists[name]
+      local n = #list:Visible()
+      assertTrue(n >= 2, name .. " binds two rows or more")
+      for i = 1, n do
+        local r = rowAt(list, i)
+        assertEqual(r.striped, i % 2 == 0, name .. " row " .. i)
+        assertEqual(r.stripe:IsShown(), i % 2 == 0, name .. " row " .. i .. "'s band")
+      end
+    end
+  end)
+end)
+
+test("FarmDetails: Source cells take the History window's source hues, Costs its reason hues", function()
+  -- red under: a Source column left in the body color, or Costs' reasons uncolored.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100, QUEST = 20 } } }
+    s.costCurrencies = { [3008] = 40 }
+    FD:Open(save(s))
+    -- By name: the Items list keeps the sort an earlier case's header click left it on.
+    local items = dw().lists.Items
+    local at = {}
+    for i, e in ipairs(items:Visible()) do at[e.name] = i end
+    assertEqual(cellColor(items, at["Stormcharged Bracers"], 7), hue("KILL"), "Stormcharged Bracers, a kill")
+    assertEqual(cellColor(items, at["Bismuth"], 7), hue("GATHERING"), "Bismuth, gathered")
+    local q = cellColor(items, at["Stormcharged Bracers"], 1)
+    local qq = ("%.2f,%.2f,%.2f"):format(NS.QualityColor(2))
+    assertEqual(q, qq, "the item name keeps its quality color")
+    FD:SelectTab("Money")
+    assertEqual(cellColor(dw().lists.Money, 1, 1), hue("KILL"))
+    assertEqual(cellColor(dw().lists.Money, 2, 1), hue("CONTAINER"))
+    FD:SelectTab("Currencies")
+    assertEqual(cellColor(dw().lists.Currencies, 1, 3), hue("KILL"))
+    FD:SelectTab("Costs")
+    local costs = dw().lists.Costs
+    assertEqual(cellColor(costs, 1, 1), hue("BUY"))
+    assertEqual(cellColor(costs, 2, 1), hue("REPAIR"))
+    local spent = cellColor(costs, 3, 1)
+    assertTrue(spent ~= hue("BUY") and spent ~= hue("REPAIR"), "a currency spent has no reason hue")
+    FD:SelectTab("Log")
+    local log = dw().lists.Log
+    assertEqual(cellColor(log, 1, 4), hue("QUEST"))
+    assertEqual(cellColor(log, 2, 4), hue("REPAIR"), "a cost line's source in its reason hue")
+    assertEqual(cellColor(log, 4, 4), hue("GATHERING"))
+    assertEqual(FD.SourceColor(nil), nil)
+    assertEqual(FD.SourceColor("NOT_A_SOURCE"), nil)
+  end)
+end)
+
+--- Every column of `list` inside the table: the widths sum to it and each header cell ends inside it.
+local function assertFits(list, what)
+  local total = FD.ContentWidth() - NS.FarmList.BAR_W
+  local sum = 0
+  for i, w in ipairs(list.widths) do
+    assertTrue(w > 0, what .. " column " .. i .. " has a width")
+    sum = sum + w
+  end
+  assertTrue(sum <= total, ("%s: the columns (%d) fit the table (%d)"):format(what, sum, total))
+  assertTrue(total - sum <= #list.widths, what .. ": the name column takes the rest")
+end
+
+test("FarmDetails: every tab's columns fit the table at the minimum size and at a wide one", function()
+  -- red under: a fixed column run past the right edge (Money's Share, Costs' Amount), or a tab
+  -- built at one size keeping its columns at another.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
+    FD:Open(save(s))
+    local f = dw()
+    for _, size in ipairs({ { 1920, 1080 }, { 480, 300 } }) do
+      f:SetSize(size[1], size[2])
+      for _, name in ipairs(FD.TABS) do
+        FD:SelectTab(name)
+        assertFits(f.lists[name], name .. " at " .. size[1])
+      end
+    end
+    -- Built wide, shrunk to the minimum on another tab: Money fits when it comes back.
+    f:SetSize(1920, 1080)
+    FD:SelectTab("Money")
+    FD:SelectTab("Items")
+    f:SetSize(480, 300)
+    FD:RelayoutShown()
+    FD:SelectTab("Money")
+    assertFits(f.lists.Money, "Money, shrunk behind another tab")
+  end)
+end)
+
+test("FarmList: FitWidths gives the name column the rest and shrinks fixed columns that would overflow", function()
+  local FL = NS.FarmList
+  local cols = { { key = "name" }, { key = "a", width = 100 }, { key = "b", width = 60 } }
+  assertEqual(table.concat(FL.FitWidths(cols, 400), ","), "240,100,60", "the rest to the name column")
+  local tight = FL.FitWidths(cols, 150)
+  assertTrue(tight[1] >= FL.FLEX_MIN, "the name column keeps its floor")
+  assertTrue(tight[1] + tight[2] + tight[3] <= 150, "and the fixed columns shrink to fit")
+  assertTrue(tight[2] > tight[3], "in proportion")
+  assertEqual(table.concat(FL.FitWidths(cols, 0), ","), "40,100,60", "unmeasured: the given widths and the floor")
 end)
 
 -- ── resize ───────────────────────────────────────────────────────────────────────────────────
@@ -455,46 +586,118 @@ end)
 
 -- ── the summary ──────────────────────────────────────────────────────────────────────────────
 
-test("FarmDetails: the summary reads the mockup's golden text", function()
+--- The farm settings row `key` set to `v` for the call, then put back.
+local function withFarm(key, v, fn)
+  local fs = NS.db.profile.settings.farm
+  local old = fs[key]
+  fs[key] = v
+  local ok, err = pcall(fn)
+  fs[key] = old
+  if not ok then error(err, 0) end
+end
+
+local function tableRows(t)
+  local out = {}
+  for i = 1, t.shown do out[i] = T.coinLetters(t:RowText(i)) end
+  return table.concat(out, ";")
+end
+
+test("FarmDetails: the summary is the HUD with its Finished badge, two meta lines and three tables (F9)", function()
+  -- red under: the old meta/headline/kv lines, a table without headers, or names without their hue.
+  world(function()
+    local ref = save(mockFinished())
+    withFarm("hideZero", true, function()
+      FD:OpenSummary(ref)
+      local f = sw()
+      assertTrue(f:IsShown())
+      assertEqual(f.title:GetText(), "Session summary: Isle of Dorn")
+      assertTrue(f.hud:IsShown(), "the panel's HUD")
+      assertEqual(f.hud.zone:GetText(), "Isle of Dorn", "the primary zone")
+      assertEqual(f.hud.badge.fs:GetText(), "Finished")
+      assertEqual(f.hud.badgeToken, "text.muted", "the finished state color (F6)")
+      assertEqual(#f.hud.chips, 0, "no chips: Activity carries them")
+      assertEqual(f.hud.meta[1]:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active, 17 m paused")
+      local second = f.hud.meta[2]:GetText()
+      assertTrue(second:find("Charone", 1, true) ~= nil, "the character")
+      assertTrue(second:find("Isle of Dorn, Ringing Deeps", 1, true) ~= nil, "the zones by time")
+      assertFalse(f.hud.meta[1]:GetWordWrap() == true, "a meta line cuts, never wraps")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,466g")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g /h")
+      assertEqual(T.coinLetters(f.hud.boxes.vendor.total:GetText()), "327g 50s")
+      assertTrue(f.hud.seg.gross.__pressed, "the HUD's basis")
+      assertEqual(f.activityTable.heading:GetText(), "Activity")
+      assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
+      assertEqual(tableRows(f.activityTable), "Mobs looted|97|Items looted|402;Nodes gathered|88|Quests turned in|5")
+      assertEqual(f.topTable.heading:GetText(), "Top items")
+      assertEqual(f.topTable:HeaderText(), "Item|Qty|AH value")
+      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g;Ironclaw Ore|96|278g")
+      local r, g, b = NS.QualityColor(2)
+      local cr, cg, cb = f.topTable.rows[1].cells[1]:GetTextColor()
+      assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(r, g, b), "the quality color")
+      assertEqual(f.sourceTable.heading:GetText(), "By source")
+      assertEqual(f.sourceTable:HeaderText(), "Source|Value|Share")
+      -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
+      assertEqual(tableRows(f.sourceTable), "Gathering|723g|49%;Kill|677g|46%;Container|65g|5%")
+      local kr, kg, kb = FD.SourceColor("KILL")
+      cr, cg, cb = f.sourceTable.rows[2].cells[1]:GetTextColor()
+      assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(kr, kg, kb), "the source hue (F8)")
+      assertTrue(f.topTable.rows[2].striped and not f.topTable.rows[1].striped, "every second row striped")
+      assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
+      assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
+    end)
+  end)
+end)
+
+test("FarmDetails: the summary's Activity follows the panel's hideZero", function()
+  world(function()
+    local ref = save(mockFinished())
+    withFarm("hideZero", false, function()
+      FD:OpenSummary(ref)
+      local rows = tableRows(sw().activityTable)
+      assertTrue(rows:find("Fish caught|0", 1, true) ~= nil, "a zero line shows with hideZero off: " .. rows)
+    end)
+  end)
+end)
+
+test("FarmDetails: nothing in the summary draws past its frame (F9)", function()
+  -- red under: a height that ignores a table or the strip, so a row lands under the footer or outside.
+  world(function()
+    local function check(what)
+      local f = sw()
+      local footerTop = f:GetHeight() - NS.FooterHeight()
+      assertTrue(f.bodyBottom ~= nil and f.bodyBottom <= footerTop, what .. ": the body ends above the footer")
+      for _, t in ipairs({ f.activityTable, f.topTable, f.sourceTable }) do
+        for i = 1, t.shown do
+          local y = t.rows[i].__points[1].y
+          assertTrue(-y + t.rowH <= footerTop, what .. ": a row inside the frame")
+        end
+      end
+    end
+    local ref = save(mockFinished())
+    FD:OpenSummary(ref)
+    check("the mockup's session")
+    -- A money-only session: no items, so Top items is not drawn and the window shrinks to fit.
+    local s = mockFinished(2)
+    s.items, s.money = {}, { KILL = 50000 }
+    s.totals = FM.Totals(s)
+    FD:OpenSummary(save(s))
+    assertFalse(sw().topTable:IsShown(), "no items, no Top items table")
+    assertTrue(sw().sourceTable:IsShown())
+    check("a money-only session")
+  end)
+end)
+
+test("FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow", function()
   world(function()
     local ref = save(mockFinished())
     FD:OpenSummary(ref)
     local f = sw()
-    assertTrue(f:IsShown())
-    assertEqual(f.title:GetText(), "Session summary: Isle of Dorn")
-    assertEqual(f.meta:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active (17 m paused)"
-      .. " \194\183 Charone \194\183 Isle of Dorn, Ringing Deeps")
-    assertEqual(f.value:GetText(), "1,466g")
-    assertEqual(f.rate:GetText(), "1,221g/h")
-    assertEqual(f.sub:GetText(), "Gross, AH value \194\183 net 1,446g \194\183 1,205g/h")
-    local kv = {}
-    for i, p in ipairs(f.kv) do kv[i] = p.k:GetText() .. "=" .. p.v:GetText() end
-    assertEqual(table.concat(kv, "|"), "Money looted=261g 10s|Items, vendor / AH=66g 40s / 1,204g 90s"
-      .. "|Costs (repairs 9g, buys 11g)=-20g")
-    local m = f.model
-    local act = {}
-    for i, line in ipairs(m.activity) do act[i] = line.label .. "=" .. line.text end
-    assertEqual(table.concat(act, "|"), "Mobs looted=97|Items looted=402|Nodes gathered=88|Quests turned in=5",
-      "the enabled, non-zero lines")
-    local top = {}
-    for i, p in ipairs(f.top) do if p.k:IsShown() then top[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    assertEqual(table.concat(top, "|"), "Stormcharged Bracers=480g|Bismuth x212=445g|Ironclaw Ore x96=278g")
-    local src = {}
-    for i, p in ipairs(f.src) do if p.k:IsShown() then src[i] = p.k:GetText() .. "=" .. p.v:GetText() end end
-    assertEqual(table.concat(src, "|"), "Gathering=723g \194\183 49%|Kill=678g \194\183 46%|Container=65g \194\183 5%")
-    assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
-    assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
-  end)
-end)
-
-test("FarmDetails: the summary's costs read n/a with ledger capture off", function()
-  world(function()
-    local ref = save(mockFinished())
-    withSettings({ recordGold = false }, function()
-      FD:OpenSummary(ref)
-      assertEqual(sw().kv[3].k:GetText(), "Costs")
-      assertEqual(sw().kv[3].v:GetText(), "n/a (needs ledger capture)")
-    end)
+    f.hud.seg.net:__fire("OnClick", "LeftButton")
+    M.__fireTimers()
+    assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "through the schema")
+    assertTrue(f.hud.seg.net.__pressed)
+    assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,446g", "net: costs off")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
   end)
 end)
 
@@ -554,5 +757,93 @@ test("FarmDetails: Resolve reads without writing and answers nil for a missing s
     assertEqual(ref.store, "live"); assertEqual(ref.char, me()); assertEqual(ref.id, 4)
     NS.SimStores.farm = {}
     assertEqual(FD.Ref().store, "sim", "a simulation's store while one runs")
+  end)
+end)
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+
+local tips = dofile("tests/farm_tips.lua")(M)
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+local function has(got, piece) return got:find(piece, 1, true) ~= nil end
+local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+
+test("FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)", function()
+  -- red under: an Items or Currencies row with no tooltip, a copper cost or money row left mute, a
+  -- column header with no explanation, or a row tooltip at the cursor.
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 40, src = { KILL = 40 } } }
+    s.costCurrencies = { [3008] = 5 }
+    FD:Open(save(s))
+    local items = dw().lists.Items
+    local got = hover(rowAt(items, 1))
+    assertEqual(got, "SetOwner SetHyperlink(" .. items:Visible()[1].link .. ") Hide", "the row's own item")
+    tipSpy.assertBody(tipSpy(function() rowAt(items, 1):__fire("OnEnter") end), rowAt(items, 1), "an Items row")
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      for i, col in ipairs(dw().lists[name].spec.columns) do
+        local h = hover(dw().lists[name].headCells[i])
+        assertTrue(has(h, "AddLine(" .. col.label .. ")") and #h > #("SetOwner AddLine(" .. col.label .. ") Hide"),
+          name .. " > " .. col.label .. " explains itself: " .. h)
+      end
+    end
+    assertTrue(has(hover(dw().lists.Items.headCells[6]), "the vendor price standing in"), "what AH counts")
+    FD:SelectTab("Currencies")
+    assertEqual(hover(rowAt(dw().lists.Currencies, 1)), "SetOwner SetCurrencyByID(3008) Hide")
+    FD:SelectTab("Money")
+    got = hover(rowAt(dw().lists.Money, 1))
+    assertTrue(has(got, "AddLine(Kill)") and has(got, "75% of the money looted."), T.coinLetters(got))
+    FD:SelectTab("Costs")
+    local costs = dw().lists.Costs
+    got = hover(rowAt(costs, 1))
+    assertTrue(has(got, "AddLine(" .. costs:Visible()[1].label .. ")"), "the reason: " .. got)
+    assertTrue(has(got, "Net takes it off."), "a copper cost says Net takes it off: " .. got)
+    assertEqual(hover(rowAt(costs, 3)), "SetOwner SetCurrencyByID(3008) Hide", "a currency cost its currency")
+  end)
+end)
+
+test("FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)", function()
+  -- red under: an item line with no item tooltip, a reputation or experience line with none, or a
+  -- tooltip on a line whose row already says it all.
+  world(function()
+    local s = mockFinished()
+    s.activity.rep = { [2590] = { name = "Council of Dornogal", delta = 250 } }
+    assertEqual(select(2, FD.LogTip(s, FM.Pack(10, "i", 210930, 5, "GATHERING"))), LINK_BISMUTH)
+    assertEqual(FD.LogTip(s, FM.Pack(10, "i", 999, 1, "KILL")), "item", "an item the session has no link for")
+    assertEqual(select(2, FD.LogTip(s, FM.Pack(10, "i", 999, 1, "KILL"))), "item:999")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "c", 3008, 4, "KILL")) }, ","), "currency,3008")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "r", 2590, 250)) }, ","),
+      "text,Council of Dornogal,+250 reputation with this faction.")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "x", 1200)) }, ","), "text,Experience,+1,200 experience points.")
+    assertEqual(table.concat({ FD.LogTip(s, FM.Pack(10, "o", "REPAIR", 0, 3008, 5)) }, ","), "currency,3008")
+    assertEqual(FD.LogTip(s, FM.Pack(10, "m", 100, "KILL")), nil, "a money line says it all")
+    assertEqual(FD.LogTip(s, FM.Pack(10, "q", 7001, "A Glint of Ore")), nil)
+    s.log[#s.log + 1] = FM.Pack(50, "x", 1200)
+    FD:Open(save(s))
+    FD:SelectTab("Log")
+    local list = dw().lists.Log
+    assertEqual(hover(rowAt(list, 1)), "SetOwner AddLine(Experience) AddLine(+1,200 experience points.) Hide",
+      "the newest line, experience")
+    assertEqual(hover(rowAt(list, 5)), "SetOwner SetHyperlink(" .. LINK_BISMUTH .. ") Hide", "the item line")
+    assertEqual(hover(rowAt(list, 2)), "", "the quest line draws none")
+  end)
+end)
+
+test("FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)", function()
+  world(function()
+    FD:OpenSummary(save(mockFinished()))
+    local f = sw()
+    assertEqual(hover(f.topTable:Row(1)), "SetOwner SetHyperlink(" .. LINK_BRACERS .. ") Hide")
+    assertTrue(has(hover(f.topTable:HeaderHit(3)), "AddLine(AH value)"))
+    assertTrue(has(hover(f.sourceTable:HeaderHit(3)), "AddLine(Share)"))
+    assertTrue(has(hover(f.activityTable:HeaderHit(1)), "AddLine(Source)"))
+    assertEqual(hover(f.sourceTable:Row(1)), "", "a source row says it all")
+    assertTrue(has(hover(f.hud.badge), "AddLine(Finished)"))
+    assertTrue(has(hover(f.hud.boxes.ah), "AddLine(Auction value (Gross))"))
+    tipSpy.assertBody(tipSpy(function() f.topTable:Row(1):__fire("OnEnter") end), f.topTable:Row(1), "a summary row")
+    with(NS, { IsStoodDown = function() return true end }, function()
+      assertEqual(hover(f.topTable:Row(1)), "", "refused while stood down")
+    end)
   end)
 end)

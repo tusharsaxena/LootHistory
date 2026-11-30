@@ -65,6 +65,45 @@ local function feedRows(fid)
   return out
 end
 
+-- ── the Countdown tab (feedback round F25) ────────────────────────────────────────────────────
+
+test("Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)", function()
+  local P, leaves = prefix("main"), {}
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Countdown" then leaves[#leaves + 1] = row.path:sub(#P + 1) end
+  end
+  assertEqual(leaves[1], "timerBar", "the switch first, moved from Motion")
+  local have = {}
+  for _, l in ipairs(leaves) do have[l] = true end
+  for _, l in ipairs({ "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+                       "barColorFromSkin", "barHeight", "barPosition", "barDirection", "barFrom", "barTrack",
+                       "barTrackColor" }) do
+    assertTrue(have[l], "a Countdown row: " .. l)
+  end
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Motion" then assertTrue(row.path ~= P .. "timerBar", "no longer on Motion") end
+  end
+  local h = NS.Schema:FindRow(P .. "barHeight")
+  assertEqual(h.min, 1); assertEqual(h.max, 12); assertEqual(h.default, 2, "today's 2 px")
+  assertEqual(NS.Schema:FindRow(P .. "barPosition").default, "bottom")
+  assertEqual(NS.Schema:FindRow(P .. "barDirection").default, "drain")
+  assertEqual(NS.Schema:FindRow(P .. "barFrom").default, "left")
+  assertEqual(NS.Schema:FindRow(P .. "barTrack").default, false, "the track off by default")
+  -- options-ui-§22: a row that matters only while the bar is on is grayed, never hidden.
+  -- (review of N2.4: a path here grays while the bar is ON, so it is a predicate on the bar being off)
+  local saved = NS.Schema:Get(P .. "timerBar")
+  for _, l in ipairs({ "barHeight", "barPosition", "barDirection", "barFrom", "barTrack" }) do
+    local row = NS.Schema:FindRow(P .. l)
+    assertEqual(type(row.disabledIf), "function", l .. ": a predicate")
+    NS.Schema:Set(P .. "timerBar", true)
+    assertFalse(row.disabledIf(row), l .. " is live with the bar on")
+    NS.Schema:Set(P .. "timerBar", false)
+    assertTrue(row.disabledIf(row), l .. " grays with the bar off")
+    assertTrue(row.tooltip:find("Needs Countdown timer bar.", 1, true) ~= nil, l .. " says what it needs")
+  end
+  NS.Schema:Set(P .. "timerBar", saved)
+end)
+
 -- ── registration and chrome ──────────────────────────────────────────────────────────────────
 
 test("Toasts page: registered as its own settings page, between General and Profiles", function()
@@ -78,22 +117,29 @@ test("Toasts page: registered as its own settings page, between General and Prof
   if at.Profiles then assertTrue(at.Toasts < at.Profiles, "and before Profiles") end
 end)
 
-test("Toasts page: the banner lists the three feeds, in order, and picks Main first", function()
+test("Toasts page: the banner lists the three feeds, in order, and picks Loot first", function()
   onPage("main", "General", function(_, ctx)
     local dd = ctx.__bannerDropdown
     assertTrue(dd ~= nil, "the banner draws its picker")
     assertEqual(dd.labelText, "Feed")
     assertEqual(table.concat(dd.order, ","), "main,progress,extra")
-    assertEqual(dd.list.main, "Main feed"); assertEqual(dd.list.progress, "Progress feed")
+    assertEqual(dd.list.main, "Loot"); assertEqual(dd.list.progress, "Progress", "F19's names")
     assertEqual(dd.list.extra, "Third feed")
     assertEqual(dd.value, "main")
   end)
 end)
 
-test("Toasts page: the strip is General, Content, Style, Motion, Behavior", function()
+test("Toasts page: the strip is General, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28)", function()
   onPage("main", "General", function(_, ctx)
-    assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs")
-    assertEqual(table.concat(ST.TABS, ","), "General,Content,Style,Motion,Behavior")
+    assertEqual(#ctx.__tabLayout.buttons, 6, "six tabs, the Layout tab second (N3.3b)")
+    assertEqual(table.concat(ST.TABS, ","), "General,Layout,Style,Motion,Countdown,Behavior")
+    local P = "settings.toasts.feeds.main."
+    assertEqual(NS.Schema:FindRow(P .. "gap").group, "General", "gap and width are placement (F28)")
+    assertEqual(NS.Schema:FindRow(P .. "width").group, "General")
+    assertEqual(NS.Schema:FindRow(P .. "kinds.item").group, "Behavior", "the kinds are behavior (F28)")
+    assertEqual(NS.Schema:FindRow(P .. "price").group, "Behavior")
+    assertEqual(NS.Schema:FindRow("settings.toasts.hideAlerts").group, "General",
+      "the page-wide alerts row on General, options-ui-§14's first tab")
     local groups, seen = {}, {}
     for _, row in ipairs(feedRows("main")) do
       if not seen[row.group] then seen[row.group] = true; groups[#groups + 1] = row.group end
@@ -115,14 +161,14 @@ test("Toasts page: picking a feed keeps the tab and filters the rows to that fee
       assertEqual(row.feed, "progress", row.path .. " is another feed's")
       assertEqual(row.group, "Style")
     end
-    ctx.activeTab = "Behavior"
+    ctx.activeTab = "General"
     TP.Select("extra")
     local page = 0
     for _, row in ipairs(seen) do
       if row.feed == nil then page = page + 1; assertEqual(row.path, "settings.toasts.hideAlerts") end
       if row.feed then assertEqual(row.feed, "extra") end
     end
-    assertEqual(page, 1, "the page-wide alert row is drawn under every feed's Behavior tab")
+    assertEqual(page, 1, "the page-wide alert row is drawn under every feed's General tab (F28, options-ui-§14)")
     assertFalse(TP.Select("nosuch"), "an unknown feed is refused")
     assertEqual(TP.Selected(), "extra")
   end)
@@ -175,6 +221,10 @@ test("Toasts rows: the nudge sliders span the Feed's clamp, and the enter values
   for i, o in ipairs(NS.Schema:FindRow(prefix("main") .. "slot").values) do slots[i] = o.value end
   assertEqual(table.concat(slots, ","), table.concat(C.TOAST_SLOTS, ","))
   assertEqual(NS.Schema:FindRow(prefix("main") .. "shown").max, C.TOAST_SHOWN_MAX)
+  local gap = NS.Schema:FindRow(prefix("main") .. "gap")   -- F15: the space between toasts, named for it
+  assertEqual(gap.label, "Gap between toasts (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
+  assertEqual(gap.default, 5, "today's spacing, kept")
+  assertEqual(NS.Schema:FindRow(prefix("main") .. "timerBar").default, true, "the countdown bar on by default (F14)")
 end)
 
 test("Toasts rows: every color has its class companion beside it, but the kind palette, and none is disabled", function()
@@ -199,7 +249,7 @@ test("Toasts rows: the appearance rows are Retail's", function()
   local seen
   local saved = O.RenderRows
   O.RenderRows = function(ctx, rows, ...) seen = rows; return saved(ctx, rows, ...) end
-  local ok, err = pcall(onPage, "main", "Content", function()
+  local ok, err = pcall(onPage, "main", "Behavior", function()
     local found = false
     for _, row in ipairs(seen or {}) do
       if row.path == prefix("main") .. "kinds.appearance" then found = true end
@@ -242,8 +292,8 @@ test("Toasts page: the General tab carries Test feed, Unlock and Reset feed; Sty
   end)
 end)
 
-test("Toasts page: the Content tab draws Hide sources with the set picker", function()
-  onPage("progress", "Content", function(widgets)
+test("Toasts page: the Behavior tab draws Hide sources with the set picker (F28)", function()
+  onPage("progress", "Behavior", function(widgets)
     local group
     for _, w in ipairs(widgets) do if w.type == "InlineGroup" and w.titleText == "Hide sources" then group = w end end
     if not group then
@@ -259,10 +309,9 @@ end)
 
 test("Toasts page: New feed turns on the next feed that is off and picks it; none left says so", function()
   onPage("main", "General", function()
+    -- F19: Loot and Progress both ship on, so the third feed is the one New feed turns on.
     assertTrue(TP.AddFeed())
-    assertTrue(stored("progress").enabled, "Progress was the first off")
-    assertEqual(TP.Selected(), "progress")
-    assertTrue(TP.AddFeed())
+    assertTrue(stored("extra").enabled, "the third feed was the first off")
     assertEqual(TP.Selected(), "extra")
     local lines = {}
     local savedPrint = NS.Print

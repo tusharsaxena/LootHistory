@@ -426,13 +426,13 @@ test("Tooltip page: Defaults restores every Tooltip row and no other page's", fu
   show(tooltipPanel())
   NS.Schema:Set("settings.tooltip.modifier", "alt")
   NS.Schema:Set("settings.tooltip.layout", "key")
-  local farm = NS.db.profile.settings.farm.headlineBasis
-  NS.Schema:Set("settings.farm.headlineBasis", "net")
+  local farm = NS.db.profile.settings.farm.hudBasis
+  NS.Schema:Set("settings.farm.hudBasis", "net")
   NS.TooltipPage.ctx.panel.defaultsOnClick()
   assertEqual(t.modifier, "none", "a General-tab row")
   assertEqual(t.layout, "line", "a Containers row")
-  assertEqual(NS.db.profile.settings.farm.headlineBasis, "net", "the Farm page is not this page's")
-  NS.Schema:Set("settings.farm.headlineBasis", farm)
+  assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "the Farm page is not this page's")
+  NS.Schema:Set("settings.farm.hudBasis", farm)
   assertEqual(NS.TooltipPage.DEFAULTS_TOOLTIP,
     "Restores every setting on the Tooltip page to its default. Other pages are not changed.")
   tooltipPanel():Hide()
@@ -452,7 +452,8 @@ test("Farm page: the strip is General then Activity, each drawing its rows", fun
   assertEqual(#ctx.__tabLayout.buttons, 2, "two tabs")
   assertEqual(table.concat(NS.SchemaFarm.TABS, ","), "General,Activity")
   assertEqual(ctx.activeTab, "General", "General first")
-  assertTrue(findByLabel(created, "Headline") ~= nil, "General draws Headline")
+  assertTrue(findByLabel(created, "Show in the HUD") ~= nil, "General draws Show in the HUD")
+  assertTrue(findByLabel(created, "Headline value") == nil, "and no retired Headline value (F3)")
   assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") ~= nil, "and the cap")
   assertTrue(findByLabel(created, "Mobs looted") == nil, "but no activity line")
   local act = clickTab(panel, ctx, 2)
@@ -468,11 +469,11 @@ test("Farm page: Defaults restores every Farm row and leaves Sessions kept per c
   local f, g = NS.db.profile.settings.farm, NS.db.global
   local savedKeep = g.farmKeep
   show(farmPanel())
-  NS.Schema:Set("settings.farm.headlineBasis", "net")
+  NS.Schema:Set("settings.farm.hudBasis", "net")
   NS.Schema:Set("settings.farm.activity.deaths", true)
   NS.Schema:Set("settings.farm.keep", 250)
   NS.FarmPage.ctx.panel.defaultsOnClick()
-  assertEqual(f.headlineBasis, "gross", "a General row back to its default")
+  assertEqual(f.hudBasis, "gross", "a General row back to its default")
   assertEqual(f.activity.deaths, false, "an Activity row too")
   assertEqual(g.farmKeep, 250, "the cap stays as it is")
   assertEqual(NS.FarmPage.DEFAULTS_TOOLTIP, "Restores every setting on the Farm page to its default. "

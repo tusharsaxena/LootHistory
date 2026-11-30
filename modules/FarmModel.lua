@@ -20,8 +20,11 @@ local C = NS.Constants
 --   M.OFFER_KINDS / OfferKind                   the instance offer's decision (D37)
 --   M.ACTIVITY / ActivityValue / ActivityLines  the activity tally's lines, in display order (§6)
 --   M.Clock / Short / Grouped / Signed / RateText / CopperText / DayLabel        display formatters
+--   M.Coins / GoldCoins / RateCoins             the windows' money, with coin icons (F7)
 --
--- Binds NS.Constants at load only (C.FARM, C.SourceType); date() is read at call time.
+-- Binds NS.Constants at load only (C.FARM, C.SourceType); date() and NS.Compat.CoinMarkup (pure
+-- text over the client's coin textures) are read at call time. CopperText and RateText stay plain
+-- letters for the chat lines; every window draws Coins, GoldCoins and RateCoins.
 
 M.VERSION = 1          -- a session's own shape stamp (`v`); a later reshape migrates by it
 
@@ -487,9 +490,9 @@ end
 
 -- ── best per zone (§5.9) ─────────────────────────────────────────────────────────────────────
 
-local function grossRate(s, measure)
+local function rateOf(s, measure, basis)
   if (s.activeSec or 0) < F().MIN_RATE_SEC then return nil end
-  return M.PerHour(M.Value(s.totals or M.Totals(s), measure, "gross"), s.activeSec)
+  return M.PerHour(M.Value(s.totals or M.Totals(s), measure, basis or "gross"), s.activeSec)
 end
 
 -- Whether `s` beats the zone's best so far: a higher rate, a tie to the earlier session.
@@ -499,12 +502,12 @@ local function beats(s, rate, best)
   return s.startedAt < best.s.startedAt
 end
 
---- The ids of each zone's best session at `measure` (gross per hour, eligible from MIN_RATE_SEC
---- active seconds; a tie to the earlier session), as a set.
-function M.BestPerZone(sessions, measure)
+--- The ids of each zone's best session at `measure` (per hour on `basis`, gross when nil, eligible
+--- from MIN_RATE_SEC active seconds; a tie to the earlier session), as a set.
+function M.BestPerZone(sessions, measure, basis)
   local best = {}
   for _, s in ipairs(sessions) do
-    local rate, zone = grossRate(s, measure), s.primaryZone
+    local rate, zone = rateOf(s, measure, basis), s.primaryZone
     if rate and zone and beats(s, rate, best[zone]) then best[zone] = { s = s, rate = rate } end
   end
   local ids = {}
@@ -649,6 +652,24 @@ function M.CopperText(copper)
   if #parts == 0 then return "0c" end
   if g == 0 then parts[1] = parts[1]:gsub("^0", "") end
   return sign .. table.concat(parts, " ")
+end
+
+-- ── coin icons (F7) ──────────────────────────────────────────────────────────────────────────
+
+local COMPACT = { compact = true }
+
+--- Copper with the client's coin icons, "763<g> 45<s>" (the non-zero parts; 0 copper for none),
+--- signed when negative: CopperText's shape drawn with icons, for every farm window.
+function M.Coins(copper) return NS.Compat.CoinMarkup(copper) end
+
+--- Whole gold with the gold icon ("1,466<g>", rounded down), the full Coins form under a gold: the
+--- ranked lists and the sessions list's totals.
+function M.GoldCoins(copper) return NS.Compat.CoinMarkup(copper, COMPACT) end
+
+--- A copper-per-hour rate in GoldCoins' form; nil is "—" (RateText's dash).
+function M.RateCoins(copperPerHour)
+  if not copperPerHour then return "\226\128\148" end
+  return NS.Compat.CoinMarkup(copperPerHour, COMPACT)
 end
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }

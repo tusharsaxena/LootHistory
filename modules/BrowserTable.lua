@@ -436,6 +436,10 @@ function BrowserTable:SetTestMode(on, why)
   showTestDataset(self, on)
   -- The toast feeds' half (#38, toast spec §8.7): each enabled feed's samples and test strip.
   if NS.Toasts and NS.Toasts.SetTestMode then NS.Toasts:SetTestMode(on) end
+  -- The farm panel's half (feedback round F13): a running sample session marked Test.
+  if NS.FarmPanel and NS.FarmPanel.SetTestMode then NS.FarmPanel:SetTestMode(on) end
+  -- And the tooltip's (F13): a stand-alone placeholder with the Loot History block.
+  if NS.HoldingsTip and NS.HoldingsTip.ShowPlaceholder then NS.HoldingsTip:ShowPlaceholder(on) end
   refreshPanel()
   return true
 end

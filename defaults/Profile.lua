@@ -29,7 +29,16 @@ local function feed(over)
     colors = { xp = { r = 0.898, g = 0.549, b = 1, a = 1 }, xpFromSkin = true,
                rep = { r = 0.31, g = 0.55, b = 1, a = 1 }, repFromSkin = true,
                skill = { r = 0.478, g = 0.655, b = 1, a = 1 }, skillFromSkin = true },
-    enter = "right", enterTime = 0.3, hold = 5, fade = 1, pulse = true, timerBar = false, smooth = true,
+    enter = "right", enterTime = 0.3, hold = 5, fade = 1, pulse = true, timerBar = true, smooth = true,
+    -- The countdown bar's look (feedback round F25): the canonical bar block, then its shape and track.
+    barTexture = "Ka0s Default", barAlpha = 1, barColor = { r = 1, g = 0.82, b = 0, a = 1 },
+    useClassColorBar = false, barTextureFromSkin = true, barColorFromSkin = true,
+    barHeight = 2, barPosition = "bottom", barDirection = "drain", barFrom = "left",
+    barTrack = false, barTrackColor = { r = 0, g = 0, b = 0, a = 0.5 }, useClassColorBarTrackColor = false,
+    barTrackColorFromSkin = true,
+    -- The toast layouts (feedback round F16-F19, F27): { [GainKind] = layout }, a kind with none
+    -- stored drawing modules/ToastLayout.lua's default, which reproduces today's toast.
+    layouts = {},
     shown = 5, merge = 3, showInCombat = true, clickThrough = false, pin = true, hoverTip = true,
   }
   for k, v in pairs(over) do f[k] = v end
@@ -96,10 +105,12 @@ NS.defaults.profile = {
     -- (#34b, D29-D33). layout is one of C.TIP_LAYOUT_OPTIONS; showAge brings back an old count's age
     -- (D31, off); showTotal gates the Total line (still under totalMin2). separator draws the hairline
     -- above the header and headerSize sets the header's points over the body text (D34, D35).
+    -- iconColors is a glyph pick's color per container ("rrggbb", absent = white, untinted; feedback
+    -- round F22), a fourth whole-value row; an item icon never reads it.
     tooltip          = { enabled = true, containers = true, warband = true, totalMin2 = true, modifier = "none",
                          showHint = true, showTotal = true,
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
-                         hidden = {}, icons = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false,
+                         hidden = {}, icons = {}, iconColors = {}, iconSize = NS.Constants.TIP_ICON_SIZE, layout = "line", showAge = false,
                          separator = true, headerSize = NS.Constants.TIP_HEADER_SIZE },
     -- The loot toast feeds (#38, toast spec §9.2): Main on, Progress and Third off (T15). New keys
     -- with defaults: AceDB merges them into every existing profile, so no migration is owed. The
@@ -107,8 +118,12 @@ NS.defaults.profile = {
     toasts = {
       hideAlerts = false,
       feeds = {
-        main     = feed{ enabled = true, slot = "BOTTOMRIGHT", x = -220, y = 180, grow = "up" },
-        progress = feed{ slot = "TOP", x = 0, y = -160, grow = "down",
+        -- Feedback round F19: no feed is built in; a new profile gets Loot and Progress, both on, and
+        -- core/Database.lua's v18 step keeps an existing profile's feeds as they were.
+        main     = feed{ enabled = true, slot = "BOTTOMRIGHT", x = -220, y = 180, grow = "up",
+                         kinds = { item = true, money = true, currency = true, reputation = false,
+                                   appearance = true, xp = false, skill = false } },
+        progress = feed{ enabled = true, slot = "TOP", x = 0, y = -160, grow = "down",
                          kinds = { item = false, money = false, currency = false, reputation = true,
                                    appearance = false, xp = true, skill = true } },
         extra    = feed{ slot = "TOPLEFT", x = 0, y = -120, grow = "down" },
@@ -133,8 +148,10 @@ NS.defaults.profile = {
     -- Farm mode (#39, farm spec §9.1). New keys with defaults, so AceDB merges them into every
     -- existing profile and no migration is owed. The rows that write them are M4.5's. `panel` and
     -- `details` are named non-setting state (the farm windows' geometry, §4.5), like `window`.
+    -- `hudBasis` (feedback round F2) is the HUD's Gross / Net switch; schema v17 carried the retired
+    -- `headlineBasis` into it and dropped `headlineValue` (F3).
     farm = {
-      headlineBasis = "gross", headlineValue = "ah", pauseOnAFK = true, idleMinutes = 5,
+      hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },

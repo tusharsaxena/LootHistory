@@ -76,7 +76,7 @@ local SUITES = {
   "test_ledger",
   "test_ledgerformat",
   "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_attribution", "test_attribution_out",
-  "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_content", "test_farm_model", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
+  "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_farm_model", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
   "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable", "test_export", "test_debuglog",
   -- Frame layering (frame-layering, item 030): the LAYERS table and where each own frame sits.
   -- Builds its own layer-recording instance, so its slot is free.
@@ -194,7 +194,7 @@ local SUITES = {
   -- modules/ToastBlizz.lua and the Toasts page (#38): the alert hiding and its restore, then the
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.
-  "test_toast_blizz", "test_panel_toasts",
+  "test_toast_blizz", "test_panel_toasts", "test_panel_toast_layout",
   -- core/SimSeam.lua, LibKa0s-Sim-1.0's answer seam over NS.Compat (LootHistory#37). After
   -- test_dispatch, with the whole addon loaded and brought up: its Unwrapped()-empty case then also
   -- catches a suite before it that swapped a Compat member and never put the wrapper back.
@@ -327,6 +327,15 @@ Kit.skinValues = {
     { file = "modules/BrowserTable.lua", substring = "return 1, 1, 1",
       why = "an item quality the client has no color for draws the common quality's white: an item quality color, the same under every skin",
       cause = "MC" },
+    { file = "core/CompatFarm.lua", substring = 'g = "Interface\\\\MoneyFrame\\\\UI-GoldIcon"',
+      why = "the client's gold coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
+    { file = "core/CompatFarm.lua", substring = 's = "Interface\\\\MoneyFrame\\\\UI-SilverIcon"',
+      why = "the client's silver coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
+    { file = "core/CompatFarm.lua", substring = 'c = "Interface\\\\MoneyFrame\\\\UI-CopperIcon"',
+      why = "the client's copper coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
+      cause = "F7" },
   },
 }
 -- The painted surfaces the skin-switch test flips, one object each (tests/skin_surfaces.lua).
@@ -407,6 +416,14 @@ local function ka0sDefault(fn)
   end
 end
 
+-- The coin markup (F7, NS.Compat.CoinMarkup) read back as letters, so a farm or toast pin stays
+-- readable: "763<gold icon> 45<silver icon>" is "763g 45s". Anything else passes through.
+local COIN_LETTER = { Gold = "g", Silver = "s", Copper = "c" }
+local function coinLetters(s)
+  if type(s) ~= "string" then return s end
+  return (s:gsub("|TInterface\\MoneyFrame\\UI%-(%a+)Icon[^|]*|t", COIN_LETTER))
+end
+
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -415,6 +432,7 @@ _G.LH_TEST = Kit.expose{
   addonFiles = ADDON_FILES, suites = SUITES, lifecycle = LIFECYCLE,
   forever = FOREVER, bagIndex = bagIndex, ME = ME, nameKey = nameKey, ka0sDefault = ka0sDefault,
   RETAIL_ONLY = RETAIL_ONLY, retailWords = retailWords, rollWonLine = rollWonLine,
+  coinLetters = coinLetters,
 }
 
 -- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the
@@ -423,5 +441,7 @@ _G.LH_TEST = Kit.expose{
 -- #34b (M5.3): the Tooltip page's icon browser, built once and kept for the session as the client
 -- keeps it, took the Retail run 2 MB past 320 (it stood at 319.5 before). 335 from the M5.4 review
 -- fixes: the run already peaked at 326 MB over its start under 330, and the new cases (the real
--- skin switches, the Holdings window opened by Open in Loot History) took it to 330.4.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 335 }
+-- skin switches, the Holdings window opened by Open in Loot History) took it to 330.4. 340 from the
+-- feedback round's N2.4 (F25): the Toasts page's Countdown tab, 45 more rows and their composed bar
+-- and color blocks, which the panel suites build and keep, took the Retail run to 335.4.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 340 }

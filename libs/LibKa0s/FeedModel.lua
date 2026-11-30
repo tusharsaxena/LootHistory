@@ -10,6 +10,7 @@
 --   Origin(slot, grow)     the container point that sits at the slot: the grow-origin edge
 --   SlotOffset(slot, x, y) slot, ox, oy: the nudge plus the slot's inset from the screen edge
 --   NudgeFromRect(...)     the nudge that puts a dragged container's rect back where it is
+--   PlaceFromRect(...)     the nearest slot to a dropped rect, and NudgeFromRect from it
 --   RowHeight(spec, layout, titleSize, lineSize)   a row's height for the lines its spec fills
 --   Layout(entries, layout)   every entry's targetY, newest first; answers the stack's height
 --   Advance(e, m, dt, paused, width)   one tick of an entry's phase machine
@@ -17,11 +18,16 @@
 --   Drain(waiting, n, present, freed)   which waiting entries present when the wait ends
 --
 -- Minor 1 (LootHistory#38, task S1 of the Feed build): the whole model.
+-- Minor 2 (Loot History's feedback round, F10): PlaceFromRect, so a drop far from the feed's slot
+-- lands where it was dropped instead of snapping back to NUDGE_MAX from the old slot.
+-- Minor 3 (Loot History's feedback round, F25): the countdown bar's look in the style snapshot,
+-- barHeight (clamped to BAR_HEIGHT_MIN..BAR_HEIGHT_MAX), barPosition, barDirection, barFrom,
+-- barTrack, barTrackColor and its barTrackColorFromSkin companion, each defaulting to the old look.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 1
+local MODEL_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -105,6 +111,9 @@ local GROW = setOf({ "UP", "DOWN" })
 local SIDE = setOf({ "left", "right" })
 local ENTER = setOf({ "none", "fade", "left", "right", "up", "down" })
 local BG_TYPE = setOf({ "none", "solid", "gradient", "texture" })
+local BAR_POSITION = setOf({ "bottom", "top" })
+local BAR_DIRECTION = setOf({ "drain", "fill" })
+local BAR_FROM = setOf({ "left", "right" })
 
 -- The look a style override falls back on, and the degraded look's own colors.
 M.BG_COLOR = { 0, 0, 0, 0.7 }
@@ -113,6 +122,8 @@ M.BORDER_COLOR = { 0.3, 0.3, 0.3, 1 }
 M.FONT_COLOR = { 1, 1, 1, 1 }
 M.BAR_COLOR = { 1, 1, 1, 1 }
 M.GLOW_COLOR = { 1, 0.82, 0, 1 }
+M.BAR_TRACK_COLOR = { 0, 0, 0, 0.5 }   -- the Default skin's own `bar.bg`
+M.BAR_HEIGHT, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX = 2, 1, 12   -- px
 M.FONT_SIZE, M.FONT_SIZE2 = 12, 10
 
 -- == the snapshot =============================================================================
@@ -167,7 +178,7 @@ end
 local FROM_SKIN = {
   "bgColorFromSkin", "borderStyleFromSkin", "borderColorFromSkin", "fontFromSkin", "fontSizeFromSkin",
   "fontShadowFromSkin", "fontColorFromSkin", "barTextureFromSkin", "barColorFromSkin",
-  "glowColorFromSkin",
+  "glowColorFromSkin", "barTrackColorFromSkin",
 }
 
 local function snapStyle(raw)
@@ -191,6 +202,13 @@ local function snapStyle(raw)
   s.fontClass = bool(rawget(raw, "fontClass"), false)
   s.barTexture = nonEmpty(rawget(raw, "barTexture"))
   s.barColor = colorOr(rawget(raw, "barColor"), M.BAR_COLOR)
+  local bh = rawget(raw, "barHeight")
+  s.barHeight = finite(bh) and clamp(bh, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX) or M.BAR_HEIGHT
+  s.barPosition = oneOf(rawget(raw, "barPosition"), BAR_POSITION, "bottom")
+  s.barDirection = oneOf(rawget(raw, "barDirection"), BAR_DIRECTION, "drain")
+  s.barFrom = oneOf(rawget(raw, "barFrom"), BAR_FROM, "left")
+  s.barTrack = bool(rawget(raw, "barTrack"), false)
+  s.barTrackColor = colorOr(rawget(raw, "barTrackColor"), M.BAR_TRACK_COLOR)
   s.glowColor = colorOr(rawget(raw, "glowColor"), M.GLOW_COLOR)
   return s
 end
@@ -253,6 +271,30 @@ function M.NudgeFromRect(slot, grow, left, bottom, right, top, W, H)
   local ix, iy = insets(slot)
   local N = lib.NUDGE_MAX
   return clamp(originX - slotX - ix, -N, N), clamp(originY - slotY - iy, -N, N)
+end
+
+--- The squared distance from `slot`'s anchor point (the screen point plus its inset, the point
+--- NudgeFromRect measures from) to the rect's grow origin for that slot.
+local function slotDistance(slot, grow, left, bottom, right, top, W, H)
+  local h, v = hpart(slot), vrow(slot)
+  local ix, iy = insets(slot)
+  local ax = ((h == "LEFT" and 0) or (h == "RIGHT" and W) or W / 2) + ix
+  local ay = ((v == "BOTTOM" and 0) or (v == "TOP" and H) or H / 2) + iy
+  local ox = (h == "LEFT" and left) or (h == "RIGHT" and right) or (left + right) / 2
+  local oy = grow == "DOWN" and top or bottom
+  local dx, dy = ox - ax, oy - ay
+  return dx * dx + dy * dy
+end
+
+--- Minor 2: the slot whose anchor point is nearest the dropped rect's grow origin, of the nine
+--- `lib.SLOTS` (a tie goes to the first in that order), and the nudge from it. Answers slot, x, y.
+function M.PlaceFromRect(grow, left, bottom, right, top, W, H)
+  local best, bestD
+  for _, slot in ipairs(lib.SLOTS) do
+    local d = slotDistance(slot, grow, left, bottom, right, top, W, H)
+    if not bestD or d < bestD then best, bestD = slot, d end
+  end
+  return best, M.NudgeFromRect(best, grow, left, bottom, right, top, W, H)
 end
 
 -- == heights and layout =======================================================================

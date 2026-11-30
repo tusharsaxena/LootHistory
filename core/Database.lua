@@ -290,6 +290,64 @@ local function dropItemSourcesSetting()
   return n
 end
 
+-- v16 -> v17 helper (feedback round 2026-11-29, F2 and F3): the farm panel's Headline (Gross or Net)
+-- becomes the HUD's switch, `settings.farm.hudBasis`, so a stored `headlineBasis` moves to it when the
+-- profile has not set one; the retired Headline value, `headlineValue`, is dropped with no meaning
+-- carried (the HUD shows vendor and AH value side by side, the lists rank by AH). The row count is the
+-- profiles changed. Idempotent: a second pass finds neither key.
+local function retireFarmHeadline()
+  local n = 0
+  local sv = NS.db and NS.db.sv
+  local profiles = type(sv) == "table" and sv.profiles
+  if type(profiles) ~= "table" then return 0 end
+  for _, prof in pairs(profiles) do
+    local farm = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.farm
+    if type(farm) == "table" and (farm.headlineBasis ~= nil or farm.headlineValue ~= nil) then
+      if farm.hudBasis == nil and (farm.headlineBasis == "gross" or farm.headlineBasis == "net") then
+        farm.hudBasis = farm.headlineBasis
+      end
+      farm.headlineBasis, farm.headlineValue = nil, nil
+      n = n + 1
+    end
+  end
+  return n
+end
+
+-- v17 -> v18 (feedback round F19): a new profile's feeds become Loot (items, money, currency,
+-- appearance) and Progress (reputation, XP, skill-ups), both on. An existing profile keeps what it
+-- had: wherever it stored nothing, the old defaults are written down (Main showed every kind, Progress
+-- was off), so the new defaults change nothing on screen. A fresh install, no history yet, has nothing
+-- to keep and is left on the new defaults. Idempotent (only unset values are written).
+local OLD_MAIN_KINDS = { "reputation", "xp", "skill" }
+local function keepFeedsUnderNewDefaults(g)
+  -- An account with history predates this step; so does any profile that already stores settings of
+  -- its own, whatever the history (a purge, a short retention). A blank profile on an empty account
+  -- is a fresh install's, and keeps the new defaults.
+  local olderAccount = type(g.history) == "table" and next(g.history) ~= nil
+  local sv = NS.db and NS.db.sv
+  local profiles = type(sv) == "table" and sv.profiles
+  if type(profiles) ~= "table" then return 0 end
+  local n = 0
+  for _, prof in pairs(profiles) do
+    if type(prof) == "table" and (olderAccount or type(prof.settings) == "table") then
+      prof.settings = type(prof.settings) == "table" and prof.settings or {}
+      local t = prof.settings
+      t.toasts = type(t.toasts) == "table" and t.toasts or {}
+      t.toasts.feeds = type(t.toasts.feeds) == "table" and t.toasts.feeds or {}
+      local feeds = t.toasts.feeds
+      feeds.main = type(feeds.main) == "table" and feeds.main or {}
+      feeds.main.kinds = type(feeds.main.kinds) == "table" and feeds.main.kinds or {}
+      for _, k in ipairs(OLD_MAIN_KINDS) do
+        if feeds.main.kinds[k] == nil then feeds.main.kinds[k] = true end
+      end
+      feeds.progress = type(feeds.progress) == "table" and feeds.progress or {}
+      if feeds.progress.enabled == nil then feeds.progress.enabled = false end
+      n = n + 1
+    end
+  end
+  return n
+end
+
 local MIGRATIONS = {
   -- v1 -> v2: point-in-time filtering (removed soft-add/soft-delete). Strip the retired
   -- per-record `viaWhitelist` flag; rows are never hidden/resurrected after capture. Non-
@@ -440,6 +498,14 @@ local MIGRATIONS = {
   -- v15 -> v16 (IS-LH-01): Item sources is removed; `settings.itemSources` leaves every stored
   -- profile. Idempotent.
   { to = 16, apply = function() return dropItemSourcesSetting() end },
+
+  -- v16 -> v17 (feedback round 2026-11-29, F2, F3): the farm headline's basis moves to
+  -- `settings.farm.hudBasis`, and the retired Headline value leaves every stored profile. Idempotent.
+  { to = 17, apply = function() return retireFarmHeadline() end },
+
+  -- v17 -> v18 (feedback round F19): existing profiles keep their feeds under the new Loot and
+  -- Progress defaults. Idempotent.
+  { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

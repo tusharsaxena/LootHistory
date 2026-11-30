@@ -4,7 +4,8 @@
 -- rows against the filter, the test sample's mockup rows and its best-per-zone stars, the Measure
 -- cycle in the saved view, the click, double-click and right-click routes, the Rename and Delete
 -- popups (a sim row edits the sim store), the test-mode refusal, TD.Publish, and the sessions list
--- (a companion with close alone, docked, one tooltip group with the panel).
+-- (a companion with close alone, docked, one tooltip group with the panel; F9's zone filter, Gross /
+-- Net switch, column fit and hint lines).
 --
 -- After tests/test_farm_details.lua, with the whole addon brought up. Every case runs on a scratch
 -- db.global.farm with time() on a test clock, and closes every window it opened.
@@ -184,9 +185,10 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone",
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(rowText(rows[1]), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g|*")
-    assertEqual(rowText(rows[2]), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
-    assertEqual(rowText(rows[3]), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g|*")
+    assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
+    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
+    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
       zones[e.s.primaryZone] = (zones[e.s.primaryZone] or 0) + 1
@@ -225,9 +227,9 @@ test("FarmTab: the Total and Gross/h columns follow the measure", function()
     s.totals = FM.Totals(s)
     put(store, s)
     local function at(m) local e = FT.Rows(store, "live", {}, m)[1]; return cell(e, "total") .. "/" .. cell(e, "rate") end
-    assertEqual(at("money"), "100g/100g")
-    assertEqual(at("vendor"), "110g/110g")
-    assertEqual(at("ah"), "150g/150g")
+    assertEqual(T.coinLetters(at("money")), "100g/100g")
+    assertEqual(T.coinLetters(at("vendor")), "110g/110g")
+    assertEqual(T.coinLetters(at("ah")), "150g/150g")
   end)
 end)
 
@@ -269,8 +271,8 @@ test("FarmTab: the Measure cycle is part of the tab's saved view", function()
     FT._applyView({ sortKey = "quality", farmMeasure = "bogus" })
     assertEqual(FT.sortKey, "date", "a column the tab lacks reads as Date")
     assertFalse(FT.sortAsc)
-    assertEqual(FT.measure, nil, "an unknown measure reads as the headline value")
-    assertEqual(FT.Measure(), NS.db.profile.settings.farm.headlineValue or "ah")
+    assertEqual(FT.measure, nil, "an unknown measure reads as AH value (F3)")
+    assertEqual(FT.Measure(), "ah")
   end)
 end)
 
@@ -442,8 +444,57 @@ test("FarmPanel: test mode's sample never reaches the panel, which shows the liv
     FP:Refresh()
     assertEqual(FP:Window().view, "full")
     assertTrue(F:Active() == s, "the panel's session is the live one")
-    assertEqual(FP:Window().zone:GetText(), "Isle of Dorn")
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
   end)
+end)
+
+test("FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)", function()
+  -- red under: no sample on the panel, a sample that writes the live store, a sample over a live
+  -- session, or a panel left open on the sample after test mode ends.
+  world(function()
+    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    local f = FP:Window()
+    assertTrue(FP:IsShown(), "test mode opens the panel")
+    assertEqual(f.view, "full", "a running sample")
+    assertTrue(f.testStrip ~= nil and f.testStrip:IsShown(), "marked Test")
+    assertEqual(#f.shownButtons, 0, "no action row: its verbs would act on no session")
+    assertEqual(f.hud.zone:GetText(), NS.FarmTestData.SESSIONS[1].zone)
+    assertEqual(F:Active(), nil, "nothing written to the live store")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertFalse(FP:IsShown(), "test mode opened it, so ending it closes it")
+    -- Opened by the player first: the sample shows, and ending test mode leaves the panel up.
+    FP:Show()
+    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    assertEqual(FP:Window().view, "full")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the player's panel stays")
+    assertEqual(FP:Window().view, "none")
+    assertFalse(FP:Window().testStrip:IsShown())
+    -- A live session wins: the sample never covers it.
+    local s = F:Start()
+    s.zone = "Isle of Dorn"
+    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn", "the live session, not the sample")
+    assertFalse(FP:Window().testStrip:IsShown(), "and no Test strip over it")
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+  end)
+  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+end)
+
+test("FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)", function()
+  -- red under: test mode's close taking down a panel that now draws the player's own session, or a
+  -- stand-down leaving test mode's claim on the panel.
+  world(function()
+    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    assertTrue(FP:IsShown(), "opened on the sample")
+    local s = F:Start()
+    s.zone = "Isle of Dorn"
+    FP:Refresh()
+    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the live session's panel stays")
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
+  end)
+  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
 end)
 
 -- ── the sessions list ────────────────────────────────────────────────────────────────────────
@@ -475,22 +526,41 @@ test("FarmPanel sessions: a companion with close alone, docked, and one tooltip 
   end)
 end)
 
-test("FarmPanel sessions: this character's saved sessions, newest first, at the headline value", function()
+test("FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)", function()
   world(function()
     seed()
     FP:Show(); FP:ShowSessions()
     local list = FP:SessionsWindow().list
     local vis = list:Visible()
     assertEqual(#vis, 2, "this character's only")
-    assertEqual(rowText(vis[1]), "26 Nov|Ringing Deeps|0:30|400g|800g|*")
-    assertEqual(rowText(vis[2]), "24 Nov|Isle of Dorn|1:00|500g|500g|*")
+    assertEqual(T.coinLetters(rowText(vis[1])), "26 Nov|Ringing Deeps|0:30|400g|800g|*")
+    assertEqual(T.coinLetters(rowText(vis[2])), "24 Nov|Isle of Dorn|1:00|500g|500g|*")
     local labels = {}
     for i, col in ipairs(list.spec.columns) do labels[i] = col.label end
-    assertEqual(table.concat(labels, ","), "Date,Zone,Active,Total,/h,")
+    assertEqual(table.concat(labels, ","), "Date,Zone,Active,AH total,AH /h,")
     -- A rename repaints the open list (coalesced).
     F:Rename({ store = "live", char = me(), id = 2 }, "Deep run")
     M.__fireTimers()
     assertEqual(list:Visible()[1].s.name, "Deep run")
+  end)
+end)
+
+test("FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)", function()
+  -- red under: the list left on gross while the HUD reads net, or the star ranked on another basis.
+  world(function()
+    local store = seed()
+    -- The Isle of Dorn session paid 400g of costs: net, the Ringing Deeps one is the better rate.
+    local dorn = store[me()].sessions[1]
+    dorn.costs = { REPAIR = 4000000 }
+    dorn.totals = FM.Totals(dorn)
+    FP:Show(); FP:ShowSessions()
+    local list = FP:SessionsWindow().list
+    assertEqual(T.coinLetters(rowText(list:Visible()[2])), "24 Nov|Isle of Dorn|1:00|500g|500g|*", "gross")
+    NS.Schema:Set("settings.farm.hudBasis", "net")
+    FP:RefreshSessions()
+    assertEqual(T.coinLetters(rowText(list:Visible()[2])), "24 Nov|Isle of Dorn|1:00|100g|100g|*",
+      "net: costs off the total and the rate, still the zone's only session")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
   end)
 end)
 
@@ -507,5 +577,120 @@ test("FarmPanel sessions: rows route like the tab's", function()
       row:__fire("OnDoubleClick", "LeftButton")
     end)
     assertEqual(table.concat(got, ","), "summary:2,details:2")
+  end)
+end)
+
+test("FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)", function()
+  -- red under: a filter that lists another character's zones, keeps a stale pick, or filters nothing.
+  world(function()
+    local store = seed()
+    put(store, finished(me(), 3, T0 - 4 * 86400, "Isle of Dorn", 1800, 100))
+    FP:Show(); FP:ShowSessions()
+    local f = FP:SessionsWindow()
+    local dd = f.zoneFilter
+    assertTrue(dd ~= nil, "the library's dropdown")
+    local labels = {}
+    for i, o in ipairs(dd._options) do labels[i] = o.label end
+    assertEqual(table.concat(labels, ","), "All zones,Isle of Dorn,Ringing Deeps")
+    assertEqual(dd.text:GetText(), "All zones")
+    assertEqual(#f.list:Visible(), 3)
+    dd.onSelect("Isle of Dorn")
+    local vis = f.list:Visible()
+    assertEqual(#vis, 2, "Isle of Dorn only")
+    assertEqual(vis[1].s.primaryZone, "Isle of Dorn"); assertEqual(vis[2].s.primaryZone, "Isle of Dorn")
+    assertEqual(dd.text:GetText(), "Isle of Dorn")
+    assertTrue(vis[1].best and not vis[2].best, "one star in the zone")
+    -- Both Isle of Dorn sessions go: the pick reads as All zones again.
+    store[me()].sessions = { store[me()].sessions[2] }
+    FP:RefreshSessions()
+    assertEqual(FP.sessionsZone, nil)
+    assertEqual(#f.list:Visible(), 1)
+    assertEqual(dd.text:GetText(), "All zones")
+    FP:SetSessionsZone(nil)
+  end)
+end)
+
+test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width", function()
+  world(function()
+    seed()
+    FP:Show(); FP:ShowSessions()
+    local f = FP:SessionsWindow()
+    assertTrue(f.seg.gross.__pressed and not f.seg.net.__pressed, "gross by default")
+    f.seg.net:__fire("OnClick", "LeftButton")
+    M.__fireTimers()
+    assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "the same setting as the HUD's (F2)")
+    assertTrue(f.seg.net.__pressed, "the switch follows the row")
+    NS.Schema:Set("settings.farm.hudBasis", "gross")
+    M.__fireTimers()
+    local list = f.list
+    local widest, at = 0, nil
+    for i, w in ipairs(list.widths) do if w > widest then widest, at = w, i end end
+    assertEqual(list.spec.columns[at].key, "zone", "the zone column is the widest")
+    assertTrue(widest >= 130, "room for a full zone name: " .. widest)
+    local sum = 0
+    for _, w in ipairs(list.widths) do sum = sum + w end
+    assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")
+    assertEqual(#f.hints, 2)
+    assertTrue(f.hints[1]:GetText():find("summary", 1, true) ~= nil)
+    assertTrue(f.hints[2]:GetText():find("best per hour", 1, true) ~= nil)
+  end)
+end)
+
+-- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
+
+local tips = dofile("tests/farm_tips.lua")(M)
+local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
+
+local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
+
+local function rowFor(list, i)
+  local e = list:Visible()[i]
+  for _, r in ipairs(list.pool.active) do
+    if r.entry == e then return r end
+  end
+  error("no row bound to visible entry " .. i, 2)
+end
+
+test("FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)", function()
+  -- red under: the old name-and-hint tooltip, a rate on the wrong basis, or a missing line.
+  world(function()
+    local store = seed()
+    local s = store[me()].sessions[1]
+    s.items = { [210930] = { link = "x", q = 1, qty = 100, vu = 1000, au = 5000, src = { GATHERING = 100 } } }
+    s.costs = { REPAIR = 500000 }
+    s.totals = FM.Totals(s)
+    local kind, title, lines = FT.RowTip(FT.Entry(s, "live", me(), "ah", "gross"))
+    assertEqual(kind, "lines")
+    assertEqual(title, "Morning ore")
+    local out = {}
+    for i, l in ipairs(lines) do out[i] = l.label .. "=" .. T.coinLetters(l.text) end
+    local start = os.date("%H:%M", s.startedAt)
+    local stop = os.date("%H:%M", s.endedAt)
+    assertEqual(table.concat(out, "|"), "Zone=Isle of Dorn|Character=" .. (me():match("^(.-)%-") or me()) .. "|Date=24 Nov 2026"
+      .. "|Time=" .. start .. " to " .. stop .. "|Active=1:00|Vendor /h (Gross)=510g|AH /h (Gross)=550g")
+    local _, _, net = FT.RowTip(FT.Entry(s, "live", me(), "ah", "net"))
+    assertEqual(net[7].label .. "=" .. T.coinLetters(net[7].text), "AH /h (Net)=500g", "costs off on Net")
+  end)
+end)
+
+test("FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)", function()
+  world(function()
+    seed()
+    FP:Show(); FP:ShowSessions()
+    local list = FP:SessionsWindow().list
+    local row = rowFor(list, 1)
+    local got = hover(row)
+    assertTrue(got:find("AddLine(Ringing Deeps)", 1, true) ~= nil, "the session's name: " .. got)
+    assertTrue(got:find("AddDoubleLine(Zone,Ringing Deeps)", 1, true) ~= nil, got)
+    assertTrue(got:find("AddDoubleLine(Active,0:30)", 1, true) ~= nil, got)
+    assertTrue(got:find("Hide", 1, true) ~= nil, "a leave hides it")
+    tipSpy.assertBody(tipSpy(function() row:__fire("OnEnter") end), row, "a sessions-list row")
+    got = hover(list.headCells[3])
+    assertTrue(got:find("AddLine(Active) AddLine(Hours and minutes the clock ran. Paused time is not counted.)", 1, true) ~= nil, got)
+    got = hover(list.headCells[6])
+    assertTrue(got:find("AddLine(Best)", 1, true) ~= nil, "the star column is titled Best: " .. got)
+    with(NS, { IsStoodDown = function() return true end }, function()
+      assertEqual(hover(row), "", "refused while stood down")
+    end)
   end)
 end)

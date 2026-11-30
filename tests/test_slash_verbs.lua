@@ -556,7 +556,7 @@ test("/lh list headings are page-aware: a General, a Toasts and a Farm row list 
       if h then heading = h
       else
         for _, path in ipairs({ "settings.trackLedger", "settings.toasts.feeds.main.enabled",
-                                "settings.farm.headlineBasis" }) do
+                                "settings.farm.hudBasis" }) do
           if l:find(path, 1, true) then
             under[path] = under[path] or heading
           end
@@ -565,5 +565,5 @@ test("/lh list headings are page-aware: a General, a Toasts and a Farm row list 
     end
     assertEqual(under["settings.trackLedger"], "Capture", "a General-page row: its tab alone")
     assertEqual(under["settings.toasts.feeds.main.enabled"], "Toasts > General")
-    assertEqual(under["settings.farm.headlineBasis"], "Farm > General")
+    assertEqual(under["settings.farm.hudBasis"], "Farm > General")
   end)

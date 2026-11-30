@@ -1278,6 +1278,8 @@ NS.COMMANDS = gateFeatureVerbs{
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the
   -- companion panel (modules/FarmPanel.lua).
+  { "toasts",   NS.L["Toast feeds: toasts unlock | lock | test (the enabled feeds only)"],
+    function(rest) if NS.Toasts then NS.Toasts:RunVerb(rest) end end },
   { "farm",     NS.L["Farm session: farm [start|pause|resume|finish]; bare toggles the panel"],
     function(rest) NS.Farm:RunVerb(rest) end },
   { "debug",    "Toggle window; 'on'/'off' set logging; 'events' lists rejected events; 'probe' records client facts",

@@ -237,7 +237,8 @@ C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] =
 -- The toast feeds' host constants (#38, toast spec §4.3, §8). The schema loads before any feed exists
 -- and must load without LibKa0s-Feed-1.0, so it reads these, never the major; tests/test_toast_model.lua
 -- pins SLOTS, NUDGE_MAX and SHOWN_MAX equal to NS.FeedLib's.
-C.TOAST_FEED_LABEL = { main = "Main feed", progress = "Progress feed", extra = "Third feed" }
+-- Feedback round F19: the feeds are ordinary, named for what a new profile shows on them.
+C.TOAST_FEED_LABEL = { main = "Loot", progress = "Progress", extra = "Third feed" }
 C.TOAST_SLOTS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 C.TOAST_NUDGE_MAX = 600     -- = LibKa0s-Feed-1.0 NUDGE_MAX; the nudge sliders' range, either way
 C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Shown at once" slider's top
@@ -293,10 +294,16 @@ C.TOAST_GROW_OPTIONS = { { value = "up", text = "Up" }, { value = "down", text =
 C.TOAST_SIDE_OPTIONS = { { value = "left", text = "Left" }, { value = "right", text = "Right" } }
 C.TOAST_PRICE_OPTIONS = { { value = "none", text = "None" }, { value = "vendor", text = "Vendor" },
   { value = "ah", text = "AH" }, { value = "both", text = "Vendor and AH" }, { value = "highest", text = "Highest" } }
--- The Feed's enter vocabulary (LibKa0s-Feed-1.0 motion.enter), in the order the dropdown draws.
+-- The stored enter words, in the order the dropdown draws. "up" / "down" name the way the toast moves;
+-- ToastModel.MotionFor swaps them into the Feed's side-it-comes-from words (F14).
 C.TOAST_ENTER_OPTIONS = { { value = "none", text = "None" }, { value = "fade", text = "Fade" },
   { value = "right", text = "Slide from the right" }, { value = "left", text = "Slide from the left" },
   { value = "up", text = "Slide up" }, { value = "down", text = "Slide down" } }
+-- The countdown bar's shape (feedback round F25), in LibKa0s-Feed-1.0's own style words.
+C.TOAST_BAR_POSITION_OPTIONS = { { value = "bottom", text = "Bottom" }, { value = "top", text = "Top" } }
+C.TOAST_BAR_DIRECTION_OPTIONS = { { value = "drain", text = "Drains as time runs out" },
+  { value = "fill", text = "Fills as time runs out" } }
+C.TOAST_BAR_FROM_OPTIONS = { { value = "left", text = "From the left" }, { value = "right", text = "From the right" } }
 C.TOAST_BG_TYPE_OPTIONS = { { value = "none", text = "None" }, { value = "solid", text = "Solid" },
   { value = "gradient", text = "Gradient" }, { value = "texture", text = "Texture" } }
 -- The Blizzard alert events toast hiding unregisters from AlertFrame (toast spec §10.2). Each is
@@ -366,6 +373,9 @@ C.TIP_RULE_TEXTURE, C.TIP_RULE_INSET = "Interface\\Buttons\\WHITE8X8", 8
 -- The header line's size over the tooltip's body text (#34b, D35): the default (defaults/Profile.lua
 -- reads it) and the slider's range, in pixels.
 C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
+-- The blank line above an item's hint (feedback round F21): drawn in a font this fraction of its
+-- own size, so it takes about half a line (modules/HoldingsTipPaint.lua).
+C.TIP_GAP_SCALE = 0.5
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
 C.TIP_CONTAINER_LABEL = {

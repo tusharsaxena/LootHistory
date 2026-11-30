@@ -127,31 +127,21 @@ test("MediaSetup: every mark this addon draws is one the library ships", functio
   end
 end)
 
-test("MediaSetup: the icon declaration is exactly the drawn set, and each has its file", function()
-  -- Since LibKa0s v1.75.0 the copy ships only the icons CLAUDE.md's `LibKa0s icons:` line
-  -- declares (LibKa0s tools/prune-icons.lua cuts the rest), so the old whole-catalog walk is gone: the kit's
-  -- vendor gate holds declared == shipped. What the gate cannot see is a name this addon draws and
-  -- forgot to declare -- that mark resolves to a path and draws blank. So the declaration, read
-  -- through the kit's own parser, must equal DRAWN as a set: a draw site added without its
-  -- declaration goes red here, and so does a declared name nothing draws any more.
+test("MediaSetup: the icon declaration is `all`, and every drawn mark has its file", function()
+  -- Since LibKa0s v1.75.0 a copy ships only the icons CLAUDE.md's `LibKa0s icons:` line declares
+  -- (LibKa0s tools/prune-icons.lua cuts the rest). This addon declared exactly what it drew until
+  -- feedback round F22, when the Tooltip page's icon browser began offering the player the whole
+  -- glyph catalog (its Glyphs tab): library-stack-§7's `all`, kept for a player-facing chooser, as
+  -- Ka0s Quick Comms declares. The kit's vendor gate then holds the folder whole; what it cannot
+  -- see is a drawn mark with no file, so every DRAWN name is checked on disk, and a stray list form
+  -- (which would prune the browser's cells blank) goes red here.
   local VendorSync = dofile("tests/_kit/vendor_sync.lua")
   local decl, err = VendorSync.iconDeclaration(Loader.readFile("CLAUDE.md"))
   assertTrue(type(decl) == "table", "CLAUDE.md's `LibKa0s icons:` line did not parse: " .. tostring(err))
-  assertEqual(decl.mode, "list")
-  local declared = {}
-  for _, name in ipairs(decl.names) do declared[name] = true end
-  local undeclared, undrawn, drawn = {}, {}, {}
-  for _, name in ipairs(DRAWN) do
-    drawn[name] = true
-    if not declared[name] then undeclared[#undeclared + 1] = name end
-  end
-  for _, name in ipairs(decl.names) do
-    if not drawn[name] then undrawn[#undrawn + 1] = name end
-  end
-  assertEqual(table.concat(undeclared, ", "), "", "drawn but not declared")
-  assertEqual(table.concat(undrawn, ", "), "", "declared but not drawn")
+  assertEqual(decl.mode, "all")
+  assertEqual(decl.reason, "icon browser", "the player-facing chooser that earns `all`")
   local missing = {}
-  for _, name in ipairs(decl.names) do
+  for _, name in ipairs(DRAWN) do
     -- A set's prefix is its folder (the kit's vendor_sync: `gi:<n>` is game-icons/<n>.tga).
     local file = name:gsub("^gi:", "game-icons/"):gsub("^ph:", "phosphor/")
     local fh = io.open("libs/LibKa0s/media/icons/" .. file .. ".tga", "rb")

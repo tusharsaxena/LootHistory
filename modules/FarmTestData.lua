@@ -130,6 +130,20 @@ local function session(rng, now, spec, id)
   return s
 end
 
+--- Test mode's running sample for the farm panel (F13): the first sample session, open and running
+--- at `now` (its clock started `active + paused` seconds ago), never in any store.
+function FTD.Running(now)
+  local spec = FTD.SESSIONS[1]
+  local s = session(sample().rng(SEED), now, spec, 1)
+  s.startedAt = now - spec.active - spec.paused
+  s.activeSec, s.runningSince, s.lastSeen = spec.active, now, now
+  s.endedAt, s.endReason, s.name, s.primaryZone = nil, nil, "", nil
+  s.zone, s.zoneSince = spec.zone, now
+  s.mobRing, s.mobPos = {}, 0
+  s.totals = nil
+  return s
+end
+
 --- The sample farm store for `now`: { [charKey] = { sessions (oldest first), nextId } }.
 function FTD.Build(now)
   local rng = sample().rng(SEED)

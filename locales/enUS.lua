@@ -39,14 +39,18 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Open in Loot History"                                    the binding's row
 --   "Opens the Holdings tab on the item in the tooltip you are looking at."   its tooltip in the Keybindings tab
 --   "%s: open in Loot History"                                the hint line at the foot of an item's block
+--   "Loot History: Holdings"                                  the block's header (feedback round F24)
 -- and the Tooltip page's act (#34b, settings/PanelTooltip.lua) --
 --   "Reset tooltip layout\226\128\166"                           the Containers tab's closing button
 --   "Put the container order, the hidden containers, the icons, the icon size and the layout back to
 --    their defaults. Asks first."                               its tooltip
---   "Tick a container to show it, drag it by the handle to reorder, and click its icon to pick
---    another."                                                the Containers tab's segment editor line
+--   "Tick a container to show it, drag it by the handle to reorder, and click its icon or Choose
+--    icon\226\128\166 to pick another. A glyph takes the Icon color; the game's icons keep their own."
+--                                                             the Containers tab's segment editor line
 --   "Drag to reorder"                                         the editor's drag handle tooltip
---   "Default icon"                                            a row's reset mark tooltip title
+--   "Choose icon\226\128\166"                                      a row's button that opens the icon browser (F22)
+--   "Clear icon"                                              a row's clear mark tooltip title (F22)
+--   "Icon color"                                              a row's glyph color swatch and its tooltip (F22)
 -- and the farm session's instance offer (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons
