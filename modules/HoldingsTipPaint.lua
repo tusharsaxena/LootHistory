@@ -2,9 +2,10 @@ local _, NS = ...
 NS.HoldingsTipPaint = NS.HoldingsTipPaint or {}
 local P = NS.HoldingsTipPaint
 
--- The holdings block's two paints over the client's own lines (#34b, D34 and D35; spec
+-- The holdings block's paints over the client's own lines (#34b, D34 and D35; spec
 -- docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md section 3.3): the separator's
--- hairline across the block's spacer line, and the header line's larger font. modules/HoldingsTip.lua
+-- hairline across the block's spacer line, the header line's larger font, and (feedback round F21)
+-- the half-line gap above an item's hint, a blank line drawn in a font half its size. modules/HoldingsTip.lua
 -- calls P.Claim after it appends the block and P.Release from the tooltip's OnTooltipCleared and
 -- OnHide hooks. Both are ported from Item Search: the kept regions and the separator from
 -- ../ItemSearch/modules/ItemSearchTip.lua, the font from ../ItemSearch/modules/ItemSearchTipFonts.lua.
@@ -29,11 +30,16 @@ local P = NS.HoldingsTipPaint
 -- object, and one whose font is not its object's (an explicit font someone else set). A client that
 -- makes no font object leaves the line as it is.
 --
+-- THE HINT'S GAP IS THE SAME MOVE AT HALF THE SIZE (F21). The blank line above the hint points at a
+-- second font object (`LootHistoryTipGapFont`) in its string's face at C.TIP_GAP_SCALE of its size,
+-- so the line, and the space it takes, is about half a line tall. It is recorded, claimed and put
+-- back exactly as the header's is: the string's own object goes back on the clear or hide.
+--
 -- NEVER A FORBIDDEN TOOLTIP: every entry asks NS.Compat.TooltipWritable first (events-frames-taint).
 -- Reads NS.Compat, NS.Constants and NS.Skin at call time.
 
 local rules = setmetatable({}, { __mode = "k" })   -- tooltip -> its separator { tex, edgeL, edgeR, line, ... }
-local held = setmetatable({}, { __mode = "k" })    -- tooltip -> the header font strings changed since its clear
+local held = setmetatable({}, { __mode = "k" })    -- tooltip -> the header and gap font strings changed since its clear
 
 -- ── kept regions ──────────────────────────────────────────────────────────────────────────────
 -- A record `st` with `line` (the line it hangs from, nil while down), `stale` and `hide(st)`.
@@ -160,7 +166,7 @@ end
 P._RepaintRules = repaintRules   -- tests only
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(repaintRules) end
 
--- ── the header font (D35) ─────────────────────────────────────────────────────────────────────
+-- ── the header font (D35) and the hint's gap (F21) ───────────────────────────────────────────────
 
 -- A font string's (or font object's) face, size and flags when it has a plain font; nil for a secret
 -- or none. Flags that are not a plain string read "".
@@ -176,36 +182,44 @@ local function plainFont(fs)
 end
 P._PlainFont = plainFont   -- tests only
 
-local font            -- the header's font object, made once (nil until the client makes one)
-local fontFace, fontSize, fontFlags
-
-local function made()
-  if font then return font end
-  local obj = type(CreateFont) == "function" and CreateFont("LootHistoryTipHeaderFont") or nil
-  if type(obj) ~= "table" or type(obj.SetFont) ~= "function" then return nil end
-  font, fontFace, fontSize, fontFlags = obj, nil, nil, nil
-  return font
+-- The block's two font objects, each made once on its first use (none while the client makes no
+-- font object): the header's, `offset` pixels over the string's size, and the hint gap's, at
+-- C.TIP_GAP_SCALE of it (never under one point). Each keeps the face, size and flags it was last set
+-- to, so it is set again only when one moved.
+local HEADER = { name = "LootHistoryTipHeaderFont" }
+local GAP = { name = "LootHistoryTipGapFont" }
+HEADER.size = function(size, offset) return size + offset end
+GAP.size = function(size)
+  return math.max(1, math.floor(size * NS.Constants.TIP_GAP_SCALE + 0.5))
 end
 
--- The header font at `base`'s size plus `offset`, in `base`'s face and flags, set again only when
--- one of them moved; nil when the client makes no font object or `base` has no plain font.
-local function paintFont(base, offset)
-  local obj = made()
+local function made(rec)
+  if rec.obj then return rec.obj end
+  local obj = type(CreateFont) == "function" and CreateFont(rec.name) or nil
+  if type(obj) ~= "table" or type(obj.SetFont) ~= "function" then return nil end
+  rec.obj, rec.face, rec.px, rec.flags = obj, nil, nil, nil
+  return obj
+end
+
+-- Font record `rec`'s object at its size for `base`'s (`offset` the header's increase), in `base`'s
+-- face and flags; nil when the client makes no font object or `base` has no plain font.
+local function paintFont(rec, base, offset)
+  local obj = made(rec)
   local face, size, flags = plainFont(base)
   if not (obj and face) then return nil end
-  size = size + offset
-  if fontFace ~= face or fontSize ~= size or fontFlags ~= flags then
+  size = rec.size(size, offset)
+  if rec.face ~= face or rec.px ~= size or rec.flags ~= flags then
     obj:SetFont(face, size, flags)
-    fontFace, fontSize, fontFlags = face, size, flags
+    rec.face, rec.px, rec.flags = face, size, flags
   end
   return obj
 end
 
 -- The font object `fs` is drawn in, when the block may take the string: a plain font that is its
--- object's own (no explicit font someone else set), and not the header font itself.
+-- object's own (no explicit font someone else set), and not one of the block's own objects.
 local function ownObject(fs)
   local obj = fs:GetFontObject()
-  if not obj or obj == font then return nil end
+  if not obj or obj == HEADER.obj or obj == GAP.obj then return nil end
   local face, size, flags = plainFont(fs)
   if not face then return nil end
   local f, s, fl = plainFont(obj)
@@ -213,14 +227,15 @@ local function ownObject(fs)
   return obj
 end
 
--- Draw the header line's left font string `fs` on `tip` in the header font, `offset` points over
--- the object it came in; that object is recorded for the restore the first time this fill.
-local function sizeHeader(tip, fs, offset)
+-- Draw a block line's left font string `fs` on `tip` in font record `rec`'s object (the header's,
+-- `offset` points over the object the string came in; or the gap's); that object is recorded for
+-- the restore the first time this fill.
+local function sizeLine(tip, fs, rec, offset)
   if not (fs and type(fs.SetFontObject) == "function" and type(fs.GetFontObject) == "function") then return end
   local st = held[tip]
   local base = st and st.at[fs]
   if not base then base = ownObject(fs) end
-  local obj = base and paintFont(base, offset)
+  local obj = base and paintFont(rec, base, offset)
   if not obj then return end
   if not (st and st.at[fs]) then
     st = st or { n = 0, at = {}, fs = {} }
@@ -243,7 +258,8 @@ local function restoreFonts(tip)
   st.n = 0
 end
 
---- How many of `tip`'s font strings the header holds changed now (for the tests and diagnostics).
+--- How many of `tip`'s font strings the block holds changed now, the header's and the hint gap's (for
+--- the tests and diagnostics).
 --- @return number
 function P.Held(tip)
   local st = held[tip]
@@ -253,14 +269,16 @@ end
 -- ── the block's claim and release ─────────────────────────────────────────────────────────────
 
 --- After the block was appended to `tip` from line `first` on: with `separator` the spacer is line
---- `first` and the separator is claimed for it (else it comes down at once), and the header (the next
---- line, or `first` itself with no spacer) is drawn `headerSize` pixels larger. Nothing for a
---- forbidden tooltip or a `first` that is not a line index.
+--- `first` and the separator is claimed for it (else it comes down at once), the header (the next
+--- line, or `first` itself with no spacer) is drawn `headerSize` pixels larger, and the hint's gap
+--- line, when the block has one, is drawn in the half-size gap font (F21). Nothing for a forbidden
+--- tooltip or a `first` that is not a line index.
 --- @param tip table
 --- @param first number|nil  the line the block's first row took (Compat.AppendTooltipRows)
 --- @param separator boolean
 --- @param headerSize number  0 leaves the header's font alone
-function P.Claim(tip, first, separator, headerSize)
+--- @param gapAt number|nil  the tooltip line of the blank line above the hint; nil: no hint
+function P.Claim(tip, first, separator, headerSize, gapAt)
   if type(first) ~= "number" or not NS.Compat.TooltipWritable(tip) then return end
   local headerAt = first
   if separator then
@@ -270,10 +288,11 @@ function P.Claim(tip, first, separator, headerSize)
   else
     dropKept(rules[tip])
   end
-  if headerSize > 0 then sizeHeader(tip, NS.Compat.TooltipLeftLine(tip, headerAt), headerSize) end
+  if headerSize > 0 then sizeLine(tip, NS.Compat.TooltipLeftLine(tip, headerAt), HEADER, headerSize) end
+  if type(gapAt) == "number" then sizeLine(tip, NS.Compat.TooltipLeftLine(tip, gapAt), GAP, 0) end
 end
 
---- The tooltip's clear or hide (its OnTooltipCleared and OnHide hooks): the header's font put back
+--- The tooltip's clear or hide (its OnTooltipCleared and OnHide hooks): the header's and the gap's fonts put back
 --- and the separator marked stale, so the next frame's sweep takes it down unless a refill claims it.
 function P.Release(tip)
   if not NS.Compat.TooltipWritable(tip) then return end
@@ -281,7 +300,7 @@ function P.Release(tip)
   markStale(rules[tip])
 end
 
---- The stand-down: every separator down and every header font put back now.
+--- The stand-down: every separator down and every header and gap font put back now.
 function P.ReleaseAll()
   for tip, st in pairs(rules) do
     if NS.Compat.TooltipWritable(tip) then dropKept(st) end

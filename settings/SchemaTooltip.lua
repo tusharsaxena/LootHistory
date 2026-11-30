@@ -14,9 +14,9 @@ local PD = NS.defaults.profile
 -- defaults/Profile.lua (savedvariables-§2), and every write sends the one reason, SETTINGS_CHANGED
 -- `tooltip`, which HoldingsTip's hot-path cache re-reads.
 --
--- `segments`, `hidden` and `icons` are WHOLE-VALUE rows (spec A5): `type = "table"`, `skipRender`,
+-- `segments`, `hidden`, `icons` and `iconColors` (feedback round F22) are WHOLE-VALUE rows (spec A5): `type = "table"`, `skipRender`,
 -- written whole through Schema:Set, like settings.excludedSources. The Containers tab's segment
--- editor (M5.3) draws them; the page Defaults, Reset tooltip layout and `/lh reset` reach them as rows.
+-- editor (M5.3; its Choose icon..., clear mark and color swatch from F22) draws them; the page Defaults, Reset tooltip layout and `/lh reset` reach them as rows.
 
 local PAGE = "Tooltip"
 ST.PAGE = PAGE
@@ -147,6 +147,19 @@ function ST.ValidIcons(v)
   return true
 end
 
+--- The iconColors row's validate: container -> a glyph color as the icon browser stores it, six
+--- lowercase hex digits ("rrggbb"; white is stored as none), the library's ValidColor shape spelled
+--- here so the check holds without the library. Quick Comms' storage shape.
+function ST.ValidIconColors(v)
+  if type(v) ~= "table" then return false end
+  for k, x in pairs(v) do
+    if not KNOWN[k] or type(x) ~= "string" or not (x:match("^%x%x%x%x%x%x$") and x == x:lower()) then
+      return false
+    end
+  end
+  return true
+end
+
 local function containerRows(out)
   local function r(leaf, spec) out[#out + 1] = row("Containers", leaf, spec) end
   -- `widget` names what draws each: the segment editor's reorder list, its checkboxes, its icon
@@ -157,6 +170,9 @@ local function containerRows(out)
     tooltip = "The containers left out of the breakdown.", validate = ST.ValidHidden })
   r("icons", { type = "table", widget = "IconBrowser", skipRender = true, label = "Container icons",
     tooltip = "The icon each container is drawn with, where you picked one.", validate = ST.ValidIcons })
+  r("iconColors", { type = "table", widget = "ColorPicker", skipRender = true, label = "Container icon colors",
+    tooltip = "The color a container's glyph is drawn in, where you picked one. Only a glyph takes a color.",
+    validate = ST.ValidIconColors })
   r("iconSize", { type = "number", widget = "Slider", min = C.TIP_ICON_SIZE_MIN, max = C.TIP_ICON_SIZE_MAX,
     step = 1, label = "Icon size (px)",
     tooltip = "How large the container icons are drawn. " .. NEEDS_BREAKDOWN_TAB,
@@ -184,4 +200,4 @@ end
 -- The paths Reset tooltip layout restores (spec 2.3): the Containers tab's look, not whether the
 -- block shows.
 ST.LAYOUT_PATHS = { "settings.tooltip.segments", "settings.tooltip.hidden", "settings.tooltip.icons",
-  "settings.tooltip.iconSize", "settings.tooltip.layout" }
+  "settings.tooltip.iconColors", "settings.tooltip.iconSize", "settings.tooltip.layout" }

@@ -147,6 +147,23 @@ function NS.IconTextureMarkup(icon, fallback, size)
     return "|T" .. icon .. ":" .. px .. ":" .. px .. ":0:0:64:64:4:60:4:60|t"
 end
 
+--- The markup for one LibKa0s glyph picked in the icon browser (a catalog path, feedback round F22):
+--- the whole texture, never trimmed (a glyph has no border to hide), tinted r, g, b (0-1) when a
+--- color is given and drawn white without one. The tinted form is NS.IconMarkup's long escape.
+---
+--- @param path string      the glyph's path (IconBrowser's IsGlyph answered a name for it)
+--- @param size number|nil  pixels; 0 (the default) means "the line height"
+--- @param r number|nil     vertex tint, 0-1
+--- @param g number|nil
+--- @param b number|nil
+--- @return string
+function NS.GlyphTextureMarkup(path, size, r, g, b)
+    local px = size or 0
+    if not r then return "|T" .. path .. ":" .. px .. ":" .. px .. "|t" end
+    return ("|T%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(
+        path, px, px, floor(r * 255 + 0.5), floor((g or 0) * 255 + 0.5), floor((b or 0) * 255 + 0.5))
+end
+
 -- REGISTERED AT FILE LOAD, not at PLAYER_LOGIN, and this addon is the reason the
 -- distinction is worth writing down: the registration used to live in
 -- core/LootHistory.lua's OnInitialize, which runs at ADDON_LOADED, long after

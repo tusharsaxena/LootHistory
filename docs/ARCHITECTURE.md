@@ -194,10 +194,10 @@ Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Sk
 `Appearance`) holds eight: `settings.appearance.source` and `.skin`, the Scope's `.ignorePanel` and
 `.ignoreFonts`, the Font and texture overrides `.font` and `.texture`, and the Font outline `.outline`
 (LibKa0s v1.82.0: `all`, `hud` or `off`) are drawn by the library's own Skin tab (skinning-§3), and `.pickerSeen`, the first-run skin picker's memory, is drawn by nothing.
-The **Tooltip** page (#34b, D33, between General and Toasts) holds the holdings tooltip's 15 rows
+The **Tooltip** page (#34b, D33, between General and Toasts) holds the holdings tooltip's 16 rows
 (`settings/SchemaTooltip.lua`): General 9 (the six that left General > Interface with their paths
-unchanged, then Show the Total line, Separator line and Header size increase (px, 0 = same)) and Containers 6. Three of the
-Containers rows, `segments`, `hidden` and `icons`, are whole-value rows (`type = "table"`,
+unchanged, then Show the Total line, Separator line and Header size increase (px, 0 = same)) and Containers 7. Four of the
+Containers rows, `segments`, `hidden`, `icons` and `iconColors` (feedback round F22), are whole-value rows (`type = "table"`,
 `skipRender`, each with a `validate`) that the tab's segment editor writes whole through `Schema:Set`.
 The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
 setting (General, Style, Motion, Countdown and Behavior tabs, F28; the same leaves on each of the three

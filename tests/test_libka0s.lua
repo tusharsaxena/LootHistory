@@ -676,11 +676,12 @@ test("the vendored info art the help mark points at is declared and on disk", fu
   -- Since v1.75.0 the copy ships only the icons CLAUDE.md's `LibKa0s icons:` line declares, and
   -- the prune removes an undeclared `info` without a word, so the declaration is asserted first:
   -- the help mark is library-drawn (settings/Panel.lua's IdList passes no helpIcon).
+  -- From feedback round F22 the line is `all` (the Tooltip page's icon browser), which ships it.
   local VendorSync = dofile("tests/_kit/vendor_sync.lua")
   local decl = VendorSync.iconDeclaration(Loader.readFile("CLAUDE.md"))
-  assertTrue(type(decl) == "table" and decl.mode == "list",
-    "CLAUDE.md carries no `LibKa0s icons:` list under its provenance line")
-  local declared = false
+  assertTrue(type(decl) == "table" and (decl.mode == "list" or decl.mode == "all"),
+    "CLAUDE.md carries no `LibKa0s icons:` line under its provenance line")
+  local declared = decl.mode == "all"
   for _, name in ipairs(decl.names or {}) do if name == "info" then declared = true end end
   assertTrue(declared, "CLAUDE.md's `LibKa0s icons:` line does not declare `info`, so the prune "
     .. "removes the help mark's art and the mark draws blank")

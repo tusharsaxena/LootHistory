@@ -708,9 +708,9 @@ local PARTITION = {
   -- the instance offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
   ["Farm"] = { { "General", 11 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
-  -- line, Separator line and Header text size (D34, D35), then the Containers tab's three
-  -- whole-value rows, icon size, layout and age.
-  ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
+  -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
+  -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
+  ["Tooltip"] = { { "General", 9 }, { "Containers", 7 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
   -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 33 (its 36

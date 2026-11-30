@@ -66,8 +66,8 @@ db.profile = {
                          totalMin2 = true, modifier = "none",           --  the Tooltip page, #34b,
                          showHint = true, showTotal = true,             --  settings/SchemaTooltip.lua)
                          segments = { "bags", "equipped", "bank", "tabs", "mail", "auctions" },
-                         hidden = {}, icons = {}, iconSize = 12, layout = "line", showAge = false,
-                         separator = true, headerSize = 2 },
+                         hidden = {}, icons = {}, iconColors = {}, iconSize = 12, layout = "line",
+                         showAge = false, separator = true, headerSize = 2 },
     appearance       = { source = "ka0s", skin = "ka0s",  -- the skin this addon wears (Skin tab; core/SkinSetup.lua)
                          ignorePanel = true, ignoreFonts = false,     -- its Scope: the two exceptions
                          font = "", texture = "",                     -- its Font and texture: "" = the skin's own
@@ -371,12 +371,12 @@ A row's `page` is the canvas subcategory it is edited on, its `group` is the tab
 
 ### The Tooltip rows
 
-The **Tooltip** page (#34b, D33) holds 15 rows, General 9 and Containers 6, built by
+The **Tooltip** page (#34b, D33) holds 16 rows, General 9 and Containers 7, built by
 `settings/SchemaTooltip.lua` (`NS.SchemaTooltip.Rows()`, spliced in by `settings/Schema.lua` after
 General's rows and before the Toasts rows). Every path is under `settings.tooltip`, every default reads
 that table in `defaults/Profile.lua`, and every `onChange` sends `SettingsChanged("tooltip")`, which
 re-reads `modules/HoldingsTip.lua`'s hot-path cache (`HT.RefreshConfig`). The six rows that sat under
-General > Interface > *Holdings in tooltips* until #34b kept their paths, and the other nine are new
+General > Interface > *Holdings in tooltips* until #34b kept their paths, and the other ten are new
 keys with defaults, so AceDB merges them into every profile and no migration is owed. Per profile.
 
 | Path | Tab | Widget | Default | Notes |
@@ -387,21 +387,22 @@ keys with defaults, so AceDB merges them into every profile and no migration is 
 | `settings.tooltip.totalMin2` | General | CheckBox | `true` | "Show the Total only with 2 or more holders". Off: a Total line closes every block, while `showTotal` is on. |
 | `settings.tooltip.modifier` | General | Dropdown (`solo`) | `"none"` | "Only while holding": `none` / `shift` / `ctrl` / `alt` (`C.TOOLTIP_MODIFIER_OPTIONS`). Anything but `none` draws the block only while that key is down (`Compat.ModifierDown`). |
 | `settings.tooltip.showTotal` | General | CheckBox | `true` | "Show the Total line". Off: no Total line, whatever `totalMin2` says. |
-| `settings.tooltip.showHint` | General | CheckBox | `true` | "Show the "open in Loot History" hint" (D28): an item's block ends with `<key>: open in Loot History` while the Open in Loot History binding has a key. Nothing while it has no key (it ships on CTRL-ALT-L; the player can clear it), and never on a currency, since the binding opens items only. |
+| `settings.tooltip.showHint` | General | CheckBox | `true` | "Show the "open in Loot History" hint" (D28): an item's block ends with `<key>: open in Loot History` while the Open in Loot History binding has a key, with a blank line above it drawn half a line tall (feedback round F21, `modules/HoldingsTipPaint.lua`). Nothing while it has no key (it ships on CTRL-ALT-L; the player can clear it), and never on a currency, since the binding opens items only. |
 | `settings.tooltip.separator` | General | CheckBox | `true` | "Separator line" (D34): a spacer line above the header, with a one-pixel `lh.tipRule` hairline across it (`modules/HoldingsTipPaint.lua`). Off: no spacer and no rule. |
 | `settings.tooltip.headerSize` | General | Slider (0-6, step 1) | `2` (`C.TIP_HEADER_SIZE`) | "Header size increase (px, 0 = same)" (D35): how many pixels larger than the tooltip's text the header line draws; 0 leaves its font alone. Clamped to the range on read. |
 | `settings.tooltip.segments` | Containers | `ReorderList` (`type = "table"`, `skipRender`) | `{ "bags", "equipped", "bank", "tabs", "mail", "auctions" }` | "Container order" (D32): the order the breakdown draws, written whole by the segment editor's drag. Its `validate` (`ST.ValidSegments`) takes an array of known containers, each at most once; on read `HoldingsTip.SegmentOrder` appends any it lacks in the default order. |
 | `settings.tooltip.hidden` | Containers | the editor's shown boxes (`type = "table"`, `skipRender`) | `{}` | "Hidden containers": container -> `true`, written whole, stored inverted so a container a later client adds starts shown (`ST.ValidHidden`). |
-| `settings.tooltip.icons` | Containers | `IconBrowser` (`type = "table"`, `skipRender`) | `{}` | "Container icons": container -> a texture id (a positive number) or a path (`ST.ValidIcons`). An absent entry is the D29 default (`C.TIP_ICONS`), and a pick equal to it is stored as no entry. |
+| `settings.tooltip.icons` | Containers | `IconBrowser` (`type = "table"`, `skipRender`) | `{}` | "Container icons": container -> a texture id (a positive number) or a path (`ST.ValidIcons`): a game icon, a raid marker or a LibKa0s glyph (feedback round F22). An absent entry is the D29 default (`C.TIP_ICONS`), and a pick equal to it is stored as no entry. |
+| `settings.tooltip.iconColors` | Containers | the editor's Icon color swatches (`ColorPicker`, `type = "table"`, `skipRender`) | `{}` | "Container icon colors" (feedback round F22): container -> a glyph's color as the icon browser stores it, six lowercase hex digits (`"rrggbb"`, Quick Comms' storage shape; `ST.ValidIconColors` through the library's `ValidColor`). Read only while the container's icon is a glyph, which the block draws whole and tinted; an item icon is never tinted. White, a clear and a non-glyph pick store no entry. |
 | `settings.tooltip.iconSize` | Containers | Slider (8-24, step 1) | `12` (`C.TIP_ICON_SIZE`) | "Icon size (px)": the container icons' size in the block (the split layout's second line draws them 2 px smaller). Clamped to the range on read. |
 | `settings.tooltip.layout` | Containers | Dropdown | `"line"` | "Layout" (D30, `C.TIP_LAYOUT_OPTIONS`): `line` one line per holder; `split` the holder's total, with the breakdown on an indented second line; `key` the line, plus a key line naming the icons the block drew; `lineTotal` the line with `= n` at its end. Any other stored value reads as `line`. |
 | `settings.tooltip.showAge` | Containers | CheckBox | `false` | "Show the age of old counts" (D31): the holder's oldest stored container a day or more old draws its count muted, with its age after it. Off: an old count draws like any other. |
 
-The three whole-value rows are written whole through `Schema:Set`, like `settings.excludedSources`, and
+The four whole-value rows are written whole through `Schema:Set`, like `settings.excludedSources`, and
 the page Defaults, `/lh reset` and **Reset tooltip layout…** reach them as rows. Reset tooltip layout
-restores `NS.SchemaTooltip.LAYOUT_PATHS` (`segments`, `hidden`, `icons`, `iconSize`, `layout`) in one
-bulk bracket. `tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Tooltip General 9,
-Containers 6).
+restores `NS.SchemaTooltip.LAYOUT_PATHS` (`segments`, `hidden`, `icons`, `iconColors`, `iconSize`,
+`layout`) in one bulk bracket. `tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Tooltip
+General 9, Containers 7).
 
 ### The Toasts rows
 
@@ -650,8 +651,8 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 | **Profiles → Reset Profile** | AceDBOptions' own button on the Profiles page | ✓ | ✓ | ✓ | ✓ | — | — | — |
 | **Position only** | **Reset position** (Master controls) | — | — | — | ✓ (`Browser:ResetWindow`) | — | — | — |
 | **Single** | `/lh reset <path>` (`Sl:CliReset`) | one row | — | — | — | — | if named | if named |
-| **Tooltip page** | the Tooltip page's **Defaults** (`O.RestoreDefaults("Tooltip")`) | the 15 Tooltip rows | — | — | — | — | — | — |
-| **Tooltip layout** | **Reset tooltip layout…** on the Tooltip page's Containers tab → confirm (`KA0S_LOOTHISTORY_RESET_TIP_LAYOUT`) | `segments`, `hidden`, `icons`, `iconSize`, `layout`, one bulk bracket | — | — | — | — | — | — |
+| **Tooltip page** | the Tooltip page's **Defaults** (`O.RestoreDefaults("Tooltip")`) | the 16 Tooltip rows | — | — | — | — | — | — |
+| **Tooltip layout** | **Reset tooltip layout…** on the Tooltip page's Containers tab → confirm (`KA0S_LOOTHISTORY_RESET_TIP_LAYOUT`) | `segments`, `hidden`, `icons`, `iconColors`, `iconSize`, `layout`, one bulk bracket | — | — | — | — | — | — |
 | **Toasts page** | the Toasts page's **Defaults** (`O.RestoreDefaults("Toasts")`) | the Toasts rows of all three feeds and `settings.toasts.hideAlerts` | — | — | — | — | — | — |
 | **Farm page** | the Farm page's **Defaults** (`O.RestoreDefaults("Farm")`) | the Farm rows but `settings.farm.keep` (reset-exempt, `db.global.farmKeep`) | — | — | — | — | — | — |
 | **One feed** | **Reset feed…** on a feed's General tab → confirm (`KA0S_LOOTHISTORY_RESET_FEED`) | that feed's 91 rows, one bulk bracket | — | — | — | — | — | — |

@@ -69,7 +69,7 @@ Total.
 - MediaSetup: the font this addon names is the face the library registers
 - MediaSetup: the font no longer resolves inside this addon's own folder
 - MediaSetup: every mark this addon draws is one the library ships
-- MediaSetup: the icon declaration is exactly the drawn set, and each has its file
+- MediaSetup: the icon declaration is `all`, and every drawn mark has its file
 - MediaSetup: the source names no icon the DRAWN list above has forgotten
 - MediaSetup: a tinted mark spells the long escape, vertex color last
 - MediaSetup: NS.IconMarkup splices the extensionless path and never answers nil
@@ -1784,7 +1784,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (42)
+### test_holdings_tip.lua (44)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1819,17 +1819,19 @@ Total.
 - HoldingsTip: its bus target is registered while up and gone after Disable
 - HoldingsTip: an Open in Loot History with no key draws no hint line
 - HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted
+- HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)
 - HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
 - HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks
 - HoldingsTip: the saved order and the hidden set reach the block on the next refresh
 - HoldingsTip: a picked icon and the icon size draw on the next refresh
+- HoldingsTip: a picked glyph draws whole and in its container's color; an item icon never takes one (F22)
 - HoldingsTip: the split layout puts the total on the line and the breakdown under it, smaller
 - HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 
-### test_holdings_tip_paint.lua (13)
+### test_holdings_tip_paint.lua (16)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider
@@ -1841,6 +1843,9 @@ Total.
 - HoldingsTipPaint: Header text size 0 leaves the header's font alone
 - HoldingsTipPaint: the header size follows the setting, and finds the header with no spacer
 - HoldingsTipPaint: a string someone else gave a font of its own is left alone
+- HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
+- HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
+- HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)
 - HoldingsTipPaint: a forbidden tooltip is never touched
 - HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
 - HoldingsTipPaint: a skin switch paints the rule again
@@ -2092,7 +2097,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (14)
+### test_panel_tooltip.lua (21)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2104,10 +2109,17 @@ Total.
 - Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever
 - Tooltip editor: a skin switch repaints the rows through the skin seam
 - Tooltip editor: every row's tooltip names the container and what it counts
-- Tooltip picker: a default opens on Game icons' items, Glyphs is not offered, and Choose writes the pick
+- Tooltip picker: a default opens on Game icons' items, and Choose writes the pick
 - Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
 - Tooltip picker: the addon's stand-down closes the browser and refuses it until the stand-up
 - Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing
+- Tooltip editor: each row lays out the icon, Choose icon..., the clear mark and the swatch, in that order (F22)
+- Tooltip editor: Choose icon... opens the same browser the icon does, for the row's container (F22)
+- Tooltip picker: the Glyphs tab is offered with its set filter, swatch and search, and Choose stores a glyph's color (F22)
+- Tooltip editor: the swatch is live only on a glyph and writes its color; white is none (F22)
+- Tooltip editor: the clear mark puts back the default Blizzard icon and drops the color (F22)
+- Tooltip page: the swatch's color picker closes with the page (F22)
+- Schema: iconColors takes container -> rrggbb only
 
 ### test_skinsetup.lua (15)
 
@@ -3365,8 +3377,8 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 42 |
-| test_holdings_tip_paint.lua | 13 |
+| test_holdings_tip.lua | 44 |
+| test_holdings_tip_paint.lua | 16 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3376,7 +3388,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 14 |
+| test_panel_tooltip.lua | 21 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3433,4 +3445,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2918** |
+| **Total** | **2930** |

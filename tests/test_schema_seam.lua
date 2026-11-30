@@ -428,6 +428,7 @@ settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
 settings.tooltip.headerSize | number | 2 | 0 | 6 | 1
 settings.tooltip.hidden | table | {} | nil | nil | nil
+settings.tooltip.iconColors | table | {} | nil | nil | nil
 settings.tooltip.iconSize | number | 12 | 8 | 24 | 1
 settings.tooltip.icons | table | {} | nil | nil | nil
 settings.tooltip.layout | string | "line" | nil | nil | nil

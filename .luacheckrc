@@ -53,7 +53,9 @@ read_globals = {
   -- core/CompatTooltip.lua's ShownTooltipItemID and BindingKeyText only (#34, D28: Open in Loot History)
   "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "GetBindingKey", "GetBindingText",
   -- The holdings tooltip header's font object (#34b, D35; modules/HoldingsTipPaint.lua).
-  "CreateFont",
+  "CreateFont",   -- and the hint gap's (feedback round F21)
+  -- The Tooltip page's Icon color swatches hide the picker they opened (F22; settings/PanelTooltip.lua).
+  "ColorPickerFrame",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",
   "GameTooltip", "GetCursorPosition", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   "FauxScrollFrame_Update", "FauxScrollFrame_GetOffset", "FauxScrollFrame_OnVerticalScroll",

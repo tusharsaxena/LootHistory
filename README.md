@@ -4,7 +4,7 @@
 ![CurseForge Version](https://img.shields.io/curseforge/v/1607560)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-2918%2F2918_passing-green)
+![Tests](https://img.shields.io/badge/Tests-2930%2F2930_passing-green)
 
 Supports Retail and WoW Forever. Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open the window whenever you like to read back your loot. The **Insights** tab shows the same log broken down by source, value, quality and more. And as you play, loot toasts pop up on screen for what you just picked up, and farm mode times a farming run and tells you what it earned per hour.
 
@@ -159,11 +159,23 @@ Bugs and feature requests are tracked at [github.com/tusharsaxena/LootHistory/is
 
 ## Credits
 
-The addon's own icons come from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury
-(MIT): the row menus, column sort arrows and group chevrons in the History and Holdings tables, the
-Bound lock, the History window's lock and unlock marks, the farm panel's minimize, expand, running and paused marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the Export to CSV icon, the settings page's tick,
-info and drag-handle marks, the window close buttons and settings gears, the skin picker's eye and gear, the Tooltip page's default-icon reset mark and its icon picker's search mark, the debug console's copy and clear
-buttons, and the small marks LibKa0s draws beside skinned controls. Only the icons the addon draws are shipped, with their license text beside them.
+The addon's icons, and the glyphs the Tooltip page's icon browser offers on its Glyphs tab, come from
+three icon sets, each shipped with its license beside its art:
 
-The farm session stopwatch, on the History window's title bar and the farm panel's, is `timer` from
-[Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT).
+- **Open Iconic**, by Waybury, MIT license (<https://github.com/iconic/open-iconic>): the row menus,
+  column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
+  History window's lock and unlock marks, the farm panel's minimize, expand, running and paused
+  marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the
+  Export to CSV icon, the settings page's tick, info and drag-handle marks, the window close buttons
+  and settings gears, the skin picker's eye and gear, the Tooltip page's clear mark and its icon
+  browser's search mark, the debug console's copy and clear buttons, and the small marks LibKa0s
+  draws beside skinned controls.
+- **Phosphor** (the Fill weight), by Phosphor Icons, MIT license (<https://phosphoricons.com>): the
+  farm session stopwatch, `timer`, on the History window's title bar and the farm panel's.
+- **Game-icons.net**, CC BY 3.0 (<https://game-icons.net>), by Andy Meneely, Aussiesim, Carl Olsen,
+  Caro Asercion, Cathelineau, Catsu, DarkZaitzev, Delapouite, Faithtoken, Felbrigg, GeneralAce135,
+  Guard13007, HeavenlyDog, Irongamer, John Colburn, John Redman, Kier Heyl, Lorc, Lord Berandas,
+  Lucas, Pepijn Poolman, Pierre Leducq, PriorBlue, Quoting, Rihlsul, Sbed, SeregaCthtuf, Skoll,
+  Sparker, SpencerDub, Starseeker, Viscious Speed, Willdabeast, Zajkonur and Zeromancer. The marks
+  were rasterized to 64×64, their background square removed and recolored white so the game can tint
+  them; `AUTHORS.txt` names each mark's author, and the icon browser's tooltip does too.

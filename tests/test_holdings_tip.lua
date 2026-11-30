@@ -24,6 +24,9 @@ local TIP_KEYS = { "enabled", "containers", "warband", "totalMin2", "modifier" }
 
 local function setTip(key, v) NS.Schema:Set("settings.tooltip." .. key, v) end
 
+-- The block's header (feedback round F24): its own words, not the brand.
+local HEADER = "Loot History: Holdings"
+
 --- Run `fn(h, tip)` with the block up on a fresh double. `stubs`: "live" ({ bags, bank, account, worn }),
 --- "quantity", "accountWide". The store starts empty.
 local function with(stubs, fn)
@@ -98,7 +101,8 @@ test("HoldingsTip: an item block is a spacer, the header, the holders and the To
     local got = block(h, tip)
     assertEqual(#got, 5)
     assertEqual(got[1], " ")
-    assertEqual(got[2], NS.BRAND)
+    assertEqual(got[2], HEADER, "the header reads Loot History: Holdings (F24)")
+    assertTrue(got[2] ~= NS.BRAND, "never the brand")
     assertEqual(got[3], short(BOB) .. " | " .. markup("mail") .. " 20")
     assertEqual(got[4], short(ANN) .. " | " .. markup("bags") .. " 3  " .. markup("bank") .. " 10")
     assertEqual(got[5], "Total | 33")
@@ -143,7 +147,7 @@ test("HoldingsTip: a currency block has plain counts and no icons", function()
     NS.Holdings:ApplyCurrency(ANN, { [CUR] = 1205 }, time())
     h.show(tip, "Currency", { id = CUR })
     local got = block(h, tip)
-    assertEqual(table.concat(got, "\n"), table.concat({ " ", NS.BRAND,
+    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER,
       short(ANN) .. " | " .. NS.Compat.FormatCount(1205), short(ME) .. " | 7",
       "Total | " .. NS.Compat.FormatCount(1212) }, "\n"))
     for _, t in ipairs(got) do assertTrue(t:find("|T", 1, true) == nil, "an icon in a currency block: " .. t) end
@@ -602,7 +606,8 @@ test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot Hi
       put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
       h.show(tip, "Item", { id = ITEM })
       local got = block(h, tip)
-      assertEqual(got[#got - 1], "Total | 7", "the Total, then the hint")
+      assertEqual(got[#got - 2], "Total | 7", "the Total, then the gap, then the hint")
+      assertEqual(got[#got - 1], " ", "a blank line above the hint (F21)")
       assertEqual(got[#got], "Ctrl-Alt-L: open in Loot History")
       assertColor(lineOf(tip, "Ctrl-Alt-L: open in Loot History"), "gtip.muted", "the hint")
       NS.Holdings:ApplyCurrency(ANN, { [CUR] = 5 }, time())
@@ -610,6 +615,41 @@ test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot Hi
       for _, t in ipairs(block(h, tip)) do
         assertTrue(t:find("open in Loot History", 1, true) == nil, "a hint on a currency block")
       end
+    end)
+  end)
+end)
+
+test("HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)", function()
+  -- red under: a gap with no hint (no key, the hint row off, a currency), a gap after the hint, or a
+  -- gap index off by the spacer Separator line off leaves out.
+  with({ quantity = 7 }, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
+    h.show(tip, "Item", { id = ITEM })
+    local got = block(h, tip)
+    assertEqual(got[#got], "Total | 7", "no key: no hint and no gap")
+    withKey("CTRL-ALT-L", function()
+      h.refresh(tip, "Item", { id = ITEM })
+      got = block(h, tip)
+      assertEqual(got[#got - 1], " ", "the gap")
+      local n = #tip.__lines
+      assertEqual(HT()._gapLine(2, 7), 8, "memo line 7 from tooltip line 2, the spacer in")
+      setTip("separator", false)
+      h.refresh(tip, "Item", { id = ITEM })
+      assertEqual(#tip.__lines, n - 1, "the separator's spacer gone, the gap kept")
+      assertEqual(tip.__lines[#tip.__lines - 1].text, " ", "the gap still sits above the hint")
+      assertEqual(HT()._gapLine(2, 7), 7, "one line earlier with no spacer")
+      assertEqual(HT()._gapLine(2, nil), nil, "no hint, no gap")
+      setTip("separator", true)
+      setTip("showHint", false)
+      h.refresh(tip, "Item", { id = ITEM })
+      got = block(h, tip)
+      assertEqual(got[#got], "Total | 7", "the hint row off: no gap either")
+      setTip("showHint", true)
+      NS.Holdings:ApplyCurrency(ANN, { [CUR] = 5 }, time())
+      h.refresh(tip, "Currency", { id = CUR })
+      local blanks = 0
+      for _, t in ipairs(block(h, tip)) do if t == " " then blanks = blanks + 1 end end
+      assertEqual(blanks, 1, "a currency block has the separator's spacer and no gap")
     end)
   end)
 end)
@@ -677,6 +717,28 @@ test("HoldingsTip: a picked icon and the icon size draw on the next refresh", fu
   end)
 end)
 
+test("HoldingsTip: a picked glyph draws whole and in its container's color; an item icon never takes one (F22)", function()
+  -- red under: a glyph trimmed like an item icon (its edges cut), a color dropped, a color reaching
+  -- an item icon, or the split layout's smaller set left untinted.
+  with({}, function(h, tip)
+    local star = NS.Icon("star")
+    assertTrue(NS.IconBrowserLib.IsGlyph(star) ~= nil, "the catalog's star is a glyph")
+    put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 2 })
+    setTip("icons", { bags = star, bank = 133784 })
+    setTip("iconColors", { bags = "ff8000", bank = "00ff00" })
+    h.show(tip, "Item", { id = ITEM })
+    assertEqual(lineOf(tip, short(ANN)).right, "|T" .. star .. ":12:12:0:0:64:64:0:64:0:64:255:128:0|t 3  "
+      .. "|T133784:12:12:0:0:64:64:4:60:4:60|t 2", "the glyph tinted and whole, the item icon as it was")
+    setTip("iconColors", {})
+    h.refresh(tip, "Item", { id = ITEM })
+    assertTrue(lineOf(tip, short(ANN)).right:find("|T" .. star .. ":12:12|t 3", 1, true) == 1, "no color: white, whole")
+    setTip("iconColors", { bags = "0000ff" }); setTip("layout", "split")
+    h.refresh(tip, "Item", { id = ITEM })
+    local sub = h.texts(tip)[5]
+    assertTrue(sub:find(star .. ":10:10:0:0:64:64:0:64:0:64:0:0:255|t", 1, true) ~= nil, "the smaller set too: " .. sub)
+  end)
+end)
+
 test("HoldingsTip: the split layout puts the total on the line and the breakdown under it, smaller", function()
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 10 })
@@ -684,7 +746,7 @@ test("HoldingsTip: the split layout puts the total on the line and the breakdown
     setTip("layout", "split")
     h.show(tip, "Item", { id = ITEM })
     local got = block(h, tip)
-    assertEqual(table.concat(got, "\n"), table.concat({ " ", NS.BRAND,
+    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER,
       short(ANN) .. " | 13", "    " .. markup("bags", 10) .. " 3  " .. markup("bank", 10) .. " 10",
       short(BOB) .. " | 4", "    " .. markup("bags", 10) .. " 4", "Total | 17" }, "\n"))
   end)
@@ -740,7 +802,7 @@ test("HoldingsTip: test mode's placeholder shows the item name and the block, fo
       local texts = h.texts(tip)
       assertEqual(texts[1], NS.L["Sample item"], "the item's name alone above the block")
       local joined = table.concat(texts, "\n")
-      assertTrue(joined:find(NS.BRAND, 1, true) ~= nil, "the Loot History block: " .. joined)
+      assertTrue(joined:find(HEADER, 1, true) ~= nil, "the Loot History block: " .. joined)
       assertTrue(joined:find("Total", 1, true) ~= nil, "the Total line, on by default")
       assertTrue(tip:IsShown(), "shown")
       setTip("showTotal", false)

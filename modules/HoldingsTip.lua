@@ -23,11 +23,18 @@ local HT = NS.HoldingsTip
 -- repaints those lines with no tally compose, no icon markup and no concatenation.
 --
 -- THE LOOK IS THE TOOLTIP PAGE'S (#34b, settings/SchemaTooltip.lua; D29-D33): the containers' order,
--- which are hidden, each one's icon (a Blizzard item icon, full color, trimmed) and its size, the
--- layout, the age of an old count, and the Total line. HT.RefreshConfig reads all of it into the
+-- which are hidden, each one's icon (a Blizzard item icon, full color, trimmed; or, from feedback
+-- round F22, a LibKa0s glyph in the container's icon color) and its size, the layout, the age of an
+-- old count, and the Total line. HT.RefreshConfig reads all of it into the
 -- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
--- The separator above the header and the header's size (D34, D35) are modules/HoldingsTipPaint.lua's,
--- claimed after every append and released on the tooltip's clear and hide.
+-- The separator above the header, the header's size (D34, D35) and the half-line gap above the hint
+-- (F21) are modules/HoldingsTipPaint.lua's, claimed after every append and released on the tooltip's
+-- clear and hide.
+--
+-- THE HEADER IS "Loot History: Holdings" (feedback round F24), not NS.BRAND. The block is appended to
+-- a tooltip someone else owns; the standard's brand rules govern the addon's own surfaces (launcher,
+-- settings breadcrumbs, the binding category) and standalone-windows governs only a tooltip's
+-- placement, so no rule asks for the full brand here and the shorter header conforms.
 --
 -- Reads NS.Compat, NS.Constants, NS.HoldingsTab, NS.HoldingsTipPaint and NS.Skin at call time; binds
 -- NS.HoldingsTally and NS.Perf at load (the TOC places this file below both).
@@ -132,18 +139,32 @@ end
 
 -- ── icons (D4, D29) ───────────────────────────────────────────────────────────────────────────
 
+-- One container's mark at `size`: a LibKa0s glyph (the browser's Glyphs tab) whole and in the
+-- container's stored color (F22; white, untinted, with none), any other pick or a D29 default a
+-- trimmed item icon in its own colors. A color never reaches an item icon: its art is full color.
+local function markOf(icon, color, size)
+  local IB = NS.IconBrowserLib
+  if IB.IsGlyph and IB.IsGlyph(icon) then
+    local r, g, b
+    if color and IB.ValidColor(color) then r, g, b = IB.Tint(color) end
+    return NS.GlyphTextureMarkup(icon, size, r, g, b)
+  end
+  return NS.IconTextureMarkup(icon, C.TIP_ICON_FALLBACK, size)
+end
+
 -- Build the marks for the containers ORDER draws (WoW Forever never builds the warband bank's): the
--- player's pick, else the D29 default, each a trimmed item icon at the icon size, and the split
--- layout's second-line set two pixels smaller. Never tinted: the art is full color (D29).
+-- player's pick, else the D29 default, at the icon size, and the split layout's second-line set two
+-- pixels smaller.
 local function buildIcons(t)
   local picks = type(t.icons) == "table" and t.icons or {}
+  local colors = type(t.iconColors) == "table" and t.iconColors or {}
   local size = cfg.iconSize
   local icons, small = {}, {}
   for i = 1, #ORDER do
     local c = ORDER[i]
     local icon = picks[c] or C.TIP_ICONS[c]
-    icons[c] = NS.IconTextureMarkup(icon, C.TIP_ICON_FALLBACK, size)
-    small[c] = NS.IconTextureMarkup(icon, C.TIP_ICON_FALLBACK, size - 2)
+    icons[c] = markOf(icon, colors[c], size)
+    small[c] = markOf(icon, colors[c], size - 2)
   end
   HT._icons, HT._smallIcons, HT._iconsBuilt = icons, small, true
 end
@@ -329,7 +350,10 @@ end
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
 -- Total only with 2 is off), the key line, and an item's hint (D28), drawn gtip.muted, while the
 -- binding has a key and the hint row is on; a currency's has none, since the binding opens items only.
-local function footLines(lines, k, shown, sum, kind)
+-- The hint has a blank line above it, which modules/HoldingsTipPaint.lua draws half a line tall
+-- (F21); its index is kept on the memo (`gapAt`) for that claim.
+local function footLines(memo, k, shown, sum, kind)
+  local lines = memo.lines
   if cfg.showTotal and (not cfg.totalMin2 or shown >= 2) then
     k = k + 1
     line(lines, k, "Total", NS.Compat.FormatCount(sum), "gtip.title", "gtip.value")
@@ -341,6 +365,9 @@ local function footLines(lines, k, shown, sum, kind)
   end
   if kind == ITEM and cfg.hint then
     k = k + 1
+    line(lines, k, " ")
+    memo.gapAt = k
+    k = k + 1
     line(lines, k, cfg.hint, nil, "gtip.muted")
   end
   return k
@@ -350,6 +377,7 @@ end
 -- separator's spacer, left out (no `left`, so Compat.AppendTooltipRows skips it) with Separator line off.
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
+  memo.gapAt = nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
   local k, shown, sum = 2, 0, 0
@@ -362,8 +390,8 @@ local function buildLines(memo, rows, n, now, kind)
   end
   if shown == 0 then return 0 end
   line(lines, 1, cfg.separator and " " or nil)
-  line(lines, 2, NS.BRAND, nil, "gtip.title")
-  return footLines(lines, k, shown, sum, kind)
+  line(lines, 2, NS.L["Loot History: Holdings"], nil, "gtip.title")
+  return footLines(memo, k, shown, sum, kind)
 end
 
 -- ── the replay memo (spec section 6.3) ────────────────────────────────────────────────────────
@@ -408,15 +436,23 @@ local function linesFor(kind, id)
   local minute = math.floor(now / 60)
   readLive(kind, id)
   readTints(tint)
-  if memoMatches(m, minute) then return m.lines, m.nLines end
+  if memoMatches(m, minute) then return m.lines, m.nLines, m.gapAt end
   HT._builds = HT._builds + 1
   if not HT._iconsBuilt then HT.RefreshConfig() end
   local _, rows, n
   if kind == ITEM then _, rows, n = Tally:Item(id, now, LIVE) else _, rows, n = Tally:Currency(id, now) end
   m.nLines = buildLines(m, rows, n, now, kind)
   stamp(m, minute)
-  return m.lines, m.nLines
+  return m.lines, m.nLines, m.gapAt
 end
+
+-- The tooltip line the hint's gap took: memo line `gapAt`, counted from `first`, less the spacer
+-- line 1 when Separator line is off (Compat.AppendTooltipRows skips it). Nil: no hint.
+local function gapLine(first, gapAt)
+  if type(first) ~= "number" or not gapAt then return nil end
+  return first + gapAt - (cfg.separator and 1 or 2)
+end
+HT._gapLine = gapLine   -- tests only
 
 -- ── the post call ─────────────────────────────────────────────────────────────────────────────
 
@@ -453,10 +489,10 @@ local function onTooltip(tip, data, kind)
   local mark = kind == ITEM and id or -id
   if shownOn[tip] == mark then return false end
   if cfg.modifier ~= "none" and not Compat.ModifierDown(cfg.modifier) then return false end
-  local lines, n = linesFor(kind, id)
+  local lines, n, gapAt = linesFor(kind, id)
   if n == 0 then return false end
   local first = Compat.AppendTooltipRows(tip, lines, n)
-  NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize)
+  NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize, gapLine(first, gapAt))
   watch(tip)
   shownOn[tip] = mark
   return true
@@ -525,7 +561,7 @@ function HT.PaintPlaceholder()
     local n = buildLines(placeholderMemo, rows, #rows, time(), ITEM)
     if n > 0 then
       local first = NS.Compat.AppendTooltipRows(tip, placeholderMemo.lines, n)
-      NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize)
+      NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize, gapLine(first, placeholderMemo.gapAt))
     end
   end
   tip:Show()

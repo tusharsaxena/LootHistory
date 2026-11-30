@@ -373,6 +373,9 @@ C.TIP_RULE_TEXTURE, C.TIP_RULE_INSET = "Interface\\Buttons\\WHITE8X8", 8
 -- The header line's size over the tooltip's body text (#34b, D35): the default (defaults/Profile.lua
 -- reads it) and the slider's range, in pixels.
 C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
+-- The blank line above an item's hint (feedback round F21): drawn in a font this fraction of its
+-- own size, so it takes about half a line (modules/HoldingsTipPaint.lua).
+C.TIP_GAP_SCALE = 0.5
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
 C.TIP_CONTAINER_LABEL = {
