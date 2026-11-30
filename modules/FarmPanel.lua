@@ -98,12 +98,14 @@ function FP.IsLocked()
   return NS.Browser:IsLocked() or (panel ~= nil and panel.locked == true)
 end
 
+-- The mark's art follows whether the panel is locked; its tip names what a click does to the
+-- panel's own lock, and says when Lock frame holds the panel anyway (review of F30).
 local function lockFace()
-  if FP.IsLocked() then
-    if NS.Browser:IsLocked() then return "lock", NS.L["Locked by Lock frame (Master controls); this unlocks the panel's own lock"] end
-    return "lock", NS.L["Unlock the farm panel"]
-  end
-  return "unlock", NS.L["Lock the farm panel"]
+  local panel = NS.db and NS.db.profile and NS.db.profile.settings.farm.panel
+  local own = panel ~= nil and panel.locked == true
+  local tip = own and NS.L["Unlock the farm panel"] or NS.L["Lock the farm panel"]
+  if NS.Browser:IsLocked() then tip = tip .. NS.L[" (Lock frame on the Master controls tab still holds it)"] end
+  return FP.IsLocked() and "lock" or "unlock", tip
 end
 
 --- The header's lock mark flips the panel's own lock (F30).
@@ -773,6 +775,10 @@ function FP:IsShown() return frame ~= nil and frame:IsShown() end
 
 --- `/lh farm test` / `/lh test farm` (F29): the running sample alone, on or off.
 function FP:ToggleTestSample()
+  if not testSample and NS.Compat.PlayerInCombat() then   -- combat ends test mode, so none starts in it
+    NS.Print(NS.L["Test mode cannot start in combat."])
+    return false
+  end
   self:SetTestMode(not testSample)
 end
 

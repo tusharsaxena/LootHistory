@@ -29,6 +29,24 @@ local function redraw()
   if TP.ctx then O.RefreshPanel(TP.ctx, true) end
 end
 
+--- Redraw the page when it shows (an unlock made elsewhere, review of F32); a hidden page redraws on
+--- its next show anyway.
+function TP.Refresh()
+  local ctx = TP.ctx
+  local panel = ctx and ctx.panel
+  if panel and panel.IsShown and panel:IsShown() then redraw() end
+end
+
+-- A banner act refuses with the addon's one refusal line while it stands down (review of F32): the
+-- band is drawn outside the tabs, so the tabs' disabled notice does not gray it.
+local function guarded(fn)
+  return function()
+    local line = NS.RefusalLine and NS.RefusalLine()
+    if line then return NS.Print(line) end
+    return fn()
+  end
+end
+
 --- Pick feed `fid` in the banner (an unknown key is refused); the tab is kept.
 function TP.Select(fid)
   if not C.TOAST_FEED_LABEL[fid] then return false end
@@ -128,11 +146,11 @@ local function bannerActs()
     { text = L["New feed"], tooltip = L["Turn on the next feed that is off, and edit it."],
       onClick = function() TP.AddFeed() end },
     { text = L["Test feed"], tooltip = L["Show one sample toast of each kind this feed shows, even while it is off."],
-      onClick = function() NS.Toasts:Test(fid) end },
+      onClick = guarded(function() NS.Toasts:Test(fid) end) },
     { text = unlocked and L["Lock"] or L["Unlock"],
       tooltip = unlocked and L["Stop moving this feed. Its place is saved as the nudge."]
         or L["Show this feed with a handle, and drag it where you want it."],
-      onClick = function() TP.ToggleUnlock(fid) end },
+      onClick = guarded(function() TP.ToggleUnlock(fid) end) },
     { text = L["Reset feed\226\128\166"],
       tooltip = L["Put every setting of this feed back to its default. Asks first."],
       onClick = function() confirmReset(fid) end },

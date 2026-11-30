@@ -1237,6 +1237,11 @@ function NS.RunTooltipVerb(rest)
     return false
   end
   local on = not HT._placeholderUp
+  -- Test mode cannot start in combat (combat ends it); a part of it alone refuses the same way.
+  if on and NS.Compat.PlayerInCombat() then
+    NS.Print(NS.L["Test mode cannot start in combat."])
+    return false
+  end
   HT:ShowPlaceholder(on)
   NS.Format("tooltip test %s", on and "on" or "off")
   return true

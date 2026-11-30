@@ -2661,7 +2661,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (34)
+### test_farm_panel.lua (35)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2697,6 +2697,7 @@ Total.
 - FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
+- FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)
 
 ### test_farm_details.lua (31)
 
@@ -2765,7 +2766,7 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (59)
+### test_toast_feed.lua (61)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2826,6 +2827,8 @@ Total.
 - ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)
 - Slash: a target works in either order, and the bare verbs keep their meaning (F29)
 - Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)
+- Slash: /lh toast with no word names the singular verb in its usage (review of F29)
+- Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
 
 ### test_toast_blizz.lua (8)
 
@@ -2838,7 +2841,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (21)
+### test_panel_toasts.lua (23)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -2861,6 +2864,8 @@ Total.
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
 - Toasts page: drawn under the disabled notice while the addon is off
 - Toasts rows: Motion carries Exit beside Enter and the exit time (F31)
+- Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)
+- Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
 
 ### test_panel_toast_layout.lua (15)
 
@@ -3424,12 +3429,12 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 34 |
+| test_farm_panel.lua | 35 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
-| test_toast_feed.lua | 59 |
+| test_toast_feed.lua | 61 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 21 |
+| test_panel_toasts.lua | 23 |
 | test_panel_toast_layout.lua | 15 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3455,4 +3460,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2940** |
+| **Total** | **2945** |

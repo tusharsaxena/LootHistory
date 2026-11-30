@@ -1327,3 +1327,33 @@ test("Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, a
   HT._placeholderUp = nil
   if not ok then error(err, 0) end
 end)
+
+test("Slash: /lh toast with no word names the singular verb in its usage (review of F29)", function()
+  local lines, savedPrint = {}, NS.Print
+  NS.Print = function(line) lines[#lines + 1] = line end
+  local ok, err = pcall(function() Toasts:RunVerb("wobble") end)
+  NS.Print = savedPrint
+  if not ok then error(err, 0) end
+  assertTrue(lines[1]:find("/lh toast unlock", 1, true) ~= nil and lines[1]:find("toasts", 1, true) == nil, lines[1])
+end)
+
+test("Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)", function()
+  local HT, FP = NS.HoldingsTip, NS.FarmPanel
+  local savedHT, savedFP, savedC = HT.ShowPlaceholder, FP.SetTestMode, NS.Compat.PlayerInCombat
+  local calls = {}
+  HT.ShowPlaceholder = function(_, on) calls[#calls + 1] = "tip:" .. tostring(on) end
+  FP.SetTestMode = function(_, on) calls[#calls + 1] = "farm:" .. tostring(on) end
+  NS.Compat.PlayerInCombat = function() return true end
+  local lines, savedPrint = {}, NS.Print
+  NS.Print = function(line) lines[#lines + 1] = line end
+  local ok, err = pcall(function()
+    NS.Slash:OnSlash("test tooltip")
+    NS.Slash:OnSlash("test farm")
+  end)
+  NS.Print = savedPrint
+  HT.ShowPlaceholder, FP.SetTestMode, NS.Compat.PlayerInCombat = savedHT, savedFP, savedC
+  HT._placeholderUp = nil
+  if not ok then error(err, 0) end
+  assertEqual(#calls, 0, "nothing shown: " .. table.concat(calls, ","))
+  assertTrue(#lines >= 2 and lines[1]:find("combat", 1, true) ~= nil, tostring(lines[1]))
+end)
