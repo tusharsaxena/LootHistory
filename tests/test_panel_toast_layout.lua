@@ -376,3 +376,30 @@ test("Layout tab: a reset drops the editor's rows turned on and the slot picked 
     assertFalse(TLP.RowShown(K.SKILL, 3), "row 3 is off again")
   end)
 end)
+
+--- F35: a note line never sits flush on the control below it: the child after each note Label is a
+--- spacer of the library's ROW_VSPACER. Answers the notes checked.
+local function notesSpaced(ctx, notes)
+  local scroll = NS.Options.EnsureScroll(ctx)
+  local kids, checked = scroll and scroll.children or {}, 0
+  for i, w in ipairs(kids) do
+    for _, text in ipairs(notes) do
+      if w.text and w.text:find(text, 1, true) then
+        local nxt = kids[i + 1]
+        assertTrue(nxt ~= nil and nxt.height == NS.Options.ROW_VSPACER,
+          "a ROW_VSPACER gap under the note: " .. text .. " (got " .. tostring(nxt and nxt.height) .. ")")
+        checked = checked + 1
+      end
+    end
+  end
+  return checked
+end
+
+test("Layout tab: every note has the standard row gap under it (F35)", function()
+  onLayout("main", K.ITEM, function(_, ctx)
+    TLP.SelectSlot("r2l")
+    TLP.Add("ah")
+    local n = notesSpaced(ctx, { "Click a slot to edit it.", "Drag an element by the handle" })
+    assertTrue(n >= 2, "both notes found: " .. n)
+  end)
+end)

@@ -616,6 +616,7 @@ local function drawSegments(ctx)
   O.TextRow(ctx, L["Tick a container to show it, drag it by the handle to reorder, and click its "
     .. "icon or Choose icon\226\128\166 to pick another. A glyph takes the Icon color; the game's icons keep "
     .. "their own."], { fontObject = "GameFontHighlightSmall" })
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- F35: a note never sits flush on the control below it
   local placeholder = NS.Panel._acquire("SimpleGroup")
   placeholder:SetLayout(nil)
   placeholder:SetFullWidth(true)

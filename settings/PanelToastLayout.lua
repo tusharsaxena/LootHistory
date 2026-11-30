@@ -687,12 +687,13 @@ local function drawStrip(ctx, scroll)
     onSelect = function(k) if k ~= TLP.Kind() then TLP.SelectKind(k) end end,
   })
   host:SetHeight(height or 0)
-  O.AddSpacer(scroll, 6)
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- the library's row gap, never a copied number (options-ui)
 end
 
 local function drawPreview(ctx, scroll)
   O.TextRow(ctx, L["Click a slot to edit it. The boxes show what each slot draws on a sample toast."],
     { fontObject = "GameFontHighlightSmall" })
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- F35: a note never sits flush on the control below it
   local hf, placeholder = hosted(ctx, scroll, "_tlPreview", BOX_H)
   if not ctx._tlBoxes then ctx._tlBoxes, ctx._tlAddRow = buildBoxes(hf) end
   placeholder:SetHeight(paintPreview(ctx))
@@ -706,6 +707,7 @@ local function drawList(ctx, scroll, disabled)
   local n = #TLP.Layout(feed(), kind).slots[TLP.Slot()].elements
   O.TextRow(ctx, n > 0 and L["Drag an element by the handle to reorder it."]
     or L["This slot is empty. Add an element below."], { fontObject = "GameFontHighlightSmall" })
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- F35
   local hf, placeholder = hosted(ctx, scroll, "_tlListHost", math.max(n, 0) * ROW_H)
   if not ctx._tlRows then ctx._tlRows = buildRows(hf) end
   placeholder:SetHeight(n * ROW_H)

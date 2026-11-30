@@ -2098,7 +2098,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (21)
+### test_panel_tooltip.lua (22)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2121,6 +2121,7 @@ Total.
 - Tooltip editor: the clear mark puts back the default Blizzard icon and drops the color (F22)
 - Tooltip page: the swatch's color picker closes with the page (F22)
 - Schema: iconColors takes container -> rrggbb only
+- Tooltip page: the Containers note has the standard row gap under it (F35)
 
 ### test_skinsetup.lua (15)
 
@@ -2858,7 +2859,7 @@ Total.
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
 - Toasts page: drawn under the disabled notice while the addon is off
 
-### test_panel_toast_layout.lua (14)
+### test_panel_toast_layout.lua (15)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
@@ -2874,6 +2875,7 @@ Total.
 - Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)
 - Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)
 - Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)
+- Layout tab: every note has the standard row gap under it (F35)
 
 ### test_sim_seam.lua (11)
 
@@ -3393,7 +3395,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 21 |
+| test_panel_tooltip.lua | 22 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3425,7 +3427,7 @@ Total.
 | test_toast_feed.lua | 59 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
-| test_panel_toast_layout.lua | 14 |
+| test_panel_toast_layout.lua | 15 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3450,4 +3452,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2935** |
+| **Total** | **2937** |
