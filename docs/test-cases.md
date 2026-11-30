@@ -2837,7 +2837,7 @@ Total.
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
 - Toasts page: drawn under the disabled notice while the addon is off
 
-### test_panel_toast_layout.lua (11)
+### test_panel_toast_layout.lua (13)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
@@ -2850,6 +2850,8 @@ Total.
 - Layout tab: each text style control writes its own field of the slot (F17)
 - Layout tab: the slot color swatch shows for one slot color and the class color, and writes (options-ui-§17)
 - Layout tab: a per-element color override writes, renders, and its companion clears it (F20)
+- Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)
+- Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)
 
 ### test_sim_seam.lua (11)
 
@@ -3401,7 +3403,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
-| test_panel_toast_layout.lua | 11 |
+| test_panel_toast_layout.lua | 13 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3426,4 +3428,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2911** |
+| **Total** | **2913** |

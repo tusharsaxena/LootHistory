@@ -329,3 +329,40 @@ test("Layout tab: a per-element color override writes, renders, and its companio
     assertEqual(slotOf("tl").colors.name, nil, "back to the element's own color")
   end)
 end)
+
+-- ── Copy layout to... and Reset <type> layout (F20, N3.3c) ───────────────────────────────────
+
+test("Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)", function()
+  onLayout("main", K.ITEM, function(widgets)
+    TLP.SelectSlot("r2l")
+    TLP.Add("ah")                                    -- an item layout of the player's own
+    local mine = ids(TLP.Layout("main", K.ITEM).slots.r2l.elements)
+    assertTrue(mine:find("ah", 1, true) ~= nil)
+    -- This type on every other feed.
+    assertTrue(TLP.CopyTo("main", K.ITEM, "feeds"))
+    assertEqual(ids(TLP.Layout("progress", K.ITEM).slots.r2l.elements), mine, "Progress's item layout")
+    assertEqual(ids(TLP.Layout("extra", K.ITEM).slots.r2l.elements), mine, "and the third feed's")
+    -- Every other type on this feed: an element a type does not offer is dropped there.
+    assertTrue(TLP.CopyTo("main", K.ITEM, "types"))
+    local cur = TLP.Layout("main", K.CURRENCY)
+    assertEqual(ids(cur.slots.r2l.elements), "", "a currency offers no AH price, so its row 2 is empty")
+    assertEqual(ids(cur.slots.tl.elements), "name", "the shared elements land where the item had them")
+    assertTrue(TL.SlotOf(TLP.Layout("main", K.XP), "ilvl") == nil, "no item element reaches XP")
+    assertFalse(TLP.CopyTo("main", K.ITEM, "nowhere"), "an unknown target copies nothing")
+    local labels = {}
+    for _, o in ipairs(TLP.CopyTargets()) do labels[#labels + 1] = o.value end
+    assertEqual(table.concat(labels, ","), "types,feeds,all", "the three targets, in order")
+    assertTrue(findByLabel(widgets, "Copy to") ~= nil, "the Copy to pick is drawn")
+  end)
+end)
+
+test("Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)", function()
+  onLayout("main", K.ITEM, function()
+    TLP.SelectSlot("r2l"); TLP.Add("ah")
+    TLP.SelectKind(K.CURRENCY); TLP.SelectSlot("r2l"); TLP.Add("weeklyCap")
+    assertTrue(TLP.ResetKind("main", K.ITEM))
+    assertEqual(stored().ITEM, nil, "nothing stored for the item: the default draws")
+    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "price", "today's item layout")
+    assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
+  end)
+end)

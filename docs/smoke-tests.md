@@ -2614,7 +2614,7 @@ its close mark → it leaves the slot and the toast. Pick **Skill-up** → no bo
 the skill-up toast grows a line with the rise. Switch the banner to Progress → the editor shows that
 feed's layouts, the Loot feed's edits untouched. Press the page's **Defaults** → every type's toast is
 today's again. Fail: a box whose text differs from the toast, an edit that leaves the live toast
-unchanged, an element in two slots, Appearance offered on WoW Forever, or a Lua error. Result:
+unchanged, an element in two slots, Appearance offered on WoW Forever, or a Lua error. Then pick **Copy to** *This type on every other feed* and press **Copy layout** → the Progress and third feeds' item toasts take the same layout; *Every other type on this feed* → the currency toast takes the elements it offers and leaves out the item-only ones. Press **Reset item layout**, confirm → the item toast is as it shipped and the other types keep their edits. Result:
 
 ## Farm mode
 

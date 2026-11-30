@@ -168,6 +168,89 @@ local function write(fid, kind, layout)
   return ok
 end
 
+-- ── Copy layout to... and Reset <type> layout (F20) ──────────────────────────────────────────
+
+local COPY_TARGETS = {
+  { value = "types", text = "Every other type on this feed" },
+  { value = "feeds", text = "This type on every other feed" },
+  { value = "all", text = "Every type on every feed" },
+}
+local copyTarget = "types"   -- the Copy to pick: session state, like the type pick
+
+--- The Copy to targets, in order: { { value, text }, ... }. Read-only.
+function TLP.CopyTargets() return COPY_TARGETS end
+
+--- Copy feed `fid`'s `kind` layout to `target` ("types", "feeds" or "all"). Each target type gets a
+--- normalized copy, so an element it does not offer is dropped and the rest keep their slots and the
+--- slots their style. One Schema:Set per feed written. Answers whether anything was written.
+function TLP.CopyTo(fid, kind, target)
+  if target ~= "types" and target ~= "feeds" and target ~= "all" then return false end
+  local src = TLP.Layout(fid, kind)
+  local wrote = false
+  for _, f in ipairs(C.TOAST_FEEDS) do
+    local all = NS.Util.DeepCopy(NS.Schema:Get(path(f)))
+    if type(all) ~= "table" then all = {} end
+    local touched = false
+    for _, k in ipairs(KIND_ORDER) do
+      local mine = f == fid and k == kind
+      local want = (target == "types" and f == fid) or (target == "feeds" and k == kind) or target == "all"
+      if want and not mine and available(k) then
+        all[k] = TL.Normalize(src, k)
+        touched = true
+      end
+    end
+    if touched then wrote = (NS.Schema:Set(path(f), all) == true) or wrote end
+  end
+  if NS.ToastModel and NS.ToastModel.Rebuild then NS.ToastModel.Rebuild() end
+  return wrote
+end
+
+--- Put feed `fid`'s `kind` layout back to its default (today's toast): its stored layout leaves the
+--- feed's `layouts` table. Answers whether the write went through.
+function TLP.ResetKind(fid, kind)
+  local all = NS.Util.DeepCopy(NS.Schema:Get(path(fid)))
+  if type(all) ~= "table" then all = {} end
+  all[kind] = nil
+  local ok = NS.Schema:Set(path(fid), all) == true
+  if NS.ToastModel and NS.ToastModel.Rebuild then NS.ToastModel.Rebuild() end
+  return ok
+end
+
+if type(StaticPopupDialogs) == "table" then
+  StaticPopupDialogs["KA0S_LOOTHISTORY_RESET_TOAST_LAYOUT"] = {
+    text = "Put the %s layout back to its default?",
+    button1 = YES or "Yes",
+    button2 = NO or "No",
+    OnAccept = function(_, data)
+      if data then TLP.ResetKind(data.fid, data.kind); redraw() end
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
+    preferredIndex = 3,
+  }
+end
+
+local function confirmResetKind(fid, kind)
+  if type(StaticPopup_Show) == "function" then
+    StaticPopup_Show("KA0S_LOOTHISTORY_RESET_TOAST_LAYOUT", L[KIND_LABEL[kind]]:lower(), nil, { fid = fid, kind = kind })
+  else
+    TLP.ResetKind(fid, kind)
+    redraw()
+  end
+end
+
+local function copyAndReset(ctx, fid, kind)
+  O.Section(ctx, L["Copy and reset"])
+  O.RenderRows(ctx, { { field = "copyTo", type = "string", label = "Copy to", values = COPY_TARGETS,
+    tooltip = "Where Copy layout copies this type's layout. A type that lacks an element leaves it out.",
+    get = function() return copyTarget end, set = function(v) copyTarget = v end } })
+  O.InlineButtonPair(ctx,
+    { text = L["Copy layout"], tooltip = L["Copy this type's layout to the types and feeds Copy to names."],
+      onClick = function() if TLP.CopyTo(fid, kind, copyTarget) then redraw() end end },
+    { text = L["Reset %s layout"]:format(L[KIND_LABEL[kind]]:lower()),
+      tooltip = L["Put this type's layout back to its default, as the toast looked before any edit. Asks first."],
+      onClick = function() confirmResetKind(fid, kind) end })
+end
+
 --- Run `edit(layout, slotTable)` on the selected slot of the shown type and write the result.
 local function editSlot(edit)
   local fid, kind = feed(), TLP.Kind()
@@ -636,4 +719,5 @@ function TLP.Draw(ctx)
   O.Section(ctx, L[SLOT_LABEL[TLP.Slot()]] .. " " .. L["slot"])
   drawList(ctx, scroll, disabled)
   O.RenderRows(ctx, inspectorRows(feed(), TLP.Kind(), TLP.Slot()))
+  copyAndReset(ctx, feed(), TLP.Kind())
 end
