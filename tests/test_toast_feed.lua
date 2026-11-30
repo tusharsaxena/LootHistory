@@ -661,8 +661,10 @@ test("ToastSample: test mode shows one toast of every type, routed by each feed'
                                                      appearance = false, xp = true, skill = true } } }, function()
     local names = {}
     for i, pair in ipairs(NS.ToastSample.ForFeed("main")) do names[i] = pair[2].sample end
-    local want = "upgrade,stack,junk,money,currency,"
-      .. (C.FEATURE.appearances and "appearance," or "") .. "repGain,repLoss,xp,skill"
+    -- Presented in this order, so the newest, the one a feed's Shown at once never drops, comes last:
+    -- the upgrade (F13's headline); the junk, least telling, first, so a default feed drops it (final review).
+    local want = "junk,stack,money,currency," .. (C.FEATURE.appearances and "appearance," or "")
+      .. "repGain,repLoss,xp,skill,upgrade"
     assertEqual(table.concat(names, ","), want, "every type, in order")
     local keys = {}
     for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
@@ -1267,4 +1269,13 @@ test("Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stan
       end)
     end)
   end)
+end)
+
+test("ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)", function()
+  local list = NS.ToastSample.ForFeed("main")
+  assertEqual(list[#list][2].sample, "upgrade", "the last presented, so never the one the cap drops")
+  local shown = NS.defaults.profile.settings.toasts.feeds.main.shown
+  local kept = {}
+  for i = math.max(1, #list - shown + 1), #list do kept[list[i][2].sample] = true end
+  assertTrue(kept.upgrade and kept.money and kept.currency, "the cap drops the junk first")
 end)

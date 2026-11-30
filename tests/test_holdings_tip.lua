@@ -824,3 +824,23 @@ test("HoldingsTip: test mode's placeholder shows the item name and the block, fo
     if not ok then error(err, 0) end
   end)
 end)
+
+test("HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)", function()
+  with({}, function(h)
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    HT()._placeholderTip = tip
+    local ok, err = pcall(function()
+      HT():ShowPlaceholder(true)
+      local alt = NS.SampleCharacters()[2]
+      local joined = table.concat(h.texts(tip), "\n")
+      if alt then
+        local altName = alt.fullName:match("^([^-]+)%-") or alt.fullName
+        assertTrue(joined:find(altName, 1, true) ~= nil, "the sample person: " .. joined)
+      end
+      assertTrue(joined:find("Ann", 1, true) == nil, "no name of the addon's own")
+      HT():ShowPlaceholder(false)
+    end)
+    HT()._placeholderTip = nil
+    if not ok then error(err, 0) end
+  end)
+end)

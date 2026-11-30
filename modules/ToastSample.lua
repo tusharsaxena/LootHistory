@@ -13,18 +13,18 @@ local C = NS.Constants
 
 local L = NS.L
 
--- Test mode's samples (F13): one toast of every type, in this order, each carrying the values a live
+-- Test mode's samples (F13): one toast of every type, presented in this order: a feed draws the newest
+-- nearest its anchor and its Shown at once drops the first presented, so the upgrade (the headline) comes
+-- last and the junk (least telling) first (final review); each carrying the values a live
 -- gain would read from the client (item level, sell price, the upgrade, the cap), so a sample never
 -- reads the client and looks the same on any character. `sample` names it; `kind` routes it through
 -- each feed's kinds. Ids are distinct per kind so every key is its own (ToastModel.Key).
 local K = C.GainKind
 local SAMPLES = {
-  { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
-    extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 },
-  { sample = "stack", kind = K.ITEM, dir = "IN", id = 900002, qty = 20, name = L["Sample cloth"], quality = 1,
-    extrasRead = true, sellUnit = 1500 },
   { sample = "junk", kind = K.ITEM, dir = "IN", id = 900003, qty = 1, name = L["Sample junk"], quality = 0,
     extrasRead = true, sellUnit = 2875 },
+  { sample = "stack", kind = K.ITEM, dir = "IN", id = 900002, qty = 20, name = L["Sample cloth"], quality = 1,
+    extrasRead = true, sellUnit = 1500 },
   { sample = "money", kind = K.GOLD, dir = "IN", qty = 123456 },
   { sample = "currency", kind = K.CURRENCY, dir = "IN", id = 900005, qty = 40, name = L["Sample currency"],
     quality = 1, sampleCap = { 1910, 2000 } },
@@ -35,6 +35,8 @@ local SAMPLES = {
   { sample = "repLoss", kind = K.REPUTATION, dir = "OUT", id = 900008, qty = 75, name = L["Sample rival faction"] },
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, cur = 61200, max = 98000 },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"] },
+  { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
+    extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 },
 }
 
 local built = {}       -- index -> its { key, payload } pair, made once

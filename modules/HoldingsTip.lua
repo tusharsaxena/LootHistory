@@ -530,9 +530,14 @@ local function sampleRows()
     placeholderRows = {
       { holder = NS.Util.PlayerKey(), isMe = true, isWarband = false, classFile = NS.Compat.PlayerClassFile(),
         count = 14, containers = { [CONT.BAGS] = 9, [CONT.BANK] = 5 } },
-      { holder = "Ann-Sample", isMe = false, isWarband = false, classFile = "PRIEST", count = 6,
-        containers = { [CONT.BAGS] = 2, [CONT.MAIL] = 4 } },
     }
+    -- The alt is the library's sample person in this client's identity shape (preview-mode's sample
+    -- characters, rule 6: no name of the addon's own); with no LibKa0s-Sim the block shows the player.
+    local alt = NS.SampleCharacters and NS.SampleCharacters()[2]
+    if alt and alt.fullName then
+      placeholderRows[2] = { holder = alt.fullName, isMe = false, isWarband = false, classFile = alt.classFile,
+        count = 6, containers = { [CONT.BAGS] = 2, [CONT.MAIL] = 4 } }
+    end
   end
   return placeholderRows
 end

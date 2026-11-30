@@ -780,7 +780,7 @@ Total.
 - ToastModel: Merge shows an appearance burst's latest look and carries a highlight forward
 - ToastModel: Merge with a non-table side answers the newer payload untouched
 - ToastModel: LayoutFor maps the placement and size leaves, grow upper-cased
-- ToastModel: the Main feed's default layout is Bottom Right, growing up, nudged clear of the bars
+- ToastModel: the Loot feed's default layout is Bottom Right, growing up, nudged clear of the bars
 - ToastModel: MotionFor renames fade and merge, fixes right-click dismiss and the settle
 - ToastModel: StyleFor passes the stored leaves through and maps the three toggles
 - ToastModel: StyleFor maps every style key from a fixture, FromSkin off (every override)
@@ -1784,7 +1784,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (44)
+### test_holdings_tip.lua (45)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1830,6 +1830,7 @@ Total.
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
+- HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
 ### test_holdings_tip_paint.lua (16)
 
@@ -2760,7 +2761,7 @@ Total.
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 
-### test_toast_feed.lua (56)
+### test_toast_feed.lua (57)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2818,6 +2819,7 @@ Total.
 - Toasts: with Show tooltip on hover off a hover shows nothing
 - Toasts: onLeave hides the tooltip only while the toast row still owns it
 - Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it
+- ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)
 
 ### test_toast_blizz.lua (8)
 
@@ -3377,7 +3379,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 44 |
+| test_holdings_tip.lua | 45 |
 | test_holdings_tip_paint.lua | 16 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3417,7 +3419,7 @@ Total.
 | test_farm_panel.lua | 34 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 29 |
-| test_toast_feed.lua | 56 |
+| test_toast_feed.lua | 57 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
 | test_panel_toast_layout.lua | 14 |
@@ -3445,4 +3447,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2930** |
+| **Total** | **2932** |

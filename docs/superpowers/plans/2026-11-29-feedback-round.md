@@ -50,5 +50,5 @@ Tool-written files land LF on the WSL mount: after committing, restore each comm
 | N3.2 | Render toasts from layouts; defaults reproduce today; feeds not built in, Loot and Progress as new-profile defaults; migration (F19) | done | `N3.2a`, `N3.2b`, `N3.2c` (LibKa0s `8df37dd6`) |
 | N3.3 | Toasts settings redesign (F28: banner picker, General first, no sidebar): tabs, Layout tab with preview editor and inspector, copy and reset (F20), keeping F25's Countdown tab; review pass + fixes; push | done | `N3.3a`/`N3.3b`/`N3.3c` + review fixes |
 | N4.1 | Tooltip hint spacing; Containers rows: Choose icon, clear, color; Glyphs tab, `all` icon declaration, header renamed "Loot History: Holdings" (F21, F22, F24); review pass + fixes; push | done | `N4.1: Tooltip header, hint gap, and the Containers row's icon chooser` |
-| N5.1 | Whole-run review, doc sync, report to owner; wait for merge go-ahead | todo | |
+| N5.1 | Whole-run review, doc sync, report to owner; wait for merge go-ahead | done (awaiting owner merge go-ahead) | final review fixes + doc sync |
 | N5.2 | After merge: delete the run's branches (local + origin), stashes, worktrees | todo | |

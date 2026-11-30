@@ -248,7 +248,7 @@ test("ToastModel: LayoutFor maps the placement and size leaves, grow upper-cased
   withFeed("main", { grow = "up" }, function() assertEqual(M().LayoutFor("main").grow, "UP") end)
 end)
 
-test("ToastModel: the Main feed's default layout is Bottom Right, growing up, nudged clear of the bars", function()
+test("ToastModel: the Loot feed's default layout is Bottom Right, growing up, nudged clear of the bars", function()
   local t = M().LayoutFor("main")
   assertEqual(t.slot, "BOTTOMRIGHT"); assertEqual(t.grow, "UP")
   assertEqual(t.x, -220); assertEqual(t.y, 180)
