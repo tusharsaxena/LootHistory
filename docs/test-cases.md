@@ -2403,7 +2403,7 @@ Total.
 - v1.114.0: the vendored minors and the kit revision match the release
 - v1.118.0: the vendored minors and the kit revision match the release
 - v1.121.0: the vendored minors and the kit revision match the release
-- v1.122.0 (unreleased): the vendored Feed minors match the branch
+- v1.122.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (22)
 

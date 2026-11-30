@@ -807,25 +807,24 @@ test("v1.121.0: the vendored minors and the kit revision match the release", fun
   end
   local feed = modules("LibKa0s-Feed-1.0")
   assertEqual(feed.Feed, 1)
-  assertTrue(feed.FeedModel >= 1) -- 2 since v1.122.0 (unreleased), pinned there
-  assertTrue(feed.FeedRow >= 1) -- 2 since v1.122.0 (unreleased), pinned there
-  assertTrue(feed.FeedInput >= 1) -- 2 since v1.122.0 (unreleased), pinned there
+  assertTrue(feed.FeedModel >= 1) -- 3 since v1.122.0, pinned there
+  assertTrue(feed.FeedRow >= 1) -- 3 since v1.122.0, pinned there
+  assertTrue(feed.FeedInput >= 1) -- 2 since v1.122.0, pinned there
   assertEqual(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 14)
   assertEqual(modules("LibKa0s-Sim-1.0").Sim, 6)
   assertEqual(modules("LibKa0s-Verdict-1.0").Verdict, 3)
   assertEqual(T.KIT_VERSION, 67)
 end)
 
--- v1.122.0 (unreleased, branch feat/2026-11-29-lh-feedback; the feedback round's N2.2, F10/F11):
--- LibKa0s-Feed-1.0 key 1.3.3.2 (N3.2 moved it from 1.3.2.2: FeedRow 3, a part's own text style and parts
--- that fit their line, F17; N2.4 had moved it from 1.2.1.2). FeedModel 3 (2 at a0a96941; 3 adds the countdown bar's
--- style keys, F25), FeedRow 2 (the bar's height, edge, side, direction and track, F25), and before that FeedModel 2 (PlaceFromRect: a drop re-slots to the nearest slot, so a
--- dragged feed lands where it is let go) and FeedInput 2 (onMoved(x, y, slot), the handle docked on
--- the side the feed grows away from at the toasts' width, d.onAnchorClick); the shell and FeedRow
--- unmoved, the kit unmoved.
-test("v1.122.0 (unreleased): the vendored Feed minors match the branch", function()
+-- v1.122.0 (2026-11-30, release record docs/automated-tests/20261130-154323/ in LibKa0s; the feedback
+-- round's F10, F11, F17, F25): LibKa0s-Feed-1.0 key 1.3.3.2. FeedModel 3 (PlaceFromRect: a drop goes to the
+-- nearest slot, so a dragged feed lands where it is let go; the countdown bar's style keys), FeedRow 3 (the
+-- bar's height, edge, side, direction and track; a part's own text style; parts that fit their line) and
+-- FeedInput 2 (onMoved(x, y, slot), the handle docked on the side the feed grows away from at the toasts'
+-- width, d.onAnchorClick); the shell unmoved, the kit unmoved at 67.
+test("v1.122.0: the vendored minors and the kit revision match the release", function()
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
-  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor the branch")
+  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.122.0")
   assertEqual(feed.MODULES.Feed, 1)
   assertEqual(feed.MODULES.FeedModel, 3)
   assertEqual(feed.MODULES.FeedRow, 3)
