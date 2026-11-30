@@ -501,31 +501,35 @@ function READ.look(p)
   return nil
 end
 
-function READ.amount(p)
-  local kind = p.kind
-  if kind == K.REPUTATION then
+-- Amount, per kind: what you have now (a sample answers its own, F37).
+local AMOUNT = {
+  [K.REPUTATION] = function(p)
     if p.label and p.standing then return tostring(p.label) .. " " .. fmtCount(p.standing) end
     return p.label and tostring(p.label) or nil
-  end
-  if kind == K.CURRENCY then
+  end,
+  [K.CURRENCY] = function(p)
     local q = p.sampleHeld
     if not p.sample then q = NS.Compat.CurrencyQuantity(p.id) end
     return q and L("%s held"):format(fmtCount(q)) or nil
-  end
-  if kind == K.ITEM then
+  end,
+  [K.ITEM] = function(p)
     local b, k, a, w
     if p.sampleCounts then b, k, a = p.sampleCounts[1], p.sampleCounts[2], p.sampleCounts[3]
     elseif not p.sample then b, k, a, w = NS.Compat.LiveItemCounts(p.id) end
     local n = (tonumber(b) or 0) + (tonumber(k) or 0) + (tonumber(a) or 0) + (tonumber(w) or 0)
     return n > 0 and L("%s held"):format(fmtCount(n)) or nil
-  end
-  if kind == K.SKILL then return p.new and L("skill %s"):format(tostring(p.new)) or nil end
-  if kind == K.XP then
+  end,
+  [K.SKILL] = function(p) return p.new and L("skill %s"):format(tostring(p.new)) or nil end,
+  [K.XP] = function(p)
     local cur = p.cur
     if not p.sample then cur = NS.Compat.PlayerXP() end
     return cur and fmtCount(cur) .. " XP" or nil
-  end
-  return nil
+  end,
+}
+
+function READ.amount(p)
+  local fn = AMOUNT[p.kind]
+  return fn and fn(p) or nil
 end
 
 function READ.itemType(p)
@@ -786,32 +790,39 @@ function TC.Content(fid, spec, payload)
   end
 end
 
--- ── the Layout editor's preview (F20) ────────────────────────────────────────────────────────
+-- ── the Layout editor's preview (F20, round 2's F34) ─────────────────────────────────────────
 
 local preview, previewLines = {}, { {}, {}, {} }
 local SLOT_FIELD = { icon = "badge", tr = "count", sub = "sub" }
 local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" },
                      r3l = { 3, "left" }, r3r = { 3, "right" } }
-
---- What each slot draws for `payload` on feed `fid`, read off TC.Content's own row spec (so the
---- preview is the toast, never a second composition): { [slot] = text }, the title slot's prefix
---- before its text. A fresh table; nil for a payload of no known kind.
 local previewPayload = {}
 
-function TC.SlotTexts(fid, payload)
-  -- A copy: TC.Content caches reads and the upgrade diff on its payload, and the sample is shared.
+--- The row spec TC.Content fills for `payload` on feed `fid`, read from a copy of the payload (TC.Content
+--- caches reads and the upgrade diff on its payload, and a sample is shared): the one spec the Layout tab
+--- paints through the Feed's own row (Feed.PreviewRow), so the preview is the toast, never a second
+--- composition. The same reused table every call, its three `lines` with it; nil for a payload of no
+--- known kind.
+function TC.PreviewSpec(fid, payload)
   wipe(previewPayload)
   for k, v in pairs(payload or {}) do previewPayload[k] = v end
-  payload = previewPayload
   wipe(preview)
   for i = 1, 3 do wipe(previewLines[i]) end
   preview.lines = previewLines
-  if TC.Content(fid, preview, payload) == false then return nil end
+  if TC.Content(fid, preview, previewPayload) == false then return nil end
+  return preview
+end
+
+--- What each slot draws for `payload` on feed `fid`, read off TC.PreviewSpec's row spec: { [slot] =
+--- text }, the title slot's prefix before its text. A fresh table; nil for a payload of no known kind.
+function TC.SlotTexts(fid, payload)
+  local spec = TC.PreviewSpec(fid, payload)
+  if not spec then return nil end
   local out = {}
-  for slot, field in pairs(SLOT_FIELD) do out[slot] = preview[field] end
-  for slot, at in pairs(LINE_FIELD) do out[slot] = preview.lines[at[1]][at[2]] end
-  local title = preview.title ~= "" and preview.title or nil
-  if preview.prefix and title then out.tl = preview.prefix .. " " .. title
-  else out.tl = preview.prefix or title end
+  for slot, field in pairs(SLOT_FIELD) do out[slot] = spec[field] end
+  for slot, at in pairs(LINE_FIELD) do out[slot] = spec.lines[at[1]][at[2]] end
+  local title = spec.title ~= "" and spec.title or nil
+  if spec.prefix and title then out.tl = spec.prefix .. " " .. title
+  else out.tl = spec.prefix or title end
   return out
 end

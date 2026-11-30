@@ -37,6 +37,6 @@ README badge when the count changes. Tracked text files are CRLF.
 | R2.1 | Library: exit animations, the row painter's stand-alone preview entry, pixel-snapped bar (F31, F34, F38) | done | LibKa0s `28e6115b` (exits, PreviewRow, snapped bar) + `7f8b0f1d` (four banner acts), on `feat/2026-11-30-lh-feedback-2` |
 | R2.2 | Exit settings and re-vendor (F31, F38) | done | `R2.2: Exit animations on the Motion tab` |
 | R3.1 | Layout model: multi-slot elements, names, descriptions, sorted Add element, full samples (F36, F37) | done | `R3.1: An element in several slots, named and described, on samples that carry every value` |
-| R3.2 | Layout tab: side list (F33) and the real toast preview with clickable slots (F34); review pass + fixes; push | todo | |
+| R3.2 | Layout tab: side list (F33) and the real toast preview with clickable slots (F34); review pass + fixes; push | done (not pushed: the run's caller holds the push) | `R3.2: The Layout tab lists the types on the side and edits on the toast itself` |
 | R4.1 | Whole-run review, doc sync, report to owner; wait for merge go-ahead | todo | |
 | R4.2 | After merge: tag LibKa0s, re-vendor, delete the run's branches | todo | |

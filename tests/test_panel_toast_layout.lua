@@ -1,6 +1,7 @@
 -- tests/test_panel_toast_layout.lua — the Toasts page's Layout tab (feedback round F20 as amended by
--- F27 and F28, docs/superpowers/specs/2026-11-29-feedback-round-design.md): settings/PanelToastLayout.lua's
--- type strip, preview and inspector over the per-feed `layouts` row. Runs after
+-- F27 and F28, docs/superpowers/specs/2026-11-29-feedback-round-design.md; round 2's F33, F34, F36, F37):
+-- settings/PanelToastLayout.lua's side list of types, the preview (the feed's own toast row) and the
+-- inspector over the per-feed `layouts` row. Runs after
 -- tests/test_panel_toasts.lua with the page registered; every case puts the feeds' settings, the
 -- editor's picks and the tab back, and leaves the page hidden.
 
@@ -92,7 +93,53 @@ end
 --- The widgets a redraw of the page builds while `fn` runs (a click that re-renders).
 local function redrawn(fn) return built(fn) end
 
-local function box(ctx, slot) return ctx._tlBoxes[slot] end
+local function hit(ctx, slot) return ctx._tlHits[slot] end
+
+--- A stand-in for the Feed's preview row (NS.PreviewRow): it records each Paint (a copy of the spec and
+--- the bar's fraction) and answers fixed rects, since the headless mock cannot measure a string. The
+--- page's own handle is released first and last, so each case starts on a fresh one.
+local function rect(x, y, w, h, filled) return { x = x, y = y, w = w, h = h, filled = filled ~= false } end
+local REG = {
+  icon = rect(4, -4, 32, 32), badge = rect(5, -5, 16, 12), prefix = rect(44, -4, 30, 14, false),
+  title = rect(44, -4, 120, 14), count = rect(240, -4, 30, 14),
+  lines = { { left = rect(44, -20, 110, 12), right = rect(160, -20, 100, 12) },
+            { left = rect(44, -34, 110, 12), right = rect(160, -34, 100, 12) },
+            { left = rect(44, -48, 110, 12), right = rect(160, -48, 100, 12) } },
+  sub = rect(44, -62, 220, 12), bar = rect(1, -74, 298, 2), width = 300, height = 78,
+}
+
+local function withRows(fn)
+  local log = { made = 0, paints = {}, released = 0 }
+  local real = NS.PreviewRow
+  NS.PreviewRow = function(parent, d)
+    log.made, log.parent, log.d = log.made + 1, parent, d
+    local frame = mocks.CreateFrame("Frame", nil, parent)
+    local live = true
+    local h = {}
+    function h.Paint(_, spec, frac)
+      local copy = NS.Util.DeepCopy(spec)
+      log.paints[#log.paints + 1] = { spec = copy, frac = frac }
+      return REG.height
+    end
+    function h.Frame() return live and frame or nil end
+    function h.Regions() return live and REG or nil end
+    function h.Release() if live then live = false; log.released = log.released + 1 end end
+    return h
+  end
+  TLP.ReleasePreview()
+  local ok, err = pcall(fn, log)
+  TLP.ReleasePreview()
+  NS.PreviewRow = real
+  if not ok then error(err, 0) end
+end
+
+local function lastSpec(log) return log.paints[#log.paints].spec end
+
+--- Hit frame `b`'s TOPLEFT offset from the row frame and its size (the rect it was laid on).
+local function placed(b)
+  local r = b.rect or {}
+  return r.x, r.y, r.w, r.h
+end
 
 -- ── the tab ──────────────────────────────────────────────────────────────────────────────────
 
@@ -107,9 +154,9 @@ test("Layout tab: the layouts row is the Layout tab's, drawn by the page's edito
   end)
 end)
 
-test("Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)", function()
-  -- red under: a strip missing a type, Appearance offered on WoW Forever (no transmog there,
-  -- clients-§4), or the pick stored.
+test("Layout tab: the toast types are a side list left of the preview and inspector (F33)", function()
+  -- red under: the old type strip kept, a list missing a type, Appearance offered on WoW Forever (no
+  -- transmog there, clients-§4), the editor drawn outside the list's body, or the pick stored.
   local keys = {}
   for i, t in ipairs(TLP.Kinds()) do keys[i] = t.key end
   if T.forever then
@@ -118,11 +165,19 @@ test("Layout tab: the type strip lists the toast types, Item first; Appearance i
     assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,APPEARANCE,XP,SKILL")
   end
   onLayout("main", K.ITEM, function(_, ctx)
-    assertEqual(#ctx.__subTabKids, #keys, "one strip button per type")
-    assertEqual(TLP.Kind(), K.ITEM)
-    redrawn(function() ctx.__subTabKids[2]:__fire("OnClick") end)
-    assertEqual(TLP.Kind(), K.GOLD, "the second button picks Money")
-    assertEqual(ctx.activeTab, "Layout", "and keeps the tab")
+    assertEqual(#ctx._tlSide, #keys, "one list entry per type")
+    assertEqual(ctx._tlSide[1].__ka0sNavText, "Item"); assertEqual(ctx._tlSide[2].__ka0sNavText, "Money")
+    assertTrue(ctx._tlSide[1].__ka0sNavSelected, "Item selected")
+    assertEqual(#(ctx.__subTabKids or {}), 0, "no type strip any more")
+    local inBody = false
+    for _, w in ipairs(ctx._tlBody.children or {}) do
+      if w == ctx._tlPlaceholder then inBody = true end
+    end
+    assertTrue(inBody, "the preview sits in the list's body, right of the list")
+    redrawn(function() ctx._tlSide[2]:__fire("OnClick") end)
+    assertEqual(TLP.Kind(), K.GOLD, "the second entry picks Money")
+    assertTrue(ctx._tlSide[2].__ka0sNavSelected, "and is selected")
+    assertEqual(ctx.activeTab, "Layout", "the tab kept")
     assertEqual(stored().GOLD, nil, "a pick is session state, never stored")
     assertFalse(TLP.SelectKind("BOGUS"), "an unknown type is refused")
     if T.forever then assertFalse(TLP.SelectKind(K.APPEARANCE), "no Appearance type to pick on WoW Forever") end
@@ -131,60 +186,156 @@ end)
 
 -- ── the preview ──────────────────────────────────────────────────────────────────────────────
 
-test("Layout tab: the preview shows each slot's text for the item sample, as TC.Content renders it (F20)", function()
-  -- red under: a preview composing its own text, a slot box showing another slot's text, or an
-  -- on row hidden.
-  onLayout("main", K.ITEM, function(_, ctx)
-    local texts = NS.ToastContent.SlotTexts("main", NS.ToastSample.ForKind(K.ITEM))
-    assertTrue(texts.tl ~= nil and texts.tl ~= "", "the sample has a title")
-    for _, slot in ipairs(TL.SLOTS) do
-      local b = box(ctx, slot)
-      assertTrue(b ~= nil, "a box for " .. slot)
-      if b:IsShown() and texts[slot] then
-        assertEqual(b.value.__text, texts[slot], slot .. " shows what the toast draws there")
+test("Layout tab: the preview paints the feed's own toast row with the type's sample (F34)", function()
+  -- red under: a preview composed apart from TC.Content, a row not drawn in the feed's layout and
+  -- style getters (ToastModel), or one built anew on every redraw.
+  withRows(function(log)
+    onLayout("main", K.ITEM, function(_, ctx)
+      assertEqual(log.made, 1, "one preview row")
+      assertTrue(log.parent == ctx._tlPreview, "on the tab's preview host")
+      assertTrue(log.d.layout() == NS.ToastModel.LayoutFor("main"), "the feed's layout getter")
+      assertTrue(log.d.style() == NS.ToastModel.StyleFor("main"), "the feed's style getter")
+      local sample = NS.ToastSample.ForKind(K.ITEM)
+      local want = NS.ToastContent.SlotTexts("main", sample)
+      local spec = lastSpec(log)
+      assertEqual(spec.title, want.tl, "the sample's title as the toast draws it")
+      assertEqual(spec.badge, want.icon); assertEqual(spec.count, want.tr)
+      assertEqual(spec.lines[2].left, want.r2l, "the price line")
+      assertEqual(spec.icon, sample.icon, "the sample's icon")
+      assertEqual(type(log.paints[#log.paints].frac), "number", "the countdown bar drawn still")
+      local n = #log.paints
+      redrawn(function() TLP.SelectSlot("r1r") end)
+      assertEqual(log.made, 1, "a redraw reuses the row")
+      assertTrue(#log.paints > n, "and repaints it")
+      n = #log.paints
+      TLP.SetField("size", 15)
+      assertTrue(#log.paints > n, "a layout write repaints it")
+      n = #log.paints
+      TLP.Repaint()
+      assertTrue(#log.paints > n, "Repaint (the skin switch's listener) repaints it")
+    end)
+  end)
+end)
+
+test("Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)", function()
+  -- red under: a hit frame off its slot's rect, the title's frame ignoring the prefix, or a click
+  -- that does not select. The outline marks the selected slot, the wash the hovered one.
+  withRows(function()
+    onLayout("main", K.ITEM, function(_, ctx)
+      local function at(slot, r)
+        local x, y, w, h = placed(hit(ctx, slot))
+        assertEqual(x, r.x, slot .. " x"); assertEqual(y, r.y, slot .. " y")
+        assertEqual(w, r.w, slot .. " w"); assertEqual(h, r.h, slot .. " h")
+        assertTrue(hit(ctx, slot):IsShown(), slot .. " shown")
       end
-    end
-    for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }) do
-      assertTrue(box(ctx, slot):IsShown(), slot .. ": every row the item default uses is on")
-    end
-    assertEqual(box(ctx, "tl").caption.__text, "Top left")
-    assertFalse(ctx._tlAddRow:IsShown(), "no row left to turn on")
+      at("icon", REG.badge); at("tl", REG.title); at("tr", REG.count); at("sub", REG.sub)
+      at("r1l", REG.lines[1].left); at("r2r", REG.lines[2].right); at("r3l", REG.lines[3].left)
+      assertTrue(hit(ctx, "tl").selected, "the title's left selected first")
+      assertTrue(hit(ctx, "tl").outlined, "and outlined")
+      local widgets = redrawn(function() hit(ctx, "r1r"):__fire("OnClick") end)
+      assertEqual(TLP.Slot(), "r1r")
+      assertTrue(hit(ctx, "r1r").selected and not hit(ctx, "tl").selected, "one slot selected")
+      assertTrue(hit(ctx, "r1r").outlined and not hit(ctx, "tl").outlined, "one outline")
+      local heading
+      for _, w in ipairs(widgets) do
+        if w.type == "Heading" and w.text == "Row 1 right slot" then heading = w end
+      end
+      assertTrue(heading ~= nil, "the inspector names the slot")
+      assertEqual(#ctx._tlList.rows, 1, "the source, the one element of that slot, in the list")
+      assertEqual(ctx._tlRows[1].label.__text, "Source")
+      hit(ctx, "tr"):__fire("OnEnter")
+      assertTrue(hit(ctx, "tr").washed, "the hovered slot washed")
+      hit(ctx, "tr"):__fire("OnLeave")
+      assertFalse(hit(ctx, "tr").washed, "and clear again")
+    end)
+  end)
+  local REG2 = REG.prefix
+  REG2.filled = true
+  local ok, err = pcall(withRows, function()
+    onLayout("main", K.REPUTATION, function(_, ctx)
+      local x, y, w = placed(hit(ctx, "tl"))
+      assertEqual(x, REG.prefix.x, "a drawn prefix leads the title's frame")
+      assertEqual(y, REG.title.y)
+      assertEqual(w, (REG.title.x + REG.title.w) - REG.prefix.x, "to the title's right edge")
+    end)
+  end)
+  REG2.filled = false
+  if not ok then error(err, 0) end
+end)
+
+test("Layout tab: an empty slot draws its name faintly where it would draw; off rows offer Add row (F27, F34)", function()
+  -- red under: an empty slot drawn blank (nothing to click), an off row drawn, or no way to reach a
+  -- row a type does not use.
+  withRows(function(log)
+    onLayout("main", K.SKILL, function(_, ctx)
+      local spec = lastSpec(log)
+      assertTrue(spec.count ~= nil and spec.count:find("Top right", 1, true) ~= nil, "the empty count slot named")
+      assertTrue(spec.sub:find("Full-width line", 1, true) ~= nil, "and the empty sub line")
+      assertTrue(spec.title:find("Top left", 1, true) == nil, "a slot that draws keeps its own text")
+      assertTrue(hit(ctx, "tr").empty, "marked empty")
+      assertEqual(spec.lines[1].left, nil, "an off row draws nothing")
+      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r3l" }) do
+        assertFalse(hit(ctx, slot):IsShown(), slot .. ": off rows have no hit frame")
+      end
+      assertTrue(ctx._tlAddRow:IsShown(), "the placeholder for the next row")
+      assertEqual(ctx._tlAddRow.value.__text, "Add row 1")
+      redrawn(function() ctx._tlAddRow:__fire("OnClick") end)
+      spec = lastSpec(log)
+      assertTrue(spec.lines[1].left:find("Row 1 left", 1, true) ~= nil, "row 1's empty slots named")
+      assertTrue(spec.lines[1].right:find("Row 1 right", 1, true) ~= nil)
+      assertTrue(hit(ctx, "r1l"):IsShown() and hit(ctx, "r1r"):IsShown(), "row 1 clickable")
+      assertEqual(TLP.Slot(), "r1l", "its left slot selected")
+      assertEqual(ctx._tlAddRow.value.__text, "Add row 2")
+      assertEqual(stored().SKILL, nil, "showing a row stores nothing until an element goes in")
+      assertTrue(TLP.Add("change"))
+      assertEqual(ids(stored().SKILL.slots.r1l.elements), "change", "the element lands in the row")
+      assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
+    end)
   end)
 end)
 
-test("Layout tab: clicking a slot selects it, highlights it and opens it in the inspector (F20)", function()
+test("Layout tab: the preview row is released when the page hides and on a stand-down (F34)", function()
+  -- red under: the row kept while the page is gone, or a new row per show with the old one never
+  -- handed back.
+  withRows(function(log)
+    onLayout("main", K.ITEM, function(_, ctx)
+      assertEqual(log.made, 1)
+      panel():Hide(); panel():__fire("OnHide")
+      assertEqual(log.released, 1, "released on hide")
+      assertEqual(ctx._tlRow, nil)
+      show(panel())
+      assertTrue(log.made == 2 and ctx._tlRow ~= nil, "a fresh one on the next show")
+      TLP.StandDown()
+      assertEqual(log.released, 2, "released on a stand-down")
+      assertEqual(ctx._tlRow, nil)
+    end)
+  end)
+end)
+
+test("Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)", function()
+  -- red under: an editor with no way to pick a slot on a build whose Feed major lacks PreviewRow.
+  local real = NS.PreviewRow
+  NS.PreviewRow = function() return nil end
+  TLP.ReleasePreview()
+  local ok, err = pcall(onLayout, "main", K.ITEM, function(widgets, ctx)
+    assertEqual(ctx._tlRow, nil)
+    for _, slot in ipairs(TL.SLOTS) do assertFalse(hit(ctx, slot):IsShown(), slot .. ": no hit frame") end
+    local pick = findByLabel(widgets, "Slot")
+    assertTrue(pick ~= nil, "the Slot pick")
+    redrawn(function() pick.callbacks.OnValueChanged(pick, nil, "r2l") end)
+    assertEqual(TLP.Slot(), "r2l", "it selects the slot")
+  end)
+  NS.PreviewRow = real
+  if not ok then error(err, 0) end
+end)
+
+test("Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)", function()
   onLayout("main", K.ITEM, function(_, ctx)
-    assertEqual(TLP.Slot(), "tl", "the title's left slot first")
-    assertTrue(box(ctx, "tl").selected, "and highlighted")
-    local widgets = redrawn(function() box(ctx, "r1r"):__fire("OnClick") end)
-    assertEqual(TLP.Slot(), "r1r")
-    assertTrue(box(ctx, "r1r").selected and not box(ctx, "tl").selected, "one slot highlighted")
-    local heading
-    for _, w in ipairs(widgets) do
-      if w.type == "Heading" and w.text == "Row 1 right slot" then heading = w end
-    end
-    assertTrue(heading ~= nil, "the inspector names the slot")
-    assertEqual(#ctx._tlList.rows, 1, "the source, the one element of that slot, in the list")
-    assertEqual(ctx._tlRows[1].label.__text, "Source")
-  end)
-end)
-
-test("Layout tab: a type with no bottom row offers to turn row 1 on, and the row then shows (F27)", function()
-  -- red under: an empty row drawn as boxes, or no way to reach a row a type does not use.
-  onLayout("main", K.SKILL, function(_, ctx)
-    for _, slot in ipairs({ "r1l", "r1r", "r2l", "r3l" }) do
-      assertFalse(box(ctx, slot):IsShown(), slot .. ": off rows are not drawn")
-    end
-    assertTrue(ctx._tlAddRow:IsShown(), "the placeholder for the next row")
-    assertEqual(ctx._tlAddRow.value.__text, "Add row 1")
-    redrawn(function() ctx._tlAddRow:__fire("OnClick") end)
-    assertTrue(box(ctx, "r1l"):IsShown() and box(ctx, "r1r"):IsShown(), "row 1 shown")
-    assertEqual(TLP.Slot(), "r1l", "its left slot selected")
-    assertEqual(ctx._tlAddRow.value.__text, "Add row 2")
-    assertEqual(stored().SKILL, nil, "showing a row stores nothing until an element goes in")
-    assertTrue(TLP.Add("change"))
-    assertEqual(ids(stored().SKILL.slots.r1l.elements), "change", "the element lands in the row")
-    assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
+    local row = ctx._tlRow
+    assertTrue(row ~= nil, "a preview row (Feed.PreviewRow)")
+    assertTrue(row:Frame() ~= nil and row:Frame():IsShown(), "its frame drawn")
+    assertTrue(row:Regions() ~= nil, "its rects")
+    for _, slot in ipairs(TL.SLOTS) do assertTrue(hit(ctx, slot):IsShown(), slot .. " clickable") end
   end)
 end)
 
@@ -404,8 +555,7 @@ end)
 --- F35: a note line never sits flush on the control below it: the child after each note Label is a
 --- spacer of the library's ROW_VSPACER. Answers the notes checked.
 local function notesSpaced(ctx, notes)
-  local scroll = NS.Options.EnsureScroll(ctx)
-  local kids, checked = scroll and scroll.children or {}, 0
+  local kids, checked = ctx._tlBody and ctx._tlBody.children or {}, 0
   for i, w in ipairs(kids) do
     for _, text in ipairs(notes) do
       if w.text and w.text:find(text, 1, true) then
@@ -423,7 +573,7 @@ test("Layout tab: every note has the standard row gap under it (F35)", function(
   onLayout("main", K.ITEM, function(_, ctx)
     TLP.SelectSlot("r2l")
     TLP.Add("ah")
-    local n = notesSpaced(ctx, { "Click a slot to edit it.", "Drag an element by the handle" })
+    local n = notesSpaced(ctx, { "Click a slot on the toast to edit it.", "Drag an element by the handle" })
     assertTrue(n >= 2, "both notes found: " .. n)
   end)
 end)

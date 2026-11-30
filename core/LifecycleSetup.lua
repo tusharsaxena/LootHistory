@@ -212,6 +212,9 @@ local STAND_DOWN_STEPS = {
   -- The Tooltip page's icon browser (#34b, settings/PanelTooltip.lua): closed, and refusing an Open
   -- until the stand-up; the segment editor's icon buttons say why meanwhile.
   method("TooltipPage", "StandDown"),
+  -- The Toasts page's Layout tab (round 2's F34, settings/PanelToastLayout.lua): its preview row, the
+  -- Feed's row outside any feed, handed back; the next draw of the tab takes a fresh one.
+  method("ToastLayoutPage", "StandDown"),
   cancelDeferralsStep,
   -- Hidden here as well as refused in the ladder, and both are needed: the ladder stops the window
   -- coming back, this takes down the one that is already up.

@@ -9,19 +9,20 @@ local O = NS.Options
 -- editor over one feed's `layouts` row (settings/SchemaToasts.lua, skipRender), for the feed the
 -- page's banner picks (NS.ToastsPage.Selected):
 --
---   the TYPE STRIP     O.SubTabStrip over the toast types (Appearance on Retail only), session state
---                      like the feed pick: ctx.activeSubTab.Layout, the collection's convention
---   the PREVIEW        one clickable labeled box per slot, laid out as the toast is (the icon, the
---                      title row, the bottom rows that are on, the full-width line), each showing
---                      what the slot draws for the type's sample (NS.ToastContent.SlotTexts, the
---                      toast's own composition). A row a type does not use is not drawn; the
---                      "Add row N" box below turns the next one on (F27)
+--   the TYPE LIST      O.SideTabs on the left of the tab's content (round 2's F33: options-ui-§13's
+--                      rail look drawn inside the content), the editor its body on the right; the pick
+--                      is session state like the feed pick: ctx.activeSubTab.Layout
+--   the PREVIEW        the type's sample drawn as the feed draws it (round 2's F34): TC.PreviewSpec
+--                      painted through the Feed's own row outside any feed (NS.PreviewRow) in the
+--                      feed's layout and style, an empty slot's name drawn faintly where it would draw,
+--                      and a hit frame over each slot's part of the row (its Regions rect): a click
+--                      selects the slot, the selected one outlined. A row a type does not use is not
+--                      drawn; the "Add row N" box below turns the next one on (F27)
 --   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove), then the
 --                      flow engine's controls over path-less rows bound to the slot: Add element
 --                      (every element not in this slot, sorted by name, each tagged with the slots
 --                      it sits in: an element may sit in several, round 2's F36), the separator and
---                      its custom text,
---                      the text style, the color mode and the swatches
+--                      its custom text, the text style, the color mode and the swatches
 --
 -- EVERY EDIT WRITES THE FEED'S WHOLE `layouts` TABLE through NS.Schema:Set, the edited type's
 -- layout normalized (ToastLayout.Normalize), so SETTINGS_CHANGED "toasts" repaints the live toasts.
@@ -31,10 +32,11 @@ local O = NS.Options
 -- releases it). The color mode's and the separator's sections follow through the library's
 -- `shownWhen` (options-ui-§22), which re-renders on its own.
 --
--- The preview's boxes and the list's rows are real frames, made once per session on hosts this
+-- The preview's hit frames and the list's rows are real frames, made once per session on hosts this
 -- file owns and re-parented to a fresh placeholder on every render, as the Tooltip page's segment
 -- editor does (settings/PanelTooltip.lua): nothing is allocated twice, and a host is parked on its
--- placeholder's release (options-ui-§19).
+-- placeholder's release (options-ui-§19). The preview row is kept across renders and handed back
+-- when the page hides and on a stand-down.
 
 local L = NS.L
 local K = C.GainKind
@@ -101,14 +103,20 @@ local function redrawSoon()
   if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
 end
 
---- Pick toast type `kind` on the strip (an unknown or absent type is refused); the tab is kept.
-function TLP.SelectKind(kind)
+--- Record toast type `kind` as the one shown (an unknown or absent type is refused): session state.
+local function setKind(kind)
   if not (KIND_LABEL[kind] and available(kind)) then return false end
   local ctx = ctxOf()
   if ctx then
     ctx.activeSubTab = ctx.activeSubTab or {}
     ctx.activeSubTab.Layout = kind
   end
+  return true
+end
+
+--- Pick toast type `kind` in the side list (an unknown or absent type is refused); the tab is kept.
+function TLP.SelectKind(kind)
+  if not setKind(kind) then return false end
   redraw()
   return true
 end
@@ -170,6 +178,7 @@ local function write(fid, kind, layout)
   all[kind] = TL.Normalize(layout, kind)
   local ok = NS.Schema:Set(path(fid), all) == true
   if NS.ToastModel and NS.ToastModel.Rebuild then NS.ToastModel.Rebuild() end
+  TLP.Repaint()
   return ok
 end
 
@@ -305,27 +314,28 @@ function TLP.SetElementColor(id, color)
   end)
 end
 
--- ── the preview ──────────────────────────────────────────────────────────────────────────────
+-- ── the preview (round 2's F34) ──────────────────────────────────────────────────────────────
+--
+-- The selected type's sample drawn as the feed draws it: TC.PreviewSpec (TC.Content's own row spec) painted
+-- through the Feed's row outside any feed (NS.PreviewRow, Feed.PreviewRow), in the picked feed's layout and
+-- style getters (ToastModel.LayoutFor / StyleFor, the descriptor's), the countdown bar still at FRAC while
+-- the feed draws one. An empty slot the toast would draw gets its name, faint, as its text, so it has a
+-- place to click and a rect of its own. Over each slot's part (the row's Regions) lies a hit frame: a click
+-- selects the slot, a hover washes it (`list.hover`), the selected one is washed (`list.sel`) and outlined
+-- (`list.selOutline`, else `input.focus` on a skin that draws no outline).
+--
+-- One row per session, on the preview host, kept across redraws (each redraw repaints it) and handed back
+-- (`:Release()`) when the page hides and on a stand-down; the next draw takes a fresh one.
 
 local PANEL = { panel = true }
-local ICON_W, GAP, LEFT_W, RIGHT_W, BOX_H = 44, 6, 236, 150, 34
-local TEXT_X = ICON_W + GAP
-local FULL_W = LEFT_W + GAP + RIGHT_W
+local GAP, BOX_H = 6, 34
+local FRAC = 0.6                    -- the still countdown bar's fill
+local HIT_LEVEL = 20                -- the hit frames' level over the row's own
+local SLOT_LEVEL = { icon = 2, tr = 1 }   -- over the title's frame, whose empty slot spans the line
 
 local function paintText(fs, token)
   NS.Skin.Text(fs, token, PANEL)
   fs:SetTextColor(NS.SkinPanelColor(token))
-end
-
-local SELECTED = { bg = "list.sel", border = "list.selOutline" }
-
-local function paintBox(b, caption, value, selected)
-  b.selected = selected and true or nil
-  NS.Skin.Card(b, { panel = true, tokens = selected and SELECTED or nil })
-  b.caption:SetText(caption)
-  paintText(b.caption, selected and "text.highlight" or "text.muted")
-  b.value:SetText(value or L["Empty"])
-  paintText(b.value, value and "text.body" or "text.faint")
 end
 
 local function newBox(hf, onClick)
@@ -343,67 +353,246 @@ local function newBox(hf, onClick)
   return b
 end
 
-local function buildBoxes(hf)
-  local boxes = {}
-  for _, slot in ipairs(TL.SLOTS) do
-    boxes[slot] = newBox(hf, function() TLP.SelectSlot(slot) end)
-  end
-  local add = newBox(hf, function()
-    local b = ctxOf() and ctxOf()._tlAddRow
-    if b and b.row then TLP.ShowRow(b.row) end
-  end)
-  return boxes, add
-end
-
-local function put(b, x, y, w, h)
-  b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", b:GetParent(), "TOPLEFT", x, y)
-  b:SetSize(w, h)
-  b:Show()
-end
-
 --- Whether bottom row `n` is drawn: on in the layout, or turned on in the editor this session.
 local function rowDrawn(layout, kind, n)
   return TL.RowOn(layout, n) or (rowsShown[kind] and rowsShown[kind][n]) == true
 end
 
---- Lay the boxes out as the toast is and paint each with its slot's text. Answers the height used.
-local function paintPreview(ctx)
-  local boxes = ctx._tlBoxes
-  if not boxes then return 0 end
-  local fid, kind = feed(), TLP.Kind()
-  local layout = TLP.Layout(fid, kind)
-  local texts = NS.ToastContent.SlotTexts(fid, NS.ToastSample.ForKind(kind)) or {}
-  local sel = TLP.Slot()
-  local function paint(slot) paintBox(boxes[slot], L[SLOT_LABEL[slot]], texts[slot], slot == sel) end
-  put(boxes.icon, 0, 0, ICON_W, ICON_W); paint("icon")
-  put(boxes.tl, TEXT_X, 0, LEFT_W, BOX_H); paint("tl")
-  put(boxes.tr, TEXT_X + LEFT_W + GAP, 0, RIGHT_W, BOX_H); paint("tr")
-  local y, nextRow = -(BOX_H + GAP), nil
-  for n, pair in ipairs(TL.ROW_SLOTS) do
-    if rowDrawn(layout, kind, n) then
-      put(boxes[pair[1]], TEXT_X, y, LEFT_W, BOX_H); paint(pair[1])
-      put(boxes[pair[2]], TEXT_X + LEFT_W + GAP, y, RIGHT_W, BOX_H); paint(pair[2])
-      y = y - (BOX_H + GAP)
-    else
-      boxes[pair[1]]:Hide(); boxes[pair[2]]:Hide()
-      nextRow = nextRow or n
+--- Whether slot `slot` is drawn in the preview: every slot but a bottom row's that is off.
+local function slotDrawn(layout, kind, slot)
+  local n = ROW_OF[slot]
+  return n == nil or rowDrawn(layout, kind, n)
+end
+
+-- ── the hit frames ──
+
+local function tint(tex, token, fallback)
+  local r, g, b, a = NS.SkinPanelColor(token)
+  if r == nil and fallback then r, g, b, a = NS.SkinPanelColor(fallback) end
+  if r == nil then return false end
+  tex:SetColorTexture(r, g, b, a or 1)
+  return true
+end
+
+--- Wash and outline `b` for its state: selected (washed and outlined), hovered (washed), or neither.
+local function paintHit(b)
+  local wash = b.selected and "list.sel" or (b.hover and "list.hover") or nil
+  b.washed = wash ~= nil and tint(b.wash, wash)
+  b.wash:SetShown(b.washed)
+  b.outlined = b.selected == true
+  for _, e in ipairs(b.edges) do
+    e:SetShown(b.outlined and tint(e, "list.selOutline", "input.focus"))
+  end
+end
+
+local function edge(b, p1, p2, horizontal)
+  local t = b:CreateTexture(nil, "OVERLAY")
+  t:SetPoint(p1, b, p1, 0, 0)
+  t:SetPoint(p2, b, p2, 0, 0)
+  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+  return t
+end
+
+local function newHit(hf, slot)
+  local b = CreateFrame("Button", nil, hf)
+  b.slot = slot
+  b.wash = b:CreateTexture(nil, "ARTWORK")
+  b.wash:SetAllPoints(b)
+  b.edges = { edge(b, "TOPLEFT", "TOPRIGHT", true), edge(b, "BOTTOMLEFT", "BOTTOMRIGHT", true),
+              edge(b, "TOPLEFT", "BOTTOMLEFT", false), edge(b, "TOPRIGHT", "BOTTOMRIGHT", false) }
+  b:SetScript("OnClick", function() TLP.SelectSlot(slot) end)
+  b:SetScript("OnEnter", function()
+    b.hover = true
+    paintHit(b)
+    NS.Compat.ShowTextTooltip(b, L[SLOT_LABEL[slot]], L["Click to edit this slot."])
+  end)
+  b:SetScript("OnLeave", function()
+    b.hover = nil
+    paintHit(b)
+    NS.Compat.HideTooltipFor(b)
+  end)
+  return b
+end
+
+local function buildHits(hf)
+  local hits = {}
+  for _, slot in ipairs(TL.SLOTS) do hits[slot] = newHit(hf, slot) end
+  local add = newBox(hf, function()
+    local b = ctxOf() and ctxOf()._tlAddRow
+    if b and b.row then TLP.ShowRow(b.row) end
+  end)
+  return hits, add
+end
+
+--- The smallest rect holding rects `a` and `b` (TOPLEFT offsets, y at or under 0).
+local function union(a, b)
+  local x, y = math.min(a.x, b.x), math.max(a.y, b.y)
+  local right, bottom = math.max(a.x + a.w, b.x + b.w), math.min(a.y - a.h, b.y - b.h)
+  return { x = x, y = y, w = right - x, h = y - bottom }
+end
+
+--- Slot `slot`'s part of the row's rects: the icon overlay is the badge, the title's left the title with
+--- a drawn prefix before it, its right the count, the rows' halves their lines' parts, sub the sub line.
+local function rectOf(R, slot)
+  if slot == "icon" then return R.badge end
+  if slot == "tr" then return R.count end
+  if slot == "sub" then return R.sub end
+  if slot == "tl" then
+    if R.prefix and R.prefix.filled and R.title then return union(R.prefix, R.title) end
+    return R.title
+  end
+  local line = R.lines and R.lines[ROW_OF[slot]]
+  return line and line[slot:sub(-1) == "l" and "left" or "right"]
+end
+
+-- ── the spec ──
+
+local LINE_SIDE = { l = "left", r = "right" }
+
+--- Slot `slot`'s text in `spec`, or nil when it draws nothing.
+local function slotText(spec, slot)
+  local v
+  if slot == "icon" then v = spec.badge
+  elseif slot == "tl" then v = (spec.title ~= "" and spec.title) or spec.prefix
+  elseif slot == "tr" then v = spec.count
+  elseif slot == "sub" then v = spec.sub
+  else v = spec.lines[ROW_OF[slot]][LINE_SIDE[slot:sub(-1)]] end
+  return v ~= "" and v or nil
+end
+
+local function setSlotText(spec, slot, text)
+  if slot == "icon" then spec.badge = text
+  elseif slot == "tl" then spec.title = text
+  elseif slot == "tr" then spec.count = text
+  elseif slot == "sub" then spec.sub = text
+  else spec.lines[ROW_OF[slot]][LINE_SIDE[slot:sub(-1)]] = text end
+end
+
+--- The sample's spec for `kind` on feed `fid` with each empty drawn slot's faint name in it, and the set
+--- of slots it named. nil for a type with no sample.
+local function previewSpec(fid, kind, layout, empty)
+  local spec = NS.ToastContent.PreviewSpec(fid, NS.ToastSample.ForKind(kind))
+  if not spec then return nil end
+  local faint = NS.SkinEscape("text.faint")
+  for _, slot in ipairs(TL.SLOTS) do
+    empty[slot] = nil
+    if slotDrawn(layout, kind, slot) and not slotText(spec, slot) then
+      local name = L[SLOT_LABEL[slot]]
+      setSlotText(spec, slot, faint and (faint .. name .. "|r") or name)
+      empty[slot] = true
     end
   end
-  put(boxes.sub, TEXT_X, y, FULL_W, BOX_H); paint("sub")
-  y = y - (BOX_H + GAP)
+  return spec
+end
+
+-- ── the row ──
+
+--- The preview row's descriptor: the picked feed's layout and style getters, read at every Paint.
+local ROW_D = {
+  layout = function() return NS.ToastModel.LayoutFor(feed()) end,
+  style = function() return NS.ToastModel.StyleFor(feed()) end,
+}
+
+local function timerBarOn(fid)
+  return NS.Schema:Get(NS.SchemaToasts.Prefix(fid) .. "timerBar") ~= false
+end
+
+--- Lay each drawn slot's hit frame over its part of row `R` (the rects), state painted; the rest hidden.
+local function placeHits(ctx, row, layout, kind, empty)
+  local R, frame, sel = row:Regions(), row:Frame(), TLP.Slot()
+  local level = (tonumber(frame.GetFrameLevel and frame:GetFrameLevel()) or 0) + HIT_LEVEL
+  for _, slot in ipairs(TL.SLOTS) do
+    local b, r = ctx._tlHits[slot], R and rectOf(R, slot)
+    if r and slotDrawn(layout, kind, slot) then
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", frame, "TOPLEFT", r.x, r.y)
+      b:SetSize(math.max(r.w, 1), math.max(r.h, 1))
+      b.rect = r
+      b:SetFrameLevel(level + (SLOT_LEVEL[slot] or 0))
+      b.selected, b.empty = slot == sel or nil, empty[slot]
+      paintHit(b)
+      b:Show()
+    else
+      b.selected, b.empty, b.hover, b.rect = nil, nil, nil, nil
+      b:Hide()
+    end
+  end
+end
+
+--- The Add row N box under a preview `h` tall and `w` wide, for the first bottom row that is off, or
+--- hidden when every row is drawn. Answers the height it adds.
+local function paintAddRow(ctx, layout, kind, h, w)
+  local nextRow
+  for n in ipairs(TL.ROW_SLOTS) do
+    if not rowDrawn(layout, kind, n) then nextRow = nextRow or n end
+  end
   local add = ctx._tlAddRow
   add.row = nextRow
-  if nextRow then
-    put(add, TEXT_X, y, FULL_W, BOX_H)
-    paintBox(add, L["Turn a row on"], L["Add row"] .. " " .. nextRow, false)
-    y = y - (BOX_H + GAP)
-  else
-    add:Hide()
+  if not nextRow then add:Hide(); return 0 end
+  add:ClearAllPoints()
+  add:SetPoint("TOPLEFT", ctx._tlPreview, "TOPLEFT", 0, -(h + GAP))
+  add:SetSize(math.max(w, 200), BOX_H)
+  NS.Skin.Card(add, PANEL)
+  add.caption:SetText(L["Turn a row on"])
+  paintText(add.caption, "text.muted")
+  add.value:SetText(L["Add row"] .. " " .. nextRow)
+  paintText(add.value, "text.body")
+  add:Show()
+  return GAP + BOX_H
+end
+
+--- Paint the preview: the row (taken on the first paint after a release), the hit frames, and Add row N
+--- under it. Answers the height used.
+local function paintPreview(ctx)
+  local hf = ctx._tlPreview
+  if not (hf and ctx._tlHits) then return 0 end
+  local fid, kind = feed(), TLP.Kind()
+  local layout = TLP.Layout(fid, kind)
+  local row = ctx._tlRow
+  if not row then
+    row = NS.PreviewRow(hf, ROW_D)
+    ctx._tlRow = row
   end
-  return -y
+  local empty, h, w = ctx._tlEmpty or {}, 0, 0
+  ctx._tlEmpty = empty
+  local spec = row and previewSpec(fid, kind, layout, empty)
+  if spec then
+    h = row:Paint(spec, timerBarOn(fid) and FRAC or nil) or 0
+    local R = row:Regions()
+    w = R and R.width or 0
+    placeHits(ctx, row, layout, kind, empty)
+  else
+    for _, b in pairs(ctx._tlHits) do b:Hide() end
+  end
+  return h + paintAddRow(ctx, layout, kind, h, w)
 end
 TLP._paintPreview = paintPreview   -- tests only
+
+--- Hand the preview row back (the page hidden, a stand-down): it is hidden and kept for the host's next
+--- one, and the hit frames go with it. Harmless when there is none.
+function TLP.ReleasePreview()
+  local ctx = ctxOf()
+  local row = ctx and ctx._tlRow
+  if not row then return end
+  ctx._tlRow = nil
+  row:Release()
+  for _, b in pairs(ctx._tlHits or {}) do b:Hide() end
+end
+
+--- Repaint the preview where it is on screen (a layout write, a skin switch); nothing while the tab is
+--- not drawn.
+function TLP.Repaint()
+  local ctx = ctxOf()
+  local placeholder = ctx and ctx._tlPlaceholder
+  if not (placeholder and ctx.panel:IsShown()) then return end
+  placeholder:SetHeight(paintPreview(ctx))
+end
+
+--- The addon's stand-down (core/LifecycleSetup.lua): the preview row handed back.
+function TLP.StandDown() TLP.ReleasePreview() end
+
+-- A skin switch repaints the preview in the new skin (the row's look and the hit frames' wash).
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() TLP.Repaint() end) end
 
 -- ── the element list (options-ui-§18) ────────────────────────────────────────────────────────
 
@@ -690,17 +879,20 @@ TLP._rows = inspectorRows   -- tests only
 
 -- ── the hosts ────────────────────────────────────────────────────────────────────────────────
 
---- Park host `hf` on the panel (hidden) when its placeholder is released, unless a newer one has it.
-local function parkOnRelease(ctx, hf, placeholder)
+--- Park host `hf` on the panel (hidden) when its placeholder is released, unless a newer one has it;
+--- then run `also(placeholder)`, when given (one release callback per widget).
+local function parkOnRelease(ctx, hf, placeholder, also)
   NS.SkinOnRelease(placeholder, function(w)
     if hf:GetParent() == w.frame then
       hf:Hide(); hf:SetParent(ctx.panel); hf:ClearAllPoints()
     end
+    if also then also(placeholder) end
   end)
 end
 
---- A placeholder of `height` on the scroll, holding the session's host `ctx[key]` (made on first ask).
-local function hosted(ctx, scroll, key, height)
+--- A placeholder of `height` on the scroll, holding the session's host `ctx[key]` (made on first ask);
+--- `also(placeholder)` runs on its release.
+local function hosted(ctx, scroll, key, height, also)
   local placeholder = NS.Panel._acquire("SimpleGroup")
   placeholder:SetLayout(nil)
   placeholder:SetFullWidth(true)
@@ -715,34 +907,52 @@ local function hosted(ctx, scroll, key, height)
   hf:ClearAllPoints()
   hf:SetAllPoints(placeholder.frame)
   hf:Show()
-  parkOnRelease(ctx, hf, placeholder)
+  parkOnRelease(ctx, hf, placeholder, also)
   return hf, placeholder
 end
 
-local function drawStrip(ctx, scroll)
-  local host = NS.Panel._acquire("SimpleGroup")
-  host:SetLayout(nil)
-  host:SetFullWidth(true)
-  scroll:AddChild(host)
-  local tabs = TLP.Kinds()
-  local _, height = O.SubTabStrip(ctx, host.frame, {
-    tabs = tabs, value = TLP.Kind(),
-    onSelect = function(k) if k ~= TLP.Kind() then TLP.SelectKind(k) end end,
-  })
-  host:SetHeight(height or 0)
-  O.AddSpacer(scroll, O.ROW_VSPACER)   -- the library's row gap, never a copied number (options-ui)
+--- The slots as a pick, for a build without the Feed's preview row (no hit frames to click): every
+--- slot the preview would draw.
+local function slotPickRow(fid, kind)
+  local values = {}
+  local layout = TLP.Layout(fid, kind)
+  for _, slot in ipairs(TL.SLOTS) do
+    if slotDrawn(layout, kind, slot) then values[#values + 1] = { value = slot, text = L[SLOT_LABEL[slot]] } end
+  end
+  return { field = "slot", type = "string", label = "Slot", values = values,
+    tooltip = "The slot the controls below edit.",
+    get = function() return TLP.Slot() end, set = function(v) TLP.SelectSlot(v) end }
+end
+
+local function hookHide(ctx)
+  if ctx._tlHideHooked or not (ctx.panel and ctx.panel.HookScript) then return end
+  ctx._tlHideHooked = true
+  -- Leaving the page hands the preview row back; coming back to it (with no redraw) takes a new one.
+  ctx.panel:HookScript("OnHide", function() TLP.ReleasePreview() end)
+  ctx.panel:HookScript("OnShow", function() TLP.Repaint() end)
 end
 
 local function drawPreview(ctx, scroll)
-  O.TextRow(ctx, L["Click a slot to edit it. The boxes show what each slot draws on a sample toast."],
+  O.TextRow(ctx, L["Click a slot on the toast to edit it. An empty slot shows its name."],
     { fontObject = "GameFontHighlightSmall" })
   O.AddSpacer(scroll, O.ROW_VSPACER)   -- F35: a note never sits flush on the control below it
-  local hf, placeholder = hosted(ctx, scroll, "_tlPreview", BOX_H)
-  if not ctx._tlBoxes then ctx._tlBoxes, ctx._tlAddRow = buildBoxes(hf) end
+  -- The placeholder holding the preview now: what Repaint resizes, forgotten on its release.
+  local hf, placeholder = hosted(ctx, scroll, "_tlPreview", BOX_H, function(w)
+    if ctx._tlPlaceholder == w then ctx._tlPlaceholder = nil end
+  end)
+  if not ctx._tlHits then ctx._tlHits, ctx._tlAddRow = buildHits(hf) end
+  ctx._tlPlaceholder = placeholder
+  hookHide(ctx)
   placeholder:SetHeight(paintPreview(ctx))
   -- Registered on every render: ClearScroll reassigns the refreshers, and a scalar write, a slash
   -- write or a profile switch reaches the preview through them.
-  ctx.refreshers[#ctx.refreshers + 1] = function() paintPreview(ctx) end
+  ctx.refreshers[#ctx.refreshers + 1] = function() TLP.Repaint() end
+  if not ctx._tlRow then   -- no preview row (the Feed major or its preview entry absent)
+    O.TextRow(ctx, L["The toast preview needs the toast library, which is missing. Pick a slot here."],
+      { fontObject = "GameFontHighlightSmall" })
+    O.AddSpacer(scroll, O.ROW_VSPACER)
+    O.RenderRows(ctx, { slotPickRow(feed(), TLP.Kind()) })
+  end
 end
 
 local function drawList(ctx, scroll, disabled)
@@ -757,16 +967,31 @@ local function drawList(ctx, scroll, disabled)
   paintList(ctx, disabled)
 end
 
---- The Layout tab's body: the host tab render of settings/PanelToasts.lua (RenderTabbedSchema's
---- `opts.tabs`, keyed by the Layout group, so it takes that group's place on the strip).
-function TLP.Draw(ctx)
+--- The editor for the type shown, drawn into the side list's body (or the page's scroll without one):
+--- the preview, the selected slot's inspector, Copy and reset.
+local function drawBody(ctx, disabled)
   local scroll = O.EnsureScroll(ctx)
   if not scroll then return end
-  local disabled = ctx.__renderDisabled and true or false
-  drawStrip(ctx, scroll)
   drawPreview(ctx, scroll)
   O.Section(ctx, L[SLOT_LABEL[TLP.Slot()]] .. " " .. L["slot"])
   drawList(ctx, scroll, disabled)
   O.RenderRows(ctx, inspectorRows(feed(), TLP.Kind(), TLP.Slot()))
   copyAndReset(ctx, feed(), TLP.Kind())
+end
+
+--- The Layout tab's body: the host tab render of settings/PanelToasts.lua (RenderTabbedSchema's
+--- `opts.tabs`, keyed by the Layout group, so it takes that group's place on the strip). The toast types
+--- are a list on the left (O.SideTabs, round 2's F33: options-ui-§13's rail look inside the content), the
+--- editor its body on the right. A click picks the type (session state) and the library re-renders.
+function TLP.Draw(ctx)
+  local scroll = O.EnsureScroll(ctx)
+  if not scroll then return end
+  local disabled = ctx.__renderDisabled and true or false
+  local buttons, body = O.SideTabs(ctx, {
+    entries = TLP.Kinds(), value = TLP.Kind(),
+    onSelect = function(k) setKind(k) end,
+    render = function(c) drawBody(c, disabled) end,
+  })
+  ctx._tlSide, ctx._tlBody = buttons, body
+  if not buttons then drawBody(ctx, disabled) end   -- no side list (no AceGUI): the editor alone
 end

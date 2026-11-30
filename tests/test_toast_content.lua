@@ -919,6 +919,19 @@ test("ToastContent: a later element's color does not tint the plain text before 
   end)
 end)
 
+test("ToastContent: PreviewSpec fills the row spec TC.Content draws, from a copy of the sample (F34)", function()
+  -- The Layout tab paints this spec through the Feed's own row (round 2's F34). red under: a spec
+  -- composed apart from TC.Content, or the shared sample written (its price and diff caches).
+  local p = NS.ToastSample.ForKind("ITEM")
+  local spec = TC().PreviewSpec("main", p)
+  local mine = content(NS.Util.DeepCopy(p))
+  assertEqual(spec.title, mine.title); assertEqual(spec.badge, mine.badge); assertEqual(spec.icon, mine.icon)
+  assertEqual(spec.lines[2].left, mine.lines[2].left)
+  assertEqual(p._diff, nil, "the sample itself untouched")
+  assertTrue(TC().PreviewSpec("main", p) == spec, "the one reused spec")
+  assertEqual(TC().PreviewSpec("main", { kind = "BOGUS" }), nil)
+end)
+
 test("ToastContent: the preview's texts never write onto the shared sample payload (review)", function()
   local p = NS.ToastSample.ForKind("ITEM")
   local before = p.highlight

@@ -814,7 +814,7 @@ Total.
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 
-### test_toast_content.lua (38)
+### test_toast_content.lua (39)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -853,6 +853,7 @@ Total.
 - ToastContent: SlotTexts answers each slot's text as Content draws it, for the editor's preview (F20)
 - ToastContent: both mode with an AH price and no vendor price draws the AH part on the right, as before (review)
 - ToastContent: a later element's color does not tint the plain text before it (review)
+- ToastContent: PreviewSpec fills the row spec TC.Content draws, from a copy of the sample (F34)
 - ToastContent: the preview's texts never write onto the shared sample payload (review)
 
 ### test_farm_model.lua (29)
@@ -2873,13 +2874,16 @@ Total.
 - Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
 
-### test_panel_toast_layout.lua (16)
+### test_panel_toast_layout.lua (19)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
-- Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
-- Layout tab: the preview shows each slot's text for the item sample, as TC.Content renders it (F20)
-- Layout tab: clicking a slot selects it, highlights it and opens it in the inspector (F20)
-- Layout tab: a type with no bottom row offers to turn row 1 on, and the row then shows (F27)
+- Layout tab: the toast types are a side list left of the preview and inspector (F33)
+- Layout tab: the preview paints the feed's own toast row with the type's sample (F34)
+- Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)
+- Layout tab: an empty slot draws its name faintly where it would draw; off rows offer Add row (F27, F34)
+- Layout tab: the preview row is released when the page hides and on a stand-down (F34)
+- Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)
+- Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
 - Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
@@ -3371,7 +3375,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 36 |
 | test_toast_layout.lua | 11 |
-| test_toast_content.lua | 38 |
+| test_toast_content.lua | 39 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3442,7 +3446,7 @@ Total.
 | test_toast_feed.lua | 62 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 23 |
-| test_panel_toast_layout.lua | 16 |
+| test_panel_toast_layout.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3467,4 +3471,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2952** |
+| **Total** | **2956** |
