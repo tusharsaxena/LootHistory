@@ -6,10 +6,24 @@
 
 local T = _G.LH_TEST
 local NS, mocks = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local assertEqual, assertTrue, assertFalse = T.assertEqual, T.assertTrue, T.assertFalse
 
 local S = dofile("tests/panel_support.lua")
 local AceGUI = S.AceGUI
+
+-- The kit's mock AceGUI keeps every widget it ever made in AceGUI.__created, and each of this suite's
+-- renders is a few hundred of them: kept, they took the run 6-7 MB past the leak gate (testing-§15).
+-- Each case trims the list back to the length it found, so only the widgets this case made go. Every
+-- other reader slices the list after an index it took itself or scans it for its own labels, and no
+-- other suite looks for the Layout tab's widgets, so nothing they read is lost.
+local function test(name, fn)
+  T.test(name, function()
+    local mark = #AceGUI.__created
+    local ok, err = pcall(fn)
+    for i = #AceGUI.__created, mark + 1, -1 do AceGUI.__created[i] = nil end
+    if not ok then error(err, 0) end
+  end)
+end
 local show, findByLabel = S.show, S.findByLabel
 
 local C = NS.Constants
