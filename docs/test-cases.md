@@ -2729,7 +2729,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (29)
+### test_farm_tab.lua (30)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2760,8 +2760,9 @@ Total.
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
+- FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (57)
+### test_toast_feed.lua (59)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2820,6 +2821,8 @@ Total.
 - Toasts: onLeave hides the tooltip only while the toast row still owns it
 - Toasts: a live toast's hover shows its tooltip; a leave, a drop and a stand-down hide it
 - ToastSample: a default Loot feed's Shown at once keeps the upgrade sample (final review of F13)
+- Slash: a target works in either order, and the bare verbs keep their meaning (F29)
+- Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)
 
 ### test_toast_blizz.lua (8)
 
@@ -3418,8 +3421,8 @@ Total.
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 34 |
 | test_farm_details.lua | 31 |
-| test_farm_tab.lua | 29 |
-| test_toast_feed.lua | 57 |
+| test_farm_tab.lua | 30 |
+| test_toast_feed.lua | 59 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
 | test_panel_toast_layout.lua | 14 |
@@ -3447,4 +3450,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2932** |
+| **Total** | **2935** |

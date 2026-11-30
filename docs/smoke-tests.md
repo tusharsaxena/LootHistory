@@ -2491,8 +2491,8 @@ cards; growing down: above), and sample cards while it is empty; a Test mode str
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
-the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toasts unlock`,
-`/lh toasts lock` and `/lh toasts test` do the same to every enabled feed and leave the History
+the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toast unlock`,
+`/lh toast lock` and `/lh toast test` (and the other order, `/lh unlock toast`, `/lh lock toast`, `/lh test toast`; F29) do the same to every enabled feed and leave the History
 window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
 snap back, or a handle left behind. Result:
 
@@ -2720,7 +2720,7 @@ mark turns to the enlarge arrows; click again (or double-click the title) → fu
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
 mark shows locked and its title will not drag. Set General visibility to *Out of combat* and pull a
-mob → the panel hides, and comes back when combat ends. Fail: a lost minimize, a drag while locked,
+mob → the panel hides, and comes back when combat ends. Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
 or a panel left up in combat. Result:
 
 **FARM-15. Where the farm windows' tooltips open.** Client: both. Hover a panel button, a sessions-list

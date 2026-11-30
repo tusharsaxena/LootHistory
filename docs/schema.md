@@ -433,7 +433,7 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 25 rows, General 10 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 26 rows, General 11 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
 and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
@@ -446,6 +446,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.idleMinutes` | General (Session) | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
 | `settings.farm.showPanelOnStart` | General (Session) | CheckBox | `true` | **Show the panel when a session starts**. |
 | `settings.farm.keep` | General (Session) | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
+| `settings.farm.panel.locked` | General (Session) | CheckBox | `false` | **Lock the farm panel** (feedback round 2, F30): the farm panel's own lock, beside the Lock frame checkbox (the panel is locked while either is on, `FarmPanel.IsLocked`); its header's lock mark and `/lh farm lock|unlock` (`/lh lock|unlock farm`) write it. Per profile. |
 | `settings.farm.panel.minimized` | General (Session) | none (`skipRender`) | `false` | **Farm panel minimized**: the companion panel's minimized view. Its control is the panel's own minimize mark and a title-bar double-click (`FP:ToggleMinimized`, `modules/FarmPanel.lua`), which write it through `Schema:Set`; the row's `onChange` repaints the mark and the view (`FP:OnMinimizedChanged`), so `/lh set` reaches the same repaint. A row because a control chooses it (`architecture-§5`); the panel's point beside it is named non-setting state. |
 | `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
 | `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): instance kind `party`, Mythic+ and Timewalking included. |

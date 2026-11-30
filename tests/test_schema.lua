@@ -706,7 +706,7 @@ end)
 local PARTITION = {
   -- The Farm page (#39, D23): the session's five settings, the panel's skipRender minimized state and
   -- the instance offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 11 }, { "Activity", 15 } },
+  ["Farm"] = { { "General", 12 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.

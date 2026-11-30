@@ -92,6 +92,26 @@ end
 
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
 
+--- F30: the panel is locked while its own lock or the Lock frame checkbox is on.
+function FP.IsLocked()
+  local panel = NS.db and NS.db.profile and NS.db.profile.settings.farm.panel
+  return NS.Browser:IsLocked() or (panel ~= nil and panel.locked == true)
+end
+
+local function lockFace()
+  if FP.IsLocked() then
+    if NS.Browser:IsLocked() then return "lock", NS.L["Locked by Lock frame (Master controls); this unlocks the panel's own lock"] end
+    return "lock", NS.L["Unlock the farm panel"]
+  end
+  return "unlock", NS.L["Lock the farm panel"]
+end
+
+--- The header's lock mark flips the panel's own lock (F30).
+function FP:ToggleLock()
+  local panel = NS.db.profile.settings.farm.panel
+  NS.Schema:Set("settings.farm.panel.locked", panel.locked ~= true)
+end
+
 -- F13: test mode's running sample (FarmTestData.Running), shown only while no live session is open
 -- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the panel.
 local testSample, openedByTest = nil, false
@@ -284,7 +304,7 @@ local function titleBar(f)
   bar:RegisterForDrag("LeftButton")
   -- Lock frame (options-ui-§15) gates the drag, as on the History window.
   bar:SetScript("OnDragStart", function()
-    if NS.Browser:IsLocked() then return end
+    if FP.IsLocked() then return end
     f:StartMoving()
   end)
   bar:SetScript("OnDragStop", function()
@@ -326,7 +346,8 @@ local function titleBar(f)
   f.simBadge = badge
   NS.Skin.TitleBar(bar)
   local marks = NS.Browser:MakeTitleMarks(bar, f, function() FP:Hide() end, nil,
-    { minimizeExtra(), NS.Browser.LockExtra() }, NS.Browser.OpenFarmSettings)
+    { minimizeExtra(), { key = "lock", icon = select(1, lockFace()), tip = select(2, lockFace()),
+      onClick = function() FP:ToggleLock() end } }, NS.Browser.OpenFarmSettings)
   f.minimizeButton = f.headerButtons and f.headerButtons.extras and f.headerButtons.extras.minimize
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
@@ -679,7 +700,7 @@ end
 
 --- Repaint the lock mark for the lock as it stands (from B:OnSettingsChanged and B:AdoptProfile).
 function FP:PaintLockMark()
-  if frame then NS.Browser:PaintLockMarkOn(frame.lockButton) end
+  if frame and frame.lockButton then local icon, tip = lockFace(); NS.Browser:PaintMark(frame.lockButton, icon, tip) end
 end
 
 --- Repaint the minimize mark: `fullscreen-exit` / "Minimize the panel", or `fullscreen-enter` / "Expand the panel".
@@ -749,6 +770,11 @@ function FP:Toggle()
 end
 
 function FP:IsShown() return frame ~= nil and frame:IsShown() end
+
+--- `/lh farm test` / `/lh test farm` (F29): the running sample alone, on or off.
+function FP:ToggleTestSample()
+  self:SetTestMode(not testSample)
+end
 
 --- Test mode's half (F13, BrowserTable:SetTestMode after its switch): on, the panel shows a running
 --- sample under the Test strip while no live session is open, opening it if needed; off, the sample
@@ -847,7 +873,7 @@ local function sessionsBar(f)
   bar:RegisterForDrag("LeftButton")
   -- Docked: a drag on its title moves the panel it hangs from, under the same lock.
   bar:SetScript("OnDragStart", function()
-    if NS.Browser:IsLocked() then return end
+    if FP.IsLocked() then return end
     frame:StartMoving()
   end)
   bar:SetScript("OnDragStop", function()

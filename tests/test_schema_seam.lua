@@ -408,6 +408,7 @@ settings.farm.offer.party | bool | true | nil | nil | nil
 settings.farm.offer.pvp | bool | true | nil | nil | nil
 settings.farm.offer.raid | bool | true | nil | nil | nil
 settings.farm.offer.scenario | bool | true | nil | nil | nil
+settings.farm.panel.locked | bool | false | nil | nil | nil
 settings.farm.panel.minimized | bool | false | nil | nil | nil
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil

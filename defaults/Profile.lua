@@ -160,7 +160,7 @@ NS.defaults.profile = {
                    skill = true, looks = true, currency = false, deaths = false },
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
-      panel = { minimized = false }, details = {},
+      panel = { minimized = false, locked = false }, details = {},
     },
     auction = {                -- AH-price cascade (see modules/AuctionPrice.lua)
       enabled = true,

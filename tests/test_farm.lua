@@ -796,7 +796,7 @@ test("Farm: the verbs answer each state, the bare verb toggles the panel, the st
     local status = table.concat(chat(function() F:PrintStatus() end))
     assertEqual(status, "farm session paused (manual) in Testville: 00:00:00 active, 0c (\226\128\148/h).")
     assertEqual(table.concat(chat(function() F:RunVerb("resume") end)), "farm session resumed.")
-    assertEqual(table.concat(chat(function() F:RunVerb("bogus") end)), "usage: /lh farm [start|pause|resume|finish]")
+    assertEqual(table.concat(chat(function() F:RunVerb("bogus") end)), "usage: /lh farm [start|pause|resume|finish|lock|unlock|test]")
     -- The pause and resume lines are log lines, so this session is saved, not discarded (F6).
     local out = chat(function() NS.Slash:OnSlash("farm finish") end)
     assertEqual(table.concat(out), "farm session finished: Testville, 0c in 00:00:00.", "the COMMANDS row routes")

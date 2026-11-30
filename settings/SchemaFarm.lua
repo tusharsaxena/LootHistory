@@ -116,6 +116,15 @@ local function generalRows(out)
       g.farmKeep = v
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
+  -- F30: the farm panel's own lock, beside the Lock frame checkbox (either locks it). Its header's lock
+  -- mark and `/lh farm lock | unlock` write it.
+  r("panel.locked", { type = "bool", widget = "CheckBox", default = PD.settings.farm.panel.locked,
+    label = "Lock the farm panel",
+    tooltip = "Keep the farm panel where it is. Lock frame on the Master controls tab locks it too.",
+    onChange = function(v)
+      if NS.FarmPanel and NS.FarmPanel.PaintLockMark then NS.FarmPanel:PaintLockMark() end
+      changed("panel.locked", v)
+    end })
   -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
   -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which
   -- write it through Schema:Set; nothing on this page draws it, so it is skipRender.

@@ -606,7 +606,21 @@ function Farm:PrintStatus()
     FarmModel.Clock(active), FarmModel.CopperText(value), FarmModel.RateText(FarmModel.PerHour(value, active)))
 end
 
-local VERBS = { start = "Start", pause = "PauseVerb", resume = "ResumeVerb", finish = "FinishVerb" }
+local VERBS = { start = "Start", pause = "PauseVerb", resume = "ResumeVerb", finish = "FinishVerb",
+                lock = "LockVerb", unlock = "UnlockVerb", test = "TestVerb" }
+
+-- F30: the farm panel's own lock, written through the seam; F29: the panel's test sample alone.
+function Farm.LockVerb()
+  NS.Schema:Set("settings.farm.panel.locked", true)
+  NS.Format("settings.farm.panel.locked = %s", "true")
+end
+function Farm.UnlockVerb()
+  NS.Schema:Set("settings.farm.panel.locked", false)
+  NS.Format("settings.farm.panel.locked = %s", "false")
+end
+function Farm.TestVerb()
+  if NS.FarmPanel and NS.FarmPanel.ToggleTestSample then NS.FarmPanel:ToggleTestSample() end
+end
 
 --- `/lh farm [start|pause|resume|finish]`. settings/Schema.lua's row; the feature-verb gate runs first.
 --- Bare toggles the companion panel (modules/FarmPanel.lua); the status line answers only where the
@@ -619,7 +633,7 @@ function Farm:RunVerb(rest)
   end
   local m = VERBS[w]
   if m then return self[m](self) end
-  say("usage: /lh farm [start|pause|resume|finish]")
+  say("usage: /lh farm [start|pause|resume|finish|lock|unlock|test]")
 end
 
 -- ── the Farm page's rows (§9.2; settings/SchemaFarm.lua) ─────────────────────────────────────
