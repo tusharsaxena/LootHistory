@@ -141,3 +141,43 @@ test("ToastLayout: Compose drops elements from the end, then ellipsizes what is 
   local gappy = { "a", nil, "c" }
   assertEqual(select(1, TL().Compose(gappy, "-", under(9), 3)), "a-c", "an element with no text today is skipped")
 end)
+
+test("ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)", function()
+  -- The Layout editor's per-element color override (N3.3b). red under: a color kept for an element
+  -- the slot does not hold, a malformed color kept, or a slot with no `colors` table to write into.
+  local raw = { slots = {
+    r2l = { elements = { "vendor", "source" }, colorMode = "element",
+            colors = { vendor = { r = 0, g = 1, b = 0 }, source = "red", ilvl = { r = 1, g = 1, b = 1 },
+                       bogus = { r = 1, g = 0, b = 0 } } },
+    tl = { elements = { "name" }, colors = "not a table" },
+  } }
+  local n = TL().Normalize(raw, K.ITEM)
+  local c = n.slots.r2l.colors
+  assertEqual(c.vendor.g, 1); assertEqual(c.vendor.a, 1, "alpha defaults to opaque")
+  assertEqual(c.source, nil, "a color that is not a color goes")
+  assertEqual(c.ilvl, nil, "an element this slot does not hold keeps no color here")
+  assertEqual(c.bogus, nil)
+  assertEqual(next(n.slots.tl.colors), nil, "a broken colors table is an empty one")
+  assertEqual(next(TL().Default(K.ITEM).slots.tl.colors), nil, "a default slot overrides nothing")
+  assertTrue(raw.slots.r2l.colors.source == "red", "the stored table is never written")
+end)
+
+test("ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)", function()
+  local L = TL().Default(K.ITEM)
+  L.slots.r1r.colors.source = { r = 1, g = 0, b = 0, a = 1 }
+  assertTrue(TL().Place(L, "source", "r2l"))
+  assertEqual(L.slots.r1r.colors.source, nil, "not left behind")
+  assertEqual(L.slots.r2l.colors.source.r, 1, "moved with the element")
+  assertTrue(TL().Remove(L, "source"))
+  assertEqual(L.slots.r2l.colors.source, nil, "a removed element keeps no color")
+end)
+
+test("ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)", function()
+  -- The class color is the slot color's companion (options-ui-§17's color-mode form): the slot
+  -- swatch's alpha still applies under it. red under: "class" refused, or an unknown mode kept.
+  local n = TL().Normalize({ slots = { tl = { elements = { "name" }, colorMode = "class" },
+                                       tr = { elements = { "count" }, colorMode = "rainbow" } } }, K.ITEM)
+  assertEqual(n.slots.tl.colorMode, "class")
+  assertEqual(n.slots.tr.colorMode, "element", "an unknown mode is each element's")
+  assertEqual(table.concat(TL().COLOR_MODES, ","), "element,slot,class", "the editor's order")
+end)

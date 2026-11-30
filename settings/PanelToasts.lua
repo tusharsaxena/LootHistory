@@ -8,8 +8,9 @@ local makeMultiCheck = NS.Panel._makeMultiCheck
 
 -- The Toasts page (#38, toast spec docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md §9.1;
 -- D23, options-ui-§13/§14). The BANNER picks the feed every tab edits, and is the page's only picker:
--- the mockup's feed tabs became the banner, and the strip holds the sections (General, Style,
--- Motion, Countdown, Behavior; F28 keeps the banner the one picker, options-ui-§13/§14). The pick is session state, never stored; each render hands it to the
+-- the mockup's feed tabs became the banner, and the strip holds the sections (General, Layout, Style,
+-- Motion, Countdown, Behavior; F28 keeps the banner the one picker, options-ui-§13/§14). The Layout
+-- tab is a host tab keyed by its group: settings/PanelToastLayout.lua draws its editor. The pick is session state, never stored; each render hands it to the
 -- rows filter as the page ctx's `unit` (settings/OptionsSetup.lua rowsForPage), so every control on
 -- screen is bound to that feed's own path. Picking a feed keeps the tab.
 --
@@ -152,8 +153,12 @@ end
 
 -- ── the render ───────────────────────────────────────────────────────────────────────────────
 
+-- The Layout tab's editor (F20), reached at call time: settings/PanelToastLayout.lua loads below.
+local function drawLayout(ctx) NS.ToastLayoutPage.Draw(ctx) end
+
 local TAB_OPTS = {
   afterSubgroup = { Details = drawHideSources },
+  tabs = { { key = "Layout", label = "Layout", render = drawLayout } },
   disabledFor = function() return NS.AddonIsOff and NS.AddonIsOff() end,
   disabledNotice = "Loot History is disabled. Nothing here takes effect until Enable Loot History is ticked "
     .. "(the General page > Master controls).",
@@ -161,6 +166,8 @@ local TAB_OPTS = {
 }
 
 local function render(ctx)
+  -- The Layout tab's reorder controller first, before any widget is made (options-ui-§18).
+  if NS.ToastLayoutPage then NS.ToastLayoutPage.Cancel(ctx) end
   O.ClearScroll(ctx)
   ctx.unit = selected
   O.PageBanner(ctx, {

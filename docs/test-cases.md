@@ -799,7 +799,7 @@ Total.
 - ToastModel: Absorb ignores every other kind and a missing feed
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
 
-### test_toast_layout.lua (7)
+### test_toast_layout.lua (10)
 
 - ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)
 - ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
@@ -808,8 +808,11 @@ Total.
 - ToastLayout: Normalize keeps an element in one slot, drops the unknown and clamps the style (F17)
 - ToastLayout: the editor's moves keep one slot per element and the order the player set (F17)
 - ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
+- ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
+- ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)
+- ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 
-### test_toast_content.lua (28)
+### test_toast_content.lua (31)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -839,6 +842,9 @@ Total.
 - ToastContent: the new elements read what they name, and an unread one draws nothing (F18)
 - ToastContent: a stored layout is normalized on read and the defaults need nothing stored (F19)
 - ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)
+- ToastContent: an element's own color override draws it in that color, in the element mode (F20)
+- ToastContent: the class color mode draws the slot in the player's class, the slot alpha kept (options-ui-§17)
+- ToastContent: SlotTexts answers each slot's text as Content draws it, for the editor's preview (F20)
 
 ### test_farm_model.lua (29)
 
@@ -2813,7 +2819,7 @@ Total.
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
 - Toasts page: the banner lists the three feeds, in order, and picks Loot first
-- Toasts page: the strip is General, Style, Motion, Countdown, Behavior (F25, F28)
+- Toasts page: the strip is General, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28)
 - Toasts page: picking a feed keeps the tab and filters the rows to that feed
 - Toasts rows: every feed emits the same leaves in the same order, stamped with its feed
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
@@ -2830,6 +2836,20 @@ Total.
 - Toasts page: the Defaults restore all three feeds and the alert row
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
 - Toasts page: drawn under the disabled notice while the addon is off
+
+### test_panel_toast_layout.lua (11)
+
+- Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
+- Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
+- Layout tab: the preview shows each slot's text for the item sample, as TC.Content renders it (F20)
+- Layout tab: clicking a slot selects it, highlights it and opens it in the inspector (F20)
+- Layout tab: a type with no bottom row offers to turn row 1 on, and the row then shows (F27)
+- Layout tab: Add element lists the type's elements tagged with their slot, and moves one here (F20)
+- Layout tab: the list's remove control and a drag write the whole layout, once (F20)
+- Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
+- Layout tab: each text style control writes its own field of the slot (F17)
+- Layout tab: the slot color swatch shows for one slot color and the class color, and writes (options-ui-§17)
+- Layout tab: a per-element color override writes, renders, and its companion clears it (F20)
 
 ### test_sim_seam.lua (11)
 
@@ -3309,8 +3329,8 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 35 |
-| test_toast_layout.lua | 7 |
-| test_toast_content.lua | 28 |
+| test_toast_layout.lua | 10 |
+| test_toast_content.lua | 31 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3381,6 +3401,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
+| test_panel_toast_layout.lua | 11 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3405,4 +3426,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2894** |
+| **Total** | **2911** |

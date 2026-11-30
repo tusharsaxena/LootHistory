@@ -713,10 +713,11 @@ local PARTITION = {
   ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
-  -- row; Style 34 (its 36 less width and gap; the layouts table stays here until N3.3b's Layout tab);
-  -- Motion 6; Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
+  -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 33 (its 36
+  -- less width, gap and the layouts table: 99); Motion 6; Countdown 15 (F25); Behavior 27 (the old
+  -- Content tab's 21, then its own 6). 28 + 3 + 99 + 18 + 45 + 81 = 274, the page's count unchanged.
   ["Toasts"] = {
-    { "General", 28 }, { "Style", 102 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

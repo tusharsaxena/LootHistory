@@ -1,0 +1,317 @@
+-- tests/test_panel_toast_layout.lua — the Toasts page's Layout tab (feedback round F20 as amended by
+-- F27 and F28, docs/superpowers/specs/2026-11-29-feedback-round-design.md): settings/PanelToastLayout.lua's
+-- type strip, preview and inspector over the per-feed `layouts` row. Runs after
+-- tests/test_panel_toasts.lua with the page registered; every case puts the feeds' settings, the
+-- editor's picks and the tab back, and leaves the page hidden.
+
+local T = _G.LH_TEST
+local NS, mocks = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local S = dofile("tests/panel_support.lua")
+local AceGUI = S.AceGUI
+local show, findByLabel = S.show, S.findByLabel
+
+local C = NS.Constants
+local K = C.GainKind
+local TP = NS.ToastsPage
+local TLP = NS.ToastLayoutPage
+local TL = NS.ToastLayout
+
+local P = "settings.toasts.feeds.main."
+local function panel() return mocks.__subcategories["Toasts"] end
+local function stored(fid) return NS.db.profile.settings.toasts.feeds[fid or "main"].layouts end
+local function ids(list) return table.concat(list or {}, ",") end
+
+--- Run the timers queued since `mark` (the editor's and the library's next-frame redraws).
+local function settle(mark)
+  local q = mocks.__timers
+  while #q > mark do
+    local t = table.remove(q, mark + 1)
+    if t.fn then t.fn() end
+  end
+end
+
+--- The widgets the page builds while `fn` runs, in creation order.
+local function built(fn)
+  local before = #AceGUI.__created
+  fn()
+  local out = {}
+  for i = before + 1, #AceGUI.__created do out[#out + 1] = AceGUI.__created[i] end
+  return out
+end
+
+--- Show the page on feed `fid`'s Layout tab, on toast type `kind`, run `fn(widgets, ctx)`, then put
+--- the feeds, the editor's picks, the feed pick and the tab back.
+local function onLayout(fid, kind, fn)
+  local feeds = NS.db.profile.settings.toasts.feeds
+  local saved = {}
+  for _, f in ipairs(C.TOAST_FEEDS) do saved[f] = NS.Util.DeepCopy(feeds[f]) end
+  local ctx = TP.ctx
+  TLP._reset()
+  -- One render: the tab and the type set first, as the strip's onSelect sets them, so the show that
+  -- redraws a page the last case left dirty draws the Layout tab itself; a page that is not dirty is
+  -- drawn by the feed pick. The kit's AceGUI keeps every widget it ever made, so each render here is
+  -- heap the leak gate counts.
+  ctx.activeTab = "Layout"
+  ctx.activeSubTab = ctx.activeSubTab or {}
+  ctx.activeSubTab.Layout = kind or K.ITEM
+  local widgets = built(function() show(panel()) end)
+  if #widgets == 0 or TP.Selected() ~= (fid or "main") then
+    widgets = built(function() TP.Select(fid or "main") end)
+  end
+  local mark = #mocks.__timers
+  local ok, err = pcall(fn, widgets, ctx)
+  for f, v in pairs(saved) do feeds[f] = v end
+  NS.ToastModel.Rebuild()
+  TLP._reset()
+  -- Hidden first, so the redraws the case queued (the editor's, the library's shownWhen switch) only
+  -- mark the page dirty when they run here, and none is left armed for the next case.
+  panel():Hide()
+  settle(mark)
+  ctx.activeTab = "General"
+  TP.Select("main")
+  NS.Toasts:RefreshConfig()
+  if not ok then error(err, 0) end
+end
+
+--- The widgets a redraw of the page builds while `fn` runs (a click that re-renders).
+local function redrawn(fn) return built(fn) end
+
+local function box(ctx, slot) return ctx._tlBoxes[slot] end
+
+-- ── the tab ──────────────────────────────────────────────────────────────────────────────────
+
+test("Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)", function()
+  -- red under: the row left on Style, or drawn by the flow engine (a second control over the table).
+  local row = NS.Schema:FindRow(P .. "layouts")
+  assertEqual(row.group, "Layout"); assertEqual(row.subgroup, nil)
+  assertTrue(row.skipRender == true, "the editor draws it, never a generic widget")
+  onLayout("main", K.ITEM, function(_, ctx)
+    assertEqual(ctx.activeTab, "Layout")
+    assertTrue(ctx._tlPreview ~= nil and ctx._tlPreview:IsShown(), "the preview is drawn on the tab")
+  end)
+end)
+
+test("Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)", function()
+  -- red under: a strip missing a type, Appearance offered on WoW Forever (no transmog there,
+  -- clients-§4), or the pick stored.
+  local keys = {}
+  for i, t in ipairs(TLP.Kinds()) do keys[i] = t.key end
+  if T.forever then
+    assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,XP,SKILL", "no Appearance on WoW Forever")
+  else
+    assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,APPEARANCE,XP,SKILL")
+  end
+  onLayout("main", K.ITEM, function(_, ctx)
+    assertEqual(#ctx.__subTabKids, #keys, "one strip button per type")
+    assertEqual(TLP.Kind(), K.ITEM)
+    redrawn(function() ctx.__subTabKids[2]:__fire("OnClick") end)
+    assertEqual(TLP.Kind(), K.GOLD, "the second button picks Money")
+    assertEqual(ctx.activeTab, "Layout", "and keeps the tab")
+    assertEqual(stored().GOLD, nil, "a pick is session state, never stored")
+    assertFalse(TLP.SelectKind("BOGUS"), "an unknown type is refused")
+    if T.forever then assertFalse(TLP.SelectKind(K.APPEARANCE), "no Appearance type to pick on WoW Forever") end
+  end)
+end)
+
+-- ── the preview ──────────────────────────────────────────────────────────────────────────────
+
+test("Layout tab: the preview shows each slot's text for the item sample, as TC.Content renders it (F20)", function()
+  -- red under: a preview composing its own text, a slot box showing another slot's text, or an
+  -- on row hidden.
+  onLayout("main", K.ITEM, function(_, ctx)
+    local texts = NS.ToastContent.SlotTexts("main", NS.ToastSample.ForKind(K.ITEM))
+    assertTrue(texts.tl ~= nil and texts.tl ~= "", "the sample has a title")
+    for _, slot in ipairs(TL.SLOTS) do
+      local b = box(ctx, slot)
+      assertTrue(b ~= nil, "a box for " .. slot)
+      if b:IsShown() and texts[slot] then
+        assertEqual(b.value.__text, texts[slot], slot .. " shows what the toast draws there")
+      end
+    end
+    for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }) do
+      assertTrue(box(ctx, slot):IsShown(), slot .. ": every row the item default uses is on")
+    end
+    assertEqual(box(ctx, "tl").caption.__text, "Top left")
+    assertFalse(ctx._tlAddRow:IsShown(), "no row left to turn on")
+  end)
+end)
+
+test("Layout tab: clicking a slot selects it, highlights it and opens it in the inspector (F20)", function()
+  onLayout("main", K.ITEM, function(_, ctx)
+    assertEqual(TLP.Slot(), "tl", "the title's left slot first")
+    assertTrue(box(ctx, "tl").selected, "and highlighted")
+    local widgets = redrawn(function() box(ctx, "r1r"):__fire("OnClick") end)
+    assertEqual(TLP.Slot(), "r1r")
+    assertTrue(box(ctx, "r1r").selected and not box(ctx, "tl").selected, "one slot highlighted")
+    local heading
+    for _, w in ipairs(widgets) do
+      if w.type == "Heading" and w.text == "Row 1 right slot" then heading = w end
+    end
+    assertTrue(heading ~= nil, "the inspector names the slot")
+    assertEqual(#ctx._tlList.rows, 1, "the source, the one element of that slot, in the list")
+    assertEqual(ctx._tlRows[1].label.__text, "Source")
+  end)
+end)
+
+test("Layout tab: a type with no bottom row offers to turn row 1 on, and the row then shows (F27)", function()
+  -- red under: an empty row drawn as boxes, or no way to reach a row a type does not use.
+  onLayout("main", K.SKILL, function(_, ctx)
+    for _, slot in ipairs({ "r1l", "r1r", "r2l", "r3l" }) do
+      assertFalse(box(ctx, slot):IsShown(), slot .. ": off rows are not drawn")
+    end
+    assertTrue(ctx._tlAddRow:IsShown(), "the placeholder for the next row")
+    assertEqual(ctx._tlAddRow.value.__text, "Add row 1")
+    redrawn(function() ctx._tlAddRow:__fire("OnClick") end)
+    assertTrue(box(ctx, "r1l"):IsShown() and box(ctx, "r1r"):IsShown(), "row 1 shown")
+    assertEqual(TLP.Slot(), "r1l", "its left slot selected")
+    assertEqual(ctx._tlAddRow.value.__text, "Add row 2")
+    assertEqual(stored().SKILL, nil, "showing a row stores nothing until an element goes in")
+    assertTrue(TLP.Add("change"))
+    assertEqual(ids(stored().SKILL.slots.r1l.elements), "change", "the element lands in the row")
+    assertEqual(ids(stored().SKILL.slots.tl.elements), "name", "and leaves the title")
+  end)
+end)
+
+-- ── the inspector: the elements ──────────────────────────────────────────────────────────────
+
+test("Layout tab: Add element lists the type's elements tagged with their slot, and moves one here (F20)", function()
+  -- red under: an element listed twice, a list without where each one sits, or a second copy kept
+  -- in its old slot (TL.Place keeps one slot per element).
+  onLayout("main", K.ITEM, function(_, ctx)
+    local widgets = redrawn(function() box(ctx, "r2r"):__fire("OnClick") end)
+    local dd = findByLabel(widgets, "Add element")
+    assertTrue(dd ~= nil, "the add dropdown")
+    local found
+    for _, item in ipairs(dd.order or {}) do
+      if item == "source" then found = true end
+    end
+    assertTrue(found, "the source is offered")
+    assertEqual(dd.list.source, "Source (Row 1 right)", "tagged with where it sits")
+    assertEqual(dd.list.vendor, "Vendor price (not placed)")
+    local mark = #mocks.__timers
+    local before = #AceGUI.__created
+    dd.callbacks.OnValueChanged(dd, nil, "source")
+    settle(mark)
+    assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
+    local L = stored().ITEM
+    assertEqual(ids(L.slots.r2r.elements), "source", "placed here")
+    assertEqual(ids(L.slots.r1r.elements), "", "and gone from row 1")
+    assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
+    assertEqual(#ctx._tlList.rows, 1, "the list shows it")
+  end)
+end)
+
+test("Layout tab: the list's remove control and a drag write the whole layout, once (F20)", function()
+  onLayout("main", K.ITEM, function(_, ctx)
+    local mark = #mocks.__timers
+    TLP.Add("count")   -- the title's left slot: name, count
+    assertEqual(ids(stored().ITEM.slots.tl.elements), "name,count")
+    settle(mark)       -- the redraw Add queued for the next frame
+    assertEqual(#ctx._tlList.rows, 2)
+    local sends, real = 0, NS.bus.SendMessage
+    NS.bus.SendMessage = function(self, msg, reason, ...)
+      if msg == NS.MSG.SETTINGS_CHANGED and reason == "toasts" then sends = sends + 1 end
+      return real(self, msg, reason, ...)
+    end
+    local ok, err = pcall(function()
+      redrawn(function() ctx._tlList.onMove(2, 1) end)
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "count,name", "the drag's order")
+      assertEqual(sends, 1, "one write, one SETTINGS_CHANGED")
+      redrawn(function() ctx._tlRows[1].remove:__fire("OnClick") end)
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the count removed")
+      assertEqual(TL.SlotOf(TL.Normalize(stored().ITEM, K.ITEM), "count"), nil, "and placed nowhere")
+    end)
+    NS.bus.SendMessage = real
+    if not ok then error(err, 0) end
+    assertEqual(#ctx._tlList.rows, 1, "the list follows")
+  end)
+end)
+
+-- ── the inspector: the separator and the style ───────────────────────────────────────────────
+
+--- The widget labeled `label` in `widgets`, asserted present.
+local function control(widgets, label)
+  local w = findByLabel(widgets, label)
+  assertTrue(w ~= nil, "a control labeled " .. label)
+  return w
+end
+
+--- The widgets the library's next-frame re-render (a shownWhen selector's change) builds.
+local function switched(mark) return built(function() settle(mark) end) end
+
+local function slotOf(slot, kind) return TL.Normalize(stored()[kind or K.ITEM], kind or K.ITEM).slots[slot] end
+
+test("Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)", function()
+  onLayout("main", K.ITEM, function(widgets)
+    assertEqual(findByLabel(widgets, "Custom separator"), nil, "no custom text box until it is picked")
+    local mark = #mocks.__timers
+    local sep = control(widgets, "Separator")
+    sep.callbacks.OnValueChanged(sep, nil, "pipe")
+    assertEqual(slotOf("tl").sep, "pipe")
+    sep.callbacks.OnValueChanged(sep, nil, "custom")
+    local eb = control(switched(mark), "Custom separator")
+    eb.callbacks.OnEnterPressed(eb, nil, " ~~ and more ")
+    local s = slotOf("tl")
+    assertEqual(s.sep, "custom")
+    assertEqual(s.custom, (" ~~ and more "):sub(1, TL.CUSTOM_MAX), "cut to TL.CUSTOM_MAX characters")
+  end)
+end)
+
+test("Layout tab: each text style control writes its own field of the slot (F17)", function()
+  -- One render: every write here is a scalar one, refreshed in place.
+  onLayout("main", K.ITEM, function(widgets)
+    local own = control(widgets, "Own text size")
+    own.callbacks.OnValueChanged(own, nil, true)
+    assertTrue(slotOf("tl").size ~= nil, "a size of its own, starting at the row's")
+    local size = control(widgets, "Text size (px)")
+    size.callbacks.OnMouseUp(size, nil, 15)
+    assertEqual(slotOf("tl").size, 15)
+    own.callbacks.OnValueChanged(own, nil, false)
+    assertEqual(slotOf("tl").size, nil, "off: the row's size again")
+    local font = control(widgets, "Font")
+    font.callbacks.OnValueChanged(font, nil, "Ka0s Ubuntu")
+    assertEqual(slotOf("tl").font, "Ka0s Ubuntu")
+    font.callbacks.OnValueChanged(font, nil, "")
+    assertEqual(slotOf("tl").font, nil, "the leading entry is the feed's font")
+    local outline = control(widgets, "Outline")
+    outline.callbacks.OnValueChanged(outline, nil, "THICKOUTLINE")
+    assertEqual(slotOf("tl").outline, "THICKOUTLINE")
+    local shadow = control(widgets, "Shadow")
+    shadow.callbacks.OnValueChanged(shadow, nil, "off")
+    assertEqual(slotOf("tl").shadow, false)
+    shadow.callbacks.OnValueChanged(shadow, nil, "")
+    assertEqual(slotOf("tl").shadow, nil, "inherit")
+    local mode = control(widgets, "Text color")
+    mode.callbacks.OnValueChanged(mode, nil, "slot")
+    assertEqual(slotOf("tl").colorMode, "slot")
+  end)
+end)
+
+test("Layout tab: the slot color swatch shows for one slot color and the class color, and writes (options-ui-§17)", function()
+  onLayout("main", K.ITEM, function(widgets)
+    assertEqual(findByLabel(widgets, "Slot color"), nil, "each element's own color: no slot swatch")
+    local mark = #mocks.__timers
+    local mode = control(widgets, "Text color")
+    mode.callbacks.OnValueChanged(mode, nil, "class")
+    local sw = control(switched(mark), "Slot color")
+    sw.callbacks.OnValueConfirmed(sw, nil, 1, 0, 0, 0.5)
+    local s = slotOf("tl")
+    assertEqual(s.colorMode, "class")
+    assertEqual(s.color.r, 1); assertEqual(s.color.a, 0.5, "the alpha the class color keeps")
+  end)
+end)
+
+test("Layout tab: a per-element color override writes, renders, and its companion clears it (F20)", function()
+  onLayout("main", K.ITEM, function(widgets)
+    local sw = control(widgets, "Name color")
+    sw.callbacks.OnValueConfirmed(sw, nil, 0, 1, 0, 1)
+    assertEqual(slotOf("tl").colors.name.g, 1, "the override stored with the slot")
+    local texts = NS.ToastContent.SlotTexts("main", NS.ToastSample.ForKind(K.ITEM))
+    assertTrue(texts.tl:find("|cff00ff00", 1, true) == nil, "the first piece's color is the slot's, not inline")
+    local own = control(widgets, "Use the element's color")
+    own.callbacks.OnValueChanged(own, nil, true)
+    assertEqual(slotOf("tl").colors.name, nil, "back to the element's own color")
+  end)
+end)

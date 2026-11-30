@@ -62,3 +62,12 @@ function TS.ForFeed(fid)
   end
   return list
 end
+
+--- The sample payload of kind `kind` (the first of that kind above, so an item is the upgrade), for the
+--- Layout editor's preview (F20); nil for a kind with none. The shared sample itself: read-only.
+function TS.ForKind(kind)
+  for _, p in ipairs(SAMPLES) do
+    if p.kind == kind then return p end
+  end
+  return nil
+end

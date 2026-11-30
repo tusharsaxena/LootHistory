@@ -129,10 +129,10 @@ test("Toasts page: the banner lists the three feeds, in order, and picks Loot fi
   end)
 end)
 
-test("Toasts page: the strip is General, Style, Motion, Countdown, Behavior (F25, F28)", function()
+test("Toasts page: the strip is General, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28)", function()
   onPage("main", "General", function(_, ctx)
-    assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs (the Layout tab joins with its editor)")
-    assertEqual(table.concat(ST.TABS, ","), "General,Style,Motion,Countdown,Behavior")
+    assertEqual(#ctx.__tabLayout.buttons, 6, "six tabs, the Layout tab second (N3.3b)")
+    assertEqual(table.concat(ST.TABS, ","), "General,Layout,Style,Motion,Countdown,Behavior")
     local P = "settings.toasts.feeds.main."
     assertEqual(NS.Schema:FindRow(P .. "gap").group, "General", "gap and width are placement (F28)")
     assertEqual(NS.Schema:FindRow(P .. "width").group, "General")

@@ -27,9 +27,9 @@ local PD = NS.defaults.profile
 
 local PAGE = "Toasts"
 ST.PAGE = PAGE
--- F28 (options-ui-§13/§14): General first, holding the switch, the placement and the acts; the Layout
--- tab joins with its editor (N3.3b).
-ST.TABS = { "General", "Style", "Motion", "Countdown", "Behavior" }
+-- F28 (options-ui-§13/§14): General first, holding the switch, the placement and the acts; then the
+-- Layout tab, its one row drawn by the page's layout editor (N3.3b, settings/PanelToastLayout.lua).
+ST.TABS = { "General", "Layout", "Style", "Motion", "Countdown", "Behavior" }
 
 -- One SETTINGS_CHANGED "toasts" per act: a write inside a bulk bracket (Reset feed, the page
 -- Defaults, Reset style to skin, the slash resets) only marks it owed, and the outermost close sends
@@ -278,10 +278,6 @@ local function styleRows(out, fid)
     tooltip = "The icon's edge." })
   r("Size", "padding", { type = "number", min = 0, max = 16, step = 1, label = "Padding (px)",
     tooltip = "Space inside each toast." })
-  -- The toast layouts (feedback round F16-F19), one whole table per feed, written by the Layout editor
-  -- (N3.3) through Schema:Set; drawn by no widget. Read through ToastModel.LayoutOf, which normalizes.
-  r("Layout", "layouts", { type = "table", widget = "LayoutEditor", skipRender = true, label = "Toast layouts",
-    tooltip = "Where each toast type draws each piece of text.", validate = ST.ValidLayouts })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do
     r("Kind colors", "colors." .. k[1], { type = "color", hasAlpha = true, startsLine = true, label = k[2],
       tooltip = "The color of " .. k[2]:lower() .. " toasts' title. Not read while Use the skin's color is on." })
@@ -358,10 +354,19 @@ local function behaviorRows(out, fid)
     tooltip = "Hovering a toast shows the gain's tooltip beside the feed: the item, the currency or the faction." })
 end
 
+-- The Layout tab (F20, F28): the toast layouts (feedback round F16-F19), one whole table per feed,
+-- kind -> layout, written whole by the page's layout editor through Schema:Set; drawn by no widget
+-- (skipRender, the editor is the tab's host render). Read through ToastModel.LayoutOf, which normalizes.
+local function layoutRows(out, fid)
+  out[#out + 1] = row(fid, "Layout", nil, "layouts", { type = "table", widget = "LayoutEditor", skipRender = true,
+    label = "Toast layouts", tooltip = "Where each toast type draws each piece of text.", validate = ST.ValidLayouts })
+end
+
 --- Every row of feed `fid`, in the page's order (the order is the layout).
 local function feedRows(fid)
   local out = {}
   generalRows(out, fid)
+  layoutRows(out, fid)
   styleRows(out, fid)
   motionRows(out, fid)
   countdownRows(out, fid)

@@ -564,12 +564,38 @@ function READ.sourceItem(p)
   return linkName(p.link)
 end
 
-TC.READ = READ   -- tests and the Layout editor's preview
+TC.READ = READ   -- tests
 
 -- ── the slots (F16, F17, F27) ────────────────────────────────────────────────────────────────
 
 local TEXTS = {}
-local slotColors = {}
+local slotColors, elemColors = {}, {}
+
+--- Element `id`'s color in slot `name`: the slot's override for it (F20, refilled into a reused
+--- table), else what its reader answered.
+local function elementColor(name, s, id, color)
+  local o = s.colors and s.colors[id]
+  if type(o) ~= "table" then return color end
+  local key = name .. "." .. id
+  elemColors[key] = elemColors[key] or {}
+  return fill(elemColors[key], o.r, o.g, o.b, o.a)
+end
+
+--- The slot's one color: the player's class color with the swatch's alpha in the class mode (options-ui-
+--- §17; an unresolved class falls through to the swatch), else the swatch; nil with neither.
+local function slotColor(name, s)
+  local c = s.color
+  if s.colorMode == "class" then
+    local r, g, b = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+    if r then
+      slotColors[name] = slotColors[name] or {}
+      return fill(slotColors[name], r, g, b, type(c) == "table" and c.a or 1)
+    end
+  end
+  if not c then return nil end
+  slotColors[name] = slotColors[name] or {}
+  return fill(slotColors[name], c.r, c.g, c.b, c.a)
+end
 
 local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
@@ -577,11 +603,12 @@ local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r"
 --- (a standing or level leading the title slot) and the price's spill.
 local function renderSlot(name, s, p, cfg)
   local n, base, prefix, spill = 0, nil, nil, nil
-  local own = s.colorMode ~= "slot"
+  local own = s.colorMode ~= "slot" and s.colorMode ~= "class"
   for i, id in ipairs(s.elements) do
     local fn = READ[id]
     if fn then
       local text, color, sp = fn(p, cfg)
+      if own then color = elementColor(name, s, id, color) end
       if name == "tl" and i == 1 and (id == "standing" or id == "level") then
         prefix = text
       elseif text ~= nil and text ~= "" then
@@ -606,13 +633,7 @@ local function renderSlot(name, s, p, cfg)
     parts = {}
     for i = 1, n do parts[i] = TEXTS[i] end
   end
-  if not own then
-    base = nil
-    if s.color then
-      slotColors[name] = slotColors[name] or {}
-      base = fill(slotColors[name], s.color.r, s.color.g, s.color.b, s.color.a)
-    end
-  end
+  if not own then base = slotColor(name, s) end
   return text, base, prefix, spill, parts, sep
 end
 
@@ -725,4 +746,28 @@ function TC.Content(fid, spec, payload)
     local line = spec.lines[ROW_LINE[name] or 0]
     if line and name:sub(-1) == "l" and line.right == nil then line.right = spill end
   end
+end
+
+-- ── the Layout editor's preview (F20) ────────────────────────────────────────────────────────
+
+local preview, previewLines = {}, { {}, {}, {} }
+local SLOT_FIELD = { icon = "badge", tr = "count", sub = "sub" }
+local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" },
+                     r3l = { 3, "left" }, r3r = { 3, "right" } }
+
+--- What each slot draws for `payload` on feed `fid`, read off TC.Content's own row spec (so the
+--- preview is the toast, never a second composition): { [slot] = text }, the title slot's prefix
+--- before its text. A fresh table; nil for a payload of no known kind.
+function TC.SlotTexts(fid, payload)
+  wipe(preview)
+  for i = 1, 3 do wipe(previewLines[i]) end
+  preview.lines = previewLines
+  if TC.Content(fid, preview, payload) == false then return nil end
+  local out = {}
+  for slot, field in pairs(SLOT_FIELD) do out[slot] = preview[field] end
+  for slot, at in pairs(LINE_FIELD) do out[slot] = preview.lines[at[1]][at[2]] end
+  local title = preview.title ~= "" and preview.title or nil
+  if preview.prefix and title then out.tl = preview.prefix .. " " .. title
+  else out.tl = preview.prefix or title end
+  return out
 end

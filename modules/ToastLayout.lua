@@ -17,7 +17,8 @@ local C = NS.Constants
 -- A slot holds an ordered list of element ids joined by its separator (space, pipe, dot, slash,
 -- dash, comma, or custom text), and an element sits in at most one slot of a layout. Each slot
 -- carries its style: text size (nil inherits the row's), the color mode (each element's own color,
--- or one slot color), font, outline and shadow (nil inherits). A row is on only while one of its
+-- one slot color, or the class color), font, outline and shadow (nil inherits), and `colors`, the
+-- per-element color overrides the element mode reads ({ [id] = color }, for its own elements only). A row is on only while one of its
 -- slots holds an element. The overflow rule is Compose's: drop elements from the end, then let the
 -- row ellipsize the first.
 --
@@ -38,7 +39,10 @@ TL.SEP_ORDER = { "space", "pipe", "dot", "slash", "dash", "comma", "custom" }
 TL.CUSTOM_MAX = 8                -- characters of a custom separator
 TL.SIZE_MIN, TL.SIZE_MAX = 8, 24
 local OUTLINES = { NONE = true, OUTLINE = true, THICKOUTLINE = true }
-local COLOR_MODES = { element = true, slot = true }
+-- The color modes (F17), in the editor's order: each element's own color, one slot color, or the
+-- player's class color with the slot color's alpha (the slot swatch's options-ui-§17 companion).
+TL.COLOR_MODES = { "element", "slot", "class" }
+local COLOR_MODES = { element = true, slot = true, class = true }
 
 -- ── the element registry (F18) ───────────────────────────────────────────────────────────────
 
@@ -110,7 +114,7 @@ local DEFAULTS = {
 }
 
 local function newSlot(elements)
-  return { elements = elements or {}, sep = "space", colorMode = "element" }
+  return { elements = elements or {}, sep = "space", colorMode = "element", colors = {} }
 end
 
 --- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
@@ -168,6 +172,9 @@ local function normSlot(raw, kind, placed)
   end
   if COLOR_MODES[raw.colorMode] then s.colorMode = raw.colorMode end
   s.color = color(raw.color)
+  if type(raw.colors) == "table" then
+    for _, id in ipairs(s.elements) do s.colors[id] = color(raw.colors[id]) end
+  end
   s.size = size(raw.size)
   if type(raw.font) == "string" and raw.font ~= "" then s.font = raw.font end
   if OUTLINES[raw.outline] then s.outline = raw.outline end
@@ -208,20 +215,28 @@ end
 function TL.Remove(layout, id)
   local slot = TL.SlotOf(layout, id)
   if not slot then return false end
-  local list = layout.slots[slot].elements
+  local s = layout.slots[slot]
+  local list = s.elements
   for i = #list, 1, -1 do
     if list[i] == id then table.remove(list, i) end
   end
+  if s.colors then s.colors[id] = nil end
   return true
 end
 
 --- Put element `id` at position `index` (clamped; past the end appends) of slot `slot`, out of any
---- slot it was in first. Refuses an element the layout's kind (stamped by Default and Normalize)
---- does not offer, or a slot the model lacks. Answers whether it moved.
+--- slot it was in first; its color override goes with it. Refuses an element the layout's kind
+--- (stamped by Default and Normalize) does not offer, or a slot the model lacks. Answers whether it
+--- moved.
 function TL.Place(layout, id, slot, index)
   if not (IS_SLOT[slot] and TL.Offers(layout.kind, id)) then return false end
+  local from = TL.SlotOf(layout, id)
+  local keep = from and layout.slots[from].colors and layout.slots[from].colors[id] or nil
   TL.Remove(layout, id)
-  local list = layout.slots[slot].elements
+  local s = layout.slots[slot]
+  s.colors = s.colors or {}
+  s.colors[id] = keep
+  local list = s.elements
   index = math.max(1, math.min(tonumber(index) or (#list + 1), #list + 1))
   table.insert(list, index, id)
   return true

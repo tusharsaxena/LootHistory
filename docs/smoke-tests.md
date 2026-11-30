@@ -52,7 +52,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 20 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 24 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25) |
+| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 30 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), and the Details window's stripes, source colors and column fit (F8) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
@@ -117,7 +117,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 - Skins (`core/SkinSetup.lua`, a `NS.Skin` / `NS.SkinColor` call site, an `owner` passed to a
   LibKa0s factory, a `libs/LibKa0s/Skin*.lua` refresh): SKIN, then HIST-43, HIST-44, INS-23, TL-18,
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
-- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
+- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
   `HoldingsTipPaint.lua`, `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
   `core/IconBrowserSetup.lua`, the Open in Loot History binding): TIP, API and ICON-8, then FOREVER-17
@@ -2422,7 +2422,7 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
-the **Feed** bar at the top picks which feed the five tabs (General, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
+the **Feed** bar at the top picks which feed the six tabs (General, Layout, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
 (press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center (reputation, experience, skill-ups) (F19). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
@@ -2593,6 +2593,28 @@ unchanged. **Edge** Top → the bar runs along the top; **Side** From the right 
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
 the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
 Fail: a setting with no effect, a toast that changes size, or a track left without the bar. Result:
+
+**TOAST-25. The Layout editor (F20, F27).** Client: both. Settings > Toasts, pick the Loot feed, open
+**Layout** (second on the strip), test mode up so a sample of each type shows. The type strip reads
+Item, Money, Currency, Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up. On
+**Item** the preview's boxes read what the sample item toast draws: the item level on **Icon**, the
+name on **Top left**, the count on **Top right**, the bag counts and source on row 1, the price on row
+2, the upgrade on row 3. Click **Row 1 right** → it highlights and the inspector reads *Row 1 right
+slot* with **Source** in the list. Open **Add element** → each entry names the slot it sits in (*Vendor
+price (not placed)*, *Item level (Icon)*); pick **Vendor price** → it joins the list and the live item
+toast shows it beside the source. Set **Separator** to Pipe → the two join with ` | `; pick **Custom
+text**, type `~` and press Enter → they join with `~`. Drag **Vendor price** above **Source** by its
+handle → the toast's order follows. Tick **Own text size** and set 18 → that slot's text grows on the
+toast; pick a **Font**, **Outline** Thick outline and **Shadow** Off → each shows; set them back. Set
+**Text color** to One slot color and pick a **Slot color** → the slot draws in it; Class color → your
+class color, the swatch's opacity kept. Back on Each element's own color, untick **Use the element's
+color** beside **Source color** and pick a color → only the source changes. Remove **Vendor price** with
+its close mark → it leaves the slot and the toast. Pick **Skill-up** → no bottom row is drawn and
+**Add row 1** shows; click it → row 1's boxes appear with its left slot selected; add **Change** →
+the skill-up toast grows a line with the rise. Switch the banner to Progress → the editor shows that
+feed's layouts, the Loot feed's edits untouched. Press the page's **Defaults** → every type's toast is
+today's again. Fail: a box whose text differs from the toast, an edit that leaves the live toast
+unchanged, an element in two slots, Appearance offered on WoW Forever, or a Lua error. Result:
 
 ## Farm mode
 
@@ -3676,6 +3698,9 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the feedback round's Layout editor (F20, F27, F28, N3.3b, 2026-11-30), awaiting the owner:
+TOAST-25, new, on both clients.
 
 Added by the feedback round's farm tooltips (F23, N1.5, 2026-11-29), awaiting the owner: FARM-32,
 new, on both clients.

@@ -714,3 +714,71 @@ test("ToastContent: a slot hands the row its style and, with two or more element
     end)
   end)
 end)
+
+test("ToastContent: an element's own color override draws it in that color, in the element mode (F20)", function()
+  -- The Layout editor's per-element color (N3.3b). The first colored piece is the slot's color and
+  -- the later ones go inline, as an element's own color always has. red under: the override
+  -- ignored, or read in the slot mode too.
+  quiet(nil, function()
+    local layouts = itemLayout(function(s)
+      s.r1r.elements, s.r2r.elements, s.r3l.elements = {}, {}, {}
+      s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element",
+                colors = { vendor = { r = 0, g = 1, b = 0, a = 1 }, source = { r = 1, g = 0, b = 0, a = 1 } } }
+    end)
+    withMain({ layouts = layouts, price = "both" }, function()
+      local l = content(item({ link = nil, extrasRead = true, sellUnit = 500, source = "KILL" })).lines[2]
+      assertEqual(l.leftColor.r, 0); assertEqual(l.leftColor.g, 1, "the first piece's override is the slot's color")
+      assertTrue(l.left:find("|cffff0000Kill|r", 1, true) ~= nil, "the second's goes inline: " .. tostring(l.left))
+    end)
+    layouts.ITEM.slots.r2l.colorMode = "slot"
+    withMain({ layouts = layouts, price = "both" }, function()
+      local l = content(item({ link = nil, extrasRead = true, sellUnit = 500, source = "KILL" })).lines[2]
+      assertTrue(l.left:find("|c", 1, true) == nil, "one slot color: no override drawn")
+    end)
+  end)
+end)
+
+test("ToastContent: the class color mode draws the slot in the player's class, the slot alpha kept (options-ui-§17)", function()
+  quiet({ ClassColor = function() return 0.25, 0.5, 0.75 end, PlayerClassFile = function() return "MAGE" end },
+    function()
+      local rep = NS.ToastLayout.Default("REPUTATION")
+      rep.slots.tl.colorMode = "class"
+      rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 0.5 }
+      withMain({ layouts = { REPUTATION = rep } }, function()
+        local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+        assertEqual(spec.title, "+250 Dornogal", "no inline color left")
+        assertEqual(spec.titleColor.r, 0.25); assertEqual(spec.titleColor.b, 0.75)
+        assertEqual(spec.titleColor.a, 0.5, "the slot swatch's alpha always applies")
+      end)
+    end)
+  quiet({ ClassColor = function() return nil end }, function()
+    local rep = NS.ToastLayout.Default("REPUTATION")
+    rep.slots.tl.colorMode = "class"
+    rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 1 }
+    withMain({ layouts = { REPUTATION = rep } }, function()
+      local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal", label = "Honored" })
+      assertEqual(spec.titleColor.r, 1, "an unresolved class falls through to the swatch")
+    end)
+  end)
+end)
+
+test("ToastContent: SlotTexts answers each slot's text as Content draws it, for the editor's preview (F20)", function()
+  -- red under: a preview that composes its own text (a second copy of the join), or a slot mapped
+  -- to the wrong spec field.
+  quiet(nil, function()
+    withMain({ price = "vendor", ilvl = true }, function()
+      local p = item({ link = nil, extrasRead = true, ilvl = 620, sellUnit = 500, qty = 2, source = "KILL" })
+      local spec = content(p)
+      local t = TC().SlotTexts("main", p)
+      assertEqual(t.icon, spec.badge); assertEqual(t.tl, spec.title); assertEqual(t.tr, spec.count)
+      assertEqual(t.r1r, spec.lines[1].right); assertEqual(t.r2l, spec.lines[2].left)
+      assertEqual(t.r2l, NS.L["Vendor"] .. " " .. NS.Compat.CoinMarkup(1000))
+      assertEqual(t.sub, spec.sub)
+      local rep = TC().SlotTexts("main", { kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal",
+                                           label = "Honored" })
+      assertTrue(rep.tl:find("Honored", 1, true) ~= nil and rep.tl:find("Dornogal", 1, true) ~= nil,
+        "the title slot shows its prefix too: " .. tostring(rep.tl))
+      assertEqual(TC().SlotTexts("main", { kind = "BOGUS" }), nil, "no known kind: nothing")
+    end)
+  end)
+end)

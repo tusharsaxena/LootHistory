@@ -341,6 +341,9 @@ settings\PanelTooltip.lua
 # LOAD-BEARING POSITION: binds settings\Panel.lua's P._makeMultiCheck as a file-scope local at load;
 # settings\Panel.lua must be above. Its builder is registered from P:Register at call time.
 settings\PanelToasts.lua
+# CONVENTIONAL: the Toasts page's Layout tab editor (F20); settings\PanelToasts.lua reaches it at
+# call time, and it reaches NS.ToastsPage, NS.Options and the toast modules at call time only.
+settings\PanelToastLayout.lua
 # CONVENTIONAL: the Farm page's builder, registered from P:Register (settings\Panel.lua) at call time.
 settings\PanelFarm.lua
 # CONVENTIONAL: the Profiles page's builder is registered from P:Register (settings\Panel.lua) at
