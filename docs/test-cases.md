@@ -812,7 +812,7 @@ Total.
 - ToastLayout: an element's color follows it to another slot and goes with it on remove (F20)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 
-### test_toast_content.lua (31)
+### test_toast_content.lua (34)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -845,6 +845,9 @@ Total.
 - ToastContent: an element's own color override draws it in that color, in the element mode (F20)
 - ToastContent: the class color mode draws the slot in the player's class, the slot alpha kept (options-ui-§17)
 - ToastContent: SlotTexts answers each slot's text as Content draws it, for the editor's preview (F20)
+- ToastContent: both mode with an AH price and no vendor price draws the AH part on the right, as before (review)
+- ToastContent: a later element's color does not tint the plain text before it (review)
+- ToastContent: the preview's texts never write onto the shared sample payload (review)
 
 ### test_farm_model.lua (29)
 
@@ -1963,7 +1966,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (21)
+### test_views.lua (22)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -1986,6 +1989,7 @@ Total.
 - Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped
 - Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults
 - Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)
+- Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)
 
 ### test_panel.lua (56)
 
@@ -2837,7 +2841,7 @@ Total.
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
 - Toasts page: drawn under the disabled notice while the addon is off
 
-### test_panel_toast_layout.lua (13)
+### test_panel_toast_layout.lua (14)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the type strip lists the toast types, Item first; Appearance is Retail's (F20)
@@ -2852,6 +2856,7 @@ Total.
 - Layout tab: a per-element color override writes, renders, and its companion clears it (F20)
 - Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)
 - Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)
+- Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)
 
 ### test_sim_seam.lua (11)
 
@@ -3332,7 +3337,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 35 |
 | test_toast_layout.lua | 10 |
-| test_toast_content.lua | 31 |
+| test_toast_content.lua | 34 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3366,7 +3371,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 21 |
+| test_views.lua | 22 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3403,7 +3408,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 20 |
-| test_panel_toast_layout.lua | 13 |
+| test_panel_toast_layout.lua | 14 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3428,4 +3433,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2913** |
+| **Total** | **2918** |

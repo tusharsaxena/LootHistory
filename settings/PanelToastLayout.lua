@@ -131,6 +131,9 @@ end
 
 --- Turn bottom row `n` (1..3) on in the editor and select its left slot. It is stored as on once an
 --- element goes in (F27: a row is on while one of its slots holds an element).
+--- Whether bottom row `n` of `kind` is turned on in the editor ahead of any element (session state).
+function TLP.RowShown(kind, n) return (rowsShown[kind] and rowsShown[kind][n]) == true end
+
 function TLP.ShowRow(n)
   local pair = TL.ROW_SLOTS[n]
   if not pair then return false end
@@ -208,6 +211,7 @@ end
 --- Put feed `fid`'s `kind` layout back to its default (today's toast): its stored layout leaves the
 --- feed's `layouts` table. Answers whether the write went through.
 function TLP.ResetKind(fid, kind)
+  rowsShown[kind], slotPick[kind] = nil, nil   -- the editor's picks for that type go with its layout
   local all = NS.Util.DeepCopy(NS.Schema:Get(path(fid)))
   if type(all) ~= "table" then all = {} end
   all[kind] = nil

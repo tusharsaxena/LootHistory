@@ -366,3 +366,13 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
     assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
   end)
 end)
+
+test("Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)", function()
+  onLayout("main", K.SKILL, function()
+    TLP.ShowRow(3)
+    TLP.SelectSlot("r3r")
+    TLP.ResetKind("main", K.SKILL)
+    assertEqual(TLP.Slot(), "tl", "back to the title slot")
+    assertFalse(TLP.RowShown(K.SKILL, 3), "row 3 is off again")
+  end)
+end)

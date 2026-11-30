@@ -320,13 +320,16 @@ end
 -- to keep and is left on the new defaults. Idempotent (only unset values are written).
 local OLD_MAIN_KINDS = { "reputation", "xp", "skill" }
 local function keepFeedsUnderNewDefaults(g)
-  if type(g.history) ~= "table" or next(g.history) == nil then return 0 end
+  -- An account with history predates this step; so does any profile that already stores settings of
+  -- its own, whatever the history (a purge, a short retention). A blank profile on an empty account
+  -- is a fresh install's, and keeps the new defaults.
+  local olderAccount = type(g.history) == "table" and next(g.history) ~= nil
   local sv = NS.db and NS.db.sv
   local profiles = type(sv) == "table" and sv.profiles
   if type(profiles) ~= "table" then return 0 end
   local n = 0
   for _, prof in pairs(profiles) do
-    if type(prof) == "table" then
+    if type(prof) == "table" and (olderAccount or type(prof.settings) == "table") then
       prof.settings = type(prof.settings) == "table" and prof.settings or {}
       local t = prof.settings
       t.toasts = type(t.toasts) == "table" and t.toasts or {}

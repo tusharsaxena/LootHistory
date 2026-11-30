@@ -603,6 +603,7 @@ local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r"
 --- (a standing or level leading the title slot) and the price's spill.
 local function renderSlot(name, s, p, cfg)
   local n, base, prefix, spill = 0, nil, nil, nil
+  local plainBefore = false   -- a piece with no color of its own came first: it keeps the row's color
   local own = s.colorMode ~= "slot" and s.colorMode ~= "class"
   for i, id in ipairs(s.elements) do
     local fn = READ[id]
@@ -613,12 +614,18 @@ local function renderSlot(name, s, p, cfg)
         prefix = text
       elseif text ~= nil and text ~= "" then
         n = n + 1
+        -- The first colored piece is the slot's color only while every piece before it carries its own
+        -- inline codes (today's reputation title); after a plain piece it is drawn inline instead, so
+        -- it never tints the plain text before it.
         if color and own then
-          if base then text = colored(color, text) else base = color end
+          if base or plainBefore then text = colored(color, text) else base = color end
+        elseif not text:find("^|c") then
+          plainBefore = true
         end
         TEXTS[n] = text
-        if sp and not spill then spill = sp end
       end
+      -- The price's other half spills even with nothing on its own side (both mode, no vendor price).
+      if sp and not spill then spill = sp end
     end
   end
   for i = n + 1, #TEXTS do TEXTS[i] = nil end
@@ -758,7 +765,13 @@ local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left
 --- What each slot draws for `payload` on feed `fid`, read off TC.Content's own row spec (so the
 --- preview is the toast, never a second composition): { [slot] = text }, the title slot's prefix
 --- before its text. A fresh table; nil for a payload of no known kind.
+local previewPayload = {}
+
 function TC.SlotTexts(fid, payload)
+  -- A copy: TC.Content caches reads and the upgrade diff on its payload, and the sample is shared.
+  wipe(previewPayload)
+  for k, v in pairs(payload or {}) do previewPayload[k] = v end
+  payload = previewPayload
   wipe(preview)
   for i = 1, 3 do wipe(previewLines[i]) end
   preview.lines = previewLines

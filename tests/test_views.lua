@@ -514,3 +514,13 @@ test("Toasts: a new profile's feeds are Loot and Progress, both on, Loot without
   end
   assertEqual(f.extra.enabled, false, "the third feed ships off")
 end)
+
+test("Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)", function()
+  local sv = { global = { schemaVersion = 17, history = {} },
+               profiles = { Mine = { settings = { toasts = { feeds = { main = { slot = "TOP" } } } } }, Blank = {} } }
+  migrate({ global = sv.global, sv = sv })
+  local f = sv.profiles.Mine.settings.toasts.feeds
+  assertEqual(f.main.kinds.xp, true, "a customized profile keeps the old Main")
+  assertEqual(f.progress.enabled, false, "and the old Progress")
+  assertEqual(sv.profiles.Blank.settings, nil, "a blank profile on a history-less account is new")
+end)

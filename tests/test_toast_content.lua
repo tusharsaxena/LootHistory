@@ -782,3 +782,40 @@ test("ToastContent: SlotTexts answers each slot's text as Content draws it, for 
     end)
   end)
 end)
+
+-- ── the N3 milestone review's fixes ─────────────────────────────────────────────────────────
+
+test("ToastContent: both mode with an AH price and no vendor price draws the AH part on the right, as before (review)", function()
+  local AP = NS.AuctionPrice
+  with(AP, { GatherAll = function() return { tsm = { dbmarket = 5000 } } end,
+             Pick = function(_, map) return map and map.tsm and map.tsm.dbmarket, "tsm:dbmarket" end }, function()
+    quiet({ GetItemExtras = function() return nil, nil, nil end }, function()
+      withMain({ price = "both" }, function()
+        local l = content(item({ qty = 1 })).lines[2]
+        assertEqual(l.left, nil, "no vendor price")
+        assertEqual(l.right, "AH " .. NS.Compat.CoinMarkup(5000), "the AH part still draws on the right")
+      end)
+    end)
+  end)
+end)
+
+test("ToastContent: a later element's color does not tint the plain text before it (review)", function()
+  quiet({ CurrencyCap = function() return 95, 100, nil, false end }, function()
+    local cur = NS.ToastLayout.Default("CURRENCY")
+    cur.slots.tr.elements = {}
+    cur.slots.r1l.elements = { "count", "cap" }
+    withMain({ layouts = { CURRENCY = cur } }, function()
+      local l = content({ kind = "CURRENCY", dir = "IN", id = 3008, qty = 5, name = "V", quality = 1 }).lines[1]
+      assertEqual(l.leftColor, nil, "the count keeps the row's color")
+      assertTrue(l.left:find("^x5 |c", 1) ~= nil, "the cap carries its warn color inline: " .. tostring(l.left))
+    end)
+  end)
+end)
+
+test("ToastContent: the preview's texts never write onto the shared sample payload (review)", function()
+  local p = NS.ToastSample.ForKind("ITEM")
+  local before = p.highlight
+  TC().SlotTexts("main", p)
+  assertEqual(p._diff, nil, "no upgrade diff left on the sample")
+  assertEqual(p.highlight, before, "no highlight written")
+end)
