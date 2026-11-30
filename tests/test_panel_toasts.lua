@@ -412,3 +412,14 @@ test("Toasts page: drawn under the disabled notice while the addon is off", func
   O2.RenderTabbedSchema = saved
   if not ok then error(err, 0) end
 end)
+
+test("Toasts rows: Motion carries Exit beside Enter and the exit time (F31)", function()
+  local P = prefix("main")
+  local exit = NS.Schema:FindRow(P .. "exit")
+  assertTrue(exit ~= nil and exit.group == "Motion", "an Exit row on Motion")
+  assertEqual(exit.default, "fade")
+  local words = {}
+  for i, o in ipairs(exit.values) do words[i] = o.value end
+  assertEqual(table.concat(words, ","), "none,fade,right,left,up,down", "the Enter list's choices")
+  assertEqual(NS.Schema:FindRow(P .. "fade").label, "Exit time (seconds)", "the fade time is the exit's time")
+end)

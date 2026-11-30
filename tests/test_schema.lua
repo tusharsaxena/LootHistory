@@ -717,7 +717,7 @@ local PARTITION = {
   -- less width, gap and the layouts table: 99); Motion 6; Countdown 15 (F25); Behavior 27 (the old
   -- Content tab's 21, then its own 6). 28 + 3 + 99 + 18 + 45 + 81 = 274, the page's count unchanged.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

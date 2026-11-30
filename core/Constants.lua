@@ -304,6 +304,11 @@ C.TOAST_BAR_POSITION_OPTIONS = { { value = "bottom", text = "Bottom" }, { value 
 C.TOAST_BAR_DIRECTION_OPTIONS = { { value = "drain", text = "Drains as time runs out" },
   { value = "fill", text = "Fills as time runs out" } }
 C.TOAST_BAR_FROM_OPTIONS = { { value = "left", text = "From the left" }, { value = "right", text = "From the right" } }
+-- The stored exit words (feedback round 2, F31), the Enter list's choices: up and down name the way the
+-- toast moves as it leaves, which is the Feed's own word for the side it leaves toward.
+C.TOAST_EXIT_OPTIONS = { { value = "none", text = "None" }, { value = "fade", text = "Fade" },
+  { value = "right", text = "Slide to the right" }, { value = "left", text = "Slide to the left" },
+  { value = "up", text = "Slide up" }, { value = "down", text = "Slide down" } }
 C.TOAST_BG_TYPE_OPTIONS = { { value = "none", text = "None" }, { value = "solid", text = "Solid" },
   { value = "gradient", text = "Gradient" }, { value = "texture", text = "Texture" } }
 -- The Blizzard alert events toast hiding unregisters from AlertFrame (toast spec §10.2). Each is
