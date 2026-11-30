@@ -711,14 +711,12 @@ local PARTITION = {
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's three
   -- whole-value rows, icon size, layout and age.
   ["Tooltip"] = { { "General", 9 }, { "Containers", 6 } },
-  -- The Toasts page (#38): one row per feed and setting, three feeds (General 7, Content 21, Style
-  -- 36, Motion 6, Countdown 15, Behavior 6 each), plus the page-wide alert row under Behavior. Style's
-  -- 36th is the layouts table (feedback round N3.2), drawn by no widget until N3.3's Layout tab. The
-  -- Countdown tab (feedback round F25) took Motion's timer bar switch and adds the bar block (6),
-  -- its shape (4), the track switch and the track's color pair (3).
+  -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
+  -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
+  -- row; Style 34 (its 36 less width and gap; the layouts table stays here until N3.3b's Layout tab);
+  -- Motion 6; Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
   ["Toasts"] = {
-    { "General", 21 }, { "Content", 63 }, { "Style", 108 }, { "Motion", 18 }, { "Countdown", 45 },
-    { "Behavior", 19 },
+    { "General", 28 }, { "Style", 102 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

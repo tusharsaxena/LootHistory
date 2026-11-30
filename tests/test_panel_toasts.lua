@@ -129,10 +129,17 @@ test("Toasts page: the banner lists the three feeds, in order, and picks Loot fi
   end)
 end)
 
-test("Toasts page: the strip is General, Content, Style, Motion, Countdown, Behavior (F25)", function()
+test("Toasts page: the strip is General, Style, Motion, Countdown, Behavior (F25, F28)", function()
   onPage("main", "General", function(_, ctx)
-    assertEqual(#ctx.__tabLayout.buttons, 6, "six tabs")
-    assertEqual(table.concat(ST.TABS, ","), "General,Content,Style,Motion,Countdown,Behavior")
+    assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs (the Layout tab joins with its editor)")
+    assertEqual(table.concat(ST.TABS, ","), "General,Style,Motion,Countdown,Behavior")
+    local P = "settings.toasts.feeds.main."
+    assertEqual(NS.Schema:FindRow(P .. "gap").group, "General", "gap and width are placement (F28)")
+    assertEqual(NS.Schema:FindRow(P .. "width").group, "General")
+    assertEqual(NS.Schema:FindRow(P .. "kinds.item").group, "Behavior", "the kinds are behavior (F28)")
+    assertEqual(NS.Schema:FindRow(P .. "price").group, "Behavior")
+    assertEqual(NS.Schema:FindRow("settings.toasts.hideAlerts").group, "General",
+      "the page-wide alerts row on General, options-ui-§14's first tab")
     local groups, seen = {}, {}
     for _, row in ipairs(feedRows("main")) do
       if not seen[row.group] then seen[row.group] = true; groups[#groups + 1] = row.group end
@@ -154,14 +161,14 @@ test("Toasts page: picking a feed keeps the tab and filters the rows to that fee
       assertEqual(row.feed, "progress", row.path .. " is another feed's")
       assertEqual(row.group, "Style")
     end
-    ctx.activeTab = "Behavior"
+    ctx.activeTab = "General"
     TP.Select("extra")
     local page = 0
     for _, row in ipairs(seen) do
       if row.feed == nil then page = page + 1; assertEqual(row.path, "settings.toasts.hideAlerts") end
       if row.feed then assertEqual(row.feed, "extra") end
     end
-    assertEqual(page, 1, "the page-wide alert row is drawn under every feed's Behavior tab")
+    assertEqual(page, 1, "the page-wide alert row is drawn under every feed's General tab (F28, options-ui-§14)")
     assertFalse(TP.Select("nosuch"), "an unknown feed is refused")
     assertEqual(TP.Selected(), "extra")
   end)
@@ -242,7 +249,7 @@ test("Toasts rows: the appearance rows are Retail's", function()
   local seen
   local saved = O.RenderRows
   O.RenderRows = function(ctx, rows, ...) seen = rows; return saved(ctx, rows, ...) end
-  local ok, err = pcall(onPage, "main", "Content", function()
+  local ok, err = pcall(onPage, "main", "Behavior", function()
     local found = false
     for _, row in ipairs(seen or {}) do
       if row.path == prefix("main") .. "kinds.appearance" then found = true end
@@ -285,8 +292,8 @@ test("Toasts page: the General tab carries Test feed, Unlock and Reset feed; Sty
   end)
 end)
 
-test("Toasts page: the Content tab draws Hide sources with the set picker", function()
-  onPage("progress", "Content", function(widgets)
+test("Toasts page: the Behavior tab draws Hide sources with the set picker (F28)", function()
+  onPage("progress", "Behavior", function(widgets)
     local group
     for _, w in ipairs(widgets) do if w.type == "InlineGroup" and w.titleText == "Hide sources" then group = w end end
     if not group then

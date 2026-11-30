@@ -2422,7 +2422,7 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
-the **Feed** bar at the top picks which feed the five tabs edit. Start from the shipped defaults
+the **Feed** bar at the top picks which feed the five tabs (General, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
 (press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center (reputation, experience, skill-ups) (F19). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
@@ -2440,7 +2440,7 @@ with the percent through the level, the skill-up with its name, new rank and `+N
 no card, or reputation with no amount. Result:
 
 **TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2 without the
-appearance (its kind and its highlight rows are not on the Content tab) → item, money, currency,
+appearance (its kind and its highlight rows are not on the Behavior tab) → item, money, currency,
 reputation, experience and a profession skill-up each toast. Fail: an Appearances row on the page, or
 a kind with no card. Result:
 

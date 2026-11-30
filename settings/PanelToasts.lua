@@ -8,13 +8,13 @@ local makeMultiCheck = NS.Panel._makeMultiCheck
 
 -- The Toasts page (#38, toast spec docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md §9.1;
 -- D23, options-ui-§13/§14). The BANNER picks the feed every tab edits, and is the page's only picker:
--- the mockup's feed tabs became the banner, and the strip holds the sections (General, Content,
--- Style, Motion, Behavior). The pick is session state, never stored; each render hands it to the
+-- the mockup's feed tabs became the banner, and the strip holds the sections (General, Style,
+-- Motion, Countdown, Behavior; F28 keeps the banner the one picker, options-ui-§13/§14). The pick is session state, never stored; each render hands it to the
 -- rows filter as the page ctx's `unit` (settings/OptionsSetup.lua rowsForPage), so every control on
 -- screen is bound to that feed's own path. Picking a feed keeps the tab.
 --
 -- THE ACTS sit on the General tab (options-ui-§14's escape): Test feed, Unlock/Lock and Reset feed.
--- Reset style to skin closes the Style tab. The Hide sources picker is host-drawn under the Content
+-- Reset style to skin closes the Style tab. The Hide sources picker is host-drawn under the Behavior
 -- tab's Details subsection, as General's Record data from is. The page Defaults resets all three feeds and the
 -- alert row; the addon's global reset resets them as part of the profile.
 

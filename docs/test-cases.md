@@ -2813,7 +2813,7 @@ Total.
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
 - Toasts page: the banner lists the three feeds, in order, and picks Loot first
-- Toasts page: the strip is General, Content, Style, Motion, Countdown, Behavior (F25)
+- Toasts page: the strip is General, Style, Motion, Countdown, Behavior (F25, F28)
 - Toasts page: picking a feed keeps the tab and filters the rows to that feed
 - Toasts rows: every feed emits the same leaves in the same order, stamped with its feed
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
@@ -2823,7 +2823,7 @@ Total.
 - Toasts rows: a slot pick sets its growth and clears the nudge
 - Toasts rows: a drag's nudge now lands through the Schema seam
 - Toasts page: the General tab carries Test feed, Unlock and Reset feed; Style carries Reset style to skin
-- Toasts page: the Content tab draws Hide sources with the set picker
+- Toasts page: the Behavior tab draws Hide sources with the set picker (F28)
 - Toasts page: New feed turns on the next feed that is off and picks it; none left says so
 - Toasts page: Reset style to skin turns on exactly the feed's Style companions
 - Toasts page: Reset feed resets only that feed
