@@ -3,7 +3,7 @@
 The shared headless test harness for the Ka0s addon collection: the test registry and assertions,
 the source loader, the universal half of the WoW-API mock and its opt-in id lookups, the
 consolidated automated-test runner and the sighted shadow its complexity suite measures, the
-consumer-side vendoring gate, and eight suites of its own.
+consumer-side vendoring gate, and nine suites of its own.
 
 **The full surface — every function, every mock seam, every fidelity rule — is documented in the
 LibKa0s repo under `docs/api/testkit/`, one document per kit revision:**
@@ -30,6 +30,8 @@ so a relative path that resolved from one would be broken in the others.
 | `client_globals.lua` | The static missing-globals scanner behind `test_client_globals.lua`: `strip`, `declare`, `scan`, `collect`, `sets`, `clientsFromToc`, `allowlist` and `judge`, and the heuristics its header documents. `test_client_globals.lua` loads it from its own folder; nothing else does (kit revision 53) |
 | `client_globals_live.lua`, `client_globals_forever.lua` | The generated name sets: the global function names and `C_Name.Member` pairs of Ketho/BlizzardInterfaceResources' `live` and `forever` branches, each with its commit SHA; the forever file is stored as its difference from live. Written by LibKa0s's `tools/client_globals_data.lua`, never by hand (kit revision 53), and re-checked against Ketho's branches by LibKa0s's seed contract, `docs/validate-seeds.md`; the forever set was regenerated at `e230342` in kit revision 62 |
 | `test_client_globals.lua` | The missing-globals gate (`clients-§6`, LibKa0s#77), a kit suite: no call, in the addon's tracked source (`libs/` in, `tests/` out), of a global function a client lacks, unguarded and undeclared. `live` always, `forever` only on a 16xxx `## Interface`. Names the addon calls on purpose go in `tests/client_globals_allow.lua`, `{ name, reason }` each (kit revision 53) |
+| `toc_paths.lua` | The TOC-comment path check behind `test_toc_paths.lua`: `commentPaths`, `candidate`, `normalize`, `index`, `resolves`, `tocsOf`, `stale`, `collect`, `read` and `diskProbe`, and the reading its header documents. `test_toc_paths.lua` loads it from its own folder; nothing else does (kit revision 68) |
+| `test_toc_paths.lua` | The TOC-comment path gate (`toc-file-§5`, LibKa0s#112), a kit suite: every `core\`, `modules\` or `settings\` path (either slash) a comment line of a root `.toc` names resolves to a tracked file on disk or a folder one sits in (a `*` glob to at least one file); a stale path fails. A repo with no root `.toc` is a skip (kit revision 68) |
 | `mock_record.lua` | The recording surveys; `mock_base.lua` loads it from its own folder |
 | `mock_events.lua` | `EventRegistry`, `C_EventUtils.IsEventValid`, and the raw frame registration's `__badEvents` raise; `mock_base.lua` loads it from its own folder (kit revision 26). A frame is held, per build, while it has a raw registration, so a collection cannot silence a frame the addon let go of (`M.__heldFrame`, `M.__releaseFrame`; kit revision 57) |
 | `mock_resize.lua` | A frame's resize surface: `SetResizable` / `IsResizable`, `SetResizeBounds` / `GetResizeBounds`, `StartSizing`, `StopMovingOrSizing` and `SetUserPlaced` / `IsUserPlaced`, recorded, with `StartSizing` and `StartMoving` marking the frame user-placed as the client does; `mock_base.lua` loads it from its own folder (kit revision 33) |
@@ -40,7 +42,7 @@ so a relative path that resolved from one would be broken in the others.
 | `mock_paint.lua` | Opt-in paint recorder (`local restore = dofile("tests/_kit/mock_paint.lua")(M)`): wraps `M.CreateFrame` so every later frame, and `M.UIParent`, answers `CreateTexture` / `CreateFontString` with distinct, recording regions it owns (`GetRegions`, and `GetChildren` over the recorded frames parented to it), records `SetBackdrop` and its two colors and `SetAlpha`, and builds a `NineSlice` child with the client's nine pieces for a NineSlice template (or `M.__paintNineSlice(frame)`). Textures record color texture, file, atlas, vertex color, gradient, tex coords, alpha and desaturation; font strings record text, text color, font, font object and shadow; a method a region does not have raises. Survey `M.__paint(obj)`, in-place decoration `M.__paintFrame(frame)`; off by default, and `mock_base.lua`'s frame-aliasing divergence stands without it (kit revision 43). A FontString told `SetTextColor` with no alpha keeps the one it had, as the client does (kit revision 45) |
 | `mock_screen.lua` | Opt-in fake screen and tooltip recorder (`local scr = dofile("tests/_kit/mock_screen.lua")(M, { width, height, scale })`): sets UIParent's size, scale and edges by rawset (`scr.restore()` puts them back, `scr.resize` moves them); `scr.frame(spec)` builds a frame answering its edges, center, effective scale, parent and shown state from the spec (a missing figure answers nil); `scr.tooltip(spec)` builds one that records `SetOwner`, `ClearAllPoints`, `SetPoint` and `SetAnchorType` in one ordered log and answers its size and scale; `scr.rectOf(tip)` answers where it landed in screen units and `scr.ops(tip)` its log. For the standard's tooltip-placement cases (standalone-windows, *Tooltip placement*, Verification); off by default (kit revision 57) |
 | `mock_foreverdb.lua` | Opt-in fake of the ForeverDB data addon (`local FDB = dofile("tests/_kit/mock_foreverdb.lua")`; `local fake = FDB.install(M, { preset, client, data, loaded, reason, value, version })`): presets `present`, `missing`, `loadfails` and `reshaped`; replaces `M.C_AddOns` with a copy of the mock's own that adds `DoesAddOnExist`, `GetAddOnInfo`, `IsAddOnLoaded`, `LoadAddOn` and `GetAddOnMetadata` for the name `ForeverDB`; hands `M.ForeverDB` over at the load, never before it, and counts the loads (`fake.loads`), so a suite proves nothing loads at login; `client = "forever"` or `"retail"` sets the project constants; `fake.loadNow()`, `fake.restore()`. The database (`FDB.fixture()`, ids in `FDB.IDS`) is invented in ForeverDB's shape and holds no row of its GPL data. For `LibKa0s-ForeverDB-1.0` and the hosts that read it; off by default (kit revision 61). The fixture carries `qx`, `rew`, `start` and `skin` rows for ForeverDB minor 2's lookups (kit revision 63), and `obj` rows (a shared name, a nameless row, a row that is not a table) with an item that drops from them, for minor 3's `Object` (kit revision 64). Revision 65 adds minor 4's rows (an invented continent in `umaa` with `zbord` zones, `spw` world coordinates, a `vendx` price) and the ForeverDB_Full fake: `opts.full` (`present`, `missing`, `disabled`, `loadfails`, `reshaped`), `fullData`, `fullLoaded`, `onFullLoad`, `fake.fullLoads`, `FDB.fullFixture()` |
-| `bindings_xml.lua` | `Kit.assertBindingsXml(path, opts)`, the `launcher-§6` Bindings.xml shape check: comments stripped, every Binding in `opts.category`, no `header=` or `default=`, names equal to `opts.commands` in order (strings or `NS.BINDINGS` records), each `BINDING_NAME_` global a non-empty string (equal to `opts.labels` where given) and the category global the brand; answers the list. Also `Kit.keybindThroughTab(row, slot, key, mods)`, the `options-ui-§20` Keybindings tab driven as a player drives it: a left click on the row's slot, then `key` (with `mods` held through `M.setModifiers`) run through `lib.__keybindListener`'s `OnKeyDown`; answers the row's outcome line. Slot 1 is the row's one key button; on a one-button row (OptionsKeybinds minor 4) slot 2 is the second key, the one a player sets on Options -> Keybindings, written through `lib.__keybindSet(command, 2, chord)` and the row repainted, answering `KEY_BOUND` or the refusal's words. Both published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 42) |
+| `bindings_xml.lua` | `Kit.assertBindingsXml(path, opts)`, the `launcher-§6` Bindings.xml shape check: comments stripped, every Binding in `opts.category`, no `header=` or `default=`, names equal to `opts.commands` in order (strings or `NS.BINDINGS` records), each `BINDING_NAME_` global a non-empty string (equal to `opts.labels` where given) and the category global the brand; answers the list. Also `Kit.keybindThroughTab(row, slot, key, mods, mock)`, the `options-ui-§20` Keybindings tab driven as a player drives it, through `mock` when given (kit revision 68), else the mock `Kit.expose` recorded: a left click on the row's slot, then `key` (with `mods` held through `M.setModifiers`) run through `lib.__keybindListener`'s `OnKeyDown`; answers the row's outcome line. Slot 1 is the row's one key button; on a one-button row (OptionsKeybinds minor 4) slot 2 is the second key, the one a player sets on Options -> Keybindings, written through `lib.__keybindSet(command, 2, chord)` and the row repainted, answering `KEY_BOUND` or the refusal's words. Both published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 42) |
 | `glyphs.lua` | The display-glyph guard: `Kit.assertDisplayGlyphs(opts)` reads every tracked `.lua` file outside `libs/`, `tests/` and `tools/` and fails a string literal (escapes decoded, long strings and locale values included) carrying a character some shipped skin face cannot draw, leaving out comments, debug-log calls, `glyph: mono` / `glyph: data` lines and `\|T` / `\|A` texture markup; `Kit.assertGlyphSafe(s, label)` checks one string, `Kit.glyphUnsafe(s)` lists the characters, `Kit.scanGlyphSource(text, path, opts)` scans one chunk. The safe set (ASCII and the code points every face in `LibKa0s/media/fonts` draws) is the generated block LibKa0s's `tools/glyph_safe_set.py` writes. Published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 45) |
 | `vendor_sync.lua` | The consumer-side vendoring gate |
 | `run-automated-tests.sh` | The consolidated automated-test runner |
@@ -61,7 +63,7 @@ so a relative path that resolved from one would be broken in the others.
 
 They vendor as one folder. A copy that leaves out `asserts.lua`, `inventory.lua`, `secrets.lua`, `latch.lua`, `bindings_xml.lua`, `glyphs.lua`, `client_globals.lua`, `client_globals_live.lua`, `client_globals_forever.lua`, `mock_ace.lua`, `mock_record.lua`,
 `mock_events.lua`, `mock_resize.lua`, `mock_lines.lua`, `prose_lists.lua`, `prose_coverage.lua`, `prose_selftests.lua`,
-`skin_values.lua`, `skin_switch.lua` or `lizard_sighted.lua` fails at load rather than passing over nothing; without `lizard_sighted.lua` the
+`skin_values.lua`, `skin_switch.lua`, `toc_paths.lua` or `lizard_sighted.lua` fails at load rather than passing over nothing; without `lizard_sighted.lua` the
 runner's complexity suite is a skip.
 
 ## `run-automated-tests.sh`
@@ -602,6 +604,29 @@ each is one declared skip that names the rule, so that commit stays green. Every
 and a `cause` id, or (kit revision 58) a kit row `category` instead. `build` answers what was painted; `paint` is the redraw a mock has no listener for;
 `scope` is `"panel"` or `"fonts"`; `companion(on)` writes the surface's `<key>FromSkin` row. The steps
 are in the kit revision 50 document, `docs/api/testkit/version-50-docs.md` in the LibKa0s repo.
+
+## `test_toc_paths.lua`
+
+The ninth, new in kit revision 68 (`toc-file-§5`, LibKa0s#112). A TOC's section comments document the
+load order, and nothing reads a comment: Ka0s Drop Watcher's TOC named the deleted `modules\Gear.lua`
+in three of them for months. The gate reads every comment line (first non-blank character `#`, so
+`##` lines too) of every `.toc` at the repository root, finds each run of path characters that starts
+`core`, `modules` or `settings` and a slash of either direction, drops trailing dots, and fails each
+one that names neither a tracked file on disk nor a folder a tracked file sits in. The comparison
+with the tracked set ignores case; a `*` matches within one folder and resolves when one tracked file
+matches. A bare folder (`settings\`), a placeholder (`modules\<Feature>.lua`) and a path under any
+other folder are not checked, and neither are file lines, which the loader-derived suites already
+read. A second case plants a stale path in a fixture TOC and must see it fail.
+
+It needs no consumer facts:
+
+```lua
+Kit.run{ dir = "tests/", suites = { ..., { name = "test_toc_paths", dir = "tests/_kit/" } } }
+```
+
+A runner whose repository is not at `.` sets `Kit.tocPaths = { root = "<path>" }`. A repository with
+no root `.toc` (a library) is one skip carrying that reason. The fix for a failure is the comment:
+name the file as it is now called, or drop the reference.
 
 ## It is not a library
 

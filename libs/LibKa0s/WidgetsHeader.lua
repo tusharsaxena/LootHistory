@@ -43,6 +43,26 @@
 -- the first cut's `tips = false`, the debug console's, is retired and accepted unread, because a
 -- tooltip above the title bar no longer sits on the log's first line (research note R9 C2's case).
 --
+-- ── A MARK'S STATE (minor 3, LibKa0s#114) ────────────────────────────────────────────────────
+--
+-- Three things a host's own header marks carried that this file's did not, so they stayed host-built
+-- (Ka0s Character Ledger's block-header marks, its documented deviation; the owner's ruling of
+-- 2026-11-30: a badge state on the mark, not adoption of host marks):
+--
+--   THE BADGE    `btn:SetBadge(on)` (an extra's `badge`): a filled BADGE-square under the mark in the
+--                owner's `icon.tint` (or the token `on` names), the mark refitted to BADGE_ART and
+--                drawn on it in `win.bg`; under the pointer the square lights in `text.link` and the
+--                mark stays dark. A word mark wears it across its width. The state is the mark's, so
+--                the repaint after each skin switch reads it: a badge is never painted over.
+--   THE CROP     an extra's `texCoord = { left, right, top, bottom }`: the art cropped to its ink box,
+--                its longer side ART (BADGE_ART while badged), so marks whose art leaves different
+--                margins read at one size. Left past right (or top past bottom) draws it flipped.
+--                `btn:SetArt(icon, texCoord)` swaps art and crop together at run time.
+--   THE SHOWN    an extra's `shown = false` and `btn:SetShownState(on)`: a hidden extra takes no
+--                slot, the marks inward of it close the gap, and `hb.right` (the list a host hands
+--                S.Header, which replays it on a switch) is refilled in place; `spec.onLayout(hb)`
+--                hears each re-lay, for a host that copied the list.
+--
 -- A file of the Widgets major, paired on the shell's minor with the same multi-file idiom as
 -- WidgetsCopyWindow.lua. Depends on LibStub and the Widgets shell; Core, Media, Skin and Tooltip are
 -- resolved at call time, and each is optional.
@@ -54,7 +74,11 @@ if not lib then return end
 -- Minor 2 (FB-LK-03 of Ka0sAddonsCommonTasks docs/2026-11-24-FEEDBACK_BATCH, standalone-windows
 -- v2.119.0): `spec.companion = true` marks a companion window (a popup, dialog or confirm that belongs
 -- to another window), which carries no settings mark and needs no `settingsOptOut`: `hb.companion`.
-local HEADER_MINOR = 2
+-- Minor 3 (LK-114 of Ka0sAddonsCommonTasks docs/2026-11-30-LIBKA0S_ISSUES_112_125, LibKa0s#114): a
+-- mark's badge (`SetBadge`, `GetBadge`), its ink-box crop (`texCoord`) and its shown flag
+-- (`SetShownState`, `GetShownState`, `spec.onLayout`, `hb:Relayout()`); HEADER gains BADGE and BADGE_ART;
+-- `SetArt(icon, texCoord)` and `GetArt()` swap an art mark's face and crop at run time (review fix).
+local HEADER_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -65,10 +89,12 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.WidgetsHeader = HEADER_MINOR
 
 local SIZE, ART, PAD, GAP = 18, 12, 6, 6
+-- The badge's square and the mark drawn on it (minor 3): Character Ledger's measured 16 and 10.
+local BADGE, BADGE_ART = 16, 10
 
 --- Read-only layout figures (the FOOTER precedent): a mark's slot and art, the inset from the
---- corner and the gap between marks. Skin-invariant.
-lib.HEADER = { SIZE = SIZE, ART = ART, PAD = PAD, GAP = GAP }
+--- corner and the gap between marks; the badge's square and its art (minor 3). Skin-invariant.
+lib.HEADER = { SIZE = SIZE, ART = ART, PAD = PAD, GAP = GAP, BADGE = BADGE, BADGE_ART = BADGE_ART }
 
 --- The strip's own words, keyed for a host's `spec.L` override (rawget, as every library string).
 lib.HEADER_STRINGS = { SETTINGS_TIP = "Open settings", SETTINGS_GLYPH = "*" }
@@ -76,6 +102,8 @@ lib.HEADER_STRINGS = { SETTINGS_TIP = "Open settings", SETTINGS_GLYPH = "*" }
 -- Ka0s Default's `icon.tint` and `text.link` (SR-L3), for a window with no registered skin owner.
 local REST = { 0.7, 0.7, 0.72 }
 local HOT  = { 1, 0.5, 0 }
+-- Ka0s Default's `win.bg`, the badged mark's ink (minor 3).
+local INK  = { 0.06, 0.06, 0.08 }
 
 local function text(spec, key)
   local L = type(spec.L) == "table" and spec.L or nil
@@ -91,17 +119,45 @@ local function artOf(owner, name)
   return media and type(media.Icon) == "function" and media.Icon(owner, name) or nil
 end
 
+--- `name` of the owner's skin when `Skin` answers a color, else `fallback`.
+local function tokenOr(Skin, owner, name, fallback)
+  local c = Skin and Skin:Token(owner, name)
+  return type(c) == "table" and c or fallback
+end
+
+--- The badge's square (minor 3): the badge's token at rest, `text.link` under the pointer.
+local function paintBadge(b, Skin, hot)
+  local sq = b.badge
+  if not sq then return end
+  local c = tokenOr(Skin, b.__owner, hot and "text.link" or b.__badge, hot and HOT or REST)
+  sq:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
+end
+
+--- The token and the Ka0s Default color a mark wears: lit (under the pointer, unbadged), on its
+--- badge (`win.bg`), or at rest (`icon.tint`).
+local function markLook(lit, badged)
+  if lit then return "text.link", HOT end
+  if badged then return "win.bg", INK end
+  return "icon.tint", REST
+end
+
 --- A mark at rest or under the pointer: the owner's facade (`Mark` for art, `Text` for a word) when
---- it is a registered skin owner, else Ka0s Default's two colors.
+--- it is a registered skin owner, else Ka0s Default's colors. A badged mark (minor 3) lights its
+--- square instead and keeps the mark in `win.bg` on it. The skin repaint calls this at rest, so the
+--- badge is read, never painted over.
 local function paint(b, hot)
   local Skin = lib.__skinOf and lib.__skinOf(b.__owner)
+  local badged = b.__badge ~= nil
+  if badged then paintBadge(b, Skin, hot) end
+  local token, fallback = markLook(hot and not badged, badged)
   if b.icon then
-    if Skin then return Skin:For(b.__owner).Mark(b.icon, hot and { token = "text.link" } or nil) end
-    local c = hot and HOT or REST
-    return b.icon:SetVertexColor(c[1], c[2], c[3])
+    if Skin then
+      -- At rest the facade's Mark paints its own `icon.tint`, so it is handed no token.
+      return Skin:For(b.__owner).Mark(b.icon, token ~= "icon.tint" and { token = token } or nil)
+    end
+    return b.icon:SetVertexColor(fallback[1], fallback[2], fallback[3])
   end
-  local c = hot and HOT or REST
-  if Skin then c = Skin:Token(b.__owner, hot and "text.link" or "icon.tint") or c end
+  local c = tokenOr(Skin, b.__owner, token, fallback)
   b.label:SetTextColor(c[1], c[2], c[3])
 end
 
@@ -127,18 +183,55 @@ local function hideTip(b)
   tip:Hide()
 end
 
---- The mark's face: `spec.icon`'s art out of the owner's copy, else a word or a glyph.
+--- `t` as an ink box (minor 3): four numbers in 0..1, neither span empty; else nil.
+local function cropOf(t)
+  if type(t) ~= "table" then return nil end
+  for i = 1, 4 do
+    local v = t[i]
+    if type(v) ~= "number" or v < 0 or v > 1 then return nil end
+  end
+  if t[1] == t[2] or t[3] == t[4] then return nil end
+  return { t[1], t[2], t[3], t[4] }
+end
+
+--- Size the art: its crop's box with the longer side ART (BADGE_ART while badged), else the square.
+local function fitArt(b)
+  local tex, side = b.icon, b.__badge and BADGE_ART or ART
+  if not tex then return end
+  local c = b.__crop
+  if not c then return tex:SetSize(side, side) end
+  local w, h = math.abs(c[2] - c[1]), math.abs(c[4] - c[3])
+  local scale = side / math.max(w, h)
+  tex:SetSize(w * scale, h * scale)
+end
+
+--- Crop `b`'s art to `t` (an ink box, else the whole square) and size it (minor 3).
+local function applyCrop(b, t)
+  local tex = b.icon
+  b.__crop = cropOf(t)
+  if type(tex.SetTexCoord) == "function" then
+    local c = b.__crop
+    if c then tex:SetTexCoord(c[1], c[2], c[3], c[4]) elseif b.__cropped then tex:SetTexCoord(0, 1, 0, 1) end
+    b.__cropped = c and true or nil
+  end
+  fitArt(b)
+end
+
+--- The mark's face: `spec.icon`'s art out of the owner's copy, cropped by `spec.texCoord` (minor 3),
+--- else a word or a glyph.
 local function dress(b, spec)
   local path = artOf(spec.owner, spec.icon)
   if path then
     b:SetSize(SIZE, SIZE)
     local tex = b:CreateTexture(nil, "OVERLAY")
     tex:SetPoint("CENTER")
-    tex:SetSize(ART, ART)
     tex:SetTexture(path)
     b.icon = tex
+    b.__art = spec.icon
+    applyCrop(b, spec.texCoord)
     return
   end
+  b.__width = spec.label and type(spec.width) == "number" and spec.width or SIZE
   b:SetSize(spec.label and spec.width or SIZE, SIZE)
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if lib.__skinFont then lib.__skinFont(fs, spec.owner, lib.__skinOf and lib.__skinOf(spec.owner), "GameFontNormalSmall") end
@@ -147,27 +240,94 @@ local function dress(b, spec)
   b.label = fs
 end
 
+--- The badge's square on `b`, made on first use under the art: BADGE square on a mark, the word's
+--- width less the slot's inset on a word mark.
+local function badgeSquare(b)
+  if b.badge then return b.badge end
+  local sq = b:CreateTexture(nil, "ARTWORK")
+  sq:SetPoint("CENTER")
+  local w = type(b.GetWidth) == "function" and b:GetWidth() or nil
+  if type(w) ~= "number" or w <= 0 then w = b.__width or SIZE end
+  sq:SetSize(math.max(BADGE, w - (SIZE - BADGE)), BADGE)
+  if type(sq.SetSnapToPixelGrid) == "function" then sq:SetSnapToPixelGrid(true) end
+  if type(sq.SetTexelSnappingBias) == "function" then sq:SetTexelSnappingBias(0) end
+  b.badge = sq
+  return sq
+end
+
+--- `btn:SetBadge(on)` (minor 3): `true` (or `""`) badges the mark in `icon.tint`, a token name in that
+--- token; `false` or nil takes the badge off. Repainted at once and on every skin switch.
+local function setBadge(self, on)
+  local token = nil
+  if on == true or on == "" then token = "icon.tint" elseif type(on) == "string" then token = on end
+  self.__badge = token
+  if token then badgeSquare(self):Show() elseif self.badge then self.badge:Hide() end
+  fitArt(self)
+  paint(self, self.__hot == true)
+end
+
+--- `btn:SetArt(icon, texCoord)` (minor 3, review fix): swap an art mark's art and its ink-box crop
+--- together, for a mark whose face follows its state (a collapse chevron, a sort mode, a detach mark
+--- turned 180 degrees by a reversed crop). `icon` names the owner's art (nil keeps the current art);
+--- `texCoord` is the new crop, nil (or malformed) the whole square. The art is refitted at once (to
+--- BADGE_ART while badged), so a later SetBadge sizes the new aspect. A word or glyph mark has no
+--- art: answers false. Answers true once applied.
+local function setArt(self, icon, texCoord)
+  local tex = self.icon
+  if not tex then return false end
+  if icon ~= nil then
+    local path = artOf(self.__owner, icon)
+    if not path then return false end
+    tex:SetTexture(path)
+    self.__art = icon
+  end
+  applyCrop(self, texCoord)
+  return true
+end
+
+--- `btn:SetShownState(on)` (minor 3): show or hide the mark; on a strip, a change re-lays it.
+local function setShownState(self, on)
+  local want = on ~= false and on ~= nil
+  local changed = (self.__shown ~= false) ~= want
+  self.__shown = want
+  if want then self:Show() else self:Hide() end
+  local hb = self.__strip
+  if changed and type(hb) == "table" and type(hb.Relayout) == "function" then hb:Relayout() end
+end
+
 --- One header mark (minor 1): a SIZE-square Button with `spec.icon`'s art at ART, out of the owner's
 --- copy; without the art, `spec.label` as a word `spec.width` wide, else `spec.glyph`. Painted by the
---- one path above; `spec.tip` (also `b.__tip`, read on each hover) is its tooltip.
+--- one path above; `spec.tip` (also `b.__tip`, read on each hover) is its tooltip. Minor 3: `badge`
+--- (true or a token name) builds it badged, `texCoord` crops its art, `shown = false` builds it
+--- hidden; the Button carries `SetBadge(on)`, `GetBadge()`, `SetShownState(on)`, `GetShownState()`,
+--- and (an art mark) `SetArt(icon, texCoord)` and `GetArt()`.
 --- @param parent table
---- @param spec table  { owner, icon, label, width, glyph, tip, onClick(btn, button) }
---- @return table|nil  the Button (`.icon` or `.label`), nil where the client cannot make one
+--- @param spec table  { owner, icon, label, width, glyph, tip, onClick(btn, button), badge, texCoord, shown }
+--- @return table|nil  the Button (`.icon` or `.label`, `.badge` once badged), nil where the client
+---                    cannot make one
 function lib.HeaderButton(parent, spec)
   spec = type(spec) == "table" and spec or {}
   local b = type(CreateFrame) == "function" and CreateFrame("Button", nil, parent) or nil
   if not b then return nil end
   b.__owner, b.__tip = spec.owner, spec.tip
   dress(b, spec)
-  paint(b, false)
-  -- A word's color is read, not recorded, so an owned mark is painted again after each skin switch.
+  b.SetBadge, b.SetShownState, b.SetArt = setBadge, setShownState, setArt
+  b.GetArt = function(self) return self.__art end
+  b.GetBadge = function(self) return self.__badge end
+  b.GetShownState = function(self) return self.__shown ~= false end
+  if spec.badge ~= nil and spec.badge ~= false then setBadge(b, spec.badge) else paint(b, false) end
+  if spec.shown == false then setShownState(b, false) end
+  -- A word's color is read, not recorded, so an owned mark is painted again after each skin switch;
+  -- that repaint reads the badge (minor 3), so a badged mark stays badged.
   local Skin = lib.__skinOf and lib.__skinOf(spec.owner)
   if Skin and lib.__onSkin then lib.__onSkin(Skin, spec.owner, b, function(t) paint(t, false) end) end
   b:SetScript("OnEnter", function(self)
+    self.__hot = true
     paint(self, true)
     showTip(self)
   end)
   b:SetScript("OnLeave", function(self)
+    self.__hot = nil
     paint(self, false)
     hideTip(self)
   end)
@@ -249,18 +409,40 @@ local function buildSettings(bar, spec)
 end
 
 --- Place `list` (outermost first) from `bar`'s corner in: `spec.point` (RIGHT) at `spec.y` (0), PAD
---- in and GAP apart. Answers the offsets by key and the S.Header entries ({ frame, x }).
-local function place(bar, list, spec)
-  local offsets, right = {}, {}
+--- in and GAP apart. Fills `offsets` by key and `right`, the S.Header entries ({ frame, x }), each
+--- emptied first so a re-lay (minor 3) keeps the tables a host holds. A hidden mark (`__shown ==
+--- false`, minor 3) takes no slot: it is anchored where the next shown one goes, so it keeps a point,
+--- and has no offset and no entry. `again` clears each anchor first.
+local function place(bar, list, spec, offsets, right, again)
+  for k in pairs(offsets) do offsets[k] = nil end
+  for i = #right, 1, -1 do right[i] = nil end
   local point, y, gap = spec.point or "RIGHT", spec.y or 0, spec.gap or GAP
   local off = spec.pad or PAD
   for _, e in ipairs(list) do
-    if spec.place ~= false then e.btn:SetPoint(point, bar, point, -off, y) end
-    offsets[e.key] = -off
-    right[#right + 1] = { frame = e.btn, x = off }
-    off = off + widthOf(e.btn, (not e.btn.icon) and e.width or nil) + gap
+    local btn = e.btn
+    if spec.place ~= false then
+      if again and type(btn.ClearAllPoints) == "function" then btn:ClearAllPoints() end
+      btn:SetPoint(point, bar, point, -off, y)
+    end
+    if btn.__shown ~= false then
+      offsets[e.key] = -off
+      right[#right + 1] = { frame = btn, x = off }
+      off = off + widthOf(btn, (not btn.icon) and e.width or nil) + gap
+    end
   end
   return offsets, right
+end
+
+--- `hb:Relayout()` (minor 3): place the strip again from its shown marks, then tell the host
+--- (`spec.onLayout(hb)`, under pcall).
+local function relayout(hb)
+  local st = hb.__state
+  if type(st) ~= "table" then return end
+  place(st.bar, st.list, st.spec, hb.offsets, hb.right, true)
+  local onLayout = st.spec.onLayout
+  if type(onLayout) ~= "function" then return end
+  local ok, err = pcall(onLayout, hb)
+  if not ok and type(geterrorhandler) == "function" then geterrorhandler()(err) end
 end
 
 --- The answer's empty shell: a companion (minor 2) records `companion` and never an opt-out.
@@ -288,8 +470,12 @@ end
 ---   hideOnSettings frame    optional: hidden before settings opens (a FULLSCREEN window)
 ---   settingsTip    string   optional: the settings mark's tooltip (default HEADER_STRINGS.SETTINGS_TIP)
 ---   closeTip       string   optional: the close mark's tooltip (default Tooltip's CloseTip(owner), "Close")
----   extras         table    { { key, icon, label, width, glyph, tip, onClick }, ... }, left to right;
----                           every mark shows its `tip` (`tips = false` is retired, accepted unread)
+---   extras         table    { { key, icon, label, width, glyph, tip, onClick, badge, texCoord,
+---                           shown }, ... }, left to right; every mark shows its `tip` (`tips = false`
+---                           is retired, accepted unread); `badge`, `texCoord` and `shown` (minor 3)
+---                           as HeaderButton takes them
+---   onLayout       fn       optional (minor 3): onLayout(hb) after each re-lay (a mark's shown state
+---                           changed, or `hb:Relayout()`), for a host that copied `hb.right`
 ---   point, y       anchor   the corner point (RIGHT) and its y (0): a frame with no title bar passes
 ---                           TOPRIGHT and the band's middle
 ---   pad, gap       number   the corner inset (6) and the gap between marks (6)
@@ -300,7 +486,10 @@ end
 --- @return table  { close, settings, extras = { [key] = btn }, order = { keys, left to right },
 ---                  offsets = { [key] = x from the corner, negative }, right = { { frame, x }, ... }
 ---                  outermost first for S.Header, optOut = the reason or nil,
----                  companion = true for a companion (minor 2), else nil }
+---                  companion = true for a companion (minor 2), else nil,
+---                  Relayout = fn (minor 3): `hb:Relayout()` places the shown marks again }
+---                  `order` names every mark, a hidden extra too; `offsets` and `right` only the
+---                  shown ones, and a re-lay refills both tables in place.
 function lib.HeaderButtons(bar, spec)
   spec = type(spec) == "table" and spec or {}
   local hb = newAnswer(spec)
@@ -313,14 +502,18 @@ function lib.HeaderButtons(bar, spec)
   for i = #extras, 1, -1 do
     local x = extras[i]
     local b = lib.HeaderButton(bar, { owner = spec.owner, icon = x.icon, label = x.label, width = x.width,
-      glyph = x.glyph, tip = x.tip, onClick = x.onClick })
+      glyph = x.glyph, tip = x.tip, onClick = x.onClick, badge = x.badge, texCoord = x.texCoord,
+      shown = x.shown })
     if b then
       hb.extras[x.key] = b
+      b.__strip = hb
       list[#list + 1] = { key = x.key, btn = b, width = x.width }
     end
   end
   for i = #list, 1, -1 do hb.order[#hb.order + 1] = list[i].key end
-  hb.offsets, hb.right = place(bar, list, spec)
+  hb.offsets, hb.right = place(bar, list, spec, {}, {})
+  hb.__state = { bar = bar, list = list, spec = spec }
+  hb.Relayout = relayout
   local host = spec.frame or bar
   if type(host) == "table" then host.headerButtons = hb end
   return hb

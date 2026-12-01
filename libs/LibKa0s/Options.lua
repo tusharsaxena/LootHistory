@@ -49,7 +49,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- older copy whose call to it is unguarded raises at load under this copy, until it re-vendors.
 -- Minor 34: lib:New attaches OptionsSkinPicker.lua, the first-run skin picker (LibKa0s#64). One
 -- attach line, no member: O.SkinPicker and O.HideSkinPicker are that file's.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 38
+-- Minor 39 (LibKa0s#123, LK-123): lib:New attaches OptionsIconChooser.lua, the icon chooser row. One
+-- attach line, no member: O.IconChooser is that file's.
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 39
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -1273,6 +1275,7 @@ function lib:New(d)
     if lib.__AttachAppearance then lib.__AttachAppearance(O, d) end   -- minor 33: the Appearance tab
     if lib.__AttachSkinPicker then lib.__AttachSkinPicker(O, d) end   -- minor 34: the skin picker
     if lib.__AttachSkinAce then lib.__AttachSkinAce(O, d) end   -- minor 32: O.AceGUI's rows
+    if lib.__AttachIconChooser then lib.__AttachIconChooser(O, d) end   -- minor 39: the icon chooser
   end
   attachHalves()
 

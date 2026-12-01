@@ -484,7 +484,7 @@ local function farmWorld(fn)
   local saved = g.farm
   g.farm = {}
   local ok, err = pcall(fn)
-  if F:Active() then F:Finish("manual", time()) end
+  if F:Active() then F:Finish("manual", os.time()) end
   F:Reconcile()
   NS.FarmDetails:HideSummary(); NS.FarmDetails:Hide(); NS.FarmPanel:Hide()
   g.farm = saved
@@ -513,7 +513,7 @@ test("/lh farm: each word runs its verb and answers its own line, refusals inclu
     assertEqual(lineOf("farm PAUSE"), "farm session paused.", "the word is case-blind")
     assertEqual(lineOf("farm pause"), "the farm session is already paused.")
     assertEqual(lineOf("farm resume"), "farm session resumed.")
-    assertEqual(lineOf("farm loot"), "usage: /lh farm [start|pause|resume|finish]")
+    assertEqual(lineOf("farm loot"), "usage: /lh farm [start|pause|resume|finish|lock|unlock|test]")
     assertTrue(lineOf("farm finish"):find("^farm session finished: ") ~= nil, "the finish line")
     assertTrue(NS.Farm:Active() == nil, "finish closed it")
   end)

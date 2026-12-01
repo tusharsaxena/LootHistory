@@ -535,3 +535,18 @@ test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and 
     end
   end)
 end)
+
+test("ToastModel: MotionFor hands the Feed the exit and its time (F31)", function()
+  local t = M().MotionFor("main")
+  assertEqual(t.exit, "fade", "fade by default, today's exit")
+  assertEqual(t.exitTime, t.fadeTime, "the exit time is the stored fade time")
+  -- The stored word names the way the toast moves as it leaves, and the Feed's names the side it
+  -- leaves toward: the same word, unlike the enter's (F14).
+  for _, word in ipairs({ "none", "fade", "left", "right", "up", "down" }) do
+    withFeed("main", { exit = word }, function() assertEqual(M().MotionFor("main").exit, word, word) end)
+  end
+  withFeed("main", { exit = "wobble", fade = 2 }, function()
+    local m = M().MotionFor("main")
+    assertEqual(m.exit, nil, "an unknown word: the Feed's default"); assertEqual(m.exitTime, 2)
+  end)
+end)

@@ -133,6 +133,8 @@ end
 -- moves ("up": it rises into place), the Feed the side it comes in from, so up and down swap here and
 -- only here (F14: "Slide up" moved the toast down); the rest are the same word.
 local ENTER = { none = "none", fade = "fade", left = "left", right = "right", up = "down", down = "up" }
+-- The exit's words pass as they are (F31): the Feed names the side a toast leaves toward.
+local EXIT = { none = "none", fade = "fade", left = "left", right = "right", up = "up", down = "down" }
 
 --- The Feed's `motion` for feed `fid` (Feed doc *motion keys*). `enter` is translated through ENTER,
 --- and a word outside it (a hand-edited profile) is left out, so the Feed's default applies; the
@@ -141,6 +143,7 @@ function M.MotionFor(fid)
   local t, f = reused(motions, fid), feedSettings(fid)
   if not f then return t end
   t.enter = ENTER[f.enter]
+  t.exit, t.exitTime = EXIT[f.exit], f.fade
   t.enterTime, t.hold, t.fadeTime, t.mergeWindow = f.enterTime, f.hold, f.fade, f.merge
   t.pulse, t.timerBar, t.smooth, t.pin = f.pulse ~= false, f.timerBar ~= false, f.smooth ~= false, f.pin ~= false
   t.rightDismiss = true

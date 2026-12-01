@@ -608,6 +608,113 @@ test("ToastContent: a sample carries its own upgrade and cap, and no client read
   end)
 end)
 
+-- ── the samples carry every value an element reads (round 2's F37) ──────────────────────────
+
+-- Every client read an element reader or the first line can make, each raising: a sample answers
+-- from its own values alone.
+local function sampleOnly(fn)
+  local boom = function() error("a sample reads nothing from the client", 2) end
+  local stubs = {}
+  for _, k in ipairs({ "GetItemExtras", "ItemEquipInfo", "LiveItemCounts", "GetMoney", "CurrencyCap",
+                       "CurrencyQuantity", "CurrencyWeekly", "PlayerXP", "RestedXP", "ItemTypeName",
+                       "ItemBindState", "IsMountItem", "IsUncollectedLook", "EquippedLink", "ItemIcon",
+                       "CurrencyIcon" }) do
+    stubs[k] = boom
+  end
+  local trap = setmetatable({}, { __index = function() return boom end })
+  with(NS.Compat, stubs, function()
+    with(NS, { AuctionPrice = trap, HoldingsTally = trap, Holdings = trap, Farm = trap }, fn)
+  end)
+end
+
+local ALL_ON = { price = "vendor", ilvl = true, counts = true, source = true, hl = { upgrade = true } }
+
+test("ToastContent: an AH price placed beside the price or in its own slot draws on the item sample (F37)", function()
+  -- The owner's report (F37): AH price in Row 2 right drew nothing on the item sample toast or the
+  -- preview, and Price with AH price in Row 2 left showed only Vendor. red under: a sample with no
+  -- AH price of its own, or an AH reader that ignores it.
+  sampleOnly(function()
+    local right = NS.ToastLayout.Default("ITEM")
+    right.slots.r2r.elements = { "ah" }
+    withMain({ price = "vendor", layouts = { ITEM = right } }, function()
+      local t = TC().SlotTexts("main", NS.ToastSample.ForKind("ITEM"))
+      assertTrue(t.r2r ~= nil and t.r2r:find(NS.L["AH"], 1, true) == 1, "AH in Row 2 right: " .. tostring(t.r2r))
+      assertTrue(t.r2l:find(NS.L["Vendor"], 1, true) == 1, "the price beside it: " .. tostring(t.r2l))
+    end)
+    local both = NS.ToastLayout.Default("ITEM")
+    both.slots.r2l.elements = { "price", "ah" }
+    withMain({ price = "vendor", layouts = { ITEM = both } }, function()
+      local t = TC().SlotTexts("main", NS.ToastSample.ForKind("ITEM"))
+      assertTrue(t.r2l:find(NS.L["Vendor"], 1, true) == 1, "Vendor first: " .. tostring(t.r2l))
+      assertTrue(t.r2l:find(NS.L["AH"] .. " ", 1, true) ~= nil, "and AH after it: " .. tostring(t.r2l))
+    end)
+  end)
+end)
+
+test("ToastContent: every element of every type draws on its type's sample, with no client read (F37)", function()
+  -- red under: a sample missing a value an element reads (the element draws nothing in the preview
+  -- and in test mode), or a reader that asks the client for a sample. An element whose description
+  -- says it draws nothing on that type is held to drawing nothing.
+  sampleOnly(function()
+    for _, kind in ipairs({ "ITEM", "GOLD", "CURRENCY", "REPUTATION", "APPEARANCE", "XP", "SKILL" }) do
+      local sample = NS.ToastSample.ForKind(kind)
+      assertTrue(sample ~= nil, kind .. ": a sample")
+      for _, e in ipairs(NS.ToastLayout.ElementsFor(kind)) do
+        local L = NS.ToastLayout.Default(kind)
+        for _, slot in ipairs(NS.ToastLayout.SLOTS) do L.slots[slot].elements = {} end
+        L.slots.r1l.elements = { e.id }
+        local over = NS.Util.DeepCopy(ALL_ON)
+        over.layouts = { [kind] = L }
+        withMain(over, function()
+          local text = TC().SlotTexts("main", sample).r1l
+          if e.desc:find("^Draws nothing") then
+            assertEqual(text, nil, kind .. "/" .. e.id .. " draws nothing, as its description says")
+          else
+            assertTrue(text ~= nil and text ~= "", kind .. "/" .. e.id .. " draws on the sample")
+          end
+        end)
+      end
+    end
+  end)
+end)
+
+test("ToastContent: each test-mode item sample carries its prices, counts, type and bind (F37)", function()
+  -- What each one has in the game: junk sells to a vendor only, and cloth does not bind.
+  local WANT = {
+    junk = { "vendor", "bags", "amount", "itemType", "source" },
+    stack = { "ah", "vendor", "bags", "amount", "itemType", "source" },
+    upgrade = { "ah", "vendor", "bags", "amount", "itemType", "bind", "source", "ilvl", "upgrade", "look" },
+  }
+  sampleOnly(function()
+    withMain(ALL_ON, function()
+      local n = 0
+      for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
+        local p = pair[2]
+        if p.kind == "ITEM" then
+          for _, id in ipairs(WANT[p.sample]) do
+            local L = NS.ToastLayout.Default("ITEM")
+            L.slots.r3r.elements = { id }
+            local over = NS.Util.DeepCopy(ALL_ON)
+            over.layouts = { ITEM = L }
+            withMain(over, function()
+              local t = TC().SlotTexts("main", p).r3r
+              assertTrue(t ~= nil and t ~= "", p.sample .. "/" .. id .. " draws")
+            end)
+          end
+          n = n + 1
+        end
+      end
+      assertEqual(n, 3, "the three item samples")
+    end)
+  end)
+end)
+
+test("ToastSample: the editor's item sample is the upgrade, the richest one (F37)", function()
+  assertEqual(NS.ToastSample.ForKind("ITEM").sample, "upgrade")
+  assertEqual(NS.ToastSample.ForKind("REPUTATION").sample, "repGain")
+  assertEqual(NS.ToastSample.ForKind("NOPE"), nil)
+end)
+
 -- ── rendering from the layout (feedback round N3.2, F16-F18, F27) ────────────────────────────
 
 --- An item layout: today's default with `edit(slots)` applied, stored as a profile would store it.
@@ -810,6 +917,19 @@ test("ToastContent: a later element's color does not tint the plain text before 
       assertTrue(l.left:find("^x5 |c", 1) ~= nil, "the cap carries its warn color inline: " .. tostring(l.left))
     end)
   end)
+end)
+
+test("ToastContent: PreviewSpec fills the row spec TC.Content draws, from a copy of the sample (F34)", function()
+  -- The Layout tab paints this spec through the Feed's own row (round 2's F34). red under: a spec
+  -- composed apart from TC.Content, or the shared sample written (its price and diff caches).
+  local p = NS.ToastSample.ForKind("ITEM")
+  local spec = TC().PreviewSpec("main", p)
+  local mine = content(NS.Util.DeepCopy(p))
+  assertEqual(spec.title, mine.title); assertEqual(spec.badge, mine.badge); assertEqual(spec.icon, mine.icon)
+  assertEqual(spec.lines[2].left, mine.lines[2].left)
+  assertEqual(p._diff, nil, "the sample itself untouched")
+  assertTrue(TC().PreviewSpec("main", p) == spec, "the one reused spec")
+  assertEqual(TC().PreviewSpec("main", { kind = "BOGUS" }), nil)
 end)
 
 test("ToastContent: the preview's texts never write onto the shared sample payload (review)", function()

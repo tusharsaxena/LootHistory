@@ -452,7 +452,13 @@ end
 
 --- PLAYER_REGEN_DISABLED (modules/Browser.lua): end a running test mode with one line. Opens nothing.
 function BrowserTable:EndTestModeForCombat()
-  if not self.testMode then return end
+  -- A part of test mode shown alone (F29: /lh test farm | tooltip) ends with combat too.
+  if not self.testMode then
+    local FP, HT = NS.FarmPanel, NS.HoldingsTip
+    if FP and FP.SetTestMode then FP:SetTestMode(false) end
+    if HT and HT._placeholderUp and HT.ShowPlaceholder then HT:ShowPlaceholder(false) end
+    return
+  end
   self:SetTestMode(false, "combat started")
   NS.Print("test mode off \226\128\148 combat started")
 end

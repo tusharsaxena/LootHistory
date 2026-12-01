@@ -12,6 +12,10 @@ local addonName, NS = ...
 --   NS.NewFeed(d) d.owner = addonName (the folder name), then Feed:New(d); NS.FeedStub without it
 --   NS.FeedStub   the Feed doc's *The degradation stub*, member for member: what an empty, locked
 --                 feed answers. One stub serves every feed, because it holds no state.
+--   NS.PreviewRow(parent, d)
+--                 d.owner = addonName, then Feed.PreviewRow(parent, d) (FeedPreview minor 1): one
+--                 feed row outside any feed, for the Toasts page's Layout tab (round 2's F34); nil
+--                 without the major or that entry
 --
 -- CONVENTIONAL position (LootHistory.toc): nothing here resolves at load besides the LibStub lookup,
 -- and nothing calls NS.NewFeed at load (Toasts:Enable builds the feeds).
@@ -40,4 +44,13 @@ function NS.NewFeed(d)
   if not Feed then return NS.FeedStub end
   d.owner = addonName
   return Feed:New(d)
+end
+
+--- One feed row drawn outside any feed (the Layout tab's preview, round 2's F34), its look following
+--- this addon's skin owner: Feed.PreviewRow's handle (`:Paint(spec, frac)`, `:Frame()`, `:Regions()`,
+--- `:Release()`), or nil when the major or its preview entry is absent.
+function NS.PreviewRow(parent, d)
+  if not (Feed and type(Feed.PreviewRow) == "function") then return nil end
+  d.owner = addonName
+  return Feed.PreviewRow(parent, d)
 end

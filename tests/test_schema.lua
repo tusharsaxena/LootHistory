@@ -706,7 +706,7 @@ end)
 local PARTITION = {
   -- The Farm page (#39, D23): the session's five settings, the panel's skipRender minimized state and
   -- the instance offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 11 }, { "Activity", 15 } },
+  ["Farm"] = { { "General", 12 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
@@ -717,7 +717,7 @@ local PARTITION = {
   -- less width, gap and the layouts table: 99); Motion 6; Countdown 15 (F25); Behavior 27 (the old
   -- Content tab's 21, then its own 6). 28 + 3 + 99 + 18 + 45 + 81 = 274, the page's count unchanged.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 18 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

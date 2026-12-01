@@ -29,7 +29,7 @@ local function feed(over)
     colors = { xp = { r = 0.898, g = 0.549, b = 1, a = 1 }, xpFromSkin = true,
                rep = { r = 0.31, g = 0.55, b = 1, a = 1 }, repFromSkin = true,
                skill = { r = 0.478, g = 0.655, b = 1, a = 1 }, skillFromSkin = true },
-    enter = "right", enterTime = 0.3, hold = 5, fade = 1, pulse = true, timerBar = true, smooth = true,
+    enter = "right", exit = "fade", enterTime = 0.3, hold = 5, fade = 1, pulse = true, timerBar = true, smooth = true,
     -- The countdown bar's look (feedback round F25): the canonical bar block, then its shape and track.
     barTexture = "Ka0s Default", barAlpha = 1, barColor = { r = 1, g = 0.82, b = 0, a = 1 },
     useClassColorBar = false, barTextureFromSkin = true, barColorFromSkin = true,
@@ -160,7 +160,7 @@ NS.defaults.profile = {
                    skill = true, looks = true, currency = false, deaths = false },
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
-      panel = { minimized = false }, details = {},
+      panel = { minimized = false, locked = false }, details = {},
     },
     auction = {                -- AH-price cascade (see modules/AuctionPrice.lua)
       enabled = true,

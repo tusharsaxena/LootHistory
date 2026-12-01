@@ -602,7 +602,7 @@ test("Toasts: /lh toasts lock frees every unlocked feed, an off one too (review 
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
     NS.State.toastUnlocked.extra = true
     local ok, err = pcall(function()
-      NS.Slash:OnSlash("toasts lock")
+      NS.Slash:OnSlash("toast lock")
       assertEqual(table.concat(calls, ","), "l:main,l:extra", "the enabled feed and the unlocked off one")
     end)
     Toasts.SetUnlocked = savedU
@@ -632,25 +632,26 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
     Toasts.Test = function(_, fid) calls[#calls + 1] = "t:" .. fid; return 1 end
     local lockedBefore = NS.Schema:Get("settings.locked")
     local ok, err = pcall(function()
-      NS.Slash:OnSlash("toasts unlock")
+      NS.Slash:OnSlash("toast unlock")
       assertEqual(table.concat(calls, ","), "u:main,u:extra", "the enabled feeds, in feed order")
       assertEqual(NS.Schema:Get("settings.locked"), lockedBefore, "the windows' lock is not touched")
       calls = {}
-      NS.Slash:OnSlash("toasts lock")
+      NS.Slash:OnSlash("toast lock")
       assertEqual(table.concat(calls, ","), "l:main,l:extra")
       calls = {}
-      NS.Slash:OnSlash("toasts TEST")
+      NS.Slash:OnSlash("toast TEST")
       assertEqual(table.concat(calls, ","), "t:main,t:extra", "the word is case-blind")
       calls = {}
-      NS.Slash:OnSlash("toasts wobble")
+      NS.Slash:OnSlash("toast wobble")
       assertEqual(#calls, 0, "an unknown word does nothing but print the usage")
     end)
     Toasts.SetUnlocked, Toasts.Test = savedU, savedT
     if not ok then error(err, 0) end
   end)
   local found
-  for _, c in ipairs(NS.COMMANDS) do if c[1] == "toasts" then found = c end end
-  assertTrue(found ~= nil, "a toasts row in NS.COMMANDS")
+  for _, c in ipairs(NS.COMMANDS) do if c[1] == "toast" then found = c end end
+  assertTrue(found ~= nil, "a toast row in NS.COMMANDS (F29: singular)")
+  for _, c in ipairs(NS.COMMANDS) do assertTrue(c[1] ~= "toasts", "the plural row is gone") end
   assertTrue(found[2]:find("unlock", 1, true) ~= nil and found[2]:find("test", 1, true) ~= nil, found[2])
 end)
 
@@ -1093,6 +1094,21 @@ test("Toasts: a Test push is a copy, never the shared sample", function()
   assertEqual(pushed.kind, sample.kind)
 end)
 
+test("Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)", function()
+  -- red under: the push copying the gain's fields alone (ToastModel.NewPayload), which dropped the
+  -- sample's cap, AH price, counts and upgrade, so the pushed toast read the client for them.
+  local pushed = {}
+  local f = stripFake()
+  f.Push = function(_, _, p) pushed[#pushed + 1] = p; return "new" end
+  withFake(f, function() Toasts:Test("main") end)
+  local by = {}
+  for _, p in ipairs(pushed) do if p.sample then by[p.sample] = p end end
+  assertTrue(by.upgrade ~= nil, "the upgrade pushed, named")
+  assertEqual(by.upgrade.sampleUpgrade, NS.ToastSample.ForKind("ITEM").sampleUpgrade)
+  assertTrue(by.upgrade.sampleAH ~= nil and by.upgrade.ilvl ~= nil and by.upgrade.extrasRead, "its prices and level")
+  assertTrue(by.currency and by.currency.sampleCap ~= nil, "the currency's cap")
+end)
+
 test("Toasts: the sim strip wins over the test strip while a session runs", function()
   local f, log = stripFake()
   local savedSim = NS.Sim.IsActive
@@ -1278,4 +1294,81 @@ test("ToastSample: a default Loot feed's Shown at once keeps the upgrade sample 
   local kept = {}
   for i = math.max(1, #list - shown + 1), #list do kept[list[i][2].sample] = true end
   assertTrue(kept.upgrade and kept.money and kept.currency, "the cap drops the junk first")
+end)
+
+test("Slash: a target works in either order, and the bare verbs keep their meaning (F29)", function()
+  withFeeds({ main = { enabled = true }, progress = { enabled = false } }, function()
+    local savedU, calls = Toasts.SetUnlocked, {}
+    Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
+    local locked = NS.Schema:Get("settings.locked")
+    local ok, err = pcall(function()
+      NS.Slash:OnSlash("unlock toast")
+      NS.Slash:OnSlash("lock toast")
+      assertEqual(table.concat(calls, ","), "u:main,l:main", "/lh unlock toast is /lh toast unlock")
+      assertEqual(NS.Schema:Get("settings.locked"), locked, "a targeted verb leaves the Lock frame alone")
+      NS.Slash:OnSlash("unlock")
+      assertEqual(NS.Schema:Get("settings.locked"), false, "bare /lh unlock still writes the Lock frame")
+      NS.Slash:OnSlash("unlock farm")
+      assertEqual(NS.Schema:Get("settings.farm.panel.locked"), false)
+      NS.Slash:OnSlash("lock farm")
+      assertEqual(NS.Schema:Get("settings.farm.panel.locked"), true, "/lh lock farm is /lh farm lock (F30)")
+      NS.Slash:OnSlash("farm unlock")
+      assertEqual(NS.Schema:Get("settings.farm.panel.locked"), false)
+    end)
+    Toasts.SetUnlocked = savedU
+    NS.Schema:Set("settings.locked", locked)
+    if not ok then error(err, 0) end
+  end)
+  local found
+  for _, c in ipairs(NS.COMMANDS) do if c[1] == "tooltip" then found = c end end
+  assertTrue(found ~= nil, "a tooltip row: /lh tooltip test")
+end)
+
+test("Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)", function()
+  local HT = NS.HoldingsTip
+  local saved, shown = HT.ShowPlaceholder, nil
+  HT.ShowPlaceholder = function(_, on) shown = on; HT._placeholderUp = on and true or nil end
+  local ok, err = pcall(function()
+    NS.Slash:OnSlash("test tooltip")
+    assertEqual(shown, true, "on")
+    assertFalse(NS.BrowserTable.testMode == true, "the rest of test mode stays off")
+    NS.Slash:OnSlash("tooltip test")
+    assertEqual(shown, false, "the same verb turns it off")
+    NS.Slash:OnSlash("test tooltip")
+    NS.BrowserTable:EndTestModeForCombat()
+    assertEqual(shown, false, "combat ends a part of test mode too")
+  end)
+  HT.ShowPlaceholder = saved
+  HT._placeholderUp = nil
+  if not ok then error(err, 0) end
+end)
+
+test("Slash: /lh toast with no word names the singular verb in its usage (review of F29)", function()
+  local lines, savedPrint = {}, NS.Print
+  NS.Print = function(line) lines[#lines + 1] = line end
+  local ok, err = pcall(function() Toasts:RunVerb("wobble") end)
+  NS.Print = savedPrint
+  if not ok then error(err, 0) end
+  assertTrue(lines[1]:find("/lh toast unlock", 1, true) ~= nil and lines[1]:find("toasts", 1, true) == nil, lines[1])
+end)
+
+test("Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)", function()
+  local HT, FP = NS.HoldingsTip, NS.FarmPanel
+  local savedHT, savedFP, savedC = HT.ShowPlaceholder, FP.SetTestMode, NS.Compat.PlayerInCombat
+  local calls = {}
+  HT.ShowPlaceholder = function(_, on) calls[#calls + 1] = "tip:" .. tostring(on) end
+  FP.SetTestMode = function(_, on) calls[#calls + 1] = "farm:" .. tostring(on) end
+  NS.Compat.PlayerInCombat = function() return true end
+  local lines, savedPrint = {}, NS.Print
+  NS.Print = function(line) lines[#lines + 1] = line end
+  local ok, err = pcall(function()
+    NS.Slash:OnSlash("test tooltip")
+    NS.Slash:OnSlash("test farm")
+  end)
+  NS.Print = savedPrint
+  HT.ShowPlaceholder, FP.SetTestMode, NS.Compat.PlayerInCombat = savedHT, savedFP, savedC
+  HT._placeholderUp = nil
+  if not ok then error(err, 0) end
+  assertEqual(#calls, 0, "nothing shown: " .. table.concat(calls, ","))
+  assertTrue(#lines >= 2 and lines[1]:find("combat", 1, true) ~= nil, tostring(lines[1]))
 end)

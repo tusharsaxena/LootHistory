@@ -2,6 +2,7 @@
 	<Script file="Core.lua"/>
 	<Script file="CorePixel.lua"/>
 	<Script file="Tooltip.lua"/>
+	<Script file="TooltipBlock.lua"/>
 	<Script file="Env.lua"/>
 	<Script file="Compat.lua"/>
 	<Script file="Role.lua"/>
@@ -27,7 +28,9 @@
 	<Script file="Feed.lua"/>
 	<Script file="FeedModel.lua"/>
 	<Script file="FeedRow.lua"/>
+	<Script file="FeedRowFit.lua"/>
 	<Script file="FeedInput.lua"/>
+	<Script file="FeedPreview.lua"/>
 	<Script file="Callout.lua"/>
 	<Script file="CalloutRoute.lua"/>
 	<Script file="CalloutSound.lua"/>
@@ -60,6 +63,7 @@
 	<Script file="WidgetsCopyWindow.lua"/>
 	<Script file="WidgetsHeader.lua"/>
 	<Script file="WidgetsBar.lua"/>
+	<Script file="WidgetsDragPlace.lua"/>
 	<Script file="DebugLog.lua"/>
 	<Script file="DebugLogDiagnostics.lua"/>
 	<Script file="DebugLogGates.lua"/>
@@ -90,6 +94,7 @@
 	<Script file="OptionsSkinPickerRows.lua"/>
 	<Script file="OptionsSwitch.lua"/>
 	<Script file="OptionsMedia.lua"/>
+	<Script file="OptionsIconChooser.lua"/>
 	<Script file="IconBrowserSources.lua"/>
 	<Script file="IconBrowserWindow.lua"/>
 	<Script file="IconBrowser.lua"/>

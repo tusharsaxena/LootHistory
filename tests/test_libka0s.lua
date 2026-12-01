@@ -27,6 +27,8 @@ local LIB_FILES = {
   -- New in v1.105.0: LibKa0s-Tooltip-1.0 (Tooltip 1), the tooltip placers. This addon wires
   -- nothing from it at re-vendor (adoption is owed, LibKa0s#92); the client loads it, so the suite must too.
   "libs/LibKa0s/Tooltip.lua",
+  -- New in v1.123.0: LibKa0s-TooltipBlock-1.0, content in a tooltip someone else owns (LibKa0s#124).
+  "libs/LibKa0s/TooltipBlock.lua",
   "libs/LibKa0s/Env.lua",
   -- New in v1.55.0: LibKa0s-Compat-1.0. core/Compat.lua wires its GetSpellName.
   "libs/LibKa0s/Compat.lua",
@@ -67,10 +69,13 @@ local LIB_FILES = {
   "libs/LibKa0s/Toast.lua",
   -- New in v1.121.0 (vendored first from its branch as v1.119.0, unreleased): LibKa0s-Feed-1.0
   -- (Feed, FeedModel, FeedRow, FeedInput), in XML order: the gain-feed host behind #38's loot toasts.
+  -- v1.123.0 (unreleased, feedback round 2) adds FeedRowFit (peeled from FeedRow) and FeedPreview.
   "libs/LibKa0s/Feed.lua",
   "libs/LibKa0s/FeedModel.lua",
   "libs/LibKa0s/FeedRow.lua",
+  "libs/LibKa0s/FeedRowFit.lua",
   "libs/LibKa0s/FeedInput.lua",
+  "libs/LibKa0s/FeedPreview.lua",
   -- New in v1.96.0 and v1.99.0: LibKa0s-Callout-1.0 (Callout, CalloutSettings) and
   -- LibKa0s-WaypointArrow-1.0 (WaypointArrow, WaypointArrowSettings), in XML order. Nothing here
   -- wires either; the client loads them, so the suite must too.
@@ -130,6 +135,8 @@ local LIB_FILES = {
   -- row (WidgetsBar 1, LibKa0s#80), in XML order.
   "libs/LibKa0s/WidgetsHeader.lua",
   "libs/LibKa0s/WidgetsBar.lua",
+  -- New in v1.123.0: WidgetsDragPlace, the unlock anchor's place spec (LibKa0s#120).
+  "libs/LibKa0s/WidgetsDragPlace.lua",
   "libs/LibKa0s/DebugLog.lua",
   -- New in v1.60.0: the diagnostics report, a second file of LibKa0s-DebugLog-1.0 (key 14.1) that
   -- lib:New installs on each instance. Loaded after DebugLog.lua, as the XML orders it.
@@ -196,6 +203,8 @@ local LIB_FILES = {
   -- New in v1.83.0: the media pickers (OptionsMedia 1, the Ka0sMedia_* AceGUI types), a sixteenth
   -- file of LibKa0s-Options-1.0.
   "libs/LibKa0s/OptionsMedia.lua",
+  -- New in v1.123.0: O.IconChooser (LibKa0s#123).
+  "libs/LibKa0s/OptionsIconChooser.lua",
   -- New in v1.86.0: LibKa0s-IconBrowser-1.0 (IconBrowserSources 1, IconBrowserWindow 1, IconBrowser 1),
   -- in XML order. This addon offers no icon chooser and wires nothing from it; the client loads
   -- every file of the XML, so the suite must too.

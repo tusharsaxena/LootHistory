@@ -162,6 +162,7 @@ function Toasts:SetUnlocked(fid, on)
   if not feed then return false end
   local unlocked = not feed:SetLocked(not on)
   NS.State.toastUnlocked[fid] = unlocked or nil
+  self:OnUnlockChanged(fid)
   if unlocked then self:SyncRows() end
   if unlocked and feed:Stats().live ~= 0 then return unlocked end
   self:SyncPreview(fid)
@@ -214,7 +215,8 @@ function Toasts:SetTestMode(on)
 end
 
 --- The per-feed Test act: each sample this feed shows pushed once with no key (never merging, the
---- normal lifecycle, not sticky), even while the feed is off. Refused in combat. Answers how many.
+--- normal lifecycle, not sticky), even while the feed is off, as a copy carrying the sample's own
+--- values (ToastSample.Copy, F37). Refused in combat. Answers how many.
 function Toasts.Test(_, fid)
   local feed = feeds[fid]
   if not (feed and NS.ToastSample) then return 0 end
@@ -224,7 +226,7 @@ function Toasts.Test(_, fid)
   end
   local n = 0
   for _, pair in ipairs(NS.ToastSample.ForFeed(fid)) do
-    if feed:Push(nil, M.NewPayload(pair[2])) then n = n + 1 end
+    if feed:Push(nil, NS.ToastSample.Copy(pair[2])) then n = n + 1 end
   end
   return n
 end
@@ -250,6 +252,13 @@ function Toasts._Moved(_, fid, x, y, slot)
   return res, b, c
 end
 
+--- An unlock or lock happened (any route: the page, `/lh toast`, `/lh unlock toast`, combat's re-lock):
+--- the Toasts page redraws so its banner's Unlock / Lock reads the state as it is (review of F32).
+function Toasts.OnUnlockChanged(_, _)
+  local TP = NS.ToastsPage
+  if TP and TP.Refresh then TP.Refresh() end
+end
+
 --- The unlock anchor's right-click (F10): Settings > Toasts with feed `fid` selected.
 function Toasts.OpenFeedSettings(_, fid)
   if NS.ToastsPage and NS.ToastsPage.Select then NS.ToastsPage.Select(fid) end
@@ -257,7 +266,7 @@ function Toasts.OpenFeedSettings(_, fid)
   if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Toasts") end
 end
 
--- `/lh toasts <word>` (F12): unlock, lock or test the enabled toast feeds, in feed order, and nothing
+-- `/lh toast <word>` (F12): unlock, lock or test the enabled toast feeds, in feed order, and nothing
 -- else (the windows' lock is `/lh lock` / `/lh unlock`, unchanged).
 local TOAST_VERBS = {
   unlock = function(self, fid) return self:SetUnlocked(fid, true) end,
@@ -265,13 +274,13 @@ local TOAST_VERBS = {
   test   = function(self, fid) return self:Test(fid) end,
 }
 
---- The `toasts` verb's body: `rest` is "unlock", "lock" or "test" (case-blind); anything else prints
+--- The `toast` verb's body: `rest` is "unlock", "lock" or "test" (case-blind); anything else prints
 --- the usage. With no feed on it says so.
 function Toasts:RunVerb(rest)
   local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
   local act = TOAST_VERBS[word]
   if not act then
-    NS.Print(L["Usage: /lh toasts unlock | lock | test"])
+    NS.Print(L["Usage: /lh toast unlock | lock | test"])
     return false
   end
   -- The enabled feeds; a lock also frees an unlocked feed that has since been turned off.
@@ -408,4 +417,5 @@ function Toasts:Disable()
     end
   end
   for k in pairs(NS.State.toastUnlocked) do NS.State.toastUnlocked[k] = nil end
+  self:OnUnlockChanged()
 end

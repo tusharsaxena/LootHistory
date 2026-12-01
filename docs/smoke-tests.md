@@ -52,7 +52,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 21 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20) |
+| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 30 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), and the Details window's stripes, source colors and column fit (F8) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
@@ -2485,14 +2485,14 @@ nudge resets to 0. Move **X offset (px)** and **Y offset (px)** to each end (±6
 stays on screen. Set **Text alignment** and **Icon side** to Right → each line and the icon flip.
 Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result:
 
-**TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** on General → the feed shows a drag
+**TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
 cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
-the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toasts unlock`,
-`/lh toasts lock` and `/lh toasts test` do the same to every enabled feed and leave the History
+the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toast unlock`,
+`/lh toast lock` and `/lh toast test` (and the other order, `/lh unlock toast`, `/lh lock toast`, `/lh test toast`; F29) do the same to every enabled feed and leave the History
 window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
 snap back, or a handle left behind. Result:
 
@@ -2544,7 +2544,7 @@ Result:
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
-way the feed grows (F14). On a fresh profile **Countdown timer bar** is already on → a bar runs down
+way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 looks as it always did (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
 each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
@@ -2560,13 +2560,16 @@ addon disabled. Result:
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
 the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
 and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
-appearance (Retail), a reputation gain and a loss, experience and a skill-up. A feed shows as many as
+appearance (Retail), a reputation gain and a loss, experience and a skill-up. Each draws every part its
+layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
+vendor price, the upgrade *Appearance collected* too; the reputation gain its *Honored* standing; the
+experience card its level. A feed shows as many as
 its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
 pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
 test mode ends. Result:
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
-**Test feed** → one sample card per kind shows, then fades. Press **New feed** → the next feed that is off
+**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). Press **New feed** → the next feed that is off
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
 Test refused on a disabled feed, or Reset feed touching another feed. Result:
@@ -2618,27 +2621,45 @@ strip spans the full width behind the bar; untick its **Use the skin's color** a
 the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
 Fail: a setting with no effect, a toast that changes size, or a track left without the bar. Result:
 
-**TOAST-25. The Layout editor (F20, F27).** Client: both. Settings > Toasts, pick the Loot feed, open
-**Layout** (second on the strip), test mode up so a sample of each type shows. The type strip reads
-Item, Money, Currency, Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up. On
-**Item** the preview's boxes read what the sample item toast draws: the item level on **Icon**, the
-name on **Top left**, the count on **Top right**, the bag counts and source on row 1, the price on row
-2, the upgrade on row 3. Click **Row 1 right** → it highlights and the inspector reads *Row 1 right
-slot* with **Source** in the list. Open **Add element** → each entry names the slot it sits in (*Vendor
-price (not placed)*, *Item level (Icon)*); pick **Vendor price** → it joins the list and the live item
-toast shows it beside the source. Set **Separator** to Pipe → the two join with ` | `; pick **Custom
-text**, type `~` and press Enter → they join with `~`. Drag **Vendor price** above **Source** by its
-handle → the toast's order follows. Tick **Own text size** and set 18 → that slot's text grows on the
-toast; pick a **Font**, **Outline** Thick outline and **Shadow** Off → each shows; set them back. Set
-**Text color** to One slot color and pick a **Slot color** → the slot draws in it; Class color → your
-class color, the swatch's opacity kept. Back on Each element's own color, untick **Use the element's
-color** beside **Source color** and pick a color → only the source changes. Remove **Vendor price** with
-its close mark → it leaves the slot and the toast. Pick **Skill-up** → no bottom row is drawn and
-**Add row 1** shows; click it → row 1's boxes appear with its left slot selected; add **Change** →
-the skill-up toast grows a line with the rise. Switch the banner to Progress → the editor shows that
-feed's layouts, the Loot feed's edits untouched. Press the page's **Defaults** → every type's toast is
-today's again. Fail: a box whose text differs from the toast, an edit that leaves the live toast
-unchanged, an element in two slots, Appearance offered on WoW Forever, or a Lua error. Then pick **Copy to** *This type on every other feed* and press **Copy layout** → the Progress and third feeds' item toasts take the same layout; *Every other type on this feed* → the currency toast takes the elements it offers and leaves out the item-only ones. Press **Reset item layout**, confirm → the item toast is as it shipped and the other types keep their edits. Result:
+**TOAST-25. The Layout editor (F20, F27; round 2's F33, F34, F36, F37).** Client: both. Settings >
+Toasts, pick the Loot feed, open **Layout** (second on the strip), test mode up so a sample of each type
+shows. The toast types are a list on the left inside the tab, under the strip: Item, Money, Currency,
+Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up, with the preview and the
+inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
+width, fill, border, fonts, the quality edge and a still countdown bar): the sample upgrade with its
+item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the price on row 2, the
+upgrade on row 3, *Appearance collected* under them. Change the feed's Style (a fill, a border, a
+font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
+of the toast → it washes; click the source → it is outlined and the inspector reads *Row 1 right slot*
+with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
+**Add element** → every Item element not in this slot, sorted by name, each placed one naming its
+slots (*Count in bags — in Row 1 left*, *Item level — in Icon*), an unplaced one its name alone
+(*AH price*); its tooltip lists every element with its description (Change, Amount and Count read
+apart). Pick **AH price** → it joins the list and the preview and the live item toast show *AH* beside
+the source (no AH addon needed for the sample). Click row 2's price and add **AH price** there too →
+it shows in both slots (an element may sit in several), and the Add element list now names both. Set
+**Separator** to Pipe → the two join with ` | `; pick **Custom text**, type `~` and press Enter → they
+join with `~`. Drag **AH price** above **Price** by its handle → the toast's order follows. Tick **Own
+text size** and set 18 → that slot's text grows on the toast; pick a **Font**, **Outline** Thick outline
+and **Shadow** Off → each shows; set them back. Set **Text color** to One slot color and pick a **Slot
+color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
+Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
+only the price changes. Remove **AH price** from row 2 with its close mark → it leaves row 2 and stays
+on row 1. Pick **Skill-up** → *Top right* and *Full-width line* show their names faintly where they
+would draw, no bottom row is drawn and **Add row 1** shows; click it → row 1's two halves appear named
+faintly, its left one selected; add **Change** → the skill-up toast grows a line with the rise and the
+title keeps it too. Walk every type and place each of its elements once → each one draws on the
+preview and on that type's test-mode toast (Money's session total and per hour, the currency's weekly
+cap, the reputation's *Honored*, XP's rested, the skill's cap, the appearance's source item). Switch
+the banner to Progress → the editor shows that feed's layouts in its own style, the Loot feed's edits
+untouched. Open another settings page and come back → the preview is drawn again. Press the page's
+**Defaults** → every type's toast is today's again. Then pick **Copy to** *This type on every other
+feed* and press **Copy layout** → the Progress and third feeds' item toasts take the same layout;
+*Every other type on this feed* → the currency toast takes the elements it offers and leaves out the
+item-only ones. Press **Reset item layout**, confirm → the item toast is as it shipped and the other
+types keep their edits. Fail: a preview that differs from the live toast, a slot that cannot be
+clicked, a hit area off its part of the toast, an element that draws nothing on its sample, an edit
+that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lua error. Result:
 
 ## Farm mode
 
@@ -2720,7 +2741,7 @@ mark turns to the enlarge arrows; click again (or double-click the title) → fu
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
 mark shows locked and its title will not drag. Set General visibility to *Out of combat* and pull a
-mob → the panel hides, and comes back when combat ends. Fail: a lost minimize, a drag while locked,
+mob → the panel hides, and comes back when combat ends. Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
 or a panel left up in combat. Result:
 
 **FARM-15. Where the farm windows' tooltips open.** Client: both. Hover a panel button, a sessions-list
@@ -3722,6 +3743,11 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by feedback round 2's Layout tab and layout model (F33, F34, F36, F37, R3.1 and R3.2, 2026-12-01),
+awaiting the owner: TOAST-25 rewritten (the side list, the toast itself as the preview with clickable
+slots, an element in several slots, the names and descriptions, every element on its sample), TOAST-16
+and TOAST-17 amended (the samples' own values).
 
 Added by the feedback round's tooltip header, hint gap and container chooser (F21, F22, F24, N4.1,
 2026-11-30), awaiting the owner: TIP-21, new, on both clients; TIP-1, TIP-11, TIP-15, TIP-16, TIP-17,

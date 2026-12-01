@@ -24,12 +24,14 @@
 --
 -- == THE FILES ================================================================================
 --
--- Four files, one major. This shell owns the constants, `New`, the instance state and the method
+-- Six files, one major. This shell owns the constants, `New`, the instance state and the method
 -- table, which it publishes as `lib.__methods`. FeedModel.lua is the pure half (no frames: the
 -- snapshot, the layout math, the phase machine, merge and drain) behind `lib.__model`,
--- FeedRow.lua builds and paints rows behind `lib.__row`, and FeedInput.lua owns the pointer, the
--- drag and the strip behind `lib.__input` (peeled from here at 954 lines, on the design's 900-line
--- trigger), reaching back through `lib.__shell`. All three are paired on this file's minor and
+-- FeedRow.lua builds and paints rows behind `lib.__row`, FeedRowFit.lua fits a row's parts to
+-- their lines behind `lib.__fit` (peeled from FeedRow.lua at its minor 4), FeedInput.lua owns the
+-- pointer, the drag and the strip behind `lib.__input` (peeled from here at 954 lines, on the
+-- design's 900-line trigger), reaching back through `lib.__shell`, and FeedPreview.lua is
+-- `lib.PreviewRow`, one row drawn outside any feed. All five are paired on this file's minor and
 -- read at call time, so a newer secondary reaches a feed on the next call.
 --
 -- == THE ENGINE ===============================================================================
@@ -61,6 +63,13 @@
 -- takes a band of its own over it, fixed when the row is built (FeedRow.lua's ROW_BAND).
 --
 -- Minor 1 (LootHistory#38, tasks S1 to S3 of the Feed build): the skeleton, the engine, the input.
+-- Minor 2 (LibKa0s#118): `d.onClose(row, reason, payload, key)`, once per shown row as it is freed,
+-- the reason "fade", "drop", "dismiss" or "clear", so a host releases per-row state reliably.
+-- Still minor 2 (LK-120, LibKa0s#120): `lib.NUDGE_LIMIT`, the most a stored nudge holds; NUDGE_MAX is
+-- now only the sliders' range (FeedModel minor 4 lifts the drop clamp).
+-- Minor 3 (Loot History's feedback round 2, F34): the six-file list above, with FeedRowFit.lua and
+-- FeedPreview.lua (`lib.PreviewRow`), over minor 2's onClose and NUDGE_LIMIT (v1.123.0); no code
+-- moved here. The five secondaries are paired on this minor, so each re-attaches to it.
 --
 -- == DEPENDENCIES =============================================================================
 --
@@ -72,7 +81,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 20   -- ClassColor (Core minor 20)
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Feed-1.0", 1
+local MAJOR, MINOR = "LibKa0s-Feed-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -95,7 +104,8 @@ lib.ICON_SIZE = 36      -- px, clamped to the row's inner height
 lib.PADDING = 6         -- px inside a row
 lib.GAP = 5             -- px between rows
 lib.SLOT_INSET = 20     -- px from the screen edge a slot keeps
-lib.NUDGE_MAX = 600     -- UIParent units a nudge may move the feed from its slot, either way
+lib.NUDGE_MAX = 600     -- UIParent units a host's nudge sliders range over, either way
+lib.NUDGE_LIMIT = 16384 -- UIParent units a stored nudge (a drop's) may hold, either way (LK-120)
 lib.ENTER_TIME = 0.25   -- s, the enter
 lib.HOLD = 5            -- s at full alpha
 lib.FADE_TIME = 1       -- s, the fade
@@ -194,9 +204,16 @@ local function releaseRow(S, R)
 end
 
 --- Hand `e` back: its row released and hidden, its key let go, the table wiped into the pool.
-local function freeEntry(S, e)
+--- A row that was shown tells the host first (Minor 2, LibKa0s#118): `d.onClose(row, reason,
+--- payload, key)`, after the onLeave a hovered row is owed and before the row is reset. `reason`
+--- is the caller's ("clear") when given, else the one its drop recorded ("drop", "dismiss"), else
+--- "fade": a live row whose life ran out. The entry is wiped here, so it closes once.
+local function freeEntry(S, e, reason)
   unhover(S, e)
   unindex(S, e)
+  if e.row and e.shown then
+    hostCall(S, S.d.onClose, e.row.frame, reason or e.closeReason or "fade", e.payload, e.key)
+  end
   if e.row then releaseRow(S, e.row) end
   S.entryFree[#S.entryFree + 1] = wipe(e)
 end
@@ -307,10 +324,12 @@ end
 -- == present, drop, queue =====================================================================
 
 --- Start `e`'s drop: out of the stack at once, fading from its current alpha where it stands.
-local function drop(S, e)
+--- `why` is the reason its onClose will carry when the fade ends: "dismiss", else "drop".
+local function drop(S, e, why)
   if not removeFrom(S.live, e) then return false end
   unindex(S, e)
   unhover(S, e)
+  e.closeReason = why or "drop"
   e.phase, e.t, e.a0 = "drop", 0, e.alpha or 1
   S.leaving[#S.leaving + 1] = e
   return true
@@ -338,7 +357,7 @@ local function present(S, e)
     freeEntry(S, e)
     return false
   end
-  e.phase, e.t, e.y = "enter", 0, nil
+  e.phase, e.t, e.y, e.shown = "enter", 0, nil, true
   table.insert(S.live, 1, e)
   firstFrame(S, e)
   capShown(S)
@@ -392,7 +411,7 @@ end
 
 --- `e` out of the stack into its drop fade, the freeze recomputed, the stack closed up.
 local function dismiss(S, e)
-  drop(S, e)
+  drop(S, e, "dismiss")
   refreeze(S)
   relayout(S)
   wake(S)
@@ -643,7 +662,7 @@ local function freeAll(S, list)
   for i = #list, 1, -1 do
     local e = list[i]
     list[i] = nil
-    freeEntry(S, e)
+    freeEntry(S, e, "clear")
   end
 end
 
@@ -695,7 +714,7 @@ function METHODS:ClearPreview()
       local e = list[i]
       if e.preview then
         table.remove(list, i)
-        freeEntry(S, e)
+        freeEntry(S, e, "clear")
         any = true
       end
     end

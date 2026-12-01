@@ -1224,6 +1224,52 @@ local function gateFeatureVerbs(commands)
   return commands
 end
 
+-- ── Verb targets (feedback round 2, F29) ──────────────────────────────────────────────────────
+-- `/lh <verb> <target>` runs the target's sub-tree act: `/lh unlock toast` is `/lh toast unlock`.
+-- Targets and their verbs: toast (unlock, lock, test), farm (unlock, lock, test), tooltip (test).
+
+--- The tooltip's sub-tree: `test` toggles test mode's placeholder holdings tooltip alone.
+function NS.RunTooltipVerb(rest)
+  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  local HT = NS.HoldingsTip
+  if word ~= "test" or not (HT and HT.ShowPlaceholder) then
+    NS.Print(NS.L["Usage: /lh tooltip test"])
+    return false
+  end
+  local on = not HT._placeholderUp
+  -- Test mode cannot start in combat (combat ends it); a part of it alone refuses the same way.
+  if on and NS.Compat.PlayerInCombat() then
+    NS.Print(NS.L["Test mode cannot start in combat."])
+    return false
+  end
+  HT:ShowPlaceholder(on)
+  NS.Format("tooltip test %s", on and "on" or "off")
+  return true
+end
+
+local TARGETS = {
+  toast   = { unlock = true, lock = true, test = true, run = function(verb) NS.Toasts:RunVerb(verb) end },
+  farm    = { unlock = true, lock = true, test = true, run = function(verb) NS.Farm:RunVerb(verb) end },
+  tooltip = { test = true, run = function(verb) NS.RunTooltipVerb(verb) end },
+}
+
+--- Run `verb` on the target `rest` names. No target: `bare()` runs (when given) and the answer is
+--- false; a target that does not take the verb prints the usage. Answers whether a target ran.
+function NS.RunTarget(verb, rest, bare)
+  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  if word == "" then
+    if bare then bare() end
+    return false
+  end
+  local t = TARGETS[word]
+  if not (t and t[verb]) then
+    NS.Print(NS.L["Usage: /lh %s [toast | farm%s]"]:format(verb, verb == "test" and " | tooltip" or ""))
+    return true
+  end
+  t.run(verb)
+  return true
+end
+
 NS.COMMANDS = gateFeatureVerbs{
   { "show",     "Open the window",       function() NS.Browser:Show() end },
   { "hide",     "Close the window",      function() NS.Browser:Hide() end },
@@ -1238,8 +1284,12 @@ NS.COMMANDS = gateFeatureVerbs{
   -- "Lock frame" row, exactly as enable / disable are of theirs, so the checkbox, the verbs, the
   -- launcher's Locked entry and the History window's lock mark show one value. Feature verbs, so a
   -- disabled addon refuses them with the line naming `/lh enable`.
-  { "lock",     NS.L["Lock the window in place"],          function() NS.Slash:CliSet("settings.locked true") end },
-  { "unlock",   NS.L["Unlock the window so it can be dragged"], function() NS.Slash:CliSet("settings.locked false") end },
+  -- Bare, the Lock frame checkbox's setting (slash-commands' lock rule). With a target (toast, farm) the
+  -- target's own lock, the sub-tree form's act (F29; owner ruling 2026-11-30, the deviations register).
+  { "lock",     NS.L["Lock the window in place; lock toast | farm locks that alone"],
+    function(rest) NS.RunTarget("lock", rest, function() NS.Slash:CliSet("settings.locked true") end) end },
+  { "unlock",   NS.L["Unlock the window so it can be dragged; unlock toast | farm unlocks that alone"],
+    function(rest) NS.RunTarget("unlock", rest, function() NS.Slash:CliSet("settings.locked false") end) end },
   -- THE TWO RESERVED VERBS (slash-commands-§2). ALIASES, never a second switch: each is literally
   -- `/lh set settings.enabled <bool>` with the path filled in -- the same stored path the Master
   -- controls "Enable Loot History" checkbox writes, through the same single write seam
@@ -1278,9 +1328,11 @@ NS.COMMANDS = gateFeatureVerbs{
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the
   -- companion panel (modules/FarmPanel.lua).
-  { "toasts",   NS.L["Toast feeds: toasts unlock | lock | test (the enabled feeds only)"],
+  { "toast",    NS.L["Toast feeds: toast unlock | lock | test (the enabled feeds only)"],
     function(rest) if NS.Toasts then NS.Toasts:RunVerb(rest) end end },
-  { "farm",     NS.L["Farm session: farm [start|pause|resume|finish]; bare toggles the panel"],
+  { "tooltip",  NS.L["Holdings tooltip: tooltip test shows test mode's placeholder tooltip alone"],
+    function(rest) NS.RunTooltipVerb(rest) end },
+  { "farm",     NS.L["Farm session: farm [start|pause|resume|finish|lock|unlock|test]; bare toggles the panel"],
     function(rest) NS.Farm:RunVerb(rest) end },
   { "debug",    "Toggle window; 'on'/'off' set logging; 'events' lists rejected events; 'probe' records client facts",
     function(rest)
@@ -1321,9 +1373,10 @@ NS.COMMANDS = gateFeatureVerbs{
   { "perf", NS.L["A/B performance capture \226\128\148 /lh perf opens the step panel"], function(rest)
       for _, line in ipairs(NS.Perf.OnCommand(rest or "")) do print(line) end
     end },
-  { "test", "Toggle a synthetic preview dataset (table + Insights)", function()
-      -- The same switch as the Master controls `Test mode` box. A refused start prints its own one
-      -- line, so this one prints only when the mode actually switched.
+  { "test", "Toggle a synthetic preview dataset (table + Insights); test toast | farm | tooltip shows that part alone", function(rest)
+      -- With a target, that part of test mode alone (F29). Bare, the same switch as the Master
+      -- controls `Test mode` box; a refused start prints its own line, so this prints only on a switch.
+      if NS.RunTarget("test", rest, nil) then return end
       local BT = NS.BrowserTable
       if not (BT and BT.ToggleTestMode) then return end
       local on, switched = BT:ToggleTestMode()

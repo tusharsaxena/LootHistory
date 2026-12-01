@@ -32,7 +32,7 @@
 --
 -- AND THE TAB'S DRIVER (kit revision 42, with LibKa0s's OptionsKeybinds minor 2):
 --
---   Kit.keybindThroughTab(row, slot, key, mods) -> the row's outcome line
+--   Kit.keybindThroughTab(row, slot, key, mods, mock) -> the row's outcome line
 --
 --     row    a row record O.KeybindRows answered ({ command, slots = { key button }, status, ... })
 --     slot   1 (default): the row's key button; 2: the second key, the one a player sets on the
@@ -40,13 +40,17 @@
 --     key    the key press, as the client's OnKeyDown hands it ("K", "F5", "ESCAPE", ...)
 --     mods   optional { alt =, ctrl =, shift =, meta = }, set through the binding mock's
 --            M.setModifiers for the press and put back to what they were after it
+--     mock   optional (kit revision 68, LibKa0s#115): the mock table to press through, used in
+--            place of the one Kit.expose recorded, for a case that drives a fresh mock instance;
+--            anything but a table or nil fails naming options-ui-§20
 --
 --   It does what a player does on the tab: a left click on the slot (the slot widget's OnClick
 --   callback, fired through the AceGUI fake's __fire with "LeftButton"), then the key, run through
 --   the OnKeyDown script of the library's one capture listener (lib.__keybindListener, the
 --   library resolved through LibStub("LibKa0s-Options-1.0")). It answers the text of the row's
 --   outcome line, so a suite asserts KEY_BOUND, or reads GetBindingKey, without knowing how the
---   tab is wired. The mock is the one the harness handed Kit.expose (`mocks` or `mock`), else _G.
+--   tab is wired. The mock is `mock` when given, else the one the harness handed Kit.expose
+--   (`mocks` or `mock`), else _G.
 --   It fails naming options-ui-§20 when the row, the slot, the listener or its script is missing,
 --   or `mods` is given with no M.setModifiers (install tests/_kit/mock_bindings.lua first).
 --
@@ -237,8 +241,7 @@ return function(Kit)
   --- would write it, and the row repainted. Answers the outcome words. A press with no chord
   --- (ESCAPE, a modifier alone, an ignored key) writes nothing and answers the row's own line,
   --- as slot 1's capture leaves it on Escape, in combat or out.
-  local function modelSlot2(row, key, mods, prefix)
-    local M = env()
+  local function modelSlot2(row, key, mods, prefix, M)
     local lib = optionsLib(M)
     if noRow(row) or type(row.command) ~= "string" then
       fail(prefix .. "no row record from O.KeybindRows (options-ui-§20)", 3)
@@ -258,16 +261,19 @@ return function(Kit)
     return (why == "combat" and S.COMBAT) or (why == "unavailable" and S.UNAVAILABLE) or S.FAILED
   end
 
-  function Kit.keybindThroughTab(row, slot, key, mods)
+  function Kit.keybindThroughTab(row, slot, key, mods, mock)
     local prefix = "keybindThroughTab: "
+    if mock ~= nil and type(mock) ~= "table" then
+      fail(prefix .. "mock must be a table when given, not a " .. type(mock) .. " (options-ui-§20)", 2)
+    end
+    local M = mock or env()
     slot = slot or 1
     if slot == 2 and not noRow(row) and row.slots[2] == nil then
-      local words = modelSlot2(row, key, mods, prefix)   -- not a tail call: fail levels count it
+      local words = modelSlot2(row, key, mods, prefix, M)   -- not a tail call: fail levels count it
       return words
     end
     local w, problem = slotWidget(row, slot)
     if not w then fail(prefix .. problem, 2) end
-    local M = env()
     local lib = optionsLib(M)
     w:__fire("OnClick", "LeftButton")
     local f, onKey = listenerScript(lib)

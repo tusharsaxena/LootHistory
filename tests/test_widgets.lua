@@ -177,7 +177,7 @@ test("Widgets: the seam builds a real library dropdown, art passed as parameters
   -- owner-less widget to a registered sink, and WidgetsDropdown minor 3 tints a submenu arrow from
   -- the menu palette and measures no secret label. This addon passes `owner` on every widget, hides
   -- no footer mark and opens no submenu, so nothing to change here.
-  assertEqual(lib.MODULES.Widgets, 30, "this adoption is written against Widgets minor 30")
+  assertEqual(lib.MODULES.Widgets, 31, "this adoption is written against Widgets minor 31 (v1.124.0; 31 moved the unlock anchor, not the dropdown)")
   local seen
   local stockDropdown = lib.Dropdown
   lib.Dropdown = function(parent, width, opts) seen = opts; return stockDropdown(parent, width, opts) end

@@ -64,7 +64,9 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 --- Minor 15 (cause L3 of the same bundle): a tab's paint names its two glows, for `tab.glow`.
 -- Minor 17 (WFP-LK-08): the header block and the secondary strip, `O.PageHeader` and `O.SubTabStrip`,
 -- moved out, unchanged, to OptionsHeader.lua (the seam CLAUDE.md's census named); no behavior change.
-local TABS_MINOR = 17
+-- Minor 18 (Ka0s Loot History feedback round 2, F32): O.PageBanner holds up to FOUR `acts` beside the
+-- picker, U-08d's cap moved from three; still one row of equal cells (options-ui-§14).
+local TABS_MINOR = 18
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__tabsMinor and lib.__tabsMinor >= TABS_MINOR
@@ -862,8 +864,8 @@ function lib.__AttachTabs(O, d)
   local ACTION_Y_LABELED = 14
   local ACTION_H         = 24
   local ACTION_PAIR_GAP  = 4
-  -- How many `acts` the band's one row holds beside its picker (U-08d).
-  local MAX_BANNER_ACTS  = 3
+  -- How many `acts` the band's one row holds beside its picker (U-08d; four since minor 18, F32).
+  local MAX_BANNER_ACTS  = 4
 
   --- Lay the picker and the banner's `acts` (minor 13) out as equal cells across `width`. No anchor
   --- names a third or a quarter of a frame, so the offsets are computed, and replaceOnResize runs this
@@ -1122,10 +1124,10 @@ function lib.__AttachTabs(O, d)
   --- which a host otherwise builds inside PageHeader's frame by hand. `onClick` is pcall'd, and
   --- refused in combat as the picker's selection is.
   ---
-  --- `acts` (minor 13, U-08d) = up to three entries on the band's one row, for a page whose acts sit
-  --- beside its picker: { text, tooltip, onClick } is a Button, { label, tooltip, get, set } a
-  --- CheckBox that follows `get` on every refresh. The picker and each act take equal cells, and
-  --- `action` is ignored while `acts` is given. Past three the rest are not drawn, and a line says so.
+  --- `acts` (minor 13, U-08d) = up to four entries (three before minor 18) on the band's one row,
+  --- for a page whose acts sit beside its picker: { text, tooltip, onClick } is a Button,
+  --- { label, tooltip, get, set } a CheckBox that follows `get` on every refresh. The picker and each
+  --- act take equal cells, and `action` is ignored while `acts` is given. Past four the rest are not drawn, and a line says so.
   function O.PageBanner(ctx, spec)
     if not (ctx and ctx.chrome and spec) then return nil end
     local AceGUI = O.AceGUI

@@ -296,8 +296,10 @@ local function motionRows(out, fid)
     tooltip = "How long the arrival takes.", shownWhen = entering })
   r("hold", { type = "number", min = 1, max = 30, step = 0.5, label = "Hold (seconds)",
     tooltip = "How long a toast stays before it fades. A repeat starts it again." })
-  r("fade", { type = "number", min = 0, max = 5, step = 0.1, label = "Fade time (seconds)",
-    tooltip = "How long the fade-out takes." })
+  r("exit", { type = "string", values = C.TOAST_EXIT_OPTIONS, label = "Exit",
+    tooltip = "How a toast leaves when its hold ends, or when it is dismissed." })
+  r("fade", { type = "number", min = 0, max = 5, step = 0.1, label = "Exit time (seconds)",
+    tooltip = "How long the exit takes.", shownWhen = { path = P .. "exit", equals = { "fade", "right", "left", "up", "down" } } })
   r("pulse", { type = "bool", label = "Pulse when a count rises",
     tooltip = "A toast that takes a repeat pulses once." })
   r("smooth", { type = "bool", label = "Slide rows smoothly when they move",

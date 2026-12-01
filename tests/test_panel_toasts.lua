@@ -6,10 +6,23 @@
 
 local T = _G.LH_TEST
 local NS, mocks = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local assertEqual, assertTrue, assertFalse = T.assertEqual, T.assertTrue, T.assertFalse
 
 local S = dofile("tests/panel_support.lua")
 local AceGUI = S.AceGUI
+
+-- The kit's mock AceGUI keeps every widget it made; each case here renders the page and kept a few
+-- hundred, which took the run past the leak gate (testing-§15's register row: a leak to find, not a
+-- budget to raise). Each case trims the list back to the length it found, as the Layout tab's suite
+-- does; every reader slices after its own index or scans for its own labels.
+local function test(name, fn)
+  T.test(name, function()
+    local mark = #AceGUI.__created
+    local ok, err = pcall(fn)
+    for i = #AceGUI.__created, mark + 1, -1 do AceGUI.__created[i] = nil end
+    if not ok then error(err, 0) end
+  end)
+end
 local show, findByLabel, widgetsOfType = S.show, S.findByLabel, S.widgetsOfType
 
 local C = NS.Constants
@@ -279,13 +292,16 @@ end)
 
 -- ── the acts (§9.1) ──────────────────────────────────────────────────────────────────────────
 
-test("Toasts page: the General tab carries Test feed, Unlock and Reset feed; Style carries Reset style to skin", function()
-  onPage("main", "General", function(widgets)
-    assertTrue(findByLabel(widgets, "Test feed") ~= nil, "Test feed (options-ui-§21: never a bare Test)")
-    assertTrue(findByLabel(widgets, "Test") == nil, "no bare Test")
-    assertTrue(findByLabel(widgets, "Unlock") ~= nil, "Unlock (the feed is locked)")
-    assertTrue(findByLabel(widgets, "Reset feed\226\128\166") ~= nil, "Reset feed...")
-    assertTrue(findByLabel(widgets, "Reset style to skin") == nil, "not on General")
+test("Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)", function()
+  onPage("main", "General", function(_, ctx)
+    local texts = {}
+    for i, w in ipairs(ctx.__bannerActs or {}) do texts[i] = w.text end
+    assertEqual(table.concat(texts, ","), "New feed,Test feed,Unlock,Reset feed\226\128\166",
+      "the identity control first, then the acts, beside the picker on the band's one row (options-ui-§14)")
+    local scroll = NS.Options.EnsureScroll(ctx)
+    for _, w in ipairs(scroll and scroll.children or {}) do
+      assertTrue(w.text ~= "Test feed" and w.text ~= "Reset feed\226\128\166", "no act left on the General tab")
+    end
   end)
   onPage("main", "Style", function(widgets)
     assertTrue(findByLabel(widgets, "Reset style to skin") ~= nil)
@@ -408,4 +424,54 @@ test("Toasts page: drawn under the disabled notice while the addon is off", func
   end)
   O2.RenderTabbedSchema = saved
   if not ok then error(err, 0) end
+end)
+
+test("Toasts rows: Motion carries Exit beside Enter and the exit time (F31)", function()
+  local P = prefix("main")
+  local exit = NS.Schema:FindRow(P .. "exit")
+  assertTrue(exit ~= nil and exit.group == "Motion", "an Exit row on Motion")
+  assertEqual(exit.default, "fade")
+  local words = {}
+  for i, o in ipairs(exit.values) do words[i] = o.value end
+  assertEqual(table.concat(words, ","), "none,fade,right,left,up,down", "the Enter list's choices")
+  assertEqual(NS.Schema:FindRow(P .. "fade").label, "Exit time (seconds)", "the fade time is the exit's time")
+end)
+
+-- ── the R1 milestone review's fixes ─────────────────────────────────────────────────────────
+
+test("Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)", function()
+  onPage("main", "General", function(_, ctx)
+    local savedSet, feeds = NS.Toasts.SetUnlocked, NS.State.toastUnlocked
+    local ok, err = pcall(function()
+      NS.State.toastUnlocked.main = true             -- as /lh unlock toast or the anchor would leave it
+      NS.Toasts:OnUnlockChanged("main")
+      local texts = {}
+      for i, w in ipairs(ctx.__bannerActs or {}) do texts[i] = w.text end
+      assertEqual(texts[3], "Lock", "the act reads the live state")
+    end)
+    feeds.main = nil
+    NS.Toasts.SetUnlocked = savedSet
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)", function()
+  onPage("main", "General", function(_, ctx)
+    local savedTest, tested = NS.Toasts.Test, false
+    NS.Toasts.Test = function() tested = true; return 1 end
+    local lines, savedPrint = {}, NS.Print
+    NS.Print = function(line) lines[#lines + 1] = line end
+    NS.Schema:Set("settings.enabled", false)
+    local ok, err = pcall(function()
+      local act = ctx.__bannerActs[2]
+      assertEqual(act.text, "Test feed")
+      act.callbacks.OnClick(act)
+      assertFalse(tested, "no sample pushed while disabled")
+      assertTrue(lines[1] ~= nil and lines[1]:find("enable", 1, true) ~= nil, "the disabled line: " .. tostring(lines[1]))
+    end)
+    NS.Print = savedPrint
+    NS.Schema:Set("settings.enabled", true)
+    NS.Toasts.Test = savedTest
+    if not ok then error(err, 0) end
+  end)
 end)
