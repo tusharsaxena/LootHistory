@@ -39,4 +39,15 @@
     the run (2.3 B/iter at 1000, 0.6 at 4000), zero per call. `lootDroppedBracketed` and
     `lootDroppedBare` fail their zero ceilings (about 16.5 KB/iter) on this branch, on master and on
     older commits alike: not caused by this run, and outside the green gate.
-- Still to come on this branch: HB-LH and IC-LH (04_EXECUTION_PLAN.md), then SD124-LH.
+- **HB-LH** (`farmmarkbadge`, owner ruling): each farm clock state is an owner skin token,
+  `lh.farm.<state>` (core/Constants.lua `FARM_STATE_TOKENS`), registered in core/SkinSetup.lua with
+  its Ka0s Default value and following the role token it was drawn in before (`text.highlight`,
+  `sem.good`, `sem.statusWarn`, `sem.warn`, `text.muted`); `FarmHud.TokenColor` falls back to that
+  role on the degraded facade. `FP:PaintStateMarks` badges the History window's farm mark through
+  `mark:SetBadge(token or false)`, feature-detected (a WidgetsHeader 2 mark keeps its rest tint);
+  `FP:AttachHistoryMark`, its OnEnter/OnLeave hooks, the `__lhState`/`__lhHot` fields and the
+  vertex-color overwrite are gone. The panel's title stopwatch keeps its tint.
+  - Smoke: FARM-33 new, FARM-28 amended, both clients, awaiting the owner.
+  - Gate: Retail 2953 / 0 / 2; Forever 2932 / 0 / 23; luacheck 0/0; seeds 17 passed; no file over
+    1500 lines; `tests/perf.lua` unchanged (the same two pre-existing `lootDropped*` ceiling misses).
+- Still to come on this branch: IC-LH (04_EXECUTION_PLAN.md), then SD124-LH.

@@ -624,33 +624,19 @@ function FP.State()
   return FarmHud.StateOf(NS.Farm and session(), summary ~= nil and summary:IsShown())
 end
 
--- The History window's stopwatch is a W.HeaderButtons mark, which paints itself `icon.tint` at rest
--- and `text.link` under the pointer. The state color is its rest face, put back after each leave.
-local function paintHistoryMark(mark, r, g, b)
-  if not (mark and mark.icon) or mark.__lhHot then return end
-  mark.icon:SetVertexColor(r, g, b)
-end
-
---- Take on the History window's farm mark (modules/Browser.lua, at its build): hover keeps the
---- library's hot face, leave puts the state color back.
-function FP:AttachHistoryMark(mark)
-  if not mark or mark.__lhState then return end
-  mark.__lhState = true
-  mark:HookScript("OnEnter", function(m) m.__lhHot = true end)
-  mark:HookScript("OnLeave", function(m)
-    m.__lhHot = nil
-    paintHistoryMark(m, FarmHud.StateColor(FP.State()))
-  end)
-  self:PaintStateMarks()
-end
-
---- Paint both stopwatches (the panel's title mark, the History window's farm mark) in the state color.
+--- Paint both stopwatches in the state color: the panel's title mark tinted, and the History
+--- window's farm mark (a W.HeaderButtons extra) badged in the state's owner token through its own
+--- SetBadge (WidgetsHeader minor 3, HB-LH), which the library repaints on hover and on every skin
+--- switch. A WidgetsHeader 2 mark has no badge and keeps its rest tint.
 function FP:PaintStateMarks()
   local state = FP.State()
   local r, g, b = FarmHud.StateColor(state)
   if frame and frame.titleIcon then frame.titleIcon:SetVertexColor(r, g, b) end
   local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
-  paintHistoryMark(w and w.farmButton, r, g, b)
+  local mark = w and w.farmButton
+  if mark and type(mark.SetBadge) == "function" then
+    mark:SetBadge(FarmHud.STATE_TOKEN[state] or false)
+  end
   FP._state = state
 end
 

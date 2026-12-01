@@ -54,7 +54,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| FARM-1 to 30 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), and the Details window's stripes, source colors and column fit (F8) |
+| FARM-1 to 33 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), and the History window's farm mark badge (FARM-33, HB-LH) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -2908,10 +2908,10 @@ other, the setting and the switch disagreeing, or Headline value still on the pa
 the History window's farm mark (beside its lock) are white. Start → both and the badge turn green.
 `/lh farm pause` → yellow. Resume, then `/afk` (with **Pause when AFK** on) → orange, and the same
 for an idle pause. Finish with the panel's Finish → the summary opens and both stopwatches turn the
-muted gray; close the summary → white. Hover the History window's farm mark → it lights as the other
-marks do, and on leave it returns to the state's color. Switch the skin (Settings › Appearance) →
-the colors follow the new skin's palette. Fail: a stopwatch left in its old color after a state change
-or a hover, or the two stopwatches disagreeing. Result:
+muted gray; close the summary → white. The History window's farm mark shows the state as a filled
+square under the stopwatch (HB-LH, FARM-33). Switch the skin (Settings › Appearance) → the colors
+follow the new skin's palette. Fail: a stopwatch left in its old color after a state change, or the
+two stopwatches disagreeing. Result:
 
 **FARM-29. Details is a toggle (F5).** Client: both. With a session running click the panel's
 **Details** → the Details window opens and the button reads pressed (gold). Click it again → the
@@ -2963,6 +2963,19 @@ Vendor and AH per hour. Move off each element → its tooltip goes. `/lh disable
 tab up, hover a row → no tooltip. Fail: an element above with no tooltip, a tooltip at the pointer or
 over the window, one left up after the pointer leaves, or one drawn while the addon is disabled.
 Result:
+
+**FARM-33. The History window's farm mark is badged in the state color (HB-LH; LibKa0s v1.124.0,
+WidgetsHeader 3's `SetBadge`).** Client: both. Open the History window with no session → the farm
+mark (left of the lock) is a filled white square with the stopwatch drawn dark on it, the same size
+as the other marks' slots; the lock, settings and close marks stay plain glyphs. Start a session →
+the square turns green; `/lh farm pause` → yellow; an AFK or idle pause → orange; Finish → muted
+gray while the summary shows, white once it closes. The panel's own title stopwatch stays a tinted
+glyph (no square) in the same color. Hover the farm mark → the square lights in the hover color and
+its tooltip opens; move off → the square returns to the state color at once. Switch the skin
+(Settings › Appearance, Obsidian then Ka0s Default) with a session running → the square takes each
+skin's green and stays badged. Fail: a square missing or left in a previous state's color, the
+stopwatch unreadable on the square, a plain tinted glyph instead of the square, or the square lost
+after a hover or a skin switch. Result:
 
 ## Simulator
 
@@ -3805,6 +3818,10 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the header mark badge for the farm stopwatch (HB-LH, 2026-12-01), awaiting the owner, on
+both clients: FARM-33, new (the History window's farm mark badged in the state's `lh.farm.*` token
+through WidgetsHeader 3's `SetBadge`), and FARM-28 amended (the hover sentence moved to FARM-33).
 
 Added by the LibKa0s-TooltipBlock-1.0 port of the holdings block (TB-LH, 2026-12-01), awaiting the
 owner, each new and on both clients: TIP-23 (bags, bank, a chat link and the comparison tooltips) and

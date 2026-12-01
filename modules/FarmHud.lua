@@ -12,7 +12,8 @@ local L = NS.L
 -- Mobs, Items and XP.
 --
 --   FH.StateOf(s, finished)   the clock's state: none | running | paused | auto | finished
---   FH.STATE_TOKEN[state]     the skin token that state is drawn in (F6)
+--   FH.STATE_TOKEN[state]     the owner skin token that state is drawn in (F6; HB-LH: `lh.farm.*`)
+--   FH.TokenColor(token)      a state token's r, g, b: the owner token, else the role it follows
 --   FH.BadgeFor(s, idleMin)   the badge's text and token for session `s`
 --   FH.Model(s, now, basis)   the numbers the HUD draws (pure over the session and its totals)
 --   FH.New(parent, opts)      the HUD widget, hidden; `opts.onBasis(v)` is the switch's write,
@@ -45,10 +46,21 @@ local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disable
 
 -- ── state (F6) ───────────────────────────────────────────────────────────────────────────────
 
--- Each state's color is a library token, so every skin draws its own palette's: not started
--- white, running green, paused yellow, an idle or AFK auto-pause orange, finished muted.
-FH.STATE_TOKEN = { none = "text.highlight", running = "sem.good", paused = "sem.statusWarn",
-  auto = "sem.warn", finished = "text.muted" }
+-- Each state's color is an owner token (HB-LH, core/Constants.lua FARM_STATE_TOKENS) following a
+-- library role token, so every skin draws its own palette's: not started white, running green,
+-- paused yellow, an idle or AFK auto-pause orange, finished muted. The History window's farm mark
+-- takes the token as its badge (modules/FarmPanel.lua PaintStateMarks).
+FH.STATE_TOKEN = NS.Constants.FARM_STATE_TOKENS
+local FOLLOW = {}
+for state, token in pairs(FH.STATE_TOKEN) do FOLLOW[token] = NS.Constants.FARM_STATE_FOLLOW[state] end
+
+--- A color token's r, g, b, nil for none: a state's owner token, else (the degraded facade, which
+--- knows no owner token) the role token it follows.
+function FH.TokenColor(token)
+  local r, g, b = NS.SkinColor(token)
+  if r == nil and FOLLOW[token] then r, g, b = NS.SkinColor(FOLLOW[token]) end
+  return r, g, b
+end
 
 --- The clock's state for session `s` (nil: no open session; `finished` true while the summary shows).
 function FH.StateOf(s, finished)
@@ -61,7 +73,7 @@ end
 
 --- The state's color, r, g, b.
 function FH.StateColor(state)
-  local r, g, b = NS.SkinColor(FH.STATE_TOKEN[state] or FH.STATE_TOKEN.none)
+  local r, g, b = FH.TokenColor(FH.STATE_TOKEN[state] or FH.STATE_TOKEN.none)
   return r or 1, g or 1, b or 1
 end
 
@@ -75,7 +87,7 @@ end
 function FH.BadgeFor(s, idleMinutes)
   local state = FH.StateOf(s)
   local token = FH.STATE_TOKEN[state]
-  local r, g, b = NS.SkinColor(token)
+  local r, g, b = FH.TokenColor(token)
   if state == "running" then
     return NS.IconMarkup("media-play", PLAY_FALLBACK, 0, r, g, b) .. " " .. L["Running"], token
   elseif state == "finished" then
@@ -318,8 +330,8 @@ function HUD:PaintBadge(s, idleMinutes)
   local words, token = FH.BadgeFor(s, idleMinutes)
   local b = self.badge
   b.fs:SetText(words)
-  tint(b.fs, token)
-  local r, g, bl = NS.SkinColor(token)
+  local r, g, bl = FH.TokenColor(token)
+  if r and b.fs then b.fs:SetTextColor(r, g, bl) end
   if not r then r, g, bl = NS.SkinColor("text.highlight") end
   for _, e in ipairs(b.edges) do e:SetColorTexture(r, g, bl) end
   local w = b.fs:GetStringWidth()

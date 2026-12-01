@@ -614,7 +614,7 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertTrue(f.hud:IsShown(), "the panel's HUD")
       assertEqual(f.hud.zone:GetText(), "Isle of Dorn", "the primary zone")
       assertEqual(f.hud.badge.fs:GetText(), "Finished")
-      assertEqual(f.hud.badgeToken, "text.muted", "the finished state color (F6)")
+      assertEqual(f.hud.badgeToken, "lh.farm.finished", "the finished state color (F6), an owner token (HB-LH)")
       assertEqual(#f.hud.chips, 0, "no chips: Activity carries them")
       assertEqual(f.hud.meta[1]:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active, 17 m paused")
       local second = f.hud.meta[2]:GetText()

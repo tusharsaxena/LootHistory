@@ -251,6 +251,14 @@ C.TOAST_TOKENS = { xp = "lh.toast.xp", rep = "lh.toast.rep", skill = "lh.toast.s
 -- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTip.lua's block:Separator), this owner's
 -- token beside the toast kinds' (core/SkinSetup.lua), following the library's `divider`.
 C.TIP_RULE_TOKEN = "lh.tipRule"
+-- The farm clock's state colors (F6; HB-LH), this owner's tokens: the panel's title stopwatch, the
+-- HUD's badge and the History window's farm mark badge (WidgetsHeader minor 3 `SetBadge`). Each
+-- follows a library role token (core/SkinSetup.lua), so Ka0s Default draws what it drew before.
+C.FARM_STATE_TOKENS = { none = "lh.farm.none", running = "lh.farm.running", paused = "lh.farm.paused",
+  auto = "lh.farm.auto", finished = "lh.farm.finished" }
+-- The library role token each state's owner token follows, and the degraded facade's answer.
+C.FARM_STATE_FOLLOW = { none = "text.highlight", running = "sem.good", paused = "sem.statusWarn",
+  auto = "sem.warn", finished = "text.muted" }
 -- The upgrade rule's slots (toast spec §7.4, T13): an equip location's inventory slots. A two-slot
 -- location compares against the lower equipped item level. The ranged locations sit in slot 18 on
 -- WoW Forever (its ranged slot) and in the main hand on Retail, which has no slot 18 item.
