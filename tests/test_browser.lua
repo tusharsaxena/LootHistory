@@ -1182,6 +1182,34 @@ test("Browser: the lock mark shows unlock while unlocked and lock while locked (
   end)
 end)
 
+test("Browser: a repaint swaps the mark's art through the library's SetArt (RV124A-LH)", function()
+  -- WidgetsHeader minor 3's btn:SetArt owns the mark's texture, so its GetArt stays truthful and a
+  -- later badge or crop refits the art it really shows. red under: a hand SetTexture on mark.icon
+  -- (GetArt keeps answering the build-time art), or a SetArt that is not called with the face.
+  withLockMark(function(_, mark)
+    assertTrue(type(mark.SetArt) == "function", "the mark carries WidgetsHeader 3's SetArt")
+    local real, calls = mark.SetArt, {}
+    mark.SetArt = function(self, icon, crop) calls[#calls + 1] = icon; return real(self, icon, crop) end
+    local ok, err = pcall(function()
+      B:PaintLockMark()
+      assertEqual(calls[#calls], "unlock", "unlocked: SetArt with the unlock face")
+      assertEqual(mark:GetArt(), "unlock", "GetArt answers the art the mark shows")
+      NS.Schema:Set("settings.locked", true)
+      B:PaintLockMark()
+      assertEqual(calls[#calls], "lock", "locked: SetArt with the lock face")
+      assertEqual(mark:GetArt(), "lock")
+    end)
+    mark.SetArt = real
+    if not ok then error(err, 0) end
+  end)
+  -- A WidgetsHeader 2 mark (no SetArt) still gets its face, on its icon texture.
+  local path
+  local old = { icon = { SetTexture = function(_, p) path = p end }, GetScript = function() return nil end }
+  B:PaintMark(old, "lock", "Unlock the window")
+  assertEqual(path, NS.Icon("lock"), "no SetArt: the catalog path on the mark's icon")
+  assertEqual(old.__tip, "Unlock the window")
+end)
+
 test("Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)", function()
   -- red under: a click that writes nothing, a second lock state, or a mark left on its old face.
   withLockMark(function(_, mark)

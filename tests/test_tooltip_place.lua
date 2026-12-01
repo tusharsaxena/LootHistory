@@ -126,6 +126,62 @@ test("tooltip placement: a tooltip that grows after Show is placed again, only w
   end)
 end)
 
+-- RV124A-LH (Tooltip minor 2): Compat.PlaceTooltip places through the library's PlaceOr and keeps
+-- the tooltip placed with FollowGrowth, so the growth hook is the library's, not core/Compat.lua's.
+-- What that adds over the retired host hook: a next-frame pass (an item tooltip refilled before its
+-- first size event is still placed again), and a function place (the Charts host's ctx:PlaceTip) is
+-- re-run on growth too, because Replace repeats the whole remembered PlaceOr call. red under: the
+-- host's own OnSizeChanged hook (no next-frame pass is owed; a function-placed tip is never re-run).
+test("tooltip placement: the tooltip follows its element through the library (next frame, function place)", function()
+  onScreen(function(scr, tip)
+    local win = scr.frame{ left = 100, bottom = 10, width = 600, height = 400 }
+    local row = scr.frame{ left = 100, bottom = 30, width = 600, height = 20, parent = win }
+    assertTrue(NS.Compat.ShowItemTooltip(row, "|Hitem:7|h[Apple]|h"), "the item tooltip drew")
+    assertTrue(Tip.__follow[tip] == row, "the library follows the tooltip for the row")
+    assertTrue(Tip.__followDue[tip] == true, "a next-frame pass is owed")
+    -- Refilled to 300 px with no size event yet: the next-frame pass places it again.
+    tip:__size(200, 300)
+    Tip.__regrow(tip)
+    local _, b, _, t = scr.rectOf(tip)
+    assertEqual(b, 0, "the next-frame pass kept its bottom on the screen")
+    assertEqual(t, 300, "and moved its top up")
+
+    local mark = scr.frame{ left = 300, bottom = 500, width = 10, height = 10 }
+    local calls = 0
+    local function place(tt)
+      calls = calls + 1
+      tt:ClearAllPoints()
+      tt:SetPoint("BOTTOM", mark, "TOP", 0, 4)
+      return "above"
+    end
+    NS.Compat.OwnTooltip(mark)
+    tip:Show()
+    assertEqual(NS.Compat.PlaceTooltip(mark, place), "above")
+    assertEqual(calls, 1)
+    tip:__size(200, 120)
+    tip:__fire("OnSizeChanged", 200, 120)
+    assertEqual(calls, 2, "a function-placed tooltip is placed again by the same function on growth")
+  end)
+end)
+
+-- Compat.HideTooltipFor hides the tooltip only while its owner still holds it (Tip.HideFor since
+-- RV124A-LH). red under: a bare Hide (another element's or addon's tooltip vanishes), or a nil owner
+-- hiding an unowned tooltip.
+test("tooltip placement: HideTooltipFor hides only its owner's tooltip", function()
+  onScreen(function(scr, tip)
+    local a = scr.frame{ left = 100, bottom = 100, width = 20, height = 20 }
+    local b = scr.frame{ left = 200, bottom = 100, width = 20, height = 20 }
+    NS.Compat.OwnTooltip(a)
+    tip:Show()
+    assertEqual(NS.Compat.HideTooltipFor(b), false, "another element's leave leaves it")
+    assertTrue(tip:IsShown(), "still shown")
+    assertEqual(NS.Compat.HideTooltipFor(nil), false, "a nil owner hides nothing")
+    assertTrue(tip:IsShown(), "still shown")
+    assertEqual(NS.Compat.HideTooltipFor(a), true, "its owner's leave hides it")
+    assertEqual(tip:IsShown(), false, "hidden")
+  end)
+end)
+
 -- The fallback: unreadable geometry, or no Tooltip major at all (a degraded install). red under: the
 -- cursor, a corner anchor, or nothing placed at all.
 test("tooltip placement: unreadable geometry or no Tooltip major attaches it above the element", function()

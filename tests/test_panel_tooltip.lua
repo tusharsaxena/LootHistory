@@ -311,6 +311,27 @@ test("Tooltip picker: the addon's stand-down closes the browser and refuses it u
   end)
 end)
 
+test("Tooltip picker: the browser is the IconBrowser lease's, and a profile change closes it (RV124A-LH)", function()
+  -- IconBrowser minor 3's IB.Lease is the page's seam: one browser built on the first ask, closed on
+  -- the stand-down and on an AceDB profile change, copy or reset. The page's own hide and tab change
+  -- already canceled; a profile switched by slash while Containers stays up did not. red under: the
+  -- retired build-once locals (the switch leaves the browser open over the new profile's icons).
+  onContainers(function()
+    local b = TT.Browser()
+    assertTrue(b ~= nil and TT.Browser() == b, "one browser, built on the first ask")
+    assertTrue(TT.PickIcon(CONT.BAGS))
+    assertTrue(b:IsOpen())
+    local db = NS.db
+    local ok, err = pcall(function()
+      db:SetProfile("RV124A-LH")
+      assertFalse(b:IsOpen(), "the profile switch closed the browser, as Cancel")
+    end)
+    db:SetProfile("Default")
+    db:DeleteProfile("RV124A-LH")
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing", function()
   onContainers(function(_, ctx)
     local real = NS.IconBrowserLib

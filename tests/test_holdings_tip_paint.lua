@@ -88,6 +88,31 @@ test("HoldingsTipPaint: the separator hangs across the spacer line, one pixel ta
   end)
 end)
 
+test("HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)", function()
+  -- CorePixel minor 2 published Core.PixelSize for this very site (LibKa0s#117); the private
+  -- __PixelSize stays only as the fallback for an older winning copy. red under: a read of
+  -- __PixelSize while the public member exists, or a height that ignores the library's answer.
+  local core = M.LibStub("LibKa0s-Core-1.0", true)
+  local saved = { core.PixelSize, core.__PixelSize }
+  local seen
+  core.PixelSize = function(frame, n) seen = frame; return 0.75 * (n or 1) end
+  core.__PixelSize = function() return 9 end
+  local ok, err = pcall(with, nil, function(h, tip)
+    show(h, tip)
+    local tex = P().RuleOf(tip)
+    assertTrue(seen == tip, "measured at the tooltip's own scale")
+    assertEqual(tex:GetHeight(), 0.75, "the public PixelSize's answer")
+  end)
+  core.PixelSize = nil
+  local ok2, err2 = pcall(with, nil, function(h, tip)
+    show(h, tip)
+    assertEqual(P().RuleOf(tip):GetHeight(), 9, "an older copy without PixelSize: __PixelSize")
+  end)
+  core.PixelSize, core.__PixelSize = saved[1], saved[2]
+  if not ok then error(err, 0) end
+  if not ok2 then error(err2, 0) end
+end)
+
 test("HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider", function()
   -- red under: the token left out of the owner table (it would answer nil on Ka0s Default).
   local r, g, b, a = NS.Skin.Color(C.TIP_RULE_TOKEN)

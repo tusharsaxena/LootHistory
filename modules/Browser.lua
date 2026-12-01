@@ -162,10 +162,16 @@ end
 
 --- Repaint one header mark's art (catalog `icon`) and tooltip; a no-op with no mark. W.HeaderButtons
 --- evaluates both once, at build, so a mark whose face follows a state is repainted by its host.
+--- The art goes through the mark's own SetArt (WidgetsHeader minor 3, RV124A-LH), which owns the
+--- texture and keeps GetArt truthful; a WidgetsHeader 2 mark, which has none, gets the texture.
 function B:PaintMark(mark, icon, tip)
   if not mark then return end
-  local path = NS.Icon and NS.Icon(icon)
-  if mark.icon and path then mark.icon:SetTexture(path) end
+  if type(mark.SetArt) == "function" then
+    mark:SetArt(icon)
+  else
+    local path = NS.Icon and NS.Icon(icon)
+    if mark.icon and path then mark.icon:SetTexture(path) end
+  end
   mark.__tip = tip
   -- The library reads __tip only on hover, so a tooltip already open on this mark is rewritten now.
   local gt = GameTooltip

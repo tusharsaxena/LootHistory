@@ -384,7 +384,7 @@ Total.
 - CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 
-### test_tooltip_place.lua (9)
+### test_tooltip_place.lua (11)
 
 - tooltip placement: LibKa0s-Tooltip-1.0 is loaded for core/Compat.lua to place through
 - tooltip placement: a body tooltip opens right of the window, level with the row, 2 px off
@@ -392,6 +392,8 @@ Total.
 - tooltip placement: a chrome tooltip is centered 2 px above its control, below only at the top
 - tooltip placement: a function place (the Charts host's ctx:PlaceTip) places it instead
 - tooltip placement: a tooltip that grows after Show is placed again, only while still ours
+- tooltip placement: the tooltip follows its element through the library (next frame, function place)
+- tooltip placement: HideTooltipFor hides only its owner's tooltip
 - tooltip placement: unreadable geometry or no Tooltip major attaches it above the element
 - tooltip placement: every Compat Show* helper owns at ANCHOR_NONE and places after Show
 - tooltip placement: no shipped file anchors a tooltip at a corner or the cursor
@@ -1111,7 +1113,7 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser.lua (89)
+### test_browser.lua (90)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1193,6 +1195,7 @@ Total.
 - Browser: the History title bar reads farm · lock · settings · close (AF-HDR-LH, #39)
 - Browser: the farm mark is the `farm` extra, and a click runs the bare /lh farm verb once (#39)
 - Browser: the lock mark shows unlock while unlocked and lock while locked (AF-HDR-LH)
+- Browser: a repaint swaps the mark's art through the library's SetArt (RV124A-LH)
 - Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)
 - Browser: a click under the cursor rewrites the open tooltip (AF-HDR-LH review)
 - Browser: /lh lock and /lh unlock write settings.locked and repaint the mark (AF-HDR-LH)
@@ -1839,9 +1842,10 @@ Total.
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
-### test_holdings_tip_paint.lua (16)
+### test_holdings_tip_paint.lua (17)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
+- HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
 - HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider
 - HoldingsTipPaint: a rebuild claims the rule again, and a hide takes it down on the next frame
 - HoldingsTipPaint: a tooltip that comes back with no block loses the rule on the next frame
@@ -2105,7 +2109,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (22)
+### test_panel_tooltip.lua (23)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2120,6 +2124,7 @@ Total.
 - Tooltip picker: a default opens on Game icons' items, and Choose writes the pick
 - Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
 - Tooltip picker: the addon's stand-down closes the browser and refuses it until the stand-up
+- Tooltip picker: the browser is the IconBrowser lease's, and a profile change closes it (RV124A-LH)
 - Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing
 - Tooltip editor: each row lays out the icon, Choose icon..., the clear mark and the swatch, in that order (F22)
 - Tooltip editor: Choose icon... opens the same browser the icon does, for the row's container (F22)
@@ -3365,7 +3370,7 @@ Total.
 | test_compat_tooltip.lua | 30 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 8 |
-| test_tooltip_place.lua | 9 |
+| test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
 | test_holdings_tally.lua | 33 |
@@ -3388,7 +3393,7 @@ Total.
 | test_escrow.lua | 21 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser.lua | 89 |
+| test_browser.lua | 90 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3410,7 +3415,7 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
 | test_holdings_tip.lua | 45 |
-| test_holdings_tip_paint.lua | 16 |
+| test_holdings_tip_paint.lua | 17 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3420,7 +3425,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 22 |
+| test_panel_tooltip.lua | 23 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3478,4 +3483,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2959** |
+| **Total** | **2964** |

@@ -37,7 +37,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 8 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals |
 | CAP-1 to 38 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail) |
-| HIST-1 to 53 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
+| HIST-1 to 56 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -49,7 +49,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 21 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
+| TIP-1 to 22 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
@@ -1297,6 +1297,28 @@ as a plain row or as its class color, Character: Current not lit while only you 
 Lua error.
 Result:
 
+**HIST-55. The title-bar marks swap their faces (RV124A-LH; LibKa0s v1.124.0, WidgetsHeader 3's
+SetArt).** Client: both. `/lh show` → the History title bar's padlock is open while the window is
+unlocked; click it → it reads closed, its tooltip *Unlock the window*; click again → open, *Lock the
+window*. `/lh farm`, then on the farm panel click the padlock (the same flip) and the minimize mark →
+it turns from *fullscreen-exit* to *fullscreen-enter* and back, with its tooltip following. Every face
+is drawn whole and the same size as before, sharp, never cropped, stretched or blank; hover each mark
+→ it lights as before. Pick **Obsidian** on the Skin tab → the marks keep their current faces. Fail: a
+mark that keeps its old face after a click, a blank or resized face, or a Lua error. Result:
+
+**HIST-56. Tooltips stay placed as they fill in, and close only for their own element (RV124A-LH;
+LibKa0s v1.124.0, Tooltip 2's PlaceOr, FollowGrowth and HideFor).** Client: both. Right after a
+`/reload` (so few items are cached), `/lh show` with the window near the bottom of the screen, hover
+History rows of items you have not looked at this session → each tooltip opens beside the window,
+level with the row, and when it grows as the item data arrives it stays on the screen (it moves up
+rather than running off the bottom). Do the same on the Holdings tab and on a farm list. On Insights,
+hover a chart bar and a legend chip → the tooltip opens where it did before and stays on the screen
+as it fills. Move from one row straight onto the next → the tooltip follows the new row and never
+blinks off. Hover a toast, then move onto an item in your bags → the bag item's tooltip stays up.
+Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one left behind on the
+wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
+Result:
+
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
 (about 6 px), with **Export** and **Clear** flush to that margin. Drag the window wider, then
@@ -2281,6 +2303,18 @@ change. `/reload` → a picked glyph and its color are kept. Fail: a Choose icon
 another container, a blank Glyphs cell, a glyph drawn cropped or in the wrong color, a tint on a
 Blizzard item icon, a clear that keeps the color, a picker left up after leaving the page, or a Lua
 error. Result:
+
+**TIP-22. The icon browser closes on a profile change; the separator is still one pixel (RV124A-LH;
+LibKa0s v1.124.0, IconBrowser 3's Lease and Core.PixelSize).** Client: both. `/lh config` → Tooltip →
+Containers, click **Bank**'s icon → the browser opens. With the page still on Containers, type
+`/lh profile` and switch to another profile (or make one on the Profiles page from chat and switch
+by slash) → the browser closes as Cancel, nothing is written to either profile's Bank icon. Switch
+back, open it again, then `/lh disable` → it closes, and the icon buttons gray and say why; `/lh
+enable` → they open it again. Leave the settings window with the browser open → it closes. Hover an
+item you hold → the holdings block's separator line is one physical pixel tall and crisp, at UI scale
+1.0 and at a lower UI scale. Fail: a browser left open over another profile, a pick written to the
+wrong profile, a browser that opens while disabled, a separator thicker than a pixel or missing, or
+a Lua error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -3743,6 +3777,10 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the LibKa0s v1.124.0 clear-win adoptions (RV124A-LH, 2026-12-01), awaiting the owner, each
+new and on both clients: HIST-55 (the title-bar marks through SetArt), HIST-56 (tooltip placement and
+growth through Tooltip 2) and TIP-22 (the icon browser lease and the public PixelSize).
 
 Added by feedback round 2's Layout tab and layout model (F33, F34, F36, F37, R3.1 and R3.2, 2026-12-01),
 awaiting the owner: TOAST-25 rewritten (the side list, the toast itself as the preview with clickable

@@ -17,7 +17,7 @@ local P = NS.HoldingsTipPaint
 -- textures, so the client places it and no rebuild blinks it. A clear or a hide marks it stale, the
 -- refill claims it again, and the next frame's sweep hides one that nothing claimed (no ghost on a
 -- tooltip that came back without the block). It is one physical pixel tall (LibKa0s-Core's
--- __PixelSize, 1 without it), inset C.TIP_RULE_INSET from each edge, the white square tinted the
+-- PixelSize, 1 without it), inset C.TIP_RULE_INSET from each edge, the white square tinted the
 -- owner token `lh.tipRule` (core/SkinSetup.lua), painted again on every skin switch.
 --
 -- THE HEADER FONT IS A FONT OBJECT OF THE BLOCK'S, NEVER SetFont. A tooltip line's font strings are
@@ -78,10 +78,12 @@ end
 
 -- ── the separator (D34) ───────────────────────────────────────────────────────────────────────
 
--- One physical pixel in `tip`'s units: LibKa0s-Core's __PixelSize, 1 without it.
+-- One physical pixel in `tip`'s units: LibKa0s-Core's public PixelSize (CorePixel minor 2), the
+-- private __PixelSize on an older winning copy, 1 without either.
 local function onePixel(tip)
   local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
-  local px = core and type(core.__PixelSize) == "function" and core.__PixelSize(tip, 1) or nil
+  local f = core and (type(core.PixelSize) == "function" and core.PixelSize or core.__PixelSize)
+  local px = type(f) == "function" and f(tip, 1) or nil
   if type(px) ~= "number" or px <= 0 then return 1 end
   return px
 end

@@ -173,8 +173,13 @@ end
 
 local iconState   -- whether a container's icon can be picked now (the editor's, below)
 
-local browser
-local stoodDown = false
+-- THE LEASE (IconBrowser minor 3, RV124A-LH): IB.Lease is the seam this page carried by hand, the
+-- one browser built on the first ask, closed on the addon's stand-down (and an Open refused until the
+-- stand-up), on an AceDB profile change, copy or reset, and when the settings window hides. The lease
+-- is made on the first call, never at load: this file loads before OnInitialize makes NS.db, and the
+-- lease registers its profile callbacks on the db it is given. The degraded stub has no Lease (and
+-- no New), so there is no lease, no browser, and the icon buttons say why (iconState below).
+local lease
 
 local function schedule(sec, fn)
   local timer = C_Timer
@@ -186,18 +191,23 @@ end
 --- tab is offered, the Glyphs tab with its set filter, color swatch and search (feedback round F22,
 --- which retired spec A6's hidden tab): the addon ships the whole catalog (`LibKa0s icons: all` in
 --- CLAUDE.md), and a glyph is drawn in its container's color.
-function TT.Browser()
-  if browser then return browser end
+local function leaseOf()
+  if lease then return lease end
   local IB = NS.IconBrowserLib
-  if not (IB and IB.New and type(O) == "table") then return nil end
-  browser = IB:New({
-    owner = addonName, helpers = O, title = NS.BRAND,
+  if not (IB and type(IB.Lease) == "function") then return nil end
+  lease = IB.Lease({
+    owner = addonName, title = NS.BRAND, db = NS.db,
+    helpers = function() return type(O) == "table" and O or nil end,
     print = function(line) NS.Print(line) end,
     schedule = schedule, copyWindow = NS.CopyWindow,
     layers = { strata = C.LAYERS.STRATA.MODAL, popup = C.LAYERS.STRATA.POPUP },
   })
-  if stoodDown then browser:StandDown() end
-  return browser
+  return lease
+end
+
+function TT.Browser()
+  local l = leaseOf()
+  return l and l:Browser() or nil
 end
 
 -- THE COLOR PICKER OUTLIVES ITS SWATCH (Quick Comms' settings/Editors.lua). Blizzard's
@@ -219,21 +229,21 @@ TT._releasePicker = releasePicker   -- tests only
 --- Close the browser without choosing, and the swatch's color picker (leaving the page or the
 --- Containers tab).
 function TT.CancelBrowser()
-  if browser then browser:Cancel() end
+  if lease then lease:Cancel() end
   releasePicker()
 end
 
 -- The addon's stand-down and stand-up (core/LifecycleSetup.lua): a stand-down closes the browser and
 -- refuses an Open until the stand-up. The icon buttons say so meanwhile (iconState below).
 function TT.StandDown()
-  stoodDown = true
-  if browser then browser:StandDown() end
+  local l = leaseOf()
+  if l then l:StandDown() end
   releasePicker()
 end
 
 function TT.StandUp()
-  stoodDown = false
-  if browser then browser:StandUp() end
+  local l = leaseOf()
+  if l then l:StandUp() end
 end
 
 --- Whether the request a container's button opened is still live: the page shown, on Containers.
@@ -347,7 +357,7 @@ iconState = function(c)
   local reason = rowReason(c)
   if reason then return false, reason end
   if not (NS.IconBrowserLib and NS.IconBrowserLib.New) then return false, NS.LIBKA0S_MISSING end
-  if stoodDown then return false, NS.RefusalLine and NS.RefusalLine() or nil end
+  if lease and lease:IsStoodDown() then return false, NS.RefusalLine and NS.RefusalLine() or nil end
   return true, "Click to pick this container's icon: the game's icons, the raid markers or the LibKa0s glyphs."
 end
 TT._iconState = iconState   -- tests only
