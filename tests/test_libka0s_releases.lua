@@ -833,13 +833,13 @@ test("v1.122.0: the vendored minors and the kit revision match the release", fun
 end)
 
 -- v1.123.0 (unreleased, branch feat/2026-11-30-lh-feedback-2; Loot History feedback round 2): LibKa0s-Feed-1.0
--- key 2.4.4.1.2.1 (Feed 2, FeedModel 4: exit animations; FeedRow 4: the pixel-snapped bar; FeedRowFit 1, peeled
+-- key 2.4.5.1.2.1 (Feed 2, FeedModel 4: exit animations; FeedRow 5: the bar in UI units snapped to whole pixels, F39; FeedRowFit 1, peeled
 -- from FeedRow; FeedInput 2; FeedPreview 1: Feed.PreviewRow) and OptionsTabs 18 (a fourth banner act, F32);
 -- the kit unmoved at 67.
 test("v1.123.0 (unreleased): the vendored minors match the branch", function()
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor the branch")
-  assertEqual(feed.MODULES.Feed, 2); assertEqual(feed.MODULES.FeedModel, 4); assertEqual(feed.MODULES.FeedRow, 4)
+  assertEqual(feed.MODULES.Feed, 2); assertEqual(feed.MODULES.FeedModel, 4); assertEqual(feed.MODULES.FeedRow, 5)
   assertEqual(feed.MODULES.FeedRowFit, 1); assertEqual(feed.MODULES.FeedInput, 2); assertEqual(feed.MODULES.FeedPreview, 1)
   assertTrue(type(feed.PreviewRow) == "function", "Feed.PreviewRow")
   assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs, 18)

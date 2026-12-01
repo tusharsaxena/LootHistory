@@ -20,6 +20,8 @@ Layout tab's preview is held to (F34).
 | F36 | Layout model | An element may be placed in more than one slot (amends F17's "at most one slot per type"); Add element lists every element not already in the selected slot, each tagged with the slots it sits in (one in this slot already would only move to the end). |
 | F37 | Layout editor | Every element has a clear name and a one-line description (shown in Add element's entries and the list's tooltips); Add element is sorted alphabetically. The samples carry every value an element reads (AH and vendor prices, counts, caps, standings, ranks), so every element shows in the preview and in test mode. Owner report: AH price placed in Row 2 right, and a second element in Row 2 left, drew nothing; cause: the samples carried no AH price. |
 | F38 | Toast countdown | A 1 px bar draws 1 physical pixel on every toast (owner report: some bars drew thicker): the bar's height and position snap to the pixel grid. Library work (`FeedRow`). |
+| F39 | Toast countdown | Amends F38 (owner, 2026-12-01): the bar's height stays in **UI units**, as before (the default look unchanged), and each bar snaps to whole physical pixels so bars of one height match; a height of 1 may draw 2 px on a high-DPI screen. |
+| F40 | Release order | Owner, 2026-12-01: the other LibKa0s branch (`feat/2026-11-30-libka0s-112-125`) releases first as v1.123.0; round 2's library work then rebases onto it, takes the next minors (Feed 3, FeedModel 5, FeedRow and OptionsTabs after theirs), reconciles the overlapping drop logic (their free drop vs our nearest-slot re-slot) and releases as v1.124.0; Loot History re-vendors from that tag before round 2 merges. |
 
 ## Standards
 

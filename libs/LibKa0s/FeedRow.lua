@@ -49,10 +49,11 @@
 --            "right" (the edge it is anchored at, inset by the border), barDirection "drain" (it
 --            shrinks as the hold runs out) or "fill" (it grows from empty, drawing 1 - frac). Set in
 --            Restyle, so a Refresh re-anchors and re-sizes it; the row reserves no space for it.
---            On the pixel grid (minor 4) where the client answers PixelUtil's factor and the row
---            an effective scale: barHeight is that many PHYSICAL pixels (rounded) and the border
---            inset a whole number of them, so every row draws the same lines wherever it sits;
---            otherwise UI units, as before
+--            On the pixel grid (minor 5) where the client answers PixelUtil's factor and the row
+--            an effective scale: barHeight stays UI units and draws as max(1, round(barHeight x
+--            pixels per unit)) WHOLE physical pixels, the border inset the nearest whole number of
+--            them, so every bar of one height draws the same lines wherever it sits; otherwise UI
+--            units, unsnapped, as before
 --   track    barTrack (default off): a flat texture behind the bar across the whole inner width,
 --            at its height and edge, in barTrackColor, the skin's `bar.bg` under
 --            barTrackColorFromSkin; made on first use, shown while the countdown runs (a frac over
@@ -87,11 +88,14 @@
 -- row's geometry on R.geo for FeedPreview's Regions; the bar's height and inset snap to the pixel
 -- grid (Row.Bar's width counts the snapped inset). Row.PartOf, Row.EMPTY and the three gaps are
 -- published for FeedRowFit.lua.
+-- Minor 5 (the owner's ruling of 2026-12-01 on Loot History F38): barHeight is UI units again, as
+-- before minor 4, its drawn height snapped to max(1, round(barHeight x pixels per unit)) whole
+-- physical pixels; minor 4 had counted it in physical pixels (1 was 1 px at any scale).
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 4
+local ROW_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -404,14 +408,15 @@ local function pixelOf(f)
 end
 
 --- The bar and its track on the edge and side the style names, at its height, inset by the border,
---- both on the pixel grid where the client answers one (minor 4); drops the width cache so the next
---- Bar re-sizes. `st` nil (an older model) is the old look.
+--- both on the pixel grid where the client answers one (minor 5: the height UI units snapped to
+--- whole pixels, at least one); drops the width cache so the next Bar re-sizes. `st` nil (an older
+--- model) is the old look.
 local function placeBar(R, st)
   st = st or EMPTY
   local f, e = R.frame, R.edgeSize
   local h = finite(st.barHeight) and st.barHeight or BAR_HEIGHT
   local px = pixelOf(f)
-  if px then e, h = floor(e / px + 0.5) * px, max(1, floor(h + 0.5)) * px end
+  if px then e, h = floor(e / px + 0.5) * px, max(1, floor(h / px + 0.5)) * px end
   local top, right = st.barPosition == "top", st.barFrom == "right"
   local edge, y = top and "TOP" or "BOTTOM", top and -e or e
   local point = edge .. (right and "RIGHT" or "LEFT")
