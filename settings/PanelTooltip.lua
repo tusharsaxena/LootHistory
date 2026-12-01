@@ -112,17 +112,11 @@ function TT.SetShown(c, shown)
   return ok
 end
 
--- The seam's glyph helpers, read at call time and nil-safe: a seam that lost a member (the
--- library-less stub, a test's empty table) answers no glyph and no tint.
+-- The seam's glyph test, read at call time and nil-safe: a seam that lost a member (the
+-- library-less stub, a test's empty table) answers no glyph.
 local function isGlyph(icon)
   local IB = NS.IconBrowserLib
   return type(IB) == "table" and type(IB.IsGlyph) == "function" and IB.IsGlyph(icon) ~= nil
-end
-
-local function tintOf(color)
-  local IB = NS.IconBrowserLib
-  if not (type(IB) == "table" and type(IB.Tint) == "function") then return nil end
-  return IB.Tint(color)
 end
 
 -- Write container `c`'s glyph color (nil: none) when it moved; answers whether the row took it.
@@ -210,27 +204,15 @@ function TT.Browser()
   return l and l:Browser() or nil
 end
 
--- THE COLOR PICKER OUTLIVES ITS SWATCH (Quick Comms' settings/Editors.lua). Blizzard's
--- ColorPickerFrame is not modal, and a row's swatch opened it; left up when the page goes, it would
--- go on writing a container's color from a page no one sees. So the row whose swatch opened it is
--- noted (a click that leaves the picker shown), the container it opened for kept with it, and the
--- picker is hidden where the browser is canceled.
-local pickerRow
+-- THE COLOR PICKER OUTLIVES ITS SWATCH: the swatch is the library's (O.IconChooser, IC-LH), which
+-- notes the click that left Blizzard's non-modal ColorPickerFrame shown and hides it when that
+-- swatch is released. The rows' choosers are released with the Containers tab's placeholder (a
+-- render of the page, another tab drawn), so the picker goes with them; this file keeps no picker
+-- bookkeeping of its own.
 
-local function releasePicker()
-  local r = pickerRow
-  pickerRow = nil
-  if r then r.pickFor = nil end
-  local picker = ColorPickerFrame
-  if r and picker and picker:IsShown() then picker:Hide() end
-end
-TT._releasePicker = releasePicker   -- tests only
-
---- Close the browser without choosing, and the swatch's color picker (leaving the page or the
---- Containers tab).
+--- Close the browser without choosing (leaving the page or the Containers tab).
 function TT.CancelBrowser()
   if lease then lease:Cancel() end
-  releasePicker()
 end
 
 -- The addon's stand-down and stand-up (core/LifecycleSetup.lua): a stand-down closes the browser and
@@ -238,7 +220,6 @@ end
 function TT.StandDown()
   local l = leaseOf()
   if l then l:StandDown() end
-  releasePicker()
 end
 
 function TT.StandUp()
@@ -252,21 +233,20 @@ local function stillOpen()
   return ctx ~= nil and ctx.panel:IsShown() and ctx.activeTab == "Containers"
 end
 
---- Open the browser for container `c` (its icon, or its Choose icon... button). A stored pick opens
---- on the tab that owns it, a glyph in its stored color. The D29 defaults are paths no tab owns (the
---- Game icons tab owns only texture ids), so with nothing selected the Game icons tab is shown, on
---- its items (spec A7). Choose writes the pick and a glyph's color; Cancel writes nothing.
+local chooserFor   -- the chooser drawn for a container now (the editor's, below)
+
+--- Open the browser for container `c` (its icon, or its Choose icon... button), through the row's
+--- O.IconChooser handle: the library opens the lease on the stored pick (refused in combat), a glyph
+--- in its stored color, and its Choose writes through the row's spec (TT.SetIcon). The D29 defaults
+--- are paths no tab owns (the Game icons tab owns only texture ids), so with nothing selected the
+--- Game icons tab is shown, on its items (spec A7). Cancel writes nothing.
 --- @return boolean opened
 function TT.PickIcon(c)
   if not iconState(c) then return false end
+  local h = chooserFor(c)
+  if not (h and h.Open()) then return false end
   local b = TT.Browser()
-  if not b then return false end
-  local opened = b:Open({
-    icon = TT.IconOf(c), color = TT.ColorOf(c), owner = c, valid = stillOpen,
-    onChoose = function(icon, color) TT.SetIcon(c, icon, color) end,
-  })
-  if not opened then return false end
-  local state = b:State()
+  local state = b and b:State()
   if state and state.selected == nil then
     b:SetTab("game")
     b:SetFilter("items")
@@ -276,23 +256,25 @@ end
 
 -- ── the segment editor (spec 2.1; the settings/PanelAuction.lua precedent) ───────────────────
 --
--- `[handle] [shown] [name] [icon] [Choose icon...] [clear] [swatch]`, one row per container (the
--- chooser run from the icon on is Quick Comms' settings/Editors.lua IconChooser, feedback round F22:
--- the icon, Choose icon... after a gap, the clear mark right after it, then the Icon color swatch). The rows are real frames, made
--- once per session on a host this file owns and re-parented to a fresh placeholder on every render
--- of the Containers tab, as the AH price table's are: nothing is allocated twice. The host draws no
+-- `[handle] [shown] [name] [chooser]`, one row per container, where the chooser is the library's
+-- icon chooser row (O.IconChooser, LibKa0s v1.123.0 OptionsIconChooser minor 1, promoted from the
+-- row Quick Comms and this file each built by hand; IC-LH): the icon as it is drawn, Choose icon...
+-- after a gap, the clear mark, then the Icon color swatch. The row frames are real frames, made once
+-- per session on a host this file owns and re-parented to a fresh placeholder on every render of the
+-- Containers tab, as the AH price table's are. Each render puts a fresh chooser on each row (AceGUI's
+-- pool, so nothing is allocated twice) and the placeholder's release gives it back. The host draws no
 -- row fill or border; the reorder list's boxes are the chrome (options-ui-§18). Without
 -- LibKa0s-Widgets-1.0 there is no handle and no box, and the rows still show and hide.
 
-local ROW_H = 26
--- The columns from the handle's gutter: the box, the name, the icon (PREVIEW_MAX wide), Choose
--- icon... CHOOSER_GAP after it, the clear mark's CLEAR_W cell, the swatch.
-local CHOOSER_GAP, CHOOSE_W, CLEAR_W, CLEAR_GLYPH, SWATCH_W = 8, 110, 24, 16, 120
+-- The chooser's preview is 44 px tall (the library's PREVIEW_H), so a row is a little taller.
+local ROW_H = 46
+-- The columns from the handle's gutter: the box, the name, the chooser.
 local COL = { check = 0, name = 30, icon = 140 }
-COL.choose = COL.icon + 24 + CHOOSER_GAP
-COL.clear = COL.choose + CHOOSE_W
-COL.swatch = COL.clear + CLEAR_W
 TT._COL = COL   -- tests only
+-- The chooser row's width: the preview (36) and its gap (8), Choose icon... and the swatch at 0.4
+-- each, and the clear's 24 sum to 348 of it, so AceGUI's Flow layout never wraps the swatch.
+local CHOOSER_W = 350
+TT._CHOOSER_W = CHOOSER_W   -- tests only
 local PREVIEW_MIN, PREVIEW_MAX = 12, 24
 local PANEL = { panel = true }
 
@@ -367,109 +349,6 @@ local function previewSize()
   return math.max(PREVIEW_MIN, math.min(PREVIEW_MAX, v))
 end
 
-local function iconButton(rf, r, gutter)
-  local b = CreateFrame("Button", nil, rf)
-  b:SetSize(PREVIEW_MAX, PREVIEW_MAX)
-  b:SetPoint("LEFT", rf, "LEFT", gutter + COL.icon, 0)
-  local tex = b:CreateTexture(nil, "ARTWORK")
-  tex:SetAllPoints()
-  tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  b.tex = tex
-  b:SetScript("OnClick", function() if r._c then TT.PickIcon(r._c) end end)
-  tipScripts(b, function()
-    local c = r._c
-    if not c then return nil end
-    return C.TIP_CONTAINER_LABEL[c], select(2, iconState(c))
-  end)
-  return b
-end
-
--- Choose icon... (F22): the same browser the icon opens, a held AceGUI Button as the box is.
-local function chooseCell(rf, r, gutter)
-  local btn = NS.Panel._acquire("Button")
-  btn:SetText(L["Choose icon\226\128\166"])
-  btn:SetWidth(CHOOSE_W)
-  btn.frame:SetParent(rf)
-  btn.frame:ClearAllPoints()
-  btn.frame:SetPoint("LEFT", rf, "LEFT", gutter + COL.choose, 0)
-  btn.frame:Show()
-  btn:SetCallback("OnClick", function() if r._c then TT.PickIcon(r._c) end end)
-  btn:SetCallback("OnEnter", function()
-    local c = r._c
-    if c then NS.Compat.ShowTextTooltip(btn.frame, L["Choose icon\226\128\166"], select(2, iconState(c))) end
-  end)
-  btn:SetCallback("OnLeave", function() NS.Compat.HideTooltipFor(btn.frame) end)
-  r.choose = btn
-end
-
--- The swatch's write: the picked color as stored (white is none), for the container it opened on.
-local function swatchWrite(r, red, green, blue)
-  local c = r.pickFor or r._c
-  if not c then return end
-  local IB = NS.IconBrowserLib
-  local picked = type(IB.ColorFrom) == "function" and IB.ColorFrom(red, green, blue) or nil
-  if TT.ColorOf(c) ~= picked and TT.SetColor(c, picked) and r._c == c then
-    local hidden, picks = stored(HIDDEN), stored(ICONS)
-    r:paint(hidden, picks)
-  end
-end
-
--- The Icon color swatch (F22): an AceGUI ColorPicker held per row, live only while the container's
--- icon is a glyph. AceGUI's ColorPicker sends OnValueChanged on every drag tick and OnValueConfirmed
--- on OK or Cancel (Cancel with the old color), so it writes on both, only when the color moved.
-local function swatchCell(rf, r, gutter)
-  local sw = NS.Panel._acquire("ColorPicker")
-  sw:SetLabel(L["Icon color"])
-  sw:SetHasAlpha(false)
-  sw:SetWidth(SWATCH_W)
-  sw.frame:SetParent(rf)
-  sw.frame:ClearAllPoints()
-  sw.frame:SetPoint("LEFT", rf, "LEFT", gutter + COL.swatch, 0)
-  sw.frame:Show()
-  local function pick(_, _, red, green, blue) swatchWrite(r, red, green, blue) end
-  sw:SetCallback("OnValueChanged", pick)
-  sw:SetCallback("OnValueConfirmed", pick)
-  -- The row that opened the picker, and for which container (a repaint may move the slot on).
-  if sw.frame.HookScript then
-    sw.frame:HookScript("OnClick", function()
-      local picker = ColorPickerFrame
-      if picker and picker:IsShown() then pickerRow, r.pickFor = r, r._c end
-    end)
-  end
-  sw:SetCallback("OnEnter", function()
-    if r._c then
-      NS.Compat.ShowTextTooltip(sw.frame, L["Icon color"],
-        rowReason(r._c) or "The color this container's glyph is drawn in. Only a glyph takes a color; white is none.")
-    end
-  end)
-  sw:SetCallback("OnLeave", function() NS.Compat.HideTooltipFor(sw.frame) end)
-  r.swatch = sw
-end
-
--- The clear mark (F22, the row's default-icon reset mark moved after Choose icon...): the
--- container back to its default Blizzard icon, and its glyph color with it.
-local function clearButton(rf, r, gutter)
-  local b = CreateFrame("Button", nil, rf)
-  b:SetSize(CLEAR_GLYPH, CLEAR_GLYPH)
-  b:SetPoint("LEFT", rf, "LEFT", gutter + COL.clear + (CLEAR_W - CLEAR_GLYPH) / 2, 0)
-  local tex = b:CreateTexture(nil, "ARTWORK")
-  tex:SetAllPoints()
-  -- The catalog's `reset` mark. Without the library there is no art, and no browser to pick with
-  -- either, so the mark is not drawn; Reset tooltip layout and the page Defaults still restore.
-  local art = NS.Icon and NS.Icon("reset")
-  if art then tex:SetTexture(art) else b:Hide() end
-  b.tex, b.art = tex, art
-  b:SetScript("OnClick", function() if r._c then TT.SetIcon(r._c, nil) end end)
-  tipScripts(b, function()
-    local c = r._c
-    if not c then return nil end
-    local body = stored(ICONS)[c] and "Put back this container's default icon, the game's own, and drop its color."
-      or "The default icon is in use."
-    return L["Clear icon"], rowReason(c) or body
-  end)
-  return b
-end
-
 local function nameCell(rf, r, gutter)
   local fs = rf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   fs:SetPoint("LEFT", rf, "LEFT", gutter + COL.name, 0)
@@ -503,6 +382,107 @@ end
 
 local paintRow   -- a slot's repaint, below
 
+-- ── the row's chooser (O.IconChooser, IC-LH) ─────────────────────────────────────────────────
+
+-- The chooser's words where this addon's differ from the library's (spec.L, read with rawget). The
+-- hovers are this file's own (chooserTip), since each names the slot's container now and its reason.
+local WORDS = { CHOOSE = L["Choose icon\226\128\166"], CLEAR = L["Clear icon"], COLOR = L["Icon color"] }
+
+-- The library adds its "Icon" label and its row to `parent`; the row's name is this editor's label,
+-- so the chooser is built into a parent that keeps nothing, its label released and its row placed.
+local DISCARD = { AddChild = function() end }
+
+--- A slot's chooser spec, made once with the slot: every member reads the slot's container at call
+--- time, so a slot repainted for another container (a drag) reads and writes that one. A pick equal
+--- to the default is stored as none (TT.SetIcon), so `get` answers nil while the default is drawn and
+--- the library idles the clear.
+local function chooserSpec(r)
+  return {
+    L = WORDS,
+    get = function()
+      local c = r._c
+      if not c then return nil, nil end
+      return stored(ICONS)[c], TT.ColorOf(c)
+    end,
+    default = function() return r._c and C.TIP_ICONS[r._c] or nil end,
+    choose = function(icon, color) if r._c then TT.SetIcon(r._c, icon, color) end end,
+    setColor = function(color) if r._c then TT.SetColor(r._c, color) end end,
+    valid = stillOpen,
+  }
+end
+
+local function pickBody(c) return (select(2, iconState(c))) end
+
+local function clearBody(c)
+  return rowReason(c) or (stored(ICONS)[c] and "Put back this container's default icon, the game's own, and drop its color."
+    or "The default icon is in use.")
+end
+
+local function colorBody(c)
+  return rowReason(c) or "The color this container's glyph is drawn in. Only a glyph takes a color; white is none."
+end
+
+-- A chooser control's hover, read on enter for the slot's container now, with the row's reason on
+-- every control (options-ui-§22), through the Compat body placement.
+local function chooserTip(w, r, title, body)
+  w:SetCallback("OnEnter", function()
+    local c = r._c
+    if c then NS.Compat.ShowTextTooltip(w.frame, title(c), body(c)) end
+  end)
+  w:SetCallback("OnLeave", function() NS.Compat.HideTooltipFor(w.frame) end)
+end
+
+local function containerName(c) return C.TIP_CONTAINER_LABEL[c] end
+local function chooseWord() return WORDS.CHOOSE end
+local function clearWord() return WORDS.CLEAR end
+local function colorWord() return WORDS.COLOR end
+
+--- Put a fresh chooser on slot `r` for this render, on the page's IB lease. Without O.IconChooser
+--- (an Options copy older than minor 39) the slot keeps its box and name, and no chooser.
+local function buildChooser(ctx, r)
+  if type(O.IconChooser) ~= "function" then return end
+  r.spec.lease = leaseOf()
+  local h = O.IconChooser(ctx, r.spec, DISCARD)
+  if not h then return end
+  h.label:Release()
+  local row = h.row
+  row.frame:SetParent(r.frame)
+  row.frame:ClearAllPoints()
+  row.frame:SetPoint("LEFT", r.frame, "LEFT", r.gutter + COL.icon, 0)
+  row:SetWidth(CHOOSER_W)
+  row:DoLayout()
+  row.frame:Show()
+  -- The openers go through TT.PickIcon (the row's gate, then the Game icons tab for a default); the
+  -- clear repaints its slot after, so the row's state is put back over the library's paint.
+  local function pick() if r._c then TT.PickIcon(r._c) end end
+  h.preview:SetCallback("OnClick", pick)
+  h.choose:SetCallback("OnClick", pick)
+  h.clear:SetCallback("OnClick", function() if h.Clear() and r._c then r:paint() end end)
+  chooserTip(h.preview, r, containerName, pickBody)
+  chooserTip(h.choose, r, chooseWord, pickBody)
+  chooserTip(h.clear, r, clearWord, clearBody)
+  if h.swatch then chooserTip(h.swatch, r, colorWord, colorBody) end
+  r.chooser = h
+end
+
+--- Give back every slot's chooser (its release hides a color picker its swatch opened).
+local function releaseChoosers(ctx)
+  for _, r in ipairs(ctx._segRows or {}) do
+    local h = r.chooser
+    r.chooser = nil
+    if h then h.row:Release() end
+  end
+end
+TT._releaseChoosers = releaseChoosers   -- tests only
+
+chooserFor = function(c)
+  local ctx = TT.ctx
+  for _, r in ipairs(ctx and ctx._segRows or {}) do
+    if r._c == c then return r.chooser end
+  end
+  return nil
+end
+
 --- The six row slots, made once on the host.
 local function buildRows(hf)
   local gutter = handleGutter()
@@ -512,52 +492,46 @@ local function buildRows(hf)
     rf:SetPoint("TOPLEFT", hf, "TOPLEFT", 0, -((i - 1) * ROW_H))
     rf:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -((i - 1) * ROW_H))
     rf:SetHeight(ROW_H)
-    local r = { frame = rf }
+    local r = { frame = rf, gutter = gutter }
     checkCell(rf, r, gutter)
     nameCell(rf, r, gutter)
-    r.icon = iconButton(rf, r, gutter)
-    chooseCell(rf, r, gutter)
-    r.reset = clearButton(rf, r, gutter)
-    swatchCell(rf, r, gutter)
-    r.paint = function(self, hidden, picks) paintRow(self, self._c, hidden, picks, previewSize()) end
+    r.spec = chooserSpec(r)
+    r.paint = function(self) paintRow(self, self._c, stored(HIDDEN), previewSize()) end
     rows[i] = r
   end
   return rows
 end
 
--- The icon's preview: a glyph whole and in its color (white, untinted, without one), anything else
--- trimmed and untinted. A pooled texture keeps the last tint it was given, so every paint sets one.
-local function paintPreview(tex, icon, color)
-  tex:SetTexture(icon)
-  local glyph = isGlyph(icon)
-  if glyph then tex:SetTexCoord(0, 1, 0, 1) else tex:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
-  local red, green, blue = tintOf(glyph and color or nil)
-  if red then tex:SetVertexColor(red, green, blue) end
+--- Repaint a slot's chooser for container `c`: the library paints the pick (IB.Resolve: the stored
+--- pick, else the D29 default; a glyph whole and in its color, a game icon cropped; the clear idle
+--- at the default; the swatch live on a glyph), the preview takes the Icon size, then the row's
+--- state grays what it must: the browser's openers while no pick can be made (iconState: the row
+--- off, no library, the stand-down), the clear and the swatch while the row is off.
+local function paintChooser(r, c, live, size)
+  local h = r.chooser
+  if not h then return end
+  r.spec.owner = c
+  h.Paint()
+  h.preview:SetImageSize(size, size)
+  if not iconState(c) then
+    h.preview:SetDisabled(true)
+    h.choose:SetDisabled(true)
+  end
+  if not live then
+    h.clear:SetDisabled(true)
+    if h.swatch then h.swatch:SetDisabled(true) end
+  end
 end
 
 --- Repaint one slot for container `c`.
-paintRow = function(r, c, hidden, picks, size)
+paintRow = function(r, c, hidden, size)
   r._c = c
   local live = rowReason(c) == nil
-  local icon, color = picks[c] or C.TIP_ICONS[c], TT.ColorOf(c)
-  local pickable = (iconState(c))
   r.check:SetValue(hidden[c] ~= true)
   r.check:SetDisabled(not live)
-  r.icon:SetSize(size, size)
-  paintPreview(r.icon.tex, icon, color)
-  r.icon:SetEnabled(pickable)
-  r.icon:SetAlpha(live and 1 or 0.45)
-  r.choose:SetDisabled(not pickable)
   r.name:SetText(C.TIP_CONTAINER_LABEL[c])
   paintText(r.name, live and "text.body" or "text.disabled")
-  local custom = picks[c] ~= nil
-  r.reset:SetEnabled(live and custom)
-  r.reset:SetShown(r.reset.art ~= nil)
-  r.reset.tex:SetVertexColor(NS.SkinPanelColor((live and custom) and "icon.hot" or "icon.dim"))
-  local glyph = isGlyph(icon)
-  local red, green, blue = tintOf(color)
-  if red then r.swatch:SetColor(red, green, blue, 1) end
-  r.swatch:SetDisabled(not (live and glyph))
+  paintChooser(r, c, live, size)
   return live
 end
 
@@ -567,7 +541,7 @@ end
 local function paintSegments(ctx)
   local rows = ctx._segRows
   if not rows then return end
-  local order, hidden, picks, size = TT.Order(), stored(HIDDEN), stored(ICONS), previewSize()
+  local order, hidden, size = TT.Order(), stored(HIDDEN), previewSize()
   local off = NS.SchemaTooltip._offBreakdown()
   cancelSegments(ctx)
   local list = NS.MakeReorderList{
@@ -577,7 +551,7 @@ local function paintSegments(ctx)
   }
   ctx._segList = list
   for i, c in ipairs(order) do
-    local live = paintRow(rows[i], c, hidden, picks, size)
+    local live = paintRow(rows[i], c, hidden, size)
     if list then
       list:AddRow(rows[i].frame, { draggable = not off, dimmed = not live,
         ghostText = C.TIP_CONTAINER_LABEL[c] })
@@ -595,24 +569,30 @@ repaint = function()
   end
 end
 
--- A skin switch: the parked or shown slots repainted in place, their held checkboxes too.
+-- A skin switch: the parked or shown slots repainted in place, their held checkboxes and the
+-- choosers' Choose icon... and swatch too.
 local function repaintSkin()
   local ctx = TT.ctx
   if not (ctx and ctx._segRows) then return end
-  local hidden, picks, size = stored(HIDDEN), stored(ICONS), previewSize()
+  local hidden, size = stored(HIDDEN), previewSize()
   for _, r in ipairs(ctx._segRows) do
-    if r._c then paintRow(r, r._c, hidden, picks, size) end
+    if r._c then paintRow(r, r._c, hidden, size) end
     NS.SkinPaintAce(r.check)
-    NS.SkinPaintAce(r.choose)
-    NS.SkinPaintAce(r.swatch)
+    local h = r.chooser
+    if h then
+      NS.SkinPaintAce(h.choose)
+      if h.swatch then NS.SkinPaintAce(h.swatch) end
+    end
   end
 end
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(repaintSkin) end
 
---- Park the host on the panel (hidden) when its placeholder is released, unless a newer one has it.
+--- Park the host on the panel (hidden) when its placeholder is released, unless a newer one has it,
+--- and give back the rows' choosers drawn for it.
 local function parkOnRelease(ctx, hf, placeholder)
   NS.SkinOnRelease(placeholder, function(w)
     if hf:GetParent() == w.frame then
+      releaseChoosers(ctx)
       hf:Hide(); hf:SetParent(ctx.panel); hf:ClearAllPoints()
     end
   end)
@@ -643,6 +623,8 @@ local function drawSegments(ctx)
   hf:Show()
   parkOnRelease(ctx, hf, placeholder)
   if not ctx._segRows then ctx._segRows = buildRows(hf) end
+  releaseChoosers(ctx)
+  for _, r in ipairs(ctx._segRows) do buildChooser(ctx, r) end
   -- Registered on every render: ClearScroll reassigns the refreshers, and a slash write or a
   -- profile switch reaches the page through them.
   ctx.refreshers[#ctx.refreshers + 1] = function() paintSegments(ctx) end

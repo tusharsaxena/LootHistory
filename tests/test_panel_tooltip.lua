@@ -43,16 +43,14 @@ local function onContainers(fn)
   if not ok then error(err, 0) end
 end
 
--- The mock's textures are the frame they were made on, whose SetTexture records nothing: each row's
--- icon texture records what it is told, then the rows repaint.
-local function recordIcons(ctx)
-  for _, r in ipairs(ctx._segRows) do
-    rawset(r.icon.tex, "SetTexture", function(self, v) rawset(self, "__icon", v); return self end)
-  end
-  TT._paintSegments(ctx)
-end
+-- The rows repainted, so each chooser's preview holds what the stored rows draw now.
+local function recordIcons(ctx) TT._paintSegments(ctx) end
 
-local function iconShown(r) return rawget(r.icon.tex, "__icon") end
+--- The texture a row's chooser preview draws: the library's Icon widget keeps SetImage's arguments.
+local function iconShown(r)
+  local image = r.chooser and r.chooser.preview.image
+  return type(image) == "table" and image[1] or nil
+end
 
 local function rowFor(ctx, c)
   for _, r in ipairs(ctx._segRows) do
@@ -152,15 +150,15 @@ test("Tooltip editor: a pick, and the row's reset mark puts the D29 default back
   onContainers(function(_, ctx)
     recordIcons(ctx)
     local r = rowFor(ctx, CONT.BAGS)
-    assertFalse(r.reset:IsEnabled(), "the default is in use")
+    assertTrue(r.chooser.clear.disabled, "the default is in use")
     assertTrue(TT.SetIcon(CONT.BAGS, 133784))
     assertEqual(tip().icons[CONT.BAGS], 133784)
     assertEqual(iconShown(r), 133784, "the button previews the pick")
-    assertTrue(r.reset:IsEnabled(), "a pick can be reset")
-    r.reset:__fire("OnClick")
+    assertFalse(r.chooser.clear.disabled, "a pick can be reset")
+    r.chooser.clear:__fire("OnClick")
     assertEqual(tip().icons[CONT.BAGS], nil, "the pick is gone")
     assertEqual(iconShown(r), C.TIP_ICONS[CONT.BAGS])
-    assertFalse(r.reset:IsEnabled())
+    assertTrue(r.chooser.clear.disabled)
     TT.SetIcon(CONT.BAGS, C.TIP_ICONS[CONT.BAGS])
     assertEqual(tip().icons[CONT.BAGS], nil, "picking the default stores none")
   end)
@@ -168,16 +166,16 @@ end)
 
 test("Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px", function()
   onContainers(function(_, ctx)
-    local r = rowFor(ctx, CONT.MAIL)
-    local sized
-    rawset(r.icon, "SetSize", function(self, w) sized = w; return self end)
+    local function sized() return rowFor(ctx, CONT.MAIL).chooser.preview.imageSize[1] end
     NS.Schema:Set("settings.tooltip.iconSize", 8)
     TT._paintSegments(ctx)
-    assertEqual(sized, 12, "never smaller than 12")
+    assertEqual(sized(), 12, "never smaller than 12")
     NS.Schema:Set("settings.tooltip.iconSize", 20)
     TT._paintSegments(ctx)
-    assertEqual(sized, 20)
-    rawset(r.icon, "SetSize", nil)
+    assertEqual(sized(), 20)
+    NS.Schema:Set("settings.tooltip.iconSize", 99)
+    TT._paintSegments(ctx)
+    assertEqual(sized(), 24, "never larger than 24")
   end)
 end)
 
@@ -189,7 +187,7 @@ test("Tooltip editor: under the breakdown off, every control grays and nothing c
     TT._paintSegments(ctx)
     local r = rowFor(ctx, CONT.BAGS)
     assertTrue(r.check.disabled, "the box grays")
-    assertFalse(r.icon:IsEnabled(), "the icon button grays")
+    assertTrue(r.chooser.preview.disabled, "the icon button grays")
     assertEqual(#ctx._segList.handles, 0, "no handle")
     assertEqual(#ctx._segList.rows, 6, "the boxes stay")
     assertEqual(select(2, TT._iconState(CONT.BAGS)), "Needs Show the per-container breakdown (Tooltip > General).")
@@ -211,7 +209,7 @@ test("Tooltip editor: the warband bank's row is live on Retail and disabled with
     assertTrue(r ~= nil, "the row is listed on both clients")
     if T.forever then
       assertTrue(r.check.disabled, "Forever: the box grays")
-      assertFalse(r.icon:IsEnabled(), "Forever: no pick")
+      assertTrue(r.chooser.preview.disabled, "Forever: no pick")
       assertTrue(TT._rowReason(CONT.TABS):find("no warband bank", 1, true) ~= nil, "and says why")
       assertFalse(TT.PickIcon(CONT.TABS), "Forever: the browser does not open for it")
     else
@@ -341,7 +339,7 @@ test("Tooltip picker: without the IconBrowser major the icon buttons gray and sa
       assertFalse(live)
       assertEqual(why, NS.LIBKA0S_MISSING)
       TT._paintSegments(ctx)
-      assertFalse(rowFor(ctx, CONT.BAGS).icon:IsEnabled())
+      assertTrue(rowFor(ctx, CONT.BAGS).chooser.preview.disabled)
       assertFalse(rowFor(ctx, CONT.BAGS).check.disabled, "the rows still show and hide")
     end)
     NS.IconBrowserLib = real
@@ -350,26 +348,51 @@ test("Tooltip picker: without the IconBrowser major the icon buttons gray and sa
   end)
 end)
 
--- ── the row's chooser (feedback round F22, laid out like Quick Comms' IconChooser) ──────────
+-- ── the row's chooser (O.IconChooser, IC-LH; feedback round F22's run of controls) ───────────
 
 local function glyph(name) return NS.Icon(name) end
 
-test("Tooltip editor: each row lays out the icon, Choose icon..., the clear mark and the swatch, in that order (F22)", function()
-  -- Quick Comms' settings/Editors.lua IconChooser: the icon, a gap, Choose icon..., the clear mark in
-  -- its cell right after it, then the Icon color swatch. red under: a control missing, or the run
-  -- out of that order.
+test("Tooltip editor: each row's chooser is the library's O.IconChooser on the page's lease, laid out icon, Choose icon..., clear, swatch (IC-LH)", function()
+  -- Owner ruling (IC-LH): each container row hosts O.IconChooser bound to the page's icon and color
+  -- reads and writes, with the IconBrowser lease. red under: a hand-made cell back on the row, a
+  -- chooser on a lease of its own (a second browser), the library's "Icon" label drawn on the row,
+  -- or a run of controls out of order.
   onContainers(function(_, ctx)
     local r = rowFor(ctx, CONT.BAGS)
-    local COL = TT._COL
-    assertTrue(r.choose ~= nil and r.choose.type == "Button", "a Choose icon... button")
-    assertEqual(r.choose.text, "Choose icon\226\128\166")
-    assertTrue(r.swatch ~= nil and r.swatch.type == "ColorPicker", "an Icon color swatch")
-    assertEqual(r.swatch.labelText, "Icon color")
-    assertEqual(r.swatch.hasAlpha, false, "no opacity: a glyph's color only")
-    assertTrue(r.reset ~= nil, "the clear mark")
-    assertTrue(COL.name < COL.icon and COL.icon < COL.choose and COL.choose < COL.clear and COL.clear < COL.swatch,
-      "name, icon, Choose icon..., clear, swatch")
-    assertEqual(COL.clear, COL.choose + r.choose.width, "the clear mark sits right after Choose icon...")
+    local h = r.chooser
+    assertTrue(h ~= nil and h.row ~= nil, "the library's handle on the row")
+    assertEqual(r.icon, nil, "no hand-made icon button")
+    assertEqual(r.reset, nil, "no hand-made clear mark")
+    assertTrue(r.spec.lease ~= nil, "the spec carries the page's lease")
+    assertTrue(TT.PickIcon(CONT.BAGS))
+    assertTrue(r.spec.lease:Browser() == TT.Browser(), "the page's lease: one browser")
+    TT.CancelBrowser()
+    local kids = h.row.children
+    assertEqual(kids[1], h.preview, "the icon first")
+    assertEqual(kids[3], h.choose, "Choose icon... after the gap")
+    assertEqual(kids[4], h.clear, "the clear mark right after it")
+    assertEqual(kids[5], h.swatch, "then the swatch")
+    assertEqual(h.choose.text, "Choose icon\226\128\166", "this addon's word")
+    assertEqual(h.swatch.labelText, "Icon color")
+    assertEqual(h.swatch.hasAlpha, false, "no opacity: a glyph's color only")
+    assertTrue(h.label.__released == true, "the library's Icon label is not drawn: the row's name is the label")
+    assertEqual(h.row.width, TT._CHOOSER_W, "at the chooser's width")
+    assertTrue(TT._COL.name < TT._COL.icon, "after the name")
+  end)
+end)
+
+test("Tooltip editor: each render puts a fresh chooser on every row and gives the last one back (IC-LH)", function()
+  -- red under: choosers stacked on a row render after render, or one left out of AceGUI's pool.
+  onContainers(function(_, ctx)
+    local before = rowFor(ctx, CONT.BAGS).chooser
+    TT._render(ctx)
+    local after = rowFor(ctx, CONT.BAGS).chooser
+    assertTrue(after ~= nil and after ~= before, "a fresh chooser")
+    assertTrue(before.row.__released == true, "the last one released")
+    TT._releaseChoosers(ctx)
+    assertEqual(rowFor(ctx, CONT.BAGS).chooser, nil)
+    assertTrue(after.row.__released == true)
+    TT._render(ctx)
   end)
 end)
 
@@ -379,20 +402,52 @@ test("Tooltip editor: Choose icon... opens the same browser the icon does, for t
   onContainers(function(_, ctx)
     local b = TT.Browser()
     local r = rowFor(ctx, CONT.MAIL)
-    r.choose:__fire("OnClick")
+    r.chooser.choose:__fire("OnClick")
     assertTrue(b:IsOpen(), "Choose icon... opens it")
     assertEqual(b:State().owner, CONT.MAIL)
+    assertEqual(b:State().tab, "game", "a default opens on Game icons")
     b:Cancel()
-    r.icon:__fire("OnClick")
+    r.chooser.preview:__fire("OnClick")
     assertTrue(b:IsOpen() and b:State().owner == CONT.MAIL, "and clicking the icon still does")
     assertTrue(TT.Browser() == b, "one browser")
     b:Cancel()
+    ctx._segList.onMove(5, 1)   -- mail to the top: the slot that drew it now draws another
+    r = rowFor(ctx, CONT.MAIL)
+    r.chooser.choose:__fire("OnClick")
+    assertEqual(b:State().owner, CONT.MAIL, "the moved slot opens for mail")
+    b:Select(133784)
+    assertTrue(b:Choose())
+    assertEqual(tip().icons[CONT.MAIL], 133784, "and writes mail")
     NS.Schema:Set("settings.tooltip.containers", false)
     TT._paintSegments(ctx)
-    assertTrue(rowFor(ctx, CONT.MAIL).choose.disabled, "grayed with the breakdown off")
+    assertTrue(rowFor(ctx, CONT.MAIL).chooser.choose.disabled, "grayed with the breakdown off")
     NS.Schema:Set("settings.tooltip.containers", true)
     TT._paintSegments(ctx)
-    assertFalse(rowFor(ctx, CONT.MAIL).choose.disabled, "live again")
+    assertFalse(rowFor(ctx, CONT.MAIL).chooser.choose.disabled, "live again")
+  end)
+end)
+
+test("Tooltip editor: in combat the chooser refuses the browser and every write (IC-LH)", function()
+  -- The library's combat refusal (O.__combatRefused), new with the adoption. red under: a browser
+  -- opened or a pick, clear or color written from a page the combat lock covers.
+  onContainers(function(_, ctx)
+    TT.SetIcon(CONT.BAGS, glyph("star"))
+    local r = rowFor(ctx, CONT.BAGS)
+    local h = r.chooser
+    local b = TT.Browser()
+    local real = mocks.InCombatLockdown
+    mocks.InCombatLockdown = function() return true end
+    local ok, err = pcall(function()
+      h.choose:__fire("OnClick")
+      assertFalse(b:IsOpen(), "the browser stays shut")
+      assertFalse(h.Clear(), "the clear is refused")
+      assertEqual(tip().icons[CONT.BAGS], glyph("star"), "the pick is kept")
+      h.swatch:__fire("OnValueChanged", 0, 1, 0, 1)
+      assertEqual(tip().iconColors[CONT.BAGS], nil, "no color written")
+    end)
+    mocks.InCombatLockdown = real
+    if not ok then error(err, 0) end
+    TT._paintSegments(ctx)
   end)
 end)
 
@@ -434,23 +489,23 @@ test("Tooltip editor: the swatch is live only on a glyph and writes its color; w
   -- white stored as a color.
   onContainers(function(_, ctx)
     local r = rowFor(ctx, CONT.BANK)
-    assertTrue(r.swatch.disabled, "the default item icon takes no color")
+    assertTrue(r.chooser.swatch.disabled, "the default item icon takes no color")
     assertFalse(TT.SetColor(CONT.BANK, "ff0000"), "refused on an item icon")
     assertEqual(tip().iconColors[CONT.BANK], nil)
     TT.SetIcon(CONT.BANK, glyph("star"))
-    r = rowFor(ctx, CONT.BANK)
-    assertFalse(r.swatch.disabled, "a glyph takes a color")
-    local n = tooltipSends(function() r.swatch:__fire("OnValueChanged", 0, 1, 0, 1) end)
+    local sw = rowFor(ctx, CONT.BANK).chooser.swatch
+    assertFalse(sw.disabled, "a glyph takes a color")
+    local n = tooltipSends(function() sw:__fire("OnValueChanged", 0, 1, 0, 1) end)
     assertEqual(n, 1, "one write per moved color")
     assertEqual(tip().iconColors[CONT.BANK], "00ff00")
-    assertEqual(r.swatch.color.g, 1, "the swatch shows it")
-    n = tooltipSends(function() r.swatch:__fire("OnValueConfirmed", 0, 1, 0, 1) end)
+    assertEqual(sw.color.g, 1, "the swatch shows it")
+    n = tooltipSends(function() sw:__fire("OnValueConfirmed", 0, 1, 0, 1) end)
     assertEqual(n, 0, "an unmoved color writes nothing")
-    r.swatch:__fire("OnValueConfirmed", 1, 1, 1, 1)
+    sw:__fire("OnValueConfirmed", 1, 1, 1, 1)
     assertEqual(tip().iconColors[CONT.BANK], nil, "white is none")
     NS.Schema:Set("settings.tooltip.containers", false)
     TT._paintSegments(ctx)
-    assertTrue(rowFor(ctx, CONT.BANK).swatch.disabled, "grayed with the breakdown off")
+    assertTrue(rowFor(ctx, CONT.BANK).chooser.swatch.disabled, "grayed with the breakdown off")
     NS.Schema:Set("settings.tooltip.containers", true)
   end)
 end)
@@ -463,31 +518,35 @@ test("Tooltip editor: the clear mark puts back the default Blizzard icon and dro
     TT.SetIcon(CONT.MAIL, glyph("star"), "3366ff")
     local r = rowFor(ctx, CONT.MAIL)
     assertEqual(iconShown(r), glyph("star"))
-    assertTrue(r.reset:IsEnabled(), "a pick can be cleared")
-    r.reset:__fire("OnClick")
+    assertFalse(r.chooser.clear.disabled, "a pick can be cleared")
+    r.chooser.clear:__fire("OnClick")
     assertEqual(tip().icons[CONT.MAIL], nil, "back to the default")
     assertEqual(tip().iconColors[CONT.MAIL], nil, "and no color")
     assertEqual(iconShown(r), C.TIP_ICONS[CONT.MAIL])
-    assertFalse(r.reset:IsEnabled())
-    assertTrue(r.swatch.disabled, "the item icon takes no color")
+    assertTrue(r.chooser.clear.disabled, "idle at the default")
+    assertTrue(r.chooser.swatch.disabled, "the item icon takes no color")
   end)
 end)
 
-test("Tooltip page: the swatch's color picker closes with the page (F22)", function()
-  -- red under: Blizzard's non-modal picker left up after the page goes, still writing a color.
+test("Tooltip page: the swatch's color picker goes with its chooser (IC-LH)", function()
+  -- The library's swatch notes the click that left Blizzard's non-modal picker shown and hides it
+  -- on its release; the page releases the rows' choosers on every render. The kit's AceGUI forgets
+  -- a released group's children rather than releasing them, so the swatch's own release is fired
+  -- after the row's, as the client's AceGUI does. red under: a chooser never given back (its picker
+  -- left up driving the next owner of the swatch).
   onContainers(function(_, ctx)
     TT.SetIcon(CONT.BAGS, glyph("star"))
-    local r = rowFor(ctx, CONT.BAGS)
+    local h = rowFor(ctx, CONT.BAGS).chooser
     local had = rawget(mocks, "ColorPickerFrame")
     local picker = mocks.CreateFrame("Frame")
     mocks.ColorPickerFrame = picker
     local ok, err = pcall(function()
       picker:Show()
-      r.swatch.frame:__fire("OnClick")
-      assertEqual(r.pickFor, CONT.BAGS, "the row knows it opened the picker, for bags")
-      panel():__fire("OnHide")
-      assertFalse(picker:IsShown(), "the page's hide closed it")
-      assertEqual(r.pickFor, nil)
+      h.swatch.frame:__fire("OnClick")
+      TT._render(ctx)
+      assertTrue(h.row.__released == true, "the render gave the chooser back")
+      h.swatch:__fire("OnRelease")
+      assertFalse(picker:IsShown(), "and its swatch's release closed the picker")
     end)
     mocks.ColorPickerFrame = had
     if not ok then error(err, 0) end
@@ -499,10 +558,7 @@ end)
 -- The row's four chooser controls by role, so the cases below pin what the player sees and reads
 -- whoever owns the controls: the preview, Choose icon..., the clear mark and the Icon color swatch.
 local function control(r, role)
-  if role == "preview" then return r.icon end
-  if role == "choose" then return r.choose end
-  if role == "clear" then return r.reset end
-  return r.swatch
+  return r.chooser[role]
 end
 
 --- Whether a control is grayed: an AceGUI widget's SetDisabled, else a frame's SetEnabled.

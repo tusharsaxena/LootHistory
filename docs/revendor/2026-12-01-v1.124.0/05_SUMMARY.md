@@ -50,4 +50,17 @@
   - Smoke: FARM-33 new, FARM-28 amended, both clients, awaiting the owner.
   - Gate: Retail 2953 / 0 / 2; Forever 2932 / 0 / 23; luacheck 0/0; seeds 17 passed; no file over
     1500 lines; `tests/perf.lua` unchanged (the same two pre-existing `lootDropped*` ceiling misses).
-- Still to come on this branch: IC-LH (04_EXECUTION_PLAN.md), then SD124-LH.
+- **IC-LH** (`iconchooserrow`, owner ruling): each Containers editor row hosts the library's
+  `O.IconChooser` on the page's `IB.Lease`, bound to `TT.SetIcon` / `TT.SetColor` / `TT.ColorOf` and
+  `C.TIP_ICONS`; the hand-made icon, Choose icon..., clear and swatch cells and the color-picker
+  bookkeeping are gone (03_DECISIONS.md, *IC-LH on verification*, for what the host keeps). The rows
+  are 46 px tall; the clear is the skin's close mark; combat refuses the browser and every write; the
+  swatch's picker now closes with its chooser rather than with the settings window.
+  - Tests: two characterization cases first (every chooser control's hover and reason, the
+    stand-down graying only the openers), then the suite moved onto the handle, with new cases for
+    the library handle and shared lease, a fresh chooser per render, a drag-moved slot writing its
+    container, the combat refusal, and the picker closing with its chooser.
+  - Smoke: TIP-25 new, TIP-21 amended, both clients, awaiting the owner.
+  - Gate: Retail 2957 / 0 / 2; Forever 2936 / 0 / 23; luacheck 0/0; seeds 17 passed; no file over
+    1500 lines; `tests/perf.lua` unchanged (the same two pre-existing `lootDropped*` ceiling misses).
+- Still to come on this branch: SD124-LH.

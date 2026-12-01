@@ -49,7 +49,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 24 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), and the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH) |
+| TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
@@ -2295,14 +2295,15 @@ swatch and the search box; every cell draws a glyph (no blank squares), and typi
 grid. Pick a glyph, set the browser's swatch to orange, **Choose** → the row's icon draws the glyph in
 orange, whole (not cropped), and the row's swatch is live and orange. Hover an item kept in the mail →
 the mail icon is the orange glyph. Set the row's swatch to green → the next hover draws it green, and
-dragging the picker repaints the row as it goes; open the swatch's picker and leave the page → the
-picker closes. Set it to white → the glyph draws white. Pick a game icon for Mail → the swatch grays
+dragging the picker repaints the row as it goes; open the swatch's picker and click the **General**
+tab → the picker closes (since IC-LH it closes with the row's chooser, when the Containers tab is
+redrawn or left, not when the settings window alone is closed). Set it to white → the glyph draws white. Pick a game icon for Mail → the swatch grays
 and the icon draws in its own colors, never tinted. Click the clear mark → the letter is back,
 untinted, and the swatch grays. Switch the skin to Obsidian and back → a glyph's color does not
 change. `/reload` → a picked glyph and its color are kept. Fail: a Choose icon… that opens nothing or
 another container, a blank Glyphs cell, a glyph drawn cropped or in the wrong color, a tint on a
-Blizzard item icon, a clear that keeps the color, a picker left up after leaving the page, or a Lua
-error. Result:
+Blizzard item icon, a clear that keeps the color, a picker left up after leaving the Containers tab,
+or a Lua error. Result:
 
 **TIP-22. The icon browser closes on a profile change; the separator is still one pixel (RV124A-LH;
 LibKa0s v1.124.0, IconBrowser 3's Lease and Core.PixelSize).** Client: both. `/lh config` → Tooltip →
@@ -2343,6 +2344,26 @@ block draws; `/lh enable` → the block draws again. Fail: a block drawn twice o
 refill, a separator line on the wrong line or left on a tooltip with no block, a header that stays
 large on another tooltip, a tooltip too small for the lines, a block while disabled, or a Lua error.
 Result:
+
+**TIP-25. Each row's chooser is the library's icon chooser (IC-LH; LibKa0s v1.124.0, Options 39's
+O.IconChooser).** Client: both. `/lh config` → Tooltip → Containers → the six rows are a little taller
+than before, and each reads: the drag handle, the box, the name, then the icon (at the **Icon size**,
+12 to 24 px), **Choose icon…** after a small gap, the clear mark right after it (the skin's close mark
+on Ka0s skins) and the **Icon color** swatch, all on one line with nothing wrapped and no extra "Icon"
+label above the row. On a default icon the clear mark is grayed; hover it → *Clear icon* and *The
+default icon is in use.* Hover each control of **Mail** → the icon names **Mail**, Choose icon… and
+the icon say what a click does, the swatch says only a glyph takes a color. Drag **Mail** to the top,
+then click its **Choose icon…** → the browser opens for Mail, on Game icons' items; pick an icon and
+**Choose** → only Mail's icon changes. Click its clear mark → Mail's default is back and the mark
+grays. Pick a glyph for Mail, then enter combat (a training dummy) with the page open → Choose
+icon…, the icon, the clear and the swatch do nothing, with the library's gray notice once; leave
+combat → they work again. On WoW Forever the Warband bank row's chooser is grayed and its hovers say
+the client has no warband bank. Untick **Show the per-container breakdown** on General → every
+chooser control on Containers grays, and its hover names the setting it needs. `/lh disable` → the
+icon and Choose icon… gray with the refusal line while the clear and swatch still work on a pick;
+`/lh enable` → live again. Fail: a control wrapped onto a second line, an "Icon" label on a row, a
+pick or a clear written to another container after a drag, a write or an open in combat, a hover
+without its reason, or a Lua error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -3552,8 +3573,8 @@ square in either state. Result:
 both. Since #34b the container icons are Blizzard item icons, not vendored ones (TIP-13), so a missing
 one draws the client's question mark rather than a blank. With **Show the per-container breakdown**
 ticked, hover items you hold in each place → six icons on Retail, five on WoW Forever, none a question
-mark or a blank square. On Tooltip → Containers, each row's drag handle and clear mark (the
-catalog's `segment` and `reset`) draw. Fail: an empty square in place of any of them. Result:
+mark or a blank square. On Tooltip → Containers, each row's drag handle (the catalog's `segment`)
+and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark otherwise; IC-LH) draw. Fail: an empty square in place of any of them. Result:
 
 **SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the History and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
 

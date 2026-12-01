@@ -42,3 +42,39 @@ stand-down). Retired: `modules/HoldingsTipPaint.lua` whole, and from `core/Compa
 `ShownTooltipItemID`, `AppendTooltipRows` and `TooltipLeftLine`, with the SimSeam PURE list and
 `tests/test_sim_seam.lua` kept in step. The block's colors go through the host's skin facade
 (`colorOf = NS.Skin.Color`), so the degraded skin stub still tints the rule.
+
+## IC-LH on verification
+
+Row 7 landed as ruled. Each container row of the Containers editor hosts `O.IconChooser(ctx, spec,
+parent)`, its spec made once per row slot and reading the slot's container at call time: `get` answers
+the stored pick (nil while the D29 default is drawn) and `TT.ColorOf`, `default` is
+`C.TIP_ICONS[c]`, `choose` is `TT.SetIcon`, `setColor` is `TT.SetColor`, `valid` is the page's
+still-open test, and `lease` is the page's `IB.Lease` from row 4. Retired: the hand-made icon button,
+Choose icon... cell, clear button and swatch cell, `paintPreview`, `tintOf`, `swatchWrite`, the
+`pickerRow` / `pickFor` color-picker bookkeeping and `TT._releasePicker`, and the `CHOOSER_GAP`,
+`CHOOSE_W`, `CLEAR_W`, `CLEAR_GLYPH` and `SWATCH_W` columns.
+
+What the host keeps, and why (no wrapper kept for its own sake):
+
+- **Placement.** `O.IconChooser` lays out a label row and a Flow row into an AceGUI parent, while these
+  rows are pooled frames in a reorder list. The chooser is built into a parent that keeps nothing,
+  its "Icon" label released (the row's name is the label) and its Flow row anchored on the row frame
+  at the old icon column, `CHOOSER_W` (350) wide so the swatch never wraps. Each render builds a fresh
+  chooser per row from AceGUI's pool and the placeholder's release gives it back, so the library's
+  swatch closes the color picker it opened on that release. Rows grow from 26 to 46 px for the
+  library's 44 px preview.
+- **The openers** go through `TT.PickIcon` (the row's gate, `h.Open()`, then the Game icons tab on its
+  items for a default, spec A7), and the clear repaints its slot after `h.Clear()`, so the row's own
+  state is laid back over the library's paint.
+- **The hovers** stay this addon's: each names the slot's container now and carries the row's reason
+  (the parent rows, Forever's missing warband bank, the stand-down, no library; options-ui-§22), which
+  `O.AttachTooltip`'s static strings cannot. The clear still says *The default icon is in use.* at the
+  default, now with the library's idle clear.
+- **The preview size** follows Icon size (12 to 24 px) through `h.preview:SetImageSize` after each paint.
+
+New with the adoption, within the ruling: the clear mark is the skin's `close` mark (the library's
+`O.__chromeMark`) instead of the catalog's `reset`, a game icon's preview is cropped by its path, and
+the browser and every write are refused in combat. One behavior narrows: the swatch's color picker is
+now closed when the chooser is released (a render of the page or leaving the Containers tab), not when
+the settings window alone hides, because the ruling retired the host's picker bookkeeping and the
+library releases the picker only with its swatch. TIP-21 is amended to match.
