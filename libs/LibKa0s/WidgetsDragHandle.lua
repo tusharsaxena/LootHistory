@@ -5,33 +5,25 @@
 --
 -- AuraMaster drew one per container (modules/Anchors.lua) and ConsumableMaster drew one over its
 -- macro bar (modules/MacroBar.lua), and the two were the same widget twice: the same 18px strip,
--- the same 2px gap, the same 24px of padding, the same centered gold GameFontNormalSmall label,
--- the same help Button at RIGHT, -4 taking its icon from the host's `help` art with the same
--- Blizzard texture as its last rung, and the same `label + PAD + HELP * 2` width. Two copies of a
--- widget is two skins to keep in step — the argument the dropdown was lifted under, and the
--- argument `lib.ROW_BOX` was published under one layer down. A drag handle over a frame the player
--- moves is the same sentence one frame up from a draggable row.
+-- 2px gap, 24px of padding, centered gold GameFontNormalSmall label, help Button at RIGHT, -4 and
+-- `label + PAD + HELP * 2` width. Two copies of a widget is two skins to keep in step -- the
+-- argument the dropdown and `lib.ROW_BOX` were lifted under, one frame up from a draggable row.
 --
 -- ── WHY IT IS A FILE OF ITS OWN AND NOT MORE OF Widgets.lua ──────────────────────────────────
 --
--- Because of `layout-§1`'s 1500-line cap and nothing else. This surface written into Widgets.lua
--- took that file to 1540 lines, which is a breach needing a disposition; the file was already in
--- the 1000–1500 band at 1232. It is NOT a major of its own: it is part of `LibKa0s-Widgets-1.0`,
--- guarded with the same multi-file idiom OptionsWidgets.lua, OptionsTabs.lua, OptionsCompose.lua
--- and OptionsScroll.lua use under the Options shell, so a handle from one vendored copy can never
--- pair with a shell from another without saying so. A new major would have cost a
--- `core/<Name>Setup.lua` seam in all eleven consumers, nine of which will never draw a handle.
+-- Because of `layout-§1`'s 1500-line cap: written into Widgets.lua it took that file to 1540. Not a
+-- major of its own but a file of `LibKa0s-Widgets-1.0`, paired on the shell (the Options files'
+-- multi-file idiom); a new major would have cost a `core/<Name>Setup.lua` seam in every consumer.
 --
 -- ── WHAT THE HOST STILL OWNS ─────────────────────────────────────────────────────────────────
 --
 -- Every string, where the strip sits, when it shows, whether a drag is allowed, what a right-click
 -- means, and where the moved frame's position is saved. After the constructor returns, this file
--- never calls SetPoint, SetShown, Show, Hide or SetWidth of its own accord (one exception from
--- minor 8, widened at minor 10, THE RE-FIT below) — both hosts defer
--- layout work around a protected frame to PLAYER_REGEN_ENABLED, and a widget that re-measured
--- itself on a timer or on an event would poke that frame from inside the library, where neither
--- host's combat contract can see it. `ApplyWidth` is a method the host calls, not a pass the
--- widget runs.
+-- never calls SetPoint, SetShown, Show, Hide or SetWidth of its own accord (exceptions: THE RE-FIT
+-- below, and from minor 18 a host that opts into `spec.place`, which hands the library the strip's
+-- placement and width: WidgetsDragPlace.lua) -- hosts defer layout work around a protected frame to
+-- PLAYER_REGEN_ENABLED, and a widget that re-measured itself on an event would poke that frame from
+-- inside the library. `ApplyWidth` is a method the host calls, not a pass the widget runs.
 --
 -- THE RE-FIT (minor 8, LK-09 of Ka0sAddonsCommonTasks docs/2026-10-30-SKIN_FONTS_AND_FEEDBACK,
 -- decision D-12). A strip's width is measured in its label's face, and an owned strip's face is its
@@ -131,7 +123,11 @@ if not lib then return end
 -- Minor 17 (SRC-LK-01, Ka0sAddonsCommonTasks docs/2026-11-23-STRIP_RIGHT_CLICK): with no `onRightClick`
 -- a strip with the settings mark answers a right-click, on the strip and each mark, with the mark's own
 -- action, so it cannot open another page than the gear; `settings = false` and none: no click (dhRightClick).
-local DRAG_MINOR = 17
+-- Minor 18 (LK-120, LibKa0s#120, the owner's 2026-12-01 rulings): `spec.openSettings(button)`, ONE function
+-- for the gear and every right-click (the strip's, each mark's, and a docked test strip's), over
+-- `settings`, `onSettings` and `onRightClick`; `spec.place`, the opt-in placement (WidgetsDragPlace.lua);
+-- and the X is OPTIONAL on a HUD anchor (Q5: there, lock is the close), so a host may omit `onClose`.
+local DRAG_MINOR = 18
 -- Paired on the SHELL's minor as well as this file's own: a handle that attached to an older shell
 -- would publish `lib.DragHandle` beside a `lib.MODULES` the shell owns, and nothing would say the
 -- two came from different vendored copies.
@@ -163,22 +159,13 @@ lib.MODULES.WidgetsDragHandle = DRAG_MINOR
 -- a number. At 8 the ink is the chevron's ink, about 1.1x that cap, and the strip stops being led
 -- by its "?".
 --
--- 8 IS A FLOOR AND NOT A DIRECTION OF TRAVEL. Below it the "?" loses the gap between its hook and
--- its dot at 100% UI scale, and a mark nobody can read is the same failure from the other side.
--- The click target does not move with the art (HELP_HIT), so shrinking it costs no hittability.
+-- 8 IS A FLOOR: below it the "?" loses the gap between its hook and its dot at 100% UI scale. The
+-- click target does not move with the art (HELP_HIT). Nothing here reads a font: the cap is a reason.
 --
--- The cap height above is the REASON for a fixed number, not an input to one: nothing here reads a font.
---
--- HELP_HIT is the WIDTH of the FRAME the art sits in, and it is deliberately bigger than the art;
--- the frame's height is the full strip HEIGHT. This control is the only right-click affordance on
--- AuraMaster's strip and it opens a settings page, so it has to stay easy to hit; a frame the size
--- of its own 8px art is an 8x8 target. The same fix was made to O.IdList's remove icon one layer
--- down (OptionsWidgets.lua, ID_REMOVE_SIZE 16 inside ID_REMOVE_HIT 26): art shrinks, frame does not,
--- and the difference is a gutter the art is centered in. Through minor 14 the frame was 18 square,
--- a 5px gutter all round, so three marks side by side put 10px of air between their arts, which the
--- owner read as gaps (AF-LK-01, image 6). From minor 15 it is 14 wide: a 3px gutter left and right,
--- 6px of air between two arts (the window header's 12px of air at its 12px art, brought down toward
--- this 8px art), and the frames still abut, so the strip has no dead pixel between its marks.
+-- HELP_HIT is the WIDTH of the FRAME the art sits in, deliberately bigger than the art (its height is
+-- the strip's HEIGHT), so a mark stays easy to hit, as O.IdList's remove icon (ID_REMOVE_SIZE 16 inside
+-- ID_REMOVE_HIT 26). Through minor 14 it was 18 square, 10px of air between arts, which the owner read
+-- as gaps (AF-LK-01, image 6); from minor 15 it is 14 wide: 6px of air, the frames still abutting.
 --
 -- HELP_CLEAR is the empty space the strip keeps between the label's BOUND and the mark's INK. It is
 -- the number the complaint was actually about: before this widget existed both copies spent
@@ -532,9 +519,8 @@ local function dhMarkHover(handle, btn, spec, t, key, rest, over)
 end
 
 --- The close mark, built only for a host that passes `spec.onClose`; nil otherwise, and nil where
---- the client cannot make the frame. Every host MUST pass one (minor 15: the standard's HUD header
---- rule); only the host knows what closing its display means, so the library draws no X it could
---- not honor.
+--- the client cannot make the frame. Only the host knows what closing its display means, so the
+--- library draws no X it could not honor; optional on a HUD anchor from minor 18 (lock is the close).
 ---
 --- THE CORNER MARK (minor 15), where the "?" sat through minor 14: the window header's order puts
 --- close outermost. It rests in `close.rest` and lights `close.hot`, as Core.MakeCloseButton's X.
@@ -565,12 +551,14 @@ end
 -- The settings mark's last rung (minor 14), as CLOSE_FALLBACK is the X's.
 local SETTINGS_FALLBACK = "Interface\\Buttons\\UI-OptionsButton"
 
---- The settings mark's click: `spec.settings` when it is a function, else `spec.onSettings`, else the
---- owner's registered opener (Core minor 18), each under pcall.
-local function dhOpenSettings(spec)
-  local fn = type(spec.settings) == "function" and spec.settings or spec.onSettings
+--- The settings mark's click: `spec.openSettings(button)` (minor 18), else `spec.settings` when it is a
+--- function, else `spec.onSettings`, else the owner's registered opener (Core minor 18), under pcall.
+local function dhOpenSettings(spec, button)
+  local one = type(spec.openSettings) == "function" and spec.openSettings or nil
+  local fn = one or type(spec.settings) == "function" and spec.settings or spec.onSettings
   if type(fn) == "function" then
-    local ok, err = pcall(fn)
+    local ok, err
+    if one then ok, err = pcall(fn, button or "LeftButton") else ok, err = pcall(fn) end
     if not ok and type(geterrorhandler) == "function" then geterrorhandler()(err) end
     return
   end
@@ -587,6 +575,7 @@ end
 --- The strip's right-click (minor 17), resolved at build for the strip and every mark: the host's
 --- `onRightClick`, else the gear's own action where the strip has the gear, else nil (no click).
 local function dhRightClick(spec)
+  if type(spec.openSettings) == "function" then return function() dhOpenSettings(spec, "RightButton") end end
   if spec.onRightClick then return spec.onRightClick end
   if dhHasSettings(spec) then return function() dhOpenSettings(spec) end end
 end
@@ -753,6 +742,7 @@ local function dhSetDragScripts(handle, spec)
     if not (mf and mf.StartMoving) then return end
     mf:StartMoving()
     handle.__dragging = true
+    if handle.__placeDragStart then handle.__placeDragStart(handle) end   -- minor 18: a snap drag
     if spec.onDragStart then spec.onDragStart() end
   end)
   handle:SetScript("OnDragStop", function()
@@ -760,6 +750,7 @@ local function dhSetDragScripts(handle, spec)
     handle.__dragging = nil
     local mf = spec.moveFrame
     if mf and mf.StopMovingOrSizing then mf:StopMovingOrSizing() end
+    if handle.__placeDragStop then handle.__placeDragStop(handle) end     -- minor 18: a free drop
     if spec.onDragStop then spec.onDragStop() end
   end)
 end
@@ -889,11 +880,17 @@ end
 ---   onDragStop  function|nil      called once it has stopped -- where a host saves the position.
 ---   onRightClick function|nil     the right-click of the strip and every mark. Without it (minor 17)
 ---                                 the settings mark's action; with `settings = false` too, no click.
+---   openSettings function|nil     minor 18. openSettings(button): the gear's left click ("LeftButton")
+---                                 and every right-click ("RightButton"), a docked strip's included,
+---                                 under pcall; wins over settings/onSettings/onRightClick.
+---   place       table|nil         minor 18. { extent, grow, side, onDrop, snap }: the library places
+---                                 and sizes the strip (WidgetsDragPlace.lua); handle:Place(), Side(),
+---                                 IsFlipped(), Extent(). Without it nothing here changes.
 ---   onClose     function|nil      minor 3. Builds the close mark (an X), from minor 15 in the
----                                 strip's corner (rightmost), and calls this on its left click.
----                                 Every host MUST pass one (the standard's HUD header rule): it
----                                 hides or disables the display and keeps its settings. Without it
----                                 no X is built, never a mark that does nothing.
+---                                 strip's corner (rightmost), and calls this on its left click:
+---                                 it hides or disables the display and keeps its settings. Optional
+---                                 on a HUD anchor (minor 18, Q5: lock is the close). Without it no X
+---                                 is built, never a mark that does nothing.
 ---   closeIcon   string|nil        resolved texture path for the X; nil falls back.
 ---   settings    true|function|false|nil minor 14 (LibKa0s#86). The settings mark, left of the X
 ---                                 (else in the corner); a left click calls the function, else
@@ -990,6 +987,8 @@ function lib.DragHandle(parent, spec)
   dhFitOnShow(handle)
   handle:SetLabel(spec.label)
   if Skin then lib.__onSkin(Skin, spec.owner, handle, dhRepaint) end
+  local placeKit = lib.__dragPlaceKit   -- minor 18: the opt-in placement, WidgetsDragPlace.lua
+  if type(spec.place) == "table" and placeKit then placeKit.attach(handle, spec) end
   if type(lib.__checkOwner) == "function" then lib.__checkOwner(handle, parent, spec.owner, "DragHandle") end
   -- See "WHAT THE HOST STILL OWNS" at the top: the one visibility call this file makes, at birth,
   -- because a strip with no width and no anchor point would otherwise flash.

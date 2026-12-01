@@ -6,7 +6,8 @@
 -- the band, and this section was the seam its census row named (FU-L2 of Ka0sAddonsCommonTasks
 -- docs/2026-11-06-FOLLOWUPS_V1_91). It moved here at Core minor 17, unchanged: the same internal
 -- members (`__PixelSize`, `__OnPixelScale`, `__WatchPixels`, `__PixelBackdrop`,
--- `__RefreshPixelBackdrops`) on the same table. It is NOT a major of its own: it is part of
+-- `__RefreshPixelBackdrops`) on the same table. Minor 2 published the size as `PixelSize`, the one
+-- public member here, `__PixelSize` kept as its alias (LibKa0s#117). It is NOT a major of its own: it is part of
 -- `LibKa0s-Core-1.0`, guarded with the multi-file idiom, so a pixel file from one vendored copy
 -- never pairs with a shell from another without saying so.
 --
@@ -17,8 +18,9 @@ local lib = LibStub and LibStub("LibKa0s-Core-1.0", true)
 if not lib then return end
 
 local MAJOR = "LibKa0s-Core-1.0"
-local PIXEL_MINOR = 1
+local PIXEL_MINOR = 2
 -- Minor 1: the pixel edges section of Core minor 16, moved unchanged.
+-- Minor 2: `PixelSize(frame[, n])`, the public pixel-size read; `__PixelSize` is its alias (LibKa0s#117).
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__pixelMinor and lib.__pixelMinor >= PIXEL_MINOR
   and lib.__pixelShellMinor == lib.MINOR then return end
@@ -36,7 +38,7 @@ lib.MODULES.CorePixel = PIXEL_MINOR
 -- (no Skin dependency) and the Skin major share one mechanism: the size (Skin's P.px calls it), and
 -- the re-size on a UI scale, display size or ancestor SetScale change (Skin's P.pxWatch calls it).
 -- Hooks, never an event: a library-wide registration would outlive every host's stand-down.
--- Internal (`__`), not host contract.
+-- Internal (`__`), not host contract, apart from `PixelSize` (minor 2), which is.
 
 lib.__pxScales = lib.__pxScales or setmetatable({}, { __mode = "k" })     -- hooked frame -> last scale
 lib.__pxBackdrops = lib.__pxBackdrops or setmetatable({}, { __mode = "k" })  -- frame -> its record
@@ -46,7 +48,11 @@ local function isFrame(f) return type(f) == "table" and type(f.GetObjectType) ==
 
 --- `n` physical pixels (1 by default) in the UI units of `frame`: the client's PixelUtil factor over
 --- the frame's effective scale. `n` itself where the client has no PixelUtil or the frame no scale.
-function lib.__PixelSize(frame, n)
+--- Public since minor 2 (LibKa0s#117): a host reads it as `Core.PixelSize(frame, n)` or
+--- `Core:PixelSize(frame, n)`, so the colon call's `self` is dropped. `__PixelSize`, the name every
+--- reader used through minor 1, is the same function.
+function lib.PixelSize(frame, n, ...)
+  if frame == lib then frame, n = n, ... end
   n = type(n) == "number" and n or 1
   local pu = PixelUtil
   local scale = isFrame(frame) and type(frame.GetEffectiveScale) == "function" and frame:GetEffectiveScale()
@@ -54,6 +60,7 @@ function lib.__PixelSize(frame, n)
     or scale <= 0 then return n end
   return n * pu.GetPixelToUIUnitFactor() / scale
 end
+lib.__PixelSize = lib.PixelSize
 
 --- Run `fn` on every pixel-scale change, one per `key`, so a newer copy's listener replaces its own.
 function lib.__OnPixelScale(key, fn) lib.__pxListeners[key] = fn end

@@ -69,7 +69,12 @@ if not lib then return end   -- the shell refused (no Core or Media): nothing to
 -- tooltips go through LibKa0s-Tooltip-1.0 (WowAddonStandards standalone-windows, *Tooltip
 -- placement*): a cell's beside the browser window (the body rule), a toolbar control's attached
 -- and centered above it (SR-L1: below only without room), where they owned at ANCHOR_RIGHT.
-local BROWSER_MINOR = 2
+-- Minor 3 (LK-123 of Ka0sAddonsCommonTasks docs/2026-11-30-LIBKA0S_ISSUES_112_125, LibKa0s#123): a
+-- FileDataID-only browser (`spec.fileIdOnly`: no Markers, no Glyphs, Choose hands out a plain FileDataID
+-- or nothing), IB.ValidFileId, IB.Resolve (a stored pick to its texture, tint and whether it fell back)
+-- and IB.Lease (the host seam: built on first ask, closed on stand-down, a profile change and the
+-- settings window hiding). See THE LEASE at the end of this file.
+local BROWSER_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__browserMinor and lib.__browserMinor >= BROWSER_MINOR
   and lib.__browserShellMinor == lib.MINOR then return end
@@ -803,7 +808,9 @@ end
 --- descriptors, shown first), hide ({ markers, game, glyphs } = true to hide), L (the host's
 --- overrides of lib.STRINGS), name (the window's global name), print(line), inCombat() -> bool,
 --- schedule(sec, fn), copyWindow(d) -> window, trackPicker(swatch),
---- releasePicker(swatch) }. Only `owner` and `helpers` are required.
+--- releasePicker(swatch), fileIdOnly (minor 3: no Markers and no Glyphs whatever `hide` says, and
+--- Choose hands out only a plain FileDataID, lib.ValidFileId) }. Only `owner` and `helpers` are
+--- required.
 --- @return table browser
 function lib:New(spec)
   if type(spec) ~= "table" or type(spec.owner) ~= "string" or spec.owner == "" then
@@ -821,7 +828,8 @@ function lib:New(spec)
     cells = {}, w = {}, glyphs = {}, footerIcon = {}, lifted = {}, pending = {},
     filter = "all", glyphSet = "all", search = "", list = {}, total = 0, loaded = true, offset = 0,
   }, Browser)
-  b.tabs = Src.Tabs(spec)
+  b.fileIdOnly = spec.fileIdOnly == true
+  b.tabs = Src.Tabs(b.fileIdOnly and lib.__fileIdTabSpec(spec) or spec)
   b.byKey = {}
   for _, t in ipairs(b.tabs) do b.byKey[t.key] = t end
   b.tab = b.tabs[1] and b.tabs[1].key or nil
@@ -914,25 +922,34 @@ function Browser:ScrollTo(row)
   if self.request then setOffset(self, row) end
 end
 
+--- True while the browser's combat read (`spec.inCombat`, else the client's lockdown) says combat.
+local function choosingInCombat(self)
+  local inCombat = self.spec.inCombat
+  if type(inCombat) == "function" then return inCombat() and true or false end
+  return (InCombatLockdown and InCombatLockdown()) and true or false
+end
+
 --- Choose the selection: the opener gets the icon and, for a glyph, the color (nil for any other
---- icon, or white), and the browser closes. Refused in combat and with nothing selected; an opener
---- whose `valid` answers false closes the browser instead.
---- @return boolean ok, string|nil reason ("notOpen", "combat", "noSelection")
+--- icon, or white), and the browser closes. Refused in combat and with nothing selected, and on a
+--- FileDataID-only browser (minor 3) when the selection is not a plain FileDataID; an opener whose
+--- `valid` answers false closes the browser instead.
+--- @return boolean ok, string|nil reason ("notOpen", "combat", "noSelection", "notFileId")
 function Browser:Choose()
   local req = self.request
   if not req then return false, "notOpen" end
-  local inCombat = self.spec.inCombat
-  if (type(inCombat) == "function" and inCombat()) or (type(inCombat) ~= "function" and InCombatLockdown and InCombatLockdown()) then
+  if choosingInCombat(self) then
     if type(self.spec.print) == "function" then self.spec.print(CHAT_GRAY .. text(self, "COMBAT") .. "|r") end
     return false, "combat"
   end
   if self.selected == nil then return false, "noSelection" end
+  -- A FileDataID-only browser (minor 3) hands out nothing else: a host tab may list a path.
+  if self.fileIdOnly and not lib.ValidFileId(self.selected) then return false, "notFileId" end
   if type(req.valid) == "function" and not req.valid() then
     close(self)
     return false, "notOpen"
   end
   local icon = self.selected
-  local c = lib.IsGlyph(icon) and self.color or nil
+  local c = (not self.fileIdOnly and lib.IsGlyph(icon)) and self.color or nil
   close(self)
   if type(req.onChoose) == "function" then req.onChoose(icon, c) end
   return true
@@ -1003,4 +1020,186 @@ function Browser:Widgets()
     previewEdge = self.footerIcon.ibIconEdge, name = w.name, area = w.area, search = w.search,
     clear = w.clear, hint = w.hint, hintText = w.hintText, link = w.link, track = w.track,
     hintFill = w.hintFill, hintEdges = w.hintEdges, magnifier = w.magnifier, clearGlyph = w.clearGlyph }
+end
+
+-- ── a stored pick (minor 3) ─────────────────────────────────────────────────────────────────
+--
+-- Every host validated a stored icon and fell back to a default on its own (Loot History's
+-- C.TIP_ICON_FALLBACK, Outfitter Reborn's wildcard). IB.Resolve is that rule once. It reads only
+-- what it is handed and the glyph catalog (IsGlyph, a path parse kept per path): it never asks the
+-- client for its icon lists, so a settings row drawing a stored pick loads nothing.
+
+-- The client's question mark (INV_Misc_QuestionMark), a FileDataID on both clients: what Resolve
+-- draws when neither the stored pick nor the default is usable.
+lib.FALLBACK_ICON = 134400
+
+--- Whether `v` is a plain FileDataID: a positive whole number (never NaN or infinite). A texture path,
+--- a glyph or a marker is not one.
+--- @return boolean
+function lib.ValidFileId(v)
+  return type(v) == "number" and v == v and v > 0 and v < math.huge and v == math.floor(v)
+end
+
+-- A pick worth drawing: a FileDataID, or a path with something in it.
+local function usable(v)
+  if type(v) == "number" then return lib.ValidFileId(v) end
+  return type(v) == "string" and v:find("%S") ~= nil
+end
+
+-- What a glyph wears: white when it has no color, else its color, one shared table per color for the
+-- session (a settings row and a toast draw the same few colors over and over). Read-only to callers.
+local WHITE = { 1, 1, 1 }
+local tintOf = {}
+
+--- The texture a stored pick draws, its tint and whether it fell back. `stored` is the host's value (a
+--- FileDataID, a texture path, a glyph path), `default` what to draw when it is unusable (nil, empty,
+--- not a number or a string, a number that is no FileDataID), and `hex` the stored glyph color
+--- ("rrggbb" or none). An unusable default falls back to lib.FALLBACK_ICON. The tint is nil for
+--- anything but a glyph (draw it untinted: a pooled texture keeps its last tint, so set white),
+--- `{ 1, 1, 1 }` for a glyph with no valid color or one that fell back, else `{ r, g, b }` (0..1).
+--- The tint tables are shared: never write into one.
+--- @return string|number texture, table|nil tint, boolean fellBack
+function lib.Resolve(stored, default, hex)
+  local texture, fellBack = stored, false
+  if not usable(stored) then
+    fellBack = true
+    texture = usable(default) and default or lib.FALLBACK_ICON
+  end
+  if not lib.IsGlyph(texture) then return texture, nil, fellBack end
+  if fellBack or type(hex) ~= "string" or not lib.ValidColor(hex) then return texture, WHITE, fellBack end
+  local t = tintOf[hex]
+  if not t then
+    t = { lib.Tint(hex) }
+    tintOf[hex] = t
+  end
+  return texture, t, fellBack
+end
+
+--- A FileDataID-only browser's tabs spec: `spec`'s tabs and words, Markers and Glyphs hidden whatever
+--- `spec.hide` says. Internal (New).
+function lib.__fileIdTabSpec(spec)
+  local hide = { markers = true, glyphs = true }
+  if type(spec.hide) == "table" then
+    for k, v in pairs(spec.hide) do
+      if v then hide[k] = true end
+    end
+  end
+  return { owner = spec.owner, L = spec.L, tabs = spec.tabs, hide = hide }
+end
+
+-- ── THE LEASE (minor 3) ─────────────────────────────────────────────────────────────────────
+--
+-- Quick Comms (core/IconBrowserSetup.lua, settings/IconBrowser.lua), Loot History
+-- (settings/PanelTooltip.lua's TT.Browser) and Outfitter Reborn (modules/IconBrowserSetup.lua) each
+-- carried the same seam around `IB:New`: build the one browser on the first ask, never at load (the
+-- Options instance it needs may come later, and an unopened browser costs nothing); close it when
+-- the addon stands down (and refuse an Open until it stands up), when the profile changes and when
+-- the settings window hides. IB.Lease(spec) is that seam.
+--
+--     spec     IB:New's spec, whose `helpers` may also be a function answering the Options instance
+--              (read at the first build; nil means not yet, and the next ask tries again), plus:
+--     db       an AceDB object: OnProfileChanged, OnProfileCopied and OnProfileReset close the
+--              browser (registered at once, under pcall: a db without callbacks is skipped)
+--     settingsFrame  the frame whose hide closes the browser: default the client's SettingsPanel,
+--              false for none; hooked once, on the first build
+--
+-- The lease's StandDown / StandUp are the host's to call from its lifecycle (a Lifecycle hold, its
+-- STAND_DOWN list); a host that wants the browser to keep opening while disabled calls Cancel instead.
+
+local Lease = {}
+Lease.__index = Lease
+
+--- A lease over one host's browser: nothing is built until Browser or Open asks. Raises unless `spec`
+--- is a table with a non-empty `owner`.
+--- @return table lease
+function lib.Lease(spec)
+  if type(spec) ~= "table" or type(spec.owner) ~= "string" or spec.owner == "" then
+    error("LibKa0s-IconBrowser-1.0 Lease: spec.owner, the host's folder, is required", 2)
+  end
+  local l = setmetatable({ spec = spec, down = false }, Lease)
+  local db = spec.db
+  if type(db) == "table" and type(db.RegisterCallback) == "function" then
+    local function onProfile() l:Cancel() end
+    for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
+      pcall(db.RegisterCallback, l, event, onProfile)
+    end
+  end
+  return l
+end
+
+-- Hook the settings window's hide, once per lease, when the browser is first built (its openers live
+-- in that window, so it exists by then).
+local function hookSettings(l)
+  local frame = l.spec.settingsFrame
+  if frame == nil then frame = SettingsPanel end
+  if type(frame) ~= "table" or type(frame.HookScript) ~= "function" then return end
+  frame:HookScript("OnHide", function() l:Cancel() end)
+end
+
+--- The browser, built on the first ask; nil while `helpers` answers no table or without the browser
+--- file. A spec `New` refuses raises here, as New does.
+--- @return table|nil browser
+function Lease:Browser()
+  if self.browser then return self.browser end
+  if type(lib.New) ~= "function" then return nil end
+  local helpers = self.spec.helpers
+  if type(helpers) == "function" then helpers = helpers() end
+  if type(helpers) ~= "table" then return nil end
+  local copy = {}
+  for k, v in pairs(self.spec) do copy[k] = v end
+  copy.helpers, copy.db, copy.settingsFrame = helpers, nil, nil
+  local b = lib:New(copy)
+  self.browser = b
+  if self.down then b:StandDown() end
+  hookSettings(self)
+  return b
+end
+
+--- Whether the browser has been built (for tests and diagnostics: a lease builds nothing early).
+function Lease:Built()
+  return self.browser ~= nil
+end
+
+--- Open the browser (Browser:Open's `req`), building it first. False while stood down or with no
+--- browser to build.
+--- @return boolean opened
+function Lease:Open(req)
+  if self.down then return false end
+  local b = self:Browser()
+  if not b then return false end
+  return b:Open(req)
+end
+
+--- Close without choosing (Browser:Cancel); nothing when it was never built.
+function Lease:Cancel(owner)
+  if self.browser then self.browser:Cancel(owner) end
+end
+
+function Lease:IsOpen()
+  return self.browser ~= nil and self.browser:IsOpen()
+end
+
+--- Browser:Revalidate, when built.
+function Lease:Revalidate()
+  if self.browser then self.browser:Revalidate() end
+end
+
+--- The host's profile change, for a host that routes it through its own bus rather than `db`.
+function Lease:ProfileChanged()
+  self:Cancel()
+end
+
+--- The host's stand-down: the browser closes and Open is refused until StandUp, built or not.
+function Lease:StandDown()
+  self.down = true
+  if self.browser then self.browser:StandDown() end
+end
+
+function Lease:StandUp()
+  self.down = false
+  if self.browser then self.browser:StandUp() end
+end
+
+function Lease:IsStoodDown()
+  return self.down
 end

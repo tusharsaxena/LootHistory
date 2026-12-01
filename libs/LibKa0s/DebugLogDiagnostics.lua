@@ -47,7 +47,10 @@
 local lib = LibStub and LibStub("LibKa0s-DebugLog-1.0", true)
 if not lib then return end
 
-local DIAG_MINOR = 14
+local DIAG_MINOR = 15
+-- Minor 15 (LibKa0s#124, LK-124B of Ka0sAddonsCommonTasks docs/2026-11-30-LIBKA0S_ISSUES_112_125): the
+-- identity header names LibKa0s-TooltipBlock-1.0 among the running majors, directly after Tooltip.
+-- No member change.
 -- Minor 14 (LootHistory#38, the Feed build): the identity header names LibKa0s-Feed-1.0 among
 -- the running majors, directly after Toast. No member change.
 -- Minor 13 (DropWatcher#19, task B1 of the Item Search split): the identity header names
@@ -91,10 +94,10 @@ local FLOOR    = 3     -- the smallest cap that still fits the begin marker, tru
 -- libraries it holds (its IterateLibraries is not on every copy), so the names are written down.
 -- A major missing from this client is skipped, not reported as an error. The list is in
 -- tests/majors.lua order, and tests/test_debuglog_diagnostics.lua fails naming the file when a major
--- that file ships is missing here. Minor 14 adds Feed (v1.121.0); minor 13 added Verdict (v1.119.0); minor 12 added ForeverDB (v1.114.0); minor 11 added Tooltip (v1.105.0); minor 10 added WaypointArrow (v1.99.0); minor 9 adds Callout (v1.96.0); minor 8 added Role (v1.95.0); minor 7 added IconBrowser (v1.86.0),
+-- that file ships is missing here. Minor 15 adds TooltipBlock (v1.123.0); minor 14 added Feed (v1.121.0); minor 13 added Verdict (v1.119.0); minor 12 added ForeverDB (v1.114.0); minor 11 added Tooltip (v1.105.0); minor 10 added WaypointArrow (v1.99.0); minor 9 adds Callout (v1.96.0); minor 8 added Role (v1.95.0); minor 7 added IconBrowser (v1.86.0),
 -- minor 6 Charts (v1.84.0), minor 5 Toast (v1.79.0), minor 4 Skin, minor 3 Glow and Sim.
 local MAJORS = {
-  "Core", "Tooltip", "Env", "Compat", "Role", "Lifecycle", "Bus", "Schema", "Pool", "Item", "ForeverDB", "Verdict", "Glow", "Toast", "Feed", "Callout",
+  "Core", "Tooltip", "TooltipBlock", "Env", "Compat", "Role", "Lifecycle", "Bus", "Schema", "Pool", "Item", "ForeverDB", "Verdict", "Glow", "Toast", "Feed", "Callout",
   "WaypointArrow",
   "Charts", "Media", "Skin", "Widgets", "DebugLog", "Slash", "Launcher", "Options", "IconBrowser", "Perf", "Sim",
 }

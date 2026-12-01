@@ -4,28 +4,20 @@
 --
 -- ── WHY THIS IS A LIBRARY AND NOT A COPY ──────────────────────────────────────────────────────
 --
--- It was BankLedger's, local to modules/Browser.lua, and about to be MultiMeters' too. Two copies
--- of a widget is two skins to keep in step, the argument the icons were consolidated under at v1.9.0.
+-- It was BankLedger's (modules/Browser.lua), about to be MultiMeters' too: two copies, two skins.
 --
--- The test-mode strip (`lib.TestStrip`, #48) is here for the same reason: DropWatcher drew it and
--- three hosts each marked test mode their own way. The owner's 2026-10-22 ruling promoted it, so all
--- four say "this is not your data" with one band, in one color, at one height.
+-- The test-mode strip (`lib.TestStrip`, #48) likewise: DropWatcher drew it and three hosts marked test
+-- mode their own way; the owner's 2026-10-22 ruling gave all four one band, color and height.
 --
--- The same strip marks a simulation (`opts.kind = "sim"`, minor 14, the owner's 2026-10-23 ruling): a
--- flavor of `TestStrip`, with its own cyan tint. A `ModeStrip` constructor with `TestStrip` kept as an
--- alias was REJECTED: a second name for one function, which the four hosts would not call anyway.
--- Re-check trigger: a third kind is asked for.
+-- The same strip marks a simulation (`opts.kind = "sim"`, minor 14, the owner's 2026-10-23 ruling),
+-- in cyan. A `ModeStrip` alias was REJECTED (a second name for one function); re-check: a third kind.
 --
 -- ── WHY IT DOES NOT DEPEND ON LibKa0s-Media-1.0 ───────────────────────────────────────────────
 --
--- Because it cannot. `Media.Icon` takes the CONSUMING ADDON'S NAME to build a path, and this file
--- is vendored — every consumer has its own copy at its own path, and a copy cannot know which addon
--- folder it was copied into. So every piece of art arrives as a parameter: `opts.chevron` and
--- `opts.check` are resolved paths, and each falls to the Blizzard texture the host had before the
--- collection shipped art of its own. A host with no LibKa0s-Media still gets a working dropdown.
---
--- Same reasoning for `opts.glyphFont`: the optional leading glyph is a CHARACTER in a monospace
--- face, and which face is the host's decision.
+-- Because it cannot: `Media.Icon` takes the CONSUMING ADDON'S NAME to build a path, and a vendored
+-- copy cannot know which addon folder it was copied into. So every piece of art arrives as a
+-- parameter (`opts.chevron`, `opts.check`: resolved paths, each falling to a Blizzard texture), and
+-- `opts.glyphFont`, the monospace face of a leading glyph, is the host's decision too.
 --
 -- ── WHAT IT DELIBERATELY IS NOT ───────────────────────────────────────────────────────────────
 --
@@ -42,16 +34,12 @@
 --     are its only readers, and the autocomplete publishes its own copy as `AUTOCOMPLETE.BORDER` /
 --     `.BG`. Re-check trigger: a third flat control outside this file copies the literals.
 --
--- The test-mode strip is a band, a mark and a line of text, and deliberately nothing more. No
--- tooltip option (three hosts, three renderers; a host enables the mouse and hooks OnEnter), no color
--- option (the sameness is the point: test and sim are the library's), no wrap, measuring or
--- `Height()` (one host wraps, and one must never measure), no test-mode state (the host decides),
--- and no icon fallback (with no icon the text moves to the left edge). Re-check trigger for all five:
--- a consumer needs a different color, a tooltip renderer or a measured height with the same
--- semantics as another. Placement was a sixth rejection ("host layout, around TEST_STRIP.HEIGHT")
--- until minor 27, when the owner's 2026-11-15 rulings put every window's strip directly under its
--- title bar and every HUD's on its top edge: the docking (`opts.dock`, `lib.DockTestStrip`, THE
--- DOCKING below) is the library's, so no host anchors one by hand. Showing it stays the host's.
+-- The test-mode strip is a band, a mark and a line of text, and deliberately nothing more: no
+-- tooltip option, no color option (test and sim are the library's), no wrap, measuring or
+-- `Height()`, no test-mode state and no icon fallback. Re-check trigger: a consumer needs a different
+-- color, a tooltip renderer or a measured height. Placement was a sixth rejection until minor 27
+-- (the owner's 2026-11-15 rulings): the docking (`opts.dock`, `lib.DockTestStrip`, THE DOCKING
+-- below) is the library's, so no host anchors one by hand. Showing it stays the host's.
 --
 -- ── THE FOOTER (minor 27) ─────────────────────────────────────────────────────────────────────
 --
@@ -120,7 +108,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- region anchored to a nameplate) answers nil, and the strip sits on the display's top edge.
 -- Minor 30 (LibKa0s#94): the footer lays only its SHOWN marks, re-laid on a mark's show or hide, the
 -- footer's show and `foot:Relayout()`. And (SD-LK-97.1, LibKa0s#97): THE OWNER CHECK, below.
-local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 30
+-- Minor 31 (LK-120, LibKa0s#120): `dock = "anchor"`, the strip beyond a DragHandle that opted into
+-- `spec.place`, placed by WidgetsDragPlace.lua (THE DOCKING).
+local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 31
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -590,8 +580,8 @@ function lib.TestStrip(parent, opts)
     end
   end
 
-  -- A HUD's strip takes no mouse (THE DOCKING), so it never wires the menu.
-  if opts.dock ~= "hud" then stripMenu(s, opts) end
+  -- A HUD's strip takes no mouse, an anchor's only the handle's right-click (THE DOCKING): no menu.
+  if opts.dock ~= "hud" and opts.dock ~= "anchor" then stripMenu(s, opts) end
   s:Hide()   -- born hidden, so it never flashes at the parent's center
   if opts.dock ~= nil then lib.DockTestStrip(s, opts) end
   lib.__checkOwner(s, parent, opts.owner, "TestStrip")
@@ -613,6 +603,9 @@ end
 --     leave the screen. It takes no mouse, takes the display's strata one chrome level above it
 --     (frame-layering-§2), and moves with it. `spec.clear` is a frame (the display's drag handle)
 --     the strip stacks beyond while that frame shows, so it never overlaps it.
+--   * dock = "anchor" (minor 31): beyond `spec.handle` (a DragHandle with `spec.place`) on its side,
+--     in its slot while it is hidden, the two flipping together; the mouse while the handle shows,
+--     its right-click the handle's. WidgetsDragPlace.lua places it.
 --
 -- The strip re-places itself when it shows, when the title bar, the window, the display or the clear
 -- frame shows, hides or resizes; a host that MOVES a display calls `strip:Place()` after the move,
@@ -727,7 +720,10 @@ end
 local function place(s)
   local d = s.__dock
   if not d then return end
-  if d.dock == "hud" then placeHud(s, d) else placeTitle(s, d) end
+  if d.dock == "anchor" then
+    local kit = lib.__dragPlaceKit
+    if kit then kit.placeStrip(s, d) end
+  elseif d.dock == "hud" then placeHud(s, d) else placeTitle(s, d) end
 end
 
 --- The strip's height while a title-docked strip shows, else 0: what the host moves its body by.
@@ -764,6 +760,7 @@ local function dockOf(spec)
   if spec.dock == "hud" and type(spec.target) == "table" then
     return { dock = "hud", target = spec.target, gap = spec.gap, clear = spec.clear }
   end
+  if spec.dock == "anchor" and type(spec.handle) == "table" then return { dock = "anchor", handle = spec.handle } end
   return nil
 end
 
@@ -771,11 +768,12 @@ local function wireStrip(s)
   if s.__dockWired then return end
   s.__dockWired = true
   s:HookScript("OnShow", function(self) place(self); tellOffset(self) end)
-  s:HookScript("OnHide", tellOffset)
+  -- An anchor stack closes up over a hidden strip, its flip decided again (the others only tell).
+  s:HookScript("OnHide", function(self) if self.__dock.dock == "anchor" then place(self) end; tellOffset(self) end)
 end
 
---- Dock `strip` (a `lib.TestStrip`) by `spec`: { dock = "title", titleBar, window, inset, onOffset }
---- or { dock = "hud", target, gap, clear } (THE DOCKING). Anchors it now, re-places it on every
+--- Dock `strip` (a `lib.TestStrip`) by `spec`: { dock = "title", titleBar, window, inset, onOffset },
+--- { dock = "hud", target, gap, clear } or { dock = "anchor", handle } (minor 31) (THE DOCKING). Anchors it now, re-places it on every
 --- show, and gives it `strip:Place()`, `strip:BodyOffset()` and `strip:IsFlipped()`. A HUD's strip
 --- has its mouse turned off and its menu unwired. A spec with no usable dock changes nothing and
 --- answers nil; otherwise answers the strip. Never shows or hides it. Docking again replaces the dock.
@@ -790,7 +788,10 @@ function lib.DockTestStrip(strip, spec)
   strip.Place = place
   strip.BodyOffset = bodyOffset
   strip.IsFlipped = function(self) return self.__flipped == true end
-  if d.dock == "hud" then
+  if d.dock == "anchor" then
+    local kit = lib.__dragPlaceKit
+    if kit then kit.dockStrip(strip, d) end
+  elseif d.dock == "hud" then
     strip:EnableMouse(false)
     strip:SetScript("OnMouseUp", nil)
     watch(strip, d.target, RELAYOUT)

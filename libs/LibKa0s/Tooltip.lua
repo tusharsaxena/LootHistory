@@ -71,10 +71,35 @@
 -- by PlaceAttached above it, hidden on leave. Core.MakeCloseButton gives every close one, with
 -- `CloseTip(owner)`: CLOSE_STRINGS' "Close", or the owner's own words (SetCloseTip).
 --
--- Depends on LibStub only. No frames of its own, no events, no addon framework, no SavedVariables.
--- A title-bar tooltip reads LibKa0s-Core-1.0's skin facade at hover time when it is there.
+-- -- MINOR 2: THE WRAPPERS EVERY ADDON WROTE (LibKa0s#124 part 2, LK-124A) ----------------------
+--
+-- Twelve addons each wrapped the placers in a near-identical helper, and five hooked late growth
+-- (the issue lists them). Those helpers are here now, with the behavior the wrappers agree on:
+--
+--   PlaceOr(tip, el, kind, group, opts)  a body element ("body" or nil): PlaceBeside, else
+--       PlaceAttached; a chrome one ("chrome"): PlaceAttached; "launcher": PlaceLauncher; a function:
+--       kind(tip, el). Whatever places nothing falls back to the attach-above every wrapper wrote,
+--       BOTTOM on the element's TOP, 0, TIP_GAP, by a relative point (never the cursor), and answers
+--       "attached". Remembered as one PlaceOr call, so Replace re-runs the whole chain.
+--   FollowGrowth(tip, el)  Replace on each OnSizeChanged while `el` still owns the shown tooltip,
+--       plus one pass on the next frame (ItemSearch's RowTooltip: the refill can land between Show
+--       and the first size event). Two hooks per tooltip, ever (OnSizeChanged, OnHide), dispatching
+--       through `lib` so a newer minor's handler runs; a repeat hover writes one table slot and arms
+--       at most one shared timer callback, allocating nothing. OnHide, or another owner, ends it.
+--   HideFor(tip, owner)    hides `tip` (GameTooltip by default) only while `owner` still owns it.
+--   ShowLines(el, title, lines, kind, opts)  owns, fills (title in `gtip.title`, a string line
+--       wrapped in `gtip.body`, a { left, right } pair in `gtip.body` / `gtip.value`, through Core's
+--       skin facade for `opts.skin` when it is there, the tooltip's own colors otherwise), shows and
+--       PlaceOr's it.
+--
+-- Ownership reads `GetOwner()` (compared by identity), else `IsOwned(el) == true`; a tooltip that
+-- answers `IsForbidden() == true` is never hooked, hidden or filled.
+--
+-- Depends on LibStub only (C_Timer, a client global, is read bare and existence-checked). No frames
+-- of its own, no events, no addon framework, no SavedVariables. A title-bar tooltip and ShowLines read
+-- LibKa0s-Core-1.0's skin facade at hover time when it is there.
 
-local MAJOR, MINOR = "LibKa0s-Tooltip-1.0", 1
+local MAJOR, MINOR = "LibKa0s-Tooltip-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -350,10 +375,10 @@ local function pin(tip, point, x, y)
 end
 
 --- Remember the call so `Replace` can run it again after late growth. One table per tooltip, reused.
-local function remember(tip, kind, a, b, c)
+local function remember(tip, kind, a, b, c, d)
   local last = rawget(tip, "__ka0sTip")
   if type(last) ~= "table" then last = {}; tip.__ka0sTip = last end
-  last.kind, last.a, last.b, last.c = kind, a, b, c
+  last.kind, last.a, last.b, last.c, last.d = kind, a, b, c, d
 end
 
 -- -- the public surface ----------------------------------------------------------------------------
@@ -437,7 +462,204 @@ end
 function lib.Replace(tip)
   local last = type(tip) == "table" and rawget(tip, "__ka0sTip")
   if type(last) ~= "table" or not lib[last.kind] then return nil end
-  return lib[last.kind](tip, last.a, last.b, last.c)
+  return lib[last.kind](tip, last.a, last.b, last.c, last.d)
+end
+
+-- -- the wrappers (minor 2, LK-124A) -------------------------------------------------------------
+
+--- True when `tip` says it is forbidden (a plain `true`; anything else, a mock's or a missing
+--- method, is not).
+local function forbidden(tip)
+  local fn = tip.IsForbidden
+  return type(fn) == "function" and fn(tip) == true
+end
+
+--- Whether `owner` owns `tip`: GetOwner() by identity, else IsOwned(owner) == true, else false.
+local function owns(tip, owner)
+  if owner == nil then return false end
+  local get = tip.GetOwner
+  if type(get) == "function" then return rawequal(get(tip), owner) end
+  local is = tip.IsOwned
+  return type(is) == "function" and is(tip, owner) == true
+end
+
+--- The attach-above fallback every addon wrapper wrote: BOTTOM on `el`'s TOP, TIP_GAP up.
+local function attachAbove(tip, el)
+  if type(el) ~= "table" or type(tip.ClearAllPoints) ~= "function" or type(tip.SetPoint) ~= "function" then
+    return nil
+  end
+  tip:ClearAllPoints()
+  tip:SetPoint("BOTTOM", el, "TOP", 0, TIP_GAP)
+  return "attached"
+end
+
+--- Place a shown `tip` for `el` by its kind, never leaving it unplaced: `kind` nil or "body"
+--- (PlaceBeside beside `group`, else PlaceAttached), "chrome" (PlaceAttached), "launcher"
+--- (PlaceLauncher), or a function called as kind(tip, el); an unknown string is a body. What places
+--- nothing falls back to BOTTOM on `el`'s TOP + TIP_GAP, a relative point. `opts` goes to the placer.
+--- Remembered as one call, so Replace runs the whole chain again.
+--- @return string|nil  the placer's side or point, "attached" for the fallback, nil for a non-table tip
+function lib.PlaceOr(tip, el, kind, group, opts)
+  if type(tip) ~= "table" then return nil end
+  local side
+  if type(kind) == "function" then
+    side = kind(tip, el)
+  elseif kind == "chrome" then
+    side = lib.PlaceAttached(tip, el, opts)
+  elseif kind == "launcher" then
+    side = lib.PlaceLauncher(tip, el, opts)
+  else
+    side = lib.PlaceBeside(tip, el, group, opts) or lib.PlaceAttached(tip, el, opts)
+  end
+  remember(tip, "PlaceOr", el, kind, group, opts)
+  if side then return side end
+  return attachAbove(tip, el)
+end
+
+-- What FollowGrowth follows, kept across a minor upgrade: tooltip -> element (weak both ways, so
+-- neither keeps the other alive), the tooltips already hooked, and the ones owed the next-frame pass.
+lib.__follow = lib.__follow or setmetatable({}, { __mode = "kv" })
+lib.__followHooked = lib.__followHooked or setmetatable({}, { __mode = "k" })
+lib.__followDue = lib.__followDue or setmetatable({}, { __mode = "k" })
+local busy = setmetatable({}, { __mode = "k" })   -- a tooltip being re-placed (no re-entry)
+
+--- Re-place `tip` for the element it follows, or stop following when that element no longer owns
+--- the shown tooltip. Answers what Replace answered, or nil.
+function lib.__regrow(tip)
+  local el = lib.__follow[tip]
+  if el == nil or busy[tip] then return nil end
+  local shown = tip.IsShown
+  if forbidden(tip) or (type(shown) == "function" and not shown(tip)) or not owns(tip, el) then
+    lib.__follow[tip] = nil
+    return nil
+  end
+  busy[tip] = true
+  local ok, result = pcall(lib.Replace, tip)
+  busy[tip] = nil
+  if not ok then error(result, 0) end
+  return result
+end
+
+function lib.__unfollow(tip) lib.__follow[tip] = nil end
+
+-- The hooks and the timer callback: one function each, for every tooltip, dispatching through lib.
+local function onSizeChanged(tip) lib.__regrow(tip) end
+local function onHide(tip) lib.__unfollow(tip) end
+local armed = false
+local function nextFrame()
+  armed = false
+  local due = lib.__followDue
+  for tip in pairs(due) do
+    due[tip] = nil
+    lib.__regrow(tip)
+  end
+end
+
+--- Keep `tip` placed for `el` as it grows: Replace on each OnSizeChanged while `el` owns the shown
+--- tooltip, and once on the next frame. `el` nil stops following. Hooks a tooltip once, ever.
+--- @return boolean  true when `tip` now follows `el`
+function lib.FollowGrowth(tip, el)
+  if type(tip) ~= "table" then return false end
+  if el == nil then lib.__follow[tip] = nil; return false end
+  if forbidden(tip) then return false end
+  if not lib.__followHooked[tip] then
+    if type(tip.HookScript) ~= "function" then return false end
+    lib.__followHooked[tip] = true
+    tip:HookScript("OnSizeChanged", onSizeChanged)
+    tip:HookScript("OnHide", onHide)
+  end
+  lib.__follow[tip] = el
+  local timer = C_Timer
+  if type(timer) == "table" and type(timer.After) == "function" then
+    lib.__followDue[tip] = true
+    if not armed then armed = true; timer.After(0, nextFrame) end
+  end
+  return true
+end
+
+--- Hide `tip` (GameTooltip when nil) only while `owner` still owns it.
+--- @return boolean  true when it was hidden
+function lib.HideFor(tip, owner)
+  tip = tip or GameTooltip
+  if type(tip) ~= "table" or type(tip.Hide) ~= "function" or forbidden(tip) then return false end
+  if not owns(tip, owner) then return false end
+  tip:Hide()
+  return true
+end
+
+--- `owner`'s skin token `token` as r, g, b through Core's facade, or nothing.
+local function tokenRGB(owner, token)
+  if owner == nil then return nil end
+  local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
+  local S = core and type(core.__SkinFacade) == "function" and core.__SkinFacade(owner)
+  local c = S and type(S.Token) == "function" and S.Token(token)
+  if type(c) ~= "table" then return nil end
+  return c[1], c[2], c[3]
+end
+
+--- A line's color: its own `{ r, g, b }`, else its token's (or `fallback`'s) through the skin.
+local function lineRGB(color, token, skin, fallback)
+  if type(color) == "table" then return color[1], color[2], color[3] end
+  return tokenRGB(skin, type(token) == "string" and token or fallback)
+end
+
+local function addLine(tip, line, skin)
+  if type(line) == "string" then
+    local r, g, b = tokenRGB(skin, "gtip.body")
+    tip:AddLine(line, r, g, b, true)
+    return
+  end
+  if type(line) ~= "table" then return end
+  local left, right = line[1] or line.left, line[2] or line.right
+  local lr, lg, lb = lineRGB(line.color, line.token, skin, "gtip.body")
+  if right ~= nil and type(tip.AddDoubleLine) == "function" then
+    local rr, rg, rb = lineRGB(line.rightColor, line.rightToken, skin, "gtip.value")
+    tip:AddDoubleLine(tostring(left or ""), tostring(right), lr, lg, lb, rr, rg, rb)
+  elseif left ~= nil then
+    tip:AddLine(tostring(left), lr, lg, lb, line.wrap ~= false)
+  end
+end
+
+-- The title line, in `gtip.title`: SetText where the tooltip has it, else a first AddLine.
+local function addTitle(tip, title, skin)
+  local r, g, b = tokenRGB(skin, "gtip.title")
+  if type(tip.SetText) == "function" then tip:SetText(tostring(title), r, g, b, 1, true)
+  else tip:AddLine(tostring(title), r, g, b, true) end
+end
+
+-- The tooltip ShowLines may fill: opts.tip or GameTooltip, a table with AddLine, never forbidden.
+local function linesTip(opts)
+  local tip = opts.tip or GameTooltip
+  if type(tip) ~= "table" or type(tip.AddLine) ~= "function" or forbidden(tip) then return nil end
+  return tip
+end
+
+local NO_OPTS = {}
+
+--- Show `title` and `lines` for `el` and place them by `kind` (PlaceOr). `lines`: a list whose
+--- entries are a string (wrapped, `gtip.body`) or `{ left, right, color, token, rightColor,
+--- rightToken, wrap }` (a pair through AddDoubleLine, left `gtip.body`, right `gtip.value`; a lone
+--- left through AddLine). `opts`: `tip` (default GameTooltip), `owner` (the owning frame, Own's),
+--- `skin` (a registered skin owner whose `gtip.*` colors the lines), `group` and `place` (PlaceOr's
+--- group and opts), `follow` (FollowGrowth after placing, by `owner` when given, else `el`).
+--- @return string|nil  what PlaceOr answered, or nil with nothing shown (no title and no line)
+function lib.ShowLines(el, title, lines, kind, opts)
+  if type(opts) ~= "table" then opts = NO_OPTS end
+  local tip = linesTip(opts)
+  if not tip then return nil end
+  if type(lines) ~= "table" then lines = nil end
+  local hasTitle = title ~= nil and title ~= ""
+  if not hasTitle and not (lines and lines[1] ~= nil) then return nil end
+  local skin = opts.skin
+  lib.Own(tip, el, opts)
+  if hasTitle then addTitle(tip, title, skin) end
+  for i = 1, lines and #lines or 0 do addLine(tip, lines[i], skin) end
+  if type(tip.Show) == "function" then tip:Show() end
+  local side = lib.PlaceOr(tip, el, kind, opts.group, opts.place)
+  -- follow by the frame that owns the tooltip (opts.owner when given): __regrow checks ownership,
+  -- and Replace re-runs the remembered PlaceOr(el, ...) whatever is followed
+  if opts.follow then lib.FollowGrowth(tip, opts.owner or el) end
+  return side
 end
 
 -- -- the title-bar tooltip (SR-L2) ---------------------------------------------------------------

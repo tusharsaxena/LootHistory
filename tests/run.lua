@@ -252,6 +252,8 @@ local SUITES = {
   -- `Files over the 1500-line cap` census in docs/ARCHITECTURE.md. Like test_eol it reads the
   -- checkout through git and no addon state, so it wants no particular slot.
   { name = "test_layout_cap", dir = "tests/_kit/" },
+  -- Kit revision 68 (LibKa0s v1.123.0): the TOC-comment path gate (toc-file-§5).
+  { name = "test_toc_paths", dir = "tests/_kit/" },
   -- The kit's typed-value gate and skin-switch test (revision 50, skinning-§1): Kit.skinValues and
   -- Kit.skinSwitch, below, are this addon's facts.
   { name = "test_skin_values", dir = "tests/_kit/" },

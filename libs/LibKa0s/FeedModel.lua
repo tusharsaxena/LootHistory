@@ -9,7 +9,8 @@
 --                          published default, and an unknown key is ignored
 --   Origin(slot, grow)     the container point that sits at the slot: the grow-origin edge
 --   SlotOffset(slot, x, y) slot, ox, oy: the nudge plus the slot's inset from the screen edge
---   NudgeFromRect(...)     the nudge that puts a dragged container's rect back where it is
+--   NudgeFromRect(...)     the nudge that puts a dragged container's rect back where it is (minor 4:
+--                          clamped only to the screen)
 --   PlaceFromRect(...)     the nearest slot to a dropped rect, and NudgeFromRect from it
 --   RowHeight(spec, layout, titleSize, lineSize)   a row's height for the lines its spec fills
 --   Layout(entries, layout)   every entry's targetY, newest first; answers the stack's height
@@ -24,16 +25,23 @@
 -- Minor 3 (Loot History's feedback round, F25): the countdown bar's look in the style snapshot,
 -- barHeight (clamped to BAR_HEIGHT_MIN..BAR_HEIGHT_MAX), barPosition, barDirection, barFrom,
 -- barTrack, barTrackColor and its barTrackColorFromSkin companion, each defaulting to the old look.
--- Minor 4 (Loot History's feedback round 2, F31): the exit. motion.exit ("none", "fade", "left",
+-- Minor 4 (LK-120, LibKa0s#120, the owner's ruling Q7): a drop is no longer clamped to NUDGE_MAX.
+-- NudgeFromRect clamps only to the screen's span (plus or minus W, H), and the snapshot keeps a
+-- nudge up to NUDGE_LIMIT, so a drop on a wide UIParent (W / 4 past 600) saves where it was released
+-- instead of snapping back. NUDGE_MAX stays the host's nudge-slider range.
+-- Minor 5 (Loot History's feedback round 2, F31): the exit. motion.exit ("none", "fade", "left",
 -- "right", "up", "down": the side the row LEAVES toward) and motion.exitTime (defaulting to fadeTime),
 -- so an untouched host fades exactly as before. A slide exit moves the row out by its width or height,
 -- eased in, while its alpha falls linearly to 0; "none" ends the row at the end of its hold. A drop
 -- (the shown cap, a dismiss) leaves by the same exit over DROP_FADE, from where the row stood.
+-- Still minor 5 (F40, the owner's ruling): minor 2's nearest-slot re-slot and minor 4's unclamped
+-- nudge hold together. PlaceFromRect picks the nearest slot, and NudgeFromRect from it clamps only to
+-- the screen's span, never to NUDGE_MAX, so a drop lands exactly where released on any screen width.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 4
+local MODEL_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -145,8 +153,9 @@ local function snapLayout(raw)
   local L = {}
   L.slot = oneOf(rawget(raw, "slot"), SLOT_SET, "BOTTOMRIGHT")
   local x, y = rawget(raw, "x"), rawget(raw, "y")
-  L.x = finite(x) and clamp(x, -lib.NUDGE_MAX, lib.NUDGE_MAX) or 0
-  L.y = finite(y) and clamp(y, -lib.NUDGE_MAX, lib.NUDGE_MAX) or 0
+  local N = lib.NUDGE_LIMIT or lib.NUDGE_MAX   -- minor 4: a drop's nudge, not the sliders' range
+  L.x = finite(x) and clamp(x, -N, N) or 0
+  L.y = finite(y) and clamp(y, -N, N) or 0
   L.grow = oneOf(rawget(raw, "grow"), GROW, "UP")
   local shown = rawget(raw, "shown")
   L.shown = finite(shown) and clamp(floor(shown), 1, lib.SHOWN_MAX) or lib.SHOWN
@@ -268,8 +277,9 @@ function M.SlotOffset(slot, x, y)
   return slot, (x or 0) + ix, (y or 0) + iy
 end
 
---- The nudge, clamped, for a container whose rect (in UIParent units) is left, bottom, right, top on
---- a screen W wide and H high.
+--- The nudge for a container whose rect (in UIParent units) is left, bottom, right, top on a screen
+--- W wide and H high. Minor 4: clamped only to the screen's own span, plus or minus W across and H up
+--- (through minor 3 to NUDGE_MAX, which pulled a far drop back toward its slot).
 function M.NudgeFromRect(slot, grow, left, bottom, right, top, W, H)
   local h, v = hpart(slot), vrow(slot)
   local originX = (h == "LEFT" and left) or (h == "RIGHT" and right) or (left + right) / 2
@@ -277,8 +287,7 @@ function M.NudgeFromRect(slot, grow, left, bottom, right, top, W, H)
   local originY = grow == "DOWN" and top or bottom
   local slotY = (v == "BOTTOM" and 0) or (v == "TOP" and H) or H / 2
   local ix, iy = insets(slot)
-  local N = lib.NUDGE_MAX
-  return clamp(originX - slotX - ix, -N, N), clamp(originY - slotY - iy, -N, N)
+  return clamp(originX - slotX - ix, -W, W), clamp(originY - slotY - iy, -H, H)
 end
 
 --- The squared distance from `slot`'s anchor point (the screen point plus its inset, the point
