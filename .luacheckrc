@@ -49,11 +49,10 @@ read_globals = {
   "BuyMerchantItem", "GetMerchantItemLink", "GetTitleText", "AUCTION_HOUSE",
   "InCombatLockdown", "UnitAffectingCombat", "IsInInstance", "IsInGroup", "hooksecurefunc", "strsplit", "strjoin", "strtrim", "SpellIsTargeting",
   "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",
-  "TooltipDataProcessor",   -- core/Compat.lua's HookTooltipType only (#34; tests/test_compat_routing.lua)
-  -- core/CompatTooltip.lua's ShownTooltipItemID and BindingKeyText only (#34, D28: Open in Loot History)
-  "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "GetBindingKey", "GetBindingText",
-  -- The holdings tooltip header's font object (#34b, D35; modules/HoldingsTipPaint.lua).
-  "CreateFont",   -- and the hint gap's (feedback round F21)
+  -- core/CompatTooltip.lua's BindingKeyText only (#34, D28: Open in Loot History). The holdings
+  -- block's TooltipDataProcessor, shopping tooltips and CreateFont are LibKa0s-TooltipBlock-1.0's
+  -- reads now (TB-LH), inside the vendored library.
+  "GetBindingKey", "GetBindingText",
   -- The Tooltip page's Icon color swatches hide the picker they opened (F22; settings/PanelTooltip.lua).
   "ColorPickerFrame",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",

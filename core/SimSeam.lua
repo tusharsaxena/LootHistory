@@ -69,13 +69,12 @@ local PURE = {
   HideTooltipFor = true,
   OwnTooltip = true, PlaceTooltip = true,
   HookUseContainerItem = true, HookGetQuestReward = true, HookSecure = true, HookSecureMember = true,
-  -- The holdings tooltip (#34): the post-call installer, the id readers and guards, and the painters
-  -- answer for nobody; IsSecret is the secret test they all ask.
-  HookTooltipType = true, TooltipItemID = true, TooltipCurrencyID = true, TooltipWritable = true,
-  IsComparisonTooltip = true, AppendTooltipRows = true, TooltipTint = true, FormatCount = true,
-  IsSecret = true, TooltipLeftLine = true,   -- the line font string the separator and header size read (#34b)
-  -- Open in Loot History (#34, D28): the shown tooltip's item and the bound key's text are UI reads.
-  ShownTooltipItemID = true, ChordText = true, BindingKeyText = true,
+  -- The holdings tooltip (#34): the formatters answer for nobody; IsSecret is the secret test they
+  -- all ask. The post-call installer, id readers, guards and painters are LibKa0s-TooltipBlock-1.0's
+  -- now (TB-LH), outside NS.Compat and so outside the seam.
+  TooltipTint = true, FormatCount = true, IsSecret = true,
+  -- Open in Loot History (#34, D28): the bound key's text is a UI read.
+  ChordText = true, BindingKeyText = true,
   -- The gain feed's UI actions (#38, toast spec §3.2): a click, a sound and the alert suppression
   -- answer for nobody, and a simulation must never replay them.
   ModifiedLinkClick = true, PlayMediaSound = true, SuppressAlertEvents = true, RestoreAlertEvents = true,

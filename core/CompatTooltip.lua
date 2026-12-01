@@ -1,6 +1,10 @@
 local _, NS = ...
--- core/CompatTooltip.lua — the holdings tooltip's client reads (#34): the post-call installer, the
--- tooltip id readers and guards, the painters, and the live count reads. Split out of
+-- core/CompatTooltip.lua — the holdings tooltip's client reads (#34): the bound key's text, the
+-- tint and count formatters, the live count reads, the modifier and the class colors. The post-call
+-- installer, the id readers and guards, the shown tooltip's item, the append and the line font
+-- strings retired to LibKa0s-TooltipBlock-1.0 (TB-LH, the v1.124.0 re-vendor run:
+-- TB.HookType, ItemID, CurrencyID, Writable, IsComparison, ShownItemID, block:AppendRows,
+-- LeftLine), which modules/HoldingsTip.lua and core/LauncherSetup.lua call. Split out of
 -- core/Compat.lua (compat, "When to split") when the compat family passed its size trigger; one
 -- cohesive topic, and the rules are core/Compat.lua's: globals read bare at call time, never
 -- captured at load; a secret is never compared, concatenated or indexed; a missing API answers its
@@ -20,13 +24,13 @@ local function tip(token)
   return r, g, b
 end
 
--- ── Holdings in tooltips (#34): post calls, id readers, painting, live reads ─────────────────
+-- ── Holdings in tooltips (#34): formatters and live reads ────────────────────────────────────
 -- Spec docs/superpowers/specs/2026-11-27-34-tooltip-holdings-design.md, section 4. Every member is
 -- presence-gated and never raises on a client or harness that lacks the API. A secret is never
 -- compared, concatenated or indexed: each read passes through Compat.IsSecret first
 -- (core/CompatClient.lua, read at call time; events-frames-taint-§8, client-quirks-§5 Q17).
 
--- v itself when it is a plain table / positive number / non-empty string, else nil.
+-- v itself when it is a plain table / number / non-empty string, else nil.
 local function plainTable(v)
   if Compat.IsSecret(v) or type(v) ~= "table" then return nil end
   return v
@@ -37,123 +41,12 @@ local function plainNumber(v)
   return v
 end
 
-local function plainPositive(v)
-  v = plainNumber(v)
-  if v and v > 0 then return v end
-  return nil
-end
-
 local function plainText(v)
   if Compat.IsSecret(v) or type(v) ~= "string" or v == "" then return nil end
   return v
 end
 
--- TooltipDataProcessor.AddTooltipPostCall and the data type `typeName` names, or nil.
-local function postCallTarget(typeName)
-  local tdp, types = TooltipDataProcessor, Enum and Enum.TooltipDataType
-  if not (plainTable(tdp) and plainTable(types) and plainText(typeName)) then return nil end
-  if type(tdp.AddTooltipPostCall) ~= "function" then return nil end
-  local kind = plainNumber(types[typeName])
-  return kind and tdp.AddTooltipPostCall, kind
-end
-
---- Register fn(tooltip, data) as a post call of every tooltip of data type `typeName` ("Item",
---- "Currency"): TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType[typeName], fn). The enum
---- member is resolved BY NAME (client-quirks-§5 Q18). The client keeps the call for the session
---- (there is no removal), so the caller registers once and gates its own body (slash-commands-§7).
---- @return boolean  false: no TooltipDataProcessor, no AddTooltipPostCall, no such type, or fn not a function
-function Compat.HookTooltipType(typeName, fn)
-  if type(fn) ~= "function" then return false end
-  local add, kind = postCallTarget(typeName)
-  if not add then return false end
-  add(kind, fn)
-  return true
-end
-
---- The item a post call's data names: data.id, else the id in data.hyperlink ("item:(%d+)"). Only
---- those two fields are read, never a line's text (Q17). nil for a secret, a non-table, a non-positive
---- or missing id.
---- @return number|nil
-function Compat.TooltipItemID(data)
-  data = plainTable(data)
-  if not data then return nil end
-  local id = plainPositive(data.id)
-  if id then return id end
-  local link = plainText(data.hyperlink)
-  return link and plainPositive(tonumber(link:match("item:(%d+)"))) or nil
-end
-
---- The currency a post call's data names: data.id, else Compat.CurrencyLinkID(data.hyperlink). The
---- same guards.
---- @return number|nil
-function Compat.TooltipCurrencyID(data)
-  data = plainTable(data)
-  if not data then return nil end
-  local id = plainPositive(data.id)
-  if id then return id end
-  local link = plainText(data.hyperlink)
-  return link and plainPositive(Compat.CurrencyLinkID(link)) or nil
-end
-
---- A table with AddLine and AddDoubleLine whose IsForbidden() is not true.
---- @return boolean
-function Compat.TooltipWritable(tt)
-  if not plainTable(tt) then return false end
-  if type(tt.AddLine) ~= "function" or type(tt.AddDoubleLine) ~= "function" then return false end
-  if type(tt.IsForbidden) == "function" and tt:IsForbidden() == true then return false end
-  return true
-end
-
---- ShoppingTooltip1/2 and ItemRefShoppingTooltip1/2, by frame name ("ShoppingTooltip%d$"); false for
---- an unnamed or secret-named tooltip.
---- @return boolean
-function Compat.IsComparisonTooltip(tt)
-  if not (plainTable(tt) and type(tt.GetName) == "function") then return false end
-  local name = plainText(tt:GetName())
-  return name ~= nil and name:find("ShoppingTooltip%d$") ~= nil
-end
-
--- ── Open in Loot History (#34, D28): the shown item and the bound key ──────────────────────────
-
--- The item a tooltip's GetItem link names (both clients carry GetItem), or nil.
-local function itemFromLink(tt)
-  if type(tt.GetItem) ~= "function" then return nil end
-  local _, link = tt:GetItem()
-  link = plainText(link)
-  return link and plainPositive(tonumber(link:match("item:(%d+)"))) or nil
-end
-
--- The item a tooltip's own data names (Retail's GetTooltipData), only when that data is an Item: a
--- spell tooltip's data.id is a spell id.
-local function itemFromData(tt)
-  if type(tt.GetTooltipData) ~= "function" then return nil end
-  local data = plainTable(tt:GetTooltipData())
-  local types = Enum and plainTable(Enum.TooltipDataType)
-  local itemType = types and plainNumber(types.Item)
-  if not (data and itemType and plainNumber(data.type) == itemType) then return nil end
-  return Compat.TooltipItemID(data)
-end
-
--- The item one shown, readable tooltip names: its GetItem link, else its own Item data. nil for a
--- hidden or forbidden tooltip, a non-item one, or a secret.
-local function shownItemOf(tt)
-  if not plainTable(tt) then return nil end
-  if type(tt.IsForbidden) == "function" and tt:IsForbidden() == true then return nil end
-  if type(tt.IsShown) ~= "function" or tt:IsShown() ~= true then return nil end
-  return itemFromLink(tt) or itemFromData(tt)
-end
-
---- The item on a shown tooltip: `tt` alone when given, else the first of GameTooltip, ItemRefTooltip,
---- ShoppingTooltip1 and ShoppingTooltip2 that is shown and names one. Never reads a line's text; a
---- secret, a forbidden tooltip or no item answers nil.
---- @return number|nil
-function Compat.ShownTooltipItemID(tt)
-  if tt ~= nil then return shownItemOf(tt) end
-  -- In order: the hover tooltip, a pinned item link, then the comparison tooltips, each global read
-  -- bare at call time (never captured at load).
-  return shownItemOf(GameTooltip) or shownItemOf(ItemRefTooltip) or shownItemOf(ShoppingTooltip1)
-    or shownItemOf(ShoppingTooltip2)
-end
+-- ── Open in Loot History (#34, D28): the bound key ────────────────────────────────────────────
 
 -- The modifiers a chord can carry, in the order the hint writes them (Item Search's ChordText,
 -- ../ItemSearch/core/CompatSearch.lua: Ctrl, Alt, Shift, never the client's ALT-CTRL order).
@@ -195,54 +88,6 @@ function Compat.BindingKeyText(command)
   local key = plainText((GetBindingKey(command)))
   if not key then return nil end
   return Compat.ChordText(key, keyName)
-end
-
--- A row's left color: the meaning color the caller read, else its gtip token, else gtip.body.
-local function rowLeftColor(row)
-  if row.lr then return row.lr, row.lg, row.lb end
-  return tip(row.lt or "gtip.body")
-end
-
---- Append rows to a tooltip someone else owns, then tt:Show() so it lays itself out again. Never
---- SetOwner, never PlaceTooltip: the block does not own the tooltip (standalone-windows, Tooltip
---- placement). rows[i] = { left, right = nil | string, lt = token, lr, lg, lb (a meaning color),
---- rt = token (default gtip.value) }. A row with no `right` is AddLine(left, r, g, b); otherwise
---- AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb). Colors from tip(token) at call time.
---- A row whose `left` is nil is skipped (the block's spacer with Separator line off).
---- Answers the tooltip's line index the first written row took (its NumLines() + 1 before the
---- first add; the block finds its spacer and header font strings by it, #34b section 3.3), true
---- when the rows were written but NumLines gave no plain number (a secret or a missing method: no
---- index is guessed, so nothing paints a line whose position was not read), or false.
---- @param n number  how many leading entries of `rows` to paint (rows is a reused scratch array)
---- @return number|boolean
-function Compat.AppendTooltipRows(tt, rows, n)
-  if not (Compat.TooltipWritable(tt) and type(rows) == "table") then return false end
-  local before = type(tt.NumLines) == "function" and plainNumber(tt:NumLines())
-  for i = 1, tonumber(n) or #rows do
-    local row = rows[i]
-    if type(row) == "table" and row.left ~= nil then
-      local lr, lg, lb = rowLeftColor(row)
-      if row.right == nil then
-        tt:AddLine(row.left, lr, lg, lb)
-      else
-        local rr, rg, rb = tip(row.rt or "gtip.value")
-        tt:AddDoubleLine(row.left, row.right, lr, lg, lb, rr, rg, rb)
-      end
-    end
-  end
-  if type(tt.Show) == "function" then tt:Show() end
-  return before and before + 1 or true
-end
-
---- The font string of `tt`'s line `n`, its left column (the client's `<name>TextLeft<n>` global,
---- read at call time); nil for an unnamed, secret-named or forbidden tooltip, or a line it lacks.
---- @return table|nil
-function Compat.TooltipLeftLine(tt, n)
-  if not Compat.TooltipWritable(tt) or type(tt.GetName) ~= "function" or not plainPositive(n) then return nil end
-  local name = plainText(tt:GetName())
-  if not name then return nil end
-  local fs = _G[name .. "TextLeft" .. n]
-  return type(fs) == "table" and fs or nil
 end
 
 local function colorByte(v) return math.floor(v * 255 + 0.5) end

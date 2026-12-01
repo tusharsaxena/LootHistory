@@ -18,3 +18,27 @@ run lead's detail rulings, both in `Ka0sAddonsCommonTasks/docs/2026-12-01-REVEND
 
 Skipped on verification: none. Every clear-win candidate held against the v1.124.0 code: the
 surfaces do what discovery said, and each had bespoke host code to retire.
+
+## TB-LH on verification
+
+Row 5 landed as ruled, with two members of the ruled list skipped because Loot History has nothing
+bespoke for them to retire (never a substitute adoption):
+
+- **`block:Hang`**: skipped. The holdings block hangs no region on a line. Its container marks are
+  inline `|T` texture markup inside the line text (`NS.IconTextureMarkup`, `NS.GlyphTextureMarkup`),
+  so there is no texture, font string or frame to anchor; `block:Hung(tip)` is pinned at 0 instead.
+- **`block:MinWidth` / `ResetWidth`**: skipped. Nothing hung means nothing wider than the lines, and
+  the host never set a minimum width or a line spacing on the shared tooltip.
+- **`block:RestoreFonts`**: not called. The library's own clear (the tooltip's `OnTooltipCleared`
+  and `OnHide`) puts the fonts back, and the placeholder's repaint and hide run that clear, so the
+  host's explicit `Release` calls retired with nothing in their place.
+
+Adopted: `TB.HookType` (both post calls), `TB.ItemID` / `CurrencyID` / `Writable` / `IsComparison` /
+`LeftLine` / `ShownItemID` (the Open in Loot History key), `NewBlock` with `Guard` (re-entrancy and
+the `tooltipBlock` perf bracket), `Mark` / `Marked`, `AppendRows` (no mid-fill `Show`), `Separator`
+(the `lh.tipRule` hairline), `LineFont` (the `header` and `gap` roles) and `ReleaseAll` (the
+stand-down). Retired: `modules/HoldingsTipPaint.lua` whole, and from `core/CompatTooltip.lua`
+`HookTooltipType`, `TooltipItemID`, `TooltipCurrencyID`, `TooltipWritable`, `IsComparisonTooltip`,
+`ShownTooltipItemID`, `AppendTooltipRows` and `TooltipLeftLine`, with the SimSeam PURE list and
+`tests/test_sim_seam.lua` kept in step. The block's colors go through the host's skin facade
+(`colorOf = NS.Skin.Color`), so the degraded skin stub still tints the rule.

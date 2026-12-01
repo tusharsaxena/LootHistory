@@ -719,9 +719,9 @@ end
 -- GameTooltip itself is never restyled: its backdrop is the client's (or a tooltip addon's), always
 -- dark, which is why every skin keeps the gtip.* tokens light. NS.Skin is read at CALL time, so a
 -- skin switch reaches the next hover with no repaint; this file loads before core/SkinSetup.lua.
--- Compat.AppendTooltipRows (core/CompatTooltip.lua, #34) is the second painter, alongside the
--- Show* helpers: it appends the holdings block to a tooltip someone else owns, and reads its
--- colors the same way.
+-- The holdings block (modules/HoldingsTip.lua, #34) is the second painter, alongside the Show*
+-- helpers: LibKa0s-TooltipBlock-1.0's block:AppendRows appends it to a tooltip someone else owns,
+-- its colors read through the same NS.Skin facade (TB-LH).
 -- Three components, never the alpha: AddLine's fifth argument is its wrap flag.
 local function tip(token)
   local r, g, b = NS.Skin.Color(token)

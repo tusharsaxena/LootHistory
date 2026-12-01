@@ -49,7 +49,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 22 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), and test mode's placeholder tooltip (TIP-20, F13) |
+| TIP-1 to 24 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), and the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
@@ -119,9 +119,9 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
 - The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
-  `HoldingsTipPaint.lua`, `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
-  `core/IconBrowserSetup.lua`, the Open in Loot History binding): TIP, API and ICON-8, then FOREVER-17
-  and FOREVER-18 on WoW Forever.
+  `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
+  `core/IconBrowserSetup.lua`, the Open in Loot History binding, a `libs/LibKa0s/TooltipBlock.lua`
+  refresh): TIP, API and ICON-8, then FOREVER-17 and FOREVER-18 on WoW Forever.
 - Reputation and appearance capture (`modules/Reputation.lua`, `modules/Appearance.lua`,
   `core/CompatProgress.lua`): REP, then FOREVER-19 on WoW Forever.
 - Farm mode (`core/CompatFarm.lua`, the `modules/Farm*.lua` files, `settings/SchemaFarm.lua`,
@@ -2316,6 +2316,34 @@ item you hold → the holdings block's separator line is one physical pixel tall
 wrong profile, a browser that opens while disabled, a separator thicker than a pixel or missing, or
 a Lua error. Result:
 
+**TIP-23. The block on the shared TooltipBlock: bags, bank, a chat link, comparisons (TB-LH;
+LibKa0s v1.124.0, LibKa0s-TooltipBlock-1.0).** Client: both. Hover an item in your bags that an alt
+also holds → the **Loot History: Holdings** block draws once, under the item's own lines, with the
+thin separator line above the header and the header a little larger than the body text, as before.
+At a banker, hover an item in the bank → the same block, its bank count live. Shift-click an item into
+chat and click the link → the pinned item tooltip carries the block too. Hover a piece of gear you can
+equip so the comparison tooltips open beside it → the block is on the hovered item's tooltip only,
+never on either comparison tooltip; do the same from the chat link → never on its comparison
+tooltips. Hover a currency in the Currency tab → its block draws with plain counts. `/reload` with
+**Debug** on in the debug console → no Lua error and no LibKa0s-TooltipBlock error line. Fail: no
+block, a block twice on one tooltip, a block or a separator line on a comparison tooltip, a missing
+separator or header size, or a Lua error. Result:
+
+**TIP-24. Refills on uncached items, other addons' lines and the stand-down (TB-LH).** Client: both.
+After a fresh `/reload` (so the client has not cached it), hover an item you have not looked at this
+session, for example one in a guild member's link or in the auction house's list → the tooltip first
+fills while the item data loads, then refills: the block, the separator line and the larger header
+land on the refilled tooltip once, at its new lines, with no stray line or oversized line left where
+the header was. Hold the mouse on an item for 10 seconds → nothing blinks. With another tooltip addon
+that adds lines after ours (a price or upgrade addon, if you use one), hover an item → the tooltip is
+sized to fit every addon's lines, none cut off or wrapped short. Then hover a long spell tooltip and
+an item with many lines → their lines draw at their normal size and with no separator. `/lh disable`
+with an item tooltip up → the block's separator and larger header come off at the next hover and no
+block draws; `/lh enable` → the block draws again. Fail: a block drawn twice or not at all on a
+refill, a separator line on the wrong line or left on a tooltip with no block, a header that stays
+large on another tooltip, a tooltip too small for the lines, a block while disabled, or a Lua error.
+Result:
+
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
 per-holder table that matches the tooltip's lines. `/dump LootHistory.API.v1.Version()` → `1`. Fail: a
@@ -3777,6 +3805,11 @@ logout. That is the documented fallback (it is finished as `stale` after 30 minu
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
 ## Pending sign-off
+
+Added by the LibKa0s-TooltipBlock-1.0 port of the holdings block (TB-LH, 2026-12-01), awaiting the
+owner, each new and on both clients: TIP-23 (bags, bank, a chat link and the comparison tooltips) and
+TIP-24 (refills on uncached items, other addons' lines, the stand-down). TIP-18, TIP-19 and TIP-20
+cover the separator, the header size and the placeholder on the ported block as written.
 
 Added by the LibKa0s v1.124.0 clear-win adoptions (RV124A-LH, 2026-12-01), awaiting the owner, each
 new and on both clients: HIST-55 (the title-bar marks through SetArt), HIST-56 (tooltip placement and

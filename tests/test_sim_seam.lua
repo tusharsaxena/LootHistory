@@ -30,14 +30,13 @@ local CLASSIFIED = {
   HideTooltipFor = "pure",
   ShowLineTooltip = "pure", OwnTooltip = "pure", PlaceTooltip = "pure",
   HookUseContainerItem = "pure", HookGetQuestReward = "pure", HookSecure = "pure", HookSecureMember = "pure",
-  -- the holdings tooltip (#34): the post-call installer, id readers, guards and painters are pure,
-  -- with core/CompatClient.lua's IsSecret; the four live reads are wrapped (the simulated player is
-  -- the real player, so live is right with no provider)
-  HookTooltipType = "pure", TooltipItemID = "pure", TooltipCurrencyID = "pure", TooltipWritable = "pure",
-  IsComparisonTooltip = "pure", AppendTooltipRows = "pure", TooltipTint = "pure", FormatCount = "pure",
-  IsSecret = "pure", TooltipLeftLine = "pure",
-  -- Open in Loot History (#34, D28): the shown tooltip's item and the bound key's text
-  ShownTooltipItemID = "pure", ChordText = "pure", BindingKeyText = "pure",
+  -- the holdings tooltip (#34): the formatters are pure, with core/CompatClient.lua's IsSecret (the
+  -- post-call installer, id readers, guards and painters retired to LibKa0s-TooltipBlock-1.0, TB-LH);
+  -- the four live reads are wrapped (the simulated player is the real player, so live is right with
+  -- no provider)
+  TooltipTint = "pure", FormatCount = "pure", IsSecret = "pure",
+  -- Open in Loot History (#34, D28): the bound key's text
+  ChordText = "pure", BindingKeyText = "pure",
   LiveItemCounts = "wrapped", CurrencyQuantity = "wrapped", ModifierDown = "wrapped", ClassColor = "wrapped",
   -- guarded: the two members that change client state (they expand and collapse currency and
   -- reputation headers)

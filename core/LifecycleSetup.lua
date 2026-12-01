@@ -44,8 +44,9 @@ local _, NS = ...
 -- mail, auction, craft, guild bank) land in NS.Attribution:StampOut or one of the On* bodies beside
 -- it in modules/AttributionOut.lua, each of which checks the latch first. The third funnel is the
 -- holdings tooltip's (#34): TooltipDataProcessor's post calls and the tooltips' OnHide /
--- OnTooltipCleared HookScripts have no removal either, so they land in NS.HoldingsTip.OnTooltip,
--- whose first rung is NS.IsStoodDown(); the HookScript bodies only clear a weak mark.
+-- OnTooltipCleared HookScripts (LibKa0s-TooltipBlock-1.0's since TB-LH) have no removal either, so
+-- the post calls land in NS.HoldingsTip.OnTooltip, whose first rung is NS.IsStoodDown(); the
+-- library's clear hooks only put back what a block drew.
 
 local Lifecycle = LibStub and LibStub("LibKa0s-Lifecycle-1.0", true)
 

@@ -324,22 +324,9 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (30)
+### test_compat_tooltip.lua (14)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
-- Compat tooltip: HookTooltipType registers a post call for Item and for Currency
-- Compat tooltip: HookTooltipType answers false and installs nothing when it cannot
-- Compat tooltip: HookTooltipType answers false with no Enum.TooltipDataType at all
-- Compat tooltip: TooltipItemID reads data.id, else the hyperlink's item id
-- Compat tooltip: TooltipCurrencyID reads data.id, else the hyperlink's currency id
-- Compat tooltip: a secret id, hyperlink or data table reads nil and is never touched
-- Compat tooltip: TooltipWritable is false when forbidden or without AddLine
-- Compat tooltip: IsComparisonTooltip names the four shopping tooltips only
-- Compat tooltip: AppendTooltipRows paints each row in its token, then Shows, never SetOwner
-- Compat tooltip: AppendTooltipRows skips a row with no left text, and answers the first written line
-- Compat tooltip: AppendTooltipRows with an unreadable NumLines appends but answers no line index
-- Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else
-- Compat tooltip: AppendTooltipRows writes nothing to a forbidden or absent tooltip
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
 - Compat tooltip: FormatCount groups digits with BreakUpLargeNumbers, else tostring
 - Compat tooltip: LiveItemCounts subtracts worn gear and splits the bank out
@@ -351,9 +338,6 @@ Total.
 - Compat tooltip: CurrencyQuantity reads GetCurrencyInfo's plain quantity
 - Compat tooltip: ModifierDown reads each key, false for anything else
 - Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil otherwise
-- Compat tooltip: ShownTooltipItemID reads GetItem's link, else the tooltip's own Item data
-- Compat tooltip: ShownTooltipItemID with no tooltip scans GameTooltip, ItemRefTooltip, then the shopping tooltips
-- Compat tooltip: ShownTooltipItemID never reads a secret link or a secret data table
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
@@ -1794,7 +1778,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (45)
+### test_holdings_tip.lua (46)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1816,7 +1800,8 @@ Total.
 - HoldingsTip: a repost adds no second block; a refresh draws exactly one; after hide it draws
 - HoldingsTip: a forbidden, a comparison, a secret-id or an id-less tooltip writes nothing
 - HoldingsTip: a re-entrant post call writes nothing, and an error inside releases busy
-- HoldingsTip: the block never owns placement (no SetOwner, no PlaceTooltip)
+- HoldingsTip: the block never owns placement or the show (no SetOwner, no PlaceTooltip, no Show) (TB-LH)
+- HoldingsTip: each post call is bracketed into the tooltipBlock perf bucket while capture is on (TB-LH)
 - HoldingsTip: an unchanged refresh replays the lines: no tally compose, no icon markup
 - HoldingsTip: a changed worn count rebuilds, and a rebuild reads the live counts once
 - HoldingsTip: a replay with the real live reads allocates nothing
@@ -3370,7 +3355,7 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 30 |
+| test_compat_tooltip.lua | 14 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 11 |
@@ -3417,7 +3402,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 45 |
+| test_holdings_tip.lua | 46 |
 | test_holdings_tip_paint.lua | 20 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3486,4 +3471,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2967** |
+| **Total** | **2952** |

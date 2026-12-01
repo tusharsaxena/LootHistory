@@ -1,7 +1,9 @@
 -- tests/test_holdings_tip.lua — the holdings block on item and currency tooltips (#34; spec
 -- docs/superpowers/specs/2026-11-27-34-tooltip-holdings-design.md, sections 6 and 7):
 -- modules/HoldingsTip.lua's post calls, guard ladder, never-twice marks, re-entrancy guard, rows,
--- replay fast path and settings, painted on tests/mock_tooltip_data.lua's double.
+-- replay fast path and settings, painted on tests/mock_tooltip_data.lua's double. The post calls,
+-- marks, guard and append are LibKa0s-TooltipBlock-1.0's since TB-LH (HT.block); a case that
+-- swaps the append sets it on that block instance and takes it off again.
 --
 -- Every case runs under the active kit profile and asserts that profile's answer (clients-§6). The
 -- harness does not stand the addon up, so each case brings the tally and the block up on a fresh
@@ -381,16 +383,19 @@ test("HoldingsTip: a re-entrant post call writes nothing, and an error inside re
     h.repost(tip, "Item", { id = ITEM })
     assertEqual(#other.__lines, 0, "the nested post call wrote nothing")
     assertEqual(#tip.__lines, 3, "the outer block still drew (spacer, header, one holder)")
-    local paint = NS.Compat.AppendTooltipRows
-    NS.Compat.AppendTooltipRows = function() error("boom", 0) end
+    local blk = HT().block
+    blk.AppendRows = function() error("boom", 0) end
     local ok = pcall(HT().OnTooltip, other, { id = ITEM }, 1)
-    NS.Compat.AppendTooltipRows = paint
+    blk.AppendRows = nil
     assertFalse(ok, "the error is raised again")
     assertTrue(HT().OnTooltip(other, { id = ITEM }, 1), "busy was released")
   end)
 end)
 
-test("HoldingsTip: the block never owns placement (no SetOwner, no PlaceTooltip)", function()
+test("HoldingsTip: the block never owns placement or the show (no SetOwner, no PlaceTooltip, no Show) (TB-LH)", function()
+  -- red under: a SetOwner or a PlaceTooltip from the block, or a Show inside the post call. The host
+  -- append it replaced called tt:Show() mid-fill, which laid the tooltip out before a later addon's
+  -- post call added its lines (Item Search R4-DW-06); the client shows it once every post call ran.
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     local place, placed = NS.Compat.PlaceTooltip, 0
@@ -400,7 +405,27 @@ test("HoldingsTip: the block never owns placement (no SetOwner, no PlaceTooltip)
     if not ok then error(err, 0) end
     assertEqual(#tip.owners, 0, "SetOwner")
     assertEqual(placed, 0, "PlaceTooltip")
-    assertTrue(tip.shows >= 2, "the block asked the tooltip to lay itself out again")
+    assertEqual(tip.shows, 1, "the fill's own Show alone: the block never shows the tooltip")
+    assertEqual(#tip.__lines, 4, "and the block was written")
+  end)
+end)
+
+test("HoldingsTip: each post call is bracketed into the tooltipBlock perf bucket while capture is on (TB-LH)", function()
+  -- red under: a block:Guard that lost the host's NS.Perf facade, a bucket other than tooltipBlock,
+  -- or a refused repost left out of the bracket (docs/performance.md: it closes on every call).
+  with({}, function(h, tip)
+    put(ANN, "bags", { [ITEM] = 3 })
+    local Perf, notes = NS.Perf, {}
+    local on, note = Perf.on, Perf.Note
+    Perf.on = true
+    Perf.Note = function(key, ms) notes[#notes + 1] = key .. (type(ms) == "number" and "" or "?") end
+    local ok, err = pcall(function()
+      h.show(tip, "Item", { id = ITEM })
+      h.repost(tip, "Item", { id = ITEM })
+    end)
+    Perf.on, Perf.Note = on, note
+    if not ok then error(err, 0) end
+    assertEqual(table.concat(notes, ","), "tooltipBlock,tooltipBlock", "the write and the refused repost, each timed")
   end)
 end)
 
@@ -455,11 +480,10 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
   local real = NS.Compat.LiveItemCounts
   with({}, function(_, tip)
     put(ANN, "bags", { [ITEM] = 3 })
-    local Cm, count = NS.Compat, M.C_Item.GetItemCount
-    local paint = Cm.AppendTooltipRows
+    local Cm, count, blk = NS.Compat, M.C_Item.GetItemCount, HT().block
     Cm.LiveItemCounts = real
     M.C_Item.GetItemCount = function(id, includeBank) return id == ITEM and (includeBank and 6 or 2) or 0 end
-    Cm.AppendTooltipRows = function() return true end
+    blk.AppendRows = function() return true end
     local data = { id = ITEM }
     local function once()
       tip:__fire("OnTooltipCleared")
@@ -480,7 +504,7 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
       assertTrue((after - before) * 1024 / 500 < 1, ("%.1f bytes per replay"):format((after - before) * 1024 / 500))
     end)
     collectgarbage("restart")
-    M.C_Item.GetItemCount, Cm.AppendTooltipRows = count, paint
+    M.C_Item.GetItemCount, blk.AppendRows = count, nil
     if not ok then error(err, 0) end
   end)
 end)

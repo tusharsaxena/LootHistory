@@ -1,7 +1,9 @@
 -- tests/test_holdings_tip_paint.lua — the holdings block's separator and header size (#34b, D34 and
--- D35; spec docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md section 3.3):
--- modules/HoldingsTipPaint.lua's anchored hairline, claimed per block and swept on the next frame,
--- and the header line's font object, put back on the tooltip's clear and hide. Painted on
+-- D35; spec docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md section 3.3) and the
+-- hint's half-line gap (F21): the anchored hairline, claimed per block and swept on the next frame,
+-- and the header's and the gap's font objects, put back on the tooltip's clear and hide. Since TB-LH
+-- they are LibKa0s-TooltipBlock-1.0's (modules/HoldingsTip.lua's block "LootHistory.Holdings"), and
+-- the cases read the block's own diagnostics, block:RuleOf, Held and Hung. Painted on
 -- tests/mock_tooltip_data.lua's double, which models the line font strings, the tooltip's own
 -- textures and (opt-in) CreateFont.
 --
@@ -15,7 +17,8 @@ local TDP = dofile("tests/mock_tooltip_data.lua")
 local C = NS.Constants
 local ANN = T.nameKey("Ann")
 local ITEM = 990101
-local P = function() return NS.HoldingsTipPaint end
+local B = function() return NS.HoldingsTip.block end
+local HEADER_FONT, GAP_FONT = "LibKa0sTipBlockLootHistoryHoldingsheaderFont", "LibKa0sTipBlockLootHistoryHoldingsgapFont"
 
 local function setTip(key, v) NS.Schema:Set("settings.tooltip." .. key, v) end
 
@@ -34,7 +37,7 @@ local function with(opts, fn)
   TL:Invalidate()
   NS.Holdings:ApplyContainer(ANN, "bags", { [ITEM] = 3 }, {}, M.time())
   local ok, err = pcall(fn, h, h.tooltip("GameTooltip"))
-  P().ReleaseAll()
+  B():ReleaseAll()
   M.__fireTimers()
   for k, v in pairs(NS.defaults.profile.settings.tooltip) do setTip(k, v) end
   NS.Schema:Set("settings.trackLedger", saved[5])
@@ -51,7 +54,7 @@ local function show(h, tip) h.show(tip, "Item", { id = ITEM }) end
 
 -- The rule: the texture the block hung from the two edges (the last of the three it made).
 local function ruleShown(tip)
-  local tex = P().RuleOf(tip)
+  local tex = B():RuleOf(tip)
   return tex ~= nil and tex:IsShown() == true
 end
 
@@ -67,10 +70,11 @@ test("HoldingsTipPaint: the separator hangs across the spacer line, one pixel ta
   with(nil, function(h, tip)
     show(h, tip)
     assertEqual(tip.__lines[2].text, " ", "line 2 is the spacer")
-    local tex = P().RuleOf(tip)
+    local tex = B():RuleOf(tip)
     assertTrue(tex ~= nil, "the rule was made")
     assertTrue(tex:IsShown(), "and shown")
     assertEqual(#h.textures(tip), 3, "two invisible edges and the rule")
+    assertEqual(B():Hung(tip), 0, "nothing hung: the container marks are inline markup")
     local edgeL, edgeR = h.textures(tip)[1], h.textures(tip)[2]
     assertEqual(edgeL.__alpha, 0, "the edges are invisible")
     local spacer = h.leftLine(tip, 2)
@@ -99,14 +103,14 @@ test("HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize
   core.__PixelSize = function() return 9 end
   local ok, err = pcall(with, nil, function(h, tip)
     show(h, tip)
-    local tex = P().RuleOf(tip)
+    local tex = B():RuleOf(tip)
     assertTrue(seen == tip, "measured at the tooltip's own scale")
     assertEqual(tex:GetHeight(), 0.75, "the public PixelSize's answer")
   end)
   core.PixelSize = nil
   local ok2, err2 = pcall(with, nil, function(h, tip)
     show(h, tip)
-    assertEqual(P().RuleOf(tip):GetHeight(), 9, "an older copy without PixelSize: __PixelSize")
+    assertEqual(B():RuleOf(tip):GetHeight(), 9, "an older copy without PixelSize: __PixelSize")
   end)
   core.PixelSize, core.__PixelSize = saved[1], saved[2]
   if not ok then error(err, 0) end
@@ -130,12 +134,12 @@ test("HoldingsTipPaint: a rebuild claims the rule again, and a hide takes it dow
   -- never swept (a ghost on the tooltip that came back without the block), or a second rule made.
   with(nil, function(h, tip)
     show(h, tip)
-    local tex = P().RuleOf(tip)
+    local tex = B():RuleOf(tip)
     h.refresh(tip, "Item", { id = ITEM })
     assertTrue(tex:IsShown(), "the clear leaves it up until the sweep")
     M.__fireTimers()
     assertTrue(ruleShown(tip), "the refill claimed it: the sweep keeps it")
-    assertTrue(P().RuleOf(tip) == tex and #h.textures(tip) == 3, "the same rule, never a second")
+    assertTrue(B():RuleOf(tip) == tex and #h.textures(tip) == 3, "the same rule, never a second")
     h.hide(tip)
     assertTrue(tex:IsShown(), "still up within the frame")
     M.__fireTimers()
@@ -182,13 +186,13 @@ test("HoldingsTipPaint: the header draws 2 px larger by default, in its own face
     local fs = headerString(h, tip)
     local obj = fs:GetFontObject()
     assertTrue(obj ~= TDP.LINE_FONT, "the header has the block's font object")
-    assertEqual(obj:GetName(), "LootHistoryTipHeaderFont")
+    assertEqual(obj:GetName(), HEADER_FONT, "the block's header role font")
     local face, size, flags = fs:GetFont()
     assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size + 2); assertEqual(flags, "")
     assertTrue(fs.__face == nil, "never SetFont on the client's string")
     assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the spacer keeps its font")
     assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "a holder line keeps its font")
-    assertEqual(P().Held(tip), 1)
+    assertEqual(B():Held(tip), 1)
   end)
 end)
 
@@ -200,7 +204,7 @@ test("HoldingsTipPaint: the header's font is put back on the clear and the hide,
     local fs = headerString(h, tip)
     tip:ClearLines()
     assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the clear put the client's object back")
-    assertEqual(P().Held(tip), 0)
+    assertEqual(B():Held(tip), 0)
     show(h, tip)
     assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size + 2, "the refill draws it again")
     h.repost(tip, "Item", { id = ITEM })
@@ -215,7 +219,7 @@ test("HoldingsTipPaint: Header text size 0 leaves the header's font alone", func
     setTip("headerSize", 0)
     show(h, tip)
     assertTrue(headerString(h, tip):GetFontObject() == TDP.LINE_FONT, "untouched")
-    assertEqual(P().Held(tip), 0)
+    assertEqual(B():Held(tip), 0)
   end)
 end)
 
@@ -270,14 +274,14 @@ test("HoldingsTipPaint: the blank line above the hint draws in a font half its s
       local fs = h.leftLine(tip, n - 1)
       local obj = fs:GetFontObject()
       assertTrue(obj ~= TDP.LINE_FONT, "the gap has the block's font object")
-      assertEqual(obj:GetName(), "LootHistoryTipGapFont")
+      assertEqual(obj:GetName(), GAP_FONT, "the block's gap role font")
       local face, size, flags = fs:GetFont()
       assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size * C.TIP_GAP_SCALE); assertEqual(flags, "")
       assertEqual(C.TIP_GAP_SCALE, 0.5, "half a line")
       assertTrue(fs.__face == nil, "never SetFont on the client's string")
       assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the hint keeps its font")
       assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the separator's spacer keeps its font")
-      assertEqual(P().Held(tip), 2, "the header's string and the gap's")
+      assertEqual(B():Held(tip), 2, "the header's string and the gap's")
     end)
   end)
 end)
@@ -292,7 +296,7 @@ test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, an
       local fs = h.leftLine(tip, n - 1)
       tip:ClearLines()
       assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the clear put the client's object back")
-      assertEqual(P().Held(tip), 0)
+      assertEqual(B():Held(tip), 0)
       show(h, tip)
       assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size * C.TIP_GAP_SCALE, "the refill draws it again")
       h.repost(tip, "Item", { id = ITEM })
@@ -302,8 +306,8 @@ test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, an
       show(h, tip)
       n = #tip.__lines
       assertEqual(tip.__lines[n - 1].text, " ")
-      assertEqual(h.leftLine(tip, n - 1):GetFontObject():GetName(), "LootHistoryTipGapFont", "found with no spacer")
-      assertEqual(P().Held(tip), 1, "the gap alone, with the header at 0")
+      assertEqual(h.leftLine(tip, n - 1):GetFontObject():GetName(), GAP_FONT, "found with no spacer")
+      assertEqual(B():Held(tip), 1, "the gap alone, with the header at 0")
     end)
   end)
 end)
@@ -315,7 +319,7 @@ test("HoldingsTipPaint: with no hint there is no gap, and no font is touched for
     local n = #tip.__lines
     assertTrue(tip.__lines[n].text ~= HINT, "no key, no hint")
     assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the last line keeps its font")
-    assertEqual(P().Held(tip), 1, "the header alone")
+    assertEqual(B():Held(tip), 1, "the header alone")
   end)
 end)
 
@@ -350,7 +354,7 @@ test("HoldingsTipPaint: a refill whose client lines moved (an uncached item's da
   with({ fonts = true }, function(h, tip)
     show(h, tip)
     local oldHeader = headerString(h, tip, 3)
-    local tex = P().RuleOf(tip)
+    local tex = B():RuleOf(tip)
     tip:ClearLines(); tip:Show()
     tip:AddLine("Item " .. ITEM); tip:AddLine("Binds when picked up"); tip:AddLine("Sell Price")
     h.repost(tip, "Item", { id = ITEM })
@@ -358,11 +362,11 @@ test("HoldingsTipPaint: a refill whose client lines moved (an uncached item's da
     assertEqual(tip.__lines[5].text, "Loot History: Holdings")
     assertTrue(lastPoint(h.textures(tip)[1])[2] == h.leftLine(tip, 4), "the rule hangs from the new spacer")
     M.__fireTimers()
-    assertTrue(P().RuleOf(tip) == tex and tex:IsShown(), "the same rule, claimed by the refill and kept by the sweep")
+    assertTrue(B():RuleOf(tip) == tex and tex:IsShown(), "the same rule, claimed by the refill and kept by the sweep")
     assertEqual(#h.textures(tip), 3, "never a second rule")
     assertTrue(oldHeader:GetFontObject() == TDP.LINE_FONT, "line 3, the client's now, has its own font back")
     assertEqual(select(2, h.leftLine(tip, 5):GetFont()), TDP.LINE_FONT.size + 2, "the new header is larger")
-    assertEqual(P().Held(tip), 1, "one string held")
+    assertEqual(B():Held(tip), 1, "one string held")
   end)
 end)
 
@@ -383,7 +387,7 @@ test("HoldingsTipPaint: test mode's placeholder draws the rule and the header fo
       M.__fireTimers()
       assertTrue(ruleShown(tip), "a settings repaint claims the rule again")
       assertEqual(#h.textures(tip), 3, "the same rule")
-      assertEqual(P().Held(tip), 1, "the header alone held")
+      assertEqual(B():Held(tip), 1, "the header alone held")
       H:ShowPlaceholder(false)
       assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "test mode off: the font is back")
       M.__fireTimers()
@@ -397,21 +401,22 @@ end)
 -- ── forbidden and stand-down ──────────────────────────────────────────────────────────────────
 
 test("HoldingsTipPaint: a forbidden tooltip is never touched", function()
-  -- red under: a claim or a release that reaches a forbidden tooltip's regions.
+  -- red under: a claim, a clear or a stand-down that reaches a forbidden tooltip's regions.
   with({ fonts = true }, function(h, tip)
     show(h, tip)
-    local fs, tex = headerString(h, tip), P().RuleOf(tip)
+    local fs, tex = headerString(h, tip), B():RuleOf(tip)
     tip.forbidden = true
-    P().Release(tip)
+    h.hide(tip)
     M.__fireTimers()
-    assertTrue(tex:IsShown() and fs:GetFontObject() ~= TDP.LINE_FONT, "a release on a forbidden tooltip does nothing")
-    P().Claim(tip, 2, true, 2, 4)
-    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "a claim on a forbidden tooltip sizes no gap (F21)")
-    P().ReleaseAll()
+    assertTrue(tex:IsShown() and fs:GetFontObject() ~= TDP.LINE_FONT, "a hide on a forbidden tooltip does nothing")
+    assertFalse(B():Separator(tip, 2, { token = C.TIP_RULE_TOKEN }), "a claim on a forbidden tooltip draws no rule")
+    assertFalse(B():LineFont(tip, h.leftLine(tip, 4), "gap", 6), "nor sizes a gap (F21)")
+    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "the line keeps its font")
+    B():ReleaseAll()
     assertTrue(tex:IsShown(), "nor the stand-down")
     tip.forbidden = false
-    P().Release(tip)
-    assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "writable again: put back")
+    tip:ClearLines()
+    assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "writable again: the clear puts it back")
   end)
 end)
 
@@ -432,7 +437,7 @@ test("HoldingsTipPaint: a skin switch paints the rule again", function()
   -- NS.Skin.OnLooksChanged subscription missing: the switch goes through the real skin seam.
   with(nil, function(h, tip)
     show(h, tip)
-    local tex = P().RuleOf(tip)
+    local tex = B():RuleOf(tip)
     tex.__vertex = nil
     local ok, err = pcall(function()
       local skins = M.LibStub("LibKa0s-Skin-1.0"):Skins()

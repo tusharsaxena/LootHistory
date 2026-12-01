@@ -20,4 +20,23 @@
   - Gate: `lua tests/run.lua` 2964 passed / 0 failed / 2 skipped; `KA0S_KIT_CLIENT=forever lua
     tests/run.lua` 2943 passed / 0 failed / 23 skipped; `ka0s-bounded luacheck .` 0/0; `pytest
     tools/seeds` 17 passed; `tests/perf.lua` within its ceilings; no file over 1500 lines.
-- Still to come on this branch: TB-LH, HB-LH and IC-LH (04_EXECUTION_PLAN.md), then SD124-LH.
+- TB-LH ported the holdings block to `LibKa0s-TooltipBlock-1.0` (owner ruling: full port):
+  - `modules/HoldingsTip.lua` hooks through `TB.HookType`, reads through `TB.ItemID` / `CurrencyID` /
+    `Writable` / `IsComparison`, and draws through the block `LootHistory.Holdings` (`Guard`, `Mark`,
+    `AppendRows`, `Separator`, `LineFont`, `ReleaseAll`); the Open in Loot History key reads
+    `TB.ShownItemID`. `modules/HoldingsTipPaint.lua` (313 lines) is deleted, and eight members of
+    `core/CompatTooltip.lua` retire (378 to 223 lines).
+  - New behavior: the block never calls `Show` inside the post call, so the client lays the tooltip
+    out once every post call has added its lines. The header and gap font objects are now
+    `LibKa0sTipBlockLootHistoryHoldingsheaderFont` / `...gapFont`.
+  - Skipped on verification (03_DECISIONS.md): `Hang` and `MinWidth`, since nothing is hung.
+  - Tests: three characterization cases first (comparison tooltips, a refill whose lines moved, the
+    placeholder), then the suites moved to `block:RuleOf` / `Held` / `Hung`, the no-`Show` case and
+    the perf-bracket case; sixteen cases of retired Compat members removed with them.
+  - Smoke: TIP-23 and TIP-24, new, both clients, awaiting the owner.
+  - Gate: Retail 2952 / 0 / 2; Forever 2931 / 0 / 23; luacheck 0/0; seeds 17 passed; no file over
+    1500 lines. `tests/perf.lua`: `tooltipBlockReplay` (recorded, not gated) is a one-off 2.3 KB over
+    the run (2.3 B/iter at 1000, 0.6 at 4000), zero per call. `lootDroppedBracketed` and
+    `lootDroppedBare` fail their zero ceilings (about 16.5 KB/iter) on this branch, on master and on
+    older commits alike: not caused by this run, and outside the green gate.
+- Still to come on this branch: HB-LH and IC-LH (04_EXECUTION_PLAN.md), then SD124-LH.

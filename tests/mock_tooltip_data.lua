@@ -14,7 +14,13 @@
 -- WHAT IS MODELED, after the client (Retail's TooltipDataProcessor, which WoW Forever is assumed to
 -- carry, FOREVER-17 / FOREVER-18):
 --   * TooltipDataProcessor.AddTooltipPostCall(type, fn) keeps `fn` for the data type; there is no
---     removal. handle.postCalls[type] lists them in order.
+--     removal. handle.postCalls[type] lists them in order. LibKa0s-TooltipBlock-1.0 registers one
+--     trampoline per type for the whole session (its rule 1) and keeps it in TB.__trampolines, so
+--     install sets the major's trampoline and hook lists aside (fresh ones while the double is up)
+--     and uninstall puts them back: each double then receives the trampolines its own suite's
+--     TB.HookType registers, as a client starting a session would. A block makes each role's font
+--     object once, and records false while there is no CreateFont, so install sets every block's
+--     font records aside too: a case with `fonts` meets a CreateFont the block has not given up on.
 --   * Enum.TooltipDataType = { Item = 0, Currency = 25 }; handle.dropType("Currency") removes a
 --     member for a case (a client without it), and uninstall puts the table back.
 --   * handle.show(tip, typeName, data) is one fill: the tooltip is cleared (its lines emptied and its
@@ -152,6 +158,12 @@ end
 function TDP.install(M, opts)
   local saved = { tdp = rawget(M, "TooltipDataProcessor"), enum = rawget(M, "Enum"), names = {},
                   createFont = rawget(M, "CreateFont") }
+  local TB = M.LibStub and M.LibStub("LibKa0s-TooltipBlock-1.0", true)
+  if TB then
+    saved.tb, saved.trampolines, saved.hooks, saved.fonts = TB, TB.__trampolines, TB.__hooks, {}
+    TB.__trampolines, TB.__hooks = {}, {}
+    for name, b in pairs(TB.__blocks or {}) do saved.fonts[name] = b.fonts; b.fonts = {} end
+  end
   if opts and opts.fonts then
     M.CreateFont = function(name) return newFont(name) end
   end
@@ -225,6 +237,13 @@ function TDP.install(M, opts)
     M.TooltipDataProcessor = saved.tdp
     M.Enum = saved.enum
     M.CreateFont = saved.createFont
+    if saved.tb then
+      saved.tb.__trampolines, saved.tb.__hooks = saved.trampolines, saved.hooks
+      for name, fonts in pairs(saved.fonts) do
+        local b = saved.tb.__blocks[name]
+        if b then b.fonts = fonts end
+      end
+    end
     for name, s in pairs(saved.names) do M[name] = s.v end
     for key in pairs(published) do rawset(_G, key, nil); published[key] = nil end
   end

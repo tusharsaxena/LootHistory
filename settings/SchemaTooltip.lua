@@ -91,7 +91,7 @@ local function generalRows(out)
       .. "Shows nothing while Open in Loot History has no key (Ctrl-Alt-L by default; the General page > Keybindings). "
       .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
     disabledIf = offBlock })
-  -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTipPaint.lua).
+  -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTip.lua).
   r("separator", { type = "bool", widget = "CheckBox", label = "Separator line",
     tooltip = "Draw a thin line above the Loot History header, between the tooltip's own text and the "
       .. "block. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,

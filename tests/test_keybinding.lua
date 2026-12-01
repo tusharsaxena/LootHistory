@@ -262,17 +262,18 @@ end)
 --
 -- The same contract once more: a named, plain, hidden Button registered for AnyDown, above the
 -- launcher seam's degraded exit, asked for a refusal by hold first. A press reads the shown
--- tooltip's item (Compat.ShownTooltipItemID) and hands it to B:ShowHolding, once.
+-- tooltip's item (LibKa0s-TooltipBlock-1.0's ShownItemID since TB-LH) and hands it to
+-- B:ShowHolding, once.
 
---- Run `fn(calls, setItem)` with B:ShowHolding recording what it is handed and
---- Compat.ShownTooltipItemID answering what setItem(id) last set.
+--- Run `fn(calls, setItem)` with B:ShowHolding recording what it is handed and the TooltipBlock
+--- major's ShownItemID answering what setItem(id) last set.
 local function withShowHolding(fn)
-  local B, Cm = NS.Browser, NS.Compat
-  local realShow, realShown, calls, item = B.ShowHolding, Cm.ShownTooltipItemID, {}, nil
+  local B, TB = NS.Browser, M.LibStub("LibKa0s-TooltipBlock-1.0")
+  local realShow, realShown, calls, item = B.ShowHolding, TB.ShownItemID, {}, nil
   B.ShowHolding = function(_, id) calls[#calls + 1] = id == nil and "none" or id end
-  Cm.ShownTooltipItemID = function() return item end
+  TB.ShownItemID = function() return item end
   local ok, err = pcall(fn, calls, function(id) item = id end)
-  B.ShowHolding, Cm.ShownTooltipItemID = realShow, realShown
+  B.ShowHolding, TB.ShownItemID = realShow, realShown
   if not ok then error(err, 0) end
 end
 
