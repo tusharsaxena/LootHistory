@@ -513,6 +513,15 @@ local function buildChooser(ctx, r)
   h.preview:SetCallback("OnClick", pick)
   h.choose:SetCallback("OnClick", pick)
   h.clear:SetCallback("OnClick", function() if h.Clear() and r._c then r:paint() end end)
+  -- The library's swatch write (h.SetColor, read at call time by its swatch callback) repaints the
+  -- chooser from its own lock only, after a written or combat-refused tick; the slot repaints after
+  -- it, so the stand-down's grays on the browser's openers are put back.
+  local libSetColor = h.SetColor
+  h.SetColor = function(...)
+    local written = libSetColor(...)
+    if r._c then r:paint() end
+    return written
+  end
   chooserTip(h.preview, r, containerName, pickBody)
   chooserTip(h.choose, r, chooseWord, pickBody)
   chooserTip(h.clear, r, clearWord, clearBody)

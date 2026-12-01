@@ -445,5 +445,7 @@ _G.LH_TEST = Kit.expose{
 -- fixes: the run already peaked at 326 MB over its start under 330, and the new cases (the real
 -- skin switches, the Holdings window opened by Open in Loot History) took it to 330.4. 340 from the
 -- feedback round's N2.4 (F25): the Toasts page's Countdown tab, 45 more rows and their composed bar
--- and color blocks, which the panel suites build and keep, took the Retail run to 335.4.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 340 }
+-- and color blocks, which the panel suites build and keep, took the Retail run to 335.4. 345 from
+-- IC-LH (v1.124.0 re-vendor run): the library chooser on each Containers row and the review cases
+-- that build the page again (the stand-down swatch tick) took the Retail run to between 340.0 and 340.5.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 345 }

@@ -723,6 +723,34 @@ test("Tooltip editor: on the stand-down only the browser's openers gray; the cle
   end)
 end)
 
+test("Tooltip editor: a swatch tick on the stand-down keeps the browser's openers grayed (IC-LH)", function()
+  -- The library's h.SetColor repaints the chooser from its own lock only, after spec.setColor; the
+  -- slot repaints after it. red under: a written or combat-refused tick turning Choose icon... and
+  -- the preview back on while the stand-down still refuses the browser.
+  onContainers(function(_, ctx)
+    TT.SetIcon(CONT.MAIL, glyph("star"))
+    NS.Schema:Set("settings.enabled", false)
+    local real = mocks.InCombatLockdown
+    local ok, err = pcall(function()
+      TT._paintSegments(ctx)
+      local r = rowFor(ctx, CONT.MAIL)
+      r.chooser.swatch:__fire("OnValueChanged", 0, 1, 0, 1)
+      assertEqual(tip().iconColors[CONT.MAIL], "00ff00", "the tick is written")
+      assertTrue(grayed(control(r, "preview")), "the preview stays grayed")
+      assertTrue(grayed(control(r, "choose")), "Choose icon... stays grayed")
+      assertFalse(grayed(control(r, "swatch")), "the swatch stays live")
+      mocks.InCombatLockdown = function() return true end
+      r.chooser.swatch:__fire("OnValueChanged", 1, 0, 0, 1)
+      assertEqual(tip().iconColors[CONT.MAIL], "00ff00", "the combat tick is refused")
+      assertTrue(grayed(control(r, "preview")), "the preview stays grayed after a refused tick")
+      assertTrue(grayed(control(r, "choose")), "Choose icon... stays grayed after a refused tick")
+    end)
+    mocks.InCombatLockdown = real
+    NS.Schema:Set("settings.enabled", true)
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("Schema: iconColors takes container -> rrggbb only", function()
   local V = NS.SchemaTooltip.ValidIconColors
   assertTrue(V({}))

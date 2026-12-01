@@ -2363,8 +2363,10 @@ combat → they work again. On WoW Forever the Warband bank row's chooser is gra
 the client has no warband bank. Untick **Show the per-container breakdown** on General → every
 chooser control on Containers grays, and its hover names the setting it needs. `/lh disable` → the
 icon and Choose icon… gray with the refusal line while the clear and swatch still work on a pick;
-`/lh enable` → live again. Fail: a control wrapped onto a second line, an "Icon" label on a row, a
-pick or a clear written to another container after a drag, a write or an open in combat, a hover
+drag that row's color picker while it is off → the color changes and the icon and Choose icon… stay
+grayed; `/lh enable` → live again. Fail: a control wrapped onto a second line, an "Icon" label on a row, a
+pick or a clear written to another container after a drag, an opener turned live by a color tick
+while off, a write or an open in combat, a hover
 without its reason, or a Lua error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
