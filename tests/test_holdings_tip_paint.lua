@@ -319,6 +319,81 @@ test("HoldingsTipPaint: with no hint there is no gap, and no font is touched for
   end)
 end)
 
+-- ── comparison tooltips, refills that move the lines, the placeholder (TB-LH characterization) ──
+
+local CUR = 3008
+
+test("HoldingsTipPaint: no comparison tooltip takes the block, a rule or a font, for an item or a currency", function()
+  -- red under: a comparison guard that names only ShoppingTooltip1, one that runs after the item
+  -- branch (a currency comparison drawing), or a rule or font claimed before the guard refused.
+  with({ fonts = true }, function(h, tip)
+    NS.Holdings:ApplyCurrency(ANN, { [CUR] = 40 }, M.time())
+    show(h, tip)
+    assertTrue(ruleShown(tip), "the hover tooltip draws (the control)")
+    h.show(tip, "Currency", { id = CUR })
+    assertEqual(tip.__lines[3].text, "Loot History: Holdings", "and a currency draws on it (the control)")
+    for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+      local shop = h.tooltip(name)
+      h.show(shop, "Item", { id = ITEM })
+      assertEqual(#shop.__lines, 1, name .. ": no item block")
+      h.show(shop, "Currency", { id = CUR })
+      assertEqual(#shop.__lines, 1, name .. ": no currency block")
+      assertEqual(#h.textures(shop), 0, name .. ": no rule made")
+      assertTrue(h.leftLine(shop, 1):GetFontObject() == TDP.LINE_FONT, name .. ": no font touched")
+    end
+  end)
+end)
+
+test("HoldingsTipPaint: a refill whose client lines moved (an uncached item's data arriving) re-hangs the rule and the header font", function()
+  -- red under: a rule left on the old spacer line, a second rule made, the old header line (now the
+  -- client's) left in the larger font, or the new header drawn in the client's.
+  with({ fonts = true }, function(h, tip)
+    show(h, tip)
+    local oldHeader = headerString(h, tip, 3)
+    local tex = P().RuleOf(tip)
+    tip:ClearLines(); tip:Show()
+    tip:AddLine("Item " .. ITEM); tip:AddLine("Binds when picked up"); tip:AddLine("Sell Price")
+    h.repost(tip, "Item", { id = ITEM })
+    assertEqual(tip.__lines[4].text, " ", "the spacer moved down two lines")
+    assertEqual(tip.__lines[5].text, "Loot History: Holdings")
+    assertTrue(lastPoint(h.textures(tip)[1])[2] == h.leftLine(tip, 4), "the rule hangs from the new spacer")
+    M.__fireTimers()
+    assertTrue(P().RuleOf(tip) == tex and tex:IsShown(), "the same rule, claimed by the refill and kept by the sweep")
+    assertEqual(#h.textures(tip), 3, "never a second rule")
+    assertTrue(oldHeader:GetFontObject() == TDP.LINE_FONT, "line 3, the client's now, has its own font back")
+    assertEqual(select(2, h.leftLine(tip, 5):GetFont()), TDP.LINE_FONT.size + 2, "the new header is larger")
+    assertEqual(P().Held(tip), 1, "one string held")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder draws the rule and the header font, and test mode off puts them away", function()
+  -- red under: a placeholder painted without the separator or the header size, a repaint that makes
+  -- a second rule, or a placeholder taken down with the larger font left on the client's string.
+  with({ fonts = true }, function(h)
+    local H = NS.HoldingsTip
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    H._placeholderTip = tip
+    local ok, err = pcall(function()
+      H:ShowPlaceholder(true)
+      assertEqual(tip.__lines[2].text, " ", "the spacer under the sample item")
+      assertTrue(ruleShown(tip), "the rule")
+      local fs = h.leftLine(tip, 3)
+      assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size + 2, "the header is larger")
+      setTip("showTotal", false)
+      M.__fireTimers()
+      assertTrue(ruleShown(tip), "a settings repaint claims the rule again")
+      assertEqual(#h.textures(tip), 3, "the same rule")
+      assertEqual(P().Held(tip), 1, "the header alone held")
+      H:ShowPlaceholder(false)
+      assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "test mode off: the font is back")
+      M.__fireTimers()
+      assertFalse(ruleShown(tip), "and the rule is down")
+    end)
+    H._placeholderTip, H._placeholderUp = nil, nil
+    if not ok then error(err, 0) end
+  end)
+end)
+
 -- ── forbidden and stand-down ──────────────────────────────────────────────────────────────────
 
 test("HoldingsTipPaint: a forbidden tooltip is never touched", function()

@@ -1842,7 +1842,7 @@ Total.
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
-### test_holdings_tip_paint.lua (17)
+### test_holdings_tip_paint.lua (20)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
@@ -1858,6 +1858,9 @@ Total.
 - HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
 - HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
 - HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)
+- HoldingsTipPaint: no comparison tooltip takes the block, a rule or a font, for an item or a currency
+- HoldingsTipPaint: a refill whose client lines moved (an uncached item's data arriving) re-hangs the rule and the header font
+- HoldingsTipPaint: test mode's placeholder draws the rule and the header font, and test mode off puts them away
 - HoldingsTipPaint: a forbidden tooltip is never touched
 - HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
 - HoldingsTipPaint: a skin switch paints the rule again
@@ -3415,7 +3418,7 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
 | test_holdings_tip.lua | 45 |
-| test_holdings_tip_paint.lua | 17 |
+| test_holdings_tip_paint.lua | 20 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3483,4 +3486,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2964** |
+| **Total** | **2967** |
