@@ -494,6 +494,87 @@ test("Tooltip page: the swatch's color picker closes with the page (F22)", funct
   end)
 end)
 
+-- ── the chooser's controls, read through one seam (IC-LH characterization) ──────────────────
+--
+-- The row's four chooser controls by role, so the cases below pin what the player sees and reads
+-- whoever owns the controls: the preview, Choose icon..., the clear mark and the Icon color swatch.
+local function control(r, role)
+  if role == "preview" then return r.icon end
+  if role == "choose" then return r.choose end
+  if role == "clear" then return r.reset end
+  return r.swatch
+end
+
+--- Whether a control is grayed: an AceGUI widget's SetDisabled, else a frame's SetEnabled.
+local function grayed(w)
+  if rawget(w, "callbacks") then return w.disabled == true end
+  return not w:IsEnabled()
+end
+
+--- The hover a control shows through the Compat body placement: title, body.
+local function hover(w)
+  local seen, real = nil, NS.Compat.ShowTextTooltip
+  NS.Compat.ShowTextTooltip = function(_, title, body) seen = { title, body } end
+  local ok, err = pcall(function() w:__fire("OnEnter") end)
+  NS.Compat.ShowTextTooltip = real
+  if not ok then error(err, 0) end
+  return seen and seen[1], seen and seen[2]
+end
+
+test("Tooltip editor: every chooser control's hover names it and says what a click does, or why not (IC-LH)", function()
+  -- options-ui-§22: a grayed control says why. red under: a control whose hover drops the row's
+  -- reason (the parent rows, the client's missing container) for the library's generic words, or
+  -- a clear mark that stops saying the default is in use.
+  onContainers(function(_, ctx)
+    local r = rowFor(ctx, CONT.BAGS)
+    local pick = select(2, TT._iconState(CONT.BAGS))
+    local title, body = hover(control(r, "preview"))
+    assertEqual(title, "Bags", "the preview names its container")
+    assertEqual(body, pick)
+    title, body = hover(control(r, "choose"))
+    assertEqual(title, "Choose icon\226\128\166")
+    assertEqual(body, pick)
+    title, body = hover(control(r, "clear"))
+    assertEqual(title, "Clear icon")
+    assertEqual(body, "The default icon is in use.")
+    title, body = hover(control(r, "swatch"))
+    assertEqual(title, "Icon color")
+    assertEqual(body, "The color this container's glyph is drawn in. Only a glyph takes a color; white is none.")
+    TT.SetIcon(CONT.BAGS, 133784)
+    r = rowFor(ctx, CONT.BAGS)
+    assertEqual(select(2, hover(control(r, "clear"))),
+      "Put back this container's default icon, the game's own, and drop its color.")
+    NS.Schema:Set("settings.tooltip.containers", false)
+    TT._paintSegments(ctx)
+    r = rowFor(ctx, CONT.BAGS)
+    for _, role in ipairs({ "preview", "choose", "clear", "swatch" }) do
+      assertEqual(select(2, hover(control(r, role))), NS.SchemaTooltip.NEEDS_BREAKDOWN_TAB, role .. " says why")
+      assertTrue(grayed(control(r, role)), role .. " grays")
+    end
+    NS.Schema:Set("settings.tooltip.containers", true)
+  end)
+end)
+
+test("Tooltip editor: on the stand-down only the browser's openers gray; the clear and swatch stay live (IC-LH)", function()
+  -- The stand-down refuses the browser, not the row's own writes. red under: a clear mark or a
+  -- swatch grayed by the stand-down, or an opener left live while the browser refuses.
+  onContainers(function(_, ctx)
+    TT.SetIcon(CONT.MAIL, glyph("star"))
+    NS.Schema:Set("settings.enabled", false)
+    local ok, err = pcall(function()
+      TT._paintSegments(ctx)
+      local r = rowFor(ctx, CONT.MAIL)
+      assertTrue(grayed(control(r, "preview")), "the preview grays")
+      assertTrue(grayed(control(r, "choose")), "Choose icon... grays")
+      assertFalse(grayed(control(r, "clear")), "the clear stays live on a pick")
+      assertFalse(grayed(control(r, "swatch")), "the swatch stays live on a glyph")
+      assertEqual(select(2, hover(control(r, "choose"))), NS.RefusalLine(), "and says why")
+    end)
+    NS.Schema:Set("settings.enabled", true)
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("Schema: iconColors takes container -> rrggbb only", function()
   local V = NS.SchemaTooltip.ValidIconColors
   assertTrue(V({}))
