@@ -43,6 +43,24 @@ local function onContainers(fn)
   if not ok then error(err, 0) end
 end
 
+--- Run `fn(picker)` with a stand-in for Blizzard's ColorPickerFrame whose Hide fires its OnHide, as
+--- the client's does (the library's note of the picker's owner clears there).
+local function withPicker(fn)
+  local had = rawget(mocks, "ColorPickerFrame")
+  local picker = mocks.CreateFrame("Frame")
+  rawset(picker, "Hide", function(self)
+    local was = self.__shown
+    self.__shown = false
+    if was then self:__fire("OnHide") end
+    return self
+  end)
+  picker:Hide()
+  mocks.ColorPickerFrame = picker
+  local ok, err = pcall(fn, picker)
+  mocks.ColorPickerFrame = had
+  if not ok then error(err, 0) end
+end
+
 -- The rows repainted, so each chooser's preview holds what the stored rows draw now.
 local function recordIcons(ctx) TT._paintSegments(ctx) end
 
@@ -534,13 +552,10 @@ test("Tooltip page: the swatch's color picker goes with its chooser (IC-LH)", fu
   -- a released group's children rather than releasing them, so the swatch's own release is fired
   -- after the row's, as the client's AceGUI does. red under: a chooser never given back (its picker
   -- left up driving the next owner of the swatch).
-  onContainers(function(_, ctx)
-    TT.SetIcon(CONT.BAGS, glyph("star"))
-    local h = rowFor(ctx, CONT.BAGS).chooser
-    local had = rawget(mocks, "ColorPickerFrame")
-    local picker = mocks.CreateFrame("Frame")
-    mocks.ColorPickerFrame = picker
-    local ok, err = pcall(function()
+  withPicker(function(picker)
+    onContainers(function(_, ctx)
+      TT.SetIcon(CONT.BAGS, glyph("star"))
+      local h = rowFor(ctx, CONT.BAGS).chooser
       picker:Show()
       h.swatch.frame:__fire("OnClick")
       TT._render(ctx)
@@ -548,8 +563,85 @@ test("Tooltip page: the swatch's color picker goes with its chooser (IC-LH)", fu
       h.swatch:__fire("OnRelease")
       assertFalse(picker:IsShown(), "and its swatch's release closed the picker")
     end)
-    mocks.ColorPickerFrame = had
-    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Tooltip page: the swatch's color picker closes with the page and on the stand-down (F22)", function()
+  -- Neither releases a chooser, so the library's own release never runs. red under: Blizzard's
+  -- non-modal picker left up after the page goes (or while the addon is stood down), still writing
+  -- a color.
+  withPicker(function(picker)
+    onContainers(function(_, ctx)
+      TT.SetIcon(CONT.BAGS, glyph("star"))
+      local r = rowFor(ctx, CONT.BAGS)
+      picker:Show()
+      r.chooser.swatch.frame:__fire("OnClick")
+      assertTrue(TT._pickerSlot() == r, "the page knows its row left the picker up")
+      panel():__fire("OnHide")
+      assertFalse(picker:IsShown(), "the page's hide closed it")
+      assertEqual(TT._pickerSlot(), nil)
+      picker:Show()
+      r.chooser.swatch.frame:__fire("OnClick")
+      NS.Schema:Set("settings.enabled", false)
+      local shown = picker:IsShown()
+      NS.Schema:Set("settings.enabled", true)
+      assertFalse(shown, "the stand-down closed it")
+    end)
+  end)
+end)
+
+test("Tooltip editor: a drag closes the picker a moved slot's swatch left up, and no tick writes another container (IC-LH)", function()
+  -- The picker is not modal, so a row can be dragged under it; the slot is repainted for another
+  -- container without a new chooser. red under: the picker's ticks (or its Cancel's confirm of the
+  -- old color) written onto the container that moved into the slot.
+  withPicker(function(picker)
+    onContainers(function(_, ctx)
+      TT.SetIcon(CONT.BAGS, glyph("star"))
+      TT.SetIcon(CONT.MAIL, glyph("star"), "3366ff")
+      local r = rowFor(ctx, CONT.BAGS)
+      local from, to
+      for i, slot in ipairs(ctx._segRows) do
+        if slot._c == CONT.MAIL then from = i end
+        if slot == r then to = i end
+      end
+      picker:Show()
+      r.chooser.swatch.frame:__fire("OnClick")
+      ctx._segList.onMove(from, to)   -- mail into Bags' slot
+      assertEqual(r._c, CONT.MAIL, "the slot now draws mail")
+      assertFalse(picker:IsShown(), "the drag closed Bags' picker")
+      local sw = r.chooser.swatch
+      local n = tooltipSends(function()
+        sw:__fire("OnValueChanged", 0, 1, 0, 1)
+        sw:__fire("OnValueConfirmed", 1, 1, 1, 1)
+      end)
+      assertEqual(n, 0, "a late tick writes nothing")
+      assertEqual(tip().iconColors[CONT.MAIL], "3366ff", "mail keeps its color")
+      assertEqual(tip().iconColors[CONT.BAGS], nil, "and Bags keeps none")
+      picker:Show()
+      sw.frame:__fire("OnClick")
+      sw:__fire("OnValueChanged", 0, 1, 0, 1)
+      assertEqual(tip().iconColors[CONT.MAIL], "00ff00", "a click on the moved slot writes mail")
+    end)
+  end)
+end)
+
+test("Tooltip picker: a reorder while the browser is open closes it unwritten on Choose (IC-LH)", function()
+  -- The browser's catcher blocks a drag, not a write by profile, slash or keybind. red under: the
+  -- pick written onto the container that moved into the slot the browser was opened from.
+  onContainers(function(_, ctx)
+    local b = TT.Browser()
+    local r = rowFor(ctx, CONT.BAGS)
+    local at
+    for i, slot in ipairs(ctx._segRows) do if slot == r then at = i end end
+    assertTrue(TT.PickIcon(CONT.BAGS))
+    assertTrue(TT.MoveSegment(at, at == 1 and 2 or 1), "a reorder as a slash write would")
+    local other = r._c
+    assertTrue(other ~= CONT.BAGS, "the slot now draws another container")
+    b:Select(133784)
+    assertFalse((b:Choose()), "Choose refuses")
+    assertFalse(b:IsOpen(), "and closes the browser")
+    assertEqual(tip().icons[other], nil, "the moved-in container is untouched")
+    assertEqual(tip().icons[CONT.BAGS], nil, "and so is Bags")
   end)
 end)
 

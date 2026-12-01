@@ -2296,13 +2296,15 @@ grid. Pick a glyph, set the browser's swatch to orange, **Choose** → the row's
 orange, whole (not cropped), and the row's swatch is live and orange. Hover an item kept in the mail →
 the mail icon is the orange glyph. Set the row's swatch to green → the next hover draws it green, and
 dragging the picker repaints the row as it goes; open the swatch's picker and click the **General**
-tab → the picker closes (since IC-LH it closes with the row's chooser, when the Containers tab is
-redrawn or left, not when the settings window alone is closed). Set it to white → the glyph draws white. Pick a game icon for Mail → the swatch grays
+tab → the picker closes; open it again and close the settings window → it closes too; open it again
+and drag another glyph row into this row's place → it closes, and the moved-in row's color is
+unchanged (IC-LH). Set it to white → the glyph draws white. Pick a game icon for Mail → the swatch grays
 and the icon draws in its own colors, never tinted. Click the clear mark → the letter is back,
 untinted, and the swatch grays. Switch the skin to Obsidian and back → a glyph's color does not
 change. `/reload` → a picked glyph and its color are kept. Fail: a Choose icon… that opens nothing or
 another container, a blank Glyphs cell, a glyph drawn cropped or in the wrong color, a tint on a
-Blizzard item icon, a clear that keeps the color, a picker left up after leaving the Containers tab,
+Blizzard item icon, a clear that keeps the color, a picker left up after leaving the Containers tab or closing the settings window, a drag that
+leaves the picker writing the moved-in row's color,
 or a Lua error. Result:
 
 **TIP-22. The icon browser closes on a profile change; the separator is still one pixel (RV124A-LH;

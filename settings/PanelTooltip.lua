@@ -206,20 +206,48 @@ end
 
 -- THE COLOR PICKER OUTLIVES ITS SWATCH: the swatch is the library's (O.IconChooser, IC-LH), which
 -- notes the click that left Blizzard's non-modal ColorPickerFrame shown and hides it when that
--- swatch is released. The rows' choosers are released with the Containers tab's placeholder (a
--- render of the page, another tab drawn), so the picker goes with them; this file keeps no picker
--- bookkeeping of its own.
+-- swatch is released, a render of the Containers tab. The picker is not modal, so the page also
+-- closes one of its swatches left up when nothing is released: the settings window's hide and the
+-- addon's stand-down (TT.CancelBrowser, TT.StandDown), and a drag or any repaint that hands the
+-- swatch's slot to another container (paintRow below), so no tick writes a color from a page no one
+-- sees or onto the container that moved into the slot (F22).
 
---- Close the browser without choosing (leaving the page or the Containers tab).
+--- The editor's slot whose swatch left Blizzard's picker up (the library's note of it), or nil.
+local function pickerSlot()
+  local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
+  local ownerOf = lib and lib.__iconChooserPickerOwner
+  local swatch = type(ownerOf) == "function" and ownerOf() or nil
+  local ctx = TT.ctx
+  if not (swatch and ctx) then return nil end
+  for _, r in ipairs(ctx._segRows or {}) do
+    if r.chooser and r.chooser.swatch == swatch then return r end
+  end
+  return nil
+end
+TT._pickerSlot = pickerSlot   -- tests only
+
+--- Hide Blizzard's picker when slot `r` (else any of the editor's slots) left it up.
+local function closePicker(r)
+  local owner = pickerSlot()
+  if not owner or (r and owner ~= r) then return end
+  local picker = ColorPickerFrame
+  if picker and picker.IsShown and picker:IsShown() then picker:Hide() end
+end
+
+--- Close the browser without choosing (leaving the page or the Containers tab), and a color picker
+--- one of the rows' swatches left up.
 function TT.CancelBrowser()
   if lease then lease:Cancel() end
+  closePicker()
 end
 
 -- The addon's stand-down and stand-up (core/LifecycleSetup.lua): a stand-down closes the browser and
--- refuses an Open until the stand-up. The icon buttons say so meanwhile (iconState below).
+-- a row's color picker, and refuses an Open until the stand-up. The icon buttons say so meanwhile
+-- (iconState below).
 function TT.StandDown()
   local l = leaseOf()
   if l then l:StandDown() end
+  closePicker()
 end
 
 function TT.StandUp()
@@ -243,8 +271,10 @@ local chooserFor   -- the chooser drawn for a container now (the editor's, below
 --- @return boolean opened
 function TT.PickIcon(c)
   if not iconState(c) then return false end
-  local h = chooserFor(c)
-  if not (h and h.Open()) then return false end
+  local h, r = chooserFor(c)
+  if not h then return false end
+  r.openFor = c   -- the request's container: its Choose writes only while the slot still holds it
+  if not h.Open() then return false end
   local b = TT.Browser()
   local state = b and b:State()
   if state and state.selected == nil then
@@ -406,9 +436,34 @@ local function chooserSpec(r)
     end,
     default = function() return r._c and C.TIP_ICONS[r._c] or nil end,
     choose = function(icon, color) if r._c then TT.SetIcon(r._c, icon, color) end end,
-    setColor = function(color) if r._c then TT.SetColor(r._c, color) end end,
-    valid = stillOpen,
+    -- The picker's ticks write to the container the swatch was clicked for, and to no other: a
+    -- slot repainted for another container since (paintRow closes the picker) writes nothing.
+    setColor = function(color)
+      local c = r._c
+      if c and (r.pickFor == nil or r.pickFor == c) then TT.SetColor(c, color) end
+    end,
+    -- The browser's Choose writes only while the page is up and the slot still holds the container
+    -- it was opened for (TT.PickIcon): a reorder by profile, slash or keybind while it is open
+    -- closes it unwritten, as the browser's own valid() rule.
+    valid = function() return stillOpen() and (r.openFor == nil or r.openFor == r._c) end,
   }
+end
+
+-- The container a swatch's click was for, noted on its slot (r.pickFor) whatever the library's
+-- picker does; each pooled swatch frame is hooked once and pointed at the slot drawing it now.
+local swatchSlot = setmetatable({}, { __mode = "k" })
+local swatchHooked = setmetatable({}, { __mode = "k" })
+
+local function noteSwatch(r, swatch)
+  local f = swatch and swatch.frame
+  if type(f) ~= "table" then return end
+  swatchSlot[f] = r
+  if swatchHooked[f] or type(f.HookScript) ~= "function" then return end
+  swatchHooked[f] = true
+  f:HookScript("OnClick", function(self)
+    local slot = swatchSlot[self]
+    if slot then slot.pickFor = slot._c end
+  end)
 end
 
 local function pickBody(c) return (select(2, iconState(c))) end
@@ -462,6 +517,8 @@ local function buildChooser(ctx, r)
   chooserTip(h.choose, r, chooseWord, pickBody)
   chooserTip(h.clear, r, clearWord, clearBody)
   if h.swatch then chooserTip(h.swatch, r, colorWord, colorBody) end
+  r.pickFor = nil
+  noteSwatch(r, h.swatch)
   r.chooser = h
 end
 
@@ -469,7 +526,8 @@ end
 local function releaseChoosers(ctx)
   for _, r in ipairs(ctx._segRows or {}) do
     local h = r.chooser
-    r.chooser = nil
+    r.chooser, r.pickFor = nil, nil
+    if h and h.swatch and type(h.swatch.frame) == "table" then swatchSlot[h.swatch.frame] = nil end
     if h then h.row:Release() end
   end
 end
@@ -478,7 +536,7 @@ TT._releaseChoosers = releaseChoosers   -- tests only
 chooserFor = function(c)
   local ctx = TT.ctx
   for _, r in ipairs(ctx and ctx._segRows or {}) do
-    if r._c == c then return r.chooser end
+    if r._c == c then return r.chooser, r end
   end
   return nil
 end
@@ -525,6 +583,9 @@ end
 
 --- Repaint one slot for container `c`.
 paintRow = function(r, c, hidden, size)
+  -- A slot handed to another container (a drag, a profile's order) first closes a picker its swatch
+  -- left up, while the slot still names the container the picker was for.
+  if r._c ~= nil and r._c ~= c then closePicker(r) end
   r._c = c
   local live = rowReason(c) == nil
   r.check:SetValue(hidden[c] ~= true)

@@ -74,7 +74,12 @@ What the host keeps, and why (no wrapper kept for its own sake):
 
 New with the adoption, within the ruling: the clear mark is the skin's `close` mark (the library's
 `O.__chromeMark`) instead of the catalog's `reset`, a game icon's preview is cropped by its path, and
-the browser and every write are refused in combat. One behavior narrows: the swatch's color picker is
-now closed when the chooser is released (a render of the page or leaving the Containers tab), not when
-the settings window alone hides, because the ruling retired the host's picker bookkeeping and the
-library releases the picker only with its swatch. TIP-21 is amended to match.
+the browser and every write are refused in combat. The swatch's color picker keeps every close it
+had: the library hides it when the chooser is released (a render of the page or leaving the Containers
+tab), and the host still hides one of its swatches left up when the settings window hides and on the
+stand-down (TT.CancelBrowser and TT.StandDown, through the library's note of the picker's owner), and
+now also when a repaint hands that swatch's slot to another container (a drag). The swatch's writes
+go only to the container it was clicked for, and the browser's Choose writes nothing once its slot
+holds another container (spec.valid). (Review of 4538c44: the first cut dropped the window-hide and
+stand-down closes and let a drag re-point a live picker; "Adopt" retired no guard.) TIP-21 is amended
+to match.

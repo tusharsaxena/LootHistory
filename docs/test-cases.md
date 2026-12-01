@@ -2097,7 +2097,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (27)
+### test_panel_tooltip.lua (30)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2122,6 +2122,9 @@ Total.
 - Tooltip editor: the swatch is live only on a glyph and writes its color; white is none (F22)
 - Tooltip editor: the clear mark puts back the default Blizzard icon and drops the color (F22)
 - Tooltip page: the swatch's color picker goes with its chooser (IC-LH)
+- Tooltip page: the swatch's color picker closes with the page and on the stand-down (F22)
+- Tooltip editor: a drag closes the picker a moved slot's swatch left up, and no tick writes another container (IC-LH)
+- Tooltip picker: a reorder while the browser is open closes it unwritten on Choose (IC-LH)
 - Tooltip editor: every chooser control's hover names it and says what a click does, or why not (IC-LH)
 - Tooltip editor: on the stand-down only the browser's openers gray; the clear and swatch stay live (IC-LH)
 - Schema: iconColors takes container -> rrggbb only
@@ -3418,7 +3421,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 27 |
+| test_panel_tooltip.lua | 30 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3476,4 +3479,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2957** |
+| **Total** | **2960** |
