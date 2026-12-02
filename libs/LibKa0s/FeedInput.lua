@@ -51,7 +51,7 @@
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local INPUT_MINOR = 2
+local INPUT_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua and FeedRow.lua are.
 if lib.__inputMinor and lib.__inputMinor >= INPUT_MINOR and lib.__inputShellMinor == lib.MINOR then return end
 lib.__inputMinor, lib.__inputShellMinor = INPUT_MINOR, lib.MINOR
@@ -66,7 +66,13 @@ local I = {}
 
 local function K() return lib.__shell end
 
-local function finite(v) return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE end
+-- The secret test comes first: in the client type() of a secret number answers "number" and
+-- any comparison of it raises (WidgetsDragPlace minor 1, the owner's v1.124.0 smoke).
+local function finite(v)
+  local secret = issecretvalue
+  if secret and secret(v) then return false end
+  return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE
+end
 
 local function widgets() return LibStub and LibStub("LibKa0s-Widgets-1.0", true) or nil end
 
@@ -186,8 +192,10 @@ local function inCombat() return type(InCombatLockdown) == "function" and InComb
 --- `f:name()` when it answers a finite number, else nil.
 local function measure(f, name)
   local fn = f and f[name]
-  local v = type(fn) == "function" and fn(f) or nil
-  return finite(v) and v or nil
+  if type(fn) ~= "function" then return nil end
+  local v = fn(f)   -- never truth-tested: a boolean test of a secret raises in the client
+  if finite(v) then return v end
+  return nil
 end
 
 --- The container's rect in UIParent units, or nil where the client answers no geometry.

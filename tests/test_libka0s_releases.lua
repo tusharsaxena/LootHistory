@@ -710,7 +710,7 @@ test("v1.109.0: the vendored minors and the kit revision match the release", fun
   end
   local callout, skin = modules("LibKa0s-Callout-1.0"), modules("LibKa0s-Skin-1.0")
   local options = modules("LibKa0s-Options-1.0")
-  assertEqual(callout.Callout, 6)
+  assertTrue(callout.Callout >= 6) -- 7 since v1.124.1, pinned there
   assertEqual(callout.CalloutRoute, 1)
   assertEqual(callout.CalloutSound, 1)
   assertTrue(skin.SkinPaintControls >= 20) -- 21 since v1.112.0, pinned there
@@ -828,7 +828,7 @@ test("v1.122.0: the vendored minors and the kit revision match the release", fun
   assertTrue(feed.MODULES.Feed >= 1) -- 3 since v1.124.0, pinned there
   assertTrue(feed.MODULES.FeedModel >= 3) -- 5 since v1.124.0, pinned there
   assertTrue(feed.MODULES.FeedRow >= 3) -- 4 since v1.124.0, pinned there
-  assertEqual(feed.MODULES.FeedInput, 2)
+  assertTrue(feed.MODULES.FeedInput >= 2) -- 3 since v1.124.1, pinned there
   assertTrue(T.KIT_VERSION >= 67) -- 68 since v1.123.0, pinned there
 end)
 
@@ -843,7 +843,8 @@ test("v1.123.0: the vendored minors and the kit revision match the release", fun
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 39); assertEqual(o.OptionsSwitch, 2); assertEqual(o.OptionsIconChooser, 1)
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.Widgets, 31); assertEqual(w.WidgetsDragHandle, 18); assertEqual(w.WidgetsHeader, 3); assertEqual(w.WidgetsDragPlace, 1)
+  assertEqual(w.Widgets, 31); assertEqual(w.WidgetsDragHandle, 18); assertEqual(w.WidgetsHeader, 3)
+  assertTrue(w.WidgetsDragPlace >= 1) -- 2 since v1.124.1, pinned there
   assertTrue(T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true) ~= nil, "the TooltipBlock major ships")
   assertTrue(mods("LibKa0s-Feed-1.0").Feed >= 2) -- 3 since v1.124.0, pinned there
   assertTrue(mods("LibKa0s-Feed-1.0").FeedModel >= 4) -- 5 since v1.124.0, pinned there
@@ -856,9 +857,23 @@ end)
 test("v1.124.0: the vendored minors and the kit revision match the release", function()
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.124.0")
-  assertEqual(feed.MODULES.Feed, 3); assertEqual(feed.MODULES.FeedModel, 5); assertEqual(feed.MODULES.FeedRow, 4)
-  assertEqual(feed.MODULES.FeedRowFit, 1); assertEqual(feed.MODULES.FeedInput, 2); assertEqual(feed.MODULES.FeedPreview, 1)
+  -- Every Feed file moved one minor in v1.124.1, pinned there.
+  assertTrue(feed.MODULES.Feed >= 3); assertTrue(feed.MODULES.FeedModel >= 5); assertTrue(feed.MODULES.FeedRow >= 4)
+  assertTrue(feed.MODULES.FeedRowFit >= 1); assertTrue(feed.MODULES.FeedInput >= 2); assertTrue(feed.MODULES.FeedPreview >= 1)
   assertTrue(type(feed.PreviewRow) == "function", "Feed.PreviewRow")
   assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs, 18)
+  assertEqual(T.KIT_VERSION, 68)
+end)
+
+-- v1.124.1 (2026-12-02, the hotfix of Ka0sAddonsCommonTasks docs/2026-12-02-LIBKA0S_V1_124_1_HOTFIX): every payload
+-- number reader asks issecretvalue before it compares. WidgetsDragPlace 2 (Widgets key 31.4.7.18.3.8.8.7.3.2.2), every
+-- Feed file one minor (key 4.6.5.2.3.2) and Callout 7 (key 7.1.1.6); no member moved, the kit unmoved at 68.
+test("v1.124.1: the vendored minors and the kit revision match the release", function()
+  local function mods(major) return T.mocks.LibStub(major, true).MODULES end
+  assertEqual(mods("LibKa0s-Widgets-1.0").WidgetsDragPlace, 2)
+  local feed = mods("LibKa0s-Feed-1.0")
+  assertEqual(feed.Feed, 4); assertEqual(feed.FeedModel, 6); assertEqual(feed.FeedRow, 5)
+  assertEqual(feed.FeedRowFit, 2); assertEqual(feed.FeedInput, 3); assertEqual(feed.FeedPreview, 2)
+  assertEqual(mods("LibKa0s-Callout-1.0").Callout, 7)
   assertEqual(T.KIT_VERSION, 68)
 end)
