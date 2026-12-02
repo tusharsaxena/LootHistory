@@ -324,22 +324,9 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (30)
+### test_compat_tooltip.lua (14)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
-- Compat tooltip: HookTooltipType registers a post call for Item and for Currency
-- Compat tooltip: HookTooltipType answers false and installs nothing when it cannot
-- Compat tooltip: HookTooltipType answers false with no Enum.TooltipDataType at all
-- Compat tooltip: TooltipItemID reads data.id, else the hyperlink's item id
-- Compat tooltip: TooltipCurrencyID reads data.id, else the hyperlink's currency id
-- Compat tooltip: a secret id, hyperlink or data table reads nil and is never touched
-- Compat tooltip: TooltipWritable is false when forbidden or without AddLine
-- Compat tooltip: IsComparisonTooltip names the four shopping tooltips only
-- Compat tooltip: AppendTooltipRows paints each row in its token, then Shows, never SetOwner
-- Compat tooltip: AppendTooltipRows skips a row with no left text, and answers the first written line
-- Compat tooltip: AppendTooltipRows with an unreadable NumLines appends but answers no line index
-- Compat tooltip: TooltipLeftLine reads a named tooltip's line font string, and nothing else
-- Compat tooltip: AppendTooltipRows writes nothing to a forbidden or absent tooltip
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
 - Compat tooltip: FormatCount groups digits with BreakUpLargeNumbers, else tostring
 - Compat tooltip: LiveItemCounts subtracts worn gear and splits the bank out
@@ -351,9 +338,6 @@ Total.
 - Compat tooltip: CurrencyQuantity reads GetCurrencyInfo's plain quantity
 - Compat tooltip: ModifierDown reads each key, false for anything else
 - Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil otherwise
-- Compat tooltip: ShownTooltipItemID reads GetItem's link, else the tooltip's own Item data
-- Compat tooltip: ShownTooltipItemID with no tooltip scans GameTooltip, ItemRefTooltip, then the shopping tooltips
-- Compat tooltip: ShownTooltipItemID never reads a secret link or a secret data table
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
@@ -384,7 +368,7 @@ Total.
 - CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 
-### test_tooltip_place.lua (9)
+### test_tooltip_place.lua (11)
 
 - tooltip placement: LibKa0s-Tooltip-1.0 is loaded for core/Compat.lua to place through
 - tooltip placement: a body tooltip opens right of the window, level with the row, 2 px off
@@ -392,6 +376,8 @@ Total.
 - tooltip placement: a chrome tooltip is centered 2 px above its control, below only at the top
 - tooltip placement: a function place (the Charts host's ctx:PlaceTip) places it instead
 - tooltip placement: a tooltip that grows after Show is placed again, only while still ours
+- tooltip placement: the tooltip follows its element through the library (next frame, function place)
+- tooltip placement: HideTooltipFor hides only its owner's tooltip
 - tooltip placement: unreadable geometry or no Tooltip major attaches it above the element
 - tooltip placement: every Compat Show* helper owns at ANCHOR_NONE and places after Show
 - tooltip placement: no shipped file anchors a tooltip at a corner or the cursor
@@ -1111,7 +1097,7 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser.lua (89)
+### test_browser.lua (90)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1193,6 +1179,7 @@ Total.
 - Browser: the History title bar reads farm · lock · settings · close (AF-HDR-LH, #39)
 - Browser: the farm mark is the `farm` extra, and a click runs the bare /lh farm verb once (#39)
 - Browser: the lock mark shows unlock while unlocked and lock while locked (AF-HDR-LH)
+- Browser: a repaint swaps the mark's art through the library's SetArt (RV124A-LH)
 - Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)
 - Browser: a click under the cursor rewrites the open tooltip (AF-HDR-LH review)
 - Browser: /lh lock and /lh unlock write settings.locked and repaint the mark (AF-HDR-LH)
@@ -1791,7 +1778,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (45)
+### test_holdings_tip.lua (46)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1813,7 +1800,8 @@ Total.
 - HoldingsTip: a repost adds no second block; a refresh draws exactly one; after hide it draws
 - HoldingsTip: a forbidden, a comparison, a secret-id or an id-less tooltip writes nothing
 - HoldingsTip: a re-entrant post call writes nothing, and an error inside releases busy
-- HoldingsTip: the block never owns placement (no SetOwner, no PlaceTooltip)
+- HoldingsTip: the block never owns placement or the show (no SetOwner, no PlaceTooltip, no Show) (TB-LH)
+- HoldingsTip: each post call is bracketed into the tooltipBlock perf bucket while capture is on (TB-LH)
 - HoldingsTip: an unchanged refresh replays the lines: no tally compose, no icon markup
 - HoldingsTip: a changed worn count rebuilds, and a rebuild reads the live counts once
 - HoldingsTip: a replay with the real live reads allocates nothing
@@ -1839,9 +1827,10 @@ Total.
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
-### test_holdings_tip_paint.lua (16)
+### test_holdings_tip_paint.lua (20)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
+- HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
 - HoldingsTipPaint: lh.tipRule is the owner token, Item Search's default, following divider
 - HoldingsTipPaint: a rebuild claims the rule again, and a hide takes it down on the next frame
 - HoldingsTipPaint: a tooltip that comes back with no block loses the rule on the next frame
@@ -1854,6 +1843,9 @@ Total.
 - HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
 - HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
 - HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)
+- HoldingsTipPaint: no comparison tooltip takes the block, a rule or a font, for an item or a currency
+- HoldingsTipPaint: a refill whose client lines moved (an uncached item's data arriving) re-hangs the rule and the header font
+- HoldingsTipPaint: test mode's placeholder draws the rule and the header font, and test mode off puts them away
 - HoldingsTipPaint: a forbidden tooltip is never touched
 - HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
 - HoldingsTipPaint: a skin switch paints the rule again
@@ -2105,7 +2097,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (22)
+### test_panel_tooltip.lua (31)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: six rows in the stored order, at the top of the Containers tab
@@ -2120,13 +2112,22 @@ Total.
 - Tooltip picker: a default opens on Game icons' items, and Choose writes the pick
 - Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
 - Tooltip picker: the addon's stand-down closes the browser and refuses it until the stand-up
+- Tooltip picker: the browser is the IconBrowser lease's, and a profile change closes it (RV124A-LH)
 - Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing
-- Tooltip editor: each row lays out the icon, Choose icon..., the clear mark and the swatch, in that order (F22)
+- Tooltip editor: each row's chooser is the library's O.IconChooser on the page's lease, laid out icon, Choose icon..., clear, swatch (IC-LH)
+- Tooltip editor: each render puts a fresh chooser on every row and gives the last one back (IC-LH)
 - Tooltip editor: Choose icon... opens the same browser the icon does, for the row's container (F22)
+- Tooltip editor: in combat the chooser refuses the browser and every write (IC-LH)
 - Tooltip picker: the Glyphs tab is offered with its set filter, swatch and search, and Choose stores a glyph's color (F22)
 - Tooltip editor: the swatch is live only on a glyph and writes its color; white is none (F22)
 - Tooltip editor: the clear mark puts back the default Blizzard icon and drops the color (F22)
-- Tooltip page: the swatch's color picker closes with the page (F22)
+- Tooltip page: the swatch's color picker goes with its chooser (IC-LH)
+- Tooltip page: the swatch's color picker closes with the page and on the stand-down (F22)
+- Tooltip editor: a drag closes the picker a moved slot's swatch left up, and no tick writes another container (IC-LH)
+- Tooltip picker: a reorder while the browser is open closes it unwritten on Choose (IC-LH)
+- Tooltip editor: every chooser control's hover names it and says what a click does, or why not (IC-LH)
+- Tooltip editor: on the stand-down only the browser's openers gray; the clear and swatch stay live (IC-LH)
+- Tooltip editor: a swatch tick on the stand-down keeps the browser's openers grayed (IC-LH)
 - Schema: iconColors takes container -> rrggbb only
 - Tooltip page: the Containers note has the standard row gap under it (F35)
 
@@ -2668,7 +2669,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (35)
+### test_farm_panel.lua (36)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2681,6 +2682,7 @@ Total.
 - FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
 - FarmPanel: Details and Sessions appear once their windows exist
 - FarmPanel: the footer buttons run the verbs
@@ -3362,10 +3364,10 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 30 |
+| test_compat_tooltip.lua | 14 |
 | test_compat_progress.lua | 13 |
 | test_compat_farm.lua | 8 |
-| test_tooltip_place.lua | 9 |
+| test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
 | test_holdings_tally.lua | 33 |
@@ -3388,7 +3390,7 @@ Total.
 | test_escrow.lua | 21 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser.lua | 89 |
+| test_browser.lua | 90 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3409,8 +3411,8 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 45 |
-| test_holdings_tip_paint.lua | 16 |
+| test_holdings_tip.lua | 46 |
+| test_holdings_tip_paint.lua | 20 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
@@ -3420,7 +3422,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 22 |
+| test_panel_tooltip.lua | 31 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3446,7 +3448,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 35 |
+| test_farm_panel.lua | 36 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 62 |
@@ -3478,4 +3480,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2959** |
+| **Total** | **2961** |

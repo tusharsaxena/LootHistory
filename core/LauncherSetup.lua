@@ -123,10 +123,11 @@ end)
 --
 -- The same shape again: plain, hidden, NON-SECURE, named (THE NAME IS PERMANENT), AnyDown, above the
 -- degraded exit, a refusal by hold first. A press reads the item off the shown tooltip (GameTooltip,
--- ItemRefTooltip, then the shopping tooltips; Compat.ShownTooltipItemID, secret-safe) and opens the
--- Holdings tab on it, searched by name with its row open; with no item tooltip up, or a secret id, it
--- opens the Holdings tab as it was. There is no slash verb for it, so B:ShowHolding is the handler.
+-- ItemRefTooltip, then the shopping tooltips; LibKa0s-TooltipBlock-1.0's ShownItemID, secret-safe)
+-- and opens the Holdings tab on it, searched by name with its row open; with no item tooltip up, a
+-- secret id or no TooltipBlock major, it opens the Holdings tab as it was. There is no slash verb for it, so B:ShowHolding is the handler.
 -- The History window is not protected, so it opens in combat. NS.Browser is read at press time.
+local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)   -- silent: no major, no item read
 local openItemButton = CreateFrame("Button", "LootHistoryOpenItem", UIParent)
 openItemButton:Hide()
 openItemButton:RegisterForClicks("AnyDown")
@@ -134,7 +135,7 @@ openItemButton:SetScript("OnClick", function()
   local line = NS.RefusalLine()
   if line then return NS.Print(line) end
   local B = NS.Browser
-  if B and B.ShowHolding then B:ShowHolding(NS.Compat.ShownTooltipItemID()) end
+  if B and B.ShowHolding then B:ShowHolding(TipBlock and TipBlock.ShownItemID() or nil) end
 end)
 
 -- ── THE SIM PAIR (launcher Sim mode entry and the Master controls Sim mode box) ───────────────

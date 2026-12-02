@@ -248,9 +248,17 @@ C.TOAST_SOUND_GAP = 1       -- s: at most one highlight sound per feed in this l
 -- names carry this owner's namespace, `lh.`, never a library token family (LibKa0s-Skin-1.0's owner
 -- token rule). Their Ka0s Default values are registered in core/SkinSetup.lua.
 C.TOAST_TOKENS = { xp = "lh.toast.xp", rep = "lh.toast.rep", skill = "lh.toast.skill" }
--- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTipPaint.lua), this owner's
+-- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTip.lua's block:Separator), this owner's
 -- token beside the toast kinds' (core/SkinSetup.lua), following the library's `divider`.
 C.TIP_RULE_TOKEN = "lh.tipRule"
+-- The farm clock's state colors (F6; HB-LH), this owner's tokens: the panel's title stopwatch, the
+-- HUD's badge and the History window's farm mark badge (WidgetsHeader minor 3 `SetBadge`). Each
+-- follows a library role token (core/SkinSetup.lua), so Ka0s Default draws what it drew before.
+C.FARM_STATE_TOKENS = { none = "lh.farm.none", running = "lh.farm.running", paused = "lh.farm.paused",
+  auto = "lh.farm.auto", finished = "lh.farm.finished" }
+-- The library role token each state's owner token follows, and the degraded facade's answer.
+C.FARM_STATE_FOLLOW = { none = "text.highlight", running = "sem.good", paused = "sem.statusWarn",
+  auto = "sem.warn", finished = "text.muted" }
 -- The upgrade rule's slots (toast spec §7.4, T13): an equip location's inventory slots. A two-slot
 -- location compares against the lower equipped item level. The ranged locations sit in slot 18 on
 -- WoW Forever (its ranged slot) and in the main hand on Retail, which has no slot 18 item.
@@ -379,7 +387,7 @@ C.TIP_RULE_TEXTURE, C.TIP_RULE_INSET = "Interface\\Buttons\\WHITE8X8", 8
 -- reads it) and the slider's range, in pixels.
 C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 -- The blank line above an item's hint (feedback round F21): drawn in a font this fraction of its
--- own size, so it takes about half a line (modules/HoldingsTipPaint.lua).
+-- own size, so it takes about half a line (modules/HoldingsTip.lua's gap font).
 C.TIP_GAP_SCALE = 0.5
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.

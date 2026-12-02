@@ -274,13 +274,15 @@ Details, Sessions; paused: Resume, Finish), no tables.
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
 
-**The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): not started `text.highlight` (white),
+**The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): each state is an owner skin token,
+`lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white),
 running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
-(orange), finished `text.muted` (while the summary shows and no session is open). The badge, the
-stopwatch before the panel's title and the History window's title-bar farm mark all draw it. The
-History mark is a header mark whose library paint sets `icon.tint` at rest and `text.link` under the
-pointer, so `FP:AttachHistoryMark` keeps the hover face and puts the state color back on leave;
-`FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
+(orange), finished `text.muted` (while the summary shows and no session is open). Each defaults to
+its role's Ka0s Default value; every other skin draws the role's own. The badge and the stopwatch
+before the panel's title draw it as a tint. The History window's title-bar farm mark is a header
+mark badged in the state's token (`SetBadge`, WidgetsHeader minor 3): a filled square in the state
+color under the stopwatch drawn in `win.bg`, which the library repaints under the pointer and on a
+skin switch. `FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
 summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
 
 ## The sessions list and the summary (F9)

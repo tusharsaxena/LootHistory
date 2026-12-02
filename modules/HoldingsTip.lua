@@ -1,21 +1,29 @@
-local _, NS = ...
+local addonName, NS = ...
 NS.HoldingsTip = NS.HoldingsTip or {}
 local HT = NS.HoldingsTip
 
 -- The holdings block on every item and currency tooltip (#34, spec sections 6 and 7): who on the
 -- account holds the thing under the mouse, and where. The tally is NS.HoldingsTally's; this file is
--- the two post calls, the guard ladder, the never-twice marks, the re-entrancy guard, the block's
--- rows and their paint through NS.Compat.AppendTooltipRows, the hot-path settings cache, and the
--- `tooltipBlock` perf bracket.
+-- the guard ladder, the block's rows and their paint, the hot-path settings cache and the replay
+-- memo. The machinery under it is LibKa0s-TooltipBlock-1.0's (TB-LH, the v1.124.0 re-vendor run):
+-- the post calls (TB.HookType), the id readers and guards (TB.ItemID, CurrencyID, Writable,
+-- IsComparison), the re-entrancy guard and the `tooltipBlock` perf bracket (block:Guard), the
+-- never-twice marks (block:Mark / Marked), the append (block:AppendRows), the separator
+-- (block:Separator) and the header's and the hint gap's fonts (block:LineFont), every one of them
+-- kept across the client's rebuilds and put back by the library's clear on the tooltip's hide.
+-- Without the major (an install whose LibStub has no TooltipBlock) the block is simply not drawn.
 --
--- THE POST CALLS ARE A ONE-WAY FUNNEL (slash-commands-§7). TooltipDataProcessor.AddTooltipPostCall
--- and the OnHide / OnTooltipCleared HookScripts have no removal, so they are installed once per
--- session and every body gates itself on NS.IsStoodDown() first. The HookScript bodies only clear a
--- weak mark: they draw nothing and write nothing, so they carry no gate.
+-- THE POST CALLS ARE A ONE-WAY FUNNEL (slash-commands-§7). The client keeps a post call for the
+-- session; TB.HookType registers one trampoline per type and the library's clear hooks have no
+-- removal either, so every body gates itself on NS.IsStoodDown() first, and the stand-down hands
+-- the block back with block:ReleaseAll.
 --
--- IT OWNS NO PLACEMENT (standalone-windows, Tooltip placement): it appends lines to a tooltip
--- someone else owns and never calls SetOwner or PlaceTooltip. It reads only data.id and
--- data.hyperlink, each through the secret guard (client-quirks-§5 Q17); a line's text is never read.
+-- IT OWNS NO PLACEMENT AND NEVER SHOWS (standalone-windows, Tooltip placement): it appends lines to
+-- a tooltip someone else owns and never calls SetOwner, PlaceTooltip or Show. Inside a post call the
+-- client shows the tooltip once every post call has run, so a later addon's lines are laid out with
+-- ours (the Show the old host append made mid-fill sized it early, Item Search R4-DW-06). It reads
+-- only data.id and data.hyperlink, each through the library's secret guard (client-quirks-§5 Q17);
+-- a line's text is never read.
 --
 -- THE REPLAY FAST PATH (spec section 6.3). The client rebuilds a hovered tooltip about five times a
 -- second. The tally entry memoizes the lines last painted, under four signatures -- the live tuple,
@@ -27,23 +35,40 @@ local HT = NS.HoldingsTip
 -- round F22, a LibKa0s glyph in the container's icon color) and its size, the layout, the age of an
 -- old count, and the Total line. HT.RefreshConfig reads all of it into the
 -- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
--- The separator above the header, the header's size (D34, D35) and the half-line gap above the hint
--- (F21) are modules/HoldingsTipPaint.lua's, claimed after every append and released on the tooltip's
--- clear and hide.
+-- The separator above the header (D34): a one-pixel hairline hung by anchors from the spacer line,
+-- never measured, inset C.TIP_RULE_INSET and tinted the owner token `lh.tipRule`, repainted on a
+-- skin switch. The header's size (D35): its line drawn in the block's `header` font object at its
+-- own size plus settings.tooltip.headerSize, never SetFont on the client's string. The half-line
+-- gap above the hint (F21): its blank line in the `gap` font object at C.TIP_GAP_SCALE of its size.
+-- All three are claimed after every append (paint, below) and put back by the library's clear.
 --
 -- THE HEADER IS "Loot History: Holdings" (feedback round F24), not NS.BRAND. The block is appended to
 -- a tooltip someone else owns; the standard's brand rules govern the addon's own surfaces (launcher,
 -- settings breadcrumbs, the binding category) and standalone-windows governs only a tooltip's
 -- placement, so no rule asks for the full brand here and the shorter header conforms.
 --
--- Reads NS.Compat, NS.Constants, NS.HoldingsTab, NS.HoldingsTipPaint and NS.Skin at call time; binds
--- NS.HoldingsTally and NS.Perf at load (the TOC places this file below both).
+-- Reads NS.Compat, NS.Constants, NS.HoldingsTab and NS.Skin at call time; binds NS.HoldingsTally,
+-- NS.Perf and LibKa0s-TooltipBlock-1.0 at load (the TOC places this file below the first two).
 
 local Tally = NS.HoldingsTally
 local Perf = NS.Perf
 local C = NS.Constants
 local CONT = C.Container
 local ITEM, CURRENCY = 1, 2
+
+local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)   -- silent: a missing major draws no block
+
+-- The holdings block (LibKa0s docs/api/TooltipBlock): its colors through the addon's skin facade (the owner's
+-- `lh.tipRule` and the gtip.* tokens, read at call time), its Guard bracketed into NS.Perf's
+-- `tooltipBlock` bucket. HT.block is published for the suites' RuleOf / Held / Hung diagnostics.
+local block = TB and TB.NewBlock({
+  name = "LootHistory.Holdings", owner = addonName, perf = Perf, perfKey = "tooltipBlock",
+  colorOf = function(token) return NS.Skin.Color(token) end,
+}) or nil
+HT.block = block
+
+-- The separator's one constant opts table (block:Separator sets a part again only when it moved).
+local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
 
 -- Every container, in the default order (D29's listing; spec A11). A saved order is read through
 -- HT.SegmentOrder, which appends the ones it lacks in this order.
@@ -65,12 +90,6 @@ local cfg = { active = false, containers = true, warband = true, totalMin2 = tru
               showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, separator = true,
               headerSize = C.TIP_HEADER_SIZE, cfgVer = 0 }
 HT._cfg = cfg
-
--- Never twice per show: the last mark written on a tooltip (an itemID, or minus a currencyID),
--- cleared by the tooltip's own OnHide / OnTooltipCleared. Both maps are weak-keyed.
-local shownOn = setmetatable({}, { __mode = "k" })
-local watched = setmetatable({}, { __mode = "k" })
-local busy = false
 
 HT._icons, HT._smallIcons = {}, {}
 
@@ -350,8 +369,8 @@ end
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
 -- Total only with 2 is off), the key line, and an item's hint (D28), drawn gtip.muted, while the
 -- binding has a key and the hint row is on; a currency's has none, since the binding opens items only.
--- The hint has a blank line above it, which modules/HoldingsTipPaint.lua draws half a line tall
--- (F21); its index is kept on the memo (`gapAt`) for that claim.
+-- The hint has a blank line above it, which paint draws half a line tall in the gap font (F21); its
+-- index is kept on the memo (`gapAt`) for that claim.
 local function footLines(memo, k, shown, sum, kind)
   local lines = memo.lines
   if cfg.showTotal and (not cfg.totalMin2 or shown >= 2) then
@@ -374,7 +393,7 @@ local function footLines(memo, k, shown, sum, kind)
 end
 
 -- Fill memo.lines from the tally's rows; answers the line count (0: no block). Line 1 is the
--- separator's spacer, left out (no `left`, so Compat.AppendTooltipRows skips it) with Separator line off.
+-- separator's spacer, left out (no `left`, so block:AppendRows skips it) with Separator line off.
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
   memo.gapAt = nil
@@ -447,7 +466,7 @@ local function linesFor(kind, id)
 end
 
 -- The tooltip line the hint's gap took: memo line `gapAt`, counted from `first`, less the spacer
--- line 1 when Separator line is off (Compat.AppendTooltipRows skips it). Nil: no hint.
+-- line 1 when Separator line is off (block:AppendRows skips it). Nil: no hint.
 local function gapLine(first, gapAt)
   if type(first) ~= "number" or not gapAt then return nil end
   return first + gapAt - (cfg.separator and 1 or 2)
@@ -456,72 +475,68 @@ HT._gapLine = gapLine   -- tests only
 
 -- ── the post call ─────────────────────────────────────────────────────────────────────────────
 
--- The tooltip's clear or hide: the mark goes, the header's font is put back and the separator marked
--- stale (modules/HoldingsTipPaint.lua).
-local function clearMark(tip)
-  shownOn[tip] = nil
-  NS.HoldingsTipPaint.Release(tip)
-end
+-- The two line sizes, each a function of the size of the font object the string came in: the
+-- header settings.tooltip.headerSize points larger (D35), the hint's gap C.TIP_GAP_SCALE of it,
+-- never under one point (F21).
+local function headerFont(size) return size + cfg.headerSize end
+local function gapFont(size) return math.max(1, math.floor(size * C.TIP_GAP_SCALE + 0.5)) end
 
-local function watch(tip)
-  if watched[tip] or type(tip.HookScript) ~= "function" then return end
-  watched[tip] = true
-  tip:HookScript("OnHide", clearMark)
-  if type(tip.HasScript) == "function" and tip:HasScript("OnTooltipCleared") then
-    tip:HookScript("OnTooltipCleared", clearMark)
+-- After the block was appended to `tip` from line `first` on: with Separator line on the spacer is
+-- line `first` and the separator is claimed for it (off, it comes down at once), the header (the
+-- next line, or `first` itself with no spacer) is drawn in the header font unless its size is 0, and
+-- the hint's gap line, when there is one, in the gap font. Nothing for a `first` that is not a line
+-- index (AppendRows read no plain NumLines, so no line is guessed).
+local function paint(tip, first, gapAt)
+  if type(first) ~= "number" then return end
+  block:Separator(tip, cfg.separator and first or nil, RULE)
+  if cfg.headerSize > 0 then
+    block:LineFont(tip, TB.LeftLine(tip, cfg.separator and first + 1 or first), "header", headerFont)
   end
+  if gapAt then block:LineFont(tip, TB.LeftLine(tip, gapAt), "gap", gapFont) end
 end
 
 local function thingID(kind, data)
-  if kind == ITEM then return NS.Compat.TooltipItemID(data) end
-  return NS.Compat.TooltipCurrencyID(data)
+  if kind == ITEM then return TB.ItemID(data) end
+  return TB.CurrencyID(data)
 end
 
--- The guard ladder, cheapest first (spec section 6.1); answers whether a block was written.
+-- The guard ladder, cheapest first (spec section 6.1); answers whether a block was written. The mark
+-- is the itemID, or minus the currencyID, until the tooltip clears or hides.
 local function onTooltip(tip, data, kind)
   if NS.IsStoodDown() then return false end
   if not cfg.active then return false end
-  local Compat = NS.Compat
-  if not Compat.TooltipWritable(tip) then return false end
-  if Compat.IsComparisonTooltip(tip) then return false end
+  if not TB.Writable(tip) then return false end
+  if TB.IsComparison(tip) then return false end
   local id = thingID(kind, data)
   if not id then return false end
   local mark = kind == ITEM and id or -id
-  if shownOn[tip] == mark then return false end
-  if cfg.modifier ~= "none" and not Compat.ModifierDown(cfg.modifier) then return false end
+  if block:Marked(tip, mark) then return false end
+  if cfg.modifier ~= "none" and not NS.Compat.ModifierDown(cfg.modifier) then return false end
   local lines, n, gapAt = linesFor(kind, id)
   if n == 0 then return false end
-  local first = Compat.AppendTooltipRows(tip, lines, n)
-  NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize, gapLine(first, gapAt))
-  watch(tip)
-  shownOn[tip] = mark
+  local first = block:AppendRows(tip, lines, nil, n)
+  paint(tip, first, gapLine(first, gapAt))
+  block:Mark(tip, mark)
   return true
 end
 
---- One post call: re-entrancy guarded (a post call that arrives while one runs writes nothing), the
---- busy flag released before an error is raised again, and the whole body in the tooltipBlock
---- bracket (performance-§2 Shape A).
+--- One post call, through block:Guard: a post call that arrives while one runs writes nothing (Pawn's
+--- scan tooltip re-enters), the busy flag is released before an error is raised again, and the body
+--- is bracketed into the `tooltipBlock` perf bucket (performance-§2 Shape A).
 --- @param kind number  1 = item, 2 = currency
 --- @return boolean  a block was written
 function HT.OnTooltip(tip, data, kind)
-  local t0 = Perf.on and debugprofilestop()
-  local wrote = false
-  if not busy then
-    busy = true
-    local ok, res = pcall(onTooltip, tip, data, kind)
-    busy = false
-    if not ok then error(res, 0) end
-    wrote = res
-  end
-  if t0 then Perf.Note("tooltipBlock", debugprofilestop() - t0) end
-  return wrote
+  if not block then return false end
+  return block:Guard(onTooltip, tip, data, kind)
 end
 
 -- ── test mode's placeholder (feedback round F13) ───────────────────────────────────────────────
 
 -- A stand-alone tooltip with a sample item's name and the block, built from fixed rows through the
--- same buildLines as a live tooltip, so it follows every Tooltip setting the moment it changes
--- (RefreshConfig repaints it). It reads no tally and no client count, and needs no modifier.
+-- same buildLines and paint as a live tooltip, so it follows every Tooltip setting the moment it
+-- changes (RefreshConfig repaints it). It reads no tally and no client count, and needs no modifier.
+-- Its ClearLines (a repaint) and its Hide (test mode off) run the library's clear, which puts the
+-- fonts back and leaves the separator to the next frame's sweep unless the repaint claims it.
 local placeholderMemo = { lines = {}, nLines = 0 }
 local placeholderRows
 
@@ -554,19 +569,18 @@ end
 function HT.PaintPlaceholder()
   local tip = HT._placeholderUp and placeholderTip()
   if not tip then return end
-  NS.HoldingsTipPaint.Release(tip)
   if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
   if tip.ClearLines then tip:ClearLines() end
   if tip.SetPoint then tip:ClearAllPoints(); tip:SetPoint("RIGHT", UIParent, "RIGHT", -80, 0) end
   tip:AddLine(NS.L["Sample item"], NS.QualityColor(4))   -- epic, the skin's q.* or the client's
-  if cfg.active then
+  if cfg.active and block then
     if not HT._iconsBuilt then HT.RefreshConfig() end
     readTints(tint)
     local rows = sampleRows()
     local n = buildLines(placeholderMemo, rows, #rows, time(), ITEM)
     if n > 0 then
-      local first = NS.Compat.AppendTooltipRows(tip, placeholderMemo.lines, n)
-      NS.HoldingsTipPaint.Claim(tip, first, cfg.separator, cfg.headerSize, gapLine(first, placeholderMemo.gapAt))
+      local first = block:AppendRows(tip, placeholderMemo.lines, nil, n)
+      paint(tip, first, gapLine(first, placeholderMemo.gapAt))
     end
   end
   tip:Show()
@@ -577,21 +591,19 @@ function HT.ShowPlaceholder(_, on)
   HT._placeholderUp = on and true or nil
   if on then return HT.PaintPlaceholder() end
   local tip = placeholderTip()
-  if tip then
-    NS.HoldingsTipPaint.Release(tip)
-    tip:Hide()
-  end
+  if tip then tip:Hide() end
 end
 
 local function fnItem(tip, data) HT.OnTooltip(tip, data, ITEM) end
 local function fnCurrency(tip, data) HT.OnTooltip(tip, data, CURRENCY) end
 
---- Register the two post calls, each once per session (the client keeps them; there is no removal).
---- A type the client lacks answers false and is tried again on the next call.
+--- Register the two post calls through TB.HookType (one client trampoline per type, kept for the
+--- session). A type the client lacks answers false and is tried again on the next call; without the
+--- TooltipBlock major nothing is registered.
 function HT:InstallHooks()
-  local Compat = NS.Compat
-  if not self._hookedItem then self._hookedItem = Compat.HookTooltipType("Item", fnItem) end
-  if not self._hookedCurrency then self._hookedCurrency = Compat.HookTooltipType("Currency", fnCurrency) end
+  if not TB then return end
+  if not self._hookedItem then self._hookedItem = TB.HookType("Item", fnItem) end
+  if not self._hookedCurrency then self._hookedCurrency = TB.HookType("Currency", fnCurrency) end
 end
 
 -- ── lifecycle (slash-commands-§7) ─────────────────────────────────────────────────────────────
@@ -609,16 +621,15 @@ function HT:Enable()
   NS.SafeRegisterEvent(self.__ev, "UPDATE_BINDINGS", function() HT:RefreshConfig() end, NS.RejectedEvents)
 end
 
---- The stand-down half: the bus target goes, the marks and the icon memo are dropped, the separators
---- come down and the header fonts are put back. The post calls stay (they cannot be removed) and
---- return at their IsStoodDown rung.
+--- The stand-down half: the bus target goes, the icon memo is dropped, and block:ReleaseAll drops
+--- every mark, takes every separator down and puts every header and gap font back. The post calls
+--- stay (they cannot be removed) and return at their IsStoodDown rung.
 function HT:Disable()
-  for tip in pairs(shownOn) do shownOn[tip] = nil end
   -- Test mode's placeholder comes down with the addon; `_placeholderUp` is kept, so the stand-up's
   -- RefreshConfig paints it again while test mode is still on (F13).
   local tip = HT._placeholderUp and (HT._placeholderTip or HT._ownTip)
   if tip then tip:Hide() end
-  NS.HoldingsTipPaint.ReleaseAll()
+  if block then block:ReleaseAll() end
   HT._icons, HT._smallIcons, HT._iconsBuilt = {}, {}, false
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()

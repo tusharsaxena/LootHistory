@@ -806,13 +806,24 @@ end
 -- default (the mockup's hues); every other skin, and EllesmereUI, draws its own palette's token. A
 -- feed's `colors.<key>FromSkin` reads these; its stored swatch draws while the companion is off
 -- (modules/ToastContent.lua). The holdings tooltip's separator, `lh.tipRule` (#34b, D34), follows
--- the library's `divider`, as Item Search's `is.tipRule` does (modules/HoldingsTipPaint.lua).
+-- the library's `divider`, as Item Search's `is.tipRule` does (modules/HoldingsTip.lua). The farm
+-- clock's state colors, `lh.farm.*` (F6; HB-LH), follow the role tokens they were drawn in before,
+-- each default that role's Ka0s Default value, so the History window's farm mark badge
+-- (WidgetsHeader minor 3) and the panel's stopwatch draw the state in any skin's palette.
 local TOAST_TOKENS = {
   [NS.Constants.TOAST_TOKENS.xp]    = { default = { 0.898, 0.549, 1, 1 }, follow = "q.epic" },
   [NS.Constants.TOAST_TOKENS.rep]   = { default = { 0.3, 0.8, 1, 1 }, follow = "sem.info" },
   [NS.Constants.TOAST_TOKENS.skill] = { default = { 0.478, 0.655, 1, 1 }, follow = "q.rare" },
   [NS.Constants.TIP_RULE_TOKEN]     = { default = { 0.55, 0.46, 0.25, 0.9 }, follow = "divider" },
 }
+do
+  local C = NS.Constants
+  local FARM_DEFAULT = { none = { 1, 1, 1, 1 }, running = { 0.35, 0.80, 0.45, 1 },
+    paused = { 1, 0.82, 0.10, 1 }, auto = { 1, 0.5, 0, 1 }, finished = { 0.7, 0.7, 0.72, 1 } }
+  for state, token in pairs(C.FARM_STATE_TOKENS) do
+    TOAST_TOKENS[token] = { default = FARM_DEFAULT[state], follow = C.FARM_STATE_FOLLOW[state] }
+  end
+end
 
 NS.Skin = Skin:For(addonName)
 Skin:RegisterOwner(addonName, {

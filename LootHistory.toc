@@ -217,9 +217,6 @@ modules\HoldingsTally.lua
 # tooltip post call's hot path, events-frames-taint-§7 / performance-§2); modules\HoldingsTally.lua
 # and core\PerfSetup.lua must be above.
 modules\HoldingsTip.lua
-# CONVENTIONAL: the holdings block's separator and header size (#34b, D34, D35). Reads NS.Compat,
-# NS.Constants and NS.Skin at call time; kept beside modules\HoldingsTip.lua, its only caller.
-modules\HoldingsTipPaint.lua
 # LOAD-BEARING POSITION: binds NS.HoldingsTally at load, and publishes _G.LootHistory (public-api) at
 # file load so an addon reading it at its own PLAYER_LOGIN finds it. modules\HoldingsTally.lua must
 # be above.

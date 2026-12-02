@@ -371,20 +371,24 @@ end)
 -- ── the state color (F6) ─────────────────────────────────────────────────────────────────────
 
 test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)", function()
-  -- red under: a state drawn in the wrong token, the History window's mark left in its rest tint,
-  -- or the finished color missing while the summary shows.
+  -- red under: a state drawn in the wrong token, the History window's mark left unbadged or badged in
+  -- another state's token (HB-LH: its badge, WidgetsHeader minor 3), or the finished color missing
+  -- while the summary shows.
   world(function()
     FP:Show()
     local f = win()
     if not NS.Browser:GetWindow() then NS.Browser:Show(); NS.Browser:Hide() end
     local mark = NS.Browser:GetWindow().farmButton
-    assertTrue(mark ~= nil and mark.__lhState, "the History window's farm mark is the panel's to paint")
-    -- The base mock's texture is its frame, which records no vertex color, so both are spied.
+    assertTrue(mark ~= nil and type(mark.SetBadge) == "function", "the History window's farm mark takes a badge")
+    assertEqual(rawget(mark, "__lhState"), nil, "no host-private field on the library's mark")
+    -- The base mock's texture is its frame, which records no vertex color, so the title mark is spied.
     local painted = {}
     local function spy(tex, key)
       rawset(tex, "SetVertexColor", function(_, r, g, b) painted[key] = colorOf(r, g, b) end)
     end
-    spy(f.titleIcon, "title"); spy(mark.icon, "history")
+    spy(f.titleIcon, "title")
+    local TOK = NS.FarmHud.STATE_TOKEN
+    local history = function() return mark:GetBadge() end
     FP:PaintStateMarks()
     local function marks() return painted.title end
     assertEqual(FP.State(), "none")
@@ -394,27 +398,57 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     assertEqual(FP.State(), "running")
     assertEqual(marks(), tokenColor("sem.good"), "running: green")
     assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.good"), "the badge too")
-    assertEqual(painted.history, tokenColor("sem.good"), "the History window's mark")
+    assertEqual(history(), TOK.running, "the History window's mark, badged in the running token")
+    assertEqual(TOK.running, "lh.farm.running", "an owner token")
+    assertTrue(mark.badge ~= nil and mark.badge:IsShown(), "the badge square drawn")
     FM.Pause(s, "manual", clock.t); FP:Refresh()
     assertEqual(marks(), tokenColor("sem.statusWarn"), "paused: yellow")
     s.pauseReason = "afk"; FP:Refresh()
     assertEqual(marks(), tokenColor("sem.warn"), "AFK: orange")
     s.pauseReason = "idle"; FP:Refresh()
     assertEqual(FP.State(), "auto"); assertEqual(marks(), tokenColor("sem.warn"), "idle: orange")
-    -- Hover keeps the library's hot face; leave puts the state color back.
+    assertEqual(history(), TOK.auto, "the History window's mark follows the state")
+    -- The badge lives on the mark: a hover and a skin switch keep it (the library's own paint).
     mark:__fire("OnEnter"); mark:__fire("OnLeave")
-    assertEqual(painted.history, tokenColor("sem.warn"), "back to the state after a hover")
+    assertEqual(history(), TOK.auto, "still badged after a hover")
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local kept = history()
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    assertEqual(kept, TOK.auto, "still badged after a skin switch")
     F:Finish("manual", clock.t)
     with(NS.FarmDetails, { SummaryWindow = function() return { IsShown = function() return true end } end }, function()
       FP:PaintStateMarks()
       assertEqual(FP.State(), "finished", "no open session, the summary showing")
       assertEqual(marks(), tokenColor("text.muted"), "finished: muted")
-      assertEqual(painted.history, tokenColor("text.muted"))
+      assertEqual(history(), TOK.finished)
     end)
     FP:PaintStateMarks()
     assertEqual(marks(), tokenColor("text.highlight"), "the summary closed: not started again")
-    rawset(f.titleIcon, "SetVertexColor", nil); rawset(mark.icon, "SetVertexColor", nil)
-    rawset(f.titleIcon, "SetVertexColor", nil); rawset(mark.icon, "SetVertexColor", nil)
+    assertEqual(history(), TOK.none, "not started: the badge in the none token")
+    rawset(f.titleIcon, "SetVertexColor", nil)
+  end)
+end)
+
+test("FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)", function()
+  -- red under: a state token whose Ka0s Default value moved (white, green, yellow, orange, muted),
+  -- or a skin other than Ka0s Default not drawing its own palette's role color for the state.
+  world(function()
+    local FH = NS.FarmHud
+    local want = { none = "1.00 1.00 1.00", running = "0.35 0.80 0.45", paused = "1.00 0.82 0.10",
+      auto = "1.00 0.50 0.00", finished = "0.70 0.70 0.72" }
+    for state, rgb in pairs(want) do
+      assertEqual(colorOf(FH.StateColor(state)), rgb, state .. " on Ka0s Default")
+    end
+    local follow = { none = "text.highlight", running = "sem.good", paused = "sem.statusWarn",
+      auto = "sem.warn", finished = "text.muted" }
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local ok, err = pcall(function()
+      for state, role in pairs(follow) do
+        assertEqual(colorOf(FH.StateColor(state)), tokenColor(role), state .. " follows " .. role .. " on Obsidian")
+      end
+    end)
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    if not ok then error(err, 0) end
   end)
 end)
 
