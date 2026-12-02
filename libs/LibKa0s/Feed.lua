@@ -81,7 +81,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 20   -- ClassColor (Core minor 20)
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Feed-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Feed-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -138,7 +138,13 @@ local function input() return lib.__input end
 
 local function now() return type(GetTime) == "function" and GetTime() or 0 end
 
-local function finite(v) return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE end
+-- The secret test comes first: in the client type() of a secret number answers "number" and
+-- any comparison of it raises (WidgetsDragPlace minor 1, the owner's v1.124.0 smoke).
+local function finite(v)
+  local secret = issecretvalue
+  if secret and secret(v) then return false end
+  return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE
+end
 
 local function wipe(t)
   for k in pairs(t) do t[k] = nil end

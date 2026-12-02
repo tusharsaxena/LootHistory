@@ -89,7 +89,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- Minor 6 (FU-LK-CALLOUT of Ka0sAddonsCommonTasks docs/2026-11-21-SYNC_FOLLOWUPS, layout-§1): the write
 -- route and the setting verbs moved, unchanged, to CalloutRoute.lua, and the sound to CalloutSound.lua;
 -- this file hands them its locals as `lib.__calloutKit`. No member and no behavior changes.
-local MAJOR, MINOR = "LibKa0s-Callout-1.0", 6
+local MAJOR, MINOR = "LibKa0s-Callout-1.0", 7
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -246,7 +246,13 @@ local function inList(list, v)
   return false
 end
 
-local function finite(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
+-- The secret test comes first: in the client type() of a secret number answers "number" and
+-- any comparison of it raises (WidgetsDragPlace minor 1, the owner's v1.124.0 smoke).
+local function finite(v)
+  local secret = issecretvalue
+  if secret and secret(v) then return false end
+  return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
+end
 
 local function between(lo, hi) return function(v) return finite(v) and v >= lo and v <= hi end end
 

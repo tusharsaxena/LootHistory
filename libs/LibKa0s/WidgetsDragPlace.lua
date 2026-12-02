@@ -81,7 +81,7 @@ local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 if not lib then return end
 
 -- Minor 1 (LK-120, LibKa0s#120): the place spec, the anchor dock, the free drop and the opt-in snap.
-local PLACE_MINOR = 1
+local PLACE_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own: see WidgetsDragHandle.lua.
 if lib.__placeMinor and lib.__placeMinor >= PLACE_MINOR
   and lib.__placeShellMinor == lib.MINOR then return end
@@ -101,10 +101,13 @@ local HUGE = math.huge
 
 -- ── the pure core ────────────────────────────────────────────────────────────────────────────
 
+--- A plain, finite number. The secret test comes FIRST: in the client `type()` of a secret number
+--- answers "number" and any comparison of it raises ("attempt to compare ... a secret number value"),
+--- so `v ~= v` ahead of it raised on Aura Master's secret-anchored extents (minor 1's order).
 local function finite(v)
-  if type(v) ~= "number" or v ~= v or v == HUGE or v == -HUGE then return false end
   local secret = issecretvalue
-  return not (secret and secret(v))
+  if secret and secret(v) then return false end
+  return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE
 end
 
 --- A value or a getter's answer; a getter that raises answers nil.

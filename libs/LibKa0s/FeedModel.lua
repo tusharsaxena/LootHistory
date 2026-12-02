@@ -41,7 +41,7 @@
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 5
+local MODEL_MINOR = 6
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -57,7 +57,11 @@ local M = {}
 
 -- == readers ==================================================================================
 
+-- The secret test comes first: in the client type() of a secret number answers "number" and
+-- any comparison of it raises (WidgetsDragPlace minor 1, the owner's v1.124.0 smoke).
 local function finite(v)
+  local secret = issecretvalue
+  if secret and secret(v) then return false end
   return type(v) == "number" and v == v and v ~= HUGE and v ~= -HUGE
 end
 
