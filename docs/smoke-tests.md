@@ -2704,16 +2704,19 @@ tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Be
 tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
 left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
-**TOAST-24. The Countdown tab (F25).** Client: both. Settings > Toasts, pick the Loot feed, open the
+**TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
 **Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
 color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class
-color** → your class color. Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
+color** → your class color, still half see-through. Tick **Use the skin's color** back (class color
+off) with **Bar opacity** still at 50% → the skin's bar color goes half see-through too; at 100% it is
+solid again (F48: the opacity applies in every color mode). Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
 unchanged. **Edge** Top → the bar runs along the top; **Side** From the right → it is anchored right;
 **Direction** Fills → it grows from empty instead of shrinking. Tick **Background track** → a dim
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
 the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
-Fail: a setting with no effect, a toast that changes size, or a track left without the bar. Result:
+Fail: a setting with no effect, a Bar opacity ignored under the skin's or the class color, a toast that
+changes size, or a track left without the bar. Result:
 
 **TOAST-25. The Layout editor (F20, F27; round 2's F33, F34, F36, F37).** Client: both. Settings >
 Toasts, pick the Loot feed, open **Layout** (second on the strip), test mode up so a sample of each type
@@ -3925,6 +3928,10 @@ Result:
 Added by feedback round 3's review (#43, R7, 2026-12-03), awaiting the owner, on WoW Forever:
 FOREVER-23 amended (the New appearances highlight's tooltip names the appearance toast only, an
 uncollected item does not glow, and a new look's appearance toast does).
+
+Added by feedback round 3's bar opacity (#43, F48, H1, 2026-12-03), awaiting the owner, on both
+clients: TOAST-24 amended (Bar opacity under Use the skin's color and under Use class color, not only
+the picked swatch).
 
 Added by feedback round 3's Layout tab (#43, F46 and F49, H6, 2026-12-03), awaiting the owner, on both
 clients: TOAST-28, new (it carries H5's owed fallback check), and TOAST-25 amended (no countdown bar on
