@@ -207,6 +207,28 @@ function Compat.ItemIcon(itemID)
   return (type(icon) == "number" or type(icon) == "string") and icon or nil
 end
 
+--- Whether `v` is an icon the client can draw (#43, F46): a non-empty texture path or a positive whole
+--- file id, which a hidden probe texture's SetTexture does not refuse. SetTexture answers false for a
+--- file it cannot load (a file id a patch removed); a client that answers nothing, or a probe that
+--- cannot be made, reads as drawable, so only the client's own refusal drops a pick. The probe is made
+--- once, on the first ask (`Compat.__iconProbe`, a test's seam).
+function Compat.IconResolves(v)
+  if type(v) == "number" then
+    if not (v > 0 and v < math.huge and v == math.floor(v)) then return false end
+  elseif type(v) ~= "string" or v == "" then
+    return false
+  end
+  local probe = Compat.__iconProbe
+  if not probe and type(CreateFrame) == "function" then
+    local ok, f = pcall(CreateFrame, "Frame")
+    if ok and f and f.CreateTexture then probe = f:CreateTexture(); f:Hide() end
+    Compat.__iconProbe = probe
+  end
+  if not probe then return true end
+  local ok, loaded = pcall(probe.SetTexture, probe, v)
+  return not (ok and loaded == false)
+end
+
 --- True when C_MountJournal.GetMountFromItem(itemID) answers a mount id (both clients).
 function Compat.IsMountItem(itemID)
   local MJ = C_MountJournal

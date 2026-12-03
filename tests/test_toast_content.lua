@@ -939,3 +939,127 @@ test("ToastContent: the preview's texts never write onto the shared sample paylo
   assertEqual(p._diff, nil, "no upgrade diff left on the sample")
   assertEqual(p.highlight, before, "no highlight written")
 end)
+
+-- ── the icon: Show icon, a chosen icon, the icon's edge color (#43, F46, F47) ───────────────────
+
+--- A fixed-icon kind's default layout carrying `icon`, stored as the Layout tab would store it.
+local function iconLayout(kind, icon)
+  local L = NS.ToastLayout.Default(kind)
+  L.icon = icon
+  return { [kind] = L }
+end
+
+test("ToastContent: no icon, left side (F47: Show icon off draws no icon, the text takes its width)", function()
+  quiet(nil, function()
+    withMain({ iconShow = false, iconSide = "left", align = "left" }, function()
+      assertEqual(content(item()).icon, nil, "an item draws no icon")
+      assertEqual(content({ kind = "GOLD", qty = 5 }).icon, nil, "money draws no icon")
+      local spec = content(item())
+      assertEqual(spec.title, "Apple", "the rest of the row still draws")
+    end)
+  end)
+end)
+
+test("ToastContent: no icon, right side (F47: the icon on the right, right aligned, still none)", function()
+  quiet(nil, function()
+    withMain({ iconShow = false, iconSide = "right", align = "right" }, function()
+      assertEqual(content(item()).icon, nil, "an item draws no icon")
+      assertEqual(content({ kind = "XP", qty = 10 }).icon, nil, "experience draws no icon")
+    end)
+    withMain({ iconShow = true, iconSide = "right" }, function()
+      assertEqual(content(item()).icon, 1234, "on again: the item's own icon")
+    end)
+  end)
+end)
+
+test("ToastContent: layout.icon wins for money (F46)", function()
+  with(NS.Compat, { IconResolves = function() return true end }, function()
+    withMain({ layouts = iconLayout("GOLD", 133784) }, function()
+      assertEqual(content({ kind = "GOLD", qty = 5 }).icon, 133784, "the picked icon")
+      assertEqual(content({ kind = "XP", qty = 5 }).icon, C.TOAST_KIND_ICON.XP, "another kind keeps its own")
+    end)
+    withMain({ layouts = iconLayout("SKILL", "Interface\\Icons\\INV_Misc_Gem_01") }, function()
+      assertEqual(content({ kind = "SKILL", qty = 1, name = "Mining", rank = 5 }).icon,
+        "Interface\\Icons\\INV_Misc_Gem_01", "a path too")
+    end)
+  end)
+end)
+
+test("ToastContent: layout.icon falls back (Review Focus 5: a texture that no longer resolves)", function()
+  local asked
+  with(NS.Compat, { IconResolves = function(v) asked = v; return false end }, function()
+    withMain({ layouts = iconLayout("GOLD", 999999999) }, function()
+      assertEqual(content({ kind = "GOLD", qty = 5 }).icon, C.TOAST_KIND_ICON.GOLD, "the kind's default, never blank")
+      assertEqual(asked, 999999999, "Compat was asked about the pick")
+    end)
+  end)
+end)
+
+test("ToastContent: item ignores layout.icon (F46: items and currencies keep their own icon)", function()
+  quiet({ IconResolves = function() return true end }, function()
+    local layouts = iconLayout("ITEM", 133784)
+    withMain({ layouts = layouts }, function()
+      assertEqual(content(item()).icon, 1234, "the item's own icon")
+    end)
+  end)
+end)
+
+test("ToastContent: quality colors the icon border (F47: Use the quality color)", function()
+  quiet(nil, function()
+    withMain({ iconBorderByQuality = true }, function()
+      local spec = content(item({ quality = 4 }))
+      local r, g, b = NS.QualityColor(4)
+      if r then
+        assertTrue(spec.iconBorderColor ~= nil, "an epic item's icon edge takes its quality")
+        assertEqual(spec.iconBorderColor.r, r); assertEqual(spec.iconBorderColor.g, g)
+        assertEqual(spec.iconBorderColor.b, b)
+      end
+      assertEqual(content({ kind = "GOLD", qty = 5 }).iconBorderColor, nil, "money has no quality")
+    end)
+    withMain({ iconBorderByQuality = false }, function()
+      assertEqual(content(item({ quality = 4 })).iconBorderColor, nil, "off: the style's color")
+    end)
+  end)
+end)
+
+test("ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)", function()
+  quiet(nil, function()
+    withMain({ iconBorderStyleFromSkin = false, iconBorderColorFromSkin = true, useClassColorIconBorder = false },
+      function()
+        local spec = content({ kind = "GOLD", qty = 5 })
+        local r, g, b = NS.Skin.Color("icon.border")
+        if type(r) == "number" then
+          assertEqual(spec.iconBorderColor.r, r, "the skin's icon.border")
+          assertEqual(spec.iconBorderColor.g, g); assertEqual(spec.iconBorderColor.b, b)
+        end
+      end)
+    withMain({ iconBorderStyleFromSkin = false, iconBorderColorFromSkin = true, useClassColorIconBorder = true },
+      function()
+        assertEqual(content({ kind = "GOLD", qty = 5 }).iconBorderColor, nil, "class first: the style carries it")
+      end)
+    withMain({ iconBorderStyleFromSkin = false, iconBorderColorFromSkin = false }, function()
+      assertEqual(content({ kind = "GOLD", qty = 5 }).iconBorderColor, nil, "the swatch: the style carries it")
+    end)
+    withMain({ iconBorderStyleFromSkin = true, iconBorderColorFromSkin = true }, function()
+      assertEqual(content({ kind = "GOLD", qty = 5 }).iconBorderColor, nil, "the skin draws its own edge")
+    end)
+  end)
+end)
+
+test("Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)", function()
+  local R = NS.Compat.IconResolves
+  for _, bad in ipairs({ false, "", 0, -3, 1.5, 0 / 0, {} }) do
+    assertFalse(R(bad), "bad: " .. tostring(bad))
+  end
+  assertTrue(R("Interface\\Icons\\INV_Misc_Coin_01"), "a path the mock loads")
+  assertTrue(R(133784), "a file id the mock loads")
+  -- The client's own answer: SetTexture's false (a removed file id) refuses it.
+  local saved = NS.Compat.__iconProbe
+  NS.Compat.__iconProbe = { SetTexture = function(_, v) return v ~= 424242 end }
+  local ok, err = pcall(function()
+    assertFalse(R(424242), "a file id the client cannot load")
+    assertTrue(R(424243), "one it can")
+  end)
+  NS.Compat.__iconProbe = saved
+  if not ok then error(err, 0) end
+end)

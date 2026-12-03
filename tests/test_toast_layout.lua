@@ -274,7 +274,7 @@ test("ToastLayout: layout.icon is dropped for item and currency (F46)", function
 end)
 
 test("ToastLayout: layout.icon of a bad type is dropped (F46)", function()
-  for _, bad in ipairs({ {}, true, "", 0, -5, 0 / 0 }) do
+  for _, bad in ipairs({ {}, true, "", 0, -5, 0 / 0, 1.5, 1 / 0 }) do
     assertEqual(TL().Normalize({ slots = {}, icon = bad }, K.GOLD).icon, nil, "bad icon " .. tostring(bad))
   end
 end)

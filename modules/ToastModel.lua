@@ -74,6 +74,12 @@ local function fillConfig(c, f)
   c.hl, c.colors = type(f.hl) == "table" and f.hl or {}, type(f.colors) == "table" and f.colors or {}
   c.showInCombat, c.clickThrough = f.showInCombat ~= false, f.clickThrough == true
   c.hoverTip = f.hoverTip ~= false
+  -- The icon (#43, F47): drawn unless Show icon is off; its edge in the quality color; its own edge
+  -- (the skin not drawing it) in the skin's icon border color, which the content resolves per paint so
+  -- a skin switch's repaint reads the new one. The class color comes first and rides the style.
+  c.iconShow, c.iconByQuality = f.iconShow ~= false, f.iconBorderByQuality == true
+  c.iconEdgeSkin = f.iconBorderStyleFromSkin == false and f.iconBorderColorFromSkin ~= false
+    and f.useClassColorIconBorder ~= true
 end
 
 --- The flat snapshot of feed `fid` (cached until M.Rebuild). Draw paths read this, never the profile.
@@ -92,6 +98,7 @@ function M.Config(fid)
     fillKinds(nil, c.kinds)
     wipe(c.hideSources)
     c.hl, c.colors = {}, {}
+    c.iconShow, c.iconByQuality, c.iconEdgeSkin = true, false, false
   end
   c.fresh = true
   return c
@@ -149,6 +156,8 @@ function M.LayoutFor(fid)
   t.grow = f.grow == "down" and "DOWN" or "UP"
   t.shown, t.width, t.rowHeight, t.iconSize = shownOf(fid, f.shown), f.width, f.rowHeight, f.iconSize
   t.padding, t.gap, t.align, t.iconSide = f.padding, f.gap, f.align, f.iconSide
+  -- The Top right slot draws at the toast's corner, the title fitted before it (#43, F45), always.
+  t.countEdge = true
   return t
 end
 
@@ -182,7 +191,7 @@ local STYLE_SAME = {
   "fontColorFromSkin", "fontColor",
 }
 
-local bgClass, bgClass2, barClass, trackClass = {}, {}, {}, {}
+local bgClass, bgClass2, barClass, trackClass, iconClass = {}, {}, {}, {}, {}
 local barFill = {}   -- fid -> the reused bar color with the opacity folded in
 
 -- The countdown bar's leaves under the Feed's own key names (F25).
@@ -243,12 +252,26 @@ local function barFillOf(t, f, fid)
   end
 end
 
+--- The icon's look (#43, F47): the crop and the opacity as stored; the edge from the skin while
+--- Use the skin's border is on (the library's S.IconBorder), else the style's own, its color the swatch
+--- or, under Use class color, the class color at the swatch's alpha. The skin's icon border color and
+--- the quality color ride the row spec (ToastContent), over this one.
+local function iconOf(t, f, fid)
+  t.iconZoom, t.iconAlpha = f.iconZoom, f.iconAlpha
+  t.iconBorderFromSkin = f.iconBorderStyleFromSkin ~= false
+  t.iconBorderStyle, t.iconBorderSize, t.iconBorderColor = f.iconBorderStyle, f.iconBorderSize, f.iconBorderColor
+  if f.useClassColorIconBorder == true then
+    local c = classColor(f.iconBorderColor, iconClass, fid)
+    if c then t.iconBorderColor = c end
+  end
+end
+
 --- The Feed's `style` for feed `fid` (Feed doc *Style over the skin*): the stored leaves passed
 --- through, the three renamed toggles mapped, and the stored font sizes always drawn (Options' cause
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
 --- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
---- opacity as `barAlpha` (F48) and its class color resolved here; the glow keys are left
---- out, so the Feed's skin defaults apply.
+--- opacity as `barAlpha` (F48) and its class color resolved here; the icon's look (F47, iconOf) is
+--- mapped; the glow keys are left out, so the Feed's skin defaults apply.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)
   if not f then return t end
@@ -263,6 +286,7 @@ function M.StyleFor(fid)
   classFill(t, f, fid)
   for i = 1, #BAR_SAME do t[BAR_SAME[i]] = f[BAR_SAME[i]] end
   barFillOf(t, f, fid)
+  iconOf(t, f, fid)
   return t
 end
 

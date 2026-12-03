@@ -753,7 +753,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (37)
+### test_toast_model.lua (40)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -792,6 +792,9 @@ Total.
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
 - ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), capped; nil clears it
+- ToastModel: layout sets countEdge (F45)
+- ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
+- ToastModel: style maps icon leaves (F47)
 
 ### test_toast_layout.lua (18)
 
@@ -814,7 +817,7 @@ Total.
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
 
-### test_toast_content.lua (39)
+### test_toast_content.lua (47)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -855,6 +858,14 @@ Total.
 - ToastContent: a later element's color does not tint the plain text before it (review)
 - ToastContent: PreviewSpec fills the row spec TC.Content draws, from a copy of the sample (F34)
 - ToastContent: the preview's texts never write onto the shared sample payload (review)
+- ToastContent: no icon, left side (F47: Show icon off draws no icon, the text takes its width)
+- ToastContent: no icon, right side (F47: the icon on the right, right aligned, still none)
+- ToastContent: layout.icon wins for money (F46)
+- ToastContent: layout.icon falls back (Review Focus 5: a texture that no longer resolves)
+- ToastContent: item ignores layout.icon (F46: items and currencies keep their own icon)
+- ToastContent: quality colors the icon border (F47: Use the quality color)
+- ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
+- Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 
 ### test_farm_model.lua (29)
 
@@ -2878,7 +2889,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (23)
+### test_panel_toasts.lua (25)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -2903,6 +2914,8 @@ Total.
 - Toasts rows: Motion carries Exit beside Enter and the exit time (F31)
 - Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
+- Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
+- Toasts page: the Style tab draws the Icon group's rows (F47)
 
 ### test_panel_toast_layout.lua (19)
 
@@ -3408,9 +3421,9 @@ Total.
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 37 |
+| test_toast_model.lua | 40 |
 | test_toast_layout.lua | 18 |
-| test_toast_content.lua | 39 |
+| test_toast_content.lua | 47 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3481,7 +3494,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 14 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 23 |
+| test_panel_toasts.lua | 25 |
 | test_panel_toast_layout.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3508,4 +3521,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2985** |
+| **Total** | **2998** |

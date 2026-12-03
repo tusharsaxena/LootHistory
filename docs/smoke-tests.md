@@ -52,7 +52,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
+| TOAST-1 to 27 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47) and the corner count (TOAST-27, F45) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 33 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), and the History window's farm mark badge (FARM-33, HB-LH) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
@@ -2755,6 +2755,32 @@ types keep their edits. Fail: a preview that differs from the live toast, a slot
 clicked, a hit area off its part of the toast, an element that draws nothing on its sample, an edit
 that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lua error. Result:
 
+**TOAST-26. The Style tab's Icon group (#43, F47).** Client: both. Settings > Toasts, pick the Loot feed,
+open **Style**, test mode up so an item, a money and an XP toast show. The **Icon** subsection sits after
+Text and before Size: **Show icon**, **Icon size (px)**, **Zoom**, **Opacity**, then the border block and
+**Use the quality color**; Size no longer has Icon size. With nothing changed every icon looks as it did
+before this round (the 7% crop, opaque, the skin's edge). Set **Zoom** to 0% → each icon shows its own
+edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
+Untick **Use the skin's border** → the style and thickness pickers come live; pick **Solid**, 3 px →
+a 3 px black edge on every icon; untick **Use the skin's color** and pick red → red edges; tick **Use
+class color** → your class color. Tick **Use the quality color** → an item's or a currency's edge takes
+its quality's color, money's and XP's stay red or the class color. Tick **Use the skin's border** again
+→ the skin's edge is back and the pickers gray. Untick **Show icon** → no icon on any toast, the text
+starting where the icon was, and Icon size, Zoom and Opacity gray; set **Icon side** Right and **Text
+alignment** Right on General → still no icon, the text reaching the right edge. Switch the skin with
+Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
+color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
+setting, a blank square where an icon should be, a gap left where the icon was with Show icon off, or a
+Lua error. Result:
+
+**TOAST-27. The corner count (#43, F45).** Client: both. Test mode up, the Loot feed's item toast with a
+count (*x3*): the count sits at the toast's top-right text edge, right-aligned with the bottom rows'
+right parts (the source tag), not straight after the name. Loot an item with a long name → the name
+ends in an ellipsis before the count and never runs under it. Set **Text alignment** Right → the count
+moves to the top-left text edge and the name right-aligns after it. Set **Icon side** Right → the count
+keeps clear of the icon. Fail: a count after the name, a name drawn under the count, or a count over the
+icon. Result:
+
 ## Farm mode
 
 The farm session (#39, spec `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, runtime
@@ -3870,6 +3896,9 @@ New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 3's Style tab Icon group and corner count (#43, F45 and F47, H5, 2026-12-03),
+awaiting the owner, on both clients: TOAST-26 and TOAST-27, new.
 
 Added by feedback round 3's test feed (#43, F41, H4, 2026-12-03), awaiting the owner: TOAST-16 and
 TOAST-17 amended (one sample per kind, no junk, stack or reputation loss; Test feed lifting Shown at once

@@ -279,10 +279,10 @@ local function migrateSub(out, rawSub, kind)
   end
 end
 
---- A picked icon (F46): a non-empty texture path or a positive file id, nil otherwise.
+--- A picked icon (F46): a non-empty texture path or a positive whole file id, nil otherwise.
 local function iconOf(v)
   if type(v) == "string" then return v ~= "" and v or nil end
-  if type(v) == "number" and v == v and v > 0 and v < math.huge then return v end
+  if type(v) == "number" and v > 0 and v < math.huge and v == math.floor(v) then return v end
   return nil
 end
 

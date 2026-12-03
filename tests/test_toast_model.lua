@@ -319,8 +319,10 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(t) do n = n + 1 end
     local want = 0
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
-    -- + 4 mapped toggles, + 12 countdown bar keys (F25: ten passed through, barColor, and barAlpha, F48)
-    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12, "no key beyond the mapped ones")
+    -- + 4 mapped toggles, + 12 countdown bar keys (F25: ten passed through, barColor, and barAlpha, F48),
+    -- + 6 icon keys (F47: iconZoom, iconAlpha, iconBorderFromSkin, iconBorderStyle, iconBorderSize,
+    -- iconBorderColor)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12 + 6, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -543,4 +545,43 @@ test("ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), 
     M().LiftShown("main", nil)
     if not ok then error(err, 0) end
   end)
+end)
+
+-- ── the corner count and the icon's look (#43, F45, F47) ────────────────────────────────────────
+
+test("ToastModel: layout sets countEdge (F45)", function()
+  assertEqual(M().LayoutFor("main").countEdge, true, "the Top right slot draws at the corner, always")
+end)
+
+test("ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)", function()
+  local t = M().StyleFor("main")
+  assertEqual(t.iconZoom, 0.07); assertEqual(t.iconAlpha, 1)
+  assertEqual(t.iconBorderFromSkin, true, "the skin draws the icon's edge by default")
+  assertEqual(t.iconBorderStyle, "Solid"); assertEqual(t.iconBorderSize, 1)
+  assertEqual(feedRow("main").iconShow, true, "Show icon on by default")
+end)
+
+test("ToastModel: style maps icon leaves (F47)", function()
+  local swatch = { r = 0.2, g = 0.4, b = 0.6, a = 0.8 }
+  withFeed("main", { iconZoom = 0.15, iconAlpha = 0.5, iconBorderStyleFromSkin = false,
+                     iconBorderStyle = "Blizzard Tooltip", iconBorderSize = 3, iconBorderColor = swatch,
+                     useClassColorIconBorder = false }, function(f)
+    local t = M().StyleFor("main")
+    assertEqual(t.iconZoom, 0.15); assertEqual(t.iconAlpha, 0.5)
+    assertEqual(t.iconBorderFromSkin, false, "iconBorderStyleFromSkin -> iconBorderFromSkin")
+    assertEqual(t.iconBorderStyle, "Blizzard Tooltip"); assertEqual(t.iconBorderSize, 3)
+    assertTrue(t.iconBorderColor == f.iconBorderColor, "the swatch handed over as stored")
+    assertEqual(t.iconBorderStyleFromSkin, nil, "no stored leaf name leaks into the Feed's table")
+    assertEqual(t.useClassColorIconBorder, nil)
+  end)
+  withFeed("main", { iconBorderStyleFromSkin = false, iconBorderColor = swatch, useClassColorIconBorder = true },
+    function(f)
+      local t = M().StyleFor("main")
+      local r, g, b = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+      if r then
+        assertEqual(t.iconBorderColor.r, r, "the class color"); assertEqual(t.iconBorderColor.g, g)
+        assertEqual(t.iconBorderColor.b, b); assertEqual(t.iconBorderColor.a, 0.8, "the swatch's alpha kept")
+      end
+      assertEqual(f.iconBorderColor.r, 0.2, "the stored swatch is never written")
+    end)
 end)

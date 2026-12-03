@@ -475,3 +475,52 @@ test("Toasts page: while the addon is disabled the banner's acts refuse with the
     if not ok then error(err, 0) end
   end)
 end)
+
+-- ── the Style tab's Icon group (#43, F47) ────────────────────────────────────────────────────────
+
+test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)", function()
+  local P, subs, leaves, seen = prefix("main"), {}, {}, {}
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Style" then
+      if not seen[row.subgroup] then seen[row.subgroup] = true; subs[#subs + 1] = row.subgroup end
+      if row.subgroup == "Icon" then leaves[#leaves + 1] = row.path:sub(#P + 1) end
+    end
+  end
+  assertEqual(table.concat(subs, ","), "Background,Border,Text,Icon,Size,Kind colors", "Icon after Text")
+  assertEqual(table.concat(leaves, ","), table.concat({ "iconShow", "iconSize", "iconZoom", "iconAlpha",
+    "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder", "iconBorderStyleFromSkin",
+    "iconBorderColorFromSkin", "iconBorderByQuality" }, ","))
+  for _, row in ipairs(feedRows("main")) do
+    if row.subgroup == "Size" then assertTrue(row.path ~= P .. "iconSize", "Icon size moved off Size") end
+  end
+  local zoom, alpha = NS.Schema:FindRow(P .. "iconZoom"), NS.Schema:FindRow(P .. "iconAlpha")
+  assertEqual(zoom.min, 0); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01); assertTrue(zoom.isPercent)
+  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom")
+  assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
+  assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
+  assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")
+  assertEqual(NS.Schema:FindRow(P .. "iconShow").default, true)
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderByQuality").label, "Use the quality color")
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderByQuality").default, false)
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderStyleFromSkin").default, true, "the skin's edge by default")
+  -- options-ui-§22: Size, Zoom and Opacity matter only while Show icon is on, so they gray, never hide.
+  local saved = NS.Schema:Get(P .. "iconShow")
+  for _, l in ipairs({ "iconSize", "iconZoom", "iconAlpha" }) do
+    local row = NS.Schema:FindRow(P .. l)
+    assertEqual(type(row.disabledIf), "function", l .. ": a predicate")
+    NS.Schema:Set(P .. "iconShow", true)
+    assertFalse(row.disabledIf(row), l .. " is live with the icon on")
+    NS.Schema:Set(P .. "iconShow", false)
+    assertTrue(row.disabledIf(row), l .. " grays with the icon off")
+    assertTrue(row.tooltip:find("Needs Show icon.", 1, true) ~= nil, l .. " says what it needs")
+  end
+  NS.Schema:Set(P .. "iconShow", saved)
+end)
+
+test("Toasts page: the Style tab draws the Icon group's rows (F47)", function()
+  onPage("main", "Style", function(widgets)
+    for _, label in ipairs({ "Show icon", "Zoom", "Opacity", "Use the quality color" }) do
+      assertTrue(findByLabel(widgets, label) ~= nil, "drawn: " .. label)
+    end
+  end)
+end)

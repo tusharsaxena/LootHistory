@@ -702,9 +702,32 @@ local function place(spec, name, text, color, prefix, parts, sep, style)
   end
 end
 
-local function firstLine(spec, p, k)
-  spec.icon = k.icon and k.icon(p) or C.TOAST_KIND_ICON[p.kind] or C.TOAST_ICON_UNKNOWN
+--- The kind's fixed icon: the layout's pick (F46, TL.ICON_KINDS only, so an item or a currency never
+--- takes one) while the client can still draw it, else C.TOAST_KIND_ICON (Review Focus 5: a removed
+--- file id falls back, never a blank square).
+local function kindIcon(p, layout)
+  local pick = layout and layout.icon
+  if pick ~= nil and NS.ToastLayout.ICON_KINDS[p.kind] and NS.Compat.IconResolves(pick) then return pick end
+  return C.TOAST_KIND_ICON[p.kind]
+end
+
+--- The icon's own edge color over the style's (F47): the quality color while Use the quality color is
+--- on and the kind is tinted, else the skin's icon border color while the edge is the style's and its
+--- color the skin's (cfg.iconEdgeSkin), read per paint so a skin switch's repaint takes the new one.
+local function iconEdge(cfg, tint)
+  if cfg.iconByQuality and tint then return tint end
+  if cfg.iconEdgeSkin then return token("icon.border") end
+  return nil
+end
+
+local function firstLine(spec, p, k, cfg, layout)
   spec.tint = k.tint and qualityTint(p.quality) or nil
+  spec.iconBorderColor = iconEdge(cfg, spec.tint)
+  if cfg.iconShow == false then
+    spec.icon = nil   -- Show icon off (F47): the Feed draws none, and the text takes its width
+  else
+    spec.icon = k.icon and k.icon(p) or kindIcon(p, layout) or C.TOAST_ICON_UNKNOWN
+  end
   spec.title = ""
 end
 
@@ -766,10 +789,10 @@ function TC.Content(fid, spec, payload)
   if not k then return false end
   local M = NS.ToastModel
   local cfg = M and M.Config(fid) or EMPTY
-  firstLine(spec, p, k)
+  local layout = M and M.LayoutOf and M.LayoutOf(fid, p.kind) or NS.ToastLayout.Default(p.kind)
+  firstLine(spec, p, k, cfg, layout)
   local ok, err = pcall(upgradeAndHighlight, spec, p, cfg)
   if not ok then debugFail(p, "upgrade", err) end
-  local layout = M and M.LayoutOf and M.LayoutOf(fid, p.kind) or NS.ToastLayout.Default(p.kind)
   local spills = {}
   for _, name in ipairs(NS.ToastLayout.SLOTS) do
     local slot = layout.slots[name]

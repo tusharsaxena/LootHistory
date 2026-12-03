@@ -202,8 +202,8 @@ Containers rows, `segments`, `hidden`, `icons` and `iconColors` (feedback round 
 The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
 setting (General, Style, Motion, Countdown and Behavior tabs, F28; the same leaves on each of the three
 feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
-`settings.toasts.hideAlerts`: 92 rows per feed (General 9, Style 34, Motion 7, Countdown 15, Behavior 27) plus the alert row on General
-and 277 in all, on both clients (each feed's three appearance rows are `toastAppearances`', which WoW Forever has too, #43 F43). Its banner picks the feed the tabs edit (session state), and the
+`settings.toasts.hideAlerts`: 102 rows per feed (General 9, Layout 1, Style 43, Motion 7, Countdown 15, Behavior 27; Style's Icon group is #43's F47) plus the alert row on General
+and 307 in all, on both clients (each feed's three appearance rows are `toastAppearances`', which WoW Forever has too, #43 F43). Its banner picks the feed the tabs edit (session state), and the
 descriptor's `rowsForPage` keeps only that feed's rows.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 26 rows
 (`settings/SchemaFarm.lua`): General 11 (the session's six under **Session**, Lock the farm panel among them (F30), then the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW
