@@ -2286,9 +2286,14 @@ the separator → the placeholder follows each change at once; untick **Show hol
 currency tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
 to the right middle of the screen, lock it, then change a Tooltip setting → the placeholder moves to the
 left middle; drag a second feed there → it moves to the top center, then (a third feed at the top) to
-the bottom center; with the bottom covered too it goes back to the right middle. `/lh test` again → it
-goes, and a settings change does not bring it back. Fail: a block that ignores a setting, a placeholder
-drawn over a toast while a free spot remains, or a placeholder left after test mode. Result:
+the bottom center; with the bottom covered too it takes whichever of the four spots is covered least
+(the right middle when they tie). It keeps clear of the windows the same way (#45, F51+): open the
+History window (`/lh`) over the right middle, change a Tooltip setting → the placeholder moves to the left
+middle; move the History window away and put the Farm session panel, its sessions list, a session's
+Details window or its Summary window there in turn → the same each time; close them → back to the right
+middle. `/lh test` again → it goes, and a settings change does not bring it back. Fail: a block that
+ignores a setting, a placeholder drawn over a toast or one of those windows while a free spot remains,
+or a placeholder left after test mode. Result:
 
 **TIP-21. A row's Choose icon…, clear mark and glyph color (F22).** Client: both. Tooltip → Containers
 → each row reads, after the name, the icon, **Choose icon…**, a clear mark right after the button and
@@ -2538,7 +2543,7 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
 the **Feed** bar at the top picks which feed the six tabs (General, Layout, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
-(press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center (reputation, experience, skill-ups) (F19). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
+(press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center, 40 below the top edge, growing down (reputation, experience, skill-ups) (F19; #45 F58 moved it up from 160, above a default-size History window, and a profile that never moved Progress takes the new spot too). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
 **TOAST-1. A gain toasts at the slot, newest nearest it.** Client: both. Loot two different items a
@@ -2831,6 +2836,8 @@ account last run on a build before #45, schema v18): with a stored Item layout h
 2 left on a Prices: Both feed, log in on this build → the item toast still shows the vendor price left
 and the AH price right, and the Layout tab lists **Vendor price** in row 2 left and **AH price** in row
 2 right; a feed on another Prices pick, or one whose row 2 right held something, still shows **Price**.
+A feed on **Vendor**, **AH** or **Highest** that never had its Item layout edited still shows its one
+price in row 2 left after the login, and its Layout tab lists **Price** there (F54+).
 `/lh debug on` before the login prints `[Migrate] v18 -> v19`. Fail: an AH price drawn in a right slot
 the layout leaves empty, a toast that changed on the migrated profile, or a Lua error. Result:
 
@@ -2853,7 +2860,8 @@ logout and a crash. Start from the Farm page's **Defaults** (Settings › AddOns
 gold**). Turn `/lh debug on` for the checks that read `[Farm]` lines. A check fails on any Lua error.
 
 **FARM-1. Start, pause, resume, finish.** Client: both. `/lh farm start` → `farm session started.`, and
-the panel opens with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
+the panel opens (on a profile that never moved it, at the left edge, a little above the middle: #45 F58,
+which moved the default from the right edge, so an unmoved panel opens on the left after the update) with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
 Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
 pause` → a yellow *Paused: manual* badge, the boxes dim, the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
@@ -3960,6 +3968,13 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's default spots, windows and price migration (#45, F58, F51+, F54+, H7, 2026-12-04),
+awaiting the owner, on both clients: the Loot toasts intro and FARM-1 amended (a fresh or never-moved
+Progress feed at Top Center 40 down, a never-moved Farm session panel at the left edge, 60 above the
+middle), TIP-20 amended (the placeholder also keeps clear of the History and farm windows, and takes the
+least covered spot when every one is covered) and TOAST-29 amended (a non-Both feed with no stored Item
+layout keeps its one Price across v19).
 
 Added by feedback round 4's toast strata (#45, F57, H6, 2026-12-04), awaiting the owner, on both clients:
 TOAST-30, new (the toast feeds draw on DIALOG, above the History and farm windows; an accepted deviation

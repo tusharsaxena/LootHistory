@@ -198,15 +198,20 @@ local function newSlot(elements)
   return { elements = elements or {}, sep = "space", colorMode = "element", colors = {} }
 end
 
---- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
-function TL.Default(kind)
-  local d, out = DEFAULTS[kind] or NONE, { kind = kind, slots = {} }
+--- A fresh layout of kind `kind` from the slot -> elements spec `d`: every slot present.
+local function fromSpec(kind, d)
+  local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do
     local list = {}
     for i, id in ipairs(d[slot] or NONE) do list[i] = id end
     out.slots[slot] = newSlot(list)
   end
   return out
+end
+
+--- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
+function TL.Default(kind)
+  return fromSpec(kind, DEFAULTS[kind] or NONE)
 end
 
 --- Whether bottom row `n` (1..3) is on: one of its two slots holds an element.
@@ -347,6 +352,28 @@ function TL.SplitStoredPrice(raw)
     end
   end
   return n
+end
+
+-- The Item default before #45 (F54), when one Price element drew both prices: what a feed with no
+-- stored Item layout drew.
+local PRE_SPLIT_ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
+                         r2l = { "price" }, r3l = { "upgrade" } }
+
+--- core/Database.lua's v19 step on one STORED feed table `f` (#45 F54, and F54+ of 2026-12-04): under
+--- Prices: Both (unset reads Both) a stored Item layout is split (TL.SplitStoredPrice); on any other
+--- Prices pick, a feed with no stored Item layout drew the old default's one Price, so that old default
+--- is stored and the feed keeps showing its one price. Answers the rows split or layouts stored.
+--- Idempotent: a stored layout is never replaced, and a split row holds no `price` any more.
+function TL.MigrateStoredPrice(f)
+  if type(f) ~= "table" then return 0 end
+  local kind, layouts = K.ITEM, f.layouts
+  if f.price == nil or f.price == "both" then
+    return type(layouts) == "table" and TL.SplitStoredPrice(layouts[kind]) or 0
+  end
+  if type(layouts) == "table" and type(layouts[kind]) == "table" then return 0 end
+  if type(layouts) ~= "table" then layouts = {}; f.layouts = layouts end
+  layouts[kind] = fromSpec(kind, PRE_SPLIT_ITEM)
+  return 1
 end
 
 --- The text slot `s` joins its elements with.

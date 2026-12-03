@@ -399,8 +399,9 @@ C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 -- own size, so it takes about half a line (modules/HoldingsTip.lua's gap font).
 C.TIP_GAP_SCALE = 0.5
 -- Test mode's sample holdings tooltip (feedback round F51): the spots it may take on UIParent, in the
--- order tried, as { point (also the relative point), x, y } in UI units. The first is the fallback when
--- every spot overlaps a shown toast feed (modules/HoldingsTip.lua's placeholderSpot).
+-- order tried, as { point (also the relative point), x, y } in UI units. When every spot overlaps a shown
+-- toast feed or window, the least overlapped one wins, the earlier on a tie (#45 F51+;
+-- modules/HoldingsTip.lua's placeholderSpot).
 C.TIP_PLACEHOLDER_SPOTS = {
   { "RIGHT", -80, 0 }, { "LEFT", 80, 0 }, { "TOP", 0, -80 }, { "BOTTOM", 0, 80 },
 }

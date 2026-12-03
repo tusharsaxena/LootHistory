@@ -715,6 +715,27 @@ test("FarmPanel: a drag saves the top-left corner, so a height change grows and 
   end)
 end)
 
+-- #45 F58: a panel never moved opens at the left edge, 40 in and 60 up from the middle, clear of a
+-- default-size History window and the toasts. red under: the old RIGHT -40 80 default.
+test("FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)", function()
+  world(function()
+    FP:Show()
+    local f = win()
+    local pts, savedLeft, savedSet = {}, rawget(f, "GetLeft"), rawget(f, "SetPoint")
+    rawset(f, "GetLeft", function() return nil end)   -- unplaced: no top-left re-hold
+    rawset(f, "SetPoint", function(_, p, rel, rp, x, y) pts[#pts + 1] = { p, rel, rp, x, y } end)
+    local ok, err = pcall(function() FP:AdoptProfile() end)   -- re-reads the (empty) stored point
+    rawset(f, "GetLeft", savedLeft); rawset(f, "SetPoint", savedSet)
+    if not ok then error(err, 0) end
+    local first = pts[1]
+    assertTrue(first ~= nil, "a point was set")
+    assertEqual(first[1], "LEFT"); assertEqual(first[3], "LEFT")
+    assertTrue(first[2] == M.UIParent, "relative to UIParent")
+    assertEqual(first[4], 40); assertEqual(first[5], 60)
+    assertEqual(NS.db.profile.settings.farm.panel.point, nil, "the default is read live, never stored")
+  end)
+end)
+
 test("FarmPanel: the action row is a body row with room above and below, and no footer rule", function()
   world(function()
     mockSession()

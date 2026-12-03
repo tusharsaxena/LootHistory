@@ -350,9 +350,9 @@ end
 
 -- v18 -> v19 (#45 F54): the Item Price element stops spilling its AH half into its row's empty right
 -- slot, so each stored profile's stored Item layouts on a feed whose Prices is Both (unset: the
--- default, Both) are split where they drew that way (NS.ToastLayout.SplitStoredPrice). A feed with no
--- stored layout draws the new default and gets nothing written. The row count is the rows split.
--- Idempotent: a split row holds no `price` any more.
+-- default, Both) are split where they drew that way; a feed on another Prices pick with no stored Item
+-- layout gets the old default stored, so it keeps its one price (F54+). NS.ToastLayout.MigrateStoredPrice
+-- does both. The row count is the rows split plus the layouts stored. Idempotent.
 local function feedsOf(prof)
   local toasts = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.toasts
   return type(toasts) == "table" and type(toasts.feeds) == "table" and toasts.feeds or nil
@@ -364,11 +364,7 @@ local function splitStoredItemPrice()
   if type(profiles) ~= "table" then return 0 end
   local n = 0
   for _, prof in pairs(profiles) do
-    for _, f in pairs(feedsOf(prof) or {}) do
-      if type(f) == "table" and (f.price == nil or f.price == "both") and type(f.layouts) == "table" then
-        n = n + NS.ToastLayout.SplitStoredPrice(f.layouts[NS.Constants.GainKind.ITEM])
-      end
-    end
+    for _, f in pairs(feedsOf(prof) or {}) do n = n + NS.ToastLayout.MigrateStoredPrice(f) end
   end
   return n
 end
@@ -533,7 +529,7 @@ local MIGRATIONS = {
   { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
 
   -- v18 -> v19 (#45 F54): a stored Item layout's Price under Prices: Both splits into Vendor price and
-  -- AH price where it spilled. Idempotent.
+  -- AH price where it spilled; a non-Both feed with no stored Item layout keeps the old one (F54+).
   { to = 19, apply = function() return splitStoredItemPrice() end },
 }
 

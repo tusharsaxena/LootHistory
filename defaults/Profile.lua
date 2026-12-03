@@ -129,7 +129,7 @@ NS.defaults.profile = {
         main     = feed{ enabled = true, slot = "BOTTOMRIGHT", x = -220, y = 180, grow = "up",
                          kinds = { item = true, money = true, currency = true, reputation = false,
                                    appearance = true, xp = false, skill = false } },
-        progress = feed{ enabled = true, slot = "TOP", x = 0, y = -160, grow = "down",
+        progress = feed{ enabled = true, slot = "TOP", x = 0, y = -40, grow = "down",
                          kinds = { item = false, money = false, currency = false, reputation = true,
                                    appearance = false, xp = true, skill = true } },
         extra    = feed{ slot = "TOPLEFT", x = 0, y = -120, grow = "down" },

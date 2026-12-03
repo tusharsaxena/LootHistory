@@ -1858,7 +1858,7 @@ Total.
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
-### test_holdings_tip_paint.lua (22)
+### test_holdings_tip_paint.lua (25)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
@@ -1881,6 +1881,9 @@ Total.
 - HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
 - HoldingsTipPaint: a skin switch paints the rule again
 - HoldingsTipPaint: test mode's placeholder takes the first spot that covers no shown toast (F51)
+- HoldingsTipPaint: test mode's placeholder keeps clear of the History window while it shows (#45 F51+)
+- HoldingsTipPaint: test mode's placeholder keeps clear of each farm window while it shows (#45 F51+)
+- HoldingsTipPaint: every spot taken, the placeholder takes the least overlapped one (#45 F51+)
 - HoldingsTipPaint: test mode's placeholder still paints with no Toasts module (F51)
 
 ### test_timeline.lua (35)
@@ -2004,7 +2007,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (23)
+### test_views.lua (25)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2027,8 +2030,10 @@ Total.
 - Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped
 - Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults
 - Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)
+- Toasts: a new profile's Progress feed sits at the top, 40 down, above a default History window (#45 F58)
 - Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)
 - Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)
+- Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
 
 ### test_panel.lua (56)
 
@@ -2707,7 +2712,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (37)
+### test_farm_panel.lua (38)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2735,6 +2740,7 @@ Total.
 - FarmPanel: the elapsed clock moves on the tick
 - FarmPanel: stood down, Show refuses silently; the Disable and Hide steps take it all down
 - FarmPanel: a drag saves the top-left corner, so a height change grows and recedes downward
+- FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
@@ -3476,12 +3482,12 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
 | test_holdings_tip.lua | 46 |
-| test_holdings_tip_paint.lua | 22 |
+| test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 23 |
+| test_views.lua | 25 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3512,7 +3518,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 37 |
+| test_farm_panel.lua | 38 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
@@ -3545,4 +3551,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3022** |
+| **Total** | **3028** |

@@ -565,10 +565,13 @@ local function placeholderTip()
   return HT._ownTip
 end
 
--- Where the placeholder goes (feedback round F51): the first spot of C.TIP_PLACEHOLDER_SPOTS whose
--- rectangle, the tooltip's size there, overlaps no shown toast feed, else the first. Each feed's
--- container is read through the Feed's public Frame and Stats (LibKa0s docs/api/Feed); a feed with no
--- live row, a container not built yet or a hidden one is no toast. Read on every repaint, never kept.
+-- Where the placeholder goes (feedback round F51, extended by #45 F51+): the first spot of
+-- C.TIP_PLACEHOLDER_SPOTS whose rectangle, the tooltip's size there, overlaps no obstacle, else the one
+-- with the least overlapped area (the earlier on a tie). The obstacles are the shown toast feeds and
+-- the shown History and farm windows. Each feed's container is read through the Feed's public Frame
+-- and Stats (LibKa0s docs/api/Feed); a feed with no live row, a container not built yet or a hidden
+-- one is no toast. Each window is read through its module's public getter (WINDOW_GETTERS). Read on
+-- every repaint, never kept.
 local SPOT_FX = { LEFT = 0, RIGHT = 1, TOP = 0.5, BOTTOM = 0.5 }
 local SPOT_FY = { LEFT = 0.5, RIGHT = 0.5, TOP = 1, BOTTOM = 0 }
 
@@ -604,32 +607,56 @@ local function toastRects(out)
   return n
 end
 
---- Whether the box l..r x b..t overlaps any of the packed rects in rects[1..n].
-local function covers(rects, n, l, b, r, t)
-  for i = 1, n, 4 do
-    if l < rects[i + 2] and r > rects[i] and b < rects[i + 3] and t > rects[i + 1] then return true end
+-- The windows the placeholder keeps clear of, by module and public getter: the History window and
+-- the farm session panel, its sessions list, Details and Summary (#45 F51+).
+local WINDOW_GETTERS = { { "Browser", "GetWindow" }, { "FarmPanel", "Window" }, { "FarmPanel", "SessionsWindow" },
+  { "FarmDetails", "DetailsWindow" }, { "FarmDetails", "SummaryWindow" } }
+
+--- The shown window rects, packed into `out` after its first `n` numbers; answers the new count.
+local function windowRects(out, n)
+  for _, g in ipairs(WINDOW_GETTERS) do
+    local mod = NS[g[1]]
+    local get = type(mod) == "table" and mod[g[2]]
+    local f = type(get) == "function" and get(mod) or nil
+    local l, b, r, t
+    if f and f.IsShown and f:IsShown() then l, b, r, t = screenRect(f) end
+    if l then out[n + 1], out[n + 2], out[n + 3], out[n + 4] = l, b, r, t; n = n + 4 end
   end
-  return false
+  return n
+end
+
+--- The area the box l..r x b..t shares with the packed rects in rects[1..n], summed.
+local function overlap(rects, n, l, b, r, t)
+  local a = 0
+  for i = 1, n, 4 do
+    local w = math.min(r, rects[i + 2]) - math.max(l, rects[i])
+    local h = math.min(t, rects[i + 3]) - math.max(b, rects[i + 1])
+    if w > 0 and h > 0 then a = a + w * h end
+  end
+  return a
 end
 
 local placeRects = {}
 
---- The first free spot of C.TIP_PLACEHOLDER_SPOTS for `tip`, or the first when none is.
+--- The first free spot of C.TIP_PLACEHOLDER_SPOTS for `tip`, or the least overlapped when none is.
 local function placeholderSpot(tip)
   local spots = C.TIP_PLACEHOLDER_SPOTS
-  local n = toastRects(placeRects)
+  local n = windowRects(placeRects, toastRects(placeRects))
   if n == 0 then return spots[1] end
   local s = num(tip:GetEffectiveScale()) or 1
   local tw, th = (num(tip:GetWidth()) or 0) * s, (num(tip:GetHeight()) or 0) * s
   local us = num(UIParent:GetEffectiveScale()) or 1
   local W, H = (num(UIParent:GetWidth()) or 0) * us, (num(UIParent:GetHeight()) or 0) * us
+  local best, bestArea = spots[1], math.huge
   for i = 1, #spots do
     local p = spots[i]
     local fx, fy = SPOT_FX[p[1]], SPOT_FY[p[1]]
     local l, b = W * fx + p[2] * s - tw * fx, H * fy + p[3] * s - th * fy
-    if not covers(placeRects, n, l, b, l + tw, b + th) then return p end
+    local a = overlap(placeRects, n, l, b, l + tw, b + th)
+    if a <= 0 then return p end
+    if a < bestArea then best, bestArea = p, a end
   end
-  return spots[1]
+  return best
 end
 
 local function placePlaceholder(tip)

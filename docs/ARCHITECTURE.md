@@ -975,11 +975,11 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `tests/test_browsertable.lua` at 1499 lines,
-then `core/Database.lua` at 1493, `tests/test_browser.lua` at 1431, `settings/Schema.lua` at 1404
+then `core/Database.lua` at 1489, `tests/test_browser.lua` at 1431, `settings/Schema.lua` at 1404
 and `tests/test_panel.lua` at 1286; `core/Compat.lua` is 1091 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-04).
 `tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
 M2 reputation and appearance read-side cases into a suite of their own is the seam). `core/Database.lua`
-sits seven under it after #45's v19 step (H4), so its next migration needs a peel first (the settings
+sits eleven under it after #45's v19 step (H4; H7 moved the step's per-feed work to `modules/ToastLayout.lua`'s `MigrateStoredPrice`), so its next migration needs a peel first (the settings
 steps' helpers, v9 onward, into a migrations file of their own is the seam).
 On 2026-12-03 (#43, H4) `tests/test_toast_feed.lua` (1527 lines with F41's cases) shed its test mode, Test
 act and strip cases to `tests/test_toast_test.lua` (328 lines), leaving 1269.

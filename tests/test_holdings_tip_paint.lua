@@ -460,9 +460,21 @@ end
 
 --- Run `fn(scr, tip, H)` with test mode's placeholder on a 1920x1080 fake screen, the tooltip 200x100
 --- and recording its points, and NS.Toasts._feeds emptied (each case fills it); all put back after.
+-- The windows the placeholder also keeps clear of (#45 F51+), by module and public getter. onScreen
+-- answers each getter from its `wins` table (keyed by getter name), so a case shows exactly the
+-- windows it puts there and the shared harness's own windows never count.
+local WIN_GETTERS = { { "Browser", "GetWindow" }, { "FarmPanel", "Window" }, { "FarmPanel", "SessionsWindow" },
+  { "FarmDetails", "DetailsWindow" }, { "FarmDetails", "SummaryWindow" } }
+
 local function onScreen(fn)
   with(nil, function(h)
     local H, feeds = NS.HoldingsTip, NS.Toasts._feeds
+    local wins, savedGet = {}, {}
+    for i, g in ipairs(WIN_GETTERS) do
+      local mod = NS[g[1]]
+      savedGet[i] = rawget(mod, g[2])
+      mod[g[2]] = function() return wins[g[2]] end
+    end
     local scr = dofile("tests/_kit/mock_screen.lua")(M, { width = 1920, height = 1080 })
     local tip = h.tooltip("LootHistoryTipPlaceholder")
     rawset(tip, "GetWidth", function() return 200 end)
@@ -473,7 +485,8 @@ local function onScreen(fn)
     local saved = {}
     for _, fid in ipairs(C.TOAST_FEEDS) do saved[fid] = feeds[fid]; feeds[fid] = nil end
     H._placeholderTip = tip
-    local ok, err = pcall(fn, scr, tip, H)
+    local ok, err = pcall(fn, scr, tip, H, wins)
+    for i, g in ipairs(WIN_GETTERS) do NS[g[1]][g[2]] = savedGet[i] end
     H:ShowPlaceholder(false)
     H._placeholderTip = nil
     for _, fid in ipairs(C.TOAST_FEEDS) do feeds[fid] = saved[fid] end
@@ -523,6 +536,57 @@ test("HoldingsTipPaint: test mode's placeholder takes the first spot that covers
     H.PaintPlaceholder()
     assertEqual(spot(tip), RIGHT_MID, "a feed not built yet (no container) is no toast")
     assertTrue(tip:IsShown(), "shown throughout")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder keeps clear of the History window while it shows (#45 F51+)", function()
+  -- red under: a placement that reads only the toast feeds.
+  onScreen(function(scr, tip, H, wins)
+    wins.GetWindow = scr.frame{ left = 1300, bottom = 200, width = 600, height = 700 }
+    H:ShowPlaceholder(true)
+    assertEqual(spot(tip), LEFT_MID, "the History window at the right: left-middle")
+    wins.GetWindow:Hide()
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "a hidden window is no obstacle")
+    wins.GetWindow = nil
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "nor one never built")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder keeps clear of each farm window while it shows (#45 F51+)", function()
+  -- red under: a farm window (the panel, its sessions list, Details or Summary) left out.
+  for _, key in ipairs({ "Window", "SessionsWindow", "DetailsWindow", "SummaryWindow" }) do
+    onScreen(function(scr, tip, H, wins)
+      wins[key] = scr.frame{ left = 1500, bottom = 450, width = 400, height = 200 }
+      H:ShowPlaceholder(true)
+      assertEqual(spot(tip), LEFT_MID, key .. " at the right: left-middle")
+      wins[key]:Hide()
+      H.PaintPlaceholder()
+      assertEqual(spot(tip), RIGHT_MID, key .. " hidden: right-middle")
+    end)
+  end
+end)
+
+test("HoldingsTipPaint: every spot taken, the placeholder takes the least overlapped one (#45 F51+)", function()
+  -- red under: the right-middle fallback whatever the overlap, or a tie not kept on the earlier spot.
+  -- The tooltip is 200x100 on 1920x1080:
+  -- right-middle 1640..1840 x 490..590, left-middle 80..280 x 490..590, top 860..1060 x 900..1000,
+  -- bottom 860..1060 x 80..180.
+  onScreen(function(scr, tip, H, wins)
+    local feeds = NS.Toasts._feeds
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 })                         -- right: all of it
+    wins.GetWindow = scr.frame{ left = 0, bottom = 540, width = 300, height = 300 } -- left: half
+    wins.Window = scr.frame{ left = 800, bottom = 850, width = 400, height = 200 }  -- top: all
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 200 } -- bottom: all
+    H:ShowPlaceholder(true)
+    assertEqual(spot(tip), LEFT_MID, "left-middle, half covered, beats three fully covered spots")
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 60 } -- bottom: 30 of 100
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), BOTTOM_MID, "bottom-center, under a third covered, beats left-middle's half")
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 80 } -- bottom: half
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), LEFT_MID, "a tie keeps the earlier spot")
   end)
 end)
 

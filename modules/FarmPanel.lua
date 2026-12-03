@@ -61,7 +61,7 @@ local DOUBLE_CLICK = 0.35      -- two title-bar presses this close toggle minimi
 local BTN_W, BTN_H, BTN_GAP = 68, 20, 6
 local ACT_TOP, ACT_BOTTOM = 12, 12   -- the action row's gap above and below (owner, 2026-11-28)
 local SECTION_GAP = 4                -- between the HUD and each table
-local DEFAULT_POINT = { point = "RIGHT", x = -40, y = 80 }
+local DEFAULT_POINT = { point = "LEFT", x = 40, y = 60 }   -- clear of a default History window (#45 F58)
 local BASIS_PATH = "settings.farm.hudBasis"
 
 local GRID_COLS = { "money", "vendor", "ah" }

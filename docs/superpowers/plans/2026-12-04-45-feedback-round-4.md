@@ -31,7 +31,7 @@ and the Add element list's typed names in one naming scheme.
 | H5 | Add element list and element names (F55, F56) | done | `H5-45: Add element offers the type's unplaced elements as "Item - Price"; one naming scheme` |
 | — | Fresh profile's feed split (F52) | resolved: no change (owner, older build) | |
 | H6 | Vendor L2 (Feed 5); the toast feeds on DIALOG, a documented deviation (F57) | done | `H6-45: Re-vendor LibKa0s (Feed 5); the toast feeds draw on DIALOG, above the windows (documented deviation)` |
-| H7 | Default spots (F58); test-mode tooltip clear of the windows, least overlap (F51+); v19 keeps a non-Both feed's price (F54+) | pending | |
+| H7 | Default spots (F58); test-mode tooltip clear of the windows, least overlap (F51+); v19 keeps a non-Both feed's price (F54+) | done | `H7-45: New default spots for Progress and the farm panel; the sample tooltip keeps clear of the windows; v19 keeps a non-Both feed's price` |
 | R7 | Whole-branch review, fixes, docs, push, report | pending | |
 | R8 | After the go-ahead: tag LibKa0s v1.126.0, re-vendor, merge both, delete branches | pending | |
 
