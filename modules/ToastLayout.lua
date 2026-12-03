@@ -54,10 +54,14 @@ local COLOR_MODES = { element = true, slot = true, class = true }
 -- Every kind offers these three first; then its own, in the order the editor lists them. Each entry
 -- is { id, label, desc }: the name the editor shows and a one-line description with an example (F37),
 -- the Add element list's and the element list's tooltip. The three shared ones read differently per
--- kind, so their descriptions are per kind; one a kind draws nothing for says so.
-local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "Amount" },
+-- kind, so their descriptions are per kind; one a kind draws nothing for says so (TL.DrawsNothing, and
+-- the Add element list leaves it out, #45 F55). The names follow one scheme on every type (#45 F56):
+-- sentence case, what the element shows, no type word (the Add element list prefixes the type), and the
+-- same name for the same thing on every type.
+local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "Total" },
                  { id = "progress", label = "Progress" } }
 local NOTHING = "Draws nothing on %s toast (%s)"
+local NOTHING_HEAD = NOTHING:match("^(.-) %%s")
 local COMMON_DESC = {
   [K.ITEM] = {
     change = "How many this gain added (+1, +20)",
@@ -66,7 +70,7 @@ local COMMON_DESC = {
   },
   [K.GOLD] = {
     change = "The money this gain added (12g 34s 56c)",
-    amount = NOTHING:format("a money", "Gold held shows what you hold"),
+    amount = NOTHING:format("a money", "Held by container shows what you hold"),
     progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
@@ -109,12 +113,12 @@ local OWN = {
     SOURCE,
     { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloth, Trade Goods)" },
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
-    { id = "bags", label = "Count in bags",
+    { id = "bags", label = "Held by container",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
   },
   [K.GOLD] = {
-    { id = "name", label = "Amount looted", desc = "The money looted, in coins (12g 34s 56c)" },
-    { id = "bags", label = "Gold held", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
+    { id = "name", label = "Looted", desc = "The money looted, in coins (12g 34s 56c)" },
+    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
     { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g/h)" },
@@ -127,7 +131,7 @@ local OWN = {
     SOURCE,
   },
   [K.REPUTATION] = {
-    { id = "standing", label = "Standing name", desc = "The standing's name, before the title in Top left (Honored)" },
+    { id = "standing", label = "Standing", desc = "The standing's name, before the title in Top left (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
     SOURCE,
   },
@@ -139,23 +143,26 @@ local OWN = {
   },
   [K.XP] = {
     { id = "level", label = "Level", desc = "Your level, before the title in Top left (70)" },
-    { id = "name", label = "Experience", desc = "The word Experience, in the XP color (Experience)" },
-    { id = "percent", label = "Percent to level", desc = "How far into your level you are now (62.4% of level)" },
+    { id = "name", label = "Title", desc = "The word Experience, in the XP color (Experience)" },
+    { id = "percent", label = "Percent of level", desc = "How far into your level you are now (62.4% of level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
   },
   [K.SKILL] = {
-    { id = "name", label = "Skill", desc = "The profession's name and your skill now (Sample profession 87)" },
+    { id = "name", label = "Name", desc = "The profession's name and your skill now (Sample profession 87)" },
     { id = "skillCap", label = "Skill cap", desc = "The highest your skill goes today (cap 100)" },
   },
 }
 
-local LISTS, OFFERS = {}, {}
+local LISTS, OFFERS, NOOPS = {}, {}, {}
 for kind, own in pairs(OWN) do
-  local list, offers = {}, {}
+  local list, offers, noops = {}, {}, {}
   for _, e in ipairs(COMMON) do
-    list[#list + 1] = { id = e.id, label = e.label, desc = COMMON_DESC[kind][e.id] }
+    local desc = COMMON_DESC[kind][e.id]
+    list[#list + 1] = { id = e.id, label = e.label, desc = desc }
     offers[e.id] = true
+    if desc:sub(1, #NOTHING_HEAD) == NOTHING_HEAD then noops[e.id] = true end
   end
+  NOOPS[kind] = noops
   for _, e in ipairs(own) do list[#list + 1] = e; offers[e.id] = true end
   LISTS[kind], OFFERS[kind] = list, offers
 end
@@ -166,6 +173,9 @@ function TL.ElementsFor(kind) return LISTS[kind] or NONE end
 
 --- Whether kind `kind` offers element `id`.
 function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == true end
+
+--- Whether shared element `id` draws nothing on kind `kind` (its description says so; #45 F55).
+function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id] == true end
 
 -- ── the default layouts (F19: today's toasts) ────────────────────────────────────────────────
 

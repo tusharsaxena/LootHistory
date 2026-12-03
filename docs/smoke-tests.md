@@ -2737,20 +2737,21 @@ and the AH price right on row 2 (#45 F54), the upgrade on row 3. Change the feed
 font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 1 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
-**Add element** → every Item element not in this slot, sorted by name, each placed one naming its
-slots (*Count in bags — in Row 1 left*, *Item level — in Icon*), an unplaced one its name alone
-(*AH price*); its tooltip lists every element with its description (Change, Amount and Count read
-apart). Pick **AH price** → it joins the list and the preview and the live item toast show *AH* beside
-the source (no AH addon needed for the sample). Click row 2's vendor price and add **AH price** there too →
-it shows in three slots (an element may sit in several), and the Add element list now names them. Set
+**Add element** → only the Item elements placed in no slot, each named with its type and sorted by the
+element's name: *Item - Bind type*, *Item - Change*, *Item - Item type*, *Item - Price*, *Item - Total*
+(#45 F55: no *— in <slot>* suffix, no placed element such as Source or AH price, and no Progress, which
+draws nothing on an item); its tooltip opens *Elements already in a slot of this type are left out.* and
+lists every element with its description (Change, Total and Count read apart). Pick **Item - Price** →
+it joins the slot's list under its bare name *Price*, the preview and the live item toast show it beside
+the source, and it is gone from Add element on every slot. Set
 **Separator** to Pipe → the two join with ` | `; pick **Custom text**, type `~` and press Enter → they
-join with `~`. Drag **AH price** above **Vendor price** by its handle → the toast's order follows. Tick **Own
+join with `~`. Drag **Price** above **Source** by its handle → the toast's order follows. Tick **Own
 text size** and set 18 → that slot's text grows on the toast; pick a **Font**, **Outline** Thick outline
 and **Shadow** Off → each shows; set them back. Set **Text color** to One slot color and pick a **Slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
-Each element's own color, untick **Use the element's color** beside **Vendor price color** and pick a color →
-only the vendor price changes. Remove **AH price** from row 2 left with its close mark → it leaves that
-slot and stays on row 1 and row 2 right. Pick **Skill-up** → *Top right* shows its name faintly where it
+Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
+only the price changes. Remove **Price** with its close mark → it leaves the slot and is offered in Add
+element again. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Top right* shows its name faintly where it
 would draw, and all three bottom rows are drawn with each half's name faint (#43, F49; no *Add row* box);
 click *Row 1 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
@@ -3950,6 +3951,11 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's element list and names (#45, F55, F56, H5, 2026-12-04), awaiting the owner, on
+both clients: TOAST-25 amended (Add element lists the type's unplaced elements as *Item - Price*, no
+location suffix, no shared element that draws nothing on the type, and the renamed elements: Total, Held
+by container, Looted, Standing, Title, Percent of level, Name).
 
 Added by feedback round 4's price slot (#45, F54, H4, 2026-12-04), awaiting the owner, on both clients:
 TOAST-29, new (Price draws inline in its own slot under Prices: Both, the Item default splits into Vendor

@@ -797,15 +797,17 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (18)
+### test_toast_layout.lua (20)
 
 - ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
-- ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
+- ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
 - ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
 - ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
 - ToastLayout: every element has a name and a one-line description with an example (F37)
+- ToastLayout: one naming scheme on every type (#45 F56)
+- ToastLayout: DrawsNothing names the shared elements a type has nothing for (#45 F55)
 - ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
@@ -2941,7 +2943,7 @@ Total.
 - Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)
 - Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
-- Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)
+- Layout tab: Add element lists the type's unplaced elements as "<type> - <element>", sorted (#45 F55)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
@@ -3442,7 +3444,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 18 |
+| test_toast_layout.lua | 20 |
 | test_toast_content.lua | 48 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
@@ -3541,4 +3543,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3018** |
+| **Total** | **3020** |

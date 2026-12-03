@@ -1,6 +1,6 @@
 -- tests/test_toast_layout.lua — modules/ToastLayout.lua, the toast layout model (feedback round
 -- F16-F18, F27, docs/superpowers/specs/2026-11-29-feedback-round-design.md): the slots, the element
--- registry (Change, Amount and Progress on every kind, plus each kind's own), the default layouts
+-- registry (Change, Total and Progress on every kind, plus each kind's own), the default layouts
 -- that reproduce today's toasts, Normalize (an element once per slot, in any number of slots (F36), the separators, the
 -- per-slot style clamps), the editor's moves, and Compose's overflow rule. Pure: no frame is built.
 
@@ -18,7 +18,7 @@ test("ToastLayout: the slots are the title pair, three bottom rows of two and th
   assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r")
 end)
 
-test("ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)", function()
+test("ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)", function()
   for _, kind in ipairs(KINDS) do
     local list = TL().ElementsFor(kind)
     assertTrue(#list >= 4, kind .. " has elements")
@@ -152,8 +152,39 @@ test("ToastLayout: every element has a name and a one-line description with an e
   end
   assertTrue(desc(K.ITEM, "count"):find("x20", 1, true) ~= nil, "Count: how many this toast is for")
   assertTrue(desc(K.REPUTATION, "change"):find("+250", 1, true) ~= nil, "Change: what this gain added")
-  assertTrue(desc(K.REPUTATION, "amount"):find("Honored", 1, true) ~= nil, "Amount: what you have now")
-  assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Count in bags: by container")
+  assertTrue(desc(K.REPUTATION, "amount"):find("Honored", 1, true) ~= nil, "Total: what you have now")
+  assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Held by container: by container")
+end)
+
+test("ToastLayout: one naming scheme on every type (#45 F56)", function()
+  -- red under: an old name left, or the same thing named two ways on two types.
+  local function label(kind, id)
+    for _, e in ipairs(TL().ElementsFor(kind)) do if e.id == id then return e.label end end
+  end
+  for _, kind in ipairs(KINDS) do
+    assertEqual(label(kind, "change"), "Change", kind); assertEqual(label(kind, "amount"), "Total", kind)
+    assertEqual(label(kind, "progress"), "Progress", kind)
+  end
+  assertEqual(label(K.ITEM, "bags"), "Held by container"); assertEqual(label(K.GOLD, "bags"), "Held by container")
+  assertEqual(label(K.GOLD, "name"), "Looted")
+  assertEqual(label(K.REPUTATION, "standing"), "Standing")
+  assertEqual(label(K.XP, "name"), "Title"); assertEqual(label(K.XP, "percent"), "Percent of level")
+  assertEqual(label(K.SKILL, "name"), "Name")
+  for _, kind in ipairs(KINDS) do
+    for _, e in ipairs(TL().ElementsFor(kind)) do
+      assertTrue(e.desc:find("Gold held", 1, true) == nil, kind .. "/" .. e.id .. ": no old name in a description")
+    end
+  end
+end)
+
+test("ToastLayout: DrawsNothing names the shared elements a type has nothing for (#45 F55)", function()
+  -- red under: a no-op shared element left offerable, or one that draws flagged.
+  for _, id in ipairs({ "amount", "progress" }) do
+    assertTrue(TL().DrawsNothing(K.GOLD, id), "money: " .. id)
+    assertTrue(TL().DrawsNothing(K.APPEARANCE, id), "appearance: " .. id)
+  end
+  assertTrue(TL().DrawsNothing(K.ITEM, "progress")); assertFalse(TL().DrawsNothing(K.ITEM, "amount"))
+  assertFalse(TL().DrawsNothing(K.CURRENCY, "progress")); assertFalse(TL().DrawsNothing(K.ITEM, "name"))
 end)
 
 test("ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)", function()
