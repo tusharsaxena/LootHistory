@@ -159,6 +159,13 @@ The 20-second login deferral also sets **`NS.State.loginSettled`** (declared `fa
 before it swaps in its session stores. `tests/test_reconciler.lua`, `tests/test_attribution.lua` and
 `tests/test_disabled.lua` each pin one of these.
 
+A stand-down inside those 20 seconds cancels the deferral, and `addon:OnEnterWorld` never re-arms it
+(it runs once per session, and not at all for an install stored off at login and enabled later), so
+`loginSettled` can stay `false` for the session. The WoW Forever appearance guard
+(`modules/Appearance.lua`, #43 F43) therefore does not wait on it alone: a stand-up that follows a
+stand-down arms the module's own settle time, 20 seconds out on `GetTime()`, which nothing cancels.
+The simulator's refusal still reads the flag.
+
 ## What survives, because it is SETUP
 
 The chat command and the dispatcher; `NS.COMMANDS`; the settings-category registration and the panel

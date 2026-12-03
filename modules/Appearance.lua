@@ -15,6 +15,7 @@ local C = NS.Constants
 -- #43 F43: WoW Forever too). On a client without `appearances` a collected source is sent to the gain
 -- feed only, never written as a row, a removal does nothing, and every event is dropped until
 -- NS.State.loginSettled: probe P13 has not verified the events there, nor ruled out a login burst.
+-- After a stand-down and stand-up the guard settles on this module's own clock instead (see settled).
 --
 -- Every SOURCE is a row (ruling A6), as Blizzard's own "added to your appearance collection" line
 -- works; `newLook` marks the first collected source of its visual. Nothing is held, so no claim is
@@ -38,6 +39,19 @@ local seen, seenAt = {}, {}
 local DUPLICATE_SPAN = 5
 
 local function clear(t) for k in pairs(t) do t[k] = nil end end
+
+-- WoW Forever's login guard. NS.State.loginSettled comes from OnEnterWorld's once-per-session 20 s
+-- deferral, which a stand-down cancels (NS.CancelDeferrals) and nothing re-arms; for an install stored
+-- off at login and enabled mid-session OnEnterWorld never runs at all. Either way the flag stays false
+-- for the session. So a stand-up that follows a stand-down (`_stoodDown`, set by Disable) arms
+-- `_settleAt`, LOGIN_SETTLE seconds out on GetTime(), which no stand-down cancels. The load-path
+-- stand-up arms nothing: there only the flag opens the guard, so a slow login burst stays dropped.
+local LOGIN_SETTLE = 20
+local function settled()
+  if NS.State.loginSettled then return true end
+  local at = App._settleAt
+  return at ~= nil and GetTime() >= at
+end
 
 function App.RefreshUpvalues()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
@@ -122,7 +136,7 @@ local function appearanceEvent(_, sourceID, dir)
   if type(sourceID) ~= "number" then return traceDrop(nil, "no-id") end
   if not HISTORY then
     if dir ~= C.Dir.IN then return traceDrop(sourceID, "feature") end
-    if not NS.State.loginSettled then return traceDrop(sourceID, "login") end
+    if not settled() then return traceDrop(sourceID, "login") end
   end
   if duplicate(sourceID, dir) then return traceDrop(sourceID, "duplicate") end
   if dir == C.Dir.OUT and not trackLedger then return traceDrop(sourceID, "ledger-off") end
@@ -187,6 +201,7 @@ end
 --- rows follow the gain feed alone, since recordOn() answers false there.
 function App:Enable()
   if not (NS.addon and ROWS) then return end
+  if self._stoodDown then self._settleAt, self._stoodDown = GetTime() + LOGIN_SETTLE, nil end
   if not self._settings then
     self._settings = NS.NewBusTarget()
     self._settings:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason)
@@ -226,6 +241,7 @@ end
 --- The full stand-down (slash-commands-§7): the rows and the settings listener. Called from
 --- NS.StandDown.
 function App:Disable()
+  self._stoodDown = true
   self:DisableCapture()
   if self._settings then self._settings:UnregisterAllMessages(); self._settings = nil end
 end

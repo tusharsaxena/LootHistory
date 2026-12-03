@@ -28,7 +28,8 @@ local C = NS.Constants
 -- settings/PanelToastLayout.lua, modules/ToastModel.lua), the gain feed's APPEARANCE for the toasts
 -- (modules/GainFeed.lua) and the two TRANSMOG rows' registration (modules/Appearance.lua). On a
 -- client without `appearances` the rows send gains only, never a History row, and drop events until
--- NS.State.loginSettled, until probe P13 verifies the events there.
+-- NS.State.loginSettled (after a stand-down and stand-up, until the module's own 20 s settle time),
+-- until probe P13 verifies the events there.
 C.FEATURE_CLIENTS = {
   warbandBank = { "retail" },
   mythicPlus = { "retail" },

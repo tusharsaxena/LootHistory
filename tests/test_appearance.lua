@@ -266,8 +266,10 @@ local function withSends(settled, fn)
   withCapture(function(_, rows)
     local g, savedSend = NS.GainFeed, NS.bus.SendMessage
     local savedWant, savedOn, savedSettled = g.wants.APPEARANCE, g.on, NS.State.loginSettled
+    local savedAt, savedDown = NS.Appearance._settleAt, NS.Appearance._stoodDown
     local sent = {}
     g.wants.APPEARANCE, g.on, NS.State.loginSettled = true, true, settled
+    NS.Appearance._settleAt, NS.Appearance._stoodDown = nil, nil
     NS.bus.SendMessage = function(self, msg, a, ...)
       if msg == NS.MSG.GAIN then
         local c = {}
@@ -280,6 +282,7 @@ local function withSends(settled, fn)
     local ok, err = pcall(fn, sent, rows)
     NS.bus.SendMessage = savedSend
     g.wants.APPEARANCE, g.on, NS.State.loginSettled = savedWant, savedOn, savedSettled
+    NS.Appearance._settleAt, NS.Appearance._stoodDown = savedAt, savedDown
     if not ok then error(err, 0) end
   end, true)
 end
@@ -312,6 +315,56 @@ test("Appearance: forever appearance waits for loginSettled (F43)", function()
     added(78)
     assertEqual(#sent, 1, "sent once login has settled, the early drop not counted as seen")
     assertEqual(#rows, 0)
+  end)
+end)
+
+test("Appearance: forever stand-up after a stand-down settles on its own clock (F43 review)", function()
+  -- red under: the guard reading only NS.State.loginSettled. A stand-down inside the login window
+  -- cancels its deferral (NS.CancelDeferrals) and OnEnterWorld never re-arms it, as it never runs
+  -- for an install stored off at login and enabled mid-session: appearances then stay dropped.
+  if not T.forever then return end
+  withSends(false, function(sent)
+    local App_ = NS.Appearance
+    local savedSettings = App_._settings
+    App_._settings = nil   -- the real listener stays out of this stand-down
+    local noop = function() end
+    local ok, err = pcall(with, App_, { SyncCapture = noop, DisableCapture = noop }, function()
+      with(NS, { addon = NS.addon or {} }, function()
+        App_:Disable()
+        App_:Enable()
+        added(78)
+        assertEqual(#sent, 0, "still inside the settle window after the stand-up")
+        M.__now = M.__now + 21
+        added(78)
+        assertEqual(#sent, 1, "sent once the module's own settle time passes, loginSettled still false")
+        assertEqual(NS.State.loginSettled, false)
+      end)
+    end)
+    if App_._settings and App_._settings ~= savedSettings then App_._settings:UnregisterAllMessages() end
+    App_._settings = savedSettings
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Appearance: forever load-path Enable arms no clock of its own (F43 review)", function()
+  -- red under: the first stand-up arming the settle time, so a login burst slow to arrive could
+  -- toast before OnEnterWorld's loginSettled.
+  if not T.forever then return end
+  withSends(false, function(sent)
+    local App_ = NS.Appearance
+    local savedSettings = App_._settings
+    App_._settings = nil
+    local ok, err = pcall(with, App_, { SyncCapture = function() end }, function()
+      with(NS, { addon = NS.addon or {} }, function()
+        App_:Enable()
+        M.__now = M.__now + 60
+        added(78)
+        assertEqual(#sent, 0, "no stand-down came first: only loginSettled opens the guard")
+      end)
+    end)
+    if App_._settings and App_._settings ~= savedSettings then App_._settings:UnregisterAllMessages() end
+    App_._settings = savedSettings
+    if not ok then error(err, 0) end
   end)
 end)
 

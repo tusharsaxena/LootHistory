@@ -2713,7 +2713,7 @@ Fail: a setting with no effect, a toast that changes size, or a track left witho
 **TOAST-25. The Layout editor (F20, F27; round 2's F33, F34, F36, F37).** Client: both. Settings >
 Toasts, pick the Loot feed, open **Layout** (second on the strip), test mode up so a sample of each type
 shows. The toast types are a list on the left inside the tab, under the strip: Item, Money, Currency,
-Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up, with the preview and the
+Reputation, Appearance (both clients since #43, F43), XP, Skill-up, with the preview and the
 inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
 width, fill, border, fonts, the quality edge and a still countdown bar): the sample upgrade with its
 item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the price on row 2, the
@@ -3856,16 +3856,19 @@ an appearance toast of its own, beside the item's card, never merged into it; th
 *Appearance collected* line. History gains no Appearance row and the Type filter still offers none. Run
 `/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
 line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
-`[Drop] appearance … reason=feature` line. Start a farm session and collect a new look → no New
+`[Drop] appearance … reason=feature` line. Log out and in, `/lh disable` inside the first 20 seconds,
+then `/lh enable` → for 20 seconds collected appearances drop with `reason=login`, and after them
+collect one → a toast (the re-enable settles on its own clock). Start a farm session and collect a new look → no New
 appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
-History row, a merged card, a toast at login or reload, a farm New appearances line, or a Lua error.
+History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a farm
+New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
 
 Added by feedback round 3's Appearance kind (#43, F42 and F43, H3, 2026-12-03), awaiting the owner:
-FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12 and FOREVER-19 amended (the appearance a toast of its own,
-never folded into its item's, and the Appearances kind on WoW Forever).
+FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12, TOAST-25 and FOREVER-19 amended (the appearance a toast of
+its own, never folded into its item's, and the Appearances kind and its Layout entry on WoW Forever).
 
 Added by the header mark badge for the farm stopwatch (HB-LH, 2026-12-01), awaiting the owner, on
 both clients: FARM-33, new (the History window's farm mark badged in the state's `lh.farm.*` token

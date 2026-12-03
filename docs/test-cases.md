@@ -689,7 +689,7 @@ Total.
 - Reputation gain feed: a gain sends REPUTATION with its row; a loss with the ledger off or a muted source still sends, gated
 - Reputation SyncCapture: the row follows Record reputation OR the gain feed
 
-### test_appearance.lua (21)
+### test_appearance.lua (23)
 
 - Appearance capture: a collected source writes one APPEARANCE row with every field
 - Appearance capture: newLook is set only for the first collected source of its visual
@@ -707,6 +707,8 @@ Total.
 - Appearance: History rows are Retail's; the TRANSMOG rows serve the toasts on both clients (F43)
 - Appearance: forever appearance writes no row, and a removal sends nothing (F43)
 - Appearance: forever appearance waits for loginSettled (F43)
+- Appearance: forever stand-up after a stand-down settles on its own clock (F43 review)
+- Appearance: forever load-path Enable arms no clock of its own (F43 review)
 - Appearance: forever Enable stands the listener up for the toasts (F43)
 - Appearance: retail appearance unchanged, and never waits for loginSettled (F43)
 - Appearance rows: a link-less row hovers its source's item by id; a link still wins
@@ -3392,7 +3394,7 @@ Total.
 | test_auctionprice.lua | 27 |
 | test_collector.lua | 53 |
 | test_reputation.lua | 29 |
-| test_appearance.lua | 21 |
+| test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 36 |
@@ -3494,4 +3496,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2975** |
+| **Total** | **2977** |

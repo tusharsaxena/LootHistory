@@ -165,7 +165,8 @@ appearance events, is a finding: the follow-ups are designed in the spec (a Fore
 `UPDATE_FACTION` row through the same delta; gating the appearance rows on `NS.State.loginSettled`).
 Since #43 (F43) the toasts take appearances on WoW Forever: the two rows are declared there
 (`C.FEATURE.toastAppearances`), send the gain feed only (no History row), and already drop every
-event until `NS.State.loginSettled`; History rows stay Retail's until this probe clears.
+event until `NS.State.loginSettled` (after a stand-down and stand-up, until the module's own 20 s
+settle time instead, since the stand-down cancels that deferral and it never re-arms); History rows stay Retail's until this probe clears.
 Result:
 
 ## The toast feeds' questions (#38)
