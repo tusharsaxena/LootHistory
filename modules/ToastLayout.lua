@@ -103,7 +103,7 @@ local OWN = {
     { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
     { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
     { id = "price", label = "Price",
-      desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s)" },
+      desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s · AH 48g)" },
     { id = "ah", label = "AH price", desc = "What this many fetch on the auction house (AH 48g)" },
     { id = "vendor", label = "Vendor price", desc = "What a vendor pays for this many (Vendor 5g 20s)" },
     SOURCE,
@@ -171,7 +171,7 @@ function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == 
 
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "price" }, r3l = { "upgrade" } },
+               r2l = { "vendor" }, r2r = { "ah" }, r3l = { "upgrade" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
@@ -298,6 +298,45 @@ function TL.Normalize(raw, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
   return out
+end
+
+-- ── the v19 price split (#45 F54) ────────────────────────────────────────────────────────────
+
+local function isEmptySlot(s)
+  return type(s) ~= "table" or type(s.elements) ~= "table" or #s.elements == 0
+end
+
+--- Left slot `left`'s `price` (at `at`) becomes `vendor`, its color override with it.
+local function priceToVendor(left, at)
+  local els = left.elements
+  if indexIn(els, "vendor") then table.remove(els, at) else els[at] = "vendor" end
+  local colors = type(left.colors) == "table" and left.colors
+  if colors and colors.price ~= nil then
+    if colors.vendor == nil then colors.vendor = colors.price end
+    colors.price = nil
+  end
+end
+
+--- core/Database.lua's v19 step, on a STORED Item layout `raw` of a feed whose Prices is Both (#45 F54):
+--- the Price element no longer spills its AH half into its row's empty right slot, so wherever a
+--- bottom row's left slot holds `price` and its right slot is empty, `price` becomes `vendor` there and
+--- the right slot takes `ah`; the row draws what it drew. Every other `price` stays (it draws inline).
+--- Edits `raw` in place; answers the rows split. Idempotent: a split row holds no `price` any more.
+function TL.SplitStoredPrice(raw)
+  local slots = type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local n = 0
+  for _, pair in ipairs(TL.ROW_SLOTS) do
+    local left, right = slots[pair[1]], slots[pair[2]]
+    local at = not isEmptySlot(left) and indexIn(left.elements, "price")
+    if at and isEmptySlot(right) then
+      priceToVendor(left, at)
+      if type(right) ~= "table" then right = {}; slots[pair[2]] = right end
+      right.elements = { "ah" }
+      n = n + 1
+    end
+  end
+  return n
 end
 
 --- The text slot `s` joins its elements with.

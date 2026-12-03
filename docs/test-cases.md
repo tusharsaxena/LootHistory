@@ -818,7 +818,7 @@ Total.
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
 
-### test_toast_content.lua (47)
+### test_toast_content.lua (48)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -833,6 +833,7 @@ Total.
 - ToastContent: a currency's cap turns warn at 70% and bad at 90%
 - ToastContent: a cap on total earned reads earned; no cap reads the quantity
 - ToastContent: the five price modes, with and without an AH price
+- ToastContent: the default item layout draws Vendor price left and AH price right (#45 F54)
 - ToastContent: prices are cached on the payload, and a recorded gain reuses its row's price
 - ToastContent: Upgrade compares a worn armor type against the equipped item level
 - ToastContent: Upgrade matches a weapon's subclass and a two-slot item takes the lower level
@@ -1040,7 +1041,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 18
+- Database: a fresh store at schemaVersion 0 walks every step to 19
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1999,7 +2000,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (22)
+### test_views.lua (23)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2023,6 +2024,7 @@ Total.
 - Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults
 - Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)
 - Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)
+- Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)
 
 ### test_panel.lua (56)
 
@@ -3441,7 +3443,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 18 |
-| test_toast_content.lua | 47 |
+| test_toast_content.lua | 48 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3475,7 +3477,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 22 |
+| test_views.lua | 23 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3539,4 +3541,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3016** |
+| **Total** | **3018** |

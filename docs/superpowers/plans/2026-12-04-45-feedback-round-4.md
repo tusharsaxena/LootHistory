@@ -27,7 +27,7 @@ and the Add element list's typed names in one naming scheme.
 | H1 | Vendor L1 on the unreleased line; farm mark tinted (F50) | done | `H1-45: Re-vendor LibKa0s (unreleased); the History farm mark is the tinted stopwatch` |
 | H2 | Test-mode tooltip clear of the toasts (F51) | done | `H2-45: Test mode's sample tooltip takes a spot clear of the toasts` |
 | H3 | No Warband bank row on Forever (F53) | done | `H3-45: Tooltip > Containers draws only the containers this client has` |
-| H4 | Price without the spill; default Item layout and migration (F54) | pending | |
+| H4 | Price without the spill; default Item layout and migration (F54) | done | `H4-45: Price draws in its own slot; the Item default splits Vendor and AH, and v19 splits a stored Price` |
 | H5 | Add element list and element names (F55, F56) | pending | |
 | H6 | Fresh profile's feed split (F52) | pending (owner input) | |
 | R7 | Whole-branch review, fixes, docs, push, report | pending | |

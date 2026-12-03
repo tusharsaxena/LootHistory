@@ -406,9 +406,9 @@ test("Layout tab: Add element lists every element outside this slot, named, tagg
     local widgets = redrawn(function() TLP.SelectSlot("r2l") end)
     local dd = findByLabel(widgets, "Add element")
     assertTrue(dd ~= nil, "the add dropdown")
-    assertEqual(dd.list.price, nil, "Price sits in this slot: not offered again")
+    assertEqual(dd.list.vendor, nil, "Vendor price sits in this slot: not offered again")
     assertEqual(dd.list.source, "Source" .. DASH .. "in Row 1 right", "tagged with where it sits")
-    assertEqual(dd.list.vendor, "Vendor price", "an unplaced element: its name alone")
+    assertEqual(dd.list.price, "Price", "an unplaced element: its name alone")
     assertEqual(#dd.order, #TL.ElementsFor(K.ITEM) - 1, "every other element of the type")
     local function name(id) return (dd.list[id]:gsub(DASH .. ".*$", "")):lower() end
     for k = 2, #dd.order do
@@ -421,7 +421,7 @@ test("Layout tab: Add element lists every element outside this slot, named, tagg
     settle(mark)
     assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
     local L = stored().ITEM
-    assertEqual(ids(L.slots.r2l.elements), "price,source", "placed here")
+    assertEqual(ids(L.slots.r2l.elements), "vendor,source", "placed here")
     assertEqual(ids(L.slots.r1r.elements), "source", "and still in row 1 (F36)")
     assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
     assertEqual(#ctx._tlList.rows, 2, "the list shows it")
@@ -592,7 +592,7 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
     TLP.SelectKind(K.CURRENCY); TLP.SelectSlot("r2l"); TLP.Add("weeklyCap")
     assertTrue(TLP.ResetKind("main", K.ITEM))
     assertEqual(stored().ITEM, nil, "nothing stored for the item: the default draws")
-    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "price", "today's item layout")
+    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor", "today's item layout")
     assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
   end)
 end)

@@ -348,6 +348,31 @@ local function keepFeedsUnderNewDefaults(g)
   return n
 end
 
+-- v18 -> v19 (#45 F54): the Item Price element stops spilling its AH half into its row's empty right
+-- slot, so each stored profile's stored Item layouts on a feed whose Prices is Both (unset: the
+-- default, Both) are split where they drew that way (NS.ToastLayout.SplitStoredPrice). A feed with no
+-- stored layout draws the new default and gets nothing written. The row count is the rows split.
+-- Idempotent: a split row holds no `price` any more.
+local function feedsOf(prof)
+  local toasts = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.toasts
+  return type(toasts) == "table" and type(toasts.feeds) == "table" and toasts.feeds or nil
+end
+
+local function splitStoredItemPrice()
+  local sv = NS.db and NS.db.sv
+  local profiles = type(sv) == "table" and sv.profiles
+  if type(profiles) ~= "table" then return 0 end
+  local n = 0
+  for _, prof in pairs(profiles) do
+    for _, f in pairs(feedsOf(prof) or {}) do
+      if type(f) == "table" and (f.price == nil or f.price == "both") and type(f.layouts) == "table" then
+        n = n + NS.ToastLayout.SplitStoredPrice(f.layouts[NS.Constants.GainKind.ITEM])
+      end
+    end
+  end
+  return n
+end
+
 local MIGRATIONS = {
   -- v1 -> v2: point-in-time filtering (removed soft-add/soft-delete). Strip the retired
   -- per-record `viaWhitelist` flag; rows are never hidden/resurrected after capture. Non-
@@ -506,6 +531,10 @@ local MIGRATIONS = {
   -- v17 -> v18 (feedback round F19): existing profiles keep their feeds under the new Loot and
   -- Progress defaults. Idempotent.
   { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
+
+  -- v18 -> v19 (#45 F54): a stored Item layout's Price under Prices: Both splits into Vendor price and
+  -- AH price where it spilled. Idempotent.
+  { to = 19, apply = function() return splitStoredItemPrice() end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

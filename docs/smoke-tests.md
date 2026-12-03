@@ -52,7 +52,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 28 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45) and the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) |
+| TOAST-1 to 29 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) and Price in its own slot with the split default (TOAST-29, #45 F54) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 33 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), and the History window's farm mark badge (FARM-33, HB-LH) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
@@ -2732,8 +2732,8 @@ shows. The toast types are a list on the left inside the tab, under the strip: I
 Reputation, Appearance (both clients since #43, F43), XP, Skill-up, with the preview and the
 inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
 width, fill, border, fonts and the quality edge, with no countdown bar since #43's F49): the sample upgrade with its
-item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the price on row 2, the
-upgrade on row 3. Change the feed's Style (a fill, a border, a
+item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the vendor price left
+and the AH price right on row 2 (#45 F54), the upgrade on row 3. Change the feed's Style (a fill, a border, a
 font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 1 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
@@ -2741,16 +2741,16 @@ with **Source** in the list. Hover **Source** in the list → its name and a one
 slots (*Count in bags — in Row 1 left*, *Item level — in Icon*), an unplaced one its name alone
 (*AH price*); its tooltip lists every element with its description (Change, Amount and Count read
 apart). Pick **AH price** → it joins the list and the preview and the live item toast show *AH* beside
-the source (no AH addon needed for the sample). Click row 2's price and add **AH price** there too →
-it shows in both slots (an element may sit in several), and the Add element list now names both. Set
+the source (no AH addon needed for the sample). Click row 2's vendor price and add **AH price** there too →
+it shows in three slots (an element may sit in several), and the Add element list now names them. Set
 **Separator** to Pipe → the two join with ` | `; pick **Custom text**, type `~` and press Enter → they
-join with `~`. Drag **AH price** above **Price** by its handle → the toast's order follows. Tick **Own
+join with `~`. Drag **AH price** above **Vendor price** by its handle → the toast's order follows. Tick **Own
 text size** and set 18 → that slot's text grows on the toast; pick a **Font**, **Outline** Thick outline
 and **Shadow** Off → each shows; set them back. Set **Text color** to One slot color and pick a **Slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
-Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
-only the price changes. Remove **AH price** from row 2 with its close mark → it leaves row 2 and stays
-on row 1. Pick **Skill-up** → *Top right* shows its name faintly where it
+Each element's own color, untick **Use the element's color** beside **Vendor price color** and pick a color →
+only the vendor price changes. Remove **AH price** from row 2 left with its close mark → it leaves that
+slot and stays on row 1 and row 2 right. Pick **Skill-up** → *Top right* shows its name faintly where it
 would draw, and all three bottom rows are drawn with each half's name faint (#43, F49; no *Add row* box);
 click *Row 1 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
@@ -2816,6 +2816,22 @@ and t.feeds; local m = f and f.main; local g = m and m.layouts and m.layouts.GOL
 `/reload`) → the money toast draws the coin, never a blank square. Fail: a picker on Item or Currency, a pick that misses the live toast,
 another type taking Money's icon from a type copy, an opener live while the addon is off, a countdown
 bar on the preview, a blank square on the toast, or a Lua error. Result:
+
+**TOAST-29. Price draws in its own slot; the split default and the v19 split (#45, F54).** Client: both.
+Settings > Toasts, pick the Loot feed, Prices **Both** (Details), open **Layout**, test mode up. On
+**Item** the preview and the test-mode item toast show *Vendor …* on row 2 left and *AH …* on row 2 right:
+two elements, **Vendor price** and **AH price**, one in each slot. Remove **AH price** from row 2 right,
+then click row 2 left and replace **Vendor price** with **Price** → row 2 left reads
+`Vendor 5g 20s · AH 48g` (both inline, the middle dot between), and row 2 right stays empty, its faint
+name still drawn on the preview. Set Prices to **Vendor**, **AH**, **Highest** and **None** in turn → the
+Price slot shows the vendor price, the AH price, the larger one, and nothing; row 2 right stays empty
+every time. Press **Reset item layout** → Vendor price left, AH price right again. The migration (an
+account last run on a build before #45, schema v18): with a stored Item layout holding Price alone in row
+2 left on a Prices: Both feed, log in on this build → the item toast still shows the vendor price left
+and the AH price right, and the Layout tab lists **Vendor price** in row 2 left and **AH price** in row
+2 right; a feed on another Prices pick, or one whose row 2 right held something, still shows **Price**.
+`/lh debug on` before the login prints `[Migrate] v18 -> v19`. Fail: an AH price drawn in a right slot
+the layout leaves empty, a toast that changed on the migrated profile, or a Lua error. Result:
 
 ## Farm mode
 
@@ -3934,6 +3950,11 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's price slot (#45, F54, H4, 2026-12-04), awaiting the owner, on both clients:
+TOAST-29, new (Price draws inline in its own slot under Prices: Both, the Item default splits into Vendor
+price and AH price, and schema v19 splits a stored Price that spilled), and TOAST-25 amended (row 2's two
+halves).
 
 Added by feedback round 4's farm mark (#45, F50, H1, 2026-12-04), awaiting the owner, on both clients:
 FARM-33 amended (the History window's farm mark is the bare stopwatch tinted in the state color, no

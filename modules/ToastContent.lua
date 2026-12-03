@@ -256,10 +256,14 @@ local function priced(label, v)
   return L(label) .. " " .. money(v)
 end
 
--- The value line's left and right parts for a price mode (`both`: vendor left, AH right; `ah`;
--- `highest`: the larger; `vendor` and anything else: the vendor price).
-local function priceParts(mode, vendor, ah)
-  if mode == "both" then return priced("Vendor", vendor), priced("AH", ah) end
+-- The Price element's text for a price mode (`both`: vendor then AH inline, joined by the middle dot,
+-- #45 F54; `ah`; `highest`: the larger; `vendor` and anything else: the vendor price).
+local function priceText(mode, vendor, ah)
+  if mode == "both" then
+    local v, a = priced("Vendor", vendor), priced("AH", ah)
+    if v and a then return v .. NS.ToastLayout.SEPARATORS.dot .. a end
+    return v or a
+  end
   if mode == "ah" then return priced("AH", ah) end
   if mode == "highest" and ah and (not vendor or ah > vendor) then return priced("AH", ah) end
   return priced("Vendor", vendor)
@@ -385,10 +389,9 @@ local KINDS = {
 
 -- ── the element readers (feedback round N3.2, F18) ───────────────────────────────────────────
 --
--- READ[id](p, cfg) answers an element's text for payload `p` (nil: nothing to say today), the color
--- it draws in (nil: the row's own, or inline codes already in the text) and, for the price alone, the
--- text that spills into its row's other slot while that slot is empty (`both`: vendor left, AH right,
--- today's value line). Each reader keeps today's switch: Item level (cfg.ilvl), Counts (cfg.counts),
+-- READ[id](p, cfg) answers an element's text for payload `p` (nil: nothing to say today) and the color
+-- it draws in (nil: the row's own, or inline codes already in the text). Every element draws in its
+-- own slot alone (#45 F54 retired the price's spill into its row's other slot). Each reader keeps today's switch: Item level (cfg.ilvl), Counts (cfg.counts),
 -- Source (cfg.source) and the price mode (cfg.price).
 
 local BIND_LABEL = { BOE = "Binds when equipped", BOP = "Soulbound", WARBAND = "Warbound",
@@ -471,8 +474,7 @@ function READ.price(p, cfg)
   local vendor = mode ~= "ah" and vendorTotal(p, qty) or nil
   local ah = mode ~= "vendor" and ahTotal(p, qty) or nil
   if vendor or ah then p.value = math.max(vendor or 0, ah or 0) end
-  local left, right = priceParts(mode, vendor, ah)
-  return left, nil, right
+  return priceText(mode, vendor, ah)
 end
 
 function READ.ah(p)
@@ -633,15 +635,15 @@ end
 local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 --- Slot `name` of layout `slot` for payload `p`: its joined text, its color, the title row's prefix
---- (a standing or level leading the title slot) and the price's spill.
+--- (a standing or level leading the title slot).
 local function renderSlot(name, s, p, cfg)
-  local n, base, prefix, spill = 0, nil, nil, nil
+  local n, base, prefix = 0, nil, nil
   local plainBefore = false   -- a piece with no color of its own came first: it keeps the row's color
   local own = s.colorMode ~= "slot" and s.colorMode ~= "class"
   for i, id in ipairs(s.elements) do
     local fn = READ[id]
     if fn then
-      local text, color, sp = fn(p, cfg)
+      local text, color = fn(p, cfg)
       if own then color = elementColor(name, s, id, color) end
       if name == "tl" and i == 1 and (id == "standing" or id == "level") then
         prefix = text
@@ -657,12 +659,10 @@ local function renderSlot(name, s, p, cfg)
         end
         TEXTS[n] = text
       end
-      -- The price's other half spills even with nothing on its own side (both mode, no vendor price).
-      if sp and not spill then spill = sp end
     end
   end
   for i = n + 1, #TEXTS do TEXTS[i] = nil end
-  if n == 0 then return nil, nil, prefix, spill end
+  if n == 0 then return nil, nil, prefix end
   local sep = NS.ToastLayout.SepText(s)
   if not own then for i = 1, n do TEXTS[i] = stripColors(TEXTS[i]) end end
   local text = table.concat(TEXTS, sep, 1, n)
@@ -674,7 +674,7 @@ local function renderSlot(name, s, p, cfg)
     for i = 1, n do parts[i] = TEXTS[i] end
   end
   if not own then base = slotColor(name, s) end
-  return text, base, prefix, spill, parts, sep
+  return text, base, prefix, parts, sep
 end
 
 --- Slot `s`'s own text style for the row (F17), or nil when it sets nothing (the row's look).
@@ -793,20 +793,14 @@ function TC.Content(fid, spec, payload)
   firstLine(spec, p, k, cfg, layout)
   local ok, err = pcall(upgradeAndHighlight, spec, p, cfg)
   if not ok then debugFail(p, "upgrade", err) end
-  local spills = {}
   for _, name in ipairs(NS.ToastLayout.SLOTS) do
     local slot = layout.slots[name]
-    local done, text, color, prefix, spill, parts, sep = pcall(renderSlot, name, slot, p, cfg)
+    local done, text, color, prefix, parts, sep = pcall(renderSlot, name, slot, p, cfg)
     if done then
       place(spec, name, text, color, prefix, parts, sep, text and styleOf(slot) or nil)
-      if spill then spills[name] = spill end
     else
       debugFail(p, name, text)
     end
-  end
-  for name, spill in pairs(spills) do
-    local line = spec.lines[ROW_LINE[name] or 0]
-    if line and name:sub(-1) == "l" and line.right == nil then line.right = spill end
   end
 end
 
