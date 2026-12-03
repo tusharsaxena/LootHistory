@@ -2762,7 +2762,8 @@ Text and before Size: **Show icon**, **Icon size (px)**, **Zoom**, **Opacity**, 
 before this round (the 7% crop, opaque, the skin's edge). Set **Zoom** to 0% → each icon shows its own
 edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
 Untick **Use the skin's border** → the style and thickness pickers come live; pick **Solid**, 3 px →
-a 3 px black edge on every icon; untick **Use the skin's color** and pick red → red edges; tick **Use
+a 3 px black edge on every icon; set 1 px → a 1 px black edge on an epic item too, never purple while
+Use the quality color is off; untick **Use the skin's color** and pick red → red edges; tick **Use
 class color** → your class color. Tick **Use the quality color** → an item's or a currency's edge takes
 its quality's color, money's and XP's stay red or the class color. Tick **Use the skin's border** again
 → the skin's edge is back and the pickers gray. Untick **Show icon** → no icon on any toast, the text

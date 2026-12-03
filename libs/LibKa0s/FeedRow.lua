@@ -61,7 +61,8 @@
 --   icon     S.IconBorder(holder, { fromSkin, hud, zoom }) crops iconZoom (0.07), draws the HUD's icon
 --            edge; a spec.tint edges it in the tint, over the skin's; iconAlpha (minor 6). Under
 --            iconBorderFromSkin false the skin's edge is hidden and the icon's own drawn as the
---            border is: iconBorderStyle, iconBorderSize, spec.iconBorderColor else iconBorderColor
+--            border is: iconBorderStyle, iconBorderSize, spec.iconBorderColor else iconBorderColor;
+--            no tint edge then (a host's quality color rides spec.iconBorderColor)
 --   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight when it
 --            is a color, else the skin's GlowColor, else `sem.gold`, else glowColor
 --
@@ -90,8 +91,9 @@
 -- Row.PartOf, Row.EMPTY and the gaps published for FeedRowFit.lua; barHeight stays UI units, its bar
 -- and inset snapped to whole physical pixels (the owner's ruling of 2026-12-01 on F38, F39).
 -- Minor 6 (Loot History's feedback round 3, #43: F45, F47, F48): layout.countEdge puts the count at
--- the title line's far text edge (near, right-aligned); the icon's zoom, alpha and own edge; barAlpha
--- in every bar color. Every default draws as minor 5 did.
+-- the title line's far text edge (near, right-aligned); the icon's zoom, alpha and own edge (with no
+-- spec.tint edge over it, so the own color shows); barAlpha in every bar color. Every default draws
+-- as minor 5 did.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
@@ -869,9 +871,13 @@ local function paintIcon(R, S, st)
   end
   icon:SetAlpha(finite(st.iconAlpha) and st.iconAlpha or 1)
   paintIconEdge(R, st, own)
-  local r, g, b, a = rgba(spec.tint)
-  if not (r or S or own) then r, g, b, a = unpack(DEGRADED_EDGE) end
-  colorEdges(R.iconTint, r, g, b, a)
+  if own then
+    colorEdges(R.iconTint, nil)   -- the own edge is the icon's border; a quality color rides it
+  else
+    local r, g, b, a = rgba(spec.tint)
+    if not (r or S) then r, g, b, a = unpack(DEGRADED_EDGE) end
+    colorEdges(R.iconTint, r, g, b, a)
+  end
   R.badge:SetText(filled(spec.badge) and spec.badge or "")
 end
 
