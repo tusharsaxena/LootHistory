@@ -2007,7 +2007,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (25)
+### test_views.lua (26)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2034,6 +2034,7 @@ Total.
 - Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)
 - Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)
 - Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
+- Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 
 ### test_panel.lua (56)
 
@@ -3487,7 +3488,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 25 |
+| test_views.lua | 26 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3551,4 +3552,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3028** |
+| **Total** | **3029** |

@@ -23,7 +23,8 @@ and the Add element list's typed names in one naming scheme.
 | Task | What | Status | Commits |
 |---|---|---|---|
 | R0 | Spec and plan | done | `R0-45: Feedback round 4 spec and plan` |
-| L1 | LibKa0s WidgetsHeader minor 4: `btn:SetTint(token)` (F50) | pending | |
+| L1 | LibKa0s WidgetsHeader minor 4: `btn:SetTint(token)` (F50) | done | `L1-45: WidgetsHeader 4, a mark's rest tint (SetTint)` (LibKa0s) |
+| L2 | LibKa0s Feed minor 5: `descriptor.strata` (F57) | done | `L2-45: Feed 5, a feed's own strata (descriptor.strata)` (LibKa0s) |
 | H1 | Vendor L1 on the unreleased line; farm mark tinted (F50) | done | `H1-45: Re-vendor LibKa0s (unreleased); the History farm mark is the tinted stopwatch` |
 | H2 | Test-mode tooltip clear of the toasts (F51) | done | `H2-45: Test mode's sample tooltip takes a spot clear of the toasts` |
 | H3 | No Warband bank row on Forever (F53) | done | `H3-45: Tooltip > Containers draws only the containers this client has` |
@@ -32,7 +33,7 @@ and the Add element list's typed names in one naming scheme.
 | — | Fresh profile's feed split (F52) | resolved: no change (owner, older build) | |
 | H6 | Vendor L2 (Feed 5); the toast feeds on DIALOG, a documented deviation (F57) | done | `H6-45: Re-vendor LibKa0s (Feed 5); the toast feeds draw on DIALOG, above the windows (documented deviation)` |
 | H7 | Default spots (F58); test-mode tooltip clear of the windows, least overlap (F51+); v19 keeps a non-Both feed's price (F54+) | done | `H7-45: New default spots for Progress and the farm panel; the sample tooltip keeps clear of the windows; v19 keeps a non-Both feed's price` |
-| R7 | Whole-branch review, fixes, docs, push, report | pending | |
+| R7 | Whole-branch review, fixes, docs, push, report | done | `R7-45: Review fixes` |
 | R8 | After the go-ahead: tag LibKa0s v1.126.0, re-vendor, merge both, delete branches | pending | |
 
 ## Tasks

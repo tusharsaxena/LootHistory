@@ -618,3 +618,24 @@ test("Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old
   migrate({ global = sv.global, sv = sv })
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
 end)
+
+-- R7 review: a stored Item entry with no `slots` table is not a layout (ToastLayout.Normalize reads it
+-- as the default), so a non-Both feed holding one drew the old default's one Price too. red under: the
+-- step taking any table as a stored layout, which left such a feed on the new Vendor | AH split.
+test("Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)", function()
+  local sv = {
+    global = { schemaVersion = 18, history = { { ts = 1 } } },
+    profiles = { One = { settings = { toasts = { feeds = {
+      main = { price = "vendor", layouts = { ITEM = { kind = "ITEM" } } },
+      extra = { price = "ah", layouts = { ITEM = { slots = "junk" } } },
+    } } } } },
+  }
+  migrate({ global = sv.global, sv = sv })
+  local f = sv.profiles.One.settings.toasts.feeds
+  assertEqual(els(f.main.layouts.ITEM.slots.r2l), "price", "no slots table: the old default stored")
+  assertEqual(els(f.extra.layouts.ITEM.slots.r2l), "price", "a non-table slots: the old default stored")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 18
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)

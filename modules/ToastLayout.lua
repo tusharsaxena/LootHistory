@@ -363,14 +363,16 @@ local PRE_SPLIT_ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r
 --- Prices: Both (unset reads Both) a stored Item layout is split (TL.SplitStoredPrice); on any other
 --- Prices pick, a feed with no stored Item layout drew the old default's one Price, so that old default
 --- is stored and the feed keeps showing its one price. Answers the rows split or layouts stored.
---- Idempotent: a stored layout is never replaced, and a split row holds no `price` any more.
+--- Idempotent: a stored layout is never replaced, and a split row holds no `price` any more. An entry
+--- with no `slots` table is no layout (TL.Normalize reads it as the default), so it counts as none.
 function TL.MigrateStoredPrice(f)
   if type(f) ~= "table" then return 0 end
   local kind, layouts = K.ITEM, f.layouts
   if f.price == nil or f.price == "both" then
     return type(layouts) == "table" and TL.SplitStoredPrice(layouts[kind]) or 0
   end
-  if type(layouts) == "table" and type(layouts[kind]) == "table" then return 0 end
+  local stored = type(layouts) == "table" and layouts[kind]
+  if type(stored) == "table" and type(stored.slots) == "table" then return 0 end
   if type(layouts) ~= "table" then layouts = {}; f.layouts = layouts end
   layouts[kind] = fromSpec(kind, PRE_SPLIT_ITEM)
   return 1
