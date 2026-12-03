@@ -354,6 +354,36 @@ test("Layout tab: without the Feed's preview row, a Slot pick stands in for the 
   if not ok then error(err, 0) end
 end)
 
+test("Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)", function()
+  -- red under: an invisible Icon hit frame left over the title (or the corner count) while the row draws
+  -- no icon, its faint name written into the hidden badge, or no way left to pick the Icon slot.
+  local saved = NS.Schema:Get(P .. "iconShow")
+  NS.Schema:Set(P .. "iconShow", false)
+  local ok, err = pcall(withRows, function(log)
+    onLayout("main", K.SKILL, function(widgets, ctx)
+      local spec = lastSpec(log)
+      assertEqual(spec.icon, nil, "the row draws no icon")
+      assertTrue(spec.badge == nil or spec.badge == "" or spec.badge:find("Icon", 1, true) == nil,
+        "no faint Icon name in the hidden badge")
+      assertFalse(hit(ctx, "icon"):IsShown(), "no Icon hit frame over the text")
+      assertFalse(hit(ctx, "icon").empty == true, "not marked empty")
+      assertTrue(hit(ctx, "tl"):IsShown() and hit(ctx, "tr"):IsShown(), "the title and the count still clickable")
+      local pick = findByLabel(widgets, "Slot")
+      assertTrue(pick ~= nil, "the Slot pick stands in for the Icon slot")
+      redrawn(function() pick.callbacks.OnValueChanged(pick, nil, "icon") end)
+      assertEqual(TLP.Slot(), "icon", "it selects the Icon slot")
+      assertFalse(hit(ctx, "icon"):IsShown(), "still no hit frame once selected")
+    end)
+    NS.Schema:Set(P .. "iconShow", true)
+    onLayout("main", K.SKILL, function(widgets, ctx)
+      assertTrue(hit(ctx, "icon"):IsShown(), "Show icon on: the Icon slot clickable again")
+      assertEqual(findByLabel(widgets, "Slot"), nil, "and no Slot pick")
+    end)
+  end)
+  NS.Schema:Set(P .. "iconShow", saved)
+  if not ok then error(err, 0) end
+end)
+
 test("Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)", function()
   onLayout("main", K.ITEM, function(_, ctx)
     local row = ctx._tlRow

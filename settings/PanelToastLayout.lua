@@ -432,14 +432,15 @@ local function setSlotText(spec, slot, text)
 end
 
 --- The sample's spec for `kind` on feed `fid` with each empty slot's faint name in it, and the set of
---- slots it named. nil for a type with no sample.
+--- slots it named. nil for a type with no sample. With Show icon off (F47) the row draws no icon, and
+--- the badge goes with it, so the Icon slot gets no faint name: nothing of it is drawn to click.
 local function previewSpec(fid, kind, empty)
   local spec = NS.ToastContent.PreviewSpec(fid, NS.ToastSample.ForKind(kind))
   if not spec then return nil end
   local faint = NS.SkinEscape("text.faint")
   for _, slot in ipairs(TL.SLOTS) do
     empty[slot] = nil
-    if not slotText(spec, slot) then
+    if not slotText(spec, slot) and (slot ~= "icon" or spec.icon ~= nil) then
       local name = L[SLOT_LABEL[slot]]
       setSlotText(spec, slot, faint and (faint .. name .. "|r") or name)
       empty[slot] = true
@@ -457,11 +458,14 @@ local ROW_D = {
 }
 
 --- Lay each slot's hit frame over its part of row `R` (the rects), state painted; one with no rect hidden.
-local function placeHits(ctx, row, empty)
+--- So is the Icon slot's while the row draws no icon (`noIcon`, Show icon off, F47): the rects still
+--- answer the icon's square, and a hit frame there would sit unseen over the title or the corner count.
+local function placeHits(ctx, row, empty, noIcon)
   local R, frame, sel = row:Regions(), row:Frame(), TLP.Slot()
   local level = (tonumber(frame.GetFrameLevel and frame:GetFrameLevel()) or 0) + HIT_LEVEL
   for _, slot in ipairs(TL.SLOTS) do
     local b, r = ctx._tlHits[slot], R and rectOf(R, slot)
+    if slot == "icon" and noIcon then r = nil end
     if r then
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", frame, "TOPLEFT", r.x, r.y)
@@ -492,9 +496,10 @@ local function paintPreview(ctx)
   local empty, h = ctx._tlEmpty or {}, 0
   ctx._tlEmpty = empty
   local spec = row and previewSpec(fid, kind, empty)
+  ctx._tlNoIcon = spec ~= nil and spec.icon == nil or nil
   if spec then
     h = row:Paint(spec, nil) or 0   -- no bar fraction: the preview draws no countdown (F49)
-    placeHits(ctx, row, empty)
+    placeHits(ctx, row, empty, ctx._tlNoIcon)
   else
     for _, b in pairs(ctx._tlHits) do b:Hide() end
   end
@@ -964,7 +969,8 @@ local function hosted(ctx, scroll, key, height, also)
   return hf, placeholder
 end
 
---- The slots as a pick, for a build without the Feed's preview row (no hit frames to click): every slot.
+--- The slots as a pick, for a build without the Feed's preview row (no hit frames to click), or while
+--- Show icon is off (no Icon hit frame, F47): every slot.
 local function slotPickRow()
   local values = {}
   for _, slot in ipairs(TL.SLOTS) do values[#values + 1] = { value = slot, text = L[SLOT_LABEL[slot]] } end
@@ -998,6 +1004,11 @@ local function drawPreview(ctx, scroll)
   ctx.refreshers[#ctx.refreshers + 1] = function() TLP.Repaint() end
   if not ctx._tlRow then   -- no preview row (the Feed major or its preview entry absent)
     O.TextRow(ctx, L["The toast preview needs the toast library, which is missing. Pick a slot here."],
+      { fontObject = "GameFontHighlightSmall" })
+    O.AddSpacer(scroll, O.ROW_VSPACER)
+    O.RenderRows(ctx, { slotPickRow() })
+  elseif ctx._tlNoIcon then   -- Show icon off (F47): the Icon slot draws nothing to click
+    O.TextRow(ctx, L["Show icon is off on the Style tab, so the Icon slot is not drawn. Pick it here."],
       { fontObject = "GameFontHighlightSmall" })
     O.AddSpacer(scroll, O.ROW_VSPACER)
     O.RenderRows(ctx, { slotPickRow() })
