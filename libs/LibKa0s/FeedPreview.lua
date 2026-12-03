@@ -104,21 +104,33 @@ local function titleRight(G, wP, wT, wC, onC)
   return xP, xT, xC
 end
 
-local function titleRects(R, G, spec, out)
-  local IW, q, y, h = G.IW, G.IW / 4, G.titleY, G.titleH
-  local onP, onT, onC = filled(spec.prefix), filled(spec.title), filled(spec.count)
-  local wP, wT, wC = drawnWidth(R, R.prefix, onP, IW), drawnWidth(R, R.title, onT, IW), drawnWidth(R, R.count, onC, IW)
-  local xP, xT, xC
+--- The three title strings' x: by alignment, then the count at its corner under countEdge.
+local function titleXs(G, wP, wT, wC, onP, onC)
   local edge = G.countEdge and onC
+  local xP, xT, xC
   if G.right then
     xP, xT, xC = titleRight(G, wP, wT, wC, onC and not edge)
   else
     xP, xT, xC = titleLeft(G, wP, wT, onP)
   end
   if edge then xC = wC and (G.right and G.l or G.W - G.r - wC) end
-  out.prefix = (onP and xP and wP) and box(xP, y, wP, h, true) or box(G.l, y, q, h, onP)
-  out.title = (onT and xT and wT) and box(xT, y, wT, h, true) or box(G.l, y, IW, h, onT)
-  out.count = (onC and xC and wC) and box(xC, y, wC, h, true) or box(G.W - G.r - q, y, q, h, onC)
+  return xP, xT, xC
+end
+
+--- A drawn string's box at `x`, `w`, else its slot at `sx`, `sw`.
+local function drawnOr(on, x, w, y, h, sx, sw)
+  if on and x and w then return box(x, y, w, h, true) end
+  return box(sx, y, sw, h, on)
+end
+
+local function titleRects(R, G, spec, out)
+  local IW, q, y, h = G.IW, G.IW / 4, G.titleY, G.titleH
+  local onP, onT, onC = filled(spec.prefix), filled(spec.title), filled(spec.count)
+  local wP, wT, wC = drawnWidth(R, R.prefix, onP, IW), drawnWidth(R, R.title, onT, IW), drawnWidth(R, R.count, onC, IW)
+  local xP, xT, xC = titleXs(G, wP, wT, wC, onP, onC)
+  out.prefix = drawnOr(onP, xP, wP, y, h, G.l, q)
+  out.title = drawnOr(onT, xT, wT, y, h, G.l, IW)
+  out.count = drawnOr(onC, xC, wC, y, h, G.W - G.r - q, q)
 end
 
 --- One string's rect: its drawn box from the side it is anchored on, else the slot `sx`, `sw`.

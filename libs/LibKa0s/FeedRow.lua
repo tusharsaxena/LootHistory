@@ -828,28 +828,27 @@ local function paintBar(R, S, st)
   R.bar:SetColorTexture(r, g, b, a)
 end
 
+-- The icon edge's LSM border on the backdrop over the icon: one table, set on change.
+local function iconBackdrop(R, path, size, r, g, b, a)
+  local over, bd = R.iconOver, R.iconBackdrop
+  if type(over.SetBackdrop) ~= "function" or not (path or bd.edgeFile) then return end
+  if bd.edgeFile ~= path or bd.edgeSize ~= size then bd.edgeFile, bd.edgeSize = path, size; over:SetBackdrop(path and bd or nil) end
+  if path then over:SetBackdropBorderColor(r, g, b, a) end
+end
+
 --- The icon's own edge off the skin (minor 6), drawn as the row's border is: none, flat edges
---- iconBorderSize thick, or an LSM border on the backdrop over the icon; `on` false hides it.
+--- iconBorderSize thick, or an LSM border (iconBackdrop); `on` false hides it.
 local function paintIconEdge(R, st, on)
   local style, size = st.iconBorderStyle or "Solid", st.iconBorderSize or 1
-  if style == "none" or style == "None" then on = false end
   local r, g, b, a = rgba(R.spec.iconBorderColor)
   if not r then r, g, b, a = rgba(st.iconBorderColor) end
-  if not r then on = false end
+  on = on and r ~= nil and style ~= "none" and style ~= "None"
   local path = on and style ~= "Solid" and media("border", style) or nil
   if on and not path then
     if R.iconEdgeSize ~= size then hangEdges(R.iconEdges, R.iconOver, size); R.iconEdgeSize = size end
     colorEdges(R.iconEdges, r, g, b, a)
-  else
-    colorEdges(R.iconEdges, nil)
-  end
-  local over, bd = R.iconOver, R.iconBackdrop
-  if type(over.SetBackdrop) ~= "function" or not (path or bd.edgeFile) then return end
-  if bd.edgeFile ~= path or bd.edgeSize ~= size then   -- one table, set on change
-    bd.edgeFile, bd.edgeSize = path, size
-    over:SetBackdrop(path and bd or nil)
-  end
-  if path then over:SetBackdropBorderColor(r, g, b, a) end
+  else colorEdges(R.iconEdges, nil) end
+  iconBackdrop(R, path, size, r, g, b, a)
 end
 
 --- The crop is set before the skin's call, which only tightens, so a looser iconZoom loosens. A
