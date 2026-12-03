@@ -2410,7 +2410,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (34)
+### test_libka0s_releases.lua (35)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2446,6 +2446,7 @@ Total.
 - v1.124.0: the vendored minors and the kit revision match the release
 - v1.124.1: the vendored minors and the kit revision match the release
 - v1.125.0: the vendored minors and the kit revision match the release
+- v1.126.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (22)
 
@@ -2700,7 +2701,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (36)
+### test_farm_panel.lua (37)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2713,6 +2714,7 @@ Total.
 - FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
 - FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
 - FarmPanel: Details and Sessions appear once their windows exist
@@ -3493,7 +3495,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 34 |
+| test_libka0s_releases.lua | 35 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3504,7 +3506,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 36 |
+| test_farm_panel.lua | 37 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
@@ -3537,4 +3539,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3014** |
+| **Total** | **3016** |

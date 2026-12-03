@@ -3002,8 +3002,8 @@ other, the setting and the switch disagreeing, or Headline value still on the pa
 the History window's farm mark (beside its lock) are white. Start → both and the badge turn green.
 `/lh farm pause` → yellow. Resume, then `/afk` (with **Pause when AFK** on) → orange, and the same
 for an idle pause. Finish with the panel's Finish → the summary opens and both stopwatches turn the
-muted gray; close the summary → white. The History window's farm mark shows the state as a filled
-square under the stopwatch (HB-LH, FARM-33). Switch the skin (Settings › Appearance) → the colors
+muted gray; close the summary → white. The History window's farm mark shows the state as the
+stopwatch's own color, with no square (#45 F50, FARM-33). Switch the skin (Settings › Appearance) → the colors
 follow the new skin's palette. Fail: a stopwatch left in its old color after a state change, or the
 two stopwatches disagreeing. Result:
 
@@ -3058,18 +3058,18 @@ tab up, hover a row → no tooltip. Fail: an element above with no tooltip, a to
 over the window, one left up after the pointer leaves, or one drawn while the addon is disabled.
 Result:
 
-**FARM-33. The History window's farm mark is badged in the state color (HB-LH; LibKa0s v1.124.0,
-WidgetsHeader 3's `SetBadge`).** Client: both. Open the History window with no session → the farm
-mark (left of the lock) is a filled white square with the stopwatch drawn dark on it, the same size
-as the other marks' slots; the lock, settings and close marks stay plain glyphs. Start a session →
-the square turns green; `/lh farm pause` → yellow; an AFK or idle pause → orange; Finish → muted
-gray while the summary shows, white once it closes. The panel's own title stopwatch stays a tinted
-glyph (no square) in the same color. Hover the farm mark → the square lights in the hover color and
-its tooltip opens; move off → the square returns to the state color at once. Switch the skin
-(Settings › Appearance, Obsidian then Ka0s Default) with a session running → the square takes each
-skin's green and stays badged. Fail: a square missing or left in a previous state's color, the
-stopwatch unreadable on the square, a plain tinted glyph instead of the square, or the square lost
-after a hover or a skin switch. Result:
+**FARM-33. The History window's farm mark is the stopwatch tinted in the state color (#45 F50;
+LibKa0s v1.126.0, WidgetsHeader 4's `SetTint`; amended from HB-LH's badge).** Client: both. Open the
+History window with no session → the farm mark (left of the lock) is the bare stopwatch drawn white,
+no filled square behind it, the same size as the other marks; the lock, settings and close marks stay
+plain glyphs in their usual color. Start a session → the stopwatch turns green; `/lh farm pause` →
+yellow; an AFK or idle pause → orange; Finish → muted gray while the summary shows, white once it
+closes. It matches the panel's own title stopwatch in every state. Hover the farm mark → it lights in
+the hover color and its tooltip opens; move off → it returns to the state color at once. Switch the
+skin (Settings › Appearance, Obsidian then Ka0s Default) with a session running → the stopwatch takes
+each skin's green and keeps it. Fail: a filled square behind the stopwatch, the stopwatch left in a
+previous state's color, the two stopwatches disagreeing, or the color lost after a hover or a skin
+switch. Result:
 
 ## Simulator
 
@@ -3934,6 +3934,10 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's farm mark (#45, F50, H1, 2026-12-04), awaiting the owner, on both clients:
+FARM-33 amended (the History window's farm mark is the bare stopwatch tinted in the state color, no
+badge square; LibKa0s v1.126.0's `SetTint`) and FARM-28 amended (its badge sentence follows).
 
 Added by feedback round 4's Containers rows (#45, F53, H3, 2026-12-04), awaiting the owner: TIP-15
 amended (no Warband bank row on WoW Forever, and its stored place kept across a Forever drag) and
