@@ -2239,11 +2239,12 @@ icon… to pick another. A glyph takes the Icon color; the game's icons keep the
 **Choose icon…**, a clear mark and an **Icon color** swatch (TIP-21). Untick **Bank**, hover an item kept in a bank → no bank icon
 or count on any line. Drag **Mail** to the top, hover an item in the mail → its mail count comes
 first. `/reload` → the order and the unticked box are kept. Untick **Show the per-container
-breakdown** → every row grays, the handles go and nothing drags; tick it. On WoW Forever: the Warband
-bank row's box, icon, Choose icon…, clear mark and swatch are disabled, and hovering them says this
-client has no warband bank;
-the row can still be dragged. Fail: a hidden container still drawn, an order that does not hold, a
-drag while the breakdown is off, a live Warband bank row on WoW Forever, or a Lua error. Result:
+breakdown** → every row grays, the handles go and nothing drags; tick it. On WoW Forever: five rows,
+no Warband bank row (#45, F53). Drag **Bags** below **Mail**, then log in on Retail with the same
+profile → the Warband bank row sits right after **Bank**, where it was, and Bags after Mail. Fail: a
+hidden container still drawn, an order that does not hold, a drag while the breakdown is off, a
+Warband bank row on WoW Forever, a Retail order whose Warband bank moved with a Forever drag, or a Lua
+error. Result:
 
 **TIP-16. The icon picker (D32).** Client: both. Tooltip → Containers → click **Bank**'s icon → the
 icon browser opens on Game icons, filtered to items; its tabs are Markers, Game icons and Glyphs
@@ -2363,8 +2364,7 @@ then click its **Choose icon…** → the browser opens for Mail, on Game icons'
 **Choose** → only Mail's icon changes. Click its clear mark → Mail's default is back and the mark
 grays. Pick a glyph for Mail, then enter combat (a training dummy) with the page open → Choose
 icon…, the icon, the clear and the swatch do nothing, with the library's gray notice once; leave
-combat → they work again. On WoW Forever the Warband bank row's chooser is grayed and its hovers say
-the client has no warband bank. Untick **Show the per-container breakdown** on General → every
+combat → they work again. Untick **Show the per-container breakdown** on General → every
 chooser control on Containers grays, and its hover names the setting it needs. `/lh disable` → the
 icon and Choose icon… gray with the refusal line while the clear and swatch still work on a pick;
 drag that row's color picker while it is off → the color changes and the icon and Choose icon… stay
@@ -3934,6 +3934,10 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's Containers rows (#45, F53, H3, 2026-12-04), awaiting the owner: TIP-15
+amended (no Warband bank row on WoW Forever, and its stored place kept across a Forever drag) and
+TIP-21 amended (the Forever Warband bank chooser line goes with the row).
 
 Added by feedback round 4's test-mode tooltip (#45, F51, H2, 2026-12-04), awaiting the owner, on both
 clients: TIP-20 amended (the placeholder takes the right middle, left middle, top center or bottom

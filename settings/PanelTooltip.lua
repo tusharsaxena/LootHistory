@@ -79,8 +79,8 @@ local function copyOf(t)
   return out
 end
 
---- The editor's order: all six containers, the player's order first (HoldingsTip.SegmentOrder). The
---- warband bank's row is in it on WoW Forever too, disabled, so one profile keeps one order.
+--- The stored order: all six containers, the player's order first (HoldingsTip.SegmentOrder). The
+--- warband bank is in it on WoW Forever too, so one profile keeps one order on both clients.
 function TT.Order()
   return NS.HoldingsTip.SegmentOrder(NS.Schema:Get(SEGMENTS))
 end
@@ -91,14 +91,55 @@ local function available(c)
 end
 TT._available = available   -- tests only
 
---- One drag (ReorderList's onMove): the container at display index `from` moves to `to`, written as
---- one splice of the whole order, one write and one SETTINGS_CHANGED (spec 2.1).
+--- The editor's rows (#45, F53): the stored order (`order`, else TT.Order()) less the containers this
+--- client lacks, so WoW Forever draws no Warband bank row.
+function TT.ShownOrder(order)
+  local out = {}
+  for _, c in ipairs(order or TT.Order()) do
+    if available(c) then out[#out + 1] = c end
+  end
+  return out
+end
+
+--- The nearest container to order[i] this client has, stepping by `step` (-1 before, 1 after).
+local function shownNear(order, i, step)
+  local j = i + step
+  while order[j] and not available(order[j]) do j = j + step end
+  return order[j]
+end
+
+local function indexOf(list, v)
+  for i = 1, #list do if list[i] == v then return i end end
+  return nil
+end
+
+--- Put each container this client lacks back into `shown`, the drawn rows' new order, beside the
+--- neighbor it had in the stored `order`: after the shown one stored before it, or, when that is the
+--- dragged `moved` or there is none, before the one stored after it; with neither, at its stored index.
+local function keepUnavailable(order, shown, moved)
+  for i, c in ipairs(order) do
+    if not available(c) then
+      local before, after = shownNear(order, i, -1), shownNear(order, i, 1)
+      local at
+      if before and before ~= moved then at = indexOf(shown, before) + 1
+      elseif after and after ~= moved then at = indexOf(shown, after)
+      else at = math.min(i, #shown + 1) end
+      table.insert(shown, at, c)
+    end
+  end
+  return shown
+end
+
+--- One drag (ReorderList's onMove): the row at index `from` moves to `to`, both indices of the drawn
+--- rows (TT.ShownOrder), written as one splice of the whole stored order, one write and one
+--- SETTINGS_CHANGED (spec 2.1). A container this client lacks keeps its stored place (#45, F53).
 function TT.MoveSegment(from, to)
   local order = TT.Order()
-  if not (order[from] and order[to]) or from == to then return false end
-  local c = table.remove(order, from)
-  table.insert(order, to, c)
-  local ok = NS.Schema:Set(SEGMENTS, order) == true
+  local shown = TT.ShownOrder(order)
+  if not (shown[from] and shown[to]) or from == to then return false end
+  local c = table.remove(shown, from)
+  table.insert(shown, to, c)
+  local ok = NS.Schema:Set(SEGMENTS, keepUnavailable(order, shown, c)) == true
   repaint()
   return ok
 end
@@ -323,9 +364,6 @@ local COUNTS = {
 }
 TT.COUNTS = COUNTS
 
-local NO_WARBAND = "This client has no warband bank, so this container is never drawn. Its place in "
-  .. "the order is kept for the profile's other client."
-
 local function paintText(fs, token)
   NS.Skin.Text(fs, token, PANEL)
   fs:SetTextColor(NS.SkinPanelColor(token))
@@ -356,14 +394,13 @@ local function tipScripts(frame, lines)
   frame:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(frame) end)
 end
 
---- Why a row's controls are off, or nil while they are live: the parent rows first (options-ui-§22),
---- then the client's missing container.
-local function rowReason(c)
+--- Why a row's controls are off, or nil while they are live: the parent rows (options-ui-§22). A
+--- container this client lacks has no row (TT.ShownOrder, #45 F53), so it needs no reason here.
+local function rowReason(_)
   if NS.SchemaTooltip._offBreakdown() then
     local ST = NS.SchemaTooltip
     return ST._offBlock() and ST.NEEDS_ENABLED or ST.NEEDS_BREAKDOWN_TAB
   end
-  if not available(c) then return NO_WARBAND end
   return nil
 end
 TT._rowReason = rowReason   -- tests only
@@ -395,7 +432,7 @@ local function nameCell(rf, r, gutter)
   tipScripts(hit, function()
     local c = r._c
     if not c then return nil end
-    return C.TIP_CONTAINER_LABEL[c], available(c) and COUNTS[c] or NO_WARBAND
+    return C.TIP_CONTAINER_LABEL[c], COUNTS[c]
   end)
   r.name, r.hit = fs, hit
 end
@@ -554,11 +591,11 @@ chooserFor = function(c)
   return nil
 end
 
---- The six row slots, made once on the host.
+--- The row slots, one per container this client has (#45, F53), made once on the host.
 local function buildRows(hf)
   local gutter = handleGutter()
   local rows = {}
-  for i = 1, #NS.HoldingsTip.ALL do
+  for i = 1, #TT.ShownOrder(NS.HoldingsTip.ALL) do
     local rf = CreateFrame("Frame", nil, hf)
     rf:SetPoint("TOPLEFT", hf, "TOPLEFT", 0, -((i - 1) * ROW_H))
     rf:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -((i - 1) * ROW_H))
@@ -615,7 +652,7 @@ end
 local function paintSegments(ctx)
   local rows = ctx._segRows
   if not rows then return end
-  local order, hidden, size = TT.Order(), stored(HIDDEN), previewSize()
+  local order, hidden, size = TT.ShownOrder(), stored(HIDDEN), previewSize()
   local off = NS.SchemaTooltip._offBreakdown()
   cancelSegments(ctx)
   local list = NS.MakeReorderList{
@@ -673,7 +710,7 @@ local function parkOnRelease(ctx, hf, placeholder)
 end
 
 --- The editor, drawn at the top of the Containers tab (the tab's beforeGroup seam): a line saying
---- what it does, then the six rows on the session's host.
+--- what it does, then one row per container this client has, on the session's host.
 local function drawSegments(ctx)
   local scroll = O.EnsureScroll(ctx)
   if not scroll then return end
@@ -684,7 +721,7 @@ local function drawSegments(ctx)
   local placeholder = NS.Panel._acquire("SimpleGroup")
   placeholder:SetLayout(nil)
   placeholder:SetFullWidth(true)
-  placeholder:SetHeight(ROW_H * #NS.HoldingsTip.ALL + 8)
+  placeholder:SetHeight(ROW_H * #TT.ShownOrder(NS.HoldingsTip.ALL) + 8)
   scroll:AddChild(placeholder)
   local hf = ctx._segHost
   if not hf then

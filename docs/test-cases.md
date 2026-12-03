@@ -2125,16 +2125,17 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (31)
+### test_panel_tooltip.lua (32)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
-- Tooltip editor: six rows in the stored order, at the top of the Containers tab
+- Tooltip editor: one row per container this client has, in the stored order, atop the Containers tab
 - Tooltip editor: a drag is one splice of the whole order, one write, and it repaints
+- Tooltip editor: a drag on WoW Forever keeps the warband bank beside its stored neighbors (F53)
 - Tooltip editor: the shown box writes hidden whole, inverted, and the block leaves it out
 - Tooltip editor: a pick, and the row's reset mark puts the D29 default back
 - Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px
 - Tooltip editor: under the breakdown off, every control grays and nothing can be dragged
-- Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever
+- Tooltip editor: the warband bank's row is live on Retail and left out on WoW Forever (F53)
 - Tooltip editor: a skin switch repaints the rows through the skin seam
 - Tooltip editor: every row's tooltip names the container and what it counts
 - Tooltip picker: a default opens on Game icons' items, and Choose writes the pick
@@ -3477,7 +3478,7 @@ Total.
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 31 |
+| test_panel_tooltip.lua | 32 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3536,4 +3537,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3013** |
+| **Total** | **3014** |

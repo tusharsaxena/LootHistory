@@ -109,15 +109,22 @@ end)
 
 -- ── the editor ───────────────────────────────────────────────────────────────────────────────
 
-test("Tooltip editor: six rows in the stored order, at the top of the Containers tab", function()
+-- The rows this client draws (#45, F53): every container on Retail, all but the warband bank on WoW
+-- Forever, which has none (C.FEATURE.warbandBank).
+local ROWS = T.forever and 5 or 6
+local DEFAULT_ROWS = T.forever and "bags,equipped,bank,mail,auctions" or "bags,equipped,bank,tabs,mail,auctions"
+
+test("Tooltip editor: one row per container this client has, in the stored order, atop the Containers tab", function()
   -- spec 2.1 and F22: [handle] [shown] [name] [icon] [Choose icon...] [clear] [swatch], one row per
-  -- container. red under: the editor
-  -- drawn below the rows (an afterGroup hook), a row per drawn container only, or the rows out of
-  -- the stored order.
+  -- container this client has (#45, F53: no Warband bank row on WoW Forever). red under: the editor
+  -- drawn below the rows (an afterGroup hook), a row per drawn container only, the rows out of the
+  -- stored order, or a disabled Warband bank row drawn on Forever.
   onContainers(function(widgets, ctx)
-    assertEqual(#ctx._segRows, 6, "one row per container")
-    assertEqual(shownOrder(ctx), table.concat(TT.Order(), ","), "the stored order")
-    assertEqual(shownOrder(ctx), "bags,equipped,bank,tabs,mail,auctions", "D29's listing by default (A11)")
+    assertEqual(#ctx._segRows, ROWS, "one row per container this client has")
+    assertEqual(shownOrder(ctx), table.concat(TT.ShownOrder(), ","), "the stored order")
+    assertEqual(shownOrder(ctx), DEFAULT_ROWS, "D29's listing by default (A11)")
+    assertEqual(table.concat(TT.Order(), ","), "bags,equipped,bank,tabs,mail,auctions",
+      "the stored order keeps the warband bank on both clients")
     local intro, size
     for i, w in ipairs(widgets) do
       if w.type == "Label" and type(w.text) == "string" and w.text:find("drag it by the handle", 1, true) then
@@ -131,8 +138,8 @@ test("Tooltip editor: six rows in the stored order, at the top of the Containers
     recordIcons(ctx)
     assertEqual(iconShown(r), C.TIP_ICONS[CONT.MAIL], "the D29 default icon")
     assertEqual(r.check.value, true, "shown by default")
-    assertEqual(#ctx._segList.rows, 6, "every row registered with the reorder list")
-    assertEqual(#ctx._segList.handles, 6, "a handle on every row, Forever's warband row too")
+    assertEqual(#ctx._segList.rows, ROWS, "every row registered with the reorder list")
+    assertEqual(#ctx._segList.handles, ROWS, "a handle on every row")
   end)
 end)
 
@@ -142,11 +149,44 @@ test("Tooltip editor: a drag is one splice of the whole order, one write, and it
   onContainers(function(_, ctx)
     local n = tooltipSends(function() ctx._segList.onMove(1, 4) end)
     assertEqual(n, 1, "one SETTINGS_CHANGED")
-    assertEqual(table.concat(tip().segments, ","), "equipped,bank,tabs,bags,mail,auctions")
-    assertEqual(shownOrder(ctx), "equipped,bank,tabs,bags,mail,auctions", "the rows repainted")
+    if T.forever then
+      assertEqual(shownOrder(ctx), "equipped,bank,mail,bags,auctions", "Forever: the drag moved among the shown rows")
+      assertEqual(table.concat(tip().segments, ","), "equipped,bank,tabs,mail,bags,auctions",
+        "and the warband bank kept its place after Bank")
+    else
+      assertEqual(table.concat(tip().segments, ","), "equipped,bank,tabs,bags,mail,auctions")
+      assertEqual(shownOrder(ctx), "equipped,bank,tabs,bags,mail,auctions", "the rows repainted")
+    end
     assertEqual(NS.HoldingsTip.ORDER[1], CONT.EQUIPPED, "the block draws the new order")
     assertFalse(TT.MoveSegment(2, 2), "a drop in place writes nothing")
     assertFalse(TT.MoveSegment(0, 9), "nor an index off the list")
+    assertFalse(TT.MoveSegment(1, ROWS + 1), "nor a drop past the last shown row")
+  end)
+end)
+
+test("Tooltip editor: a drag on WoW Forever keeps the warband bank beside its stored neighbors (F53)", function()
+  -- #45, F53: the stored order holds the warband bank on both clients. A drag of the shown row
+  -- before it carries no warband entry along: it stays after the row stored before it, or, when that
+  -- row is the one dragged, before the row stored after it. red under: a shown index used as a stored
+  -- index, the warband entry dropped from the store, or one moved with the dragged row.
+  onContainers(function(_, ctx)
+    if not T.forever then
+      TT.MoveSegment(3, 1)
+      assertEqual(table.concat(tip().segments, ","), "bank,bags,equipped,tabs,mail,auctions", "Retail: the plain splice")
+      return
+    end
+    TT.MoveSegment(3, 1)   -- Bank, the warband bank's predecessor, to the top
+    assertEqual(shownOrder(ctx), "bank,bags,equipped,mail,auctions")
+    assertEqual(table.concat(tip().segments, ","), "bank,bags,equipped,tabs,mail,auctions",
+      "the warband bank stays before Mail")
+    TT.MoveSegment(5, 1)   -- Auctions to the top
+    assertEqual(table.concat(tip().segments, ","), "auctions,bank,bags,equipped,tabs,mail",
+      "after Equipped, which did not move")
+    NS.Schema:Set("settings.tooltip.segments", { "tabs", "bags", "equipped", "bank", "mail", "auctions" })
+    TT.MoveSegment(2, 3)   -- first in the store: it stays before the row stored after it
+    assertEqual(table.concat(tip().segments, ","), "tabs,bags,bank,equipped,mail,auctions", "before Bags")
+    TT.MoveSegment(1, 3)   -- that row dragged, with none before: it keeps its stored index
+    assertEqual(table.concat(tip().segments, ","), "tabs,bank,equipped,bags,mail,auctions", "still first")
   end)
 end)
 
@@ -207,7 +247,7 @@ test("Tooltip editor: under the breakdown off, every control grays and nothing c
     assertTrue(r.check.disabled, "the box grays")
     assertTrue(r.chooser.preview.disabled, "the icon button grays")
     assertEqual(#ctx._segList.handles, 0, "no handle")
-    assertEqual(#ctx._segList.rows, 6, "the boxes stay")
+    assertEqual(#ctx._segList.rows, ROWS, "the boxes stay")
     assertEqual(select(2, TT._iconState(CONT.BAGS)), "Needs Show the per-container breakdown (Tooltip > General).")
     assertEqual(TT._rowReason(CONT.BAGS), NS.SchemaTooltip.NEEDS_BREAKDOWN_TAB, "the schema's own clause")
     NS.Schema:Set("settings.tooltip.containers", true)
@@ -220,20 +260,21 @@ test("Tooltip editor: under the breakdown off, every control grays and nothing c
   end)
 end)
 
-test("Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever", function()
-  -- spec 2: one profile keeps one order on both clients, so Forever shows the row, disabled.
+test("Tooltip editor: the warband bank's row is live on Retail and left out on WoW Forever (F53)", function()
+  -- #45, F53: Forever draws only the containers it has; the stored order still holds the warband
+  -- bank, so one profile keeps one order on both clients. red under: a disabled row drawn on Forever,
+  -- a browser opened for a container with no row, or a Retail row grayed.
   onContainers(function(_, ctx)
     local r = rowFor(ctx, CONT.TABS)
-    assertTrue(r ~= nil, "the row is listed on both clients")
     if T.forever then
-      assertTrue(r.check.disabled, "Forever: the box grays")
-      assertTrue(r.chooser.preview.disabled, "Forever: no pick")
-      assertTrue(TT._rowReason(CONT.TABS):find("no warband bank", 1, true) ~= nil, "and says why")
+      assertEqual(r, nil, "Forever: no Warband bank row")
       assertFalse(TT.PickIcon(CONT.TABS), "Forever: the browser does not open for it")
+      for _, slot in ipairs(ctx._segRows) do assertFalse(slot.check.disabled, "every drawn row is live") end
     else
+      assertTrue(r ~= nil, "Retail: the row is drawn")
       assertFalse(r.check.disabled, "Retail: live")
-      assertEqual(TT._rowReason(CONT.TABS), nil)
     end
+    assertEqual(TT._rowReason(CONT.TABS), nil, "no client reason left on any row")
   end)
 end)
 

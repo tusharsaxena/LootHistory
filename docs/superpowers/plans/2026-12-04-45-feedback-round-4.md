@@ -26,7 +26,7 @@ and the Add element list's typed names in one naming scheme.
 | L1 | LibKa0s WidgetsHeader minor 4: `btn:SetTint(token)` (F50) | pending | |
 | H1 | Vendor L1 on the unreleased line; farm mark tinted (F50) | pending | |
 | H2 | Test-mode tooltip clear of the toasts (F51) | done | `H2-45: Test mode's sample tooltip takes a spot clear of the toasts` |
-| H3 | No Warband bank row on Forever (F53) | pending | |
+| H3 | No Warband bank row on Forever (F53) | done | `H3-45: Tooltip > Containers draws only the containers this client has` |
 | H4 | Price without the spill; default Item layout and migration (F54) | pending | |
 | H5 | Add element list and element names (F55, F56) | pending | |
 | H6 | Fresh profile's feed split (F52) | pending (owner input) | |
