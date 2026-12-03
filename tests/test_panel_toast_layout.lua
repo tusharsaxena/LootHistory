@@ -155,15 +155,12 @@ test("Layout tab: the layouts row is the Layout tab's, drawn by the page's edito
 end)
 
 test("Layout tab: the toast types are a side list left of the preview and inspector (F33)", function()
-  -- red under: the old type strip kept, a list missing a type, Appearance offered on WoW Forever (no
-  -- transmog there, clients-§4), the editor drawn outside the list's body, or the pick stored.
+  -- red under: the old type strip kept, a list missing a type, Appearance missing on WoW Forever (F43:
+  -- the toasts have it there), the editor drawn outside the list's body, or the pick stored.
   local keys = {}
   for i, t in ipairs(TLP.Kinds()) do keys[i] = t.key end
-  if T.forever then
-    assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,XP,SKILL", "no Appearance on WoW Forever")
-  else
-    assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,APPEARANCE,XP,SKILL")
-  end
+  -- Both clients: the Appearance kind is toastAppearances' (F43), WoW Forever included.
+  assertEqual(table.concat(keys, ","), "ITEM,GOLD,CURRENCY,REPUTATION,APPEARANCE,XP,SKILL")
   onLayout("main", K.ITEM, function(_, ctx)
     assertEqual(#ctx._tlSide, #keys, "one list entry per type")
     assertEqual(ctx._tlSide[1].__ka0sNavText, "Item"); assertEqual(ctx._tlSide[2].__ka0sNavText, "Money")
@@ -180,7 +177,7 @@ test("Layout tab: the toast types are a side list left of the preview and inspec
     assertEqual(ctx.activeTab, "Layout", "the tab kept")
     assertEqual(stored().GOLD, nil, "a pick is session state, never stored")
     assertFalse(TLP.SelectKind("BOGUS"), "an unknown type is refused")
-    if T.forever then assertFalse(TLP.SelectKind(K.APPEARANCE), "no Appearance type to pick on WoW Forever") end
+    assertTrue(TLP.SelectKind(K.APPEARANCE), "the Appearance type is picked on both clients (F43)")
   end)
 end)
 

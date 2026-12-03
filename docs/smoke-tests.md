@@ -58,7 +58,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
-| FOREVER-1 to 22 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22) |
+| FOREVER-1 to 23 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23) |
 
 ## Before you start
 
@@ -117,7 +117,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 - Skins (`core/SkinSetup.lua`, a `NS.Skin` / `NS.SkinColor` call site, an `owner` passed to a
   LibKa0s factory, a `libs/LibKa0s/Skin*.lua` refresh): SKIN, then HIST-43, HIST-44, INS-23, TL-18,
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
-- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
+- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20, FOREVER-21 and FOREVER-23 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
   `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
   `core/IconBrowserSetup.lua`, the Open in Loot History binding, a `libs/LibKa0s/TooltipBlock.lua`
@@ -2546,14 +2546,15 @@ without fading. Result:
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
 the item and currency with counts, money in coins, reputation as `+<amount> <faction>` (a loss in red)
-with the standing and its progress, the appearance with *Appearance collected*, experience as `+N XP`
+with the standing and its progress, the appearance on a card of its own with *Appearance collected* (never
+folded into the item's card), experience as `+N XP`
 with the percent through the level, the skill-up with its name, new rank and `+N`. Fail: a kind with
 no card, or reputation with no amount. Result:
 
-**TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2 without the
-appearance (its kind and its highlight rows are not on the Behavior tab) → item, money, currency,
-reputation, experience and a profession skill-up each toast. Fail: an Appearances row on the page, or
-a kind with no card. Result:
+**TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2, the appearance
+included (#43, F43: the Behavior tab has the Appearances kind and the New appearances highlight, and
+the Layout tab the Appearance type) → item, money, currency, reputation, an appearance, experience and a
+profession skill-up each toast. Fail: no Appearances row on the page, or a kind with no card. Result:
 
 **TOAST-4. Toasts are read before the capture filters.** Client: both. Set Capture's **Minimum
 quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
@@ -2614,8 +2615,9 @@ part that stays after its switch goes off. Result:
 **TOAST-12. Upgrades, highlights and sounds.** Client: both. Loot a piece of your armor type above
 what you wear in its slot → a green arrow line `+N over equipped` and a glow. A mount, a legendary and
 (Retail) an uncollected look glow too. Pick a **Sound** for Upgrades → the next upgrade plays it once;
-turn **Upgrades** off → its **Sound** row stays, grayed. (Retail) Loot an item whose look you already
-own from another source → the card says *Appearance collected* but does not glow.
+turn **Upgrades** off → its **Sound** row stays, grayed. Loot an item that teaches a look → the item's
+card never says *Appearance collected*; the appearance has its own card, which glows only when the look
+is new to your collection (#43, F42).
 Fail: an upgrade line for armor you cannot wear, a glow with the switch off, or a sound played twice for
 one card. Result:
 
@@ -3809,6 +3811,7 @@ Reputation rows serve both clients; appearance rows are Retail-only by declarati
 Settings › General › Capture has no **Record appearances** box, and History's **Type** filter never
 offers **Appearance**, after collecting an appearance-bearing item. Gain reputation (a quest turn-in,
 or a kill that gives some) → a **Reputation** row with the faction's name and its standing in SubType.
+The appearance toasts are FOREVER-23's: they write no row either.
 Fail: the box or the Type value present, a Lua error, or no Reputation row when the reputation bar
 moved (then read P13's `rejected`). Result:
 
@@ -3842,7 +3845,27 @@ move to cancel, then `/reload` → it is still running. Fail: a session that com
 logout. That is the documented fallback (it is finished as `stale` after 30 minutes away), so record
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
+### Appearance toasts on WoW Forever (#43)
+
+The toasts take appearances on WoW Forever (`toastAppearances`, F43) while the History rows stay
+Retail's (`appearances`) until probe P13 verifies the transmog events there.
+
+**FOREVER-23. An appearance toast, no History row, nothing at login (F43).** Client: WoW Forever.
+With the Loot feed's **Appearances** kind on, collect an appearance from a looted item →
+an appearance toast of its own, beside the item's card, never merged into it; the item's card has no
+*Appearance collected* line. History gains no Appearance row and the Type filter still offers none. Run
+`/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
+line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
+`[Drop] appearance … reason=feature` line. Start a farm session and collect a new look → no New
+appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
+History row, a merged card, a toast at login or reload, a farm New appearances line, or a Lua error.
+Result:
+
 ## Pending sign-off
+
+Added by feedback round 3's Appearance kind (#43, F42 and F43, H3, 2026-12-03), awaiting the owner:
+FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12 and FOREVER-19 amended (the appearance a toast of its own,
+never folded into its item's, and the Appearances kind on WoW Forever).
 
 Added by the header mark badge for the farm stopwatch (HB-LH, 2026-12-01), awaiting the owner, on
 both clients: FARM-33, new (the History window's farm mark badged in the state's `lh.farm.*` token

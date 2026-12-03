@@ -254,10 +254,10 @@ test("Toasts rows: every color has its class companion beside it, but the kind p
   assertTrue(NS.Schema:FindRow(prefix("main") .. "useClassColorBgColor") ~= nil, "the background's class color")
 end)
 
-test("Toasts rows: the appearance rows are Retail's", function()
+test("Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)", function()
   for _, leaf in ipairs({ "kinds.appearance", "hl.appearance", "hl.appearanceSound" }) do
     local row = NS.Schema:FindRow(prefix("main") .. leaf)
-    assertTrue(row.clients == C.FEATURE_CLIENTS.appearances, leaf .. " is gated by the feature")
+    assertTrue(row.clients == C.FEATURE_CLIENTS.toastAppearances, leaf .. " is declared on toastAppearances")
   end
   local seen
   local saved = O.RenderRows
@@ -267,7 +267,7 @@ test("Toasts rows: the appearance rows are Retail's", function()
     for _, row in ipairs(seen or {}) do
       if row.path == prefix("main") .. "kinds.appearance" then found = true end
     end
-    assertEqual(found, not T.forever, "drawn on Retail only")
+    assertTrue(found, "drawn on both clients, WoW Forever too")
   end)
   O.RenderRows = saved
   if not ok then error(err, 0) end

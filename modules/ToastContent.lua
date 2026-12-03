@@ -341,7 +341,8 @@ local function itemHighlight(p, hl, diff)
   if hl.mount and live and NS.Compat.IsMountItem(tonumber(p.id)) then return "mount" end
   if hl.legendary and tonumber(p.quality) == 5 then return "legendary" end
   if hl.upgrade and diff then return "upgrade" end
-  if hl.appearance and (p.newLook or (live and NS.Compat.IsUncollectedLook(p.link))) then return "appearance" end
+  -- An uncollected look on the item itself (F42: an appearance never marks its item's toast).
+  if hl.appearance and live and NS.Compat.IsUncollectedLook(p.link) then return "appearance" end
   return nil
 end
 
@@ -494,9 +495,7 @@ function READ.upgrade(p)
 end
 
 function READ.look(p)
-  if p.kind == K.APPEARANCE or (p.kind == K.ITEM and (p.lookGot or p.newLook)) then
-    return L("Appearance collected")
-  end
+  if p.kind == K.APPEARANCE then return L("Appearance collected") end
   return nil
 end
 

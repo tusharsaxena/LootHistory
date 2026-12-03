@@ -14,8 +14,9 @@ local Perf = NS.Perf
 --
 --   * the GAIN receiver (Toasts:OnGain): each feed whose filter accepts a gain gets its own payload
 --     copy, pushed under the gain's merge key (the Feed does the merge, the queue and the drop),
---     subscribed to NS.MSG.GAIN on its private target `__gain`; an appearance and its item fold into
---     one toast first (M.Absorb), and a new highlighted toast plays its sound (C.TOAST_SOUND_GAP);
+--     subscribed to NS.MSG.GAIN on its private target `__gain`; an appearance is a toast of its own,
+--     never folded into its item's (#43, F42), and a new highlighted toast plays its sound
+--     (C.TOAST_SOUND_GAP);
 --   * the content closure, bracketed as the perf bucket `toastPaint` (performance-§2);
 --   * the click actions behind the Feed's onClick (shift/ctrl link, plain click opens History);
 --   * the hover tooltip behind the Feed's onEnter and onLeave (D36, TC.HoverTip);
@@ -87,16 +88,13 @@ local function playHighlight(fid, cfg, p)
   return true
 end
 
--- One push of `g` into feed `fid`, after the appearance absorb. A refused push hands its payload back
--- to the spare list, unless the merge reducer already did (a merged payload whose content skipped
--- it): a freed payload is wiped, so it has no kind left.
+-- One push of `g` into feed `fid`. A refused push hands its payload back to the spare list, unless
+-- the merge reducer already did (a merged payload whose content skipped it): a freed payload is
+-- wiped, so it has no kind left.
 local function pushInto(fid, feed, cfg, g)
-  local absorbed, look, new = M.Absorb(feed, g)
-  if absorbed then return "absorbed" end
   local key = M.Key(g)
   if not key then return nil end
   local p = M.NewPayload(g)
-  if look then M.MarkLook(p, new) end
   local res = feed:Push(key, p)
   if res == "new" then
     playHighlight(fid, cfg, p)

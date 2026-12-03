@@ -518,7 +518,8 @@ test("ToastContent: the highlight is the first switched-on one of mount, legenda
       assertEqual(hlOf({}, item({ quality = 3 })), "appearance", "an uncollected look")
       uncollected = nil
       assertEqual(hlOf({}, item({ quality = 3 })), nil)
-      assertEqual(hlOf({}, item({ quality = 3, newLook = true })), "appearance", "an absorbed look")
+      -- F42: no appearance marks its item any more, so a stray newLook on an item lights nothing.
+      assertEqual(hlOf({}, item({ quality = 3, newLook = true })), nil, "no absorbed look (F42)")
       assertEqual(hlOf({ appearance = false }, item({ quality = 3, newLook = true })), nil)
       assertEqual(hlOf({}, { kind = "APPEARANCE", dir = "IN", id = 1, qty = 1, name = "Cuffs", newLook = true }),
         "appearance")

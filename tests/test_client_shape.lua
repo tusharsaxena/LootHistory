@@ -145,15 +145,17 @@ test("Client shape: each declared feature's answer is the running client's", fun
   end
 end)
 
--- The event rows each Retail-only feature registers, by the module that owns them.
+-- The event rows each declared feature registers, by the module that owns them. The appearances' two
+-- are toastAppearances' since #43 (F43): the toasts take appearances on both clients, the History
+-- rows (appearances) stay Retail's inside the module.
 local FEATURE_EVENTS = {
   mythicPlus = { owner = "Attribution", "CHALLENGE_MODE_START", "CHALLENGE_MODE_COMPLETED",
                  "CHALLENGE_MODE_RESET", "ZONE_CHANGED_NEW_AREA" },
   warbandBank = { owner = "Reconciler", "ACCOUNT_MONEY", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" },
-  appearances = { owner = "Appearance", "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" },
+  toastAppearances = { owner = "Appearance", "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED" },
 }
 
-test("Client shape: a Retail-only feature's event rows exist on Retail and are absent on WoW Forever", function()
+test("Client shape: a declared feature's event rows exist where it is declared and are absent elsewhere", function()
   -- clients-§4: gated at registration, never registered and then ignored. red under: an event row
   -- of a Retail-only feature left in NS.EVENT_ROWS on WoW Forever
   for name, events in pairs(FEATURE_EVENTS) do
@@ -172,7 +174,8 @@ end)
 
 -- The word each Retail-only feature's absence check must name in the WoW Forever theme. A feature
 -- declared in core/Constants.lua with no word here fails the case below until its smoke check exists.
-local FEATURE_WORD = { warbandBank = "Warband", mythicPlus = "keystone", appearances = "appearance" }
+local FEATURE_WORD = { warbandBank = "Warband", mythicPlus = "keystone", appearances = "appearance",
+                       toastAppearances = "appearance toast" }
 
 test("Client shape: docs/smoke-tests.md names each check's client and carries the WoW Forever theme", function()
   -- clients-§6: every check names the client it runs on; a feature absent on a client gets a check

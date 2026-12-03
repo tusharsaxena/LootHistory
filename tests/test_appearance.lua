@@ -27,9 +27,10 @@ end
 
 --- Run `fn(h, rows)` with the double planted, two sources of visual 9 (77 collected by the event,
 --- 78 not yet collected) and one of visual 10, an empty history and the settings at their defaults;
---- everything is put back. Retail only: WoW Forever has no appearance capture to run.
-local function withCapture(fn)
-  if T.forever then return end
+--- everything is put back. Retail only unless `anyClient`: WoW Forever has no History row to write,
+--- only the toasts' gain (F43), so its own cases pass `anyClient`.
+local function withCapture(fn, anyClient)
+  if T.forever and not anyClient then return end
   local h = PM.install(M)
   local s = NS.db.profile.settings
   local savedH = NS.db.global.history
@@ -245,23 +246,101 @@ end)
 
 -- ── the client gate (clients-§4, §6) ─────────────────────────────────────────────────────────
 
-test("Appearance: the feature is Retail's, declared, and absent on WoW Forever", function()
-  -- red under: the TRANSMOG rows declared on WoW Forever (C_TransmogCollection exists there, so an
-  -- API-presence gate would register them), the switch drawn there, or a settings listener stood up
-  -- for a feature the client does not have.
+test("Appearance: History rows are Retail's; the TRANSMOG rows serve the toasts on both clients (F43)", function()
+  -- red under: the Record appearances switch drawn on WoW Forever, or the TRANSMOG rows missing there
+  -- now that the toasts take appearances on WoW Forever (toastAppearances).
   local C = NS.Constants
   assertEqual(C.FEATURE.appearances, not T.forever)
+  assertEqual(C.FEATURE.toastAppearances, true)
   local rows = 0
   for _, row in ipairs(NS.EVENT_ROWS) do if row.owner == "Appearance" then rows = rows + 1 end end
-  assertEqual(rows, T.forever and 0 or 2, "the TRANSMOG rows exist only where the feature is declared")
+  assertEqual(rows, 2, "the TRANSMOG rows exist wherever the toasts take appearances")
   local lib = M.LibStub("LibKa0s-Options-1.0")
   local row = NS.Schema:FindRow("settings.recordAppearances")
-  assertEqual(lib.__ClientOk(row.clients), not T.forever, "the registry builds no widget on WoW Forever")
-  -- Retail's listener and its switch are tests/test_dispatch.lua's case, with the addon up.
-  if T.forever then
-    NS.Appearance:Enable()
-    assertEqual(NS.Appearance._settings, nil, "Enable stands nothing up on WoW Forever")
-  end
+  assertEqual(lib.__ClientOk(row.clients), not T.forever, "the registry builds no switch on WoW Forever")
+end)
+
+--- Run `fn(sent, rows)` inside withCapture (any client) with the gain feed wanting appearances and
+--- every GAIN copied into `sent`; `settled` is NS.State.loginSettled for the run. All put back.
+local function withSends(settled, fn)
+  withCapture(function(_, rows)
+    local g, savedSend = NS.GainFeed, NS.bus.SendMessage
+    local savedWant, savedOn, savedSettled = g.wants.APPEARANCE, g.on, NS.State.loginSettled
+    local sent = {}
+    g.wants.APPEARANCE, g.on, NS.State.loginSettled = true, true, settled
+    NS.bus.SendMessage = function(self, msg, a, ...)
+      if msg == NS.MSG.GAIN then
+        local c = {}
+        for k, v in pairs(a) do c[k] = v end
+        sent[#sent + 1] = c
+        return
+      end
+      return savedSend(self, msg, a, ...)
+    end
+    local ok, err = pcall(fn, sent, rows)
+    NS.bus.SendMessage = savedSend
+    g.wants.APPEARANCE, g.on, NS.State.loginSettled = savedWant, savedOn, savedSettled
+    if not ok then error(err, 0) end
+  end, true)
+end
+
+test("Appearance: forever appearance writes no row, and a removal sends nothing (F43)", function()
+  -- red under: a History row written on WoW Forever (P13 has not verified the events there), or the
+  -- gain not sent to the toasts.
+  if not T.forever then return end
+  withSends(true, function(sent, rows)
+    added(78)
+    assertEqual(#sent, 1, "the toasts get the gain")
+    assertEqual(sent[1].kind, "APPEARANCE"); assertEqual(sent[1].id, 78); assertEqual(sent[1].itemID, 2590)
+    assertEqual(sent[1].recorded, false); assertEqual(sent[1].gated, "feature")
+    assertEqual(#rows, 0, "no History row on WoW Forever")
+    removed(80)
+    assertEqual(#sent, 1, "a removal is never a gain")
+    assertEqual(#rows, 0, "nor a row")
+  end)
+end)
+
+test("Appearance: forever appearance waits for loginSettled (F43)", function()
+  -- red under: a login burst of TRANSMOG_COLLECTION_SOURCE_ADDED toasting on WoW Forever, or the
+  -- dropped event remembered by the duplicate guard so the first real one after login is lost.
+  if not T.forever then return end
+  withSends(false, function(sent, rows)
+    added(78)
+    added(80)
+    assertEqual(#sent, 0, "nothing sent before login settles")
+    NS.State.loginSettled = true
+    added(78)
+    assertEqual(#sent, 1, "sent once login has settled, the early drop not counted as seen")
+    assertEqual(#rows, 0)
+  end)
+end)
+
+test("Appearance: forever Enable stands the listener up for the toasts (F43)", function()
+  if not T.forever then return end
+  local App_ = NS.Appearance
+  local saved, synced = App_._settings, 0
+  App_._settings = nil
+  local ok, err = pcall(with, App_, { SyncCapture = function() synced = synced + 1 end }, function()
+    with(NS, { addon = NS.addon or {} }, function()
+      App_:Enable()
+      assertTrue(App_._settings ~= nil, "the listener is up: the toasts' wants drive the rows on WoW Forever")
+      assertEqual(synced, 1, "and the rows synced to them")
+    end)
+  end)
+  if App_._settings and App_._settings ~= saved then App_._settings:UnregisterAllMessages() end
+  App_._settings = saved
+  if not ok then error(err, 0) end
+end)
+
+test("Appearance: retail appearance unchanged, and never waits for loginSettled (F43)", function()
+  -- red under: the WoW Forever login guard or no-row rule applied on Retail
+  if T.forever then return end
+  withSends(false, function(sent, rows)
+    added(78)
+    assertEqual(#rows, 1, "the History row, as before")
+    assertEqual(#sent, 1, "and the gain, before login settles too")
+    assertTrue(sent[1].recorded)
+  end)
 end)
 
 -- ── Read side (rep-appearance spec §6.1) ─────────────────────────────────────────────────────

@@ -163,6 +163,9 @@ APPEARANCE rows `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` on Retail alone 
 with no login gating. A Forever `rejected` naming `FACTION_STANDING_CHANGED`, or a login burst of
 appearance events, is a finding: the follow-ups are designed in the spec (a Forever-only
 `UPDATE_FACTION` row through the same delta; gating the appearance rows on `NS.State.loginSettled`).
+Since #43 (F43) the toasts take appearances on WoW Forever: the two rows are declared there
+(`C.FEATURE.toastAppearances`), send the gain feed only (no History row), and already drop every
+event until `NS.State.loginSettled`; History rows stay Retail's until this probe clears.
 Result:
 
 ## The toast feeds' questions (#38)

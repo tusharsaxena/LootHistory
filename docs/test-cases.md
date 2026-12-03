@@ -689,7 +689,7 @@ Total.
 - Reputation gain feed: a gain sends REPUTATION with its row; a loss with the ledger off or a muted source still sends, gated
 - Reputation SyncCapture: the row follows Record reputation OR the gain feed
 
-### test_appearance.lua (17)
+### test_appearance.lua (21)
 
 - Appearance capture: a collected source writes one APPEARANCE row with every field
 - Appearance capture: newLook is set only for the first collected source of its visual
@@ -704,7 +704,11 @@ Total.
 - Appearance capture: no claim is posted and the write raises nothing
 - Appearance capture: a secret or missing source id drops
 - Appearance capture: each drop reason writes its [Drop] line, only while logging
-- Appearance: the feature is Retail's, declared, and absent on WoW Forever
+- Appearance: History rows are Retail's; the TRANSMOG rows serve the toasts on both clients (F43)
+- Appearance: forever appearance writes no row, and a removal sends nothing (F43)
+- Appearance: forever appearance waits for loginSettled (F43)
+- Appearance: forever Enable stands the listener up for the toasts (F43)
+- Appearance: retail appearance unchanged, and never waits for loginSettled (F43)
 - Appearance rows: a link-less row hovers its source's item by id; a link still wins
 - Appearance rows: Blacklist item is an item row's only, and Show in Timeline is off
 - Appearance gain feed: a collected source sends APPEARANCE (new look, gated by the switch); a removal never sends
@@ -714,7 +718,7 @@ Total.
 - GainFeed: no shipped file but modules/GainFeed.lua sends NS.MSG.GAIN
 - GainFeed: Begin answers the one scratch table with every field cleared, kind and dir set
 - GainFeed: the sim flag says whether a simulation is running
-- GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by feature
+- GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by toastAppearances
 - GainFeed: Recompute runs SyncCapture on the three observers and ToastBlizz:Apply
 - GainFeed: with `on` false no chat line sends a gain
 - GainFeed: a recorded loot line sends ITEM with its row and posts no feed claim
@@ -747,7 +751,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (37)
+### test_toast_model.lua (36)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -779,10 +783,9 @@ Total.
 - ToastContent: an item with no icon falls back to the client, then the question mark
 - ToastContent: money, experience and reputation take the kind art and their own titles
 - ToastContent: a payload of no known kind is skipped
-- ToastModel: Absorb folds a new appearance into its item already on the feed
-- ToastModel: Absorb of a known visual's other source marks it collected, never new
-- ToastModel: Absorb lets an item take over a one-look appearance toast for it
-- ToastModel: Absorb ignores every other kind and a missing feed
+- ToastModel: the appearance fold is gone (F42)
+- ToastModel: Merge carries no lookGot (F42)
+- ToastModel: the Appearances kind is a toast kind on both clients (toastAppearances, F43)
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
@@ -2785,7 +2788,7 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (62)
+### test_toast_feed.lua (63)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2797,7 +2800,8 @@ Total.
 - Toasts: a merged push the content then skips is not handed back twice
 - Toasts: a new highlighted toast plays its sound, at most once per C.TOAST_SOUND_GAP
 - Toasts: a merged, queued or plain toast plays no sound, nor one whose sound row is None
-- Toasts: an appearance folds into its item's toast instead of a toast of its own
+- Toasts: appearance never folds into its item (F42)
+- Toasts: item after appearance keeps both toasts (F42)
 - Toasts: the descriptor's motion getter passes the counts settle through
 - Toasts: the content closure is the toastPaint bracket around ToastContent
 - Toasts: toastPaint names gainSend as its parent inside a send, top level outside (performance-§3)
@@ -2872,7 +2876,7 @@ Total.
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
 - Toasts rows: the nudge sliders span the Feed's clamp, and the enter values are the Feed's words
 - Toasts rows: every color has its class companion beside it, but the kind palette, and none is disabled
-- Toasts rows: the appearance rows are Retail's
+- Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)
 - Toasts rows: a slot pick sets its growth and clears the nudge
 - Toasts rows: a drag's nudge now lands through the Schema seam
 - Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)
@@ -3098,7 +3102,7 @@ Total.
 - Client shape: docs/forever-quirks.md carries the vendored Forever catalog, then its own section
 - Client shape: the ARCHITECTURE per-client table names every declared feature and source
 - Client shape: each declared feature's answer is the running client's
-- Client shape: a Retail-only feature's event rows exist on Retail and are absent on WoW Forever
+- Client shape: a declared feature's event rows exist where it is declared and are absent elsewhere
 - Client shape: docs/smoke-tests.md names each check's client and carries the WoW Forever theme
 
 ### test_lintconfig.lua (4)
@@ -3388,10 +3392,10 @@ Total.
 | test_auctionprice.lua | 27 |
 | test_collector.lua | 53 |
 | test_reputation.lua | 29 |
-| test_appearance.lua | 17 |
+| test_appearance.lua | 21 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 37 |
+| test_toast_model.lua | 36 |
 | test_toast_layout.lua | 18 |
 | test_toast_content.lua | 39 |
 | test_farm_model.lua | 29 |
@@ -3461,7 +3465,7 @@ Total.
 | test_farm_panel.lua | 36 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
-| test_toast_feed.lua | 62 |
+| test_toast_feed.lua | 63 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 23 |
 | test_panel_toast_layout.lua | 19 |
@@ -3490,4 +3494,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2971** |
+| **Total** | **2975** |

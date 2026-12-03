@@ -290,15 +290,35 @@ test("Toasts: a merged, queued or plain toast plays no sound, nor one whose soun
   end)
 end)
 
-test("Toasts: an appearance folds into its item's toast instead of a toast of its own", function()
+local function look(itemID, newLook)
+  return { kind = "APPEARANCE", dir = "IN", id = 900, itemID = itemID, qty = 1, name = "Look", newLook = newLook }
+end
+
+test("Toasts: appearance never folds into its item (F42)", function()
+  -- red under: the absorb step still in pushInto, so the look marks the item's toast and no `a` toast
+  -- is pushed. Both clients: the kind is toastAppearances' (F43).
   withFeeds(nil, function()
-    if not C.FEATURE.appearances then return end
     Toasts:OnGain(item(7, 1, 3))
     local p = feed("main"):Get("i:7")
-    Toasts:OnGain({ kind = "APPEARANCE", dir = "IN", id = 900, itemID = 7, qty = 1, name = "Look", newLook = true })
-    assertEqual(feed("main"):Get("a"), nil, "no appearance toast")
-    assertTrue(p.newLook, "the item's toast took the look")
-    assertEqual(feed("main"):Stats().waiting, 1)
+    Toasts:OnGain(look(7, true))
+    local a = feed("main"):Get("a")
+    assertTrue(a ~= nil and a.kind == "APPEARANCE", "the appearance has a toast of its own, keyed a")
+    assertEqual(p.lookGot, nil, "the item's payload has no lookGot")
+    assertEqual(p.newLook, nil, "nor the look's newLook")
+    assertEqual(feed("main"):Stats().waiting, 2)
+  end)
+end)
+
+test("Toasts: item after appearance keeps both toasts (F42)", function()
+  -- red under: the item gain dismissing the one-look appearance toast and taking the look over
+  withFeeds(nil, function()
+    Toasts:OnGain(look(7, true))
+    Toasts:OnGain(item(7, 1, 3))
+    local a, p = feed("main"):Get("a"), feed("main"):Get("i:7")
+    assertTrue(a ~= nil, "the appearance toast stays")
+    assertTrue(p ~= nil, "beside the item's")
+    assertEqual(p.lookGot, nil); assertEqual(p.newLook, nil)
+    assertEqual(feed("main"):Stats().waiting, 2)
   end)
 end)
 
@@ -467,7 +487,7 @@ test("Toasts: an unlocked, empty feed previews its samples; a lock clears them",
   end)
   assertEqual(table.concat(log, ","), "SetLocked:false,Preview:" .. #NS.ToastSample.ForFeed("main")
     .. ",SetLocked:true,ClearPreview", "one sample per kind the feed shows, cleared on the lock")
-  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 6 or 5, "Loot shows its kinds' samples (F13, F19)")
+  assertEqual(#NS.ToastSample.ForFeed("main"), 6, "Loot shows its kinds' samples (F13, F19), appearances on both (F43)")
 end)
 
 test("Toasts: an unlock over live rows previews nothing", function()
@@ -664,7 +684,7 @@ test("ToastSample: test mode shows one toast of every type, routed by each feed'
     for i, pair in ipairs(NS.ToastSample.ForFeed("main")) do names[i] = pair[2].sample end
     -- Presented in this order, so the newest, the one a feed's Shown at once never drops, comes last:
     -- the upgrade (F13's headline); the junk, least telling, first, so a default feed drops it (final review).
-    local want = "junk,stack,money,currency," .. (C.FEATURE.appearances and "appearance," or "")
+    local want = "junk,stack,money,currency,appearance,"
       .. "repGain,repLoss,xp,skill,upgrade"
     assertEqual(table.concat(names, ","), want, "every type, in order")
     local keys = {}

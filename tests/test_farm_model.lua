@@ -342,9 +342,12 @@ test("FarmModel ApplyGain: reputation sums signed (dir OUT subtracts), XP, skill
   local sk = s.activity.skill[2873]
   assertEqual(sk.from .. ".." .. sk.to, "50..55"); assertEqual(sk.name, "Khaz Algar Mining")
   assertFalse((FM().ApplyGain(s, gain("APPEARANCE", { id = 9, itemID = 7, qty = 1, newLook = false }), T0)), "a known look")
-  assertTrue((FM().ApplyGain(s, gain("APPEARANCE", { id = 9, itemID = 7, qty = 1, newLook = true }), T0)))
-  assertEqual(s.activity.looks, 1)
-  assertEqual(kinds(s), "rrxssa")
+  -- A new look counts only where appearances are a feature (Retail): on WoW Forever the toasts send
+  -- appearances (toastAppearances, F43) but the New appearances line stays absent and its tally 0.
+  local looks = NS.Constants.FEATURE.appearances == true
+  assertEqual((FM().ApplyGain(s, gain("APPEARANCE", { id = 9, itemID = 7, qty = 1, newLook = true }), T0)), looks)
+  assertEqual(s.activity.looks, looks and 1 or 0, "farm's New appearances stay on appearances (F43)")
+  assertEqual(kinds(s), looks and "rrxssa" or "rrxss")
 end)
 
 test("FarmModel costs: copper by reason and currency spent, each logged; nothing for no amount", function()

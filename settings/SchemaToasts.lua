@@ -155,7 +155,9 @@ local KINDS = {
   { "item", "Items" }, { "money", "Money" }, { "currency", "Currencies" }, { "reputation", "Reputation" },
   { "appearance", "Appearances" }, { "xp", "Experience" }, { "skill", "Skill-ups" },
 }
-local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.appearances
+-- The Appearances kind and the New appearances highlight rows serve the toasts' appearances, on
+-- both clients (#43, F43).
+local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.toastAppearances
 
 -- The four highlights: leaf, label, tooltip, Retail only.
 local HIGHLIGHTS = {

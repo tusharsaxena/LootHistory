@@ -61,7 +61,7 @@ local slotPick = {}    -- kind -> the selected slot
 local rowsShown = {}   -- kind -> { [n] = true }: rows turned on in the editor, ahead of an element
 
 local function available(kind)
-  return kind ~= K.APPEARANCE or C.FEATURE.appearances == true
+  return kind ~= K.APPEARANCE or C.FEATURE.toastAppearances == true
 end
 
 --- The toast types this client's strip offers, in order: { { key, label }, ... }. A fresh list.

@@ -53,7 +53,8 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
     assertTrue(c.enabled)
     assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.CURRENCY, "Loot's kinds (F19)")
     assertFalse(c.kinds.XP or c.kinds.SKILL or c.kinds.REPUTATION, "the progress kinds are Progress's (F19)")
-    assertEqual(c.kinds.APPEARANCE, C.FEATURE.appearances == true, "appearances only where they are a feature")
+    assertEqual(c.kinds.APPEARANCE, C.FEATURE.toastAppearances == true,
+      "appearances where the toasts have them (toastAppearances, F43: Retail and WoW Forever)")
     assertEqual(c.minQuality, 2)
     assertTrue(c.hideSources.VENDOR)
     assertEqual(c.hideSources.MAIL, nil, "a false entry hides nothing")
@@ -432,84 +433,29 @@ test("ToastContent: a payload of no known kind is skipped", function()
   assertEqual(res2, false)
 end)
 
--- ── the appearance absorb (§7.3) ─────────────────────────────────────────────────────────────
+-- ── no appearance fold (F42) ─────────────────────────────────────────────────────────────────
 
---- A live feed, held (a push waits, so Get answers it with no clock to step), whose Repaint and
---- Dismiss are recorded on the way through.
-local function heldFeed()
-  local f = NS.FeedLib:New({ content = function() end })
-  f:Hold()
-  local calls = { repaint = {}, dismiss = {} }
-  local repaint, dismiss = f.Repaint, f.Dismiss
-  f.Repaint = function(self, key) calls.repaint[#calls.repaint + 1] = key; return repaint(self, key) end
-  f.Dismiss = function(self, key) calls.dismiss[#calls.dismiss + 1] = key; return dismiss(self, key) end
-  return f, calls
-end
-
-test("ToastModel: Absorb folds a new appearance into its item already on the feed", function()
-  local f, calls = heldFeed()
-  local p = M().NewPayload(gain({ kind = "ITEM", id = 7, quality = 3 }))
-  assertEqual(f:Push("i:7", p), "queued")
-  local used = M().Absorb(f, gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = true }))
-  assertTrue(used, "the appearance is consumed")
-  assertTrue(p.lookGot, "collected")
-  assertTrue(p.newLook, "the item's payload gains the look")
-  assertEqual(p.highlight, "appearance")
-  assertEqual(table.concat(calls.repaint, ","), "i:7", "and the item's toast is repainted")
-  assertFalse(M().Absorb(f, gain({ kind = "APPEARANCE", id = 901, itemID = 8 })), "no toast for item 8")
-  assertFalse(M().Absorb(f, gain({ kind = "APPEARANCE", id = 902 })), "no item named")
-  f:Clear()
+test("ToastModel: the appearance fold is gone (F42)", function()
+  -- red under: M.Absorb or M.MarkLook still published, so an appearance can still merge into its
+  -- item's toast
+  assertEqual(M().Absorb, nil, "no Absorb")
+  assertEqual(M().MarkLook, nil, "no MarkLook")
 end)
 
-test("ToastModel: Absorb of a known visual's other source marks it collected, never new", function()
-  -- red under: an absorb that sets newLook and the appearance highlight whatever g.newLook says,
-  -- so a second source of a look the player owns lights the "New appearances" glow.
-  local f = heldFeed()
-  local p = M().NewPayload(gain({ kind = "ITEM", id = 7, quality = 3 }))
-  f:Push("i:7", p)
-  assertTrue(M().Absorb(f, gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = false })))
-  assertTrue(p.lookGot, "the item still says the appearance was collected")
-  assertEqual(p.newLook, nil, "not a new look")
-  assertEqual(p.highlight, nil, "no appearance highlight")
-  f:Clear()
-  local g = heldFeed()
-  g:Push("a", M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = false })))
-  local used, look, new = M().Absorb(g, gain({ kind = "ITEM", id = 7 }))
-  assertFalse(used); assertTrue(look, "the item takes the look over")
-  assertFalse(new, "and is told it was a known visual")
-  g:Clear()
+test("ToastModel: Merge carries no lookGot (F42)", function()
+  local old = M().NewPayload(gain({ kind = "ITEM", id = 7, qty = 1 }))
+  local new = M().NewPayload(gain({ kind = "ITEM", id = 7, qty = 1 }))
+  new.lookGot = true
+  M().Merge(old, new)
+  assertEqual(old.lookGot, nil, "Item has no Appearance collected line to carry")
 end)
 
-test("ToastModel: Absorb lets an item take over a one-look appearance toast for it", function()
-  local f, calls = heldFeed()
-  assertEqual(f:Push("a", M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = true }))), "queued")
-  local used, look, new = M().Absorb(f, gain({ kind = "ITEM", id = 8 }))
-  assertFalse(used); assertEqual(look, nil, "another item leaves the appearance alone")
-  assertEqual(#calls.dismiss, 0)
-  assertEqual(new, nil)
-  used, look, new = M().Absorb(f, gain({ kind = "ITEM", id = 7 }))
-  assertFalse(used, "the item itself still pushes")
-  assertTrue(look, "with the look marked")
-  assertTrue(new, "a new look")
-  assertEqual(table.concat(calls.dismiss, ","), "a", "and the appearance toast is dismissed")
-  assertEqual(f:Get("a"), nil)
-  f:Clear()
-  -- A burst of looks under the one key is not one item's.
-  local g, calls2 = heldFeed()
-  local a = M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, qty = 2 }))
-  g:Push("a", a)
-  local _, look2 = M().Absorb(g, gain({ kind = "ITEM", id = 7 }))
-  assertEqual(look2, nil, "two looks are not absorbed")
-  assertEqual(#calls2.dismiss, 0)
-  g:Clear()
-end)
-
-test("ToastModel: Absorb ignores every other kind and a missing feed", function()
-  local f = heldFeed()
-  assertFalse(M().Absorb(f, gain({ kind = "GOLD", qty = 5 })))
-  assertFalse(M().Absorb(nil, gain({ kind = "APPEARANCE", itemID = 7 })))
-  assertFalse(M().Absorb(NS.FeedStub, gain({ kind = "APPEARANCE", itemID = 7 })), "the stub answers no payload")
-  f:Clear()
+test("ToastModel: the Appearances kind is a toast kind on both clients (toastAppearances, F43)", function()
+  assertEqual(C.FEATURE.toastAppearances, true, "Retail and WoW Forever both declare it")
+  assertEqual(table.concat(C.FEATURE_CLIENTS.toastAppearances, ","), "retail,forever")
+  withFeed("main", { kinds = { appearance = true } }, function()
+    assertTrue(M().Config("main").kinds.APPEARANCE, "the kind follows toastAppearances, not appearances")
+  end)
 end)
 
 test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)", function()
