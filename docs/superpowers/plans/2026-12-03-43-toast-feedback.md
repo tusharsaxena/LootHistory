@@ -62,7 +62,7 @@ LibKa0s (L1): its own documented gate (its CLAUDE.md / docs/testing.md), all gre
 | H3 | Appearance kind: no fold, `toastAppearances` key, Forever observer (F42, F43) | done | `H3-43: Appearance is its own toast kind, on Forever too, and never folds into its item`, `H3-43: Address review findings` |
 | H4 | One sample per kind, test push lifts the cap (F41); push (M2) | done | `H4-43: Test feed shows one toast of every kind the feed shows, all at once`, `H4-43: Address review findings` |
 | H5 | Style tab Icon group and the content wiring; corner count flag on (F45, F47) | done | `H5-43: An Icon group on the Style tab, chosen icons drawn, the top right slot in its corner`, `H5-43: Address review findings` |
-| H6 | Layout tab: per-kind icon picker, preview without countdown, every row drawn, no Add row box (F46, F49); push (M3) | pending | |
+| H6 | Layout tab: per-kind icon picker, preview without countdown, every row drawn, no Add row box (F46, F49); push (M3) | done | `H6-43: The Layout tab picks fixed icons and previews the bare toast` |
 | R7 | Whole-branch review, fixes, doc sync, push, report; wait for the go-ahead | pending | |
 | R8 | After the go-ahead: tag LibKa0s v1.125.0, re-vendor the tag, merge both, delete the run's branches | pending | |
 

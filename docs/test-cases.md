@@ -2917,13 +2917,15 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (19)
+### test_panel_toast_layout.lua (27)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
 - Layout tab: the preview paints the feed's own toast row with the type's sample (F34)
 - Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)
-- Layout tab: an empty slot draws its name faintly where it would draw; off rows offer Add row (F27, F34)
+- Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)
+- Layout tab: the preview draws no countdown bar while the feed shows one (#43 F49)
+- Layout tab: no Add row box under the preview (#43 F49)
 - Layout tab: the preview row is released when the page hides and on a stand-down (F34)
 - Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
@@ -2936,8 +2938,14 @@ Total.
 - Layout tab: a per-element color override writes, renders, and its companion clears it (F20)
 - Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)
 - Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)
-- Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)
+- Layout tab: a reset drops the slot picked for that type (review)
 - Layout tab: every note has the standard row gap under it (F35)
+- Layout tab: the Icon picker is drawn for a fixed-icon kind, never for an item or a currency (#43 F46)
+- Layout tab: picking an icon writes layout.icon; the clear puts the default back (#43 F46)
+- Layout tab: the browser's Choose writes nothing once the page left that type (#43 F46)
+- Layout tab: Reset layout clears the picked icon (#43 F46)
+- Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
+- Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
 ### test_sim_seam.lua (11)
 
@@ -3495,7 +3503,7 @@ Total.
 | test_toast_test.lua | 14 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 25 |
-| test_panel_toast_layout.lua | 19 |
+| test_panel_toast_layout.lua | 27 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3521,4 +3529,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2998** |
+| **Total** | **3006** |

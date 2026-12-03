@@ -16,8 +16,13 @@ local O = NS.Options
 --                      painted through the Feed's own row outside any feed (NS.PreviewRow) in the
 --                      feed's layout and style, an empty slot's name drawn faintly where it would draw,
 --                      and a hit frame over each slot's part of the row (its Regions rect): a click
---                      selects the slot, the selected one outlined. A row a type does not use is not
---                      drawn; the "Add row N" box below turns the next one on (F27)
+--                      selects the slot, the selected one outlined. No countdown bar, and all three
+--                      bottom rows always, an empty one's slots named faintly and clickable (#43 F49;
+--                      the live toast still hides an empty row)
+--   the ICON PICKER     for a fixed-icon type (TL.ICON_KINDS: money, reputation, appearance, XP,
+--                      skill-up), the library's O.IconChooser under the preview, on the addon's one icon
+--                      browser (the Tooltip page's lease, TT.Lease), writing the type's `layout.icon`
+--                      (#43 F46); its clear puts the type's default (C.TOAST_KIND_ICON) back
 --   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove), then the
 --                      flow engine's controls over path-less rows bound to the slot: Add element
 --                      (every element not in this slot, sorted by name, each tagged with the slots
@@ -58,7 +63,6 @@ local SLOT_LABEL = TLP.SLOT_LABEL
 local ROW_OF = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
 
 local slotPick = {}    -- kind -> the selected slot
-local rowsShown = {}   -- kind -> { [n] = true }: rows turned on in the editor, ahead of an element
 
 local function available(kind)
   return kind ~= K.APPEARANCE or C.FEATURE.toastAppearances == true
@@ -121,40 +125,18 @@ function TLP.SelectKind(kind)
   return true
 end
 
-local function reveal(kind, slot)
-  local n = ROW_OF[slot]
-  if n then
-    rowsShown[kind] = rowsShown[kind] or {}
-    rowsShown[kind][n] = true
-  end
-end
-
---- Select slot `slot` of the type shown (its row shown with it); an unknown slot is refused.
+--- Select slot `slot` of the type shown; an unknown slot is refused.
 function TLP.SelectSlot(slot)
   if not SLOT_LABEL[slot] then return false end
-  local kind = TLP.Kind()
-  slotPick[kind] = slot
-  reveal(kind, slot)
+  slotPick[TLP.Kind()] = slot
   redraw()
   return true
 end
 
---- Turn bottom row `n` (1..3) on in the editor and select its left slot. It is stored as on once an
---- element goes in (F27: a row is on while one of its slots holds an element).
---- Whether bottom row `n` of `kind` is turned on in the editor ahead of any element (session state).
-function TLP.RowShown(kind, n) return (rowsShown[kind] and rowsShown[kind][n]) == true end
-
-function TLP.ShowRow(n)
-  local pair = TL.ROW_SLOTS[n]
-  if not pair then return false end
-  return TLP.SelectSlot(pair[1])
-end
-
---- Forget the editor's picks (tests only): the type, the slots, the rows turned on and a queued redraw.
+--- Forget the editor's picks (tests only): the type, the slots and a queued redraw.
 function TLP._reset()
   queued = false
   for k in pairs(slotPick) do slotPick[k] = nil end
-  for k in pairs(rowsShown) do rowsShown[k] = nil end
   local ctx = ctxOf()
   if ctx and ctx.activeSubTab then ctx.activeSubTab.Layout = nil end
 end
@@ -196,7 +178,9 @@ function TLP.CopyTargets() return COPY_TARGETS end
 
 --- Copy feed `fid`'s `kind` layout to `target` ("types", "feeds" or "all"). Each target type gets a
 --- normalized copy, so an element it does not offer is dropped and the rest keep their slots and the
---- slots their style. One Schema:Set per feed written. Answers whether anything was written.
+--- slots their style. The picked icon (#43 F46) goes only to the same type on other feeds: another
+--- type's copy carries none, so it draws its own default. One Schema:Set per feed written. Answers
+--- whether anything was written.
 function TLP.CopyTo(fid, kind, target)
   if target ~= "types" and target ~= "feeds" and target ~= "all" then return false end
   local src = TLP.Layout(fid, kind)
@@ -209,7 +193,9 @@ function TLP.CopyTo(fid, kind, target)
       local mine = f == fid and k == kind
       local want = (target == "types" and f == fid) or (target == "feeds" and k == kind) or target == "all"
       if want and not mine and available(k) then
-        all[k] = TL.Normalize(src, k)
+        local copy = TL.Normalize(src, k)
+        if k ~= kind then copy.icon = nil end
+        all[k] = copy
         touched = true
       end
     end
@@ -222,7 +208,7 @@ end
 --- Put feed `fid`'s `kind` layout back to its default (today's toast): its stored layout leaves the
 --- feed's `layouts` table. Answers whether the write went through.
 function TLP.ResetKind(fid, kind)
-  rowsShown[kind], slotPick[kind] = nil, nil   -- the editor's picks for that type go with its layout
+  slotPick[kind] = nil   -- the editor's pick for that type goes with its layout
   local all = NS.Util.DeepCopy(NS.Schema:Get(path(fid)))
   if type(all) ~= "table" then all = {} end
   all[kind] = nil
@@ -306,6 +292,17 @@ function TLP.SetField(field, value)
   return editSlot(function(_, s) s[field] = value end)
 end
 
+--- Feed `fid`'s `kind` icon pick (#43 F46): a texture id or path, or nil for the type's default. A pick
+--- equal to the default is stored as none, so the chooser's clear reads "default in use". Refused for a
+--- type whose icon is its payload's own (an item, a currency). Answers whether the write went through.
+function TLP.SetIcon(fid, kind, icon)
+  if not TL.ICON_KINDS[kind] then return false end
+  if icon == C.TOAST_KIND_ICON[kind] then icon = nil end
+  local layout = TLP.Layout(fid, kind)
+  layout.icon = icon
+  return write(fid, kind, layout)
+end
+
 --- Set element `id`'s color override in the selected slot, or clear it with nil.
 function TLP.SetElementColor(id, color)
   return editSlot(function(_, s)
@@ -318,9 +315,9 @@ end
 --
 -- The selected type's sample drawn as the feed draws it: TC.PreviewSpec (TC.Content's own row spec) painted
 -- through the Feed's row outside any feed (NS.PreviewRow, Feed.PreviewRow), in the picked feed's layout and
--- style getters (ToastModel.LayoutFor / StyleFor, the descriptor's), the countdown bar still at FRAC while
--- the feed draws one. An empty slot the toast would draw gets its name, faint, as its text, so it has a
--- place to click and a rect of its own. Over each slot's part (the row's Regions) lies a hit frame: a click
+-- style getters (ToastModel.LayoutFor / StyleFor, the descriptor's), with no countdown bar (#43 F49). Every
+-- slot is drawn, all three bottom rows included (F49): an empty one gets its name, faint, as its text, so
+-- it has a place to click and a rect of its own. Over each slot's part (the row's Regions) lies a hit frame: a click
 -- selects the slot, a hover washes it (`list.hover`), the selected one is washed (`list.sel`) and outlined
 -- (`list.selOutline`, else `input.focus` on a skin that draws no outline).
 --
@@ -328,40 +325,13 @@ end
 -- (`:Release()`) when the page hides and on a stand-down; the next draw takes a fresh one.
 
 local PANEL = { panel = true }
-local GAP, BOX_H = 6, 34
-local FRAC = 0.6                    -- the still countdown bar's fill
+local BOX_H = 34                    -- the preview's placeholder before its first paint
 local HIT_LEVEL = 20                -- the hit frames' level over the row's own
 local SLOT_LEVEL = { icon = 2, tr = 1 }   -- over the title's frame, whose empty slot spans the line
 
 local function paintText(fs, token)
   NS.Skin.Text(fs, token, PANEL)
   fs:SetTextColor(NS.SkinPanelColor(token))
-end
-
-local function newBox(hf, onClick)
-  local b = CreateFrame("Button", nil, hf, "BackdropTemplate")
-  local cap = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  cap:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -3)
-  cap:SetJustifyH("LEFT")
-  local val = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  val:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 4, 4)
-  val:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 4)
-  val:SetJustifyH("LEFT")
-  if val.SetWordWrap then val:SetWordWrap(false) end
-  b.caption, b.value = cap, val
-  b:SetScript("OnClick", onClick)
-  return b
-end
-
---- Whether bottom row `n` is drawn: on in the layout, or turned on in the editor this session.
-local function rowDrawn(layout, kind, n)
-  return TL.RowOn(layout, n) or (rowsShown[kind] and rowsShown[kind][n]) == true
-end
-
---- Whether slot `slot` is drawn in the preview: every slot but a bottom row's that is off.
-local function slotDrawn(layout, kind, slot)
-  local n = ROW_OF[slot]
-  return n == nil or rowDrawn(layout, kind, n)
 end
 
 -- ── the hit frames ──
@@ -417,11 +387,7 @@ end
 local function buildHits(hf)
   local hits = {}
   for _, slot in ipairs(TL.SLOTS) do hits[slot] = newHit(hf, slot) end
-  local add = newBox(hf, function()
-    local b = ctxOf() and ctxOf()._tlAddRow
-    if b and b.row then TLP.ShowRow(b.row) end
-  end)
-  return hits, add
+  return hits
 end
 
 --- The smallest rect holding rects `a` and `b` (TOPLEFT offsets, y at or under 0).
@@ -465,15 +431,15 @@ local function setSlotText(spec, slot, text)
   else spec.lines[ROW_OF[slot]][LINE_SIDE[slot:sub(-1)]] = text end
 end
 
---- The sample's spec for `kind` on feed `fid` with each empty drawn slot's faint name in it, and the set
---- of slots it named. nil for a type with no sample.
-local function previewSpec(fid, kind, layout, empty)
+--- The sample's spec for `kind` on feed `fid` with each empty slot's faint name in it, and the set of
+--- slots it named. nil for a type with no sample.
+local function previewSpec(fid, kind, empty)
   local spec = NS.ToastContent.PreviewSpec(fid, NS.ToastSample.ForKind(kind))
   if not spec then return nil end
   local faint = NS.SkinEscape("text.faint")
   for _, slot in ipairs(TL.SLOTS) do
     empty[slot] = nil
-    if slotDrawn(layout, kind, slot) and not slotText(spec, slot) then
+    if not slotText(spec, slot) then
       local name = L[SLOT_LABEL[slot]]
       setSlotText(spec, slot, faint and (faint .. name .. "|r") or name)
       empty[slot] = true
@@ -490,17 +456,13 @@ local ROW_D = {
   style = function() return NS.ToastModel.StyleFor(feed()) end,
 }
 
-local function timerBarOn(fid)
-  return NS.Schema:Get(NS.SchemaToasts.Prefix(fid) .. "timerBar") ~= false
-end
-
---- Lay each drawn slot's hit frame over its part of row `R` (the rects), state painted; the rest hidden.
-local function placeHits(ctx, row, layout, kind, empty)
+--- Lay each slot's hit frame over its part of row `R` (the rects), state painted; one with no rect hidden.
+local function placeHits(ctx, row, empty)
   local R, frame, sel = row:Regions(), row:Frame(), TLP.Slot()
   local level = (tonumber(frame.GetFrameLevel and frame:GetFrameLevel()) or 0) + HIT_LEVEL
   for _, slot in ipairs(TL.SLOTS) do
     local b, r = ctx._tlHits[slot], R and rectOf(R, slot)
-    if r and slotDrawn(layout, kind, slot) then
+    if r then
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", frame, "TOPLEFT", r.x, r.y)
       b:SetSize(math.max(r.w, 1), math.max(r.h, 1))
@@ -516,52 +478,27 @@ local function placeHits(ctx, row, layout, kind, empty)
   end
 end
 
---- The Add row N box under a preview `h` tall and `w` wide, for the first bottom row that is off, or
---- hidden when every row is drawn. Answers the height it adds.
-local function paintAddRow(ctx, layout, kind, h, w)
-  local nextRow
-  for n in ipairs(TL.ROW_SLOTS) do
-    if not rowDrawn(layout, kind, n) then nextRow = nextRow or n end
-  end
-  local add = ctx._tlAddRow
-  add.row = nextRow
-  if not nextRow then add:Hide(); return 0 end
-  add:ClearAllPoints()
-  add:SetPoint("TOPLEFT", ctx._tlPreview, "TOPLEFT", 0, -(h + GAP))
-  add:SetSize(math.max(w, 200), BOX_H)
-  NS.Skin.Card(add, PANEL)
-  add.caption:SetText(L["Turn a row on"])
-  paintText(add.caption, "text.muted")
-  add.value:SetText(L["Add row"] .. " " .. nextRow)
-  paintText(add.value, "text.body")
-  add:Show()
-  return GAP + BOX_H
-end
-
---- Paint the preview: the row (taken on the first paint after a release), the hit frames, and Add row N
---- under it. Answers the height used.
+--- Paint the preview: the row (taken on the first paint after a release) and the hit frames. Answers the
+--- height used.
 local function paintPreview(ctx)
   local hf = ctx._tlPreview
   if not (hf and ctx._tlHits) then return 0 end
   local fid, kind = feed(), TLP.Kind()
-  local layout = TLP.Layout(fid, kind)
   local row = ctx._tlRow
   if not row then
     row = NS.PreviewRow(hf, ROW_D)
     ctx._tlRow = row
   end
-  local empty, h, w = ctx._tlEmpty or {}, 0, 0
+  local empty, h = ctx._tlEmpty or {}, 0
   ctx._tlEmpty = empty
-  local spec = row and previewSpec(fid, kind, layout, empty)
+  local spec = row and previewSpec(fid, kind, empty)
   if spec then
-    h = row:Paint(spec, timerBarOn(fid) and FRAC or nil) or 0
-    local R = row:Regions()
-    w = R and R.width or 0
-    placeHits(ctx, row, layout, kind, empty)
+    h = row:Paint(spec, nil) or 0   -- no bar fraction: the preview draws no countdown (F49)
+    placeHits(ctx, row, empty)
   else
     for _, b in pairs(ctx._tlHits) do b:Hide() end
   end
-  return h + paintAddRow(ctx, layout, kind, h, w)
+  return h
 end
 TLP._paintPreview = paintPreview   -- tests only
 
@@ -585,8 +522,17 @@ function TLP.Repaint()
   placeholder:SetHeight(paintPreview(ctx))
 end
 
---- The addon's stand-down (core/LifecycleSetup.lua): the preview row handed back.
-function TLP.StandDown() TLP.ReleasePreview() end
+local repaintChooser   -- the Icon picker's repaint (below)
+
+--- The addon's stand-down (core/LifecycleSetup.lua, after the Tooltip page's, which stands the icon
+--- browser's lease down): the preview row handed back, and the Icon picker's openers grayed.
+function TLP.StandDown()
+  TLP.ReleasePreview()
+  repaintChooser()
+end
+
+--- The addon's stand-up (after the Tooltip page's): the Icon picker's openers live again.
+function TLP.StandUp() repaintChooser() end
 
 -- A skin switch repaints the preview in the new skin (the row's look and the hit frames' wash).
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() TLP.Repaint() end) end
@@ -874,6 +820,116 @@ local function inspectorRows(fid, kind, slot)
 end
 TLP._rows = inspectorRows   -- tests only
 
+-- ── the Icon picker (#43 F46) ────────────────────────────────────────────────────────────────
+--
+-- A fixed-icon type (TL.ICON_KINDS) gets the library's O.IconChooser under the preview, hosted as the
+-- Tooltip page's Containers rows host it (IC-LH): on the addon's ONE icon browser, that page's lease
+-- (TT.Lease), so the browser's stand-down there (TT.StandDown) covers this picker too, and the
+-- openers gray meanwhile (TLP.StandDown / StandUp repaint it). Choose writes the type's `layout.icon`
+-- through the layout's own write (TLP.SetIcon); the clear writes nil, so the type's default
+-- (C.TOAST_KIND_ICON) draws again. The toast draws the icon in its own colors (the Feed's row tints
+-- no icon), so the glyph swatch stays grayed and a glyph's color is never stored. The chooser is an
+-- AceGUI row, so each render makes a fresh one and the scroll's release gives it back.
+
+local CHOOSER_WORDS = { CHOOSE = L["Choose icon\226\128\166"], CLEAR = L["Default icon"] }
+local iconOpen = {}   -- the feed and type the browser was last opened for
+
+local function iconLease()
+  local TT = NS.TooltipPage
+  return TT and TT.Lease and TT.Lease() or nil
+end
+
+local function stoodDown()
+  local l = iconLease()
+  return l ~= nil and l:IsStoodDown() == true
+end
+
+--- Whether the browser's Choose may still write: the page up on the Layout tab, on the feed and type it
+--- was opened for (a strip or banner pick while it is open closes it unwritten).
+local function chooserValid()
+  local ctx = ctxOf()
+  return ctx ~= nil and ctx.panel:IsShown() and ctx.activeTab == "Layout"
+    and feed() == iconOpen.fid and TLP.Kind() == iconOpen.kind
+end
+
+--- Repaint picker `h`: the library's paint, then what it cannot know: the openers gray while the
+--- lease is stood down, and the glyph swatch always (no toast draws a glyph's color).
+local function paintChooser(h)
+  if not h then return end
+  h.Paint()
+  if h.live == false then return end
+  if stoodDown() then
+    h.preview:SetDisabled(true)
+    h.choose:SetDisabled(true)
+  end
+  if h.swatch then h.swatch:SetDisabled(true) end
+end
+
+repaintChooser = function()
+  local ctx = ctxOf()
+  if ctx then paintChooser(ctx._tlChooser) end
+end
+
+--- Open the browser for the type shown (the picker's preview and Choose icon...). A default opens on
+--- the Game icons tab. False when refused: no picker, the stand-down, combat, no browser.
+local function pickIcon()
+  local ctx = ctxOf()
+  local h = ctx and ctx._tlChooser
+  if not h or h.live == false or stoodDown() then return false end
+  iconOpen.fid, iconOpen.kind = feed(), TLP.Kind()
+  if not h.Open() then return false end
+  local b = NS.TooltipPage.Browser()
+  local state = b and b:State()
+  if state and state.selected == nil then b:SetTab("game") end
+  return true
+end
+TLP._pickIcon = pickIcon   -- tests only
+
+local function tipOf(w, title, body)
+  w:SetCallback("OnEnter", function()
+    NS.Compat.ShowTextTooltip(w.frame, title, stoodDown() and NS.RefusalLine and NS.RefusalLine() or body)
+  end)
+  w:SetCallback("OnLeave", function() NS.Compat.HideTooltipFor(w.frame) end)
+end
+
+local function chooserSpec(fid, kind)
+  return {
+    label = L["Icon"], L = CHOOSER_WORDS, lease = iconLease(), valid = chooserValid,
+    get = function() return TLP.Layout(fid, kind).icon, nil end,
+    default = C.TOAST_KIND_ICON[kind],
+    -- The browser's Choose: the library repaints its row after this returns, so the picker's own
+    -- grays go back on the next frame.
+    choose = function(icon)
+      TLP.SetIcon(fid, kind, icon)
+      if C_Timer and C_Timer.After then C_Timer.After(0, repaintChooser) end
+    end,
+    setColor = function() end,
+  }
+end
+
+--- The Icon picker for type `kind`, under the preview; nothing for a type that keeps its payload's own
+--- icon (an item, a currency) or without the library's O.IconChooser.
+local function drawIcon(ctx, kind)
+  ctx._tlChooser = nil
+  if not (TL.ICON_KINDS[kind] and type(O.IconChooser) == "function") then return end
+  local h = O.IconChooser(ctx, chooserSpec(feed(), kind))
+  if not h then return end
+  h.preview:SetCallback("OnClick", pickIcon)
+  h.choose:SetCallback("OnClick", pickIcon)
+  h.clear:SetCallback("OnClick", function() if h.Clear() then paintChooser(h) end end)
+  local name = L[KIND_LABEL[kind]]:lower()
+  tipOf(h.preview, L["Icon"], L["Click to choose another icon for the %s toast."]:format(name))
+  tipOf(h.choose, CHOOSER_WORDS.CHOOSE, L["Opens the icon browser. The toast draws the icon in its own colors."])
+  tipOf(h.clear, CHOOSER_WORDS.CLEAR, L["Back to the %s toast's own icon."]:format(name))
+  if h.swatch then
+    tipOf(h.swatch, L["Icon color"], L["A toast draws its icon in the icon's own colors, so a glyph takes no color here."])
+  end
+  ctx._tlChooser = h
+  -- After the library's own paint on the refreshers, so a refresh puts the grays back over it.
+  ctx.refreshers[#ctx.refreshers + 1] = function() paintChooser(h) end
+  paintChooser(h)
+end
+
 -- ── the hosts ────────────────────────────────────────────────────────────────────────────────
 
 --- Park host `hf` on the panel (hidden) when its placeholder is released, unless a newer one has it;
@@ -908,14 +964,10 @@ local function hosted(ctx, scroll, key, height, also)
   return hf, placeholder
 end
 
---- The slots as a pick, for a build without the Feed's preview row (no hit frames to click): every
---- slot the preview would draw.
-local function slotPickRow(fid, kind)
+--- The slots as a pick, for a build without the Feed's preview row (no hit frames to click): every slot.
+local function slotPickRow()
   local values = {}
-  local layout = TLP.Layout(fid, kind)
-  for _, slot in ipairs(TL.SLOTS) do
-    if slotDrawn(layout, kind, slot) then values[#values + 1] = { value = slot, text = L[SLOT_LABEL[slot]] } end
-  end
+  for _, slot in ipairs(TL.SLOTS) do values[#values + 1] = { value = slot, text = L[SLOT_LABEL[slot]] } end
   return { field = "slot", type = "string", label = "Slot", values = values,
     tooltip = "The slot the controls below edit.",
     get = function() return TLP.Slot() end, set = function(v) TLP.SelectSlot(v) end }
@@ -937,7 +989,7 @@ local function drawPreview(ctx, scroll)
   local hf, placeholder = hosted(ctx, scroll, "_tlPreview", BOX_H, function(w)
     if ctx._tlPlaceholder == w then ctx._tlPlaceholder = nil end
   end)
-  if not ctx._tlHits then ctx._tlHits, ctx._tlAddRow = buildHits(hf) end
+  if not ctx._tlHits then ctx._tlHits = buildHits(hf) end
   ctx._tlPlaceholder = placeholder
   hookHide(ctx)
   placeholder:SetHeight(paintPreview(ctx))
@@ -948,7 +1000,7 @@ local function drawPreview(ctx, scroll)
     O.TextRow(ctx, L["The toast preview needs the toast library, which is missing. Pick a slot here."],
       { fontObject = "GameFontHighlightSmall" })
     O.AddSpacer(scroll, O.ROW_VSPACER)
-    O.RenderRows(ctx, { slotPickRow(feed(), TLP.Kind()) })
+    O.RenderRows(ctx, { slotPickRow() })
   end
 end
 
@@ -965,11 +1017,12 @@ local function drawList(ctx, scroll, disabled)
 end
 
 --- The editor for the type shown, drawn into the side list's body (or the page's scroll without one):
---- the preview, the selected slot's inspector, Copy and reset.
+--- the preview, the Icon picker of a fixed-icon type, the selected slot's inspector, Copy and reset.
 local function drawBody(ctx, disabled)
   local scroll = O.EnsureScroll(ctx)
   if not scroll then return end
   drawPreview(ctx, scroll)
+  drawIcon(ctx, TLP.Kind())
   O.Section(ctx, L[SLOT_LABEL[TLP.Slot()]] .. " " .. L["slot"])
   drawList(ctx, scroll, disabled)
   O.RenderRows(ctx, inspectorRows(feed(), TLP.Kind(), TLP.Slot()))

@@ -199,7 +199,7 @@ test("Layout tab: the preview paints the feed's own toast row with the type's sa
       assertEqual(spec.badge, want.icon); assertEqual(spec.count, want.tr)
       assertEqual(spec.lines[2].left, want.r2l, "the price line")
       assertEqual(spec.icon, sample.icon, "the sample's icon")
-      assertEqual(type(log.paints[#log.paints].frac), "number", "the countdown bar drawn still")
+      assertEqual(log.paints[#log.paints].frac, nil, "no countdown bar on the preview (#43 F49)")
       local n = #log.paints
       redrawn(function() TLP.SelectSlot("r1r") end)
       assertEqual(log.made, 1, "a redraw reuses the row")
@@ -260,9 +260,9 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
   if not ok then error(err, 0) end
 end)
 
-test("Layout tab: an empty slot draws its name faintly where it would draw; off rows offer Add row (F27, F34)", function()
-  -- red under: an empty slot drawn blank (nothing to click), an off row drawn, or no way to reach a
-  -- row a type does not use.
+test("Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)", function()
+  -- red under: an empty slot drawn blank (nothing to click), a bottom row left off the preview while
+  -- the type does not use it, or the Add row box back under the preview.
   withRows(function(log)
     onLayout("main", K.SKILL, function(_, ctx)
       local spec = lastSpec(log)
@@ -270,24 +270,52 @@ test("Layout tab: an empty slot draws its name faintly where it would draw; off 
       assertEqual(spec.sub, nil, "no full-width line to name (F44)")
       assertTrue(spec.title:find("Top left", 1, true) == nil, "a slot that draws keeps its own text")
       assertTrue(hit(ctx, "tr").empty, "marked empty")
-      assertEqual(spec.lines[1].left, nil, "an off row draws nothing")
-      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r3l" }) do
-        assertFalse(hit(ctx, slot):IsShown(), slot .. ": off rows have no hit frame")
+      assertEqual(stored().SKILL, nil, "the skill-up stores no layout: its default leaves the bottom rows empty")
+      for n = 1, 3 do
+        local line = spec.lines[n]
+        assertTrue(line.left ~= nil and line.left:find("Row " .. n .. " left", 1, true) ~= nil, "row " .. n .. " left named")
+        assertTrue(line.right ~= nil and line.right:find("Row " .. n .. " right", 1, true) ~= nil, "row " .. n .. " right named")
       end
-      assertTrue(ctx._tlAddRow:IsShown(), "the placeholder for the next row")
-      assertEqual(ctx._tlAddRow.value.__text, "Add row 1")
-      redrawn(function() ctx._tlAddRow:__fire("OnClick") end)
-      spec = lastSpec(log)
-      assertTrue(spec.lines[1].left:find("Row 1 left", 1, true) ~= nil, "row 1's empty slots named")
-      assertTrue(spec.lines[1].right:find("Row 1 right", 1, true) ~= nil)
-      assertTrue(hit(ctx, "r1l"):IsShown() and hit(ctx, "r1r"):IsShown(), "row 1 clickable")
-      assertEqual(TLP.Slot(), "r1l", "its left slot selected")
-      assertEqual(ctx._tlAddRow.value.__text, "Add row 2")
-      assertEqual(stored().SKILL, nil, "showing a row stores nothing until an element goes in")
+      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }) do
+        assertTrue(hit(ctx, slot):IsShown(), slot .. ": an empty row's slot is clickable")
+        assertTrue(hit(ctx, slot).empty, slot .. ": marked empty")
+      end
+      redrawn(function() hit(ctx, "r3r"):__fire("OnClick") end)
+      assertEqual(TLP.Slot(), "r3r", "an empty row's slot selects")
+      assertEqual(stored().SKILL, nil, "selecting stores nothing until an element goes in")
       assertTrue(TLP.Add("change"))
-      assertEqual(ids(stored().SKILL.slots.r1l.elements), "change", "the element lands in the row")
+      assertEqual(ids(stored().SKILL.slots.r3r.elements), "change", "the element lands in the row")
       assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
     end)
+  end)
+end)
+
+test("Layout tab: the preview draws no countdown bar while the feed shows one (#43 F49)", function()
+  -- red under: the still bar drawn on the preview (Paint handed a fraction).
+  withRows(function(log)
+    onLayout("main", K.GOLD, function()
+      assertTrue(NS.Schema:Get(P .. "timerBar") ~= false, "the feed draws its countdown bar")
+      assertTrue(#log.paints > 0, "the preview painted")
+      for i, p in ipairs(log.paints) do assertEqual(p.frac, nil, "paint " .. i .. ": no bar fraction") end
+    end)
+  end)
+end)
+
+test("Layout tab: no Add row box under the preview (#43 F49)", function()
+  -- red under: the hint box (or its words) still built under the preview.
+  withRows(function()
+    local widgets
+    onLayout("main", K.SKILL, function(w, ctx)
+      widgets = w
+      assertEqual(ctx._tlAddRow, nil, "no Add row box")
+      assertEqual(TLP.ShowRow, nil, "no Add row action")
+      assertEqual(TLP.RowShown, nil, "no rows turned on in the editor: every row is drawn")
+    end)
+    for _, w in ipairs(widgets) do
+      local text = tostring(w.text or w.labelText or "")
+      assertTrue(text:find("Add row", 1, true) == nil and text:find("Turn a row on", 1, true) == nil,
+        "no Add row words: " .. text)
+    end
   end)
 end)
 
@@ -539,13 +567,11 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
   end)
 end)
 
-test("Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)", function()
+test("Layout tab: a reset drops the slot picked for that type (review)", function()
   onLayout("main", K.SKILL, function()
-    TLP.ShowRow(3)
     TLP.SelectSlot("r3r")
     TLP.ResetKind("main", K.SKILL)
     assertEqual(TLP.Slot(), "tl", "back to the title slot")
-    assertFalse(TLP.RowShown(K.SKILL, 3), "row 3 is off again")
   end)
 end)
 
@@ -572,5 +598,128 @@ test("Layout tab: every note has the standard row gap under it (F35)", function(
     TLP.Add("ah")
     local n = notesSpaced(ctx, { "Click a slot on the toast to edit it.", "Drag an element by the handle" })
     assertTrue(n >= 2, "both notes found: " .. n)
+  end)
+end)
+
+-- ── the fixed-icon kinds' Icon picker (#43 F46) ──────────────────────────────────────────────
+
+local TT = NS.TooltipPage
+
+--- The Icon chooser drawn for the type shown, or nil.
+local function chooser(ctx) return ctx._tlChooser end
+
+test("Layout tab: the Icon picker is drawn for a fixed-icon kind, never for an item or a currency (#43 F46)", function()
+  -- red under: no picker on Money, a picker on Item or Currency (they keep their own icon), a picker
+  -- on a browser of its own (the addon has one icon browser, the Tooltip page's lease), or a glyph
+  -- swatch that looks live (a toast draws no glyph color).
+  onLayout("main", K.GOLD, function(_, ctx)
+    local h = chooser(ctx)
+    assertTrue(h ~= nil and h.row ~= nil, "the library's O.IconChooser on Money")
+    assertEqual(h.label.text, "Icon", "labeled Icon")
+    assertTrue(h.spec.lease ~= nil and h.spec.lease == TT.Lease(), "on the addon's one browser lease")
+    assertEqual(h.texture, C.TOAST_KIND_ICON.GOLD, "the kind's default drawn")
+    assertTrue(h.clear.disabled, "the default is in use: nothing to clear")
+    assertTrue(h.swatch == nil or h.swatch.disabled, "no live glyph swatch")
+    for _, k in ipairs({ K.ITEM, K.CURRENCY }) do
+      redrawn(function() TLP.SelectKind(k) end)
+      assertEqual(chooser(ctx), nil, k .. ": no Icon picker")
+    end
+    for _, k in ipairs({ K.REPUTATION, K.APPEARANCE, K.XP, K.SKILL }) do
+      redrawn(function() TLP.SelectKind(k) end)
+      assertTrue(chooser(ctx) ~= nil, k .. ": an Icon picker")
+      assertEqual(chooser(ctx).texture, C.TOAST_KIND_ICON[k], k .. ": its default drawn")
+    end
+  end)
+end)
+
+test("Layout tab: picking an icon writes layout.icon; the clear puts the default back (#43 F46)", function()
+  -- red under: a pick that never reaches the stored layout, one written to another feed or type, a
+  -- pick equal to the default stored, or a clear that leaves the pick.
+  onLayout("main", K.GOLD, function(_, ctx)
+    local h = chooser(ctx)
+    local b = TT.Browser()
+    h.choose:__fire("OnClick")
+    assertTrue(b:IsOpen(), "Choose icon... opens the browser")
+    assertEqual(b:State().tab, "game", "a default opens on Game icons")
+    b:Select(133784)
+    assertTrue(b:Choose())
+    assertEqual(stored().GOLD.icon, 133784, "layout.icon written")
+    assertEqual(TLP.Layout("main", K.GOLD).icon, 133784)
+    assertEqual(TLP.Layout("progress", K.GOLD).icon, nil, "another feed untouched")
+    assertEqual(TLP.Layout("main", K.XP).icon, nil, "another type untouched")
+    h = chooser(ctx)
+    assertEqual(h.texture, 133784, "the chooser draws the pick")
+    assertFalse(h.clear.disabled, "a pick can be cleared")
+    h.clear:__fire("OnClick")
+    assertEqual(stored().GOLD.icon, nil, "the clear drops layout.icon")
+    assertEqual(TLP.Layout("main", K.GOLD).icon, nil, "the default draws again")
+    assertTrue(TLP.SetIcon("main", K.GOLD, C.TOAST_KIND_ICON.GOLD))
+    assertEqual(stored().GOLD.icon, nil, "a pick equal to the default is stored as none")
+    assertFalse(TLP.SetIcon("main", K.ITEM, 133784), "an item takes no picked icon")
+    assertEqual(TLP.Layout("main", K.ITEM).icon, nil)
+  end)
+end)
+
+test("Layout tab: the browser's Choose writes nothing once the page left that type (#43 F46)", function()
+  -- red under: a pick written onto the type the editor shows now rather than the one it opened for.
+  onLayout("main", K.GOLD, function(_, ctx)
+    local b = TT.Browser()
+    chooser(ctx).choose:__fire("OnClick")
+    assertTrue(b:IsOpen())
+    ctx.activeSubTab.Layout = K.XP   -- the strip moved on under the open browser
+    b:Select(133784)
+    b:Choose()
+    assertEqual(TLP.Layout("main", K.GOLD).icon, nil, "nothing written to Money")
+    assertEqual(TLP.Layout("main", K.XP).icon, nil, "nor to XP")
+    b:Cancel()
+  end)
+end)
+
+test("Layout tab: Reset layout clears the picked icon (#43 F46)", function()
+  onLayout("main", K.REPUTATION, function()
+    assertTrue(TLP.SetIcon("main", K.REPUTATION, 236681))
+    assertEqual(TLP.Layout("main", K.REPUTATION).icon, 236681)
+    assertTrue(TLP.ResetKind("main", K.REPUTATION))
+    assertEqual(TLP.Layout("main", K.REPUTATION).icon, nil, "the default icon again")
+  end)
+end)
+
+test("Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)", function()
+  -- red under: Money's coin copied onto XP, Reputation and the rest by Every other type or Every
+  -- type on every feed, or the icon dropped on This type on every other feed.
+  onLayout("main", K.GOLD, function()
+    assertTrue(TLP.SetIcon("main", K.GOLD, 133784))
+    assertTrue(TLP.CopyTo("main", K.GOLD, "types"))
+    for _, k in ipairs({ K.REPUTATION, K.APPEARANCE, K.XP, K.SKILL }) do
+      assertEqual(TLP.Layout("main", k).icon, nil, k .. ": another type keeps its own icon")
+    end
+    assertEqual(TLP.Layout("main", K.GOLD).icon, 133784, "the source keeps its pick")
+    assertTrue(TLP.CopyTo("main", K.GOLD, "feeds"))
+    assertEqual(TLP.Layout("progress", K.GOLD).icon, 133784, "Money on another feed takes it")
+    assertTrue(TLP.SetIcon("main", K.XP, 236681))
+    assertTrue(TLP.CopyTo("main", K.GOLD, "all"))
+    assertEqual(TLP.Layout("extra", K.GOLD).icon, 133784, "Money everywhere takes it")
+    assertEqual(TLP.Layout("main", K.XP).icon, nil, "XP's own pick goes with its copied layout")
+    assertEqual(TLP.Layout("extra", K.SKILL).icon, nil, "no other type takes Money's")
+  end)
+end)
+
+test("Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)", function()
+  -- The Tooltip page's stand-down (IC-LH): the lease refuses an Open until the stand-up, and the
+  -- openers say so. red under: openers left live on a lease that refuses them.
+  onLayout("main", K.XP, function(_, ctx)
+    local h = chooser(ctx)
+    assertFalse(h.choose.disabled, "live to start")
+    TT.StandDown()
+    local ok, err = pcall(function()
+      TLP.StandDown()
+      assertTrue(h.choose.disabled and h.preview.disabled, "the openers gray")
+      assertFalse(TLP._pickIcon(), "no browser opens")
+      assertFalse(TT.Browser():IsOpen())
+    end)
+    TT.StandUp()
+    TLP.StandUp()
+    if not ok then error(err, 0) end
+    assertFalse(h.choose.disabled, "live again after the stand-up")
   end)
 end)
