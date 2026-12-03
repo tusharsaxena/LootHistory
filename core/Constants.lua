@@ -23,10 +23,18 @@ local C = NS.Constants
 -- (modules/BrowserTableTestData.lua) and the simulator's appearance step (modules/SimDrivers.lua,
 -- modules/SimScenario.lua). WoW Forever exposes C_TransmogCollection, so the API's presence is not
 -- the gate: the declaration is.
+-- `toastAppearances` is transmog collection as loot toasts (#43, F43): the Appearances kind, its
+-- Layout entry and sample, the New appearances highlight rows (settings/SchemaToasts.lua,
+-- settings/PanelToastLayout.lua, modules/ToastModel.lua), the gain feed's APPEARANCE for the toasts
+-- (modules/GainFeed.lua) and the two TRANSMOG rows' registration (modules/Appearance.lua). On a
+-- client without `appearances` the rows send gains only, never a History row, and drop events until
+-- NS.State.loginSettled (after a stand-down and stand-up, until the module's own 20 s settle time),
+-- until probe P13 verifies the events there.
 C.FEATURE_CLIENTS = {
   warbandBank = { "retail" },
   mythicPlus = { "retail" },
   appearances = { "retail" },
+  toastAppearances = { "retail", "forever" },
 }
 C.FEATURE = {}
 for name, clients in pairs(C.FEATURE_CLIENTS) do C.FEATURE[name] = NS.Compat.ForClient(clients) end
@@ -344,7 +352,8 @@ C.FARM = {
                    QUEST = true, BONUS_ROLL = true, ROLL = true, OTHER = true },
   EPIC_FLOOR = 4,               -- the panel's "Epic+ drops" line
   -- The set Farm hands GainFeed:SetFarm while a session is live (§2): every C.GainKind. One table,
-  -- never mutated; Recompute masks APPEARANCE by C.FEATURE.appearances itself.
+  -- never mutated; Recompute masks APPEARANCE by C.FEATURE.appearances itself (farm's New
+  -- appearances stay Retail's, F43).
   GAIN_KINDS = { ITEM = true, GOLD = true, CURRENCY = true, REPUTATION = true, APPEARANCE = true,
                  XP = true, SKILL = true },
   -- The instance offer (D37, modules/FarmOffer.lua): seconds after a zone event before the instance

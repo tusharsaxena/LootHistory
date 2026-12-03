@@ -155,14 +155,24 @@ local KINDS = {
   { "item", "Items" }, { "money", "Money" }, { "currency", "Currencies" }, { "reputation", "Reputation" },
   { "appearance", "Appearances" }, { "xp", "Experience" }, { "skill", "Skill-ups" },
 }
-local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.appearances
+-- The Appearances kind and the New appearances highlight rows serve the toasts' appearances, on
+-- both clients (#43, F43).
+local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.toastAppearances
 
--- The four highlights: leaf, label, tooltip, Retail only.
+-- The New appearances glow: an appearance toast for a look new to the collection on both clients, and
+-- an item whose look is uncollected on Retail only, where the check reads the transmog collection
+-- (Compat.IsUncollectedLook, C.FEATURE.appearances): the tooltip names what this client draws.
+local APPEARANCE_TIP = C.FEATURE.appearances
+  and "Glow on an item whose appearance you do not have yet, and on an appearance toast for a look new to "
+    .. "your collection."
+  or "Glow on an appearance toast for a look new to your collection."
+
+-- The four highlights: leaf, label, tooltip, and whether the row is the appearances' (APPEARANCE_CLIENTS).
 local HIGHLIGHTS = {
   { "mount", "Mounts", "Glow on a mount you loot." },
   { "legendary", "Legendaries", "Glow on a legendary item." },
   { "upgrade", "Upgrades", "An item above what you wear in its slot, of an armor type you wear." },
-  { "appearance", "New appearances", "Glow on an item whose appearance you do not have yet.", true },
+  { "appearance", "New appearances", APPEARANCE_TIP, true },
 }
 
 -- A row that matters only while the boolean at `path` is on (options-ui-§22: disabledIf, never
@@ -256,6 +266,44 @@ function ST.ValidLayouts(v)
   return true
 end
 
+-- The Icon subsection (#43, F47), shared by every toast icon on the feed: Show icon, then Size, Zoom and
+-- Opacity, grayed while it is off (options-ui-§22), then the canonical border block (options-ui-§16) on
+-- the `icon…` leaves (`keys`), following the skin's icon border family (`fromSkin = "icon"`: the style
+-- companion governs the thickness too), with Use the quality color after it. The block itself stays
+-- live under Show icon off, as the Countdown tab's bar block does under its switch.
+local function iconRows(out, fid)
+  local P = prefix(fid)
+  local function needsIcon(leaf, s)
+    s.disabledIf = off(P .. "iconShow")
+    s.tooltip = s.tooltip .. " Needs Show icon."
+    out[#out + 1] = row(fid, "Style", "Icon", leaf, s)
+  end
+  out[#out + 1] = row(fid, "Style", "Icon", "iconShow", { type = "bool", label = "Show icon",
+    tooltip = "Draw each toast's icon. Off, no icon is drawn and the text takes its width." })
+  needsIcon("iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
+    tooltip = "The icon's edge." })
+  needsIcon("iconZoom", { type = "number", min = 0, max = 0.3, step = 0.01, isPercent = true,
+    label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side." })
+  needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
+    label = "Opacity", tooltip = "How opaque the icon is." })
+  add(out, O.BorderGroup{ prefix = P, fromSkin = "icon", page = PAGE, group = "Style", subgroup = "Icon",
+    keys = { borderStyle = "iconBorderStyle", borderSize = "iconBorderSize", borderColor = "iconBorderColor",
+      useClassColorBorder = "useClassColorIconBorder", borderStyleFromSkin = "iconBorderStyleFromSkin",
+      borderColorFromSkin = "iconBorderColorFromSkin" },
+    defaults = { borderStyle = default(fid, "iconBorderStyle"), borderSize = default(fid, "iconBorderSize"),
+      borderColor = default(fid, "iconBorderColor"), useClassColorBorder = default(fid, "useClassColorIconBorder"),
+      borderStyleFromSkin = default(fid, "iconBorderStyleFromSkin"),
+      borderColorFromSkin = default(fid, "iconBorderColorFromSkin") },
+    extra = { { path = P .. "iconBorderByQuality", type = "bool", label = "Use the quality color",
+      default = default(fid, "iconBorderByQuality"),
+      -- Read only on the icon's own edge (options-ui-§22): grayed while the icon or the skin's border is.
+      disabledIf = function()
+        return off(P .. "iconShow")() or NS.Schema:Get(P .. "iconBorderStyleFromSkin") ~= false
+      end,
+      tooltip = "Item, currency and appearance toasts edge their icon in their quality's color; it wins over the "
+        .. "class color. Needs Show icon on and Use the skin's border off." } } }, fid)
+end
+
 local function styleRows(out, fid)
   local P = prefix(fid)
   backgroundRows(out, fid)
@@ -272,10 +320,9 @@ local function styleRows(out, fid)
     extra = { { path = P .. "fontSize2", type = "number", min = 8, max = 24, step = 1, label = "Secondary size",
       default = default(fid, "fontSize2"), tooltip = "Height of every line under the title, in points." } } }, fid)
   local function r(sub, leaf, s) out[#out + 1] = row(fid, "Style", sub, leaf, s) end
+  iconRows(out, fid)
   r("Size", "rowHeight", { type = "number", min = 24, max = 96, step = 1, label = "Row height (px)",
     tooltip = "The least height; a toast with more lines is taller." })
-  r("Size", "iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
-    tooltip = "The icon's edge." })
   r("Size", "padding", { type = "number", min = 0, max = 16, step = 1, label = "Padding (px)",
     tooltip = "Space inside each toast." })
   for _, k in ipairs({ { "xp", "Experience" }, { "rep", "Reputation" }, { "skill", "Skill-ups" } }) do

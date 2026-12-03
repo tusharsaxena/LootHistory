@@ -14,16 +14,19 @@ local Perf = NS.Perf
 --
 --   * the GAIN receiver (Toasts:OnGain): each feed whose filter accepts a gain gets its own payload
 --     copy, pushed under the gain's merge key (the Feed does the merge, the queue and the drop),
---     subscribed to NS.MSG.GAIN on its private target `__gain`; an appearance and its item fold into
---     one toast first (M.Absorb), and a new highlighted toast plays its sound (C.TOAST_SOUND_GAP);
+--     subscribed to NS.MSG.GAIN on its private target `__gain`; an appearance is a toast of its own,
+--     never folded into its item's (#43, F42), and a new highlighted toast plays its sound
+--     (C.TOAST_SOUND_GAP);
 --   * the content closure, bracketed as the perf bucket `toastPaint` (performance-§2);
 --   * the click actions behind the Feed's onClick (shift/ctrl link, plain click opens History);
 --   * the hover tooltip behind the Feed's onEnter and onLeave (D36, TC.HoverTip);
 --   * the combat rows "Toasts" (registered while any feed is enabled): lock, click-through, hold;
 --   * unlock and drag (session state, NS.State.toastUnlocked), the drag's nudge written through
 --     the Schema seam, the sample preview while an unlocked feed is empty;
---   * test mode (the samples and the test strip on each enabled feed), the per-feed Test act and
---     the sim strip, which wins over the test strip while a session runs;
+--   * test mode (the samples and the test strip on each enabled feed), the per-feed Test act (one
+--     toast per kind, lifting the Shown at once cap while they are up, #43's F41; test mode's and the
+--     unlock's samples lift it too) and the sim strip,
+--     which wins over the test strip while a session runs;
 --   * the settings listener (`__ev`): the config snapshot dropped and every feed Refresh()ed.
 --
 -- Nothing here draws, ticks or sets a strata: the containers are the Feed's (STRATA HIGH).
@@ -58,6 +61,7 @@ local function descriptor(fid)
     onLeave = function(row) Toasts._Leave(row) end,
     onMoved = function(x, y, slot) Toasts:_Moved(fid, x, y, slot) end,
     onAnchorClick = function() Toasts:OpenFeedSettings(fid) end,
+    onClose = function(_, _, p) Toasts:_Closed(fid, p) end,
     strings = { HANDLE = L[C.TOAST_FEED_LABEL[fid]],
                 HANDLE_TIP = L["Drag to move this feed. Lock it again on the Toasts page."] },
     debug   = function(tag, fmt, ...) if NS.State.debug and NS.Debug then NS.Debug(tag, fmt, ...) end end,
@@ -87,16 +91,13 @@ local function playHighlight(fid, cfg, p)
   return true
 end
 
--- One push of `g` into feed `fid`, after the appearance absorb. A refused push hands its payload back
--- to the spare list, unless the merge reducer already did (a merged payload whose content skipped
--- it): a freed payload is wiped, so it has no kind left.
+-- One push of `g` into feed `fid`. A refused push hands its payload back to the spare list, unless
+-- the merge reducer already did (a merged payload whose content skipped it): a freed payload is
+-- wiped, so it has no kind left.
 local function pushInto(fid, feed, cfg, g)
-  local absorbed, look, new = M.Absorb(feed, g)
-  if absorbed then return "absorbed" end
   local key = M.Key(g)
   if not key then return nil end
   local p = M.NewPayload(g)
-  if look then M.MarkLook(p, new) end
   local res = feed:Push(key, p)
   if res == "new" then
     playHighlight(fid, cfg, p)
@@ -178,14 +179,20 @@ local function previewWanted(fid)
 end
 
 --- The samples shown, or cleared, as `previewWanted` says (preview-mode: the same present and paint
---- path as a live toast).
+--- path as a live toast). Shown at once is lifted by the samples shown (M.LiftPreview), so every
+--- kind shows at once, as the Test act's do, and a live gain still meets the stored cap.
 function Toasts.SyncPreview(_, fid)
   local feed = feeds[fid]
   if not feed then return end
   if previewWanted(fid) and NS.ToastSample then
-    feed:Preview(NS.ToastSample.ForFeed(fid))
+    local list = NS.ToastSample.ForFeed(fid)
+    M.LiftPreview(fid, #list > 0 and #list or nil)
+    feed:Refresh()
+    feed:Preview(list)
   else
     feed:ClearPreview()
+    M.LiftPreview(fid, nil)
+    feed:Refresh()
   end
 end
 
@@ -214,20 +221,80 @@ function Toasts:SetTestMode(on)
   self:SyncStrips()
 end
 
---- The per-feed Test act: each sample this feed shows pushed once with no key (never merging, the
---- normal lifecycle, not sticky), even while the feed is off, as a copy carrying the sample's own
---- values (ToastSample.Copy, F37). Refused in combat. Answers how many.
+local testUp = {}             -- fid -> { [payload] = key }: the Test act's toasts not yet closed
+Toasts._testUp = testUp       -- tests only
+
+local function countOf(t)
+  local n = 0
+  for _ in pairs(t or {}) do n = n + 1 end
+  return n
+end
+
+--- Feed `fid`'s Shown at once lifted by the test toasts still up (none: the lift cleared), and the Feed
+--- re-reading it, so a live gain meets the stored cap all along. A later press re-counts first.
+local function restoreShown(fid)
+  local n = countOf(testUp[fid])
+  M.LiftShown(fid, n > 0 and n or nil)
+  if feeds[fid] then feeds[fid]:Refresh() end
+end
+
+--- The Feed's onClose (a fade's end, a drop, a dismiss, a Clear): a test toast's close lets go of it
+--- and lowers the lift by one a frame later (NS.After), outside the Feed's own tick; the last one's
+--- puts the stored cap back.
+function Toasts._Closed(_, fid, p)
+  local up = testUp[fid]
+  if not (up and p ~= nil and up[p] ~= nil) then return end
+  up[p] = nil
+  NS.After(0, function() restoreShown(fid) end)
+end
+
+--- The previous press's toasts on `feed` let go (#43, F41: a second press shows one per kind, not
+--- two): each still on screen starts its exit, and one still waiting is freed at once, with no
+--- onClose, so it is let go here. One whose key no longer answers it was freed unseen already (a
+--- waiting entry dropped past maxQueue or by the drain, a present its content skipped: no onClose
+--- either), so it is let go too, or its lift would never end.
+local function dismissTests(feed, up)
+  for p, key in pairs(up) do
+    if feed:Get(key) == p then
+      local waiting = feed:Stats().waiting
+      feed:Dismiss(key)
+      if feed:Stats().waiting < waiting then up[p] = nil end
+    else
+      up[p] = nil
+    end
+  end
+end
+
+--- The per-feed Test act (#43, F41): one toast of every kind this feed shows, pushed on a test key of
+--- its own (ToastSample.TestKey: no live gain merges in, the normal lifecycle, not sticky), even while
+--- the feed is off, as a copy carrying the sample's own values (ToastSample.Copy, F37). The feed's
+--- Shown at once is lifted by how many are up (M.LiftShown), so every kind shows at once and a live
+--- gain still meets the stored cap; each close lowers it (Toasts._Closed). Refused in combat. Answers
+--- how many.
 function Toasts.Test(_, fid)
   local feed = feeds[fid]
-  if not (feed and NS.ToastSample) then return 0 end
+  local TS = NS.ToastSample
+  if not (feed and TS) then return 0 end
   if NS.Compat.PlayerInCombat() then
     NS.Print(L["Test toasts cannot show in combat."])
     return 0
   end
+  local list = TS.ForFeed(fid)
+  local up = testUp[fid] or {}
+  testUp[fid] = up
+  dismissTests(feed, up)
+  M.LiftShown(fid, countOf(up) + #list)
+  feed:Refresh()
   local n = 0
-  for _, pair in ipairs(NS.ToastSample.ForFeed(fid)) do
-    if feed:Push(nil, NS.ToastSample.Copy(pair[2])) then n = n + 1 end
+  for _, pair in ipairs(list) do
+    local key, p = TS.TestKey(pair[2]), TS.Copy(pair[2])
+    local res = feed:Push(key, p)
+    if res then
+      n = n + 1
+      if res ~= "merged" then up[p] = key end
+    end
   end
+  restoreShown(fid)   -- re-counted: a merged or refused push holds no slot
   return n
 end
 
@@ -417,5 +484,11 @@ function Toasts:Disable()
     end
   end
   for k in pairs(NS.State.toastUnlocked) do NS.State.toastUnlocked[k] = nil end
+  -- The Test act's lift goes with its toasts (Clear closed them; a waiting one closes without telling).
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    testUp[fid] = nil
+    M.LiftShown(fid, nil)
+    M.LiftPreview(fid, nil)
+  end
   self:OnUnlockChanged()
 end

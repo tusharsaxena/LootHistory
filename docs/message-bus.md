@@ -56,7 +56,7 @@ The payload is a hint, not a patch: a receiver re-reads `NS.Holdings`.
 
 ## `Ka0s_LootHistory_Gain` payload
 
-Fired once per gain the addon observes (#38 D6), **before** the capture filters and the minimum quality: an item, money or currency loot line whether or not it wrote a row, a reputation change, an appearance collected (Retail), experience and a profession skill-up, and a gain the holdings diff found with no chat line. Toasts, which are not records, are one receiver; the farm session (#39, `modules/Farm.lua`) is the second, registered only while a session is open, and it enters `wants` through `GainFeed:SetFarm(C.FARM.GAIN_KINDS)`.
+Fired once per gain the addon observes (#38 D6), **before** the capture filters and the minimum quality: an item, money or currency loot line whether or not it wrote a row, a reputation change, an appearance collected (both clients, #43 F43), experience and a profession skill-up, and a gain the holdings diff found with no chat line. Toasts, which are not records, are one receiver; the farm session (#39, `modules/Farm.lua`) is the second, registered only while a session is open, and it enters `wants` through `GainFeed:SetFarm(C.FARM.GAIN_KINDS)`.
 
 The payload is **one scratch table**, reused for every send: `GainFeed:Begin(kind)` sets every field in `GainFeed.FIELDS` to nil (a loop, no allocation), then `kind`, `dir = "IN"` and `sim` (`NS.Sim:IsActive()`). It is valid only during the synchronous send, so a receiver copies what it keeps (`ToastModel.NewPayload`). The fields:
 

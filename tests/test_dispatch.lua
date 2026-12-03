@@ -43,12 +43,12 @@ local SNAPSHOT = {
   "toasts:PLAYER_REGEN_DISABLED", "toasts:PLAYER_REGEN_ENABLED",
 }
 -- The warband bank's two rows are Retail-only (R1, clients-§4), and so are the keystone's four (R2):
--- WoW Forever registers none of them, nor the appearances' two (rep/appearance spec, D7).
+-- WoW Forever registers none of them. The appearances' two serve both clients since #43 (F43,
+-- toastAppearances): on WoW Forever they are the toasts' alone, live while a feed takes appearances.
 if T.forever then
   local retailOnly = { ["ledger:ACCOUNT_MONEY"] = true, ["ledger:PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED"] = true,
     ["bus:CHALLENGE_MODE_COMPLETED"] = true, ["bus:CHALLENGE_MODE_RESET"] = true,
-    ["bus:CHALLENGE_MODE_START"] = true, ["bus:ZONE_CHANGED_NEW_AREA"] = true,
-    ["bus:TRANSMOG_COLLECTION_SOURCE_ADDED"] = true, ["bus:TRANSMOG_COLLECTION_SOURCE_REMOVED"] = true }
+    ["bus:CHALLENGE_MODE_START"] = true, ["bus:ZONE_CHANGED_NEW_AREA"] = true }
   for i = #SNAPSHOT, 1, -1 do if retailOnly[SNAPSHOT[i]] then table.remove(SNAPSHOT, i) end end
 end
 
@@ -114,10 +114,18 @@ local PROGRESS_ROWS = { ["bus:CHAT_MSG_SKILL"] = true, ["bus:PLAYER_LEVEL_UP"] =
 -- The toast feeds' combat rows, live only while some feed is enabled.
 local TOAST_ROWS = { ["toasts:PLAYER_REGEN_DISABLED"] = true, ["toasts:PLAYER_REGEN_ENABLED"] = true }
 
---- SNAPSHOT with no toast feed enabled: the Progress rows and the toast combat rows are down.
+-- On WoW Forever the appearances' two rows have no record switch to keep them (no History row there,
+-- F43), so they follow the feeds alone.
+local FEED_ONLY_LOOKS = T.forever and { ["bus:TRANSMOG_COLLECTION_SOURCE_ADDED"] = true,
+  ["bus:TRANSMOG_COLLECTION_SOURCE_REMOVED"] = true } or {}
+
+--- SNAPSHOT with no toast feed enabled: the Progress rows and the toast combat rows are down (and on
+--- WoW Forever the appearances' two).
 local function feedOffSnapshot()
   local out = {}
-  for _, k in ipairs(SNAPSHOT) do if not (PROGRESS_ROWS[k] or TOAST_ROWS[k]) then out[#out + 1] = k end end
+  for _, k in ipairs(SNAPSHOT) do
+    if not (PROGRESS_ROWS[k] or TOAST_ROWS[k] or FEED_ONLY_LOOKS[k]) then out[#out + 1] = k end
+  end
   return table.concat(out, ",")
 end
 
@@ -152,14 +160,14 @@ test("Dispatch: every capture registration comes from NS.EVENT_ROWS and the (tar
 end)
 
 test("Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts", function()
-  -- TOC order, which is the stand-up order (core/LifecycleSetup.lua's STAND_UP_STEPS). WoW Forever
-  -- declares no Appearance rows (C.FEATURE.appearances), so the owner is not in its list. Progress
+  -- TOC order, which is the stand-up order (core/LifecycleSetup.lua's STAND_UP_STEPS). Both clients
+  -- declare the Appearance rows (C.FEATURE.toastAppearances, #43 F43). Progress
   -- (#38) owns three row owners, one per thing the gain feed can want. The toast feeds' combat rows
   -- (#38) come last: modules/ToastFeed.lua loads after the Reconciler, and the farm session's (#39,
   -- modules/Farm.lua) between them.
   local progress = "ProgressXP,ProgressSkill,ProgressRegen,"
-  assertEqual(ownersInOrder(), T.forever and ("Attribution,AttributionOut,Collector,Reputation," .. progress .. "Reconciler,Farm,Toasts")
-    or ("Attribution,AttributionOut,Collector,Reputation,Appearance," .. progress .. "Reconciler,Farm,Toasts"))
+  assertEqual(ownersInOrder(), "Attribution,AttributionOut,Collector,Reputation,Appearance," .. progress
+    .. "Reconciler,Farm,Toasts")
   local hooks, seen = {}, {}
   for _, row in ipairs(NS.HOOK_ROWS or {}) do
     if not seen[row.owner] then seen[row.owner] = true; hooks[#hooks + 1] = row.owner end
@@ -426,7 +434,7 @@ end)
 test("Dispatch: Record appearances off unregisters the two TRANSMOG rows and on restores them", function()
   -- red under: a draw gate (the rows left registered and the handler returning early), or a listener
   -- that hears only another module's reason (slash-commands-§7, anti-pattern #85). On WoW Forever
-  -- the rows are never declared (clients-§4), so the switch has nothing to take down.
+  -- there is no switch (no History row, F43): the rows serve the toasts and follow the feeds alone.
   local function live()
     local n = 0
     for _, k in ipairs(liveCapture()) do
@@ -435,9 +443,13 @@ test("Dispatch: Record appearances off unregisters the two TRANSMOG rows and on 
     return n
   end
   if T.forever then
-    assertEqual(live(), 0, "WoW Forever registers no appearance row")
-    assertEqual(select(2, registeredBy("Appearance")), 0, "and declares none")
-    assertEqual(NS.Appearance._settings, nil, "nor stands up a settings listener for a feature it lacks")
+    assertEqual(select(2, registeredBy("Appearance")), 2, "declared for the toasts (toastAppearances, F43)")
+    assertEqual(live(), 2, "live while the default Loot feed takes appearances")
+    assertTrue(NS.Appearance._settings ~= nil, "the listener is up, so the feeds can take them down")
+    withFeedsOff(function()
+      assertEqual(live(), 0, "no feed takes appearances: a real unregister, no switch keeps them")
+    end)
+    assertEqual(live(), 2, "the feeds back on register them again")
     return
   end
   local savedH = NS.db.global.history

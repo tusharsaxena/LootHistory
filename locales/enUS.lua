@@ -51,6 +51,32 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Choose icon\226\128\166"                                      a row's button that opens the icon browser (F22)
 --   "Clear icon"                                              a row's clear mark tooltip title (F22)
 --   "Icon color"                                              a row's glyph color swatch and its tooltip (F22)
+-- and the Toasts page's Layout tab (feedback round F16-F18, #43's F46; settings/PanelToastLayout.lua;
+-- %s = the toast type, lower case) --
+--   the type names (KIND_LABEL) and the slot names (SLOT_LABEL)   the type strip, the slot picker
+--   "Click a slot on the toast to edit it. An empty slot shows its name."  the preview's line
+--   "Click to edit this slot."                                the preview's slot tooltip
+--   "This slot is empty. Add an element below."               an empty slot's note
+--   "Show icon is off on the Style tab, so the Icon slot is not drawn. Pick it here."
+--                                                             the note while the icon is off (F47)
+--   "The toast preview needs the toast library, which is missing. Pick a slot here."
+--                                                             the note without the Feed major
+--   "Drag an element by the handle to reorder it." / "Drag to reorder"   the element list
+--   "Remove" / "Take this element out of the toast."          an element's remove mark
+--   "The feed's font" / "color" / "in" / "slot"               the slot's style row
+--   "Copy layout" / "Copy this type's layout to the types and feeds Copy to names."
+--   "Copy and reset"                                          the acts' heading
+--   "Reset %s layout" / "Put this type's layout back to its default, as the toast looked before any
+--    edit. Asks first."                                       the reset act and its tooltip
+--   "Icon" / "Choose icon\226\128\166" / "Default icon"         the fixed-icon types' Icon picker (F46)
+--   "Click to choose another icon for the %s toast."          the picker's icon tooltip
+--   "Opens the icon browser. The toast draws the icon in its own colors."   Choose icon's tooltip
+--   "Back to the %s toast's own icon."                        Default icon's tooltip
+--   "Icon color" / "A toast draws its icon in the icon's own colors, so a glyph takes no color here."
+--                                                             the grayed glyph swatch
+-- and the toast samples (modules/ToastSample.lua, test mode and the Test act) --
+--   "Sample currency", "Sample faction", "Honored", "Sample appearance", "Sample source item",
+--   "Sample profession", "Sample upgrade", "Plate"           the samples' names and values
 -- and the farm session's instance offer (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

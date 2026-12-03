@@ -52,13 +52,13 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 25 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37) |
+| TOAST-1 to 28 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45) and the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | FARM-1 to 33 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), and the History window's farm mark badge (FARM-33, HB-LH) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
-| FOREVER-1 to 22 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22) |
+| FOREVER-1 to 23 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23) |
 
 ## Before you start
 
@@ -117,7 +117,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 - Skins (`core/SkinSetup.lua`, a `NS.Skin` / `NS.SkinColor` call site, an `owner` passed to a
   LibKa0s factory, a `libs/LibKa0s/Skin*.lua` refresh): SKIN, then HIST-43, HIST-44, INS-23, TL-18,
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
-- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20 and FOREVER-21 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
+- The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20, FOREVER-21 and FOREVER-23 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
   `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
   `core/IconBrowserSetup.lua`, the Open in Loot History binding, a `libs/LibKa0s/TooltipBlock.lua`
@@ -2546,14 +2546,15 @@ without fading. Result:
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
 the item and currency with counts, money in coins, reputation as `+<amount> <faction>` (a loss in red)
-with the standing and its progress, the appearance with *Appearance collected*, experience as `+N XP`
+with the standing and its progress, the appearance on a card of its own with *Appearance collected* (never
+folded into the item's card), experience as `+N XP`
 with the percent through the level, the skill-up with its name, new rank and `+N`. Fail: a kind with
 no card, or reputation with no amount. Result:
 
-**TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2 without the
-appearance (its kind and its highlight rows are not on the Behavior tab) → item, money, currency,
-reputation, experience and a profession skill-up each toast. Fail: an Appearances row on the page, or
-a kind with no card. Result:
+**TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2, the appearance
+included (#43, F43: the Behavior tab has the Appearances kind and the New appearances highlight, and
+the Layout tab the Appearance type) → item, money, currency, reputation, an appearance, experience and a
+profession skill-up each toast. Fail: no Appearances row on the page, or a kind with no card. Result:
 
 **TOAST-4. Toasts are read before the capture filters.** Client: both. Set Capture's **Minimum
 quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
@@ -2574,7 +2575,8 @@ Fail: a slot that puts the feed off screen, or a nudge that does not move it. Re
 
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
-cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
+cards; growing down: above), and sample cards while it is empty, one per kind and all of them even
+with **Shown at once** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
@@ -2614,8 +2616,9 @@ part that stays after its switch goes off. Result:
 **TOAST-12. Upgrades, highlights and sounds.** Client: both. Loot a piece of your armor type above
 what you wear in its slot → a green arrow line `+N over equipped` and a glow. A mount, a legendary and
 (Retail) an uncollected look glow too. Pick a **Sound** for Upgrades → the next upgrade plays it once;
-turn **Upgrades** off → its **Sound** row stays, grayed. (Retail) Loot an item whose look you already
-own from another source → the card says *Appearance collected* but does not glow.
+turn **Upgrades** off → its **Sound** row stays, grayed. Loot an item that teaches a look → the item's
+card never says *Appearance collected*; the appearance has its own card, which glows only when the look
+is new to your collection (#43, F42).
 Fail: an upgrade line for armor you cannot wear, a glow with the switch off, or a sound played twice for
 one card. Result:
 
@@ -2645,21 +2648,29 @@ WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden wi
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
-the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
-and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
-appearance (Retail), a reputation gain and a loss, experience and a skill-up. Each draws every part its
+the sample cards of the kinds it takes, one per kind, under a *Test mode* strip (F13, #43's F41): money,
+a currency near its cap (in the bad color), a reputation gain, an appearance (both clients since F43),
+experience, a skill-up and, newest, an upgrade (item level badge and upgrade line). No junk item, cloth
+stack or reputation loss card. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
-vendor price, the upgrade *Appearance collected* too; the reputation gain its *Honored* standing; the
-experience card its level. A feed shows as many as
-its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
-pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
+vendor price; the reputation gain its *Honored* standing; the
+experience card its level. With **Shown at once** at 1 and every kind on, a feed still shows all seven
+samples at once (#43, the owner's follow-up to F41); loot one thing → one live card beside them, a
+second waits (live gains keep the cap). Untick it, or
+pull a dummy → the samples and the strip go, and loot shows one card at a time again. Fail: samples on a
+disabled feed, a sample missing under a low Shown at once, live cards past the cap, or samples left after
 test mode ends. Result:
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
-**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). Press **New feed** → the next feed that is off
+**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
+**Shown at once** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
+press it again while they are up → still seven, one per kind, never fourteen; press it once more and
+loot three things while the cards are up → one live card beside them, the other two waiting (live gains
+keep the cap); once they have all faded, loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
-Test refused on a disabled feed, or Reset feed touching another feed. Result:
+Test refused on a disabled feed, a kind missing or doubled, live cards past the cap beside the test
+cards, the cap left lifted after the test cards fade, or Reset feed touching another feed. Result:
 
 **TOAST-18. The simulator's strip.** Client: both. `/lh sim start loot` → each enabled feed wears a
 *Sim mode* strip, and the simulated loot toasts through the same cards; its quest step's turn-in toasts
@@ -2697,25 +2708,28 @@ tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Be
 tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
 left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
-**TOAST-24. The Countdown tab (F25).** Client: both. Settings > Toasts, pick the Loot feed, open the
+**TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
 **Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
 color**, pick a texture, a color and 50% **Bar opacity** → the bar takes each; tick **Use class
-color** → your class color. Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
+color** → your class color, still half see-through. Tick **Use the skin's color** back (class color
+off) with **Bar opacity** still at 50% → the skin's bar color goes half see-through too; at 100% it is
+solid again (F48: the opacity applies in every color mode). Set **Height (px)** to 1 and to 12 → thin, then thick, the toast's size
 unchanged. **Edge** Top → the bar runs along the top; **Side** From the right → it is anchored right;
 **Direction** Fills → it grows from empty instead of shrinking. Tick **Background track** → a dim
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
 the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
-Fail: a setting with no effect, a toast that changes size, or a track left without the bar. Result:
+Fail: a setting with no effect, a Bar opacity ignored under the skin's or the class color, a toast that
+changes size, or a track left without the bar. Result:
 
 **TOAST-25. The Layout editor (F20, F27; round 2's F33, F34, F36, F37).** Client: both. Settings >
 Toasts, pick the Loot feed, open **Layout** (second on the strip), test mode up so a sample of each type
 shows. The toast types are a list on the left inside the tab, under the strip: Item, Money, Currency,
-Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up, with the preview and the
+Reputation, Appearance (both clients since #43, F43), XP, Skill-up, with the preview and the
 inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
-width, fill, border, fonts, the quality edge and a still countdown bar): the sample upgrade with its
+width, fill, border, fonts and the quality edge, with no countdown bar since #43's F49): the sample upgrade with its
 item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the price on row 2, the
-upgrade on row 3, *Appearance collected* under them. Change the feed's Style (a fill, a border, a
+upgrade on row 3. Change the feed's Style (a fill, a border, a
 font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 1 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
@@ -2732,10 +2746,10 @@ and **Shadow** Off → each shows; set them back. Set **Text color** to One slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
 Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
 only the price changes. Remove **AH price** from row 2 with its close mark → it leaves row 2 and stays
-on row 1. Pick **Skill-up** → *Top right* and *Full-width line* show their names faintly where they
-would draw, no bottom row is drawn and **Add row 1** shows; click it → row 1's two halves appear named
-faintly, its left one selected; add **Change** → the skill-up toast grows a line with the rise and the
-title keeps it too. Walk every type and place each of its elements once → each one draws on the
+on row 1. Pick **Skill-up** → *Top right* shows its name faintly where it
+would draw, and all three bottom rows are drawn with each half's name faint (#43, F49; no *Add row* box);
+click *Row 1 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
+the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
 preview and on that type's test-mode toast (Money's session total and per hour, the currency's weekly
 cap, the reputation's *Honored*, XP's rested, the skill's cap, the appearance's source item). Switch
 the banner to Progress → the editor shows that feed's layouts in its own style, the Loot feed's edits
@@ -2747,6 +2761,57 @@ item-only ones. Press **Reset item layout**, confirm → the item toast is as it
 types keep their edits. Fail: a preview that differs from the live toast, a slot that cannot be
 clicked, a hit area off its part of the toast, an element that draws nothing on its sample, an edit
 that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lua error. Result:
+
+**TOAST-26. The Style tab's Icon group (#43, F47).** Client: both. Settings > Toasts, pick the Loot feed,
+open **Style**, test mode up so an item, a money and an XP toast show. The **Icon** subsection sits after
+Text and before Size: **Show icon**, **Icon size (px)**, **Zoom (%)**, **Opacity**, then the border block and
+**Use the quality color**; Size no longer has Icon size. With nothing changed every icon looks as it did
+before this round (the 7% crop, opaque, the skin's edge). Set **Zoom (%)** to 0% → each icon shows its own
+edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
+Untick **Use the skin's border** → the style and thickness pickers and **Use the quality color** come live; pick **Solid**, 3 px →
+a 3 px black edge on every icon; set 1 px → a 1 px black edge on an epic item too, never purple while
+Use the quality color is off; untick **Use the skin's color** and pick red → red edges; tick **Use
+class color** → your class color. Tick **Use the quality color** → an item's, a currency's or an appearance's edge
+takes its quality's color (bring up an appearance toast, on both clients), money's and XP's stay red
+or the class color. Tick **Use the skin's border** again
+→ the skin's edge is back and the pickers and Use the quality color gray. Untick **Show icon** → no icon on any toast, the text
+starting where the icon was, and Icon size, Zoom (%), Opacity and Use the quality color gray; set **Icon side** Right and **Text
+alignment** Right on General → still no icon, the text reaching the right edge. Switch the skin with
+Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
+color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
+setting, a blank square where an icon should be, a gap left where the icon was with Show icon off, or a
+Lua error. Result:
+
+**TOAST-27. The corner count (#43, F45).** Client: both. Test mode up, the Loot feed's item toast with a
+count (*x3*): the count sits at the toast's top-right text edge, right-aligned with the bottom rows'
+right parts (the source tag), not straight after the name. Loot an item with a long name → the name
+ends in an ellipsis before the count and never runs under it. Set **Text alignment** Right → the count
+moves to the top-left text edge and the name right-aligns after it. Set **Icon side** Right → the count
+keeps clear of the icon. Fail: a count after the name, a name drawn under the count, or a count over the
+icon. Result:
+
+**TOAST-28. The Layout tab's Icon picker and the bare preview (#43, F46, F49).** Client: both. Settings >
+Toasts, pick the Loot feed, open **Layout**, test mode up. On **Item** and **Currency** there is no Icon
+picker. Pick **Money** → an **Icon** row under the preview: the coin, **Choose icon…**, and **Default
+icon** grayed (the default in use); the glyph swatch, where shown, stays gray. The preview has no
+countdown bar though the feed draws one, and its three bottom rows show each empty half's name faintly.
+Click **Choose icon…** → the icon browser opens on Game icons; pick a sword, Choose → the picker, the
+preview and the test-mode money toast all draw the sword, and **Default icon** comes live. Click the
+picker's icon → the same browser opens; Cancel. Pick **XP** → its own default icon, the money pick not
+carried. Back on **Money**, pick **Copy to** *Every other type on this feed* and **Copy layout** →
+Reputation, Appearance, XP and Skill-up keep their own icons; *This type on every other feed* → the
+Progress feed's money toast takes the sword. Click **Default icon** → the coin is back. Pick a raid
+marker and then a glyph → each draws on the money toast in its own colors (a glyph white). Pick the
+sword again, then press **Reset money layout**, confirm → the coin is back. Turn the addon off (General > Master controls >
+**Enable Loot History**) with the page up → **Choose icon…** and the icon gray, and a click opens nothing; turn it back
+on → live again. In combat, Choose icon… prints the gray combat line and opens nothing. The fallback
+(Review Focus 5, owed from H5): with a pick stored, set it by hand to a file id the client does not have
+(`/run for _, p in pairs(LootHistoryDB.profiles) do local t = p.settings and p.settings.toasts; local f = t
+and t.feeds; local m = f and f.main; local g = m and m.layouts and m.layouts.GOLD; if g then g.icon =
+999999999 end end`, then
+`/reload`) → the money toast draws the coin, never a blank square. Fail: a picker on Item or Currency, a pick that misses the live toast,
+another type taking Money's icon from a type copy, an opener live while the addon is off, a countdown
+bar on the preview, a blank square on the toast, or a Lua error. Result:
 
 ## Farm mode
 
@@ -3809,6 +3874,7 @@ Reputation rows serve both clients; appearance rows are Retail-only by declarati
 Settings › General › Capture has no **Record appearances** box, and History's **Type** filter never
 offers **Appearance**, after collecting an appearance-bearing item. Gain reputation (a quest turn-in,
 or a kill that gives some) → a **Reputation** row with the faction's name and its standing in SubType.
+The appearance toasts are FOREVER-23's: they write no row either.
 Fail: the box or the Type value present, a Lua error, or no Reputation row when the reputation bar
 moved (then read P13's `rejected`). Result:
 
@@ -3842,7 +3908,54 @@ move to cancel, then `/reload` → it is still running. Fail: a session that com
 logout. That is the documented fallback (it is finished as `stale` after 30 minutes away), so record
 which route missed, for the per-client table. A Lua error fails it outright. Result:
 
+### Appearance toasts on WoW Forever (#43)
+
+The toasts take appearances on WoW Forever (`toastAppearances`, F43) while the History rows stay
+Retail's (`appearances`) until probe P13 verifies the transmog events there.
+
+**FOREVER-23. An appearance toast, no History row, nothing at login (F43).** Client: WoW Forever.
+With the Loot feed's **Appearances** kind on, collect an appearance from a looted item →
+an appearance toast of its own, beside the item's card, never merged into it; the item's card has no
+*Appearance collected* line. History gains no Appearance row and the Type filter still offers none. Run
+`/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
+line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
+`[Drop] appearance … reason=feature` line; a collect that toasts prints no `[Drop]` line. Log out and in, `/lh disable` inside the first 20 seconds,
+then `/lh enable` → for 20 seconds collected appearances drop with `reason=login`, and after them
+collect one → a toast (the re-enable settles on its own clock). Tick the Loot feed's **New appearances** highlight and hover it → the tooltip names
+the appearance toast only, never an item. Loot a BoE whose look you lack → no glow on its card; collect a
+new look → its appearance toast glows. Start a farm session and collect a new look → no New
+appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
+History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a
+tooltip promising an item glow, a farm New appearances line, or a Lua error.
+Result:
+
 ## Pending sign-off
+
+Added by feedback round 3's review (#43, R7, 2026-12-03), awaiting the owner, on WoW Forever:
+FOREVER-23 amended (the New appearances highlight's tooltip names the appearance toast only, an
+uncollected item does not glow, and a new look's appearance toast does).
+
+Added by feedback round 3's bar opacity (#43, F48, H1, 2026-12-03), awaiting the owner, on both
+clients: TOAST-24 amended (Bar opacity under Use the skin's color and under Use class color, not only
+the picked swatch).
+
+Added by feedback round 3's Layout tab (#43, F46 and F49, H6, 2026-12-03), awaiting the owner, on both
+clients: TOAST-28, new (it carries H5's owed fallback check), and TOAST-25 amended (no countdown bar on
+the preview, all three bottom rows drawn, no Add row box).
+
+Added by the owner's follow-up to feedback round 3's test feed (#43, F41, 2026-12-03), awaiting the owner:
+TOAST-16 and TOAST-7 amended (test mode's and the unlock's samples all show at once, above Shown at once).
+
+Added by feedback round 3's Style tab Icon group and corner count (#43, F45 and F47, H5, 2026-12-03),
+awaiting the owner, on both clients: TOAST-26 and TOAST-27, new.
+
+Added by feedback round 3's test feed (#43, F41, H4, 2026-12-03), awaiting the owner: TOAST-16 and
+TOAST-17 amended (one sample per kind, no junk, stack or reputation loss; Test feed lifting Shown at once
+while its cards are up, a second press keeping one per kind, the cap back once they fade).
+
+Added by feedback round 3's Appearance kind (#43, F42 and F43, H3, 2026-12-03), awaiting the owner:
+FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12, TOAST-25 and FOREVER-19 amended (the appearance a toast of
+its own, never folded into its item's, and the Appearances kind and its Layout entry on WoW Forever).
 
 Added by the header mark badge for the farm stopwatch (HB-LH, 2026-12-01), awaiting the owner, on
 both clients: FARM-33, new (the History window's farm mark badged in the state's `lh.farm.*` token

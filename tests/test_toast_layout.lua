@@ -14,8 +14,8 @@ local KINDS = { K.ITEM, K.GOLD, K.CURRENCY, K.REPUTATION, K.APPEARANCE, K.XP, K.
 
 local function ids(list) return table.concat(list or {}, ",") end
 
-test("ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)", function()
-  assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r,sub")
+test("ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)", function()
+  assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r")
 end)
 
 test("ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)", function()
@@ -54,7 +54,7 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(d.slots.tl.elements), "name"); assertEqual(ids(d.slots.tr.elements), "count")
   assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
   assertEqual(ids(d.slots.r2l.elements), "price"); assertEqual(ids(d.slots.r3l.elements), "upgrade")
-  assertEqual(ids(d.slots.sub.elements), "look")
+  assertEqual(d.slots.sub, nil, "no full-width line (F44)")
   assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "cap")
   assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
   local rep = TL().Default(K.REPUTATION)
@@ -64,7 +64,6 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(TL().Default(K.SKILL).slots.tl.elements), "name,change", "the skill, then +N")
   assertEqual(ids(TL().Default(K.GOLD).slots.tl.elements), "change", "the amount looted")
   assertEqual(ids(TL().Default(K.SKILL).slots.r1r.elements), "", "a skill-up shows no source today")
-  assertEqual(ids(TL().Default(K.APPEARANCE).slots.sub.elements), "look")
   for _, kind in ipairs(KINDS) do
     local a, b = TL().Default(kind), TL().Default(kind)
     assertTrue(a ~= b and a.slots ~= b.slots, kind .. ": a fresh copy each call")
@@ -211,4 +210,71 @@ test("ToastLayout: the color mode is each element's, one slot color, or the clas
   assertEqual(n.slots.tl.colorMode, "class")
   assertEqual(n.slots.tr.colorMode, "element", "an unknown mode is each element's")
   assertEqual(table.concat(TL().COLOR_MODES, ","), "element,slot,class", "the editor's order")
+end)
+
+-- ── round 3 (#43): the full-width slot goes, Item drops Appearance collected, fixed icons (F44, F42, F46) ──
+
+test("ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)", function()
+  -- Review Focus 1: a profile saved before round 3 loads with nothing lost but Item's `look`. red
+  -- under: `sub`'s elements dropped, moved into a filled slot, or the stored table written.
+  local raw = { slots = { r1l = { elements = { "bags" } }, r3l = { elements = { "upgrade" } },
+                          sub = { elements = { "price", "look" } } } }
+  local n = TL().Normalize(raw, K.ITEM)
+  assertEqual(n.slots.sub, nil, "no full-width slot after normalize")
+  assertEqual(ids(n.slots.r1l.elements), "bags", "a filled row-1 left is left alone")
+  assertEqual(ids(n.slots.r2l.elements), "price", "the first empty bottom-left slot takes sub's elements")
+  assertEqual(ids(n.slots.r3l.elements), "upgrade")
+  assertEqual(ids(raw.slots.sub.elements), "price,look", "the stored table is never written")
+  local full = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, r2l = { elements = { "price" } },
+                                          r3l = { elements = { "upgrade", "ah" } },
+                                          sub = { elements = { "vendor", "ah" } } } }, K.ITEM)
+  assertEqual(ids(full.slots.r3l.elements), "upgrade,ah,vendor", "every left full: the end of Row 3 left, once each")
+  local first = TL().Normalize({ slots = { sub = { elements = { "look" } } } }, K.APPEARANCE)
+  assertEqual(ids(first.slots.r1l.elements), "look", "an empty row 1 left takes it first")
+  local none = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, sub = { elements = {} } } }, K.ITEM)
+  assertEqual(ids(none.slots.r2l.elements), "", "an empty sub moves nothing")
+end)
+
+test("ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)", function()
+  assertFalse(TL().Offers(K.ITEM, "look"), "an item does not offer look")
+  assertTrue(TL().Offers(K.APPEARANCE, "look"), "an appearance still does")
+  local n = TL().Normalize({ slots = { r3l = { elements = { "look", "upgrade" } } } }, K.ITEM)
+  assertEqual(ids(n.slots.r3l.elements), "upgrade")
+  assertFalse(TL().Place(TL().Default(K.ITEM), "look", "r1l"), "and the editor cannot place it")
+end)
+
+test("ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)", function()
+  local d = TL().Default(K.APPEARANCE)
+  assertEqual(ids(d.slots.tl.elements), "name")
+  assertEqual(ids(d.slots.r1l.elements), "look")
+  assertEqual(ids(d.slots.r1r.elements), "source")
+end)
+
+test("ToastLayout: Place and Remove refuse the retired sub slot (F44)", function()
+  local L = TL().Default(K.ITEM)
+  assertFalse(TL().Place(L, "price", "sub", 1), "no such slot")
+  assertFalse(TL().Remove(L, "price", "sub"))
+end)
+
+test("ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)", function()
+  local want = { [K.GOLD] = true, [K.REPUTATION] = true, [K.APPEARANCE] = true, [K.XP] = true, [K.SKILL] = true }
+  for _, kind in ipairs(KINDS) do
+    assertEqual(TL().ICON_KINDS[kind] == true, want[kind] == true, kind .. " in ICON_KINDS")
+    assertEqual(TL().Default(kind).icon, nil, kind .. ": the default picks no icon")
+  end
+  assertEqual(TL().Normalize({ slots = {}, icon = 133784 }, K.GOLD).icon, 133784, "a file id")
+  assertEqual(TL().Normalize({ slots = {}, icon = "Interface\\Icons\\X" }, K.XP).icon, "Interface\\Icons\\X",
+    "a texture path")
+  assertEqual(TL().Normalize({ slots = {} }, K.GOLD).icon, nil, "nothing picked")
+end)
+
+test("ToastLayout: layout.icon is dropped for item and currency (F46)", function()
+  assertEqual(TL().Normalize({ slots = {}, icon = 133784 }, K.ITEM).icon, nil)
+  assertEqual(TL().Normalize({ slots = {}, icon = "Interface\\Icons\\X" }, K.CURRENCY).icon, nil)
+end)
+
+test("ToastLayout: layout.icon of a bad type is dropped (F46)", function()
+  for _, bad in ipairs({ {}, true, "", 0, -5, 0 / 0, 1.5, 1 / 0 }) do
+    assertEqual(TL().Normalize({ slots = {}, icon = bad }, K.GOLD).icon, nil, "bad icon " .. tostring(bad))
+  end
 end)

@@ -713,11 +713,13 @@ local PARTITION = {
   ["Tooltip"] = { { "General", 9 }, { "Containers", 7 } },
   -- The Toasts page (#38): one row per feed and setting, three feeds, regrouped by F28 (options-ui-
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
-  -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 33 (its 36
-  -- less width, gap and the layouts table: 99); Motion 6; Countdown 15 (F25); Behavior 27 (the old
-  -- Content tab's 21, then its own 6). 28 + 3 + 99 + 18 + 45 + 81 = 274, the page's count unchanged.
+  -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 43 (its 36
+  -- less width, gap and the layouts table, then #43's Icon group, F47: Show icon, Zoom, Opacity, the
+  -- icon's border block of six and Use the quality color, Icon size moved into it: 129); Motion 7;
+  -- Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
+  -- 28 + 3 + 129 + 21 + 45 + 81 = 307.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 99 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 129 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
@@ -854,7 +856,7 @@ test("Schema: every color row has its class-color companion beside it, and none 
           row.path .. ": both halves must declare the same classColorSource")
       end
     end
-    assertEqual(colors, 18, "six class-colored swatches per toast feed (#38; the countdown bar and its track, F25); if that changed, say so here")
+    assertEqual(colors, 21, "seven class-colored swatches per toast feed (#38; the countdown bar and its track, F25; the icon's border, #43 F47); if that changed, say so here")
   end)
 
 test("Schema: every slider declares a step it can actually be dragged to", function()

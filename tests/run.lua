@@ -191,6 +191,10 @@ local SUITES = {
   -- unlock and drag. After test_dispatch, with the addon brought up (Toasts:Enable built the feeds);
   -- every case clears what it showed and leaves the addon up.
   "test_toast_feed",
+  -- modules/ToastFeed.lua's test surfaces (#38, #43 F41): test mode, the Test act, its cap lift and the sim
+  -- strip, peeled out of test_toast_feed. After it, with the addon brought up; every case clears what it
+  -- showed.
+  "test_toast_test",
   -- modules/ToastBlizz.lua and the Toasts page (#38): the alert hiding and its restore, then the
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.

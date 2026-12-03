@@ -689,7 +689,7 @@ Total.
 - Reputation gain feed: a gain sends REPUTATION with its row; a loss with the ledger off or a muted source still sends, gated
 - Reputation SyncCapture: the row follows Record reputation OR the gain feed
 
-### test_appearance.lua (17)
+### test_appearance.lua (23)
 
 - Appearance capture: a collected source writes one APPEARANCE row with every field
 - Appearance capture: newLook is set only for the first collected source of its visual
@@ -704,7 +704,13 @@ Total.
 - Appearance capture: no claim is posted and the write raises nothing
 - Appearance capture: a secret or missing source id drops
 - Appearance capture: each drop reason writes its [Drop] line, only while logging
-- Appearance: the feature is Retail's, declared, and absent on WoW Forever
+- Appearance: History rows are Retail's; the TRANSMOG rows serve the toasts on both clients (F43)
+- Appearance: forever appearance writes no row, and a removal sends nothing (F43)
+- Appearance: forever appearance waits for loginSettled (F43)
+- Appearance: forever stand-up after a stand-down settles on its own clock (F43 review)
+- Appearance: forever load-path Enable arms no clock of its own (F43 review)
+- Appearance: forever Enable stands the listener up for the toasts (F43)
+- Appearance: retail appearance unchanged, and never waits for loginSettled (F43)
 - Appearance rows: a link-less row hovers its source's item by id; a link still wins
 - Appearance rows: Blacklist item is an item row's only, and Show in Timeline is off
 - Appearance gain feed: a collected source sends APPEARANCE (new look, gated by the switch); a removal never sends
@@ -714,7 +720,7 @@ Total.
 - GainFeed: no shipped file but modules/GainFeed.lua sends NS.MSG.GAIN
 - GainFeed: Begin answers the one scratch table with every field cleared, kind and dir set
 - GainFeed: the sim flag says whether a simulation is running
-- GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by feature
+- GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by toastAppearances
 - GainFeed: Recompute runs SyncCapture on the three observers and ToastBlizz:Apply
 - GainFeed: with `on` false no chat line sends a gain
 - GainFeed: a recorded loot line sends ITEM with its row and posts no feed claim
@@ -747,7 +753,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (36)
+### test_toast_model.lua (41)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -779,16 +785,21 @@ Total.
 - ToastContent: an item with no icon falls back to the client, then the question mark
 - ToastContent: money, experience and reputation take the kind art and their own titles
 - ToastContent: a payload of no known kind is skipped
-- ToastModel: Absorb folds a new appearance into its item already on the feed
-- ToastModel: Absorb of a known visual's other source marks it collected, never new
-- ToastModel: Absorb lets an item take over a one-look appearance toast for it
-- ToastModel: Absorb ignores every other kind and a missing feed
-- ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
+- ToastModel: the appearance fold is gone (F42)
+- ToastModel: Merge carries no lookGot (F42)
+- ToastModel: the Appearances kind is a toast kind on both clients (toastAppearances, F43)
+- ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)
+- ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
+- ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it
+- ToastModel: LiftPreview lifts shown by the samples, on top of LiftShown, capped; nil clears it
+- ToastModel: layout sets countEdge (F45)
+- ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
+- ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (11)
+### test_toast_layout.lua (18)
 
-- ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)
+- ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
 - ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
@@ -799,8 +810,15 @@ Total.
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
+- ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)
+- ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
+- ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)
+- ToastLayout: Place and Remove refuse the retired sub slot (F44)
+- ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
+- ToastLayout: layout.icon is dropped for item and currency (F46)
+- ToastLayout: layout.icon of a bad type is dropped (F46)
 
-### test_toast_content.lua (39)
+### test_toast_content.lua (47)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -821,13 +839,13 @@ Total.
 - ToastContent: Upgrade refuses Poor over better and Common over above-Common
 - ToastContent: an upgrade draws its line and the upgrade highlight
 - ToastContent: the highlight is the first switched-on one of mount, legendary, upgrade, appearance
-- ToastContent: an appearance, and an item with a new look, carry the sub line
+- ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
 - ToastContent: an AH price placed beside the price or in its own slot draws on the item sample (F37)
 - ToastContent: every element of every type draws on its type's sample, with no client read (F37)
-- ToastContent: each test-mode item sample carries its prices, counts, type and bind (F37)
+- ToastContent: the test-mode item sample carries its prices, counts, type and bind (F37, F41)
 - ToastSample: the editor's item sample is the upgrade, the richest one (F37)
 - ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)
 - ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)
@@ -841,6 +859,14 @@ Total.
 - ToastContent: a later element's color does not tint the plain text before it (review)
 - ToastContent: PreviewSpec fills the row spec TC.Content draws, from a copy of the sample (F34)
 - ToastContent: the preview's texts never write onto the shared sample payload (review)
+- ToastContent: no icon, left side (F47: Show icon off draws no icon, the text takes its width)
+- ToastContent: no icon, right side (F47: the icon on the right, right aligned, still none)
+- ToastContent: layout.icon wins for money (F46)
+- ToastContent: layout.icon falls back (Review Focus 5: a texture that no longer resolves)
+- ToastContent: item ignores layout.icon (F46: items and currencies keep their own icon)
+- ToastContent: quality colors the icon border (F47: Use the quality color)
+- ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
+- Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 
 ### test_farm_model.lua (29)
 
@@ -2381,7 +2407,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (33)
+### test_libka0s_releases.lua (34)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2416,6 +2442,7 @@ Total.
 - v1.123.0: the vendored minors and the kit revision match the release
 - v1.124.0: the vendored minors and the kit revision match the release
 - v1.124.1: the vendored minors and the kit revision match the release
+- v1.125.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (22)
 
@@ -2776,7 +2803,7 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (62)
+### test_toast_feed.lua (56)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2788,7 +2815,8 @@ Total.
 - Toasts: a merged push the content then skips is not handed back twice
 - Toasts: a new highlighted toast plays its sound, at most once per C.TOAST_SOUND_GAP
 - Toasts: a merged, queued or plain toast plays no sound, nor one whose sound row is None
-- Toasts: an appearance folds into its item's toast instead of a toast of its own
+- Toasts: appearance never folds into its item (F42)
+- Toasts: item after appearance keeps both toasts (F42)
 - Toasts: the descriptor's motion getter passes the counts settle through
 - Toasts: the content closure is the toastPaint bracket around ToastContent
 - Toasts: toastPaint names gainSend as its parent inside a send, top level outside (performance-§3)
@@ -2810,26 +2838,19 @@ Total.
 - Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)
 - Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
 - Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
-- ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)
+- ToastSample: one sample per kind, routed by each feed's kinds (F13, F41)
 - Toasts: SETTINGS_CHANGED (toasts, profile, enabled) re-snapshots and refreshes every feed
 - Toasts: Reset feed, Reset style to skin and the page Defaults each refresh every feed once
 - Toasts: a settings write reaches the next gain without a reload
 - Toasts: Disable clears every feed and ends its hold; Enable reuses the instances
 - Toasts: a bus GAIN presents a row on the live Feed and paints its title
-- Toasts: the unlock Preview paints a sample row per kind the feed shows, up to its cap
+- Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once
 - Toasts: a Release drains the held gains onto painted rows
 - Toasts: a feed's style override reaches its painted row, and a Refresh re-reads it
 - Toasts: a feed whose text color is from the skin draws the skin's HUD text color
 - Toasts: with NS.NewFeed answering the stub, every path runs and nothing raises
 - B:ShowGain opens History on the History tab with the gain's name in Search
 - B:ShowGain on the real window opens History and searches it
-- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
-- Toasts: test mode leaves a disabled feed alone
-- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
-- Toasts: the Test act pushes each sample once with no key, works on a disabled feed, refused in combat
-- Toasts: a Test push is a copy, never the shared sample
-- Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
-- Toasts: the sim strip wins over the test strip while a session runs
 - Toasts: the Feed's onEnter and onLeave are closures over their feed id
 - Toasts: a hover shows each kind's tooltip beside the row, and nothing for gold, XP or a skill-up
 - Toasts: with Show tooltip on hover off a hover shows nothing
@@ -2840,6 +2861,25 @@ Total.
 - Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
+
+### test_toast_test.lua (16)
+
+- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
+- Toasts: test mode leaves a disabled feed alone
+- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
+- Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
+- Toasts: Test feed pushes one toast per enabled kind (F41)
+- Toasts: test push lifts and restores the cap (F41)
+- Toasts: Test feed pressed twice keeps one per kind (F41)
+- Toasts: a test toast freed unseen is let go, so the next press's close restores the cap (F41)
+- Toasts: the test lift waits for the last test toast, a live gain's close leaves it
+- Toasts: the preview shows one sample per kind (F41)
+- Toasts: test mode shows every kind at once above Shown at once; a live gain keeps the cap; off restores it
+- Toasts: the unlock preview shows every kind at once above Shown at once; the lock restores it
+- Toasts: Disable drops the test lift
+- Toasts: a Test push is a copy, never the shared sample
+- Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
+- Toasts: the sim strip wins over the test strip while a session runs
 
 ### test_toast_blizz.lua (8)
 
@@ -2852,7 +2892,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (23)
+### test_panel_toasts.lua (26)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -2863,7 +2903,8 @@ Total.
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
 - Toasts rows: the nudge sliders span the Feed's clamp, and the enter values are the Feed's words
 - Toasts rows: every color has its class companion beside it, but the kind palette, and none is disabled
-- Toasts rows: the appearance rows are Retail's
+- Toasts rows: the New appearances tooltip names only the glows this client can draw (F43, review)
+- Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)
 - Toasts rows: a slot pick sets its growth and clears the nudge
 - Toasts rows: a drag's nudge now lands through the Schema seam
 - Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)
@@ -2877,16 +2918,21 @@ Total.
 - Toasts rows: Motion carries Exit beside Enter and the exit time (F31)
 - Toasts page: the banner's Unlock follows an unlock made elsewhere (review of F32)
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
+- Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
+- Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (19)
+### test_panel_toast_layout.lua (28)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
 - Layout tab: the preview paints the feed's own toast row with the type's sample (F34)
 - Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)
-- Layout tab: an empty slot draws its name faintly where it would draw; off rows offer Add row (F27, F34)
+- Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)
+- Layout tab: the preview draws no countdown bar while the feed shows one (#43 F49)
+- Layout tab: no Add row box under the preview (#43 F49)
 - Layout tab: the preview row is released when the page hides and on a stand-down (F34)
 - Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)
+- Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
 - Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
@@ -2897,8 +2943,14 @@ Total.
 - Layout tab: a per-element color override writes, renders, and its companion clears it (F20)
 - Layout tab: Copy layout copies the shown type's layout to the targets the Copy to pick names (F20)
 - Layout tab: Reset type layout puts the shown type back to its default and leaves the rest (F20)
-- Layout tab: a reset drops the editor's rows turned on and the slot picked for that type (review)
+- Layout tab: a reset drops the slot picked for that type (review)
 - Layout tab: every note has the standard row gap under it (F35)
+- Layout tab: the Icon picker is drawn for a fixed-icon kind, never for an item or a currency (#43 F46)
+- Layout tab: picking an icon writes layout.icon; the clear puts the default back (#43 F46)
+- Layout tab: the browser's Choose writes nothing once the page left that type (#43 F46)
+- Layout tab: Reset layout clears the picked icon (#43 F46)
+- Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
+- Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
 ### test_sim_seam.lua (11)
 
@@ -3089,7 +3141,7 @@ Total.
 - Client shape: docs/forever-quirks.md carries the vendored Forever catalog, then its own section
 - Client shape: the ARCHITECTURE per-client table names every declared feature and source
 - Client shape: each declared feature's answer is the running client's
-- Client shape: a Retail-only feature's event rows exist on Retail and are absent on WoW Forever
+- Client shape: a declared feature's event rows exist where it is declared and are absent elsewhere
 - Client shape: docs/smoke-tests.md names each check's client and carries the WoW Forever theme
 
 ### test_lintconfig.lua (4)
@@ -3379,12 +3431,12 @@ Total.
 | test_auctionprice.lua | 27 |
 | test_collector.lua | 53 |
 | test_reputation.lua | 29 |
-| test_appearance.lua | 17 |
+| test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 36 |
-| test_toast_layout.lua | 11 |
-| test_toast_content.lua | 39 |
+| test_toast_model.lua | 41 |
+| test_toast_layout.lua | 18 |
+| test_toast_content.lua | 47 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3438,7 +3490,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 33 |
+| test_libka0s_releases.lua | 34 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3452,10 +3504,11 @@ Total.
 | test_farm_panel.lua | 36 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
-| test_toast_feed.lua | 62 |
+| test_toast_feed.lua | 56 |
+| test_toast_test.lua | 16 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 23 |
-| test_panel_toast_layout.lua | 19 |
+| test_panel_toasts.lua | 26 |
+| test_panel_toast_layout.lua | 28 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3481,4 +3534,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2962** |
+| **Total** | **3011** |

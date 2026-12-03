@@ -204,6 +204,10 @@ function TT.Browser()
   return l and l:Browser() or nil
 end
 
+--- The lease itself, or nil without the major: the addon's one icon browser, which the Toasts page's
+--- Layout tab hosts its Icon picker on too (#43 F46), so its stand-down here covers that picker.
+function TT.Lease() return leaseOf() end
+
 -- THE COLOR PICKER OUTLIVES ITS SWATCH: the swatch is the library's (O.IconChooser, IC-LH), which
 -- notes the click that left Blizzard's non-modal ColorPickerFrame shown and hides it when that
 -- swatch is released, a render of the Containers tab. The picker is not modal, so the page also

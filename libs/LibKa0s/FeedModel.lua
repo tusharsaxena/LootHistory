@@ -37,11 +37,15 @@
 -- Still minor 5 (F40, the owner's ruling): minor 2's nearest-slot re-slot and minor 4's unclamped
 -- nudge hold together. PlaceFromRect picks the nearest slot, and NudgeFromRect from it clamps only to
 -- the screen's span, never to NUDGE_MAX, so a drop lands exactly where released on any screen width.
+-- Minor 7 (Loot History's feedback round 3, #43: F45, F47, F48): layout.countEdge (false: the count
+-- after the title); style iconZoom (0..ICON_ZOOM_MAX, default ICON_ZOOM), iconAlpha and barAlpha (0..1,
+-- default 1), and the icon's own edge, iconBorderFromSkin (true) over iconBorderStyle, iconBorderSize
+-- (1) and iconBorderColor (ICON_BORDER_COLOR). Every default is the old look.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 6
+local MODEL_MINOR = 7
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -141,6 +145,8 @@ M.FONT_COLOR = { 1, 1, 1, 1 }
 M.BAR_COLOR = { 1, 1, 1, 1 }
 M.GLOW_COLOR = { 1, 0.82, 0, 1 }
 M.BAR_TRACK_COLOR = { 0, 0, 0, 0.5 }   -- the Default skin's own `bar.bg`
+M.ICON_BORDER_COLOR = { 0, 0, 0, 1 }   -- the icon's own edge off the skin: black, the HUD's
+M.ICON_ZOOM, M.ICON_ZOOM_MAX = 0.07, 0.3   -- the icon's crop on every side
 M.BAR_HEIGHT, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX = 2, 1, 12   -- px
 M.FONT_SIZE, M.FONT_SIZE2 = 12, 10
 
@@ -171,6 +177,7 @@ local function snapLayout(raw)
   L.iconSize = min(positive(rawget(raw, "iconSize"), lib.ICON_SIZE), inner)
   L.align = oneOf(rawget(raw, "align"), SIDE, "left")
   L.iconSide = oneOf(rawget(raw, "iconSide"), SIDE, "left")
+  L.countEdge = bool(rawget(raw, "countEdge"), false)
   L.scale = positive(rawget(raw, "scale"), 1)
   return L
 end
@@ -199,8 +206,13 @@ end
 local FROM_SKIN = {
   "bgColorFromSkin", "borderStyleFromSkin", "borderColorFromSkin", "fontFromSkin", "fontSizeFromSkin",
   "fontShadowFromSkin", "fontColorFromSkin", "barTextureFromSkin", "barColorFromSkin",
-  "glowColorFromSkin", "barTrackColorFromSkin",
+  "glowColorFromSkin", "barTrackColorFromSkin", "iconBorderFromSkin",
 }
+
+--- `v` clamped to lo..hi, or `default` when it is not a finite number.
+local function within(v, lo, hi, default)
+  return finite(v) and clamp(v, lo, hi) or default
+end
 
 local function snapStyle(raw)
   local s = {}
@@ -231,6 +243,12 @@ local function snapStyle(raw)
   s.barTrack = bool(rawget(raw, "barTrack"), false)
   s.barTrackColor = colorOr(rawget(raw, "barTrackColor"), M.BAR_TRACK_COLOR)
   s.glowColor = colorOr(rawget(raw, "glowColor"), M.GLOW_COLOR)
+  s.barAlpha = within(rawget(raw, "barAlpha"), 0, 1, 1)
+  s.iconZoom = within(rawget(raw, "iconZoom"), 0, M.ICON_ZOOM_MAX, M.ICON_ZOOM)
+  s.iconAlpha = within(rawget(raw, "iconAlpha"), 0, 1, 1)
+  s.iconBorderStyle = nonEmpty(rawget(raw, "iconBorderStyle"))
+  s.iconBorderSize = positive(rawget(raw, "iconBorderSize"), 1)
+  s.iconBorderColor = colorOr(rawget(raw, "iconBorderColor"), M.ICON_BORDER_COLOR)
   return s
 end
 

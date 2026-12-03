@@ -254,10 +254,34 @@ test("Toasts rows: every color has its class companion beside it, but the kind p
   assertTrue(NS.Schema:FindRow(prefix("main") .. "useClassColorBgColor") ~= nil, "the background's class color")
 end)
 
-test("Toasts rows: the appearance rows are Retail's", function()
+test("Toasts rows: the New appearances tooltip names only the glows this client can draw (F43, review)", function()
+  -- red under: WoW Forever promising the item glow its uncollected-look check never answers there, or
+  -- Retail leaving out the appearance toast's glow.
+  local tip = NS.Schema:FindRow(prefix("main") .. "hl.appearance").tooltip
+  assertTrue(tip:find("appearance toast", 1, true) ~= nil, "both clients: the appearance toast's glow named")
+  if T.forever then
+    assertTrue(tip:find("on an item", 1, true) == nil, "WoW Forever: no item glow promised")
+  else
+    assertTrue(tip:find("on an item whose appearance you do not have yet", 1, true) ~= nil,
+      "Retail: the item's uncollected look named")
+  end
+  -- The item path the tooltip describes: the uncollected-look check answers on Retail only.
+  local savedTC = _G.C_TransmogCollection
+  rawset(_G, "C_TransmogCollection", { PlayerHasTransmogByItemInfo = function() return false end })
+  local ok, got = pcall(NS.Compat.IsUncollectedLook, "|cff0070dd|Hitem:1234::::::::|h[Look]|h|r")
+  rawset(_G, "C_TransmogCollection", savedTC)
+  if not ok then error(got, 0) end
+  if T.forever then
+    assertEqual(got, nil, "WoW Forever: the item check stays silent (appearances is Retail's)")
+  else
+    assertEqual(got, true, "Retail: an uncollected look answers true")
+  end
+end)
+
+test("Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)", function()
   for _, leaf in ipairs({ "kinds.appearance", "hl.appearance", "hl.appearanceSound" }) do
     local row = NS.Schema:FindRow(prefix("main") .. leaf)
-    assertTrue(row.clients == C.FEATURE_CLIENTS.appearances, leaf .. " is gated by the feature")
+    assertTrue(row.clients == C.FEATURE_CLIENTS.toastAppearances, leaf .. " is declared on toastAppearances")
   end
   local seen
   local saved = O.RenderRows
@@ -267,7 +291,7 @@ test("Toasts rows: the appearance rows are Retail's", function()
     for _, row in ipairs(seen or {}) do
       if row.path == prefix("main") .. "kinds.appearance" then found = true end
     end
-    assertEqual(found, not T.forever, "drawn on Retail only")
+    assertTrue(found, "drawn on both clients, WoW Forever too")
   end)
   O.RenderRows = saved
   if not ok then error(err, 0) end
@@ -473,5 +497,65 @@ test("Toasts page: while the addon is disabled the banner's acts refuse with the
     NS.Schema:Set("settings.enabled", true)
     NS.Toasts.Test = savedTest
     if not ok then error(err, 0) end
+  end)
+end)
+
+-- ── the Style tab's Icon group (#43, F47) ────────────────────────────────────────────────────────
+
+test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)", function()
+  local P, subs, leaves, seen = prefix("main"), {}, {}, {}
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Style" then
+      if not seen[row.subgroup] then seen[row.subgroup] = true; subs[#subs + 1] = row.subgroup end
+      if row.subgroup == "Icon" then leaves[#leaves + 1] = row.path:sub(#P + 1) end
+    end
+  end
+  assertEqual(table.concat(subs, ","), "Background,Border,Text,Icon,Size,Kind colors", "Icon after Text")
+  assertEqual(table.concat(leaves, ","), table.concat({ "iconShow", "iconSize", "iconZoom", "iconAlpha",
+    "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder", "iconBorderStyleFromSkin",
+    "iconBorderColorFromSkin", "iconBorderByQuality" }, ","))
+  for _, row in ipairs(feedRows("main")) do
+    if row.subgroup == "Size" then assertTrue(row.path ~= P .. "iconSize", "Icon size moved off Size") end
+  end
+  local zoom, alpha = NS.Schema:FindRow(P .. "iconZoom"), NS.Schema:FindRow(P .. "iconAlpha")
+  assertEqual(zoom.min, 0); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01); assertTrue(zoom.isPercent)
+  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
+  assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
+  assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
+  assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")
+  assertEqual(NS.Schema:FindRow(P .. "iconShow").default, true)
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderByQuality").label, "Use the quality color")
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderByQuality").default, false)
+  assertEqual(NS.Schema:FindRow(P .. "iconBorderStyleFromSkin").default, true, "the skin's edge by default")
+  -- options-ui-§22: Size, Zoom and Opacity matter only while Show icon is on, so they gray, never hide.
+  local saved = NS.Schema:Get(P .. "iconShow")
+  for _, l in ipairs({ "iconSize", "iconZoom", "iconAlpha" }) do
+    local row = NS.Schema:FindRow(P .. l)
+    assertEqual(type(row.disabledIf), "function", l .. ": a predicate")
+    NS.Schema:Set(P .. "iconShow", true)
+    assertFalse(row.disabledIf(row), l .. " is live with the icon on")
+    NS.Schema:Set(P .. "iconShow", false)
+    assertTrue(row.disabledIf(row), l .. " grays with the icon off")
+    assertTrue(row.tooltip:find("Needs Show icon.", 1, true) ~= nil, l .. " says what it needs")
+  end
+  NS.Schema:Set(P .. "iconShow", saved)
+  -- Use the quality color colors only the icon's own edge: gray under Show icon off or the skin's border.
+  local q, savedSkin = NS.Schema:FindRow(P .. "iconBorderByQuality"), NS.Schema:Get(P .. "iconBorderStyleFromSkin")
+  assertEqual(type(q.disabledIf), "function", "the quality row: a predicate")
+  NS.Schema:Set(P .. "iconShow", true); NS.Schema:Set(P .. "iconBorderStyleFromSkin", false)
+  assertFalse(q.disabledIf(q), "live with the icon on and its own edge")
+  NS.Schema:Set(P .. "iconBorderStyleFromSkin", true)
+  assertTrue(q.disabledIf(q), "gray under the skin's border")
+  NS.Schema:Set(P .. "iconBorderStyleFromSkin", false); NS.Schema:Set(P .. "iconShow", false)
+  assertTrue(q.disabledIf(q), "gray with the icon off")
+  assertTrue(q.tooltip:find("Needs Show icon on and Use the skin's border off.", 1, true) ~= nil, "says what it needs")
+  NS.Schema:Set(P .. "iconShow", saved); NS.Schema:Set(P .. "iconBorderStyleFromSkin", savedSkin)
+end)
+
+test("Toasts page: the Style tab draws the Icon group's rows (F47)", function()
+  onPage("main", "Style", function(widgets)
+    for _, label in ipairs({ "Show icon", "Zoom (%)", "Opacity", "Use the quality color" }) do
+      assertTrue(findByLabel(widgets, label) ~= nil, "drawn: " .. label)
+    end
   end)
 end)

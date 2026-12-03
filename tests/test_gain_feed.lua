@@ -93,7 +93,7 @@ end)
 
 -- ── wants and Recompute ──────────────────────────────────────────────────────────────────────
 
-test("GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by feature", function()
+test("GainFeed: Recompute takes wants from each enabled feed's kinds, appearances by toastAppearances", function()
   local g, feeds = G(), NS.db.profile.settings.toasts.feeds
   local saved = {}
   for fid, f in pairs(feeds) do saved[fid] = f.enabled end
@@ -110,7 +110,8 @@ test("GainFeed: Recompute takes wants from each enabled feed's kinds, appearance
     assertEqual(tostring(g.wants.ITEM) .. tostring(g.wants.GOLD) .. tostring(g.wants.CURRENCY), "falsefalsefalse")
     feeds.progress.enabled, feeds.main.enabled = false, true
     g:Recompute()
-    assertEqual(g.wants.APPEARANCE, NS.Constants.FEATURE.appearances == true, "appearances only where a feature")
+    assertTrue(g.wants.APPEARANCE, "the toasts want appearances on both clients (toastAppearances, F43)")
+    assertTrue(g.toastWants.APPEARANCE, "and they are the feeds' part")
     assertTrue(g.toastWants.ITEM, "toastWants is the feeds' part")
     g:SetFarm({ GOLD = true })
     feeds.main.enabled = false

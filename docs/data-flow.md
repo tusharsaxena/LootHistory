@@ -172,12 +172,12 @@ The three gate settings are cached as file-local upvalues (`modules/Collector.lu
 
 ## Reputation and appearances
 
-Two more owners write History rows without a chat line: `modules/Reputation.lua` (`kind = REPUTATION`, both clients) and `modules/Appearance.lua` (`kind = APPEARANCE`, Retail only by declaration, `C.FEATURE.appearances`). Neither parses chat text, neither posts a Reconciler claim (nothing is held, and an itemID claim would cancel the real item's diff row), and neither stamps a price. The record shapes are in [schema.md](schema.md#reputation-records); the design is `docs/superpowers/specs/2026-11-27-rep-appearance-capture-design.md`.
+Two more owners write History rows without a chat line: `modules/Reputation.lua` (`kind = REPUTATION`, both clients) and `modules/Appearance.lua` (`kind = APPEARANCE`, Retail only by declaration, `C.FEATURE.appearances`; its two event rows are declared on both clients for the toasts, `C.FEATURE.toastAppearances`, and on WoW Forever a collected source is only the gain feed's APPEARANCE, never a row, and nothing is read before `NS.State.loginSettled`, #43 F43). Neither parses chat text, neither posts a Reconciler claim (nothing is held, and an itemID claim would cancel the real item's diff row), and neither stamps a price. The record shapes are in [schema.md](schema.md#reputation-records); the design is `docs/superpowers/specs/2026-11-27-rep-appearance-capture-design.md`.
 
 | Event (`bus` row) | Owner | Payload read | Bucket |
 |---|---|---|---|
 | `FACTION_STANDING_CHANGED` | `Reputation` | `factionID` (arg 1) only | `repEvent` |
-| `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` (Retail) | `Appearance` | `sourceID` (arg 1) | `appearanceEvent` |
+| `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` (both; rows on Retail only) | `Appearance` | `sourceID` (arg 1) | `appearanceEvent` |
 
 Each owner has its own capture switch (`settings.recordReputation`, `settings.recordAppearances`, both on by default). The module keeps a private `_settings` target while the addon is up, and its rows are registered only while the switch is on, so unticking one **unregisters** its rows, the same as `trackLedger` does for the Reconciler. It is not a draw gate ([disabled-state.md](disabled-state.md)).
 

@@ -167,14 +167,15 @@ local function syncObservers()
 end
 
 --- Rebuild `toastWants`, `toastOn`, `wants` and `on` from the feeds' settings and the farm's set, then let each
---- observer register or unregister to match. Appearances are wanted only where they are a feature.
+--- observer register or unregister to match. Appearances are wanted by the toasts where the toasts have
+--- them (`toastAppearances`, F43) and by the farm only where they are a feature (`appearances`).
 function GainFeed:Recompute()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   local feeds = s and s.toasts and s.toasts.feeds
   local farm, any, toastAny = self._farm, false, false
   for leaf, kind in pairs(C.TOAST_KIND_KEYS) do
     local want = feedWants(feeds, leaf)
-    if kind == C.GainKind.APPEARANCE and not C.FEATURE.appearances then want = false end
+    if kind == C.GainKind.APPEARANCE and not C.FEATURE.toastAppearances then want = false end
     self.toastWants[kind] = want
     toastAny = toastAny or want
     local w = want or (farm ~= nil and farm[kind] == true and (kind ~= C.GainKind.APPEARANCE or C.FEATURE.appearances))

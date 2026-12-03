@@ -97,7 +97,7 @@ test("Toasts: the stand-up builds the three feeds through NS.NewFeed with the ho
       assertEqual(d.name, "LootHistoryToastFeed_" .. fid)
       assertEqual(d.owner, "LootHistory", "the seam stamps the skin owner, the folder name")
       for _, k in ipairs({ "content", "merge", "layout", "motion", "style", "onClick", "onEnter", "onLeave",
-                           "onMoved", "onAnchorClick", "debug" }) do
+                           "onMoved", "onAnchorClick", "onClose", "debug" }) do
         assertEqual(type(d[k]), "function", fid .. ": d." .. k)
       end
       assertTrue(d.merge == NS.ToastModel.Merge, "the merge reducer is the model's")
@@ -290,15 +290,35 @@ test("Toasts: a merged, queued or plain toast plays no sound, nor one whose soun
   end)
 end)
 
-test("Toasts: an appearance folds into its item's toast instead of a toast of its own", function()
+local function look(itemID, newLook)
+  return { kind = "APPEARANCE", dir = "IN", id = 900, itemID = itemID, qty = 1, name = "Look", newLook = newLook }
+end
+
+test("Toasts: appearance never folds into its item (F42)", function()
+  -- red under: the absorb step still in pushInto, so the look marks the item's toast and no `a` toast
+  -- is pushed. Both clients: the kind is toastAppearances' (F43).
   withFeeds(nil, function()
-    if not C.FEATURE.appearances then return end
     Toasts:OnGain(item(7, 1, 3))
     local p = feed("main"):Get("i:7")
-    Toasts:OnGain({ kind = "APPEARANCE", dir = "IN", id = 900, itemID = 7, qty = 1, name = "Look", newLook = true })
-    assertEqual(feed("main"):Get("a"), nil, "no appearance toast")
-    assertTrue(p.newLook, "the item's toast took the look")
-    assertEqual(feed("main"):Stats().waiting, 1)
+    Toasts:OnGain(look(7, true))
+    local a = feed("main"):Get("a")
+    assertTrue(a ~= nil and a.kind == "APPEARANCE", "the appearance has a toast of its own, keyed a")
+    assertEqual(p.lookGot, nil, "the item's payload has no lookGot")
+    assertEqual(p.newLook, nil, "nor the look's newLook")
+    assertEqual(feed("main"):Stats().waiting, 2)
+  end)
+end)
+
+test("Toasts: item after appearance keeps both toasts (F42)", function()
+  -- red under: the item gain dismissing the one-look appearance toast and taking the look over
+  withFeeds(nil, function()
+    Toasts:OnGain(look(7, true))
+    Toasts:OnGain(item(7, 1, 3))
+    local a, p = feed("main"):Get("a"), feed("main"):Get("i:7")
+    assertTrue(a ~= nil, "the appearance toast stays")
+    assertTrue(p ~= nil, "beside the item's")
+    assertEqual(p.lookGot, nil); assertEqual(p.newLook, nil)
+    assertEqual(feed("main"):Stats().waiting, 2)
   end)
 end)
 
@@ -467,7 +487,8 @@ test("Toasts: an unlocked, empty feed previews its samples; a lock clears them",
   end)
   assertEqual(table.concat(log, ","), "SetLocked:false,Preview:" .. #NS.ToastSample.ForFeed("main")
     .. ",SetLocked:true,ClearPreview", "one sample per kind the feed shows, cleared on the lock")
-  assertEqual(#NS.ToastSample.ForFeed("main"), C.FEATURE.appearances and 6 or 5, "Loot shows its kinds' samples (F13, F19)")
+  assertEqual(#NS.ToastSample.ForFeed("main"), 4,
+    "Loot shows one sample per kind it shows (F41): item, money, currency, appearance (on both, F43)")
 end)
 
 test("Toasts: an unlock over live rows previews nothing", function()
@@ -655,18 +676,22 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
   assertTrue(found[2]:find("unlock", 1, true) ~= nil and found[2]:find("test", 1, true) ~= nil, found[2])
 end)
 
-test("ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)", function()
+test("ToastSample: one sample per kind, routed by each feed's kinds (F13, F41)", function()
   withFeeds({ main = { enabled = true, kinds = { item = true, money = true, currency = true, reputation = true,
                                                  appearance = true, xp = true, skill = true } },
               progress = { enabled = true, kinds = { item = false, money = false, currency = false, reputation = true,
                                                      appearance = false, xp = true, skill = true } } }, function()
     local names = {}
     for i, pair in ipairs(NS.ToastSample.ForFeed("main")) do names[i] = pair[2].sample end
-    -- Presented in this order, so the newest, the one a feed's Shown at once never drops, comes last:
-    -- the upgrade (F13's headline); the junk, least telling, first, so a default feed drops it (final review).
-    local want = "junk,stack,money,currency," .. (C.FEATURE.appearances and "appearance," or "")
-      .. "repGain,repLoss,xp,skill,upgrade"
-    assertEqual(table.concat(names, ","), want, "every type, in order")
+    -- Presented in this order, so the newest, nearest the anchor, is the upgrade (F13's headline). One
+    -- per kind (F41): the junk, the cloth stack and the reputation loss are gone.
+    local want = "money,currency,repGain,appearance,xp,skill,upgrade"
+    assertEqual(table.concat(names, ","), want, "one per kind, in order")
+    local kinds = {}
+    for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
+      assertTrue(kinds[pair[2].kind] == nil, "one sample of kind " .. pair[2].kind)
+      kinds[pair[2].kind] = true
+    end
     local keys = {}
     for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
       assertTrue(keys[pair[1]] == nil, "a key of its own: " .. tostring(pair[1]))
@@ -674,12 +699,11 @@ test("ToastSample: test mode shows one toast of every type, routed by each feed'
     end
     names = {}
     for i, pair in ipairs(NS.ToastSample.ForFeed("progress")) do names[i] = pair[2].sample end
-    assertEqual(table.concat(names, ","), "repGain,repLoss,xp,skill", "routed by the feed's kinds")
+    assertEqual(table.concat(names, ","), "repGain,xp,skill", "routed by the feed's kinds")
     local byName = {}
     for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do byName[pair[2].sample] = pair[2] end
-    assertEqual(byName.junk.quality, 0, "junk is poor quality")
-    assertTrue(byName.stack.qty > 1, "a stack")
-    assertEqual(byName.repLoss.dir, "OUT", "a reputation loss")
+    assertEqual(byName.repGain.dir, "IN", "the reputation sample is the gain")
+    assertEqual(byName.upgrade.lookGot, nil, "the upgrade carries no lookGot (F42)")
     assertTrue(byName.upgrade.sampleUpgrade > 0 and byName.upgrade.ilvl ~= nil, "the upgrade's own numbers")
     assertTrue(byName.currency.sampleCap[1] / byName.currency.sampleCap[2] >= 0.9, "near its cap")
   end)
@@ -817,21 +841,21 @@ test("Toasts: a bus GAIN presents a row on the live Feed and paints its title", 
   end)
 end)
 
-test("Toasts: the unlock Preview paints a sample row per kind the feed shows, up to its cap", function()
+test("Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once", function()
   withFeeds(nil, function()
     clearAll()
     withPaintedFeed("main", function(f, strings, errors)
       assertTrue(Toasts:SetUnlocked("main", true), "the live Feed unlocks out of combat")
       local s, n = f:Stats(), #NS.ToastSample.ForFeed("main")
       assertTrue(s.shown > 0, "the built feed has a cap")
-      assertEqual(s.live, math.min(n, s.shown), "the samples present, the feed's cap of them")
+      assertEqual(s.live, n, "every sample present: the preview lifts the cap by its own count")
       local titled = 0
       for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
         local spec = { lines = { {}, {}, {} } }
         NS.ToastContent.Content("main", spec, pair[2], pair[1])
         if spec.title and spec.title ~= "" and painted(strings, spec.title) > 0 then titled = titled + 1 end
       end
-      assertEqual(titled, n, "every sample went through the paint (the oldest past the cap then drop)")
+      assertEqual(titled, n, "every sample went through the paint")
       assertEqual(#errors, 0, table.concat(errors, "; "))
       assertFalse(Toasts:SetUnlocked("main", false))
       assertEqual(f:Stats().live, 0, "the lock frees the preview rows")
@@ -995,135 +1019,6 @@ test("B:ShowGain on the real window opens History and searches it", function()
   end)
   if B.SetSearchText then B:SetSearchText("") end
   B:Hide()
-  if not ok then error(err, 0) end
-end)
-
--- ── test mode, the Test act and the strips (§8.7, M3.6) ──────────────────────────────────────
-
---- A stand-in on the stub's surface that records Preview, ClearPreview, SetStrip and Push.
-local function stripFake()
-  local f, log = {}, {}
-  for k, v in pairs(NS.FeedStub) do f[k] = v end
-  f.Preview = function(_, list) log[#log + 1] = "Preview:" .. #list; return #list end
-  f.ClearPreview = function() log[#log + 1] = "ClearPreview" end
-  f.SetStrip = function(_, kind, text) log[#log + 1] = "Strip:" .. tostring(kind) .. ":" .. tostring(text) end
-  f.Push = function(_, key, p) log[#log + 1] = "Push:" .. tostring(key) .. ":" .. tostring(p and p.kind); return "new" end
-  return f, log
-end
-
-local function has(log, entry)
-  for _, e in ipairs(log) do if e == entry then return true end end
-  return false
-end
-
-test("Toasts: test mode previews each enabled feed's samples under the test strip; off clears both", function()
-  local f, log = stripFake()
-  withFake(f, function()
-    Toasts:SetTestMode(true)
-    local n = #NS.ToastSample.ForFeed("main")
-    assertTrue(has(log, "Preview:" .. n), "one sticky sample per kind the feed shows")
-    assertTrue(has(log, "Strip:test:Test mode"), "the test strip")
-    for i = #log, 1, -1 do log[i] = nil end
-    Toasts:SetTestMode(false)
-    assertTrue(has(log, "ClearPreview")); assertTrue(has(log, "Strip:nil:nil"), "the strip hidden")
-  end)
-  assertEqual(Toasts._testMode, nil)
-end)
-
-test("Toasts: test mode leaves a disabled feed alone", function()
-  withFeeds({ extra = { enabled = false } }, function()
-    Toasts:SetTestMode(true)
-    local ok, err = pcall(function()
-      assertEqual(feed("extra"):Stats().live, 0, "no samples on a feed that is off")
-      assertTrue(feed("main"):Stats().live > 0, "the enabled Main feed shows them")
-    end)
-    Toasts:SetTestMode(false)
-    assertEqual(feed("main"):Stats().live, 0, "test mode off clears the samples")
-    if not ok then error(err, 0) end
-  end)
-end)
-
-test("Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both", function()
-  local seen, saved = {}, Toasts.SetTestMode
-  Toasts.SetTestMode = function(self, on) seen[#seen + 1] = tostring(on); return saved(self, on) end
-  local ok, err = pcall(function()
-    assertTrue(NS.BrowserTable:SetTestMode(true))
-    assertTrue(Toasts._testMode == true)
-    NS.BrowserTable:EndTestModeForCombat()
-    assertEqual(Toasts._testMode, nil, "the existing end of test mode reaches the feeds")
-  end)
-  Toasts.SetTestMode = saved
-  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
-  clearAll()
-  if not ok then error(err, 0) end
-  assertEqual(table.concat(seen, ","), "true,false")
-end)
-
-test("Toasts: the Test act pushes each sample once with no key, works on a disabled feed, refused in combat", function()
-  local f, log = stripFake()
-  local saved = NS.db.profile.settings.toasts.feeds.main.enabled
-  NS.db.profile.settings.toasts.feeds.main.enabled = false
-  NS.ToastModel.Rebuild()
-  local ok, err = pcall(withFake, f, function()
-    local n = Toasts:Test("main")
-    assertEqual(n, #NS.ToastSample.ForFeed("main"), "every sample pushed")
-    assertTrue(has(log, "Push:nil:ITEM"), "with no key, so it never merges")
-    for i = #log, 1, -1 do log[i] = nil end
-    local lines, savedPrint = {}, NS.Print
-    NS.Print = function(l) lines[#lines + 1] = l end
-    local savedCombat = rawget(M, "UnitAffectingCombat")
-    M.UnitAffectingCombat = function() return true end
-    local refused = Toasts:Test("main")
-    M.UnitAffectingCombat = savedCombat
-    NS.Print = savedPrint
-    assertEqual(refused, 0); assertEqual(#log, 0, "nothing pushed in combat")
-    assertEqual(lines[1], "Test toasts cannot show in combat.")
-  end)
-  NS.db.profile.settings.toasts.feeds.main.enabled = saved
-  NS.ToastModel.Rebuild()
-  if not ok then error(err, 0) end
-end)
-
-test("Toasts: a Test push is a copy, never the shared sample", function()
-  local pushed
-  local f = stripFake()
-  f.Push = function(_, _, p) pushed = pushed or p; return "new" end
-  withFake(f, function() Toasts:Test("main") end)
-  local sample = NS.ToastSample.ForFeed("main")[1][2]
-  assertTrue(pushed ~= nil and pushed ~= sample, "the Feed gets its own payload")
-  assertEqual(pushed.kind, sample.kind)
-end)
-
-test("Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)", function()
-  -- red under: the push copying the gain's fields alone (ToastModel.NewPayload), which dropped the
-  -- sample's cap, AH price, counts and upgrade, so the pushed toast read the client for them.
-  local pushed = {}
-  local f = stripFake()
-  f.Push = function(_, _, p) pushed[#pushed + 1] = p; return "new" end
-  withFake(f, function() Toasts:Test("main") end)
-  local by = {}
-  for _, p in ipairs(pushed) do if p.sample then by[p.sample] = p end end
-  assertTrue(by.upgrade ~= nil, "the upgrade pushed, named")
-  assertEqual(by.upgrade.sampleUpgrade, NS.ToastSample.ForKind("ITEM").sampleUpgrade)
-  assertTrue(by.upgrade.sampleAH ~= nil and by.upgrade.ilvl ~= nil and by.upgrade.extrasRead, "its prices and level")
-  assertTrue(by.currency and by.currency.sampleCap ~= nil, "the currency's cap")
-end)
-
-test("Toasts: the sim strip wins over the test strip while a session runs", function()
-  local f, log = stripFake()
-  local savedSim = NS.Sim.IsActive
-  local ok, err = pcall(withFake, f, function()
-    Toasts:SetTestMode(true)
-    NS.Sim.IsActive = function() return true end
-    Toasts.SyncStrips()
-    assertEqual(log[#log], "Strip:sim:Sim mode")
-    NS.Sim.IsActive = savedSim
-    Toasts.SyncStrips()
-    assertEqual(log[#log], "Strip:test:Test mode", "the test strip back when the session ends")
-    Toasts:SetTestMode(false)
-  end)
-  NS.Sim.IsActive = savedSim
-  Toasts._testMode = nil
   if not ok then error(err, 0) end
 end)
 
@@ -1293,7 +1188,7 @@ test("ToastSample: a default Loot feed's Shown at once keeps the upgrade sample 
   local shown = NS.defaults.profile.settings.toasts.feeds.main.shown
   local kept = {}
   for i = math.max(1, #list - shown + 1), #list do kept[list[i][2].sample] = true end
-  assertTrue(kept.upgrade and kept.money and kept.currency, "the cap drops the junk first")
+  assertTrue(kept.upgrade, "the upgrade is never the one the cap drops")
 end)
 
 test("Slash: a target works in either order, and the bare verbs keep their meaning (F29)", function()

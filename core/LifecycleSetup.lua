@@ -214,7 +214,8 @@ local STAND_DOWN_STEPS = {
   -- until the stand-up; the segment editor's icon buttons say why meanwhile.
   method("TooltipPage", "StandDown"),
   -- The Toasts page's Layout tab (round 2's F34, settings/PanelToastLayout.lua): its preview row, the
-  -- Feed's row outside any feed, handed back; the next draw of the tab takes a fresh one.
+  -- Feed's row outside any feed, handed back (the next draw of the tab takes a fresh one), and its Icon
+  -- picker's openers grayed on the lease the step above stood down (#43 F46).
   method("ToastLayoutPage", "StandDown"),
   cancelDeferralsStep,
   -- Hidden here as well as refused in the ladder, and both are needed: the ladder stops the window
@@ -254,6 +255,8 @@ local STAND_UP_STEPS = {
   method("HoldingsTally", "Enable"), method("HoldingsTip", "Enable"),
   method("HoldingsAPI", "Enable"),
   method("TooltipPage", "StandUp"),
+  -- The Toasts page Layout tab's Icon picker (#43 F46), on that lease: its openers live again.
+  method("ToastLayoutPage", "StandUp"),
   standUpLogStep,
 }
 

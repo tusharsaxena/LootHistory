@@ -20,8 +20,9 @@ local Compat = NS.Compat
 -- guard and every number through a secret test before it is compared or concatenated (client-quirks-§2):
 -- a secret is never stored and never a table key. The renown, friendship, guild and paragon reads are
 -- presence-checked: that fills an API gap inside reputation, a feature both clients have (clients-§3),
--- and WoW Forever simply answers "base". Appearances are a whole feature, declared Retail-only
--- (C.FEATURE.appearances) and gated where its rows register, never here.
+-- and WoW Forever simply answers "base". History appearances are declared Retail-only
+-- (C.FEATURE.appearances); the event rows are declared under C.FEATURE.toastAppearances (both
+-- clients, #43 F43). Both are gated where the rows register, never here.
 
 -- A plain (non-secret), non-empty string, or nil. Compat.IsSecret (core/CompatClient.lua, above)
 -- is read at call time.

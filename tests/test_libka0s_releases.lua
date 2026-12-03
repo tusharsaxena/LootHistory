@@ -872,8 +872,23 @@ test("v1.124.1: the vendored minors and the kit revision match the release", fun
   local function mods(major) return T.mocks.LibStub(major, true).MODULES end
   assertEqual(mods("LibKa0s-Widgets-1.0").WidgetsDragPlace, 2)
   local feed = mods("LibKa0s-Feed-1.0")
-  assertEqual(feed.Feed, 4); assertEqual(feed.FeedModel, 6); assertEqual(feed.FeedRow, 5)
-  assertEqual(feed.FeedRowFit, 2); assertEqual(feed.FeedInput, 3); assertEqual(feed.FeedPreview, 2)
+  assertEqual(feed.Feed, 4); assertEqual(feed.FeedInput, 3)
+  -- FeedModel, FeedRow, FeedRowFit and FeedPreview moved one minor in v1.125.0, pinned there.
+  assertTrue(feed.FeedModel >= 6); assertTrue(feed.FeedRow >= 5)
+  assertTrue(feed.FeedRowFit >= 2); assertTrue(feed.FeedPreview >= 2)
   assertEqual(mods("LibKa0s-Callout-1.0").Callout, 7)
+  assertEqual(T.KIT_VERSION, 68)
+end)
+
+-- v1.125.0 (unreleased, branch feat/2026-12-03-lh-toast-feedback-43; Loot History feedback round 3, #43 F45, F47,
+-- F48): LibKa0s-Feed-1.0 key 4.7.6.3.3.3. FeedModel 7 and FeedRow 6 (layout.countEdge; style.iconZoom, iconAlpha,
+-- iconBorderFromSkin and the icon's own edge; style.barAlpha in every color mode), FeedRowFit 3 (the corner count
+-- fitted first) and FeedPreview 3 (its rect at the corner); Feed 4 and FeedInput 3 unchanged, the kit unmoved at 68.
+test("v1.125.0: the vendored minors and the kit revision match the release", function()
+  local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
+  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.125.0")
+  assertEqual(feed.MODULES.Feed, 4); assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
+  assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
+  assertEqual(feed.MODULES.FeedPreview, 3)
   assertEqual(T.KIT_VERSION, 68)
 end)

@@ -83,7 +83,8 @@ local OWNED = {
   "event:CHALLENGE_MODE_RESET:nil",
   -- modules/Reputation.lua (Record reputation defaults on); its SettingsChanged is named below.
   "event:FACTION_STANDING_CHANGED:nil",
-  -- modules/Appearance.lua (Record appearances defaults on; Retail only, removed below).
+  -- modules/Appearance.lua (Record appearances defaults on, Retail; on WoW Forever the default Loot
+  -- feed takes appearances, F43).
   "event:TRANSMOG_COLLECTION_SOURCE_ADDED:nil",
   "event:TRANSMOG_COLLECTION_SOURCE_REMOVED:nil",
   "event:PLAYER_REGEN_DISABLED:nil",
@@ -117,11 +118,10 @@ local OWNED = {
   "message:Ka0s_LootHistory_HoldingsChanged:nil",
 }
 -- The warband bank's two events are Retail-only (R1, clients-§4), and so are the keystone's four
--- (R2), and so are the appearances' two (rep/appearance spec, D7): WoW Forever registers none of them.
+-- (R2): WoW Forever registers none of them. The appearances' two serve both since #43 (F43).
 local RETAIL_ONLY_EVENTS = { ["event:ACCOUNT_MONEY:nil"] = true, ["event:PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED:nil"] = true,
   ["event:CHALLENGE_MODE_START:nil"] = true, ["event:CHALLENGE_MODE_COMPLETED:nil"] = true,
-  ["event:ZONE_CHANGED_NEW_AREA:nil"] = true, ["event:CHALLENGE_MODE_RESET:nil"] = true,
-  ["event:TRANSMOG_COLLECTION_SOURCE_ADDED:nil"] = true, ["event:TRANSMOG_COLLECTION_SOURCE_REMOVED:nil"] = true }
+  ["event:ZONE_CHANGED_NEW_AREA:nil"] = true, ["event:CHALLENGE_MODE_RESET:nil"] = true }
 if T.forever then
   for i = #OWNED, 1, -1 do if RETAIL_ONLY_EVENTS[OWNED[i]] then table.remove(OWNED, i) end end
 end

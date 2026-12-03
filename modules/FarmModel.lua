@@ -421,7 +421,9 @@ local function admissible(g)
   if not apply or type(g.qty) ~= "number" or g.qty <= 0 then return nil end
   if NEEDS_ID[g.kind] and g.id == nil then return nil end
   if BY_SOURCE[g.kind] and (g.dir ~= "IN" or not countsSource(g)) then return nil end
-  if g.kind == "APPEARANCE" and g.dir ~= "IN" then return nil end
+  -- A look counts only where appearances are a feature (Retail): on WoW Forever the toasts send
+  -- them (toastAppearances, F43) but the New appearances line stays absent and its tally 0.
+  if g.kind == "APPEARANCE" and (g.dir ~= "IN" or not C.FEATURE.appearances) then return nil end
   return apply
 end
 

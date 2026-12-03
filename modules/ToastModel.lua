@@ -8,6 +8,8 @@ local C = NS.Constants
 -- This file decides WHICH feed takes a gain and WHAT it keeps of it:
 --
 --   M.Config(fid)        the host's flat snapshot of one feed's settings (M.Rebuild drops it)
+--   M.LiftShown(fid, n)  the Test act's lift of the feed's Shown at once cap (#43, F41); nil clears it
+--   M.LiftPreview(fid, n)  test mode's and the unlock's lift of the same cap, by the samples shown
 --   M.LayoutFor / MotionFor / StyleFor(fid)
 --                        the Feed descriptor's `layout`, `motion` and `style` getters: one reused table
 --                        per feed, filled from the profile. The Feed reads them on its first build and
@@ -17,7 +19,8 @@ local C = NS.Constants
 --   M.NewPayload(g)      a copy of the reused GAIN scratch (the Feed stores a payload untouched)
 --   M.FreePayload(p)     wiped back onto the spare list
 --   M.Merge(old, new)    the descriptor's `d.merge` reducer: sums into `old`, frees `new`
---   M.Absorb(feed, g)    a new appearance folded into its item's toast, either order
+--
+-- An appearance is a toast of its own (#43, F42): it never folds into its item's toast.
 --
 -- Binds NS.Constants at load only; everything else (the profile, GainFeed.FIELDS) at call time.
 
@@ -34,6 +37,18 @@ end
 -- ── The host's config snapshot (§7.1) ────────────────────────────────────────────────────────
 
 local cfgCache = {}
+local lifts = {}   -- fid -> how many of the Test act's toasts are up (M.LiftShown); Rebuild keeps it
+local previewLifts = {}   -- fid -> how many sticky samples test mode or the unlock shows (M.LiftPreview)
+
+-- The Shown at once the Feed is handed: the stored cap plus the Test act's toasts still up and the
+-- samples test mode or the unlock shows, so they take slots of their own and a live gain still meets
+-- the stored cap (never past the Feed's SHOWN_MAX).
+local function shownOf(fid, stored)
+  local n = (lifts[fid] or 0) + (previewLifts[fid] or 0)
+  stored = tonumber(stored)
+  if n == 0 then return stored end
+  return math.min((stored or 0) + n, C.TOAST_SHOWN_MAX)
+end
 
 local function setOf(src, into)
   wipe(into)
@@ -47,7 +62,7 @@ local function fillKinds(src, into)
   wipe(into)
   for leaf, kind in pairs(C.TOAST_KIND_KEYS) do
     local on = type(src) == "table" and src[leaf] == true
-    if kind == C.GainKind.APPEARANCE and not C.FEATURE.appearances then on = false end
+    if kind == C.GainKind.APPEARANCE and not C.FEATURE.toastAppearances then on = false end
     into[kind] = on
   end
   return into
@@ -62,6 +77,12 @@ local function fillConfig(c, f)
   c.hl, c.colors = type(f.hl) == "table" and f.hl or {}, type(f.colors) == "table" and f.colors or {}
   c.showInCombat, c.clickThrough = f.showInCombat ~= false, f.clickThrough == true
   c.hoverTip = f.hoverTip ~= false
+  -- The icon (#43, F47): drawn unless Show icon is off; its edge in the quality color; its own edge
+  -- (the skin not drawing it) in the skin's icon border color, which the content resolves per paint so
+  -- a skin switch's repaint reads the new one. The class color comes first and rides the style.
+  c.iconShow, c.iconByQuality = f.iconShow ~= false, f.iconBorderByQuality == true
+  c.iconEdgeSkin = f.iconBorderStyleFromSkin == false and f.iconBorderColorFromSkin ~= false
+    and f.useClassColorIconBorder ~= true
 end
 
 --- The flat snapshot of feed `fid` (cached until M.Rebuild). Draw paths read this, never the profile.
@@ -72,6 +93,7 @@ function M.Config(fid)
   c = c or { kinds = {}, hideSources = {} }
   cfgCache[fid] = c
   local f = feedSettings(fid)
+  c.shown = shownOf(fid, f and f.shown)
   if f then
     fillConfig(c, f)
   else
@@ -79,9 +101,29 @@ function M.Config(fid)
     fillKinds(nil, c.kinds)
     wipe(c.hideSources)
     c.hl, c.colors = {}, {}
+    c.iconShow, c.iconByQuality, c.iconEdgeSkin = true, false, false
   end
   c.fresh = true
   return c
+end
+
+--- Lift feed `fid`'s Shown at once by `n`, the Test act's toasts up (#43, F41: every kind it pushes
+--- shows at once, and live gains keep the cap): Config(fid).shown and LayoutFor(fid).shown answer
+--- stored + n, capped at C.TOAST_SHOWN_MAX. nil clears it. The host Refresh()es the feed after, so the Feed re-reads it; a
+--- settings write (Rebuild) keeps it.
+function M.LiftShown(fid, n)
+  lifts[fid] = tonumber(n)
+  local c = cfgCache[fid]
+  if c then c.fresh = nil end
+end
+
+--- Lift feed `fid`'s Shown at once by `n`, the sticky samples test mode or the unlock shows (#43, the
+--- owner's follow-up to F41: the preview shows every kind at once, as the Test act does), on top of
+--- any Test act lift. nil clears it. The host Refresh()es the feed after, as for M.LiftShown.
+function M.LiftPreview(fid, n)
+  previewLifts[fid] = tonumber(n)
+  local c = cfgCache[fid]
+  if c then c.fresh = nil end
 end
 
 --- Drop every cached snapshot (a settings write, a profile switch); the next Config re-reads.
@@ -124,8 +166,10 @@ function M.LayoutFor(fid)
   if not f then return t end
   t.slot, t.x, t.y = f.slot, f.x, f.y
   t.grow = f.grow == "down" and "DOWN" or "UP"
-  t.shown, t.width, t.rowHeight, t.iconSize = f.shown, f.width, f.rowHeight, f.iconSize
+  t.shown, t.width, t.rowHeight, t.iconSize = shownOf(fid, f.shown), f.width, f.rowHeight, f.iconSize
   t.padding, t.gap, t.align, t.iconSide = f.padding, f.gap, f.align, f.iconSide
+  -- The Top right slot draws at the toast's corner, the title fitted before it (#43, F45), always.
+  t.countEdge = true
   return t
 end
 
@@ -159,7 +203,7 @@ local STYLE_SAME = {
   "fontColorFromSkin", "fontColor",
 }
 
-local bgClass, bgClass2, barClass, trackClass = {}, {}, {}, {}
+local bgClass, bgClass2, barClass, trackClass, iconClass = {}, {}, {}, {}, {}
 local barFill = {}   -- fid -> the reused bar color with the opacity folded in
 
 -- The countdown bar's leaves under the Feed's own key names (F25).
@@ -195,8 +239,9 @@ local function classFill(t, f, fid)
 end
 
 --- The bar's color for the Feed: the swatch, or the class color under Use class color (which turns
---- the skin's off, as the background's does), with Bar opacity as its alpha; the track's class color
---- the same way. Never writes the stored swatch.
+--- the skin's off, as the background's does); the track's class color the same way. Bar opacity rides
+--- `barAlpha`, which the library multiplies into whichever color it draws, the skin's included (F48),
+--- so it is never folded into the swatch. Never writes the stored swatch.
 local function barFillOf(t, f, fid)
   local src = f.barColor
   if f.useClassColorBar == true then
@@ -207,14 +252,29 @@ local function barFillOf(t, f, fid)
     local into = barFill[fid] or {}
     barFill[fid] = into
     into.r, into.g, into.b = src.r, src.g, src.b
-    into.a = (tonumber(src.a) or 1) * (tonumber(f.barAlpha) or 1)
+    into.a = tonumber(src.a) or 1
     t.barColor = into
   else
     t.barColor = nil
   end
+  t.barAlpha = tonumber(f.barAlpha) or 1
   if f.useClassColorBarTrackColor == true then
     local c = classColor(f.barTrackColor, trackClass, fid)
     if c then t.barTrackColor, t.barTrackColorFromSkin = c, false end
+  end
+end
+
+--- The icon's look (#43, F47): the crop and the opacity as stored; the edge from the skin while
+--- Use the skin's border is on (the library's S.IconBorder), else the style's own, its color the swatch
+--- or, under Use class color, the class color at the swatch's alpha. The skin's icon border color and
+--- the quality color ride the row spec (ToastContent), over this one.
+local function iconOf(t, f, fid)
+  t.iconZoom, t.iconAlpha = f.iconZoom, f.iconAlpha
+  t.iconBorderFromSkin = f.iconBorderStyleFromSkin ~= false
+  t.iconBorderStyle, t.iconBorderSize, t.iconBorderColor = f.iconBorderStyle, f.iconBorderSize, f.iconBorderColor
+  if f.useClassColorIconBorder == true then
+    local c = classColor(f.iconBorderColor, iconClass, fid)
+    if c then t.iconBorderColor = c end
   end
 end
 
@@ -222,8 +282,8 @@ end
 --- through, the three renamed toggles mapped, and the stored font sizes always drawn (Options' cause
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
 --- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
---- opacity folded into the color's alpha and its class color resolved here; the glow keys are left
---- out, so the Feed's skin defaults apply.
+--- opacity as `barAlpha` (F48) and its class color resolved here; the icon's look (F47, iconOf) is
+--- mapped; the glow keys are left out, so the Feed's skin defaults apply.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)
   if not f then return t end
@@ -238,6 +298,7 @@ function M.StyleFor(fid)
   classFill(t, f, fid)
   for i = 1, #BAR_SAME do t[BAR_SAME[i]] = f[BAR_SAME[i]] end
   barFillOf(t, f, fid)
+  iconOf(t, f, fid)
   return t
 end
 
@@ -330,51 +391,8 @@ function M.Merge(old, new)
   copyFields(old, new, MOVING)
   if old.kind == C.GainKind.APPEARANCE then copyFields(old, new, LATEST_LOOK) end
   old.newLook = old.newLook or new.newLook
-  old.lookGot = old.lookGot or new.lookGot
   old.levelUp = old.levelUp or new.levelUp
   old.highlight = old.highlight or new.highlight
   M.FreePayload(new)
   return old
-end
-
--- ── Absorbing an appearance into its item (§7.3) ─────────────────────────────────────────────
-
-local function itemKey(id) return "i:" .. tostring(id) end
-
---- Mark item payload `p` with an absorbed appearance: collected always, new (and the appearance
---- highlight) only when `new`. A known visual's other source never lights the "New appearances" glow,
---- as a standalone appearance toast of it would not.
-function M.MarkLook(p, new)
-  p.lookGot = true
-  if new then p.newLook, p.highlight = true, "appearance" end
-end
-
---- Fold an appearance and the item that taught it into one toast on `feed`. An APPEARANCE gain whose
---- item is already on the feed marks that item's payload (`lookGot`, the "Appearance collected"
---- line; a NEW look also sets `newLook` and the appearance highlight, a known visual's other source
---- does not) and repaints it: answers true, the gain is consumed. An ITEM gain arriving while the
---- feed's appearance toast names that item, one look only, dismisses the appearance toast: answers
---- false, true, and whether that look was new (push the item with the look marked). Anything else
---- answers false. `Repaint` carries no pulse (Feed doc), so an absorb shows as the glow and the extra
---- line.
-function M.Absorb(feed, g)
-  if not (feed and type(g) == "table") then return false end
-  if g.kind == C.GainKind.APPEARANCE then
-    if g.itemID == nil then return false end
-    local key = itemKey(g.itemID)
-    local p = feed:Get(key)
-    if type(p) ~= "table" then return false end
-    M.MarkLook(p, g.newLook == true)
-    feed:Repaint(key)
-    return true
-  end
-  if g.kind == C.GainKind.ITEM and g.id ~= nil then
-    local a = feed:Get("a")
-    if type(a) == "table" and a.itemID == g.id and tonumber(a.qty) == 1 then
-      local new = a.newLook == true
-      feed:Dismiss("a")
-      return false, true, new
-    end
-  end
-  return false
 end

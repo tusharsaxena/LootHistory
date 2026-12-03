@@ -50,7 +50,7 @@ local CLASSIFIED = {
   ListSkillLines = "guarded",
   PlayerXP = "wrapped", ProfessionSkills = "wrapped", CurrencyCap = "wrapped", ItemEquipInfo = "wrapped",
   ItemLevelOf = "wrapped", EquippedLink = "wrapped", IsMountItem = "wrapped", IsUncollectedLook = "wrapped",
-  CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped",
+  CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped", IconResolves = "wrapped",
   -- the toast layouts' element reads (feedback round F18): client reads, wrapped like their neighbors
   CurrencyWeekly = "wrapped", RestedXP = "wrapped", ItemTypeName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped

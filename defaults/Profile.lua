@@ -26,6 +26,12 @@ local function feed(over)
     useClassColorFont = false, fontFlags = "@skin", fontShadow = true,
     fontFromSkin = true, fontColorFromSkin = true, fontShadowFromSkin = true,
     width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 5,
+    -- The toast icon's look (#43, F47): shown, today's 7% crop, opaque, the skin's edge; the edge's own
+    -- style is the canonical border block on its `icon…` leaves, plus Use the quality color.
+    iconShow = true, iconZoom = 0.07, iconAlpha = 1,
+    iconBorderStyle = "Solid", iconBorderSize = 1, iconBorderColor = { r = 0, g = 0, b = 0, a = 1 },
+    useClassColorIconBorder = false, iconBorderStyleFromSkin = true, iconBorderColorFromSkin = true,
+    iconBorderByQuality = false,
     colors = { xp = { r = 0.898, g = 0.549, b = 1, a = 1 }, xpFromSkin = true,
                rep = { r = 0.31, g = 0.55, b = 1, a = 1 }, repFromSkin = true,
                skill = { r = 0.478, g = 0.655, b = 1, a = 1 }, skillFromSkin = true },

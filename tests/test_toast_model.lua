@@ -53,7 +53,8 @@ test("ToastModel: Config flattens a feed's settings, kinds keyed by GainKind", f
     assertTrue(c.enabled)
     assertTrue(c.kinds.ITEM and c.kinds.GOLD and c.kinds.CURRENCY, "Loot's kinds (F19)")
     assertFalse(c.kinds.XP or c.kinds.SKILL or c.kinds.REPUTATION, "the progress kinds are Progress's (F19)")
-    assertEqual(c.kinds.APPEARANCE, C.FEATURE.appearances == true, "appearances only where they are a feature")
+    assertEqual(c.kinds.APPEARANCE, C.FEATURE.toastAppearances == true,
+      "appearances where the toasts have them (toastAppearances, F43: Retail and WoW Forever)")
     assertEqual(c.minQuality, 2)
     assertTrue(c.hideSources.VENDOR)
     assertEqual(c.hideSources.MAIL, nil, "a false entry hides nothing")
@@ -318,8 +319,10 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(t) do n = n + 1 end
     local want = 0
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
-    -- + 4 mapped toggles, + 11 countdown bar keys (F25: ten passed through and the folded barColor)
-    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 11, "no key beyond the mapped ones")
+    -- + 4 mapped toggles, + 12 countdown bar keys (F25: ten passed through, barColor, and barAlpha, F48),
+    -- + 6 icon keys (F47: iconZoom, iconAlpha, iconBorderFromSkin, iconBorderStyle, iconBorderSize,
+    -- iconBorderColor)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12 + 6, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -432,87 +435,32 @@ test("ToastContent: a payload of no known kind is skipped", function()
   assertEqual(res2, false)
 end)
 
--- ── the appearance absorb (§7.3) ─────────────────────────────────────────────────────────────
+-- ── no appearance fold (F42) ─────────────────────────────────────────────────────────────────
 
---- A live feed, held (a push waits, so Get answers it with no clock to step), whose Repaint and
---- Dismiss are recorded on the way through.
-local function heldFeed()
-  local f = NS.FeedLib:New({ content = function() end })
-  f:Hold()
-  local calls = { repaint = {}, dismiss = {} }
-  local repaint, dismiss = f.Repaint, f.Dismiss
-  f.Repaint = function(self, key) calls.repaint[#calls.repaint + 1] = key; return repaint(self, key) end
-  f.Dismiss = function(self, key) calls.dismiss[#calls.dismiss + 1] = key; return dismiss(self, key) end
-  return f, calls
-end
-
-test("ToastModel: Absorb folds a new appearance into its item already on the feed", function()
-  local f, calls = heldFeed()
-  local p = M().NewPayload(gain({ kind = "ITEM", id = 7, quality = 3 }))
-  assertEqual(f:Push("i:7", p), "queued")
-  local used = M().Absorb(f, gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = true }))
-  assertTrue(used, "the appearance is consumed")
-  assertTrue(p.lookGot, "collected")
-  assertTrue(p.newLook, "the item's payload gains the look")
-  assertEqual(p.highlight, "appearance")
-  assertEqual(table.concat(calls.repaint, ","), "i:7", "and the item's toast is repainted")
-  assertFalse(M().Absorb(f, gain({ kind = "APPEARANCE", id = 901, itemID = 8 })), "no toast for item 8")
-  assertFalse(M().Absorb(f, gain({ kind = "APPEARANCE", id = 902 })), "no item named")
-  f:Clear()
+test("ToastModel: the appearance fold is gone (F42)", function()
+  -- red under: M.Absorb or M.MarkLook still published, so an appearance can still merge into its
+  -- item's toast
+  assertEqual(M().Absorb, nil, "no Absorb")
+  assertEqual(M().MarkLook, nil, "no MarkLook")
 end)
 
-test("ToastModel: Absorb of a known visual's other source marks it collected, never new", function()
-  -- red under: an absorb that sets newLook and the appearance highlight whatever g.newLook says,
-  -- so a second source of a look the player owns lights the "New appearances" glow.
-  local f = heldFeed()
-  local p = M().NewPayload(gain({ kind = "ITEM", id = 7, quality = 3 }))
-  f:Push("i:7", p)
-  assertTrue(M().Absorb(f, gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = false })))
-  assertTrue(p.lookGot, "the item still says the appearance was collected")
-  assertEqual(p.newLook, nil, "not a new look")
-  assertEqual(p.highlight, nil, "no appearance highlight")
-  f:Clear()
-  local g = heldFeed()
-  g:Push("a", M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = false })))
-  local used, look, new = M().Absorb(g, gain({ kind = "ITEM", id = 7 }))
-  assertFalse(used); assertTrue(look, "the item takes the look over")
-  assertFalse(new, "and is told it was a known visual")
-  g:Clear()
+test("ToastModel: Merge carries no lookGot (F42)", function()
+  local old = M().NewPayload(gain({ kind = "ITEM", id = 7, qty = 1 }))
+  local new = M().NewPayload(gain({ kind = "ITEM", id = 7, qty = 1 }))
+  new.lookGot = true
+  M().Merge(old, new)
+  assertEqual(old.lookGot, nil, "Item has no Appearance collected line to carry")
 end)
 
-test("ToastModel: Absorb lets an item take over a one-look appearance toast for it", function()
-  local f, calls = heldFeed()
-  assertEqual(f:Push("a", M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, newLook = true }))), "queued")
-  local used, look, new = M().Absorb(f, gain({ kind = "ITEM", id = 8 }))
-  assertFalse(used); assertEqual(look, nil, "another item leaves the appearance alone")
-  assertEqual(#calls.dismiss, 0)
-  assertEqual(new, nil)
-  used, look, new = M().Absorb(f, gain({ kind = "ITEM", id = 7 }))
-  assertFalse(used, "the item itself still pushes")
-  assertTrue(look, "with the look marked")
-  assertTrue(new, "a new look")
-  assertEqual(table.concat(calls.dismiss, ","), "a", "and the appearance toast is dismissed")
-  assertEqual(f:Get("a"), nil)
-  f:Clear()
-  -- A burst of looks under the one key is not one item's.
-  local g, calls2 = heldFeed()
-  local a = M().NewPayload(gain({ kind = "APPEARANCE", id = 900, itemID = 7, qty = 2 }))
-  g:Push("a", a)
-  local _, look2 = M().Absorb(g, gain({ kind = "ITEM", id = 7 }))
-  assertEqual(look2, nil, "two looks are not absorbed")
-  assertEqual(#calls2.dismiss, 0)
-  g:Clear()
+test("ToastModel: the Appearances kind is a toast kind on both clients (toastAppearances, F43)", function()
+  assertEqual(C.FEATURE.toastAppearances, true, "Retail and WoW Forever both declare it")
+  assertEqual(table.concat(C.FEATURE_CLIENTS.toastAppearances, ","), "retail,forever")
+  withFeed("main", { kinds = { appearance = true } }, function()
+    assertTrue(M().Config("main").kinds.APPEARANCE, "the kind follows toastAppearances, not appearances")
+  end)
 end)
 
-test("ToastModel: Absorb ignores every other kind and a missing feed", function()
-  local f = heldFeed()
-  assertFalse(M().Absorb(f, gain({ kind = "GOLD", qty = 5 })))
-  assertFalse(M().Absorb(nil, gain({ kind = "APPEARANCE", itemID = 7 })))
-  assertFalse(M().Absorb(NS.FeedStub, gain({ kind = "APPEARANCE", itemID = 7 })), "the stub answers no payload")
-  f:Clear()
-end)
-
-test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)", function()
+test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)", function()
   local t = M().StyleFor("main")
   assertEqual(t.barHeight, 2); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
   assertEqual(t.barFrom, "left"); assertEqual(t.barTrack, false)
@@ -524,7 +472,8 @@ test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and 
     assertEqual(s.barHeight, 6); assertEqual(s.barPosition, "top"); assertEqual(s.barDirection, "fill")
     assertEqual(s.barFrom, "right"); assertTrue(s.barTrack); assertEqual(s.barTrackColor.a, 0.4)
     assertEqual(s.barTexture, "Flat")
-    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 0.5, "the opacity rides the color's alpha")
+    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 1, "the opacity is not folded into the color")
+    assertEqual(s.barAlpha, 0.5, "it rides barAlpha (F48)")
     assertEqual(f.barColor.a, 1, "the stored swatch is never written")
   end)
   withFeed("main", { useClassColorBar = true, barColorFromSkin = true }, function()
@@ -533,6 +482,36 @@ test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and 
     if r then
       assertEqual(s.barColor.r, r, "the class color"); assertFalse(s.barColorFromSkin, "and it wins over the skin")
     end
+  end)
+end)
+
+-- F48: Bar opacity reaches the bar in every color mode. The library multiplies style.barAlpha into
+-- whichever color it draws (the swatch, the class color, the skin's), so the host passes it and never
+-- folds it into the swatch, which the skin's color mode would ignore.
+test("ToastModel: bar opacity passes as barAlpha, not folded (F48)", function()
+  withFeed("main", { barColorFromSkin = false, barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertEqual(s.barAlpha, 0.2, "the swatch: barAlpha"); assertEqual(s.barColor.a, 1, "the swatch's alpha unfolded")
+  end)
+  -- A class color that always resolves, so the class half never passes vacuously.
+  local Cm = NS.Compat
+  local savedCC, savedPCF = Cm.ClassColor, Cm.PlayerClassFile
+  Cm.ClassColor = function() return 0.25, 0.5, 0.75 end
+  Cm.PlayerClassFile = function() return "MAGE" end
+  local ok, err = pcall(withFeed, "main", { useClassColorBar = true, barColorFromSkin = true,
+                                             barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertEqual(s.barColorFromSkin, false, "the class color turns the skin's off")
+    assertEqual(s.barColor.r, 0.25, "the class color drawn")
+    assertEqual(s.barColor.a, 1, "the class color's alpha unfolded")
+    assertEqual(s.barAlpha, 0.2, "the class color: barAlpha")
+  end)
+  Cm.ClassColor, Cm.PlayerClassFile = savedCC, savedPCF
+  if not ok then error(err, 0) end
+  withFeed("main", { barColorFromSkin = true, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertTrue(s.barColorFromSkin == true, "the skin's color")
+    assertEqual(s.barAlpha, 0.2, "the skin's color: barAlpha still reaches the library")
   end)
 end)
 
@@ -549,4 +528,87 @@ test("ToastModel: MotionFor hands the Feed the exit and its time (F31)", functio
     local m = M().MotionFor("main")
     assertEqual(m.exit, nil, "an unknown word: the Feed's default"); assertEqual(m.exitTime, 2)
   end)
+end)
+
+-- ── the Test act's lift of the Shown at once cap (#43, F41) ──────────────────────────────────
+
+test("ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it", function()
+  withFeed("main", { shown = 2 }, function()
+    local ok, err = pcall(function()
+      assertEqual(M().Config("main").shown, 2, "the stored cap")
+      M().LiftShown("main", 7)
+      assertEqual(M().Config("main").shown, 9, "lifted by the test's count, the stored cap kept for live gains")
+      assertEqual(M().LayoutFor("main").shown, 9, "and so is the Feed's layout")
+      assertEqual(M().Config("progress").shown, feedRow("progress").shown, "per feed")
+      M().LiftShown("main", 1)
+      assertEqual(M().Config("main").shown, 3, "one test toast up: one slot over the stored cap")
+      M().LiftShown("main", 99)
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "never past the Feed's SHOWN_MAX")
+      M().Rebuild()
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "a settings write keeps the lift")
+      M().LiftShown("main", nil)
+      assertEqual(M().Config("main").shown, 2, "nil puts the stored cap back")
+      assertEqual(M().LayoutFor("main").shown, 2)
+    end)
+    M().LiftShown("main", nil)
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("ToastModel: LiftPreview lifts shown by the samples, on top of LiftShown, capped; nil clears it", function()
+  withFeed("main", { shown = 1 }, function()
+    local ok, err = pcall(function()
+      M().LiftPreview("main", 7)
+      assertEqual(M().Config("main").shown, 8, "the samples on top of the stored cap")
+      assertEqual(M().LayoutFor("main").shown, 8, "and so is the Feed's layout")
+      M().LiftShown("main", 2)
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "both lifts add, never past SHOWN_MAX")
+      M().LiftShown("main", nil)
+      assertEqual(M().Config("main").shown, 8, "the Test act's lift gone, the preview's kept")
+      M().LiftPreview("main", nil)
+      assertEqual(M().Config("main").shown, 1, "nil puts the stored cap back")
+    end)
+    M().LiftShown("main", nil)
+    M().LiftPreview("main", nil)
+    if not ok then error(err, 0) end
+  end)
+end)
+
+-- ── the corner count and the icon's look (#43, F45, F47) ────────────────────────────────────────
+
+test("ToastModel: layout sets countEdge (F45)", function()
+  assertEqual(M().LayoutFor("main").countEdge, true, "the Top right slot draws at the corner, always")
+end)
+
+test("ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)", function()
+  local t = M().StyleFor("main")
+  assertEqual(t.iconZoom, 0.07); assertEqual(t.iconAlpha, 1)
+  assertEqual(t.iconBorderFromSkin, true, "the skin draws the icon's edge by default")
+  assertEqual(t.iconBorderStyle, "Solid"); assertEqual(t.iconBorderSize, 1)
+  assertEqual(feedRow("main").iconShow, true, "Show icon on by default")
+end)
+
+test("ToastModel: style maps icon leaves (F47)", function()
+  local swatch = { r = 0.2, g = 0.4, b = 0.6, a = 0.8 }
+  withFeed("main", { iconZoom = 0.15, iconAlpha = 0.5, iconBorderStyleFromSkin = false,
+                     iconBorderStyle = "Blizzard Tooltip", iconBorderSize = 3, iconBorderColor = swatch,
+                     useClassColorIconBorder = false }, function(f)
+    local t = M().StyleFor("main")
+    assertEqual(t.iconZoom, 0.15); assertEqual(t.iconAlpha, 0.5)
+    assertEqual(t.iconBorderFromSkin, false, "iconBorderStyleFromSkin -> iconBorderFromSkin")
+    assertEqual(t.iconBorderStyle, "Blizzard Tooltip"); assertEqual(t.iconBorderSize, 3)
+    assertTrue(t.iconBorderColor == f.iconBorderColor, "the swatch handed over as stored")
+    assertEqual(t.iconBorderStyleFromSkin, nil, "no stored leaf name leaks into the Feed's table")
+    assertEqual(t.useClassColorIconBorder, nil)
+  end)
+  withFeed("main", { iconBorderStyleFromSkin = false, iconBorderColor = swatch, useClassColorIconBorder = true },
+    function(f)
+      local t = M().StyleFor("main")
+      local r, g, b = NS.Compat.ClassColor(NS.Compat.PlayerClassFile())
+      if r then
+        assertEqual(t.iconBorderColor.r, r, "the class color"); assertEqual(t.iconBorderColor.g, g)
+        assertEqual(t.iconBorderColor.b, b); assertEqual(t.iconBorderColor.a, 0.8, "the swatch's alpha kept")
+      end
+      assertEqual(f.iconBorderColor.r, 0.2, "the stored swatch is never written")
+    end)
 end)

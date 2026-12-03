@@ -9,9 +9,13 @@ local C = NS.Constants
 -- Owns the appearance capture (rep/appearance spec docs/superpowers/specs/
 -- 2026-11-27-rep-appearance-capture-design.md §2.2, §3.5): the two TRANSMOG_COLLECTION_SOURCE_ADDED /
 -- _REMOVED rows on the shared bus, and an APPEARANCE History row per source collected (IN) or
--- removed (OUT, a refund). RETAIL ONLY BY DECLARATION (C.FEATURE.appearances, clients-§4): WoW
--- Forever exposes C_TransmogCollection, so the API's presence is not the gate. There the rows are
--- never declared and Enable stands nothing up.
+-- removed (OUT, a refund). The History rows are RETAIL ONLY BY DECLARATION (C.FEATURE.appearances,
+-- clients-§4): WoW Forever exposes C_TransmogCollection, so the API's presence is not the gate.
+-- The two event rows are declared wherever the toasts take appearances (C.FEATURE.toastAppearances,
+-- #43 F43: WoW Forever too). On a client without `appearances` a collected source is sent to the gain
+-- feed only, never written as a row, a removal does nothing, and every event is dropped until
+-- NS.State.loginSettled: probe P13 has not verified the events there, nor ruled out a login burst.
+-- After a stand-down and stand-up the guard settles on this module's own clock instead (see settled).
 --
 -- Every SOURCE is a row (ruling A6), as Blizzard's own "added to your appearance collection" line
 -- works; `newLook` marks the first collected source of its visual. Nothing is held, so no claim is
@@ -23,6 +27,11 @@ local C = NS.Constants
 -- registered while the switch is on OR the feed wants appearances, and the switch gates only the row.
 local trackLedger, excludedSources, recordLooks = true, {}, true
 
+-- Declared once (clients-§4): ROWS, whether the two event rows exist on this client; HISTORY, whether
+-- a change is ever written as a History row.
+local HISTORY = C.FEATURE.appearances == true
+local ROWS = C.FEATURE.toastAppearances == true or HISTORY
+
 -- The capture state (H4: cleared by ResetState, never unregistered by it). `seen[sourceID]` is the
 -- last direction seen for that source and `seenAt[sourceID]` its GetTime(): the client can repeat
 -- one change, and a repeat inside DUPLICATE_SPAN seconds (spec §3.5: 5 s) is the same change.
@@ -30,6 +39,19 @@ local seen, seenAt = {}, {}
 local DUPLICATE_SPAN = 5
 
 local function clear(t) for k in pairs(t) do t[k] = nil end end
+
+-- WoW Forever's login guard. NS.State.loginSettled comes from OnEnterWorld's once-per-session 20 s
+-- deferral, which a stand-down cancels (NS.CancelDeferrals) and nothing re-arms; for an install stored
+-- off at login and enabled mid-session OnEnterWorld never runs at all. Either way the flag stays false
+-- for the session. So a stand-up that follows a stand-down (`_stoodDown`, set by Disable) arms
+-- `_settleAt`, LOGIN_SETTLE seconds out on GetTime(), which no stand-down cancels. The load-path
+-- stand-up arms nothing: there only the flag opens the guard, so a slow login burst stays dropped.
+local LOGIN_SETTLE = 20
+local function settled()
+  if NS.State.loginSettled then return true end
+  local at = App._settleAt
+  return at ~= nil and GetTime() >= at
+end
 
 function App.RefreshUpvalues()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
@@ -40,6 +62,7 @@ function App.RefreshUpvalues()
 end
 
 local function recordOn()
+  if not HISTORY then return false end
   local s = NS.db and NS.db.profile and NS.db.profile.settings
   return s ~= nil and s.recordAppearances ~= false
 end
@@ -105,18 +128,29 @@ local function writeChange(sourceID, itemID, itemLink, name, quality, visualID, 
 end
 
 -- One TRANSMOG_COLLECTION_SOURCE_ADDED / _REMOVED (spec §3.5 gate order). Minimum quality is not a
--- gate here (ruling A7): an appearance row is not an item loot record.
+-- gate here (ruling A7): an appearance row is not an item loot record. Where there is no History row
+-- (HISTORY false, F43) a removal is nothing, and an event before login settles is dropped before
+-- the duplicate guard remembers it.
 local function appearanceEvent(_, sourceID, dir)
   if NS.Compat.IsSecret(sourceID) then return traceDrop(nil, "secret") end
   if type(sourceID) ~= "number" then return traceDrop(nil, "no-id") end
+  if not HISTORY then
+    if dir ~= C.Dir.IN then return traceDrop(sourceID, "feature") end
+    if not settled() then return traceDrop(sourceID, "login") end
+  end
   if duplicate(sourceID, dir) then return traceDrop(sourceID, "duplicate") end
   if dir == C.Dir.OUT and not trackLedger then return traceDrop(sourceID, "ledger-off") end
   local itemID, itemLink, name, quality, visualID, itemSubType = NS.Compat.AppearanceSource(sourceID)
   -- Peek, never Consume: Consume would spend the loot window's lines and answer FISHING in a cast.
   local source, detail = NS.Attribution:Peek()
   local newLook = dir == C.Dir.IN and visualID ~= nil and NS.Compat.IsNewLook(visualID, sourceID) or nil
-  local record, gated = writeChange(sourceID, itemID, itemLink, name, quality, visualID, itemSubType, dir, source,
-    detail, newLook)
+  local record, gated
+  if HISTORY then
+    record, gated = writeChange(sourceID, itemID, itemLink, name, quality, visualID, itemSubType, dir, source,
+      detail, newLook)
+  else
+    gated = "feature"   -- no History row to skip, so no Drop line: the toast still takes it
+  end
   if dir == C.Dir.IN and GainFeed.on and GainFeed.wants.APPEARANCE then
     feedAppearance(sourceID, itemID, itemLink, name, quality, newLook, source, detail, record, gated)
   end
@@ -137,9 +171,9 @@ end
 App._appearanceEvent = appearanceEvent   -- the unbracketed body
 
 -- The capture rows (core/Dispatch.lua), appended at FILE LOAD so their order is TOC order, and only
--- where the feature is declared (clients-§4: gated at registration, never registered and ignored).
--- Only the source id is read.
-if C.FEATURE.appearances then
+-- where the toasts or the History rows take appearances (clients-§4: gated at registration, never
+-- registered and ignored). Only the source id is read.
+if ROWS then
   NS.EventRow("Appearance", "bus", "TRANSMOG_COLLECTION_SOURCE_ADDED", function(_, sourceID)
     App:OnSourceAdded(nil, sourceID)
   end)
@@ -163,9 +197,11 @@ end
 --- or unregisters the rows through SyncCapture. The rows are live only while the switch is on or the
 --- gain feed wants appearances, so with both off it is a real unregister, never a draw gate
 --- (slash-commands-§7).
---- Where the feature is not declared (WoW Forever) there is nothing to stand up.
+--- Where the rows are not declared there is nothing to stand up; on WoW Forever (no History row) the
+--- rows follow the gain feed alone, since recordOn() answers false there.
 function App:Enable()
-  if not (NS.addon and C.FEATURE.appearances) then return end
+  if not (NS.addon and ROWS) then return end
+  if self._stoodDown then self._settleAt, self._stoodDown = GetTime() + LOGIN_SETTLE, nil end
   if not self._settings then
     self._settings = NS.NewBusTarget()
     self._settings:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason)
@@ -180,9 +216,9 @@ end
 
 --- Register or unregister the rows to match `recordAppearances or GainFeed.wants.APPEARANCE` (toast
 --- spec §5.4, the amendment to M2 §5). A no-op until Enable has stood the module up, and where the
---- feature is not declared.
+--- rows are not declared.
 function App:SyncCapture()
-  if not (self._settings and C.FEATURE.appearances) then return end
+  if not (self._settings and ROWS) then return end
   local want = recordOn() or GainFeed.wants.APPEARANCE == true
   if want and not self._enabled then self:EnableCapture()
   elseif not want and self._enabled then self:DisableCapture() end
@@ -205,6 +241,7 @@ end
 --- The full stand-down (slash-commands-§7): the rows and the settings listener. Called from
 --- NS.StandDown.
 function App:Disable()
+  self._stoodDown = true
   self:DisableCapture()
   if self._settings then self._settings:UnregisterAllMessages(); self._settings = nil end
 end
