@@ -52,7 +52,7 @@ local KIND_LABEL = {
 
 TLP.SLOT_LABEL = {
   icon = "Icon", tl = "Top left", tr = "Top right", r1l = "Row 1 left", r1r = "Row 1 right",
-  r2l = "Row 2 left", r2r = "Row 2 right", r3l = "Row 3 left", r3r = "Row 3 right", sub = "Full-width line",
+  r2l = "Row 2 left", r2r = "Row 2 right", r3l = "Row 3 left", r3r = "Row 3 right",
 }
 local SLOT_LABEL = TLP.SLOT_LABEL
 local ROW_OF = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
@@ -432,11 +432,10 @@ local function union(a, b)
 end
 
 --- Slot `slot`'s part of the row's rects: the icon overlay is the badge, the title's left the title with
---- a drawn prefix before it, its right the count, the rows' halves their lines' parts, sub the sub line.
+--- a drawn prefix before it, its right the count, the rows' halves their lines' parts.
 local function rectOf(R, slot)
   if slot == "icon" then return R.badge end
   if slot == "tr" then return R.count end
-  if slot == "sub" then return R.sub end
   if slot == "tl" then
     if R.prefix and R.prefix.filled and R.title then return union(R.prefix, R.title) end
     return R.title
@@ -455,7 +454,6 @@ local function slotText(spec, slot)
   if slot == "icon" then v = spec.badge
   elseif slot == "tl" then v = (spec.title ~= "" and spec.title) or spec.prefix
   elseif slot == "tr" then v = spec.count
-  elseif slot == "sub" then v = spec.sub
   else v = spec.lines[ROW_OF[slot]][LINE_SIDE[slot:sub(-1)]] end
   return v ~= "" and v or nil
 end
@@ -464,7 +462,6 @@ local function setSlotText(spec, slot, text)
   if slot == "icon" then spec.badge = text
   elseif slot == "tl" then spec.title = text
   elseif slot == "tr" then spec.count = text
-  elseif slot == "sub" then spec.sub = text
   else spec.lines[ROW_OF[slot]][LINE_SIDE[slot:sub(-1)]] = text end
 end
 

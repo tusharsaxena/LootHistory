@@ -17,7 +17,6 @@ local C = NS.Constants
 --                               the progress (reputation, experience); the source tag on the right
 --   lines[2]                    an item's value by the feed's price mode
 --   lines[3]                    the upgrade over the equipped item (TC.Upgrade, T13)
---   sub                         "Appearance collected"
 --   highlight                   the first switched-on highlight that applies; its name is kept on
 --                               the payload (p.highlight) for the host's sound (modules/ToastFeed.lua)
 --
@@ -694,7 +693,6 @@ local function place(spec, name, text, color, prefix, parts, sep, style)
     spec.title, spec.titleColor, spec.prefix = text or "", color, prefix
     spec.titleStyle, spec.prefixStyle, spec.titleParts, spec.titleSep = style, style, parts, sep
   elseif name == "tr" then spec.count, spec.countStyle, spec.countParts, spec.countSep = text, style, parts, sep
-  elseif name == "sub" then spec.sub, spec.subStyle, spec.subParts, spec.subSep = text, style, parts, sep
   else
     local l = spec.lines[ROW_LINE[name]]
     if name:sub(-1) == "l" then
@@ -793,7 +791,7 @@ end
 -- ── the Layout editor's preview (F20, round 2's F34) ─────────────────────────────────────────
 
 local preview, previewLines = {}, { {}, {}, {} }
-local SLOT_FIELD = { icon = "badge", tr = "count", sub = "sub" }
+local SLOT_FIELD = { icon = "badge", tr = "count" }
 local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" },
                      r3l = { 3, "left" }, r3r = { 3, "right" } }
 local previewPayload = {}

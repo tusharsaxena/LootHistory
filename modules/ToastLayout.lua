@@ -12,7 +12,11 @@ local C = NS.Constants
 --                 an XP gain's level before it, and the count)
 --   r1l .. r3r    three bottom rows of a left and a right slot (F27): today row 1 is the counts,
 --                 cap or progress and the source, row 2 an item's price, row 3 its upgrade
---   sub           the full-width line under them (today: "Appearance collected")
+--
+-- Round 3 (#43, docs/superpowers/specs/2026-12-03-43-toast-feedback-design.md) retired the full-width
+-- line (`sub`, F44): Normalize moves a stored layout's sub elements into a bottom row's left slot.
+-- A fixed-icon kind's layout (TL.ICON_KINDS) also carries `icon`, the player's pick of its icon
+-- (F46): a texture path or a file id, nil for the kind's default (C.TOAST_KIND_ICON).
 --
 -- A slot holds an ordered list of element ids joined by its separator (space, pipe, dot, slash,
 -- dash, comma, or custom text); an element sits once in a slot, and may sit in several slots (F36,
@@ -28,7 +32,7 @@ local C = NS.Constants
 
 local K = C.GainKind
 
-TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r", "r3l", "r3r", "sub" }
+TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }
 local IS_SLOT = {}
 for _, s in ipairs(TL.SLOTS) do IS_SLOT[s] = true end
 TL.ROW_SLOTS = { { "r1l", "r1r" }, { "r2l", "r2r" }, { "r3l", "r3r" } }
@@ -107,7 +111,6 @@ local OWN = {
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
     { id = "bags", label = "Count in bags",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
-    { id = "look", label = "Appearance collected", desc = "Says the item collected a new look (Appearance collected)" },
   },
   [K.GOLD] = {
     { id = "name", label = "Amount looted", desc = "The money looted, in coins (12g 34s 56c)" },
@@ -168,14 +171,18 @@ function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == 
 
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "price" }, r3l = { "upgrade" }, sub = { "look" } },
+               r2l = { "price" }, r3l = { "upgrade" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
-  [K.APPEARANCE] = { tl = { "name" }, r1r = { "source" }, sub = { "look" } },
+  [K.APPEARANCE] = { tl = { "name" }, r1l = { "look" }, r1r = { "source" } },
   [K.XP] = { tl = { "level", "change" }, r1l = { "progress" } },
   [K.SKILL] = { tl = { "name", "change" } },
 }
+
+-- The kinds whose icon is fixed (F46): only these keep a picked `layout.icon`. An item or a currency
+-- always draws its own.
+TL.ICON_KINDS = { [K.GOLD] = true, [K.REPUTATION] = true, [K.APPEARANCE] = true, [K.XP] = true, [K.SKILL] = true }
 
 local function newSlot(elements)
   return { elements = elements or {}, sep = "space", colorMode = "element", colors = {} }
@@ -204,6 +211,13 @@ function TL.RowOn(layout, n)
 end
 
 -- ── normalizing a stored layout (F17) ────────────────────────────────────────────────────────
+
+local function indexIn(list, id)
+  for i, e in ipairs(list) do
+    if e == id then return i end
+  end
+  return nil
+end
 
 local function color(c)
   if type(c) ~= "table" then return nil end
@@ -246,14 +260,43 @@ local function normSlot(raw, kind)
   return s
 end
 
+-- The bottom rows' left slots, in the order the retired `sub` slot's elements look for an empty one.
+local SUB_TARGETS = { "r1l", "r2l", "r3l" }
+
+--- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty bottom-left
+--- slot (row 1, 2, then 3), else the end of Row 3 left, each element once in its new slot. Only the
+--- elements move; the old slot's style goes with it.
+local function migrateSub(out, rawSub, kind)
+  local moved = normSlot(rawSub, kind).elements
+  if #moved == 0 then return end
+  local target = "r3l"
+  for _, slot in ipairs(SUB_TARGETS) do
+    if #out.slots[slot].elements == 0 then target = slot; break end
+  end
+  local list = out.slots[target].elements
+  for _, id in ipairs(moved) do
+    if not indexIn(list, id) then list[#list + 1] = id end
+  end
+end
+
+--- A picked icon (F46): a non-empty texture path or a positive file id, nil otherwise.
+local function iconOf(v)
+  if type(v) == "string" then return v ~= "" and v or nil end
+  if type(v) == "number" and v == v and v > 0 and v < math.huge then return v end
+  return nil
+end
+
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
 --- element the kind offers kept once per slot (an element may sit in several slots, F36), the
---- separator, color mode and style validated. Nothing stored (not a table) answers the default.
+--- separator, color mode and style validated; a stored `sub` slot's elements moved into a bottom row
+--- (F44); `icon` kept only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default.
 --- Never writes `raw`.
 function TL.Normalize(raw, kind)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
+  if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
+  if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
   return out
 end
 
@@ -265,13 +308,6 @@ function TL.SepText(s)
 end
 
 -- ── the editor's moves (F17, F20) ────────────────────────────────────────────────────────────
-
-local function indexIn(list, id)
-  for i, e in ipairs(list) do
-    if e == id then return i end
-  end
-  return nil
-end
 
 --- Every slot element `id` sits in on `layout`, in TL.SLOTS order (F36): a fresh list, empty when
 --- it sits nowhere.

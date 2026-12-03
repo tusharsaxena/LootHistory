@@ -2649,7 +2649,7 @@ the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgr
 and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
 appearance (Retail), a reputation gain and a loss, experience and a skill-up. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
-vendor price, the upgrade *Appearance collected* too; the reputation gain its *Honored* standing; the
+vendor price; the reputation gain its *Honored* standing; the
 experience card its level. A feed shows as many as
 its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
 pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
@@ -2715,7 +2715,7 @@ Reputation, Appearance (Retail only; absent on WoW Forever), XP, Skill-up, with 
 inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
 width, fill, border, fonts, the quality edge and a still countdown bar): the sample upgrade with its
 item level on the icon, its name, the count, the bag counts and *Kill* on row 1, the price on row 2, the
-upgrade on row 3, *Appearance collected* under them. Change the feed's Style (a fill, a border, a
+upgrade on row 3. Change the feed's Style (a fill, a border, a
 font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 1 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
@@ -2732,7 +2732,7 @@ and **Shadow** Off → each shows; set them back. Set **Text color** to One slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
 Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
 only the price changes. Remove **AH price** from row 2 with its close mark → it leaves row 2 and stays
-on row 1. Pick **Skill-up** → *Top right* and *Full-width line* show their names faintly where they
+on row 1. Pick **Skill-up** → *Top right* shows its name faintly where it
 would draw, no bottom row is drawn and **Add row 1** shows; click it → row 1's two halves appear named
 faintly, its left one selected; add **Change** → the skill-up toast grows a line with the rise and the
 title keeps it too. Walk every type and place each of its elements once → each one draws on the

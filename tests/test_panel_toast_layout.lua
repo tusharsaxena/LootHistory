@@ -228,7 +228,7 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
         assertEqual(w, r.w, slot .. " w"); assertEqual(h, r.h, slot .. " h")
         assertTrue(hit(ctx, slot):IsShown(), slot .. " shown")
       end
-      at("icon", REG.badge); at("tl", REG.title); at("tr", REG.count); at("sub", REG.sub)
+      at("icon", REG.badge); at("tl", REG.title); at("tr", REG.count)
       at("r1l", REG.lines[1].left); at("r2r", REG.lines[2].right); at("r3l", REG.lines[3].left)
       assertTrue(hit(ctx, "tl").selected, "the title's left selected first")
       assertTrue(hit(ctx, "tl").outlined, "and outlined")
@@ -270,7 +270,7 @@ test("Layout tab: an empty slot draws its name faintly where it would draw; off 
     onLayout("main", K.SKILL, function(_, ctx)
       local spec = lastSpec(log)
       assertTrue(spec.count ~= nil and spec.count:find("Top right", 1, true) ~= nil, "the empty count slot named")
-      assertTrue(spec.sub:find("Full-width line", 1, true) ~= nil, "and the empty sub line")
+      assertEqual(spec.sub, nil, "no full-width line to name (F44)")
       assertTrue(spec.title:find("Top left", 1, true) == nil, "a slot that draws keeps its own text")
       assertTrue(hit(ctx, "tr").empty, "marked empty")
       assertEqual(spec.lines[1].left, nil, "an off row draws nothing")

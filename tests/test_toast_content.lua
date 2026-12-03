@@ -526,17 +526,18 @@ test("ToastContent: the highlight is the first switched-on one of mount, legenda
     end)
 end)
 
--- ── the sub line and a raising read ──────────────────────────────────────────────────────────
+-- ── Appearance collected and a raising read ──────────────────────────────────────────────────
 
-test("ToastContent: an appearance, and an item with a new look, carry the sub line", function()
+test("ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)", function()
   quiet(nil, function()
     withMain({ price = "none" }, function()
       local spec = content({ kind = "APPEARANCE", dir = "IN", id = 1, qty = 1, name = "Cuffs", quality = 4,
                              source = "KILL" })
-      assertEqual(spec.sub, "Appearance collected")
+      assertEqual(spec.lines[1].left, "Appearance collected")
+      assertEqual(spec.sub, nil, "the full-width line is gone")
       assertEqual(spec.icon, C.TOAST_KIND_ICON.APPEARANCE)
       assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
-      assertEqual(content(item({ newLook = true })).sub, "Appearance collected")
+      assertEqual(content(item({ newLook = true })).sub, nil, "an item no longer says it")
       assertEqual(content(item()).sub, nil)
     end)
   end)
@@ -683,7 +684,7 @@ test("ToastContent: each test-mode item sample carries its prices, counts, type 
   local WANT = {
     junk = { "vendor", "bags", "amount", "itemType", "source" },
     stack = { "ah", "vendor", "bags", "amount", "itemType", "source" },
-    upgrade = { "ah", "vendor", "bags", "amount", "itemType", "bind", "source", "ilvl", "upgrade", "look" },
+    upgrade = { "ah", "vendor", "bags", "amount", "itemType", "bind", "source", "ilvl", "upgrade" },
   }
   sampleOnly(function()
     withMain(ALL_ON, function()
@@ -880,7 +881,7 @@ test("ToastContent: SlotTexts answers each slot's text as Content draws it, for 
       assertEqual(t.icon, spec.badge); assertEqual(t.tl, spec.title); assertEqual(t.tr, spec.count)
       assertEqual(t.r1r, spec.lines[1].right); assertEqual(t.r2l, spec.lines[2].left)
       assertEqual(t.r2l, NS.L["Vendor"] .. " " .. NS.Compat.CoinMarkup(1000))
-      assertEqual(t.sub, spec.sub)
+      assertEqual(t.sub, nil, "no full-width slot (F44)")
       local rep = TC().SlotTexts("main", { kind = "REPUTATION", dir = "IN", id = 1, qty = 250, name = "Dornogal",
                                            label = "Honored" })
       assertTrue(rep.tl:find("Honored", 1, true) ~= nil and rep.tl:find("Dornogal", 1, true) ~= nil,

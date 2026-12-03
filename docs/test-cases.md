@@ -787,9 +787,9 @@ Total.
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
 
-### test_toast_layout.lua (11)
+### test_toast_layout.lua (18)
 
-- ToastLayout: the slots are the title pair, three bottom rows of two, the icon and sub (F16, F27)
+- ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
 - ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
@@ -800,6 +800,13 @@ Total.
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
+- ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)
+- ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
+- ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)
+- ToastLayout: Place and Remove refuse the retired sub slot (F44)
+- ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
+- ToastLayout: layout.icon is dropped for item and currency (F46)
+- ToastLayout: layout.icon of a bad type is dropped (F46)
 
 ### test_toast_content.lua (39)
 
@@ -822,7 +829,7 @@ Total.
 - ToastContent: Upgrade refuses Poor over better and Common over above-Common
 - ToastContent: an upgrade draws its line and the upgrade highlight
 - ToastContent: the highlight is the first switched-on one of mount, legendary, upgrade, appearance
-- ToastContent: an appearance, and an item with a new look, carry the sub line
+- ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
@@ -3385,7 +3392,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 37 |
-| test_toast_layout.lua | 11 |
+| test_toast_layout.lua | 18 |
 | test_toast_content.lua | 39 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
@@ -3483,4 +3490,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2964** |
+| **Total** | **2971** |
