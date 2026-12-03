@@ -1424,7 +1424,7 @@ Total.
 - the copy window's buffer text is the whole buffer, in order
 - InitSummary reports name, version, schema, active profile, and record count
 
-### test_layers.lua (12)
+### test_layers.lua (14)
 
 - Layers: NS.Constants.LAYERS names its strata by the standard's tier keys
 - Layers: no strata literal and no absolute level in the addon's own code
@@ -1433,6 +1433,8 @@ Total.
 - Layers: the farm panel is the persistent window tier, toplevel and clamped (#39)
 - Layers: the farm Details and summary windows are the on-demand window tier (#39)
 - Layers: the farm sessions list is the on-demand window tier beside the persistent panel (#39)
+- Layers: each toast feed's descriptor asks for the ALERT strata, DIALOG (#45 F57)
+- Layers: a built toast feed container sits on DIALOG, above the HIGH windows (#45 F57)
 - Layers: the Export modal is the modal tier, toplevel and clamped
 - Layers: the row menu is a clamped popup with no full-screen catcher
 - Layers: an outside press dismisses the row menu through GLOBAL_MOUSE_DOWN
@@ -3459,7 +3461,7 @@ Total.
 | test_browsertable.lua | 89 |
 | test_export.lua | 41 |
 | test_debuglog.lua | 21 |
-| test_layers.lua | 12 |
+| test_layers.lua | 14 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 16 |
@@ -3543,4 +3545,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3020** |
+| **Total** | **3022** |

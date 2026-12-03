@@ -29,7 +29,9 @@ and the Add element list's typed names in one naming scheme.
 | H3 | No Warband bank row on Forever (F53) | done | `H3-45: Tooltip > Containers draws only the containers this client has` |
 | H4 | Price without the spill; default Item layout and migration (F54) | done | `H4-45: Price draws in its own slot; the Item default splits Vendor and AH, and v19 splits a stored Price` |
 | H5 | Add element list and element names (F55, F56) | done | `H5-45: Add element offers the type's unplaced elements as "Item - Price"; one naming scheme` |
-| H6 | Fresh profile's feed split (F52) | pending (owner input) | |
+| — | Fresh profile's feed split (F52) | resolved: no change (owner, older build) | |
+| H6 | Vendor L2 (Feed 5); the toast feeds on DIALOG, a documented deviation (F57) | done | `H6-45: Re-vendor LibKa0s (Feed 5); the toast feeds draw on DIALOG, above the windows (documented deviation)` |
+| H7 | Default spots (F58); test-mode tooltip clear of the windows, least overlap (F51+); v19 keeps a non-Both feed's price (F54+) | pending | |
 | R7 | Whole-branch review, fixes, docs, push, report | pending | |
 | R8 | After the go-ahead: tag LibKa0s v1.126.0, re-vendor, merge both, delete branches | pending | |
 
@@ -55,4 +57,9 @@ row, test-cases.md regenerated, README badge), gate, commit.
   becomes `r2l={"vendor"}, r2r={"ah"}`. A schema migration step does the per-feed Both rewrite (spec F54).
 - **H5:** `addValues` drops the suffix and placed elements, prefixes the type label, and skips no-op shared
   elements. Apply the renames in `TL` (F56) and their locale keys, and update the tooltip text.
-- **H6:** reproduce headlessly. Fix the root cause if found; otherwise ask the owner.
+- **F52:** resolved without a change (the owner's screenshot was an older build).
+- **H6:** vendor the branch head (L2-45, Feed 5); the release-pin case pins Feed 5. `C.LAYERS.STRATA.ALERT =
+  "DIALOG"` and `strata` in ToastFeed's `descriptor`; the `frame-layering-§1` row in ARCHITECTURE's register.
+- **H7:** the Progress feed's default `y = -40`, the farm panel's `DEFAULT_POINT` `LEFT 40 60`; the placeholder
+  also avoids the History and farm windows, least overlapped area when every spot is taken; v19 stores the
+  pre-#45 Item layout on a non-Both feed with none stored.

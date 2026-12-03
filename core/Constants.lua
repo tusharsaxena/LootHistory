@@ -710,8 +710,12 @@ C.TIMELINE = {
 --                      toplevel, so the last one clicked is on top. Peer: the library's first-run
 --                      skin picker (OptionsSkinPicker), HIGH and toplevel too, which the eye's
 --                      History window would cover; core/SkinSetup.lua raises it after the eye.
---   HIGH               the toast feed containers (#38), LibKa0s-Feed-1.0's STRATA (T5, not toplevel,
---                      clamped, library-owned); the addon sets no strata or level on a toast frame.
+--   DIALOG   ALERT     the toast feed containers (#38; T5, not toplevel, clamped, library-owned): on
+--                      DIALOG by this addon's documented deviation from frame-layering-§1's T5 HIGH
+--                      (#45 F57, docs/ARCHITECTURE.md's register), through LibKa0s-Feed-1.0's
+--                      descriptor.strata (Feed 5), so the toasts draw above the HIGH windows. Not
+--                      toplevel, they are peers of the Export modal and the StaticPopups below,
+--                      and the addon sets no level on a toast frame.
 --   DIALOG   MODAL     the Export modal, toplevel and clamped. Peers by the library's and Blizzard's
 --                      choice: the debug console, perf panel and sim panel (toplevel from LibKa0s
 --                      v1.77.0), the StaticPopup confirmations, and the Tooltip page's icon browser
@@ -732,6 +736,7 @@ C.LAYERS = {
   STRATA = {
     WINDOW_PERSISTENT = "MEDIUM",
     WINDOW = "HIGH",
+    ALERT  = "DIALOG",   -- the toast feeds: a documented deviation from T5 HIGH (#45 F57)
     MODAL  = "DIALOG",
     POPUP  = "FULLSCREEN_DIALOG",
   },
