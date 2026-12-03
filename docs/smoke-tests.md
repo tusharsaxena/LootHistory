@@ -3912,13 +3912,19 @@ an appearance toast of its own, beside the item's card, never merged into it; th
 line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
 `[Drop] appearance … reason=feature` line. Log out and in, `/lh disable` inside the first 20 seconds,
 then `/lh enable` → for 20 seconds collected appearances drop with `reason=login`, and after them
-collect one → a toast (the re-enable settles on its own clock). Start a farm session and collect a new look → no New
+collect one → a toast (the re-enable settles on its own clock). Tick the Loot feed's **New appearances** highlight and hover it → the tooltip names
+the appearance toast only, never an item. Loot a BoE whose look you lack → no glow on its card; collect a
+new look → its appearance toast glows. Start a farm session and collect a new look → no New
 appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
-History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a farm
-New appearances line, or a Lua error.
+History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a
+tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 3's review (#43, R7, 2026-12-03), awaiting the owner, on WoW Forever:
+FOREVER-23 amended (the New appearances highlight's tooltip names the appearance toast only, an
+uncollected item does not glow, and a new look's appearance toast does).
 
 Added by feedback round 3's Layout tab (#43, F46 and F49, H6, 2026-12-03), awaiting the owner, on both
 clients: TOAST-28, new (it carries H5's owed fallback check), and TOAST-25 amended (no countdown bar on

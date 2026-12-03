@@ -254,6 +254,30 @@ test("Toasts rows: every color has its class companion beside it, but the kind p
   assertTrue(NS.Schema:FindRow(prefix("main") .. "useClassColorBgColor") ~= nil, "the background's class color")
 end)
 
+test("Toasts rows: the New appearances tooltip names only the glows this client can draw (F43, review)", function()
+  -- red under: WoW Forever promising the item glow its uncollected-look check never answers there, or
+  -- Retail leaving out the appearance toast's glow.
+  local tip = NS.Schema:FindRow(prefix("main") .. "hl.appearance").tooltip
+  assertTrue(tip:find("appearance toast", 1, true) ~= nil, "both clients: the appearance toast's glow named")
+  if T.forever then
+    assertTrue(tip:find("on an item", 1, true) == nil, "WoW Forever: no item glow promised")
+  else
+    assertTrue(tip:find("on an item whose appearance you do not have yet", 1, true) ~= nil,
+      "Retail: the item's uncollected look named")
+  end
+  -- The item path the tooltip describes: the uncollected-look check answers on Retail only.
+  local savedTC = _G.C_TransmogCollection
+  rawset(_G, "C_TransmogCollection", { PlayerHasTransmogByItemInfo = function() return false end })
+  local ok, got = pcall(NS.Compat.IsUncollectedLook, "|cff0070dd|Hitem:1234::::::::|h[Look]|h|r")
+  rawset(_G, "C_TransmogCollection", savedTC)
+  if not ok then error(got, 0) end
+  if T.forever then
+    assertEqual(got, nil, "WoW Forever: the item check stays silent (appearances is Retail's)")
+  else
+    assertEqual(got, true, "Retail: an uncollected look answers true")
+  end
+end)
+
 test("Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)", function()
   for _, leaf in ipairs({ "kinds.appearance", "hl.appearance", "hl.appearanceSound" }) do
     local row = NS.Schema:FindRow(prefix("main") .. leaf)

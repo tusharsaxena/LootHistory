@@ -2889,7 +2889,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (25)
+### test_panel_toasts.lua (26)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -2900,6 +2900,7 @@ Total.
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
 - Toasts rows: the nudge sliders span the Feed's clamp, and the enter values are the Feed's words
 - Toasts rows: every color has its class companion beside it, but the kind palette, and none is disabled
+- Toasts rows: the New appearances tooltip names only the glows this client can draw (F43, review)
 - Toasts rows: forever shows the Appearances kind row; the rows follow toastAppearances (F43)
 - Toasts rows: a slot pick sets its growth and clears the nudge
 - Toasts rows: a drag's nudge now lands through the Schema seam
@@ -3503,7 +3504,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 14 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 25 |
+| test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3530,4 +3531,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3007** |
+| **Total** | **3008** |

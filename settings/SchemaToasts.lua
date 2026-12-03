@@ -159,12 +159,20 @@ local KINDS = {
 -- both clients (#43, F43).
 local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.toastAppearances
 
--- The four highlights: leaf, label, tooltip, Retail only.
+-- The New appearances glow: an appearance toast for a look new to the collection on both clients, and
+-- an item whose look is uncollected on Retail only, where the check reads the transmog collection
+-- (Compat.IsUncollectedLook, C.FEATURE.appearances): the tooltip names what this client draws.
+local APPEARANCE_TIP = C.FEATURE.appearances
+  and "Glow on an item whose appearance you do not have yet, and on an appearance toast for a look new to "
+    .. "your collection."
+  or "Glow on an appearance toast for a look new to your collection."
+
+-- The four highlights: leaf, label, tooltip, and whether the row is the appearances' (APPEARANCE_CLIENTS).
 local HIGHLIGHTS = {
   { "mount", "Mounts", "Glow on a mount you loot." },
   { "legendary", "Legendaries", "Glow on a legendary item." },
   { "upgrade", "Upgrades", "An item above what you wear in its slot, of an armor type you wear." },
-  { "appearance", "New appearances", "Glow on an item whose appearance you do not have yet.", true },
+  { "appearance", "New appearances", APPEARANCE_TIP, true },
 }
 
 -- A row that matters only while the boolean at `path` is on (options-ui-§22: disabledIf, never
