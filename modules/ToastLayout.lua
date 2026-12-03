@@ -265,7 +265,7 @@ local SUB_TARGETS = { "r1l", "r2l", "r3l" }
 
 --- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty bottom-left
 --- slot (row 1, 2, then 3), else the end of Row 3 left, each element once in its new slot. Only the
---- elements move; the old slot's style goes with it.
+--- elements move; the old slot's style is dropped.
 local function migrateSub(out, rawSub, kind)
   local moved = normSlot(rawSub, kind).elements
   if #moved == 0 then return end

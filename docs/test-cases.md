@@ -791,7 +791,7 @@ Total.
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
-- ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), capped; nil clears it
+- ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it
 - ToastModel: layout sets countEdge (F45)
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)

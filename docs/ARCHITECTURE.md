@@ -977,7 +977,7 @@ and `tests/test_panel.lua` at 1286; `core/Compat.lua` is 1117 after the peel bel
 `tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
 M2 reputation and appearance read-side cases into a suite of their own is the seam).
 On 2026-12-03 (#43, H4) `tests/test_toast_feed.lua` (1527 lines with F41's cases) shed its test mode, Test
-act and strip cases to `tests/test_toast_test.lua` (319 lines), leaving 1269.
+act and strip cases to `tests/test_toast_test.lua` (328 lines), leaving 1269.
 On 2026-11-28 (M2.5) `core/Compat.lua` (1318 lines, past its 1200 re-check again) shed the reputation
 and appearance reads verbatim to `core/CompatProgress.lua`, leaving 1106.
 On 2026-11-27 (#34, M1.6) `core/Compat.lua` (1326 lines, past its 1200 re-check) shed the holdings
@@ -1018,7 +1018,9 @@ and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` she
   probe (P13, [forever-probes.md](forever-probes.md)) and smoke FOREVER-19 record it. If the client
   refuses the event, the pre-designed follow-up is a Forever-only `UPDATE_FACTION` row (the design
   spec's §3.6). Whether `TRANSMOG_COLLECTION_SOURCE_ADDED` bursts at login or reload is a Retail
-  smoke check (REP-7).
+  smoke check (REP-7). On WoW Forever the `TRANSMOG_COLLECTION_SOURCE_*` events are **assumed** for
+  the appearance toasts (#43, F43) until P13 and smoke FOREVER-23 record them; an event there is
+  dropped until login settles, or until the module's own 20 s settle time after a re-enable.
 - **No per-item source name.** The "From" column and its combat-log kill-name cache were removed:
   for the dominant real-world loot (containers, delves, pushed/quest items) no reliable name was
   resolvable, so the column was almost always blank. Records keep `source` and the machine-readable

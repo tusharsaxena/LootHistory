@@ -493,13 +493,21 @@ test("ToastModel: bar opacity passes as barAlpha, not folded (F48)", function()
     local s = M().StyleFor("main")
     assertEqual(s.barAlpha, 0.2, "the swatch: barAlpha"); assertEqual(s.barColor.a, 1, "the swatch's alpha unfolded")
   end)
-  withFeed("main", { useClassColorBar = true, barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
+  -- A class color that always resolves, so the class half never passes vacuously.
+  local Cm = NS.Compat
+  local savedCC, savedPCF = Cm.ClassColor, Cm.PlayerClassFile
+  Cm.ClassColor = function() return 0.25, 0.5, 0.75 end
+  Cm.PlayerClassFile = function() return "MAGE" end
+  local ok, err = pcall(withFeed, "main", { useClassColorBar = true, barColorFromSkin = true,
+                                             barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
     local s = M().StyleFor("main")
+    assertEqual(s.barColorFromSkin, false, "the class color turns the skin's off")
+    assertEqual(s.barColor.r, 0.25, "the class color drawn")
+    assertEqual(s.barColor.a, 1, "the class color's alpha unfolded")
     assertEqual(s.barAlpha, 0.2, "the class color: barAlpha")
-    if NS.Compat.ClassColor(NS.Compat.PlayerClassFile()) then
-      assertEqual(s.barColor.a, 1, "the class color's alpha unfolded")
-    end
   end)
+  Cm.ClassColor, Cm.PlayerClassFile = savedCC, savedPCF
+  if not ok then error(err, 0) end
   withFeed("main", { barColorFromSkin = true, barAlpha = 0.2 }, function()
     local s = M().StyleFor("main")
     assertTrue(s.barColorFromSkin == true, "the skin's color")
@@ -524,16 +532,16 @@ end)
 
 -- ── the Test act's lift of the Shown at once cap (#43, F41) ──────────────────────────────────
 
-test("ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), capped; nil clears it", function()
+test("ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it", function()
   withFeed("main", { shown = 2 }, function()
     local ok, err = pcall(function()
       assertEqual(M().Config("main").shown, 2, "the stored cap")
       M().LiftShown("main", 7)
-      assertEqual(M().Config("main").shown, 7, "lifted to the test's count")
-      assertEqual(M().LayoutFor("main").shown, 7, "and so is the Feed's layout")
+      assertEqual(M().Config("main").shown, 9, "lifted by the test's count, the stored cap kept for live gains")
+      assertEqual(M().LayoutFor("main").shown, 9, "and so is the Feed's layout")
       assertEqual(M().Config("progress").shown, feedRow("progress").shown, "per feed")
       M().LiftShown("main", 1)
-      assertEqual(M().Config("main").shown, 2, "never below the stored cap")
+      assertEqual(M().Config("main").shown, 3, "one test toast up: one slot over the stored cap")
       M().LiftShown("main", 99)
       assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "never past the Feed's SHOWN_MAX")
       M().Rebuild()

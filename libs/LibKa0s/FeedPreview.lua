@@ -110,7 +110,11 @@ local function titleRects(R, G, spec, out)
   local wP, wT, wC = drawnWidth(R, R.prefix, onP, IW), drawnWidth(R, R.title, onT, IW), drawnWidth(R, R.count, onC, IW)
   local xP, xT, xC
   local edge = G.countEdge and onC
-  if G.right then xP, xT, xC = titleRight(G, wP, wT, wC, onC and not edge) else xP, xT, xC = titleLeft(G, wP, wT, onP) end
+  if G.right then
+    xP, xT, xC = titleRight(G, wP, wT, wC, onC and not edge)
+  else
+    xP, xT, xC = titleLeft(G, wP, wT, onP)
+  end
   if edge then xC = wC and (G.right and G.l or G.W - G.r - wC) end
   out.prefix = (onP and xP and wP) and box(xP, y, wP, h, true) or box(G.l, y, q, h, onP)
   out.title = (onT and xT and wT) and box(xT, y, wT, h, true) or box(G.l, y, IW, h, onT)

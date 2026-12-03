@@ -36,15 +36,15 @@ end
 -- ── The host's config snapshot (§7.1) ────────────────────────────────────────────────────────
 
 local cfgCache = {}
-local lifts = {}   -- fid -> the Test act's count while its toasts are up (M.LiftShown); Rebuild keeps it
+local lifts = {}   -- fid -> how many of the Test act's toasts are up (M.LiftShown); Rebuild keeps it
 
--- The Shown at once the Feed is handed: the stored cap, lifted to the Test act's count while its toasts
--- are up (never lowered, never past the Feed's SHOWN_MAX).
+-- The Shown at once the Feed is handed: the stored cap plus the Test act's toasts still up, so they take
+-- slots of their own and a live gain still meets the stored cap (never past the Feed's SHOWN_MAX).
 local function shownOf(fid, stored)
   local n = lifts[fid]
   stored = tonumber(stored)
   if not n then return stored end
-  return math.min(math.max(stored or n, n), C.TOAST_SHOWN_MAX)
+  return math.min((stored or 0) + n, C.TOAST_SHOWN_MAX)
 end
 
 local function setOf(src, into)
@@ -104,9 +104,9 @@ function M.Config(fid)
   return c
 end
 
---- Lift feed `fid`'s Shown at once to `n` (#43, F41: the Test act, so every kind it pushes shows at
---- once): Config(fid).shown and LayoutFor(fid).shown answer max(stored, n), capped at
---- C.TOAST_SHOWN_MAX. nil clears it. The host Refresh()es the feed after, so the Feed re-reads it; a
+--- Lift feed `fid`'s Shown at once by `n`, the Test act's toasts up (#43, F41: every kind it pushes
+--- shows at once, and live gains keep the cap): Config(fid).shown and LayoutFor(fid).shown answer
+--- stored + n, capped at C.TOAST_SHOWN_MAX. nil clears it. The host Refresh()es the feed after, so the Feed re-reads it; a
 --- settings write (Rebuild) keeps it.
 function M.LiftShown(fid, n)
   lifts[fid] = tonumber(n)

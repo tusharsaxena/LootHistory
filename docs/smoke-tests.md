@@ -2661,12 +2661,13 @@ test mode ends. Result:
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
 **Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
 **Shown at once** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
-press it again while they are up → still seven, one per kind, never fourteen; once they have all faded,
-loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
+press it again while they are up → still seven, one per kind, never fourteen; press it once more and
+loot three things while the cards are up → one live card beside them, the other two waiting (live gains
+keep the cap); once they have all faded, loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
-Test refused on a disabled feed, a kind missing or doubled, the cap left lifted after the test cards
-fade, or Reset feed touching another feed. Result:
+Test refused on a disabled feed, a kind missing or doubled, live cards past the cap beside the test
+cards, the cap left lifted after the test cards fade, or Reset feed touching another feed. Result:
 
 **TOAST-18. The simulator's strip.** Client: both. `/lh sim start loot` → each enabled feed wears a
 *Sim mode* strip, and the simulated loot toasts through the same cards; its quest step's turn-in toasts
@@ -2760,17 +2761,18 @@ that leaves the live toast unchanged, Appearance offered on WoW Forever, or a Lu
 
 **TOAST-26. The Style tab's Icon group (#43, F47).** Client: both. Settings > Toasts, pick the Loot feed,
 open **Style**, test mode up so an item, a money and an XP toast show. The **Icon** subsection sits after
-Text and before Size: **Show icon**, **Icon size (px)**, **Zoom**, **Opacity**, then the border block and
+Text and before Size: **Show icon**, **Icon size (px)**, **Zoom (%)**, **Opacity**, then the border block and
 **Use the quality color**; Size no longer has Icon size. With nothing changed every icon looks as it did
-before this round (the 7% crop, opaque, the skin's edge). Set **Zoom** to 0% → each icon shows its own
+before this round (the 7% crop, opaque, the skin's edge). Set **Zoom (%)** to 0% → each icon shows its own
 edge art; 30% → a tight crop. Set **Opacity** to 50% → every icon is half see-through, the text not.
-Untick **Use the skin's border** → the style and thickness pickers come live; pick **Solid**, 3 px →
+Untick **Use the skin's border** → the style and thickness pickers and **Use the quality color** come live; pick **Solid**, 3 px →
 a 3 px black edge on every icon; set 1 px → a 1 px black edge on an epic item too, never purple while
 Use the quality color is off; untick **Use the skin's color** and pick red → red edges; tick **Use
-class color** → your class color. Tick **Use the quality color** → an item's or a currency's edge takes
-its quality's color, money's and XP's stay red or the class color. Tick **Use the skin's border** again
-→ the skin's edge is back and the pickers gray. Untick **Show icon** → no icon on any toast, the text
-starting where the icon was, and Icon size, Zoom and Opacity gray; set **Icon side** Right and **Text
+class color** → your class color. Tick **Use the quality color** → an item's, a currency's or an appearance's edge
+takes its quality's color (bring up an appearance toast, on both clients), money's and XP's stay red
+or the class color. Tick **Use the skin's border** again
+→ the skin's edge is back and the pickers and Use the quality color gray. Untick **Show icon** → no icon on any toast, the text
+starting where the icon was, and Icon size, Zoom (%), Opacity and Use the quality color gray; set **Icon side** Right and **Text
 alignment** Right on General → still no icon, the text reaching the right edge. Switch the skin with
 Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
 color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
@@ -2797,12 +2799,13 @@ carried. Back on **Money**, pick **Copy to** *Every other type on this feed* and
 Reputation, Appearance, XP and Skill-up keep their own icons; *This type on every other feed* → the
 Progress feed's money toast takes the sword. Click **Default icon** → the coin is back. Pick a raid
 marker and then a glyph → each draws on the money toast in its own colors (a glyph white). Pick the
-sword again, then press **Reset money layout**, confirm → the coin is back. Turn the addon off (General
-› Enable) with the page up → **Choose icon…** and the icon gray, and a click opens nothing; turn it back
+sword again, then press **Reset money layout**, confirm → the coin is back. Turn the addon off (General > Master controls >
+**Enable Loot History**) with the page up → **Choose icon…** and the icon gray, and a click opens nothing; turn it back
 on → live again. In combat, Choose icon… prints the gray combat line and opens nothing. The fallback
 (Review Focus 5, owed from H5): with a pick stored, set it by hand to a file id the client does not have
-(`/run for _, p in pairs(LootHistoryDB.profiles) do local g = p.settings and p.settings.toasts and
-p.settings.toasts.feeds.main.layouts; g = g and g.GOLD; if g then g.icon = 999999999 end end`, then
+(`/run for _, p in pairs(LootHistoryDB.profiles) do local t = p.settings and p.settings.toasts; local f = t
+and t.feeds; local m = f and f.main; local g = m and m.layouts and m.layouts.GOLD; if g then g.icon =
+999999999 end end`, then
 `/reload`) → the money toast draws the coin, never a blank square. Fail: a picker on Item or Currency, a pick that misses the live toast,
 another type taking Money's icon from a type copy, an opener live while the addon is off, a countdown
 bar on the preview, a blank square on the toast, or a Lua error. Result:
@@ -3913,7 +3916,7 @@ an appearance toast of its own, beside the item's card, never merged into it; th
 *Appearance collected* line. History gains no Appearance row and the Type filter still offers none. Run
 `/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
 line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
-`[Drop] appearance … reason=feature` line. Log out and in, `/lh disable` inside the first 20 seconds,
+`[Drop] appearance … reason=feature` line; a collect that toasts prints no `[Drop]` line. Log out and in, `/lh disable` inside the first 20 seconds,
 then `/lh enable` → for 20 seconds collected appearances drop with `reason=login`, and after them
 collect one → a toast (the re-enable settles on its own clock). Tick the Loot feed's **New appearances** highlight and hover it → the tooltip names
 the appearance toast only, never an item. Loot a BoE whose look you lack → no glow on its card; collect a

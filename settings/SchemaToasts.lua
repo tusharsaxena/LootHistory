@@ -283,7 +283,7 @@ local function iconRows(out, fid)
   needsIcon("iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
     tooltip = "The icon's edge." })
   needsIcon("iconZoom", { type = "number", min = 0, max = 0.3, step = 0.01, isPercent = true,
-    label = "Zoom", tooltip = "How much of the icon's edge is cropped away, on every side." })
+    label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side." })
   needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
     label = "Opacity", tooltip = "How opaque the icon is." })
   add(out, O.BorderGroup{ prefix = P, fromSkin = "icon", page = PAGE, group = "Style", subgroup = "Icon",
@@ -296,8 +296,12 @@ local function iconRows(out, fid)
       borderColorFromSkin = default(fid, "iconBorderColorFromSkin") },
     extra = { { path = P .. "iconBorderByQuality", type = "bool", label = "Use the quality color",
       default = default(fid, "iconBorderByQuality"),
+      -- Read only on the icon's own edge (options-ui-§22): grayed while the icon or the skin's border is.
+      disabledIf = function()
+        return off(P .. "iconShow")() or NS.Schema:Get(P .. "iconBorderStyleFromSkin") ~= false
+      end,
       tooltip = "Item, currency and appearance toasts edge their icon in their quality's color; it wins over the "
-        .. "class color. Not read while Use the skin's border is on." } } }, fid)
+        .. "class color. Needs Show icon on and Use the skin's border off." } } }, fid)
 end
 
 local function styleRows(out, fid)

@@ -217,21 +217,28 @@ end
 local testUp = {}             -- fid -> { [payload] = key }: the Test act's toasts not yet closed
 Toasts._testUp = testUp       -- tests only
 
---- Feed `fid`'s Shown at once put back once its last test toast has closed: the lift cleared and the
---- Feed re-reading it, so live gains keep the cap again. A later press that put toasts up first wins.
+local function countOf(t)
+  local n = 0
+  for _ in pairs(t or {}) do n = n + 1 end
+  return n
+end
+
+--- Feed `fid`'s Shown at once lifted by the test toasts still up (none: the lift cleared), and the Feed
+--- re-reading it, so a live gain meets the stored cap all along. A later press re-counts first.
 local function restoreShown(fid)
-  if next(testUp[fid] or {}) ~= nil then return end
-  M.LiftShown(fid, nil)
+  local n = countOf(testUp[fid])
+  M.LiftShown(fid, n > 0 and n or nil)
   if feeds[fid] then feeds[fid]:Refresh() end
 end
 
---- The Feed's onClose (a fade's end, a drop, a dismiss, a Clear): a test toast's close lets go of it,
---- and the last one's restores the cap a frame later (NS.After), outside the Feed's own tick.
+--- The Feed's onClose (a fade's end, a drop, a dismiss, a Clear): a test toast's close lets go of it
+--- and lowers the lift by one a frame later (NS.After), outside the Feed's own tick; the last one's
+--- puts the stored cap back.
 function Toasts._Closed(_, fid, p)
   local up = testUp[fid]
   if not (up and p ~= nil and up[p] ~= nil) then return end
   up[p] = nil
-  if next(up) == nil then NS.After(0, function() restoreShown(fid) end) end
+  NS.After(0, function() restoreShown(fid) end)
 end
 
 --- The previous press's toasts on `feed` let go (#43, F41: a second press shows one per kind, not
@@ -254,8 +261,9 @@ end
 --- The per-feed Test act (#43, F41): one toast of every kind this feed shows, pushed on a test key of
 --- its own (ToastSample.TestKey: no live gain merges in, the normal lifecycle, not sticky), even while
 --- the feed is off, as a copy carrying the sample's own values (ToastSample.Copy, F37). The feed's
---- Shown at once is lifted to their count while they are up (M.LiftShown), so every kind shows at once;
---- the last one's close puts it back (Toasts._Closed). Refused in combat. Answers how many.
+--- Shown at once is lifted by how many are up (M.LiftShown), so every kind shows at once and a live
+--- gain still meets the stored cap; each close lowers it (Toasts._Closed). Refused in combat. Answers
+--- how many.
 function Toasts.Test(_, fid)
   local feed = feeds[fid]
   local TS = NS.ToastSample
@@ -268,7 +276,7 @@ function Toasts.Test(_, fid)
   local up = testUp[fid] or {}
   testUp[fid] = up
   dismissTests(feed, up)
-  M.LiftShown(fid, #list)
+  M.LiftShown(fid, countOf(up) + #list)
   feed:Refresh()
   local n = 0
   for _, pair in ipairs(list) do
@@ -279,7 +287,7 @@ function Toasts.Test(_, fid)
       if res ~= "merged" then up[p] = key end
     end
   end
-  if next(up) == nil then restoreShown(fid) end
+  restoreShown(fid)   -- re-counted: a merged or refused push holds no slot
   return n
 end
 

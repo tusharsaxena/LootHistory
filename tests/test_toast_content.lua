@@ -1009,11 +1009,10 @@ test("ToastContent: quality colors the icon border (F47: Use the quality color)"
     withMain({ iconBorderByQuality = true }, function()
       local spec = content(item({ quality = 4 }))
       local r, g, b = NS.QualityColor(4)
-      if r then
-        assertTrue(spec.iconBorderColor ~= nil, "an epic item's icon edge takes its quality")
-        assertEqual(spec.iconBorderColor.r, r); assertEqual(spec.iconBorderColor.g, g)
-        assertEqual(spec.iconBorderColor.b, b)
-      end
+      assertTrue(r ~= nil, "the mock resolves the epic quality color, so the check below is not vacuous")
+      assertTrue(spec.iconBorderColor ~= nil, "an epic item's icon edge takes its quality")
+      assertEqual(spec.iconBorderColor.r, r); assertEqual(spec.iconBorderColor.g, g)
+      assertEqual(spec.iconBorderColor.b, b)
       assertEqual(content({ kind = "GOLD", qty = 5 }).iconBorderColor, nil, "money has no quality")
     end)
     withMain({ iconBorderByQuality = false }, function()
@@ -1028,10 +1027,9 @@ test("ToastContent: the icon's own edge in the skin's icon border color, class c
       function()
         local spec = content({ kind = "GOLD", qty = 5 })
         local r, g, b = NS.Skin.Color("icon.border")
-        if type(r) == "number" then
-          assertEqual(spec.iconBorderColor.r, r, "the skin's icon.border")
-          assertEqual(spec.iconBorderColor.g, g); assertEqual(spec.iconBorderColor.b, b)
-        end
+        assertEqual(type(r), "number", "the mock resolves the skin's icon.border, so the check below is not vacuous")
+        assertEqual(spec.iconBorderColor.r, r, "the skin's icon.border")
+        assertEqual(spec.iconBorderColor.g, g); assertEqual(spec.iconBorderColor.b, b)
       end)
     withMain({ iconBorderStyleFromSkin = false, iconBorderColorFromSkin = true, useClassColorIconBorder = true },
       function()
@@ -1055,10 +1053,13 @@ test("Compat: IconResolves refuses a bad value and a texture the client cannot l
   assertTrue(R(133784), "a file id the mock loads")
   -- The client's own answer: SetTexture's false (a removed file id) refuses it.
   local saved = NS.Compat.__iconProbe
-  NS.Compat.__iconProbe = { SetTexture = function(_, v) return v ~= 424242 end }
+  local asked = 0
+  NS.Compat.__iconProbe = { SetTexture = function(_, v) asked = asked + 1; return v ~= 424242 end }
   local ok, err = pcall(function()
     assertFalse(R(424242), "a file id the client cannot load")
     assertTrue(R(424243), "one it can")
+    assertFalse(R(424242), "the same answer again")
+    assertEqual(asked, 2, "each value asked of the probe once, then kept")
   end)
   NS.Compat.__iconProbe = saved
   if not ok then error(err, 0) end

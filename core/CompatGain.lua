@@ -211,7 +211,9 @@ end
 --- file id, which a hidden probe texture's SetTexture does not refuse. SetTexture answers false for a
 --- file it cannot load (a file id a patch removed); a client that answers nothing, or a probe that
 --- cannot be made, reads as drawable, so only the client's own refusal drops a pick. The probe is made
---- once, on the first ask (`Compat.__iconProbe`, a test's seam).
+--- once, on the first ask (`Compat.__iconProbe`, a test's seam), and each value is asked once: the
+--- answer is kept per value for the probe that gave it (a toast repaint asks again on the hot path).
+local resolved, resolvedBy = {}, nil
 function Compat.IconResolves(v)
   if type(v) == "number" then
     if not (v > 0 and v < math.huge and v == math.floor(v)) then return false end
@@ -225,8 +227,13 @@ function Compat.IconResolves(v)
     Compat.__iconProbe = probe
   end
   if not probe then return true end
+  if resolvedBy ~= probe then resolved, resolvedBy = {}, probe end
+  local known = resolved[v]
+  if known ~= nil then return known end
   local ok, loaded = pcall(probe.SetTexture, probe, v)
-  return not (ok and loaded == false)
+  known = not (ok and loaded == false)
+  resolved[v] = known
+  return known
 end
 
 --- True when C_MountJournal.GetMountFromItem(itemID) answers a mount id (both clients).

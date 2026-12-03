@@ -149,7 +149,7 @@ local function appearanceEvent(_, sourceID, dir)
     record, gated = writeChange(sourceID, itemID, itemLink, name, quality, visualID, itemSubType, dir, source,
       detail, newLook)
   else
-    traceDrop(sourceID, "feature"); gated = "feature"
+    gated = "feature"   -- no History row to skip, so no Drop line: the toast still takes it
   end
   if dir == C.Dir.IN and GainFeed.on and GainFeed.wants.APPEARANCE then
     feedAppearance(sourceID, itemID, itemLink, name, quality, newLook, source, detail, record, gated)

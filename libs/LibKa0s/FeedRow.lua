@@ -44,27 +44,27 @@
 --            HudLabelColor (the rest), else fontColor
 --   bar      the two parts O.BarGroup emits, each on its own: barTextureFromSkin, S.BarTexture,
 --            else the LSM statusbar barTexture, flat where none resolves; barColorFromSkin,
---            S.BarFillColor(), else barColor, its alpha times barAlpha (minor 6). Its shape (minor 2):
---            barHeight px (1..12, default 2), barPosition "bottom" (the row's foot) or "top" (its top inner edge), barFrom "left" or
---            "right" (the edge it is anchored at, inset by the border), barDirection "drain" (it
---            shrinks as the hold runs out) or "fill" (it grows from empty, drawing 1 - frac). Set in
---            Restyle, so a Refresh re-anchors and re-sizes it; the row reserves no space for it.
---            On the pixel grid (minor 4) where the client answers PixelUtil's factor and the row
---            an effective scale: barHeight stays UI units and draws as max(1, round(barHeight x
---            pixels per unit)) WHOLE physical pixels, the border inset the nearest whole number of
---            them, so every bar of one height draws the same lines wherever it sits; otherwise UI
---            units, unsnapped, as before
+--            S.BarFillColor(), else barColor, its alpha times barAlpha (minor 6). Its shape
+--            (minor 2): barHeight px (1..12, default 2), barPosition "bottom" (the row's foot) or
+--            "top" (its top inner edge), barFrom "left" or "right" (the edge it is anchored at,
+--            inset by the border), barDirection "drain" (it shrinks as the hold runs out) or
+--            "fill" (it grows from empty, drawing 1 - frac). Set in Restyle, so a Refresh
+--            re-anchors and re-sizes it; the row reserves no space for it. On the pixel grid
+--            (minor 4) where the client answers PixelUtil's factor and the row an effective
+--            scale: barHeight stays UI units and draws as max(1, round(barHeight x pixels per
+--            unit)) WHOLE physical pixels, the border inset the nearest whole number of them, so
+--            every bar of one height draws the same lines wherever it sits; else unsnapped
 --   track    barTrack (default off): a flat texture behind the bar across the whole inner width,
 --            at its height and edge, in barTrackColor, the skin's `bar.bg` under
 --            barTrackColorFromSkin; made on first use, shown while the countdown runs (a frac over
 --            0, whichever the direction) and hidden with the bar's fade
---   icon     S.IconBorder(holder, { fromSkin, hud, zoom }) crops iconZoom (0.07), draws the HUD's icon
---            edge; a spec.tint edges it in the tint, over the skin's; iconAlpha (minor 6). Under
---            iconBorderFromSkin false the skin's edge is hidden and the icon's own drawn as the
---            border is: iconBorderStyle, iconBorderSize, spec.iconBorderColor else iconBorderColor;
---            no tint edge then (a host's quality color rides spec.iconBorderColor)
---   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight when it
---            is a color, else the skin's GlowColor, else `sem.gold`, else glowColor
+--   icon     S.IconBorder(holder, { fromSkin, hud, zoom }) crops iconZoom (0.07) and draws
+--            the HUD's icon edge, a spec.tint edge over it; iconAlpha (minor 6). Under
+--            iconBorderFromSkin false the skin's edge hides and the icon's own draws as the
+--            row border does (iconBorderStyle, iconBorderSize, spec.iconBorderColor else
+--            iconBorderColor), with no tint edge (a host's quality color rides iconBorderColor)
+--   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight
+--            when it is a color, else the skin's GlowColor, else `sem.gold`, else glowColor
 --
 -- THE DEGRADED LOOK. No Core facade, no Skin major or an unregistered owner: the style's stored
 -- values are the fallback (skinning-§6), FromSkin companion or not. So the fill is bgType in
@@ -77,23 +77,21 @@
 --
 -- LEVELS (frame-layering-§3). A row's band is ROW_BAND levels over its base, the container's level
 -- plus 1 plus ROW_BAND times its build index (wrapping after ROW_BANDS): the row at +0, the icon
--- holder +1 (the skin's icon edge holder +2, which IconBorder makes one over it), the tint edge, the
--- badge and the style's icon edge +3, the LSM backdrop edge +4, the glow +5. Set once at build, before any child exists,
--- so overlapping rows (one fading where it stood while the stack slides over it) never interleave.
+-- holder +1 (the skin's icon edge holder +2, which IconBorder makes one over it), the tint edge,
+-- the badge and the style's icon edge +3, the LSM backdrop edge +4, the glow +5. Set once at
+-- build, before any child exists, so rows that overlap (one fading where it stood while the stack
+-- slides over it) never interleave.
 --
 -- Minor 1 (LootHistory#38, task S2 of the Feed build): the rows.
--- Minor 2 (Loot History's feedback round, F25): the bar's height, edge, anchor side and direction,
--- and its track, from the style; the anchor moves from Place to Restyle, which also drops the
--- bar's width cache, so a Refresh that changes only the direction re-sizes the bar.
+-- Minor 2 (Loot History's feedback round, F25): the bar's height, edge, anchor side, direction
+-- and track; the anchor moves to Restyle, dropping the width cache, so any Refresh re-sizes it.
 -- Minor 3 (Loot History's feedback round, F17): a part's own text style; parts that fit their line.
--- Minor 4 (Loot History's feedback round 2, F34 and F38): the parts-and-fit block peeled to
--- FeedRowFit.lua (layout-§1's 1000-line band); Place records R.geo for FeedPreview's Regions;
--- Row.PartOf, Row.EMPTY and the gaps published for FeedRowFit.lua; barHeight stays UI units, its bar
--- and inset snapped to whole physical pixels (the owner's ruling of 2026-12-01 on F38, F39).
--- Minor 6 (Loot History's feedback round 3, #43: F45, F47, F48): layout.countEdge puts the count at
--- the title line's far text edge (near, right-aligned); the icon's zoom, alpha and own edge (with no
--- spec.tint edge over it, so the own color shows); barAlpha in every bar color. Every default draws
--- as minor 5 did.
+-- Minor 4 (Loot History's feedback round 2, F34, F38): the parts-and-fit block peeled to
+-- FeedRowFit.lua; Place records R.geo for FeedPreview's Regions; Row.PartOf, Row.EMPTY and the gaps
+-- published; the bar and its inset on whole physical pixels (the owner's ruling of 2026-12-01).
+-- Minor 6 (Loot History's feedback round 3, #43: F45, F47, F48): layout.countEdge's corner count;
+-- the icon's zoom, alpha and own edge (no spec.tint edge over it); barAlpha in every bar color.
+-- Every default draws as minor 5 did.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end

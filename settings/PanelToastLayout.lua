@@ -881,8 +881,14 @@ local function pickIcon()
   local ctx = ctxOf()
   local h = ctx and ctx._tlChooser
   if not h or h.live == false or stoodDown() then return false end
+  -- Set before Open (valid may be asked inside it), put back when refused, so an Open the library
+  -- refuses never retargets the browser still open for another type.
+  local oldFid, oldKind = iconOpen.fid, iconOpen.kind
   iconOpen.fid, iconOpen.kind = feed(), TLP.Kind()
-  if not h.Open() then return false end
+  if not h.Open() then
+    iconOpen.fid, iconOpen.kind = oldFid, oldKind
+    return false
+  end
   local b = NS.TooltipPage.Browser()
   local state = b and b:State()
   if state and state.selected == nil then b:SetTab("game") end
@@ -890,9 +896,12 @@ local function pickIcon()
 end
 TLP._pickIcon = pickIcon   -- tests only
 
-local function tipOf(w, title, body)
+--- Picker control `w`'s tooltip: the stand-down's refusal line, else why the picker `h` is dead (its
+--- `reason`, no browser), else `body`.
+local function tipOf(h, w, title, body)
   w:SetCallback("OnEnter", function()
-    NS.Compat.ShowTextTooltip(w.frame, title, stoodDown() and NS.RefusalLine and NS.RefusalLine() or body)
+    local refused = stoodDown() and NS.RefusalLine and NS.RefusalLine()
+    NS.Compat.ShowTextTooltip(w.frame, title, refused or h.reason or body)
   end)
   w:SetCallback("OnLeave", function() NS.Compat.HideTooltipFor(w.frame) end)
 end
@@ -923,11 +932,11 @@ local function drawIcon(ctx, kind)
   h.choose:SetCallback("OnClick", pickIcon)
   h.clear:SetCallback("OnClick", function() if h.Clear() then paintChooser(h) end end)
   local name = L[KIND_LABEL[kind]]:lower()
-  tipOf(h.preview, L["Icon"], L["Click to choose another icon for the %s toast."]:format(name))
-  tipOf(h.choose, CHOOSER_WORDS.CHOOSE, L["Opens the icon browser. The toast draws the icon in its own colors."])
-  tipOf(h.clear, CHOOSER_WORDS.CLEAR, L["Back to the %s toast's own icon."]:format(name))
+  tipOf(h, h.preview, L["Icon"], L["Click to choose another icon for the %s toast."]:format(name))
+  tipOf(h, h.choose, CHOOSER_WORDS.CHOOSE, L["Opens the icon browser. The toast draws the icon in its own colors."])
+  tipOf(h, h.clear, CHOOSER_WORDS.CLEAR, L["Back to the %s toast's own icon."]:format(name))
   if h.swatch then
-    tipOf(h.swatch, L["Icon color"], L["A toast draws its icon in the icon's own colors, so a glyph takes no color here."])
+    tipOf(h, h.swatch, L["Icon color"], L["A toast draws its icon in the icon's own colors, so a glyph takes no color here."])
   end
   ctx._tlChooser = h
   -- After the library's own paint on the refreshers, so a refresh puts the grays back over it.

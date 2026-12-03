@@ -519,7 +519,7 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
   end
   local zoom, alpha = NS.Schema:FindRow(P .. "iconZoom"), NS.Schema:FindRow(P .. "iconAlpha")
   assertEqual(zoom.min, 0); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01); assertTrue(zoom.isPercent)
-  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom")
+  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
   assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
   assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
   assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")
@@ -539,11 +539,22 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
     assertTrue(row.tooltip:find("Needs Show icon.", 1, true) ~= nil, l .. " says what it needs")
   end
   NS.Schema:Set(P .. "iconShow", saved)
+  -- Use the quality color colors only the icon's own edge: gray under Show icon off or the skin's border.
+  local q, savedSkin = NS.Schema:FindRow(P .. "iconBorderByQuality"), NS.Schema:Get(P .. "iconBorderStyleFromSkin")
+  assertEqual(type(q.disabledIf), "function", "the quality row: a predicate")
+  NS.Schema:Set(P .. "iconShow", true); NS.Schema:Set(P .. "iconBorderStyleFromSkin", false)
+  assertFalse(q.disabledIf(q), "live with the icon on and its own edge")
+  NS.Schema:Set(P .. "iconBorderStyleFromSkin", true)
+  assertTrue(q.disabledIf(q), "gray under the skin's border")
+  NS.Schema:Set(P .. "iconBorderStyleFromSkin", false); NS.Schema:Set(P .. "iconShow", false)
+  assertTrue(q.disabledIf(q), "gray with the icon off")
+  assertTrue(q.tooltip:find("Needs Show icon on and Use the skin's border off.", 1, true) ~= nil, "says what it needs")
+  NS.Schema:Set(P .. "iconShow", saved); NS.Schema:Set(P .. "iconBorderStyleFromSkin", savedSkin)
 end)
 
 test("Toasts page: the Style tab draws the Icon group's rows (F47)", function()
   onPage("main", "Style", function(widgets)
-    for _, label in ipairs({ "Show icon", "Zoom", "Opacity", "Use the quality color" }) do
+    for _, label in ipairs({ "Show icon", "Zoom (%)", "Opacity", "Use the quality color" }) do
       assertTrue(findByLabel(widgets, label) ~= nil, "drawn: " .. label)
     end
   end)
