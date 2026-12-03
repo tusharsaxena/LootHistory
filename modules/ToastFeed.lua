@@ -24,7 +24,8 @@ local Perf = NS.Perf
 --   * unlock and drag (session state, NS.State.toastUnlocked), the drag's nudge written through
 --     the Schema seam, the sample preview while an unlocked feed is empty;
 --   * test mode (the samples and the test strip on each enabled feed), the per-feed Test act (one
---     toast per kind, lifting the Shown at once cap while they are up, #43's F41) and the sim strip,
+--     toast per kind, lifting the Shown at once cap while they are up, #43's F41; test mode's and the
+--     unlock's samples lift it too) and the sim strip,
 --     which wins over the test strip while a session runs;
 --   * the settings listener (`__ev`): the config snapshot dropped and every feed Refresh()ed.
 --
@@ -178,14 +179,20 @@ local function previewWanted(fid)
 end
 
 --- The samples shown, or cleared, as `previewWanted` says (preview-mode: the same present and paint
---- path as a live toast).
+--- path as a live toast). Shown at once is lifted by the samples shown (M.LiftPreview), so every
+--- kind shows at once, as the Test act's do, and a live gain still meets the stored cap.
 function Toasts.SyncPreview(_, fid)
   local feed = feeds[fid]
   if not feed then return end
   if previewWanted(fid) and NS.ToastSample then
-    feed:Preview(NS.ToastSample.ForFeed(fid))
+    local list = NS.ToastSample.ForFeed(fid)
+    M.LiftPreview(fid, #list > 0 and #list or nil)
+    feed:Refresh()
+    feed:Preview(list)
   else
     feed:ClearPreview()
+    M.LiftPreview(fid, nil)
+    feed:Refresh()
   end
 end
 
@@ -481,6 +488,7 @@ function Toasts:Disable()
   for _, fid in ipairs(C.TOAST_FEEDS) do
     testUp[fid] = nil
     M.LiftShown(fid, nil)
+    M.LiftPreview(fid, nil)
   end
   self:OnUnlockChanged()
 end

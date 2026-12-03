@@ -64,6 +64,7 @@ LibKa0s (L1): its own documented gate (its CLAUDE.md / docs/testing.md), all gre
 | H5 | Style tab Icon group and the content wiring; corner count flag on (F45, F47) | done | `H5-43: An Icon group on the Style tab, chosen icons drawn, the top right slot in its corner`, `H5-43: Address review findings` |
 | H6 | Layout tab: per-kind icon picker, preview without countdown, every row drawn, no Add row box (F46, F49); push (M3) | done | `H6-43: The Layout tab picks fixed icons and previews the bare toast` |
 | R7 | Whole-branch review, fixes, doc sync, push, report; wait for the go-ahead | done (push and report the orchestrator's) | `R7-43: With Show icon off, the Layout preview drops the Icon hit frame`, `R7-43: The New appearances tooltip names only the glows this client draws`, `R7-43: testing.md's suite rows match the #43 suites`, `R7-43: The combat-path sweep and perf docs match the #43 toast paths`, `R7-43: TOAST-24 checks Bar opacity in every color mode (F48)`, `R7-43: Live gains keep the cap beside the test toasts; the minor review notes and doc sync`, `R7-43: The plan ledger marks R0 and R7 done`; LibKa0s `R7-43: FeedRow back under the band, its header rewrapped; a parted corner-count case` (`8e84fb87`) |
+| R7b | Owner follow-up: test mode and the unlocked preview lift Shown at once too (`ToastModel.LiftPreview`) | done | `R7b-43: Test mode and the unlocked preview show every kind at once` |
 | R8 | After the go-ahead: tag LibKa0s v1.125.0, re-vendor the tag, merge both, delete the run's branches | pending | |
 
 ## Review Focus

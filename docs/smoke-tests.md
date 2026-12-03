@@ -2575,7 +2575,8 @@ Fail: a slot that puts the feed off screen, or a nudge that does not move it. Re
 
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
-cards; growing down: above), and sample cards while it is empty; a Test mode strip, if up, sits
+cards; growing down: above), and sample cards while it is empty, one per kind and all of them even
+with **Shown at once** at 1 (#43, the owner's follow-up to F41); a Test mode strip, if up, sits
 outside the handle (F10). Right-click the handle → Settings > Toasts opens with that feed picked.
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
@@ -2653,9 +2654,11 @@ experience, a skill-up and, newest, an upgrade (item level badge and upgrade lin
 stack or reputation loss card. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
 vendor price; the reputation gain its *Honored* standing; the
-experience card its level. A feed shows as many as
-its **Shown at once** allows, the newest last in that list; raise it to 10 to see them all. Real loot still toasts. Untick it, or
-pull a dummy → the samples and the strip go. Fail: samples on a disabled feed, or samples left after
+experience card its level. With **Shown at once** at 1 and every kind on, a feed still shows all seven
+samples at once (#43, the owner's follow-up to F41); loot one thing → one live card beside them, a
+second waits (live gains keep the cap). Untick it, or
+pull a dummy → the samples and the strip go, and loot shows one card at a time again. Fail: samples on a
+disabled feed, a sample missing under a low Shown at once, live cards past the cap, or samples left after
 test mode ends. Result:
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
@@ -3939,6 +3942,9 @@ the picked swatch).
 Added by feedback round 3's Layout tab (#43, F46 and F49, H6, 2026-12-03), awaiting the owner, on both
 clients: TOAST-28, new (it carries H5's owed fallback check), and TOAST-25 amended (no countdown bar on
 the preview, all three bottom rows drawn, no Add row box).
+
+Added by the owner's follow-up to feedback round 3's test feed (#43, F41, 2026-12-03), awaiting the owner:
+TOAST-16 and TOAST-7 amended (test mode's and the unlock's samples all show at once, above Shown at once).
 
 Added by feedback round 3's Style tab Icon group and corner count (#43, F45 and F47, H5, 2026-12-03),
 awaiting the owner, on both clients: TOAST-26 and TOAST-27, new.

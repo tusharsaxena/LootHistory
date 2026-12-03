@@ -555,6 +555,25 @@ test("ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capp
   end)
 end)
 
+test("ToastModel: LiftPreview lifts shown by the samples, on top of LiftShown, capped; nil clears it", function()
+  withFeed("main", { shown = 1 }, function()
+    local ok, err = pcall(function()
+      M().LiftPreview("main", 7)
+      assertEqual(M().Config("main").shown, 8, "the samples on top of the stored cap")
+      assertEqual(M().LayoutFor("main").shown, 8, "and so is the Feed's layout")
+      M().LiftShown("main", 2)
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "both lifts add, never past SHOWN_MAX")
+      M().LiftShown("main", nil)
+      assertEqual(M().Config("main").shown, 8, "the Test act's lift gone, the preview's kept")
+      M().LiftPreview("main", nil)
+      assertEqual(M().Config("main").shown, 1, "nil puts the stored cap back")
+    end)
+    M().LiftShown("main", nil)
+    M().LiftPreview("main", nil)
+    if not ok then error(err, 0) end
+  end)
+end)
+
 -- ── the corner count and the icon's look (#43, F45, F47) ────────────────────────────────────────
 
 test("ToastModel: layout sets countEdge (F45)", function()

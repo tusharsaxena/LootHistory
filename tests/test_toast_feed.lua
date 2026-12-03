@@ -841,21 +841,21 @@ test("Toasts: a bus GAIN presents a row on the live Feed and paints its title", 
   end)
 end)
 
-test("Toasts: the unlock Preview paints a sample row per kind the feed shows, up to its cap", function()
+test("Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once", function()
   withFeeds(nil, function()
     clearAll()
     withPaintedFeed("main", function(f, strings, errors)
       assertTrue(Toasts:SetUnlocked("main", true), "the live Feed unlocks out of combat")
       local s, n = f:Stats(), #NS.ToastSample.ForFeed("main")
       assertTrue(s.shown > 0, "the built feed has a cap")
-      assertEqual(s.live, math.min(n, s.shown), "the samples present, the feed's cap of them")
+      assertEqual(s.live, n, "every sample present: the preview lifts the cap by its own count")
       local titled = 0
       for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
         local spec = { lines = { {}, {}, {} } }
         NS.ToastContent.Content("main", spec, pair[2], pair[1])
         if spec.title and spec.title ~= "" and painted(strings, spec.title) > 0 then titled = titled + 1 end
       end
-      assertEqual(titled, n, "every sample went through the paint (the oldest past the cap then drop)")
+      assertEqual(titled, n, "every sample went through the paint")
       assertEqual(#errors, 0, table.concat(errors, "; "))
       assertFalse(Toasts:SetUnlocked("main", false))
       assertEqual(f:Stats().live, 0, "the lock frees the preview rows")

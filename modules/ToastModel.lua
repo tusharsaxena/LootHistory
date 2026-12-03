@@ -9,6 +9,7 @@ local C = NS.Constants
 --
 --   M.Config(fid)        the host's flat snapshot of one feed's settings (M.Rebuild drops it)
 --   M.LiftShown(fid, n)  the Test act's lift of the feed's Shown at once cap (#43, F41); nil clears it
+--   M.LiftPreview(fid, n)  test mode's and the unlock's lift of the same cap, by the samples shown
 --   M.LayoutFor / MotionFor / StyleFor(fid)
 --                        the Feed descriptor's `layout`, `motion` and `style` getters: one reused table
 --                        per feed, filled from the profile. The Feed reads them on its first build and
@@ -37,13 +38,15 @@ end
 
 local cfgCache = {}
 local lifts = {}   -- fid -> how many of the Test act's toasts are up (M.LiftShown); Rebuild keeps it
+local previewLifts = {}   -- fid -> how many sticky samples test mode or the unlock shows (M.LiftPreview)
 
--- The Shown at once the Feed is handed: the stored cap plus the Test act's toasts still up, so they take
--- slots of their own and a live gain still meets the stored cap (never past the Feed's SHOWN_MAX).
+-- The Shown at once the Feed is handed: the stored cap plus the Test act's toasts still up and the
+-- samples test mode or the unlock shows, so they take slots of their own and a live gain still meets
+-- the stored cap (never past the Feed's SHOWN_MAX).
 local function shownOf(fid, stored)
-  local n = lifts[fid]
+  local n = (lifts[fid] or 0) + (previewLifts[fid] or 0)
   stored = tonumber(stored)
-  if not n then return stored end
+  if n == 0 then return stored end
   return math.min((stored or 0) + n, C.TOAST_SHOWN_MAX)
 end
 
@@ -110,6 +113,15 @@ end
 --- settings write (Rebuild) keeps it.
 function M.LiftShown(fid, n)
   lifts[fid] = tonumber(n)
+  local c = cfgCache[fid]
+  if c then c.fresh = nil end
+end
+
+--- Lift feed `fid`'s Shown at once by `n`, the sticky samples test mode or the unlock shows (#43, the
+--- owner's follow-up to F41: the preview shows every kind at once, as the Test act does), on top of
+--- any Test act lift. nil clears it. The host Refresh()es the feed after, as for M.LiftShown.
+function M.LiftPreview(fid, n)
+  previewLifts[fid] = tonumber(n)
   local c = cfgCache[fid]
   if c then c.fresh = nil end
 end

@@ -57,6 +57,7 @@ end
 local function dropTestState()
   Toasts._testUp.main = nil
   NS.ToastModel.LiftShown("main", nil)
+  NS.ToastModel.LiftPreview("main", nil)
 end
 
 local function withFake(f, fn)
@@ -301,6 +302,35 @@ test("Toasts: the preview shows one sample per kind (F41)", function()
   end)
   NS.State.toastUnlocked.main = nil
   assertTrue(has(log, "Preview:7"), "seven samples, one per kind: " .. table.concat(log, ","))
+end)
+
+test("Toasts: test mode shows every kind at once above Shown at once; a live gain keeps the cap; off restores it", function()
+  withTestFeed(1, function(f)
+    Toasts:SetTestMode(true)
+    local ok, err = pcall(function()
+      assertEqual(f:Stats().live, 7, "seven samples on a feed capped at one")
+      assertEqual(NS.ToastModel.Config("main").shown, 8, "the stored cap kept beside the samples")
+      NS.bus:SendMessage(NS.MSG.GAIN, gold(500))
+      assertEqual(f:Stats().live, 8, "a live gain takes the stored cap's one slot")
+    end)
+    Toasts:SetTestMode(false)
+    if not ok then error(err, 0) end
+    assertEqual(NS.ToastModel.Config("main").shown, 1, "test mode off: the stored cap again")
+    assertEqual(f:Stats().live, 1, "the samples gone, the live gain left")
+  end)
+end)
+
+test("Toasts: the unlock preview shows every kind at once above Shown at once; the lock restores it", function()
+  withTestFeed(1, function(f)
+    assertTrue(Toasts:SetUnlocked("main", true))
+    local ok, err = pcall(function()
+      assertEqual(f:Stats().live, 7, "seven samples on a feed capped at one")
+    end)
+    Toasts:SetUnlocked("main", false)
+    if not ok then error(err, 0) end
+    assertEqual(f:Stats().live, 0)
+    assertEqual(NS.ToastModel.Config("main").shown, 1, "locked: the stored cap again")
+  end)
 end)
 
 test("Toasts: Disable drops the test lift", function()

@@ -753,7 +753,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (40)
+### test_toast_model.lua (41)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -792,6 +792,7 @@ Total.
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
 - ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it
+- ToastModel: LiftPreview lifts shown by the samples, on top of LiftShown, capped; nil clears it
 - ToastModel: layout sets countEdge (F45)
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
@@ -2843,7 +2844,7 @@ Total.
 - Toasts: a settings write reaches the next gain without a reload
 - Toasts: Disable clears every feed and ends its hold; Enable reuses the instances
 - Toasts: a bus GAIN presents a row on the live Feed and paints its title
-- Toasts: the unlock Preview paints a sample row per kind the feed shows, up to its cap
+- Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once
 - Toasts: a Release drains the held gains onto painted rows
 - Toasts: a feed's style override reaches its painted row, and a Refresh re-reads it
 - Toasts: a feed whose text color is from the skin draws the skin's HUD text color
@@ -2861,7 +2862,7 @@ Total.
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
 
-### test_toast_test.lua (14)
+### test_toast_test.lua (16)
 
 - Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
 - Toasts: test mode leaves a disabled feed alone
@@ -2873,6 +2874,8 @@ Total.
 - Toasts: a test toast freed unseen is let go, so the next press's close restores the cap (F41)
 - Toasts: the test lift waits for the last test toast, a live gain's close leaves it
 - Toasts: the preview shows one sample per kind (F41)
+- Toasts: test mode shows every kind at once above Shown at once; a live gain keeps the cap; off restores it
+- Toasts: the unlock preview shows every kind at once above Shown at once; the lock restores it
 - Toasts: Disable drops the test lift
 - Toasts: a Test push is a copy, never the shared sample
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
@@ -3431,7 +3434,7 @@ Total.
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 40 |
+| test_toast_model.lua | 41 |
 | test_toast_layout.lua | 18 |
 | test_toast_content.lua | 47 |
 | test_farm_model.lua | 29 |
@@ -3502,7 +3505,7 @@ Total.
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
-| test_toast_test.lua | 14 |
+| test_toast_test.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
@@ -3531,4 +3534,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3008** |
+| **Total** | **3011** |
