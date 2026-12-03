@@ -8,6 +8,7 @@ local C = NS.Constants
 -- This file decides WHICH feed takes a gain and WHAT it keeps of it:
 --
 --   M.Config(fid)        the host's flat snapshot of one feed's settings (M.Rebuild drops it)
+--   M.LiftShown(fid, n)  the Test act's lift of the feed's Shown at once cap (#43, F41); nil clears it
 --   M.LayoutFor / MotionFor / StyleFor(fid)
 --                        the Feed descriptor's `layout`, `motion` and `style` getters: one reused table
 --                        per feed, filled from the profile. The Feed reads them on its first build and
@@ -35,6 +36,16 @@ end
 -- ── The host's config snapshot (§7.1) ────────────────────────────────────────────────────────
 
 local cfgCache = {}
+local lifts = {}   -- fid -> the Test act's count while its toasts are up (M.LiftShown); Rebuild keeps it
+
+-- The Shown at once the Feed is handed: the stored cap, lifted to the Test act's count while its toasts
+-- are up (never lowered, never past the Feed's SHOWN_MAX).
+local function shownOf(fid, stored)
+  local n = lifts[fid]
+  stored = tonumber(stored)
+  if not n then return stored end
+  return math.min(math.max(stored or n, n), C.TOAST_SHOWN_MAX)
+end
 
 local function setOf(src, into)
   wipe(into)
@@ -73,6 +84,7 @@ function M.Config(fid)
   c = c or { kinds = {}, hideSources = {} }
   cfgCache[fid] = c
   local f = feedSettings(fid)
+  c.shown = shownOf(fid, f and f.shown)
   if f then
     fillConfig(c, f)
   else
@@ -83,6 +95,16 @@ function M.Config(fid)
   end
   c.fresh = true
   return c
+end
+
+--- Lift feed `fid`'s Shown at once to `n` (#43, F41: the Test act, so every kind it pushes shows at
+--- once): Config(fid).shown and LayoutFor(fid).shown answer max(stored, n), capped at
+--- C.TOAST_SHOWN_MAX. nil clears it. The host Refresh()es the feed after, so the Feed re-reads it; a
+--- settings write (Rebuild) keeps it.
+function M.LiftShown(fid, n)
+  lifts[fid] = tonumber(n)
+  local c = cfgCache[fid]
+  if c then c.fresh = nil end
 end
 
 --- Drop every cached snapshot (a settings write, a profile switch); the next Config re-reads.
@@ -125,7 +147,7 @@ function M.LayoutFor(fid)
   if not f then return t end
   t.slot, t.x, t.y = f.slot, f.x, f.y
   t.grow = f.grow == "down" and "DOWN" or "UP"
-  t.shown, t.width, t.rowHeight, t.iconSize = f.shown, f.width, f.rowHeight, f.iconSize
+  t.shown, t.width, t.rowHeight, t.iconSize = shownOf(fid, f.shown), f.width, f.rowHeight, f.iconSize
   t.padding, t.gap, t.align, t.iconSide = f.padding, f.gap, f.align, f.iconSide
   return t
 end

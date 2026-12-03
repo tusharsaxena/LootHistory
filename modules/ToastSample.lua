@@ -10,13 +10,14 @@ local C = NS.Constants
 --
 -- The unlocked preview and test mode show these payloads as they are; the per-feed Test act pushes a
 -- copy of each (TS.Copy: every field, the sample's own values with the gain's), so a pushed sample is
--- never a shared table.
+-- never a shared table, on a test key of its own (TS.TestKey), and lifts the feed's Shown at once cap
+-- while they are up (#43, F41; modules/ToastFeed.lua).
 
 local L = NS.L
 
--- Test mode's samples (F13): one toast of every type, presented in this order: a feed draws the newest
--- nearest its anchor and its Shown at once drops the first presented, so the upgrade (the headline) comes
--- last and the junk (least telling) first (final review). Each carries every value a live gain's
+-- Test mode's samples (F13, #43's F41): ONE PER KIND, presented in this order: money, currency,
+-- reputation (the gain), appearance, XP, skill-up, then the upgrade (the headline), so the item lands
+-- newest, nearest the feed's anchor. Each carries every value a live gain's
 -- elements read from the client (round 2's F37: every element of the Layout tab draws on a sample, in
 -- the preview and in test mode), so a sample never reads the client and looks the same on any
 -- character. The readers in modules/ToastContent.lua honor these ahead of the client:
@@ -27,7 +28,6 @@ local L = NS.L
 --   sampleAH                               the AH unit price, without the AH addon (READ.ah, READ.price)
 --   sampleCounts                           { bags, bank, tabs }: an item's counts, or money's coins
 --   sampleType, sampleBind                 an item's type name and bind state (a BIND_LABEL key)
---   lookGot                                the item collected a new look
 --   sampleSession                          { total, perHour }: money's farm session, in copper
 --   sampleCap, sampleHeld, sampleWeekly    a currency's { have, max }, held, { earned, max } this week
 --   cur, max, sampleRested                 experience into the level, the level's size, rested
@@ -38,29 +38,22 @@ local L = NS.L
 local K = C.GainKind
 local ICON = "Interface\\Icons\\"
 local SAMPLES = {
-  { sample = "junk", kind = K.ITEM, dir = "IN", id = 900003, qty = 1, name = L["Sample junk"], quality = 0,
-    icon = ICON .. "INV_Misc_Bone_01", source = "KILL", extrasRead = true, sellUnit = 2875,
-    sampleCounts = { 1 }, sampleType = L["Junk"] },
-  { sample = "stack", kind = K.ITEM, dir = "IN", id = 900002, qty = 20, name = L["Sample cloth"], quality = 1,
-    icon = ICON .. "INV_Fabric_Linen_01", source = "KILL", extrasRead = true, sellUnit = 1500, sampleAH = 2400,
-    sampleCounts = { 112, 240, 60 }, sampleType = L["Cloth"] },
   { sample = "money", kind = K.GOLD, dir = "IN", qty = 123456, source = "KILL",
     sampleCounts = { 12345678, nil, 50000000 }, sampleSession = { 4567800, 783000 } },
   { sample = "currency", kind = K.CURRENCY, dir = "IN", id = 900005, qty = 40, name = L["Sample currency"],
     quality = 1, icon = ICON .. "INV_Misc_Coin_17", source = "KILL", sampleCap = { 1910, 2000 },
     sampleHeld = 1910, sampleWeekly = { 300, 500 } },
-  { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
-    quality = 4, source = "KILL", sampleSourceItem = L["Sample source item"] },
   { sample = "repGain", kind = K.REPUTATION, dir = "IN", id = 900007, qty = 250, name = L["Sample faction"],
     label = L["Honored"], standing = 4250, threshold = 12000, source = "QUEST" },
-  { sample = "repLoss", kind = K.REPUTATION, dir = "OUT", id = 900008, qty = 75, name = L["Sample rival faction"] },
+  { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
+    quality = 4, source = "KILL", sampleSourceItem = L["Sample source item"] },
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = 70, cur = 61200, max = 98000, sampleRested = 12000 },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
     max = 100 },
   { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
     icon = ICON .. "INV_Sword_04", source = "KILL", extrasRead = true, ilvl = 639, sellUnit = 52000,
     sampleUpgrade = 13, sampleAH = 4800000, sampleCounts = { 1 }, sampleType = L["Plate"], sampleBind = "BOE",
-    lookGot = true, editor = true },
+    editor = true },
 }
 
 local built = {}       -- index -> its { key, payload } pair, made once
@@ -102,6 +95,10 @@ function TS.ForKind(kind)
   end
   return first
 end
+
+--- The Test act's key for sample `p`: its own, never a gain's (ToastModel.Key), so no live gain merges
+--- into a test toast and a second press re-pushes onto the first press's keys.
+function TS.TestKey(p) return "t:" .. tostring(p.sample) end
 
 --- A payload of its own for sample `p` (the Test act's push): a spare from ToastModel.NewPayload, the
 --- gain's fields and then every other field of the sample (its own values), so the pushed toast draws

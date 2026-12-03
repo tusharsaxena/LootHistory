@@ -519,3 +519,28 @@ test("ToastModel: MotionFor hands the Feed the exit and its time (F31)", functio
     assertEqual(m.exit, nil, "an unknown word: the Feed's default"); assertEqual(m.exitTime, 2)
   end)
 end)
+
+-- ── the Test act's lift of the Shown at once cap (#43, F41) ──────────────────────────────────
+
+test("ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), capped; nil clears it", function()
+  withFeed("main", { shown = 2 }, function()
+    local ok, err = pcall(function()
+      assertEqual(M().Config("main").shown, 2, "the stored cap")
+      M().LiftShown("main", 7)
+      assertEqual(M().Config("main").shown, 7, "lifted to the test's count")
+      assertEqual(M().LayoutFor("main").shown, 7, "and so is the Feed's layout")
+      assertEqual(M().Config("progress").shown, feedRow("progress").shown, "per feed")
+      M().LiftShown("main", 1)
+      assertEqual(M().Config("main").shown, 2, "never below the stored cap")
+      M().LiftShown("main", 99)
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "never past the Feed's SHOWN_MAX")
+      M().Rebuild()
+      assertEqual(M().Config("main").shown, C.TOAST_SHOWN_MAX, "a settings write keeps the lift")
+      M().LiftShown("main", nil)
+      assertEqual(M().Config("main").shown, 2, "nil puts the stored cap back")
+      assertEqual(M().LayoutFor("main").shown, 2)
+    end)
+    M().LiftShown("main", nil)
+    if not ok then error(err, 0) end
+  end)
+end)

@@ -2647,9 +2647,10 @@ WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden wi
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
-the sample cards of the kinds it takes, under a *Test mode* strip (F13): an upgrade (item level badge
-and upgrade line), a stack, a junk item, money, a currency near its cap (in the bad color), an
-appearance (Retail), a reputation gain and a loss, experience and a skill-up. Each draws every part its
+the sample cards of the kinds it takes, one per kind, under a *Test mode* strip (F13, #43's F41): money,
+a currency near its cap (in the bad color), a reputation gain, an appearance (both clients since F43),
+experience, a skill-up and, newest, an upgrade (item level badge and upgrade line). No junk item, cloth
+stack or reputation loss card. Each draws every part its
 layout places, from its own sample values (round 2's F37): the item cards their counts, *Kill* source and
 vendor price; the reputation gain its *Honored* standing; the
 experience card its level. A feed shows as many as
@@ -2658,10 +2659,14 @@ pull a dummy → the samples and the strip go. Fail: samples on a disabled feed,
 test mode ends. Result:
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
-**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). Press **New feed** → the next feed that is off
+**Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
+**Shown at once** at 1 and every kind on, press **Test feed** → all seven cards show at once (#43, F41);
+press it again while they are up → still seven, one per kind, never fourteen; once they have all faded,
+loot two things → only one card shows (the cap is back). Press **New feed** → the next feed that is off
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
-Test refused on a disabled feed, or Reset feed touching another feed. Result:
+Test refused on a disabled feed, a kind missing or doubled, the cap left lifted after the test cards
+fade, or Reset feed touching another feed. Result:
 
 **TOAST-18. The simulator's strip.** Client: both. `/lh sim start loot` → each enabled feed wears a
 *Sim mode* strip, and the simulated loot toasts through the same cards; its quest step's turn-in toasts
@@ -3865,6 +3870,10 @@ New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 3's test feed (#43, F41, H4, 2026-12-03), awaiting the owner: TOAST-16 and
+TOAST-17 amended (one sample per kind, no junk, stack or reputation loss; Test feed lifting Shown at once
+while its cards are up, a second press keeping one per kind, the cap back once they fade).
 
 Added by feedback round 3's Appearance kind (#43, F42 and F43, H3, 2026-12-03), awaiting the owner:
 FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12, TOAST-25 and FOREVER-19 amended (the appearance a toast of

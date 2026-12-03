@@ -753,7 +753,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (36)
+### test_toast_model.lua (37)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -791,6 +791,7 @@ Total.
 - ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)
 - ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
+- ToastModel: LiftShown lifts Config and LayoutFor shown to max(stored, n), capped; nil clears it
 
 ### test_toast_layout.lua (18)
 
@@ -840,7 +841,7 @@ Total.
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
 - ToastContent: an AH price placed beside the price or in its own slot draws on the item sample (F37)
 - ToastContent: every element of every type draws on its type's sample, with no client read (F37)
-- ToastContent: each test-mode item sample carries its prices, counts, type and bind (F37)
+- ToastContent: the test-mode item sample carries its prices, counts, type and bind (F37, F41)
 - ToastSample: the editor's item sample is the upgrade, the richest one (F37)
 - ToastContent: a slot draws its elements joined by its separator, where the layout puts them (F17)
 - ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)
@@ -2790,7 +2791,7 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
 
-### test_toast_feed.lua (63)
+### test_toast_feed.lua (56)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2825,7 +2826,7 @@ Total.
 - Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)
 - Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
 - Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
-- ToastSample: test mode shows one toast of every type, routed by each feed's kinds (F13)
+- ToastSample: one sample per kind, routed by each feed's kinds (F13, F41)
 - Toasts: SETTINGS_CHANGED (toasts, profile, enabled) re-snapshots and refreshes every feed
 - Toasts: Reset feed, Reset style to skin and the page Defaults each refresh every feed once
 - Toasts: a settings write reaches the next gain without a reload
@@ -2838,13 +2839,6 @@ Total.
 - Toasts: with NS.NewFeed answering the stub, every path runs and nothing raises
 - B:ShowGain opens History on the History tab with the gain's name in Search
 - B:ShowGain on the real window opens History and searches it
-- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
-- Toasts: test mode leaves a disabled feed alone
-- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
-- Toasts: the Test act pushes each sample once with no key, works on a disabled feed, refused in combat
-- Toasts: a Test push is a copy, never the shared sample
-- Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
-- Toasts: the sim strip wins over the test strip while a session runs
 - Toasts: the Feed's onEnter and onLeave are closures over their feed id
 - Toasts: a hover shows each kind's tooltip beside the row, and nothing for gold, XP or a skill-up
 - Toasts: with Show tooltip on hover off a hover shows nothing
@@ -2855,6 +2849,22 @@ Total.
 - Slash: /lh test tooltip and /lh tooltip test show the placeholder alone, and combat ends it (F29)
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
+
+### test_toast_test.lua (13)
+
+- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
+- Toasts: test mode leaves a disabled feed alone
+- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
+- Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
+- Toasts: Test feed pushes one toast per enabled kind (F41)
+- Toasts: test push lifts and restores the cap (F41)
+- Toasts: Test feed pressed twice keeps one per kind (F41)
+- Toasts: the test lift waits for the last test toast, a live gain's close leaves it
+- Toasts: the preview shows one sample per kind (F41)
+- Toasts: Disable drops the test lift
+- Toasts: a Test push is a copy, never the shared sample
+- Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
+- Toasts: the sim strip wins over the test strip while a session runs
 
 ### test_toast_blizz.lua (8)
 
@@ -3397,7 +3407,7 @@ Total.
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 36 |
+| test_toast_model.lua | 37 |
 | test_toast_layout.lua | 18 |
 | test_toast_content.lua | 39 |
 | test_farm_model.lua | 29 |
@@ -3467,7 +3477,8 @@ Total.
 | test_farm_panel.lua | 36 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
-| test_toast_feed.lua | 63 |
+| test_toast_feed.lua | 56 |
+| test_toast_test.lua | 13 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 23 |
 | test_panel_toast_layout.lua | 19 |
@@ -3496,4 +3507,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2977** |
+| **Total** | **2984** |

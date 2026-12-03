@@ -976,6 +976,8 @@ then `core/Database.lua` at 1425, `tests/test_browser.lua` at 1403, `settings/Sc
 and `tests/test_panel.lua` at 1286; `core/Compat.lua` is 1117 after the peel below (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-11-29).
 `tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
 M2 reputation and appearance read-side cases into a suite of their own is the seam).
+On 2026-12-03 (#43, H4) `tests/test_toast_feed.lua` (1527 lines with F41's cases) shed its test mode, Test
+act and strip cases to `tests/test_toast_test.lua` (319 lines), leaving 1269.
 On 2026-11-28 (M2.5) `core/Compat.lua` (1318 lines, past its 1200 re-check again) shed the reputation
 and appearance reads verbatim to `core/CompatProgress.lua`, leaving 1106.
 On 2026-11-27 (#34, M1.6) `core/Compat.lua` (1326 lines, past its 1200 re-check) shed the holdings

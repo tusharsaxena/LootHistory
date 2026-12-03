@@ -680,11 +680,9 @@ test("ToastContent: every element of every type draws on its type's sample, with
   end)
 end)
 
-test("ToastContent: each test-mode item sample carries its prices, counts, type and bind (F37)", function()
-  -- What each one has in the game: junk sells to a vendor only, and cloth does not bind.
+test("ToastContent: the test-mode item sample carries its prices, counts, type and bind (F37, F41)", function()
+  -- One item sample since F41 (one per kind): the upgrade, which carries every item element.
   local WANT = {
-    junk = { "vendor", "bags", "amount", "itemType", "source" },
-    stack = { "ah", "vendor", "bags", "amount", "itemType", "source" },
     upgrade = { "ah", "vendor", "bags", "amount", "itemType", "bind", "source", "ilvl", "upgrade" },
   }
   sampleOnly(function()
@@ -706,7 +704,7 @@ test("ToastContent: each test-mode item sample carries its prices, counts, type 
           n = n + 1
         end
       end
-      assertEqual(n, 3, "the three item samples")
+      assertEqual(n, 1, "the one item sample (F41)")
     end)
   end)
 end)
