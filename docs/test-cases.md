@@ -747,7 +747,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (36)
+### test_toast_model.lua (37)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -783,7 +783,8 @@ Total.
 - ToastModel: Absorb of a known visual's other source marks it collected, never new
 - ToastModel: Absorb lets an item take over a one-look appearance toast for it
 - ToastModel: Absorb ignores every other kind and a missing feed
-- ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)
+- ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)
+- ToastModel: bar opacity passes as barAlpha, not folded (F48)
 - ToastModel: MotionFor hands the Feed the exit and its time (F31)
 
 ### test_toast_layout.lua (11)
@@ -2381,7 +2382,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (33)
+### test_libka0s_releases.lua (34)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2416,6 +2417,7 @@ Total.
 - v1.123.0: the vendored minors and the kit revision match the release
 - v1.124.0: the vendored minors and the kit revision match the release
 - v1.124.1: the vendored minors and the kit revision match the release
+- v1.125.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (22)
 
@@ -3382,7 +3384,7 @@ Total.
 | test_appearance.lua | 17 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
-| test_toast_model.lua | 36 |
+| test_toast_model.lua | 37 |
 | test_toast_layout.lua | 11 |
 | test_toast_content.lua | 39 |
 | test_farm_model.lua | 29 |
@@ -3438,7 +3440,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 33 |
+| test_libka0s_releases.lua | 34 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3481,4 +3483,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2962** |
+| **Total** | **2964** |

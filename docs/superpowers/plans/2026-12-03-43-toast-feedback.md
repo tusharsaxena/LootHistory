@@ -56,8 +56,8 @@ LibKa0s (L1): its own documented gate (its CLAUDE.md / docs/testing.md), all gre
 | Task | What | Status | Commit |
 |---|---|---|---|
 | R0 | Spec and plan | pending | |
-| L1 | Library: corner count, icon zoom/alpha/border, bar alpha (F45, F47, F48 library half) | pending | |
-| H1 | Unreleased re-vendor; bar opacity host half (F48); push (M1) | pending | |
+| L1 | Library: corner count, icon zoom/alpha/border, bar alpha (F45, F47, F48 library half) | done | LibKa0s `d0c83c74`, `9a91fe81` (review fixes) |
+| H1 | Unreleased re-vendor; bar opacity host half (F48); push (M1) | done | `H1-43: Re-vendor LibKa0s (unreleased); bar opacity in every color mode` |
 | H2 | Layout model: drop `sub` + migration, Item loses `look`, Appearance default, `layout.icon` (F44, F42 model, F46 model) | pending | |
 | H3 | Appearance kind: no fold, `toastAppearances` key, Forever observer (F42, F43) | pending | |
 | H4 | One sample per kind, test push lifts the cap (F41); push (M2) | pending | |

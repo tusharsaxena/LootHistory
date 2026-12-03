@@ -318,8 +318,8 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(t) do n = n + 1 end
     local want = 0
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
-    -- + 4 mapped toggles, + 11 countdown bar keys (F25: ten passed through and the folded barColor)
-    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 11, "no key beyond the mapped ones")
+    -- + 4 mapped toggles, + 12 countdown bar keys (F25: ten passed through, barColor, and barAlpha, F48)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -512,7 +512,7 @@ test("ToastModel: Absorb ignores every other kind and a missing feed", function(
   f:Clear()
 end)
 
-test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color folded in (F25)", function()
+test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)", function()
   local t = M().StyleFor("main")
   assertEqual(t.barHeight, 2); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
   assertEqual(t.barFrom, "left"); assertEqual(t.barTrack, false)
@@ -524,7 +524,8 @@ test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and 
     assertEqual(s.barHeight, 6); assertEqual(s.barPosition, "top"); assertEqual(s.barDirection, "fill")
     assertEqual(s.barFrom, "right"); assertTrue(s.barTrack); assertEqual(s.barTrackColor.a, 0.4)
     assertEqual(s.barTexture, "Flat")
-    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 0.5, "the opacity rides the color's alpha")
+    assertEqual(s.barColor.r, 1); assertEqual(s.barColor.a, 1, "the opacity is not folded into the color")
+    assertEqual(s.barAlpha, 0.5, "it rides barAlpha (F48)")
     assertEqual(f.barColor.a, 1, "the stored swatch is never written")
   end)
   withFeed("main", { useClassColorBar = true, barColorFromSkin = true }, function()
@@ -533,6 +534,28 @@ test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and 
     if r then
       assertEqual(s.barColor.r, r, "the class color"); assertFalse(s.barColorFromSkin, "and it wins over the skin")
     end
+  end)
+end)
+
+-- F48: Bar opacity reaches the bar in every color mode. The library multiplies style.barAlpha into
+-- whichever color it draws (the swatch, the class color, the skin's), so the host passes it and never
+-- folds it into the swatch, which the skin's color mode would ignore.
+test("ToastModel: bar opacity passes as barAlpha, not folded (F48)", function()
+  withFeed("main", { barColorFromSkin = false, barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertEqual(s.barAlpha, 0.2, "the swatch: barAlpha"); assertEqual(s.barColor.a, 1, "the swatch's alpha unfolded")
+  end)
+  withFeed("main", { useClassColorBar = true, barColor = { r = 1, g = 1, b = 1, a = 1 }, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertEqual(s.barAlpha, 0.2, "the class color: barAlpha")
+    if NS.Compat.ClassColor(NS.Compat.PlayerClassFile()) then
+      assertEqual(s.barColor.a, 1, "the class color's alpha unfolded")
+    end
+  end)
+  withFeed("main", { barColorFromSkin = true, barAlpha = 0.2 }, function()
+    local s = M().StyleFor("main")
+    assertTrue(s.barColorFromSkin == true, "the skin's color")
+    assertEqual(s.barAlpha, 0.2, "the skin's color: barAlpha still reaches the library")
   end)
 end)
 

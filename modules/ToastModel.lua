@@ -195,8 +195,9 @@ local function classFill(t, f, fid)
 end
 
 --- The bar's color for the Feed: the swatch, or the class color under Use class color (which turns
---- the skin's off, as the background's does), with Bar opacity as its alpha; the track's class color
---- the same way. Never writes the stored swatch.
+--- the skin's off, as the background's does); the track's class color the same way. Bar opacity rides
+--- `barAlpha`, which the library multiplies into whichever color it draws, the skin's included (F48),
+--- so it is never folded into the swatch. Never writes the stored swatch.
 local function barFillOf(t, f, fid)
   local src = f.barColor
   if f.useClassColorBar == true then
@@ -207,11 +208,12 @@ local function barFillOf(t, f, fid)
     local into = barFill[fid] or {}
     barFill[fid] = into
     into.r, into.g, into.b = src.r, src.g, src.b
-    into.a = (tonumber(src.a) or 1) * (tonumber(f.barAlpha) or 1)
+    into.a = tonumber(src.a) or 1
     t.barColor = into
   else
     t.barColor = nil
   end
+  t.barAlpha = tonumber(f.barAlpha) or 1
   if f.useClassColorBarTrackColor == true then
     local c = classColor(f.barTrackColor, trackClass, fid)
     if c then t.barTrackColor, t.barTrackColorFromSkin = c, false end
@@ -222,7 +224,7 @@ end
 --- through, the three renamed toggles mapped, and the stored font sizes always drawn (Options' cause
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
 --- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
---- opacity folded into the color's alpha and its class color resolved here; the glow keys are left
+--- opacity as `barAlpha` (F48) and its class color resolved here; the glow keys are left
 --- out, so the Feed's skin defaults apply.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)

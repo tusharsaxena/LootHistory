@@ -16,11 +16,15 @@
 --
 -- Minor 1 (Loot History's feedback round 2, F34 and F38): the parts-and-fit block, moved unchanged,
 -- save that a bound is kept as its width.
+-- Minor 3 (Loot History's feedback round 3, #43, F45): under FeedRow's countEdge (R.geo.countEdge) the
+-- count holds the corner: it is fitted first, against all the prefix leaves, and the title, parted or
+-- not, against what the count took (its bound when it has one), so the title ellipsizes before the
+-- count. Without countEdge the pair fits as before and an unparted title stays unbounded.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local FIT_MINOR = 2
+local FIT_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua and FeedRow.lua are.
 if lib.__fitMinor and lib.__fitMinor >= FIT_MINOR and lib.__fitShellMinor == lib.MINOR then return end
 lib.__fitMinor, lib.__fitShellMinor = FIT_MINOR, lib.MINOR
@@ -114,14 +118,46 @@ local function fitPair(R, p, pParts, pSep, s, sParts, sSep, avail, gap)
   if hasP then fit(R, p, pParts, pSep, avail - taken(s, gap)) end
 end
 
+--- The width `fs` takes with its gap as drawn: its bound when a fit set one, else its measure.
+local function takenDrawn(R, fs, gap)
+  if not filled(fs:GetText()) then return 0 end
+  return (R.bound[fs] or Fit.WidthOf(fs) or 0) + gap
+end
+
+--- The title line under countEdge: the count first, against all of `avail` (it holds the corner),
+--- then the title, parted or not, against what the count took, so the title is what ellipsizes.
+--- An unparted title is bounded only beside a shown count; an unparted count is never bounded.
+local function fitEdge(R, spec, avail, gap)
+  local t, c = R.title, R.count
+  unbind(R, t)
+  unbind(R, c)
+  if filled(c:GetText()) then fit(R, c, spec.countParts, spec.countSep, avail) end
+  local left = avail - takenDrawn(R, c, gap)
+  if piecesOf(spec.titleParts) > 0 then
+    fit(R, t, spec.titleParts, spec.titleSep, left)
+  elseif filled(c:GetText()) then
+    local w = Fit.WidthOf(t)
+    if w and w > left then
+      R.bound[t] = max(1, left)
+      t:SetWidth(R.bound[t])
+    end
+  end
+end
+
 --- Every parted string of the row fitted to the `inner` width its line leaves it.
 function Fit.FitRow(R, spec, inner)
+  local edge = R.geo and R.geo.countEdge
   local lead = 0
-  if filled(spec.prefix) and (piecesOf(spec.titleParts) > 0 or piecesOf(spec.countParts) > 0) then
+  if filled(spec.prefix)
+    and (edge or piecesOf(spec.titleParts) > 0 or piecesOf(spec.countParts) > 0) then
     lead = taken(R.prefix, Row().TITLE_GAP)
   end
-  fitPair(R, R.title, spec.titleParts, spec.titleSep, R.count, spec.countParts, spec.countSep, inner - lead,
-    Row().COUNT_GAP)
+  if edge then
+    fitEdge(R, spec, inner - lead, Row().COUNT_GAP)
+  else
+    fitPair(R, R.title, spec.titleParts, spec.titleSep, R.count, spec.countParts, spec.countSep, inner - lead,
+      Row().COUNT_GAP)
+  end
   for i = 1, 3 do
     local part, line = Row().PartOf(spec, i), R.lines[i]
     fitPair(R, line.left, part.leftParts, part.leftSep, line.right, part.rightParts, part.rightSep, inner,
