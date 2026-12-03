@@ -565,13 +565,86 @@ local function placeholderTip()
   return HT._ownTip
 end
 
+-- Where the placeholder goes (feedback round F51): the first spot of C.TIP_PLACEHOLDER_SPOTS whose
+-- rectangle, the tooltip's size there, overlaps no shown toast feed, else the first. Each feed's
+-- container is read through the Feed's public Frame and Stats (LibKa0s docs/api/Feed); a feed with no
+-- live row, a container not built yet or a hidden one is no toast. Read on every repaint, never kept.
+local SPOT_FX = { LEFT = 0, RIGHT = 1, TOP = 0.5, BOTTOM = 0.5 }
+local SPOT_FY = { LEFT = 0.5, RIGHT = 0.5, TOP = 1, BOTTOM = 0 }
+
+local function num(v) return type(v) == "number" and v or nil end
+
+--- A frame's rect in screen units (left, bottom, right, top), or nil while it is unplaced.
+local function screenRect(f)
+  local l, b, w, h = num(f:GetLeft()), num(f:GetBottom()), num(f:GetWidth()), num(f:GetHeight())
+  if not (l and b and w and h) then return nil end
+  local s = num(f:GetEffectiveScale()) or 1
+  return l * s, b * s, (l + w) * s, (b + h) * s
+end
+
+--- The container of feed `fid` while it shows a toast, else nil.
+local function shownContainer(Toasts, fid)
+  local feed = Toasts:Feed(fid)
+  local f = feed and feed.Frame and feed:Frame()
+  if not (f and f:IsShown() and feed.Stats) then return nil end
+  return feed:Stats().live > 0 and f or nil
+end
+
+--- The shown container rects of every toast feed, packed four numbers each into `out`; answers the
+--- count of numbers written.
+local function toastRects(out)
+  local Toasts, n = NS.Toasts, 0
+  if not (Toasts and Toasts.Feed) then return n end
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local f = shownContainer(Toasts, fid)
+    local l, b, r, t
+    if f then l, b, r, t = screenRect(f) end
+    if l then out[n + 1], out[n + 2], out[n + 3], out[n + 4] = l, b, r, t; n = n + 4 end
+  end
+  return n
+end
+
+--- Whether the box l..r x b..t overlaps any of the packed rects in rects[1..n].
+local function covers(rects, n, l, b, r, t)
+  for i = 1, n, 4 do
+    if l < rects[i + 2] and r > rects[i] and b < rects[i + 3] and t > rects[i + 1] then return true end
+  end
+  return false
+end
+
+local placeRects = {}
+
+--- The first free spot of C.TIP_PLACEHOLDER_SPOTS for `tip`, or the first when none is.
+local function placeholderSpot(tip)
+  local spots = C.TIP_PLACEHOLDER_SPOTS
+  local n = toastRects(placeRects)
+  if n == 0 then return spots[1] end
+  local s = num(tip:GetEffectiveScale()) or 1
+  local tw, th = (num(tip:GetWidth()) or 0) * s, (num(tip:GetHeight()) or 0) * s
+  local us = num(UIParent:GetEffectiveScale()) or 1
+  local W, H = (num(UIParent:GetWidth()) or 0) * us, (num(UIParent:GetHeight()) or 0) * us
+  for i = 1, #spots do
+    local p = spots[i]
+    local fx, fy = SPOT_FX[p[1]], SPOT_FY[p[1]]
+    local l, b = W * fx + p[2] * s - tw * fx, H * fy + p[3] * s - th * fy
+    if not covers(placeRects, n, l, b, l + tw, b + th) then return p end
+  end
+  return spots[1]
+end
+
+local function placePlaceholder(tip)
+  if not tip.SetPoint then return end
+  local p = placeholderSpot(tip)
+  tip:ClearAllPoints()
+  tip:SetPoint(p[1], UIParent, p[1], p[2], p[3])
+end
+
 --- Repaint the placeholder from the current settings (a no-op while it is down).
 function HT.PaintPlaceholder()
   local tip = HT._placeholderUp and placeholderTip()
   if not tip then return end
   if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
   if tip.ClearLines then tip:ClearLines() end
-  if tip.SetPoint then tip:ClearAllPoints(); tip:SetPoint("RIGHT", UIParent, "RIGHT", -80, 0) end
   tip:AddLine(NS.L["Sample item"], NS.QualityColor(4))   -- epic, the skin's q.* or the client's
   if cfg.active and block then
     if not HT._iconsBuilt then HT.RefreshConfig() end
@@ -584,6 +657,7 @@ function HT.PaintPlaceholder()
     end
   end
   tip:Show()
+  placePlaceholder(tip)   -- after the Show, so the tooltip has its size (F51)
 end
 
 --- Test mode's half (BrowserTable:SetTestMode): show the placeholder, or take it down.

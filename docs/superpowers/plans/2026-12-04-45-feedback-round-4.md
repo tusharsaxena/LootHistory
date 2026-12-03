@@ -25,7 +25,7 @@ and the Add element list's typed names in one naming scheme.
 | R0 | Spec and plan | done | `R0-45: Feedback round 4 spec and plan` |
 | L1 | LibKa0s WidgetsHeader minor 4: `btn:SetTint(token)` (F50) | pending | |
 | H1 | Vendor L1 on the unreleased line; farm mark tinted (F50) | pending | |
-| H2 | Test-mode tooltip clear of the toasts (F51) | pending | |
+| H2 | Test-mode tooltip clear of the toasts (F51) | done | `H2-45: Test mode's sample tooltip takes a spot clear of the toasts` |
 | H3 | No Warband bank row on Forever (F53) | pending | |
 | H4 | Price without the spill; default Item layout and migration (F54) | pending | |
 | H5 | Add element list and element names (F55, F56) | pending | |

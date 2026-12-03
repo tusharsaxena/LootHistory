@@ -2282,8 +2282,12 @@ another tooltip, a header in another face, or a Lua error. Result:
 shows at the right of the screen: a purple *Sample item* line, then the holdings block for two sample
 characters. Open Settings > Tooltip and change the layout, the icon size, **Show the Total line** and
 the separator → the placeholder follows each change at once; untick **Show holdings in item and
-currency tooltips** → the name alone. `/lh test` again → it goes, and a settings change does not bring
-it back. Fail: a block that ignores a setting, or a placeholder left after test mode. Result:
+currency tooltips** → the name alone. It never covers a toast (#45, F51): unlock the Loot feed, drag it
+to the right middle of the screen, lock it, then change a Tooltip setting → the placeholder moves to the
+left middle; drag a second feed there → it moves to the top center, then (a third feed at the top) to
+the bottom center; with the bottom covered too it goes back to the right middle. `/lh test` again → it
+goes, and a settings change does not bring it back. Fail: a block that ignores a setting, a placeholder
+drawn over a toast while a free spot remains, or a placeholder left after test mode. Result:
 
 **TIP-21. A row's Choose icon…, clear mark and glyph color (F22).** Client: both. Tooltip → Containers
 → each row reads, after the name, the icon, **Choose icon…**, a clear mark right after the button and
@@ -3930,6 +3934,10 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 4's test-mode tooltip (#45, F51, H2, 2026-12-04), awaiting the owner, on both
+clients: TIP-20 amended (the placeholder takes the right middle, left middle, top center or bottom
+center, whichever first covers no toast, and the right middle when all four do).
 
 Added by feedback round 3's review (#43, R7, 2026-12-03), awaiting the owner, on WoW Forever:
 FOREVER-23 amended (the New appearances highlight's tooltip names the appearance toast only, an

@@ -398,6 +398,12 @@ C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 -- The blank line above an item's hint (feedback round F21): drawn in a font this fraction of its
 -- own size, so it takes about half a line (modules/HoldingsTip.lua's gap font).
 C.TIP_GAP_SCALE = 0.5
+-- Test mode's sample holdings tooltip (feedback round F51): the spots it may take on UIParent, in the
+-- order tried, as { point (also the relative point), x, y } in UI units. The first is the fallback when
+-- every spot overlaps a shown toast feed (modules/HoldingsTip.lua's placeholderSpot).
+C.TIP_PLACEHOLDER_SPOTS = {
+  { "RIGHT", -80, 0 }, { "LEFT", 80, 0 }, { "TOP", 0, -80 }, { "BOTTOM", 0, 80 },
+}
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
 C.TIP_CONTAINER_LABEL = {
