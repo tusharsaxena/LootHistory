@@ -55,7 +55,7 @@ LibKa0s (L1): its own documented gate (its CLAUDE.md / docs/testing.md), all gre
 
 | Task | What | Status | Commit |
 |---|---|---|---|
-| R0 | Spec and plan | pending | |
+| R0 | Spec and plan | done | `R0-43: Feedback round 3 spec and plan` |
 | L1 | Library: corner count, icon zoom/alpha/border, bar alpha (F45, F47, F48 library half) | done | LibKa0s `d0c83c74`, `9a91fe81` (review fixes), `3e84a639` (no tint edge over the own icon edge, H5 review) |
 | H1 | Unreleased re-vendor; bar opacity host half (F48); push (M1) | done | `H1-43: Re-vendor LibKa0s (unreleased); bar opacity in every color mode` |
 | H2 | Layout model: drop `sub` + migration, Item loses `look`, Appearance default, `layout.icon` (F44, F42 model, F46 model) | done | `H2-43: Layout drops the full-width slot, Item drops Appearance collected, fixed-icon kinds carry an icon` |
@@ -63,7 +63,7 @@ LibKa0s (L1): its own documented gate (its CLAUDE.md / docs/testing.md), all gre
 | H4 | One sample per kind, test push lifts the cap (F41); push (M2) | done | `H4-43: Test feed shows one toast of every kind the feed shows, all at once`, `H4-43: Address review findings` |
 | H5 | Style tab Icon group and the content wiring; corner count flag on (F45, F47) | done | `H5-43: An Icon group on the Style tab, chosen icons drawn, the top right slot in its corner`, `H5-43: Address review findings` |
 | H6 | Layout tab: per-kind icon picker, preview without countdown, every row drawn, no Add row box (F46, F49); push (M3) | done | `H6-43: The Layout tab picks fixed icons and previews the bare toast` |
-| R7 | Whole-branch review, fixes, doc sync, push, report; wait for the go-ahead | pending | |
+| R7 | Whole-branch review, fixes, doc sync, push, report; wait for the go-ahead | done (push and report the orchestrator's) | `R7-43: With Show icon off, the Layout preview drops the Icon hit frame`, `R7-43: The New appearances tooltip names only the glows this client draws`, `R7-43: testing.md's suite rows match the #43 suites`, `R7-43: The combat-path sweep and perf docs match the #43 toast paths`, `R7-43: TOAST-24 checks Bar opacity in every color mode (F48)`, `R7-43: Live gains keep the cap beside the test toasts; the minor review notes and doc sync`, `R7-43: The plan ledger marks R0 and R7 done`; LibKa0s `R7-43: FeedRow back under the band, its header rewrapped; a parted corner-count case` (`8e84fb87`) |
 | R8 | After the go-ahead: tag LibKa0s v1.125.0, re-vendor the tag, merge both, delete the run's branches | pending | |
 
 ## Review Focus
