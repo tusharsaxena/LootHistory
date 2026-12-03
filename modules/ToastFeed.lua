@@ -236,13 +236,17 @@ end
 
 --- The previous press's toasts on `feed` let go (#43, F41: a second press shows one per kind, not
 --- two): each still on screen starts its exit, and one still waiting is freed at once, with no
---- onClose, so it is let go here.
+--- onClose, so it is let go here. One whose key no longer answers it was freed unseen already (a
+--- waiting entry dropped past maxQueue or by the drain, a present its content skipped: no onClose
+--- either), so it is let go too, or its lift would never end.
 local function dismissTests(feed, up)
   for p, key in pairs(up) do
     if feed:Get(key) == p then
       local waiting = feed:Stats().waiting
       feed:Dismiss(key)
       if feed:Stats().waiting < waiting then up[p] = nil end
+    else
+      up[p] = nil
     end
   end
 end

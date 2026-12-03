@@ -2850,7 +2850,7 @@ Total.
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
 
-### test_toast_test.lua (13)
+### test_toast_test.lua (14)
 
 - Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
 - Toasts: test mode leaves a disabled feed alone
@@ -2859,6 +2859,7 @@ Total.
 - Toasts: Test feed pushes one toast per enabled kind (F41)
 - Toasts: test push lifts and restores the cap (F41)
 - Toasts: Test feed pressed twice keeps one per kind (F41)
+- Toasts: a test toast freed unseen is let go, so the next press's close restores the cap (F41)
 - Toasts: the test lift waits for the last test toast, a live gain's close leaves it
 - Toasts: the preview shows one sample per kind (F41)
 - Toasts: Disable drops the test lift
@@ -3478,7 +3479,7 @@ Total.
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
-| test_toast_test.lua | 13 |
+| test_toast_test.lua | 14 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 23 |
 | test_panel_toast_layout.lua | 19 |
@@ -3507,4 +3508,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **2984** |
+| **Total** | **2985** |

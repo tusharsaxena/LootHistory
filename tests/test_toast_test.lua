@@ -229,7 +229,13 @@ end)
 test("Toasts: Test feed pressed twice keeps one per kind (F41)", function()
   withTestFeed(1, function(f)
     Toasts:Test("main")
+    local first = f:Get("t:money")
+    assertTrue(first ~= nil, "the first press's money toast is up")
     assertEqual(Toasts:Test("main"), 7, "the second press pushes them again")
+    local money = f:Get("t:money")
+    assertTrue(money ~= nil and money ~= first, "the second press replaced the first press's toast")
+    assertEqual(money.qty, NS.ToastSample.ForKind("GOLD").qty, "the sample's own amount, not merged into twice")
+    assertEqual(f:Stats().dropping, 7, "the first press's toasts dismissed, fading out")
     local s = f:Stats()
     assertEqual(s.live, 7, "onto the same keys: seven live, not fourteen")
     assertEqual(s.shown, 7, "still lifted while the first press's toasts fade")
@@ -238,6 +244,27 @@ test("Toasts: Test feed pressed twice keeps one per kind (F41)", function()
       assertTrue(keys[key] == nil, "a key once: " .. tostring(key))
       keys[key] = true
     end
+  end)
+end)
+
+test("Toasts: a test toast freed unseen is let go, so the next press's close restores the cap (F41)", function()
+  -- red under: dismissTests kept a tracked payload whose key no longer answered it (a waiting entry
+  -- freed past maxQueue, with no onClose), so the lift stayed on for good.
+  withTestFeed(1, function(f, mark)
+    f:Hold()
+    assertEqual(Toasts:Test("main"), 7)
+    assertEqual(f:Stats().waiting, 7, "held: the test toasts wait")
+    for id = 1, NS.FeedLib.MAX_QUEUE do NS.bus:SendMessage(NS.MSG.GAIN, item(100 + id)) end
+    assertTrue(f:Get("t:money") == nil, "the overflow freed the waiting test toasts, unseen")
+    f:Clear()
+    f:Release()
+    runTimersFrom(mark)
+    assertEqual(Toasts:Test("main"), 7, "the next press")
+    f:Clear()   -- every test toast it put up closes
+    runTimersFrom(mark)
+    assertEqual(NS.ToastModel.Config("main").shown, 1, "the cap returns: no stale test toast holds the lift")
+    local up = Toasts._testUp.main
+    assertTrue(up == nil or next(up) == nil, "nothing left tracked")
   end)
 end)
 
