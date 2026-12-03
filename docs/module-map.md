@@ -393,7 +393,7 @@ Ka0s Loot History (AceAddon: NS promoted in place)
     ├── TestData.lua      — test mode's ledger half: the session-only Holdings and Timeline sample
                            (NS.State.testHoldings / testDaily) built from the History sample.
     ├── ToastModel.lua    — the toast feeds' pure model (#38): config, getters, filter, keys,
-                           payloads, the merge reducer, the absorb.
+                           payloads, the merge reducer.
     ├── ToastLayout.lua   — the toast layout model (F16-F18, F27): slots, elements, defaults.
     ├── ToastContent.lua  — the toast row content (#38): counts, cap, prices, badge, upgrade.
     ├── ToastFeed.lua     — NS.Toasts (#38): three LibKa0s-Feed-1.0 feeds, the GAIN receiver,
