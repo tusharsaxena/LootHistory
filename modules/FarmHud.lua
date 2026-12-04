@@ -33,9 +33,9 @@ local L = NS.L
 -- explanation (FH.TIPS, FH.TipFor), through NS.FarmList.Hover (modules/FarmList.lua, read at call
 -- time), so they are placed, hidden on leave and refused while stood down as every farm hover is.
 
-FH.HEIGHT = 104                    -- the panel's block: the top row, the boxes and the chips
+FH.HEIGHT = 110                    -- the panel's block: the top row, the boxes and the chips
 local PAD = 12
-local TOP_H, BOX_H, CHIP_H, GAP = 18, 56, 16, 6
+local TOP_H, BOX_H, CHIP_H, GAP = 18, 56, 22, 6
 local META_H = 14                  -- one meta line (the summary's)
 local TAIL = FH.HEIGHT - (TOP_H + GAP + BOX_H + GAP + CHIP_H)   -- the room under the last row
 FH.SEG_W, FH.SEG_H = 38, 16
@@ -241,7 +241,9 @@ local function chip(host)
   c:SetHeight(CHIP_H)
   if NS.Skin and NS.Skin.Card then NS.Skin.Card(c) end
   c.fs = text(c, "GameFontHighlightSmall", "CENTER")
-  c.fs:SetPoint("CENTER", c, "CENTER", 0, 0)
+  -- Bound to the cell's width, one line: an overlong value ellipsizes rather than widening it (#46 F59).
+  c.fs:SetPoint("LEFT", c, "LEFT", 4, 0)
+  c.fs:SetPoint("RIGHT", c, "RIGHT", -4, 0)
   return c
 end
 
@@ -345,22 +347,15 @@ function HUD:PaintSwitch(basis)
   FH.PaintSwitch(self.seg, basis)
 end
 
--- Lay the chips centered on their row, each as wide as its words (equal widths when the client
--- cannot measure them).
+-- Lay the chips as four equal, fixed cells spanning PAD..W-PAD, the boxes' edges, whatever their
+-- words (#46 F59): a value too wide for its cell ellipsizes inside it.
 local function layoutChips(hud, y)
-  local widths, total = {}, 0
   local room = (hud.parent.GetWidth and hud.parent:GetWidth() or 0) - 2 * PAD
-  for i, c in ipairs(hud.chips) do
-    local w = c.fs:GetStringWidth()
-    widths[i] = (type(w) == "number" and w > 0) and (w + 12) or math.floor((room - 3 * GAP) / 4)
-    total = total + widths[i]
-  end
-  local x = math.max(PAD, PAD + (room - total - 3 * GAP) / 2)
+  local w = math.max(0, (room - 3 * GAP) / 4)
   for i, c in ipairs(hud.chips) do
     c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", hud.host, "TOPLEFT", x, -y)
-    c:SetWidth(widths[i])
-    x = x + widths[i] + GAP
+    c:SetPoint("TOPLEFT", hud.host, "TOPLEFT", PAD + (i - 1) * (w + GAP), -y)
+    c:SetWidth(w)
   end
 end
 

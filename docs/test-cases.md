@@ -2713,7 +2713,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (38)
+### test_farm_panel.lua (40)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2743,6 +2743,8 @@ Total.
 - FarmPanel: a drag saves the top-left corner, so a height change grows and recedes downward
 - FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
+- FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)
+- FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
 - FarmList: a header click sorts, a second flips the direction, ties keep the data's order
@@ -3519,7 +3521,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 38 |
+| test_farm_panel.lua | 40 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
@@ -3552,4 +3554,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3029** |
+| **Total** | **3031** |

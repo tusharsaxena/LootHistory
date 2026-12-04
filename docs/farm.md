@@ -265,12 +265,20 @@ headline, its rate badge and the **Headline value** setting are retired (F3): sc
 stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
 show AH value, and the Farm tab's Measure starts at AH.
 
+The chips (#46 F59) are four equal, fixed-width cells spanning the boxes' `PAD` (12) edges, each
+`(W − 2·PAD − 3·GAP) / 4` wide whatever its words, `CHIP_H` 22 px tall (`FH.HEIGHT` 110); each chip's
+text is centered and bound to its cell, so an overlong value ellipsizes instead of widening it. The
+summary's HUD (`chips = false`) has no chip row and keeps its height.
+
 Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
 headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
 vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
 a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
 with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
 Details, Sessions; paused: Resume, Finish), no tables.
+The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
+buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at x = 12 and the last ending
+12 px from the panel's right edge.
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
 

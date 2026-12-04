@@ -746,6 +746,93 @@ test("FarmPanel: the action row is a body row with room above and below, and no 
   end)
 end)
 
+--- Region `r`'s first anchor's x offset.
+local function anchorX(r)
+  local p = r.__points and r.__points[1]
+  return p and (p.x or p[4])
+end
+
+--- Each shown footer button's { x, width }, in the order shown.
+local function buttonSpans(f)
+  local out = {}
+  for i, key in ipairs(f.shownButtons) do
+    local b = f.buttons[key]
+    out[i] = { x = anchorX(b), w = b:GetWidth() }
+  end
+  return out
+end
+
+--- The footer's buttons start at x = 12, split the row equally and the last ends 12 px from the right.
+local function assertButtonEdges(f, n, label)
+  local W, GAP = f:GetWidth(), 6
+  local spans = buttonSpans(f)
+  assertEqual(#spans, n, label .. ": the count")
+  local want = (W - 24 - (n - 1) * GAP) / n
+  for i, sp in ipairs(spans) do
+    assertEqual(sp.w, want, label .. ": button " .. i .. " is an equal share")
+    assertEqual(sp.x, 12 + (i - 1) * (want + GAP), label .. ": button " .. i .. "'s x")
+  end
+  assertEqual(spans[n].x + spans[n].w, W - 12, label .. ": the last ends on the right edge")
+end
+
+test("FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)", function()
+  -- red under: the row starting at x = 8, fixed 68 px buttons, or a row that stops short of the
+  -- right edge.
+  world(function()
+    FP:Show()
+    local f = win()
+    assertEqual(f.view, "none")
+    assertButtonEdges(f, 2, "none")
+    local s = mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      assertEqual(f.view, "full")
+      assertButtonEdges(f, 4, "running")
+      FP:ToggleMinimized()
+      assertButtonEdges(f, 4, "minimized")
+      FP:ToggleMinimized()
+      FM.Pause(s, "manual", clock.t)
+      FP:Refresh()
+      assertButtonEdges(f, 2, "paused")
+    end)
+  end)
+end)
+
+test("FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)", function()
+  -- red under: chips as wide as their words, a row centered short of the edges, the old 16 px
+  -- height, or a value that widens its cell instead of ellipsizing.
+  world(function()
+    mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      local f = win()
+      local h, W, PAD, GAP = f.hud, f:GetWidth(), 12, 6
+      assertEqual(NS.FarmHud.HEIGHT, 110, "the block grows with the chips")
+      local want = (W - 2 * PAD - 3 * GAP) / 4
+      local function check(label)
+        for i, c in ipairs(h.chips) do
+          local x = anchorX(c)
+          assertEqual(c:GetWidth(), want, label .. ": chip " .. i .. " is a quarter")
+          assertEqual(x, PAD + (i - 1) * (want + GAP), label .. ": chip " .. i .. "'s x")
+          assertEqual(c:GetHeight(), 22, label .. ": chip " .. i .. "'s height")
+          assertEqual(#c.fs.__points, 2, "the text is bound to the cell's width")
+          assertEqual(c.fs.__wordWrap, false, "an overlong value truncates")
+        end
+        local x4 = anchorX(h.chips[4])
+        assertEqual(x4 + want, W - PAD, label .. ": the last chip ends on the right edge")
+      end
+      assertEqual(#h.chips, 4)
+      check("short words")
+      for _, c in ipairs(h.chips) do
+        rawset(c.fs, "GetStringWidth", function() return 400 end)
+      end
+      h:PaintNumbers(NS.FarmHud.Model(F:Active(), clock.t, "gross", MOCK_TOTALS), false)
+      check("words wider than the row")
+      for _, c in ipairs(h.chips) do rawset(c.fs, "GetStringWidth", nil) end
+    end)
+  end)
+end)
+
 test("FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped", function()
   world(function()
     FP:Show()

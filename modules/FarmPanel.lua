@@ -58,7 +58,7 @@ local WIDTH, TITLE_H, PAD = 320, 30, 12
 local TICK = 1                 -- the OnUpdate's repaint period, seconds
 local COALESCE = 0.25          -- FARM_CHANGED / SETTINGS_CHANGED repaint window
 local DOUBLE_CLICK = 0.35      -- two title-bar presses this close toggle minimized
-local BTN_W, BTN_H, BTN_GAP = 68, 20, 6
+local BTN_W, BTN_H, BTN_GAP = 68, 20, 6   -- BTN_W the build width; LayoutButtons sizes the row (#46 F60)
 local ACT_TOP, ACT_BOTTOM = 12, 12   -- the action row's gap above and below (owner, 2026-11-28)
 local SECTION_GAP = 4                -- between the HUD and each table
 local DEFAULT_POINT = { point = "LEFT", x = 40, y = 60 }   -- clear of a default History window (#45 F58)
@@ -511,21 +511,24 @@ local function buttonAvailable(key)
   return true
 end
 
+-- The row shares the tables' PAD edges and splits equally (#46 F60): n buttons, each
+-- (WIDTH - 2*PAD - (n-1)*BTN_GAP) / n wide, the first at x = PAD and the last ending PAD from the right.
 function FP:LayoutButtons(view)
   local f = frame
   for _, b in pairs(f.buttons) do b:Hide() end
-  local x = 8
   f.shownButtons = {}
   local _, isSample = session()
   for _, key in ipairs(isSample and {} or buttonsFor(view)) do
+    if f.buttons[key] and buttonAvailable(key) then f.shownButtons[#f.shownButtons + 1] = key end
+  end
+  local n = #f.shownButtons
+  local w = n > 0 and (WIDTH - 2 * PAD - (n - 1) * BTN_GAP) / n or 0
+  for i, key in ipairs(f.shownButtons) do
     local b = f.buttons[key]
-    if b and buttonAvailable(key) then
-      b:ClearAllPoints()
-      b:SetPoint("LEFT", f.footer, "LEFT", x, 0)
-      b:Show()
-      x = x + BTN_W + BTN_GAP
-      f.shownButtons[#f.shownButtons + 1] = key
-    end
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", f.footer, "LEFT", PAD + (i - 1) * (w + BTN_GAP), 0)
+    b:SetWidth(w)
+    b:Show()
   end
   f.footer:SetShown(#f.shownButtons > 0)
   self:PaintDetailsButton()
