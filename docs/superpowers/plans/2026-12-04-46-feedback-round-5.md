@@ -34,7 +34,7 @@ with a first-run picker, a slash command and a Settings row (F61–F63).
 | R0 | Spec, plan, issue #46 | done | `R0-46: Feedback round 5 spec and plan` |
 | H1 | Farm chips fixed-width and taller (F59); action row on the 12 px edges, equal widths (F60) | done | H1-46: Farm chips as four equal fixed cells, 22 px; action row on the 12 px edges |
 | H2 | Preset data and apply (F61), migration v20 + `presetPickerSeen`, `/lh toast preset` and the confirm (F63 slash half) | done | H2-46: Toast presets: data, one-batch apply, v20 seen latch and /lh toast preset |
-| H3 | The first-run picker (F62): window, preview, latch, skin picker ordering, combat hold, hides | pending | |
+| H3 | The first-run picker (F62): window, preview, latch, skin picker ordering, combat hold, hides | done | H3-46: First-run toast preset picker before the skin picker |
 | H4 | The Toasts page's Presets row (F63 settings half); docs ripple | pending | |
 | R5 | Whole-branch review, fixes, docs, push, report | pending | |
 | R6 | After the owner's go-ahead: merge, close #46, delete the branch | pending | |

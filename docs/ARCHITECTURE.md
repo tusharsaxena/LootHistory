@@ -63,7 +63,9 @@ and skill-up observer), `core/CompatGain.lua` (their client reads), the pure `mo
 (config, filter, keys, merge) and `modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
 three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `modules/ToastSample.lua`
 (the sample toasts) and `modules/ToastBlizz.lua` (Blizzard alert hiding), with their settings page in
-`settings/SchemaToasts.lua` and `settings/PanelToasts.lua`. Farm mode (#39) is the pure session model
+`settings/SchemaToasts.lua` and `settings/PanelToasts.lua`. The toast presets (#46) are the data
+`defaults/ToastPresets.lua`, their apply, match, snapshot and slash verb `modules/ToastPresets.lua`, and
+the first-run toast preset picker `settings/ToastPresetPicker.lua`, which goes before the skin picker. Farm mode (#39) is the pure session model
 `modules/FarmModel.lua`, its runtime `modules/Farm.lua` (the second receiver of
 `Ka0s_LootHistory_Gain`), the instance offer `modules/FarmOffer.lua` (D37: a pop-up on entering
 instanced content), `core/CompatFarm.lua` (its client reads), the companion panel and docked
@@ -690,6 +692,17 @@ facade with this addon as its **owner**.
   turns test mode on through `BrowserTable:SetTestMode` (the start opens the window); the eye toggles
   it; every close puts back the mode it opened with, and hides the window again when the preview
   opened it.
+- **The first-run toast preset picker (#46 F62).** `settings/ToastPresetPicker.lua`'s own window,
+  modeled on Ka0s Aura Master's preset picker, goes FIRST: while the profile's
+  `settings.toasts.presetPickerSeen` is false `addon:OnEnterWorld` shows it at once and arms no skin
+  start, and `NS.MaybeShowSkinPicker` answers `nil, "held"` while `NS.ToastPresetPickerHolding()` (the
+  window up or its combat-held start). Every close the player makes sets the key through the Schema
+  seam and then offers the skin picker, but the gear, which opens Settings on the Toasts page. A pick
+  previews (one snapshot, the preset written in one batch, toast test mode on); Not now, the close mark,
+  Escape and this addon's own hides restore it and put back the test mode and lock they found. Those
+  hides are the stand-down, every profile event (first, beside `NS.HideSkinPicker`) and AceDB's
+  `OnProfileShutdown` / `OnDatabaseShutdown`, both bound in `NS.BindLifecycle`, so a switch restores
+  into the profile the window opened on. See [settings-panel.md](settings-panel.md).
 - **Repaint flow.** `NS.ApplySkinChoice` runs right after `NS:InitDB` and first on every profile
   event (`core/LootHistory.lua`), applying the stored Scope, overrides and Font outline with the stored skin, and
   from each Skin tab row with only its own half. It calls

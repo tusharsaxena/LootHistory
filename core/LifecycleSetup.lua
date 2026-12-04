@@ -208,8 +208,10 @@ local STAND_DOWN_STEPS = {
   method("Attribution", "DisableOut"),
   call("DropLedgerResetOffer"),
   -- The first-run skin picker is a frame this addon shows; it goes down unmarked, so it comes back
-  -- on the next login the addon stands up for (core/SkinSetup.lua).
-  call("HideSkinPicker"),
+  -- on the next login the addon stands up for (core/SkinSetup.lua). The toast preset picker too
+  -- (settings/ToastPresetPicker.lua, #46 F62), its preview restored and the test mode and lock it
+  -- found put back.
+  call("HideSkinPicker"), call("HideToastPresetPicker"),
   -- The Tooltip page's icon browser (#34b, settings/PanelTooltip.lua): closed, and refusing an Open
   -- until the stand-up; the segment editor's icon buttons say why meanwhile.
   method("TooltipPage", "StandDown"),
@@ -370,5 +372,17 @@ function NS.BindLifecycle()
   db.RegisterCallback(NS, "OnProfileChanged", onProfile)
   db.RegisterCallback(NS, "OnProfileCopied",  onProfile)
   db.RegisterCallback(NS, "OnProfileReset",   onProfile)
+  -- And two that are not adopt paths (#46 F62): AceDB fires OnProfileShutdown while the profile it
+  -- is switching away from is still the active one, and OnDatabaseShutdown at the logout, before
+  -- SavedVariables are written. The toast preset picker goes down at both, unmarked, so the preview it
+  -- shows is restored into the profile it opened on and never saved.
+  db.RegisterCallback(NS, "OnProfileShutdown",  function() NS.OnProfileShutdown() end)
+  db.RegisterCallback(NS, "OnDatabaseShutdown", function() NS.OnProfileShutdown() end)
   return true
+end
+
+--- AceDB's OnProfileShutdown and OnDatabaseShutdown: the toast preset picker down, unmarked, while the
+--- profile it opened on is still the active one (settings/ToastPresetPicker.lua).
+function NS.OnProfileShutdown()
+  if NS.HideToastPresetPicker then NS.HideToastPresetPicker() end
 end

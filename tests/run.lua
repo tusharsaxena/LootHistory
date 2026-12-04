@@ -199,6 +199,10 @@ local SUITES = {
   -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
   -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.
   "test_toast_presets",
+  -- The first-run toast preset picker (#46 F62): the latch, the order before the skin picker, the
+  -- combat hold, preview, Not now, Apply, the hides, the gear and the profile events. After
+  -- test_toast_presets, with the addon brought up; every case puts the feeds back and the window down.
+  "test_toast_preset_picker",
   -- modules/ToastBlizz.lua and the Toasts page (#38): the alert hiding and its restore, then the
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.

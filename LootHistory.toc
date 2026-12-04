@@ -354,3 +354,6 @@ settings\PanelFarm.lua
 # CONVENTIONAL: the Profiles page's builder is registered from P:Register (settings\Panel.lua) at
 # addon:OnInitialize, after General's, so nothing here resolves at load.
 settings\Profiles.lua
+# CONVENTIONAL: the first-run toast preset picker (#46 F62). Builds its window on first show; reaches
+# NS.ToastPresets, NS.Toasts, NS.Schema and the widget seams at call time only.
+settings\ToastPresetPicker.lua

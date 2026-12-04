@@ -103,6 +103,10 @@ function NS.OnProfileEvent(event, key)
   -- pair, exceptions and overrides with it, is the last skin written. A new or reset profile still
   -- shows it, fresh, below.
   if NS.HideSkinPicker then NS.HideSkinPicker() end
+  -- And the first-run toast preset picker (settings/ToastPresetPicker.lua), unmarked. A switch took it
+  -- down already at OnProfileShutdown, restoring its preview into the profile it opened on; a reset or
+  -- a copy replaced the profile whole, so no snapshot is written over the replacement.
+  if NS.HideToastPresetPicker then NS.HideToastPresetPicker(event ~= "OnProfileChanged") end
   -- Then, before anything rebuilds: the new profile's skin (core/SkinSetup.lua). Skin:SetChoice
   -- repaints every recorded frame and fires OnLooksChanged whether or not the History window was
   -- ever built (B:AdoptProfile returns early when it was not), so the skin cannot depend on it. No
@@ -116,7 +120,9 @@ function NS.OnProfileEvent(event, key)
   -- The first-run skin picker (core/SkinSetup.lua): a new or reset profile starts from the
   -- defaults, `pickerSeen` false, so it shows, a fresh showing over the new profile's skin; one
   -- that has seen it stays down. After the latch, so a profile with the addon switched off shows
-  -- nothing.
+  -- nothing. The toast preset picker first (#46 F62): a new or reset profile has not closed it
+  -- either, and while it is up the skin picker answers "held" and its close shows it.
+  if NS.MaybeShowToastPresetPicker then NS.MaybeShowToastPresetPicker() end
   if NS.MaybeShowSkinPicker then NS.MaybeShowSkinPicker() end
   if NS.Browser and NS.Browser.AdoptProfile then NS.Browser:AdoptProfile() end
   -- The one SettingsChanged("profile") every setting's reactor already listens to
@@ -185,6 +191,13 @@ function addon:OnEnterWorld()
   end)
   -- One-time reset recommendation (spec 9.2); in combat it holds for PLAYER_REGEN_ENABLED.
   NS.After(5, function() if NS.OfferLedgerReset then NS.OfferLedgerReset() end end)
+  -- The first-run toast preset picker FIRST (settings/ToastPresetPicker.lua, #46 F62), at once, on a
+  -- profile that has not closed it: while it is due no skin start is armed, because its close shows
+  -- the skin picker. In combat it holds for PLAYER_REGEN_ENABLED, and the skin picker with it.
+  if NS.ToastPresetPickerDue and NS.ToastPresetPickerDue() then
+    NS.MaybeShowToastPresetPicker()
+    return
+  end
   -- The first-run skin picker (core/SkinSetup.lua), once per session, on a profile that has not
   -- closed it: two seconds in, off the login spike, and cancelable like the rest. The stored skin
   -- was applied in OnInitialize; in combat it holds for PLAYER_REGEN_ENABLED.
