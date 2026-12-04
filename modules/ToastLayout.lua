@@ -121,7 +121,7 @@ local OWN = {
     { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
-    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g/h)" },
+    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g 30s/h)" },
   },
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },

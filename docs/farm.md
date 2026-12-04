@@ -231,11 +231,21 @@ gross.
 
 **Money on screen** (F7) draws the client's gold, silver and copper coin icons in every farm window
 (the panel, Details, the sessions list, the summary and History's Farm tab): `FarmModel.Coins` for an
-amount, `GoldCoins` for the ranked lists and the sessions list's totals (whole gold, rounded down,
-from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). All three call the pure
-`Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money text uses too. The chat lines
-(`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
-`g s c` letters. Smoke FARM-25.
+amount, `GoldCoins` for the ranked lists and the sessions lists' totals, `RateCoins` for a per-hour
+rate (`—` for none). Since #46 F64 every one of them reads in **gold, silver and copper**, the
+non-zero parts (`1,083g 33s 46c`); the whole-gold form and `CoinMarkup`'s `compact` option are
+retired. All three call the pure `Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money
+text (the farm rate element included) uses too. The chat lines (`farm session finished: ...` and the
+status line) keep `FarmModel.CopperText` and `RateText`, the same shape in plain `g s c` letters. Only
+the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-35.
+
+**Money columns** (#46 F64) are sized for a full value, `12,345g 67s 89c`: the sessions list's AH
+total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
+520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
+320 px wide, so its tables were rebalanced: **Gold per hour now lists the measures down (Money, Vendor,
+AH) and Gross and Net across**, two 114 px money columns that hold 12,345g 67s 89c signed; Session's
+Total and Per hour are 102 px each beside its labels, which holds a value up to 9,999g 99s 99c (a
+larger one ellipsizes). A HUD box holds a full rate with its `/h`.
 
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
@@ -273,7 +283,7 @@ summary's HUD (`chips = false`) has no chip row and keeps its height.
 Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
 headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
 vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
-a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
+a row) and **Gold per hour** (Money, Vendor and AH down, Gross and Net across, #46 F64). Paused, the panel shows the HUD
 with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
 Details, Sessions; paused: Resume, Finish), no tables.
 The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
@@ -296,7 +306,7 @@ summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
 
 ## The sessions list and the summary (F9)
 
-**The sessions list** (`LootHistoryFarmSessions`, 440 x 340, docked to the panel) opens on a tool
+**The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
 row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
 zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
 the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone

@@ -133,7 +133,7 @@ end
 
 local function perUnit(v) return v and FarmModel.Coins(v) or L["n/a"] end
 
--- Whole gold for the ranked lists ("445<g>", rounded down); under a gold the full coin form (F7).
+-- The ranked lists' money in gold, silver and copper ("445<g> 92<c>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 -- Seconds as "1 h 12 m" (or "17 m" under an hour).
@@ -838,12 +838,13 @@ function FD:DetailsWindow() return details end
 -- frame.
 
 local SUMMARY_GAP = 4      -- between the HUD and each table
+-- The money columns fit a full g/s/c value, 12,345g 67s 89c, in the 380 px window (#46 F64).
 local SUMMARY_TOP = { { label = "Item", tip = "The session's three most valuable items. Hover one for its tooltip." },
   { label = "Qty", width = 44, align = "RIGHT", tip = "How many you looted." },
-  { label = "AH value", width = 100, align = "RIGHT",
+  { label = "AH value", width = 110, align = "RIGHT",
     tip = "The quantity at the AH price, the vendor price standing in where there is none." } }
 local SUMMARY_SOURCES = { { label = "Source", tip = "The three sources the most value came from." },
-  { label = "Value", width = 100, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
+  { label = "Value", width = 110, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
   { label = "Share", width = 56, align = "RIGHT", tip = "Its part of everything the session earned." } }
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end

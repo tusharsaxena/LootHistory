@@ -215,14 +215,24 @@ end
 
 FP.BASIS_TIP = { gross = "Before costs.", net = "With the session's costs taken off." }
 
---- The Gold per hour table's rows for numbers `n`: Gross and Net, by Money / Vendor / AH; each row's
---- hover names its basis (F23).
+local PER_HOUR = "per active hour. Paused time is not counted."
+-- The Gold per hour table's rows, one a measure (#46 F64): the label, its hover's words.
+local GRID_ROWS = {
+  money = { label = "Money", tip = "Money looted " .. PER_HOUR },
+  vendor = { label = "Vendor", tip = "Money plus items at their vendor price, " .. PER_HOUR },
+  ah = { label = "AH", tip = "Money plus items at their AH price (the vendor price standing in), " .. PER_HOUR },
+}
+
+--- The Gold per hour table's rows for numbers `n`: Money / Vendor / AH, by Gross and Net; each row's
+--- hover says what its measure counts (F23). Measures down and the two bases across (#46 F64): two
+--- money columns, not three, so a full g/s/c rate fits the 320 px panel.
 function FP.GoldRows(n)
   local rows = {}
-  for r, basis in ipairs({ "gross", "net" }) do
-    local word = L[basis == "gross" and "Gross" or "Net"]
-    local row = { { word, "text.muted" }, tip = { "text", word, L[FP.BASIS_TIP[basis]] } }
-    for c, measure in ipairs(GRID_COLS) do
+  for r, measure in ipairs(GRID_COLS) do
+    local spec = GRID_ROWS[measure]
+    local word = L[spec.label]
+    local row = { { word, "text.muted" }, tip = { "text", word, L[spec.tip] } }
+    for c, basis in ipairs({ "gross", "net" }) do
       row[c + 1] = FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(n.totals, measure, basis), n.elapsed))
     end
     rows[r] = row
@@ -361,11 +371,13 @@ function FP:SetBasis(v)
   NS.Schema:Set(BASIS_PATH, v)
 end
 
--- Each column's `tip` is its header's one-line explanation (F23).
-local PER_HOUR = "per active hour. Paused time is not counted."
+-- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for
+-- full g/s/c values (#46 F64) inside the fixed 320 px panel: Session's two share what its longest
+-- label ("Items, vendor value") leaves, a value up to 9,999g 99s 99c; Gold per hour's two take
+-- 12,345g 67s 89c, signed.
 local SESSION_COLUMNS = { { label = "Value", tip = "What the session earned, line by line." },
-  { label = "Total", width = 104, align = "RIGHT", tip = "The session so far." },
-  { label = "Per hour", width = 80, align = "RIGHT", tip = "The total " .. PER_HOUR } }
+  { label = "Total", width = 102, align = "RIGHT", tip = "The session so far." },
+  { label = "Per hour", width = 102, align = "RIGHT", tip = "The total " .. PER_HOUR } }
 local ACTIVITY_TIPS = { source = "What the session counted. Settings > Farm picks the lines.",
   count = "How many this session." }
 local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },
@@ -373,10 +385,8 @@ local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },
   { label = "Source", pad = 10, tip = ACTIVITY_TIPS.source },
   { label = "Count", width = 50, align = "RIGHT", tip = ACTIVITY_TIPS.count } }
 local GOLD_COLUMNS = { { label = "" },
-  { label = "Money", width = 70, align = "RIGHT", tip = "Money looted " .. PER_HOUR },
-  { label = "Vendor", width = 70, align = "RIGHT", tip = "Money plus items at their vendor price, " .. PER_HOUR },
-  { label = "AH", width = 70, align = "RIGHT",
-    tip = "Money plus items at their AH price (the vendor price standing in), " .. PER_HOUR } }
+  { label = "Gross", width = 114, align = "RIGHT", tip = FP.BASIS_TIP.gross },
+  { label = "Net", width = 114, align = "RIGHT", tip = FP.BASIS_TIP.net } }
 
 local function localized(cols)
   local out = {}
@@ -852,9 +862,12 @@ end
 -- close the window. The zone pick is the window's own state for the session (not a setting): a
 -- pick whose zone has no session left reads as All zones again.
 
-local SESSIONS_W, SESSIONS_H = 440, 340
+-- 520 wide since #46 F64 (was 440): the two money columns hold a full g/s/c value and Zone keeps
+-- room for a full zone name.
+local SESSIONS_W, SESSIONS_H = 520, 340
 local SESSION_KEYS = { "date", "zone", "active", "total", "rate", "star" }
-local SESSION_WIDTHS = { 52, nil, 44, 80, 64, 22 }
+-- AH total and AH /h fit a full g/s/c value, 12,345g 67s 89c (#46 F64); Zone takes the rest.
+local SESSION_WIDTHS = { 52, nil, 44, 110, 110, 22 }
 local SESSION_LABELS = { total = "AH total", rate = "AH /h" }
 local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
 local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it

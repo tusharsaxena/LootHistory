@@ -622,7 +622,7 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertTrue(second:find("Isle of Dorn, Ringing Deeps", 1, true) ~= nil, "the zones by time")
       assertFalse(f.hud.meta[1]:GetWordWrap() == true, "a meta line cuts, never wraps")
       assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,466g")
-      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g /h")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g 66s 66c /h")
       assertEqual(T.coinLetters(f.hud.boxes.vendor.total:GetText()), "327g 50s")
       assertTrue(f.hud.seg.gross.__pressed, "the HUD's basis")
       assertEqual(f.activityTable.heading:GetText(), "Activity")
@@ -630,14 +630,14 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertEqual(tableRows(f.activityTable), "Mobs looted|97|Items looted|402;Nodes gathered|88|Quests turned in|5")
       assertEqual(f.topTable.heading:GetText(), "Top items")
       assertEqual(f.topTable:HeaderText(), "Item|Qty|AH value")
-      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g;Ironclaw Ore|96|278g")
+      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g 92c;Ironclaw Ore|96|278g 64c")
       local r, g, b = NS.QualityColor(2)
       local cr, cg, cb = f.topTable.rows[1].cells[1]:GetTextColor()
       assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(r, g, b), "the quality color")
       assertEqual(f.sourceTable.heading:GetText(), "By source")
       assertEqual(f.sourceTable:HeaderText(), "Source|Value|Share")
-      -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
-      assertEqual(tableRows(f.sourceTable), "Gathering|723g|49%;Kill|677g|46%;Container|65g|5%")
+      -- gold, silver and copper (#46 F64), never rounded down to whole gold
+      assertEqual(tableRows(f.sourceTable), "Gathering|723g 01s 56c|49%;Kill|677g 98s 44c|46%;Container|65g|5%")
       local kr, kg, kb = FD.SourceColor("KILL")
       cr, cg, cb = f.sourceTable.rows[2].cells[1]:GetTextColor()
       assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(kr, kg, kb), "the source hue (F8)")
@@ -645,6 +645,22 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
       assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
     end)
+  end)
+end)
+
+test("FarmDetails: the summary's Top items and By source read in g/s/c and fit a full value (#46 F64)", function()
+  -- red under: the ranked lists back in whole gold, or the old 100 px money columns.
+  world(function()
+    local ref = save(mockFinished())
+    FD:OpenSummary(ref)
+    local f, tw = sw(), T.textWidth
+    assertEqual(T.coinLetters(FD.TopRows({ { name = "X", qty = 1, value = T.FULL_MONEY } })[1][3]), "12,345g 67s 89c")
+    assertEqual(T.coinLetters(FD.SourceRows({ { src = "KILL", label = "Kill", value = 14669999, pct = 1 } })[1][2]),
+      "1,466g 99s 99c", "never rounded down to whole gold")
+    local full = NS.FarmModel.GoldCoins(T.FULL_MONEY)
+    local top, src = f.topTable.rows[1].cells[3], f.sourceTable.rows[1].cells[2]
+    assertTrue(tw(full) <= top:GetWidth(), ("Top items' AH value: %d px fits %d px"):format(tw(full), top:GetWidth()))
+    assertTrue(tw(full) <= src:GetWidth(), ("By source's Value: %d px fits %d px"):format(tw(full), src:GetWidth()))
   end)
 end)
 

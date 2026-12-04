@@ -365,7 +365,7 @@ Total.
 - CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
-- CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold
+- CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 
 ### test_tooltip_place.lua (11)
@@ -820,7 +820,7 @@ Total.
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
 
-### test_toast_content.lua (48)
+### test_toast_content.lua (49)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -870,8 +870,9 @@ Total.
 - ToastContent: quality colors the icon border (F47: Use the quality color)
 - ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
+- ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
 
-### test_farm_model.lua (29)
+### test_farm_model.lua (30)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -899,6 +900,7 @@ Total.
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
 - FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
 - FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.CoinMarkup (F7)
+- FarmModel money in g/s/c everywhere (#46 F64): GoldCoins, RateCoins and RateText keep silver and copper
 - FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
@@ -2714,7 +2716,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (40)
+### test_farm_panel.lua (41)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2746,6 +2748,7 @@ Total.
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
 - FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)
 - FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)
+- FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
 - FarmList: a header click sorts, a second flips the direction, ties keep the data's order
@@ -2757,7 +2760,7 @@ Total.
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)
 
-### test_farm_details.lua (31)
+### test_farm_details.lua (32)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2780,6 +2783,7 @@ Total.
 - FarmDetails: a visibility edge hides both windows; the panel's Details button opens the open session
 - FarmDetails: a simulation's session shows the sim strip, a saved one none
 - FarmDetails: the summary is the HUD with its Finished badge, two meta lines and three tables (F9)
+- FarmDetails: the summary's Top items and By source read in g/s/c and fit a full value (#46 F64)
 - FarmDetails: the summary's Activity follows the panel's hideZero
 - FarmDetails: nothing in the summary draws past its frame (F9)
 - FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow
@@ -2791,7 +2795,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (30)
+### test_farm_tab.lua (31)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2802,6 +2806,7 @@ Total.
 - FarmTab: the sample is deterministic
 - FarmTab: the Total and Gross/h columns follow the measure
 - FarmTab: the tab lists the sessions newest first under its header band
+- FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscaled (#46 F64)
 - FarmTab: the Measure cycle is part of the tab's saved view
 - FarmTab: click opens the summary, double-click Details, right-click the menu
 - FarmTab: Rename asks with the name, renames, and an empty answer restores the zone
@@ -3496,8 +3501,8 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 20 |
-| test_toast_content.lua | 48 |
-| test_farm_model.lua | 29 |
+| test_toast_content.lua | 49 |
+| test_farm_model.lua | 30 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3561,9 +3566,9 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 40 |
-| test_farm_details.lua | 31 |
-| test_farm_tab.lua | 30 |
+| test_farm_panel.lua | 41 |
+| test_farm_details.lua | 32 |
+| test_farm_tab.lua | 31 |
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 13 |
@@ -3596,4 +3601,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3065** |
+| **Total** | **3070** |

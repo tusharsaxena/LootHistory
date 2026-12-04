@@ -438,6 +438,27 @@ local function coinLetters(s)
   return (s:gsub("|TInterface\\MoneyFrame\\UI%-(%a+)Icon[^|]*|t", COIN_LETTER))
 end
 
+-- A text's drawn width in a small template font (GameFontHighlightSmall, 10 px), estimated: the mock
+-- measures nothing (GetStringWidth answers 0), so the money columns' fit (#46 F64) is checked against
+-- this model rather than the client. Each coin icon (CoinMarkup's height 0: the font's height plus
+-- its 2 px offset) is 12 px; a narrow glyph (space , . : ; ' / | ! i l t I) 3; another lowercase
+-- letter 5; a digit, an upper-case letter or anything else 6. Color escapes draw nothing.
+local NARROW = {}
+for ch in (" ,.:;'/|!iltI"):gmatch(".") do NARROW[ch] = true end
+local function textWidth(s)
+  if type(s) ~= "string" then return 0 end
+  local icons
+  s, icons = s:gsub("|T[^|]*|t", "")
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  local w = icons * 12
+  for ch in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    if NARROW[ch] then w = w + 3 elseif ch:match("^%l$") then w = w + 5 else w = w + 6 end
+  end
+  return w
+end
+-- The full g/s/c value every money column must fit at its window's default and minimum size (#46 F64).
+local FULL_MONEY = 123456789   -- 12,345g 67s 89c
+
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -446,7 +467,7 @@ _G.LH_TEST = Kit.expose{
   addonFiles = ADDON_FILES, suites = SUITES, lifecycle = LIFECYCLE,
   forever = FOREVER, bagIndex = bagIndex, ME = ME, nameKey = nameKey, ka0sDefault = ka0sDefault,
   RETAIL_ONLY = RETAIL_ONLY, retailWords = retailWords, rollWonLine = rollWonLine,
-  coinLetters = coinLetters,
+  coinLetters = coinLetters, textWidth = textWidth, FULL_MONEY = FULL_MONEY,
 }
 
 -- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the

@@ -635,10 +635,10 @@ function M.Signed(n)
   return (v > 0 and "+" or "") .. M.Grouped(v)
 end
 
---- A copper-per-hour rate as whole gold ("1,083g"); nil is "—".
+--- A copper-per-hour rate in CopperText's shape ("1,083g 33s 46c", #46 F64); nil is "—".
 function M.RateText(copperPerHour)
   if not copperPerHour then return "\226\128\148" end
-  return M.Grouped(floor(copperPerHour / 10000)) .. "g"
+  return M.CopperText(copperPerHour)
 end
 
 --- Copper as plain text, "763g 45s" (the non-zero parts; "0c" for none), signed when negative.
@@ -658,20 +658,18 @@ end
 
 -- ── coin icons (F7) ──────────────────────────────────────────────────────────────────────────
 
-local COMPACT = { compact = true }
-
 --- Copper with the client's coin icons, "763<g> 45<s>" (the non-zero parts; 0 copper for none),
 --- signed when negative: CopperText's shape drawn with icons, for every farm window.
 function M.Coins(copper) return NS.Compat.CoinMarkup(copper) end
 
---- Whole gold with the gold icon ("1,466<g>", rounded down), the full Coins form under a gold: the
---- ranked lists and the sessions list's totals.
-function M.GoldCoins(copper) return NS.Compat.CoinMarkup(copper, COMPACT) end
+--- The ranked lists' and the sessions lists' totals: the full Coins form, gold, silver and copper
+--- (#46 F64 retired the whole-gold form).
+function M.GoldCoins(copper) return NS.Compat.CoinMarkup(copper) end
 
---- A copper-per-hour rate in GoldCoins' form; nil is "—" (RateText's dash).
+--- A copper-per-hour rate in the full Coins form; nil is "—" (RateText's dash).
 function M.RateCoins(copperPerHour)
   if not copperPerHour then return "\226\128\148" end
-  return NS.Compat.CoinMarkup(copperPerHour, COMPACT)
+  return NS.Compat.CoinMarkup(copperPerHour)
 end
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
