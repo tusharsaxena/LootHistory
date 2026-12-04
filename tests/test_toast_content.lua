@@ -1100,4 +1100,9 @@ test("ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
   assertEqual(T.coinLetters(per(sample(9922))), "99s 22c", "under a gold")
   assertEqual(per({ kind = K.GOLD, sample = true }), nil, "no session, no element")
   assertEqual(per({ kind = K.ITEM, sample = true, sampleSession = { 1, 2 } }), nil, "money only")
+  -- red under: the Layout tab's example promising a "/h" the element does not draw (R7).
+  local desc
+  for _, e in ipairs(NS.ToastLayout.ElementsFor(K.GOLD)) do if e.id == "perHour" then desc = e.desc end end
+  assertTrue(desc:find("(" .. T.coinLetters(per(sample(783000))) .. ")", 1, true) ~= nil,
+    "the Per hour example reads what the toast draws: " .. desc)
 end)

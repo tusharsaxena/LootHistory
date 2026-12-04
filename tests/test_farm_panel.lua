@@ -192,8 +192,8 @@ test("FarmPanel: the running view draws the HUD and the three tables (gross, the
       assertEqual(f.hud.boxes.ah.label:GetText(), "Auction value")
       assertEqual(f.sessionTable.heading:GetText(), "Session")
       assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
-      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor value|38g 12s|54g 09s 22c"
-        .. "\nItems, AH value|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
+      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor|38g 12s|54g 09s 22c"
+        .. "\nItems, AH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
       assertEqual(f.goldTable.heading:GetText(), "Gold per hour")
       assertEqual(f.goldTable:HeaderText(), "|Gross|Net", "the bases across (#46 F64)")
       assertEqual(rows(f.goldTable), "Money|216g 25s 54c|196g 10s 56c\nVendor|270g 34s 76c|250g 19s 78c"
@@ -838,21 +838,21 @@ end)
 
 test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)", function()
   -- red under: a rate rounded to whole gold, the old 80 / 70 px money columns, the three-column Gold
-  -- per hour grid (no room for g/s/c at 320 px), or a box too narrow for its rate.
+  -- per hour grid (no room for g/s/c at 320 px), a box too narrow for its rate, or Session's money
+  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most).
   world(function()
     local s = mockSession()
     s.activeSec = 3600   -- one hour: every rate is its total
-    -- Session's columns hold up to 9,999g 99s 99c (costs to 999g 99s 99c, signed); the Gold per
-    -- hour grid 12,345g 67s 89c, signed.
-    withTotals({ money = 12345678, vendor = 0, ah = 87654321, costs = 9999999 }, function()
+    -- Every money cell holds 12,345g 67s 89c, signed (a Costs row of that size); the labels fit beside.
+    withTotals({ money = T.FULL_MONEY, vendor = 0, ah = 87654321, costs = T.FULL_MONEY }, function()
       FP:Refresh()
       local f, tw = win(), T.textWidth
       assertEqual(f:GetWidth(), 320, "the panel stays 320 px")
-      assertEqual(rows(f.sessionTable), "Money looted|1,234g 56s 78c|1,234g 56s 78c"
-        .. "\nItems, vendor value|0c|0c\nItems, AH value|8,765g 43s 21c|8,765g 43s 21c"
-        .. "\nCosts|-999g 99s 99c|-999g 99s 99c")
-      assertEqual(rows(f.goldTable), "Money|1,234g 56s 78c|234g 56s 79c\nVendor|1,234g 56s 78c|234g 56s 79c"
-        .. "\nAH|9,999g 99s 99c|9,000g")
+      assertEqual(rows(f.sessionTable), "Money looted|12,345g 67s 89c|12,345g 67s 89c"
+        .. "\nItems, vendor|0c|0c\nItems, AH|8,765g 43s 21c|8,765g 43s 21c"
+        .. "\nCosts|-12,345g 67s 89c|-12,345g 67s 89c")
+      assertEqual(rows(f.goldTable), "Money|12,345g 67s 89c|0c\nVendor|12,345g 67s 89c|0c"
+        .. "\nAH|21,111g 11s 10c|8,765g 43s 21c")
       for i = 1, f.sessionTable.shown do
         local cells = f.sessionTable.rows[i].cells
         for c = 1, 3 do

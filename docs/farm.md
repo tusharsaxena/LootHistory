@@ -244,8 +244,9 @@ total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions 
 520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
 320 px wide, so its tables were rebalanced: **Gold per hour now lists the measures down (Money, Vendor,
 AH) and Gross and Net across**, two 114 px money columns that hold 12,345g 67s 89c signed; Session's
-Total and Per hour are 102 px each beside its labels, which holds a value up to 9,999g 99s 99c (a
-larger one ellipsizes). A HUD box holds a full rate with its `/h`.
+Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
+labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
+says what it counts). A HUD box holds a full rate with its `/h`.
 
 **The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower
 than **760 px** (300 high; the corner grip's bounds, `NS.MakeResizable`'s `minWidth`). The minimum is

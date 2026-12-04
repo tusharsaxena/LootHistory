@@ -173,8 +173,8 @@ end
 -- The Session table's rows' hovers (F23): what each line counts.
 local SESSION_TIPS = {
   ["Money looted"] = "Coin looted from mobs, containers and quests.",
-  ["Items, vendor value"] = "Every item looted, at what a vendor pays.",
-  ["Items, AH value"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
+  ["Items, vendor"] = "Every item looted, at what a vendor pays.",
+  ["Items, AH"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
   ["Costs"] = "Repairs, vendor buys and other gold spent, from History's loss rows. Net takes them off.",
 }
 
@@ -188,8 +188,8 @@ function FP.SessionRows(n)
     return { { L[label], "text.muted" }, FarmModel.Coins(copper),
       FarmModel.RateCoins(FarmModel.PerHour(copper, e)), tip = rowTip(label) }
   end
-  local rows = { line("Money looted", t.money), line("Items, vendor value", t.vendor),
-    line("Items, AH value", t.ah) }
+  local rows = { line("Money looted", t.money), line("Items, vendor", t.vendor),
+    line("Items, AH", t.ah) }
   if costsTracked() then
     local c = t.costs or 0
     local rate = FarmModel.PerHour(c, e)
@@ -372,12 +372,12 @@ function FP:SetBasis(v)
 end
 
 -- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for
--- full g/s/c values (#46 F64) inside the fixed 320 px panel: Session's two share what its longest
--- label ("Items, vendor value") leaves, a value up to 9,999g 99s 99c; Gold per hour's two take
--- 12,345g 67s 89c, signed.
+-- full g/s/c values (#46 F64) inside the fixed 320 px panel: every money column holds 12,345g 67s 89c,
+-- signed (a Costs row). Session's two leave its labels 62 px, so they stay short ("Items, vendor",
+-- R7; the row hovers say the rest); Gold per hour lists its measures down beside its two.
 local SESSION_COLUMNS = { { label = "Value", tip = "What the session earned, line by line." },
-  { label = "Total", width = 102, align = "RIGHT", tip = "The session so far." },
-  { label = "Per hour", width = 102, align = "RIGHT", tip = "The total " .. PER_HOUR } }
+  { label = "Total", width = 113, align = "RIGHT", tip = "The session so far." },
+  { label = "Per hour", width = 113, align = "RIGHT", tip = "The total " .. PER_HOUR } }
 local ACTIVITY_TIPS = { source = "What the session counted. Settings > Farm picks the lines.",
   count = "How many this session." }
 local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },

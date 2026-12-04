@@ -3126,7 +3126,7 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
 value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
 Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
-vendor value; the Auction value box its Money looted plus Items, AH value. Under the HUD, **Session**
+vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
 (Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
 (Money, Vendor and AH down, Gross and Net across, #46 F64) each have a gold heading with a rule, column headers and every
 second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
