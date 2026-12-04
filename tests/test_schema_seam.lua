@@ -425,6 +425,7 @@ settings.scale | number | 1 | 0.5 | 2 | 0.05
 settings.showTransfers | bool | true | nil | nil | nil
 settings.sim.stepDelay | number | 1 | 0.5 | 10 | 0.5
 settings.timelineMaxLines | number | 8 | 2 | 16 | 1
+settings.toasts.presetPickerSeen | bool | false | nil | nil | nil
 settings.tooltip.containers | bool | true | nil | nil | nil
 settings.tooltip.enabled | bool | true | nil | nil | nil
 settings.tooltip.headerSize | number | 2 | 0 | 6 | 1

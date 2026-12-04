@@ -1043,7 +1043,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 19
+- Database: a fresh store at schemaVersion 0 walks every step to 20
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2007,7 +2007,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (26)
+### test_views.lua (27)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2035,6 +2035,7 @@ Total.
 - Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)
 - Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
 - Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
+- Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
 
 ### test_panel.lua (56)
 
@@ -2901,6 +2902,22 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
+### test_toast_presets.lua (13)
+
+- ToastPresets: four presets, in the picker's order, each with its label and feed count
+- ToastPresets: each preset's fields are the spec's table, and only the preset fields
+- ToastPresets: Advanced equals a new profile's feeds on every field it sets
+- ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and the profile's Loot width
+- ToastPresets: Apply writes every feed in ONE SetMany, sends ONE SETTINGS_CHANGED, and keeps the look
+- ToastPresets: an off feed keeps its own placement and kinds
+- ToastPresets: Match answers nil once a feed is moved off the preset
+- ToastPresets: Snapshot and Restore round-trip the preset fields in one SETTINGS_CHANGED
+- ToastPresets: presetPickerSeen is a hidden row defaulting to false
+- Slash: /lh toast preset <name> asks first, applies on Accept, and keeps the look
+- Slash: /lh preset toast <name> is /lh toast preset <name>
+- Slash: an unknown preset prints the valid names; no name opens the picker, or names them
+- Slash: the toast help row names preset, and preset sits right after toast
+
 ### test_toast_blizz.lua (8)
 
 - ToastBlizz: the switch on hides exactly the alert events AlertFrame has, and off restores them in order
@@ -3490,7 +3507,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 26 |
+| test_views.lua | 27 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3526,6 +3543,7 @@ Total.
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 16 |
+| test_toast_presets.lua | 13 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
@@ -3554,4 +3572,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3031** |
+| **Total** | **3045** |

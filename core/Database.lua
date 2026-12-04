@@ -531,6 +531,10 @@ local MIGRATIONS = {
   -- v18 -> v19 (#45 F54): a stored Item layout's Price under Prices: Both splits into Vendor price and
   -- AH price where it spilled; a non-Both feed with no stored Item layout keeps the old one (F54+).
   { to = 19, apply = function() return splitStoredItemPrice() end },
+
+  -- v19 -> v20 (#46 F62): every stored profile marks the first-run toast preset picker seen, so an
+  -- upgrade never shows it; a fresh install's blank profile keeps false (NS.ToastPresets.MarkSeen).
+  { to = 20, apply = function(g) return NS.ToastPresets.MarkSeen(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

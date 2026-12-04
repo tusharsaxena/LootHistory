@@ -139,6 +139,10 @@ core\LauncherSetup.lua
 # Profile is every other setting. Neither reads the other, so their relative order is conventional.
 defaults\Global.lua
 defaults\Profile.lua
+# CONVENTIONAL: the toast presets' data and builder (#46 F61). Nothing here resolves at load; it reads
+# NS.Constants and NS.defaults at call time. modules\ToastPresets.lua binds it at load, and every
+# defaults\ file loads above every module by section order.
+defaults\ToastPresets.lua
 
 # Modules
 # CONVENTIONAL: every modules\ position below that carries no annotation of its own. Each such file
@@ -276,6 +280,10 @@ modules\ToastFeed.lua
 modules\ToastSample.lua
 # CONVENTIONAL: Blizzard alert hiding (#38); reads NS.GainFeed and NS.Compat at call time only.
 modules\ToastBlizz.lua
+# CONVENTIONAL: the toast presets' apply, match, snapshot and slash verb (#46 F61, F63); binds
+# NS.ToastPresetData (defaults\ToastPresets.lua, above by section order) at load and reaches NS.Schema,
+# NS.SchemaToasts and NS.ToastsPage at call time only.
+modules\ToastPresets.lua
 # LOAD-BEARING POSITION: the simulator's world. Registers its providers on NS.SimSeam at file load,
 # so core\SimSeam.lua must be above; publishes NS.SimHost.World, which modules\SimDrivers.lua binds
 # at load and modules\Sim.lua's prepare reads at call time.

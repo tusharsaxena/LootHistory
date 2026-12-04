@@ -195,6 +195,10 @@ local SUITES = {
   -- strip, peeled out of test_toast_feed. After it, with the addon brought up; every case clears what it
   -- showed.
   "test_toast_test",
+  -- The toast presets (#46 F61, F63's slash half): the data, the apply in one batch, match, snapshot
+  -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
+  -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.
+  "test_toast_presets",
   -- modules/ToastBlizz.lua and the Toasts page (#38): the alert hiding and its restore, then the
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.
@@ -452,4 +456,7 @@ _G.LH_TEST = Kit.expose{
 -- and color blocks, which the panel suites build and keep, took the Retail run to 335.4. 345 from
 -- IC-LH (v1.124.0 re-vendor run): the library chooser on each Containers row and the review cases
 -- that build the page again (the stand-down swatch tick) took the Retail run to between 340.0 and 340.5.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 345 }
+-- 350 from #46 H2: tests/test_toast_presets.lua took the Retail run from just under 345 to 346. Not one
+-- case's leak: the suite's data and apply cases alone stay under 345, and so do its slash cases alone
+-- (bisected); together they tip it. The feeds and the gain feed are held during its cases.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 350 }

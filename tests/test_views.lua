@@ -352,7 +352,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -400,7 +400,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -421,7 +421,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -450,7 +450,7 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   local d = sv.profiles.Default.settings.farm
   assertEqual(d.hudBasis, "net", "the basis is carried")
   assertEqual(d.headlineBasis, nil, "the old basis key is gone")
@@ -485,7 +485,7 @@ test("Migrate v17->v18: existing profiles keep their feeds under the new Loot an
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   local u = sv.profiles.Untouched.settings.toasts.feeds
   assertEqual(u.main.kinds.reputation, true); assertEqual(u.main.kinds.xp, true)
   assertEqual(u.main.kinds.skill, true, "the old Main showed every kind")
@@ -556,7 +556,7 @@ test("Migrate v18->v19: a stored Price under Prices: Both splits into Vendor pri
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   local f = sv.profiles.Both.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   assertEqual(els(m.r2l), "source,vendor", "Price becomes Vendor price where it sat")
@@ -572,7 +572,7 @@ test("Migrate v18->v19: a stored Price under Prices: Both splits into Vendor pri
   assertEqual(els(f.progress.layouts.ITEM.slots.r2l), "price", "another Prices mode keeps Price")
   assertEqual(f.progress.layouts.ITEM.slots.r2r, nil)
   assertEqual(sv.profiles.Bare.settings.toasts.feeds.main.layouts, nil, "no stored layout: none written")
-  assertEqual(sv.profiles.Empty.settings, nil, "a profile with no settings gains none")
+  assertEqual(sv.profiles.Empty.settings.toasts.feeds, nil, "a profile with no settings gains no feeds (v20 marks it seen)")
   local after = ser(sv.profiles)
   sv.global.schemaVersion = 18
   migrate({ global = sv.global, sv = sv })
@@ -596,7 +596,7 @@ test("Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 19)
+  assertEqual(sv.global.schemaVersion, 20)
   local f = sv.profiles.One.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   local want = { icon = "ilvl", tl = "name", tr = "count", r1l = "bags", r1r = "source", r2l = "price",
@@ -638,4 +638,39 @@ test("Migrate v18->v19: a non-Both feed's Item entry with no slots table gets th
   sv.global.schemaVersion = 18
   migrate({ global = sv.global, sv = sv })
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- #46 F62: the first-run toast preset picker is offered once per NEW profile, so v20 marks every
+-- profile stored before it seen; a fresh install's blank profile keeps false and is offered it. Told
+-- apart as v18 tells them: history on the account, or settings of the profile's own. red under: no v20
+-- step, one that marks a fresh install's profile, one that misses a stored profile with no toasts
+-- table, one that touches another setting, or one that is not idempotent.
+test("Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)", function()
+  local sv = {
+    global = { schemaVersion = 19, history = { { ts = 1 } } },
+    profiles = {
+      Default = { settings = { qualityThreshold = 3 } },
+      Toasts  = { settings = { toasts = { hideAlerts = true, presetPickerSeen = false } } },
+      Blank   = {},
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.profiles.Default.settings.toasts.presetPickerSeen, true, "a stored profile is marked seen")
+  assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
+  assertEqual(sv.profiles.Toasts.settings.toasts.presetPickerSeen, true)
+  assertEqual(sv.profiles.Toasts.settings.toasts.hideAlerts, true, "a toast setting is kept")
+  assertEqual(sv.profiles.Blank.settings.toasts.presetPickerSeen, true, "a profile on an account with history")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 19
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+  local fresh = { global = { schemaVersion = 19, history = {} },
+                  profiles = { Default = {}, Mine = { settings = { locked = true } } } }
+  migrate({ global = fresh.global, sv = fresh })
+  assertEqual(fresh.profiles.Default.settings, nil, "a fresh install's blank profile keeps false (the default)")
+  assertEqual(fresh.profiles.Mine.settings.toasts.presetPickerSeen, true, "a profile with settings of its own predates it")
+  local new = { global = { schemaVersion = 0, history = {} }, profiles = {} }
+  migrate({ global = new.global, sv = new })
+  assertEqual(next(new.profiles), nil, "a brand-new install walks the ladder and writes no profile")
 end)
