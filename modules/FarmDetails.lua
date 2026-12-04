@@ -833,11 +833,14 @@ function FD:DetailsWindow() return details end
 -- Under it three static tables (FarmList.Table: a gold heading, column headers, every second row
 -- striped): Activity (Source / Count, two pairs a row, as on the panel), Top items (Item / Qty /
 -- AH value, names in their quality color) and By source (Source / Value / Share, the History
--- window's source hues). A table with no rows is not drawn. The window's height is the sum of what
--- it places, and the meta lines cut with an ellipsis rather than wrap, so nothing draws past the
+-- window's source hues). A table with no rows is not drawn. Details and Close sit centered in a row
+-- of their own under the last table, above the footer (#46 F65). The window's height is the sum of
+-- what it places, and the meta lines cut with an ellipsis rather than wrap, so nothing draws past the
 -- frame.
 
 local SUMMARY_GAP = 4      -- between the HUD and each table
+local SUMMARY_ROW_GAP = 8  -- above and below the Details / Close row (#46 F65)
+local SUMMARY_BTN_GAP = 6  -- between Details and Close
 -- The money columns fit a full g/s/c value, 12,345g 67s 89c, in the 380 px window (#46 F64).
 local SUMMARY_TOP = { { label = "Item", tip = "The session's three most valuable items. Hover one for its tooltip." },
   { label = "Qty", width = 44, align = "RIGHT", tip = "How many you looted." },
@@ -998,12 +1001,22 @@ local function buildSummaryBody(f)
   f.topTable = FarmList.Table(f, { title = L["Top items"], columns = localized(SUMMARY_TOP) })
   f.sourceTable = FarmList.Table(f, { title = L["By source"], columns = localized(SUMMARY_SOURCES) })
   f.footer = NS.MakeFooter(f)
+  -- The window's own children, not the footer's (#46 F65): FD:LayoutSummary sets them in a row
+  -- between the last table and the footer, centered as a pair.
   f.buttons = {
-    details = NS.Browser.MakeFlatButton(f.footer, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
-    close = NS.Browser.MakeFlatButton(f.footer, L["Close"], BTN_W, BTN_H, function() FD:HideSummary() end),
+    details = NS.Browser.MakeFlatButton(f, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
+    close = NS.Browser.MakeFlatButton(f, L["Close"], BTN_W, BTN_H, function() FD:HideSummary() end),
   }
-  f.buttons.details:SetPoint("LEFT", f.footer, "LEFT", 8, 0)
-  f.buttons.close:SetPoint("LEFT", f.buttons.details, "RIGHT", 6, 0)
+end
+
+-- Details and Close as a pair centered on the window, their tops at `top` (#46 F65): Details ends
+-- SUMMARY_BTN_GAP / 2 left of the center, Close starts as far right of it.
+local function placeSummaryButtons(f, top)
+  local half = SUMMARY_BTN_GAP / 2
+  f.buttons.details:ClearAllPoints()
+  f.buttons.details:SetPoint("TOPRIGHT", f, "TOP", -half, -top)
+  f.buttons.close:ClearAllPoints()
+  f.buttons.close:SetPoint("TOPLEFT", f, "TOP", half, -top)
 end
 
 local function ensureSummary()
@@ -1019,8 +1032,9 @@ local function ensureSummary()
   return summary
 end
 
---- Place the HUD and every table with rows, then size the window to them, so the footer sits under
---- the last row and nothing draws past the frame (F9). Answers the body's bottom y (a test seam).
+--- Place the HUD and every table with rows, then the Details / Close row under them, and size the
+--- window to it all, so the footer sits under the buttons and nothing draws past the frame
+--- (F9, #46 F65). Answers the body's bottom y (a test seam).
 function FD:LayoutSummary()
   local f = summary
   if not (f and f.model) then return end
@@ -1029,7 +1043,8 @@ function FD:LayoutSummary()
     if t.shown > 0 then y = t:Place(y + SUMMARY_GAP) else t:Hide() end
   end
   f.bodyBottom = y
-  f:SetHeight(y + 8 + NS.FooterHeight())
+  placeSummaryButtons(f, y + SUMMARY_ROW_GAP)
+  f:SetHeight(y + SUMMARY_ROW_GAP + BTN_H + SUMMARY_ROW_GAP + NS.FooterHeight())
   return y
 end
 

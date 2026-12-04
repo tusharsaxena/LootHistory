@@ -329,8 +329,11 @@ AH value, the three best items by AH value, names in their quality color) and **
 (Source / Value / Share, the three largest sources in the History window's source hues, the shares
 summing to 100 over every source). A table with no rows is not drawn. The old meta line, headline,
 basis line and Money / Items / Costs lines are gone: the boxes carry the totals and Net carries the
-costs, and the Details window's Costs tab lists them. The meta lines cut rather than wrap and the
-window's height is the sum of what it places, so nothing draws past the frame. Smoke FARM-31.
+costs, and the Details window's Costs tab lists them. Under the last table the **Details** and
+**Close** buttons sit in a row of their own, centered as a pair on the window (6 px apart), above the
+footer rather than in it (#46 F65); the footer keeps its usual content. The meta lines cut rather
+than wrap and the window's height is the sum of what it places (the body, an 8 px gap, the button
+row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-31.
 
 ## Tooltips (F23)
 

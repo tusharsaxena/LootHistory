@@ -38,7 +38,7 @@ with a first-run picker, a slash command and a Settings row (F61–F63).
 | H4 | The Toasts page's Presets row (F63 settings half); docs ripple | done | H4-46: The Toasts page's Presets row; the round's docs ripple |
 | R5 | Whole-branch review, fixes, docs, push, report | done | R5-46: Review fixes: stand-down keeps the feeds locked, an outside apply re-baselines the picker |
 | H5 | Gold in g/s/c on every screen; compact form retired; columns widened (F64) | done | H5-46: Gold in g/s/c on every farm screen; compact form retired; money columns fit a full value |
-| H6 | Session summary's Details and Close in a centered row above the footer (F65) | pending | |
+| H6 | Session summary's Details and Close in a centered row above the footer (F65) | done | H6-46: Session summary's Details and Close centered in a row above the footer |
 | H7 | Session details window default and minimum width; money columns fit (F66) | pending | |
 | R7 | Review of H5–H7, fixes, push, report | pending | |
 | R6 | After the owner's go-ahead: merge, close #46, delete the branch | pending | |

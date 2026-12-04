@@ -703,6 +703,51 @@ test("FarmDetails: nothing in the summary draws past its frame (F9)", function()
   end)
 end)
 
+-- A summary button's left and right edges and its top's depth, read from its one anchor on the
+-- window (TOPLEFT / TOPRIGHT against the window's TOP, a negative y down from the top).
+local function buttonBox(f, b)
+  assertEqual(#b.__points, 1, "one anchor")
+  local p = b.__points[1]
+  assertTrue(p.relativeTo == f, "anchored on the window, not the footer")
+  assertEqual(p.relativePoint, "TOP")
+  local ax, w = f:GetWidth() / 2 + (p.x or 0), b:GetWidth()
+  local left = (p.point == "TOPRIGHT") and ax - w or ax
+  return left, left + w, -(p.y or 0)
+end
+
+test("FarmDetails: the summary's Details and Close sit centered in a row above the footer (#46 F65)", function()
+  -- red under: the buttons parented to the footer and anchored at its left edge, the height without the row.
+  world(function()
+    local function check(what)
+      local f = sw()
+      local det, cls = f.buttons.details, f.buttons.close
+      assertTrue(rawget(det, "__parent") == f, what .. ": Details is the window's child")
+      assertTrue(rawget(cls, "__parent") == f, what .. ": Close is the window's child")
+      assertTrue(rawget(det, "__parent") ~= f.footer and rawget(cls, "__parent") ~= f.footer, what .. ": not the footer's")
+      local dl, dr, dtop = buttonBox(f, det)
+      local cl, cr, ctop = buttonBox(f, cls)
+      local mid = f:GetWidth() / 2
+      assertEqual(cl - dr, 6, what .. ": a 6 px gap between them")
+      assertEqual(mid - dl, cr - mid, what .. ": the pair is centered on the window")
+      assertEqual(dtop, ctop, what .. ": one row")
+      local footerTop = f:GetHeight() - NS.FooterHeight()
+      assertTrue(dtop > f.bodyBottom, what .. ": the row starts under the last table")
+      assertTrue(dtop + det:GetHeight() <= footerTop, what .. ": the row ends above the footer")
+      assertEqual(f:GetHeight(), f.bodyBottom + 8 + det:GetHeight() + 8 + NS.FooterHeight(),
+        what .. ": the height is the body, the gap, the row, the gap and the footer")
+    end
+    FD:OpenSummary(save(mockFinished()))
+    check("all three tables")
+    local s = mockFinished(2)
+    s.items, s.money, s.activity = {}, {}, {}
+    s.totals = FM.Totals(s)
+    FD:OpenSummary(save(s))
+    assertFalse(sw().topTable:IsShown(), "no items, no Top items table")
+    assertFalse(sw().sourceTable:IsShown(), "no value, no By source table")
+    check("no tables")
+  end)
+end)
+
 test("FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow", function()
   world(function()
     local ref = save(mockFinished())

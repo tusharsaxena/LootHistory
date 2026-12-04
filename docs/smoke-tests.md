@@ -3179,9 +3179,10 @@ with it. Two hint lines close the window. Click a row → the summary opens: the
 class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
 **Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
 Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
-the Details and Close buttons under the last table. Finish a session with only coin looted → the
+the Details and Close buttons centered as a pair in their own row under the last table, above the
+footer and not inside it (#46 F65); both click. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
-frame, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+frame, a button inside the footer or off center, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
 that does not move the HUD's. Result:
 
 **FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
@@ -4101,6 +4102,10 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 5's summary buttons (#46, F65, H6, 2026-12-05), awaiting the owner, on both
+clients: FARM-31 amended (the summary's Details and Close centered in a row above the footer, the
+footer unchanged).
 
 Added by feedback round 5's gold in g/s/c (#46, F64, H5, 2026-12-04), awaiting the owner, on both
 clients: FARM-35, new (every farm amount and rate in gold, silver and copper, the money columns
