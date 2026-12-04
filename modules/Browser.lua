@@ -148,8 +148,8 @@ end
 
 -- The History window's farm session mark (#39, farm spec §8, D21): the Phosphor `ph:timer` stopwatch (owner, 2026-11-28), left of
 -- the lock. A click runs the bare `/lh farm` verb through NS.RunVerb, so the feature-verb gate and the
--- companion panel's toggle are the verb's own. The icon and the tip never change; its badge is the
--- farm clock's state (feedback round F6), which NS.FarmPanel:PaintStateMarks sets (HB-LH).
+-- companion panel's toggle are the verb's own. The icon and the tip never change; its rest tint is
+-- the farm clock's state (feedback round F6; #45 F50), which NS.FarmPanel:PaintStateMarks sets.
 local function farmExtra()
   return { key = "farm", icon = "ph:timer", tip = NS.L["Farm session: shows or hides the panel."],
     onClick = function() if NS.RunVerb then NS.RunVerb("farm") end end }
@@ -687,7 +687,7 @@ local function EnsureFrame()
   -- above. The History window is HIGH strata, the settings panel's own, so it stays up when settings
   -- opens.
   local marks = B:MakeTitleMarks(titleBar, frame, function() B:Hide() end, nil, { farmExtra(), lockExtra() })
-  -- The farm mark is badged in the farm clock's state color (feedback round F6, HB-LH), by the panel.
+  -- The farm mark is tinted in the farm clock's state color (feedback round F6, #45 F50), by the panel.
   if NS.FarmPanel and NS.FarmPanel.PaintStateMarks then NS.FarmPanel:PaintStateMarks() end
 
   -- The header on the window's title band (R5-WIN of Ka0sAddonsCommonTasks

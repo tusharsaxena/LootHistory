@@ -797,15 +797,17 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (18)
+### test_toast_layout.lua (20)
 
 - ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
-- ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)
+- ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
 - ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
 - ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
 - ToastLayout: every element has a name and a one-line description with an example (F37)
+- ToastLayout: one naming scheme on every type (#45 F56)
+- ToastLayout: DrawsNothing names the shared elements a type has nothing for (#45 F55)
 - ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
@@ -818,7 +820,7 @@ Total.
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
 
-### test_toast_content.lua (47)
+### test_toast_content.lua (48)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -833,6 +835,7 @@ Total.
 - ToastContent: a currency's cap turns warn at 70% and bad at 90%
 - ToastContent: a cap on total earned reads earned; no cap reads the quantity
 - ToastContent: the five price modes, with and without an AH price
+- ToastContent: the default item layout draws Vendor price left and AH price right (#45 F54)
 - ToastContent: prices are cached on the payload, and a recorded gain reuses its row's price
 - ToastContent: Upgrade compares a worn armor type against the equipped item level
 - ToastContent: Upgrade matches a weapon's subclass and a two-slot item takes the lower level
@@ -1040,7 +1043,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 18
+- Database: a fresh store at schemaVersion 0 walks every step to 19
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1421,7 +1424,7 @@ Total.
 - the copy window's buffer text is the whole buffer, in order
 - InitSummary reports name, version, schema, active profile, and record count
 
-### test_layers.lua (12)
+### test_layers.lua (14)
 
 - Layers: NS.Constants.LAYERS names its strata by the standard's tier keys
 - Layers: no strata literal and no absolute level in the addon's own code
@@ -1430,6 +1433,8 @@ Total.
 - Layers: the farm panel is the persistent window tier, toplevel and clamped (#39)
 - Layers: the farm Details and summary windows are the on-demand window tier (#39)
 - Layers: the farm sessions list is the on-demand window tier beside the persistent panel (#39)
+- Layers: each toast feed's descriptor asks for the ALERT strata, DIALOG (#45 F57)
+- Layers: a built toast feed container sits on DIALOG, above the HIGH windows (#45 F57)
 - Layers: the Export modal is the modal tier, toplevel and clamped
 - Layers: the row menu is a clamped popup with no full-screen catcher
 - Layers: an outside press dismisses the row menu through GLOBAL_MOUSE_DOWN
@@ -1853,7 +1858,7 @@ Total.
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 
-### test_holdings_tip_paint.lua (20)
+### test_holdings_tip_paint.lua (25)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
@@ -1875,6 +1880,11 @@ Total.
 - HoldingsTipPaint: a forbidden tooltip is never touched
 - HoldingsTipPaint: the stand-down takes every rule down and puts every header font back
 - HoldingsTipPaint: a skin switch paints the rule again
+- HoldingsTipPaint: test mode's placeholder takes the first spot that covers no shown toast (F51)
+- HoldingsTipPaint: test mode's placeholder keeps clear of the History window while it shows (#45 F51+)
+- HoldingsTipPaint: test mode's placeholder keeps clear of each farm window while it shows (#45 F51+)
+- HoldingsTipPaint: every spot taken, the placeholder takes the least overlapped one (#45 F51+)
+- HoldingsTipPaint: test mode's placeholder still paints with no Toasts module (F51)
 
 ### test_timeline.lua (35)
 
@@ -1997,7 +2007,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (22)
+### test_views.lua (26)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2020,7 +2030,11 @@ Total.
 - Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline value is dropped
 - Migrate v17->v18: existing profiles keep their feeds under the new Loot and Progress defaults
 - Toasts: a new profile's feeds are Loot and Progress, both on, Loot without the progress kinds (F19)
+- Toasts: a new profile's Progress feed sits at the top, 40 down, above a default History window (#45 F58)
 - Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)
+- Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)
+- Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
+- Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 
 ### test_panel.lua (56)
 
@@ -2123,16 +2137,17 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (31)
+### test_panel_tooltip.lua (32)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
-- Tooltip editor: six rows in the stored order, at the top of the Containers tab
+- Tooltip editor: one row per container this client has, in the stored order, atop the Containers tab
 - Tooltip editor: a drag is one splice of the whole order, one write, and it repaints
+- Tooltip editor: a drag on WoW Forever keeps the warband bank beside its stored neighbors (F53)
 - Tooltip editor: the shown box writes hidden whole, inverted, and the block leaves it out
 - Tooltip editor: a pick, and the row's reset mark puts the D29 default back
 - Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px
 - Tooltip editor: under the breakdown off, every control grays and nothing can be dragged
-- Tooltip editor: the warband bank's row is live on Retail and disabled with the reason on WoW Forever
+- Tooltip editor: the warband bank's row is live on Retail and left out on WoW Forever (F53)
 - Tooltip editor: a skin switch repaints the rows through the skin seam
 - Tooltip editor: every row's tooltip names the container and what it counts
 - Tooltip picker: a default opens on Game icons' items, and Choose writes the pick
@@ -2407,7 +2422,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (34)
+### test_libka0s_releases.lua (35)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2443,6 +2458,7 @@ Total.
 - v1.124.0: the vendored minors and the kit revision match the release
 - v1.124.1: the vendored minors and the kit revision match the release
 - v1.125.0: the vendored minors and the kit revision match the release
+- v1.126.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (22)
 
@@ -2697,7 +2713,7 @@ Total.
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (36)
+### test_farm_panel.lua (38)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2710,6 +2726,7 @@ Total.
 - FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
 - FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
 - FarmPanel: Details and Sessions appear once their windows exist
@@ -2724,6 +2741,7 @@ Total.
 - FarmPanel: the elapsed clock moves on the tick
 - FarmPanel: stood down, Show refuses silently; the Disable and Hide steps take it all down
 - FarmPanel: a drag saves the top-left corner, so a height change grows and recedes downward
+- FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
@@ -2934,7 +2952,7 @@ Total.
 - Layout tab: without the Feed's preview row, a Slot pick stands in for the clickable toast (F34)
 - Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
-- Layout tab: Add element lists every element outside this slot, named, tagged with its slots, sorted (F36, F37)
+- Layout tab: Add element lists the type's unplaced elements as "<type> - <element>", sorted (#45 F55)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
@@ -3435,8 +3453,8 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 18 |
-| test_toast_content.lua | 47 |
+| test_toast_layout.lua | 20 |
+| test_toast_content.lua | 48 |
 | test_farm_model.lua | 29 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3450,7 +3468,7 @@ Total.
 | test_browsertable.lua | 89 |
 | test_export.lua | 41 |
 | test_debuglog.lua | 21 |
-| test_layers.lua | 12 |
+| test_layers.lua | 14 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 16 |
@@ -3465,17 +3483,17 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
 | test_holdings_tip.lua | 46 |
-| test_holdings_tip_paint.lua | 20 |
+| test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 22 |
+| test_views.lua | 26 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 31 |
+| test_panel_tooltip.lua | 32 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3490,7 +3508,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 34 |
+| test_libka0s_releases.lua | 35 |
 | test_surface_parity.lua | 22 |
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
@@ -3501,7 +3519,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
-| test_farm_panel.lua | 36 |
+| test_farm_panel.lua | 38 |
 | test_farm_details.lua | 31 |
 | test_farm_tab.lua | 30 |
 | test_toast_feed.lua | 56 |
@@ -3534,4 +3552,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3011** |
+| **Total** | **3029** |

@@ -33,7 +33,7 @@ local L = NS.L
 -- Details window shows, and a second press hides it.
 --
 -- THE STATE COLOR (F6): the stopwatch before the panel's title, the HUD's badge and the History
--- window's title-bar stopwatch all draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN):
+-- window's title-bar stopwatch (tinted, #45 F50) all draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN):
 -- not started, running, paused, an idle or AFK auto-pause, finished (the summary showing).
 -- FP:PaintStateMarks repaints the two stopwatches; it runs on every FARM_CHANGED and SETTINGS_CHANGED,
 -- the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
@@ -61,7 +61,7 @@ local DOUBLE_CLICK = 0.35      -- two title-bar presses this close toggle minimi
 local BTN_W, BTN_H, BTN_GAP = 68, 20, 6
 local ACT_TOP, ACT_BOTTOM = 12, 12   -- the action row's gap above and below (owner, 2026-11-28)
 local SECTION_GAP = 4                -- between the HUD and each table
-local DEFAULT_POINT = { point = "RIGHT", x = -40, y = 80 }
+local DEFAULT_POINT = { point = "LEFT", x = 40, y = 60 }   -- clear of a default History window (#45 F58)
 local BASIS_PATH = "settings.farm.hudBasis"
 
 local GRID_COLS = { "money", "vendor", "ah" }
@@ -625,17 +625,22 @@ function FP.State()
 end
 
 --- Paint both stopwatches in the state color: the panel's title mark tinted, and the History
---- window's farm mark (a W.HeaderButtons extra) badged in the state's owner token through its own
---- SetBadge (WidgetsHeader minor 3, HB-LH), which the library repaints on hover and on every skin
---- switch. A WidgetsHeader 2 mark has no badge and keeps its rest tint.
+--- window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
+--- through its own SetTint (WidgetsHeader minor 4, #45 F50), which the library repaints on hover-out
+--- and on every skin switch; any badge goes. A WidgetsHeader 3 mark (no SetTint) is badged in the
+--- token instead (HB-LH), and a WidgetsHeader 2 mark keeps its rest tint.
 function FP:PaintStateMarks()
   local state = FP.State()
   local r, g, b = FarmHud.StateColor(state)
   if frame and frame.titleIcon then frame.titleIcon:SetVertexColor(r, g, b) end
   local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
   local mark = w and w.farmButton
-  if mark and type(mark.SetBadge) == "function" then
-    mark:SetBadge(FarmHud.STATE_TOKEN[state] or false)
+  local token = FarmHud.STATE_TOKEN[state] or false
+  if mark and type(mark.SetTint) == "function" then
+    if type(mark.SetBadge) == "function" and mark:GetBadge() then mark:SetBadge(false) end
+    mark:SetTint(token)
+  elseif mark and type(mark.SetBadge) == "function" then
+    mark:SetBadge(token)
   end
   FP._state = state
 end

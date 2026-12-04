@@ -49,7 +49,7 @@ local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disable
 -- Each state's color is an owner token (HB-LH, core/Constants.lua FARM_STATE_TOKENS) following a
 -- library role token, so every skin draws its own palette's: not started white, running green,
 -- paused yellow, an idle or AFK auto-pause orange, finished muted. The History window's farm mark
--- takes the token as its badge (modules/FarmPanel.lua PaintStateMarks).
+-- takes the token as its rest tint (#45 F50; modules/FarmPanel.lua PaintStateMarks).
 FH.STATE_TOKEN = NS.Constants.FARM_STATE_TOKENS
 local FOLLOW = {}
 for state, token in pairs(FH.STATE_TOKEN) do FOLLOW[token] = NS.Constants.FARM_STATE_FOLLOW[state] end

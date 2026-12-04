@@ -1,6 +1,6 @@
 -- tests/test_toast_layout.lua — modules/ToastLayout.lua, the toast layout model (feedback round
 -- F16-F18, F27, docs/superpowers/specs/2026-11-29-feedback-round-design.md): the slots, the element
--- registry (Change, Amount and Progress on every kind, plus each kind's own), the default layouts
+-- registry (Change, Total and Progress on every kind, plus each kind's own), the default layouts
 -- that reproduce today's toasts, Normalize (an element once per slot, in any number of slots (F36), the separators, the
 -- per-slot style clamps), the editor's moves, and Compose's overflow rule. Pure: no frame is built.
 
@@ -18,7 +18,7 @@ test("ToastLayout: the slots are the title pair, three bottom rows of two and th
   assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r")
 end)
 
-test("ToastLayout: every kind offers Change, Amount and Progress, then its own elements (F18)", function()
+test("ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)", function()
   for _, kind in ipairs(KINDS) do
     local list = TL().ElementsFor(kind)
     assertTrue(#list >= 4, kind .. " has elements")
@@ -53,7 +53,9 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(d.slots.icon.elements), "ilvl")
   assertEqual(ids(d.slots.tl.elements), "name"); assertEqual(ids(d.slots.tr.elements), "count")
   assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
-  assertEqual(ids(d.slots.r2l.elements), "price"); assertEqual(ids(d.slots.r3l.elements), "upgrade")
+  -- #45 F54: the price split, vendor left and AH right (was Price alone, its AH half spilled right).
+  assertEqual(ids(d.slots.r2l.elements), "vendor"); assertEqual(ids(d.slots.r2r.elements), "ah")
+  assertEqual(ids(d.slots.r3l.elements), "upgrade")
   assertEqual(d.slots.sub, nil, "no full-width line (F44)")
   assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "cap")
   assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
@@ -118,20 +120,20 @@ test("ToastLayout: an element may sit in several slots; Place adds, Remove takes
   assertEqual(ids(L.slots.r1r.elements), "ah,source")
   assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element placed in a second slot")
   assertEqual(ids(L.slots.r1r.elements), "ah,source", "it stays where it was")
-  assertEqual(ids(L.slots.r2l.elements), "price,source")
+  assertEqual(ids(L.slots.r2l.elements), "vendor,source")
   assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
-  assertEqual(ids(L.slots.r2l.elements), "source,price", "never twice in one slot")
+  assertEqual(ids(L.slots.r2l.elements), "source,vendor", "never twice in one slot")
   assertEqual(TL().SlotOf(L, "source"), "r1r", "SlotOf answers the first slot in TL.SLOTS order")
   assertEqual(table.concat(TL().SlotsOf(L, "source"), ","), "r1r,r2l", "SlotsOf answers every slot")
   assertEqual(#TL().SlotsOf(L, "rested"), 0); assertEqual(TL().SlotOf(L, "rested"), nil)
   assertTrue(TL().Remove(L, "source", "r1r"), "out of one slot")
-  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,price", "kept in the other")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor", "kept in the other")
   assertFalse(TL().Remove(L, "source", "r1r"), "removing it from a slot it is not in changes nothing")
   assertFalse(TL().Remove(L, "source"), "no slot named: nothing removed")
   assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
   assertFalse(TL().Place(L, "ah", "attic", 1), "no such slot")
-  assertTrue(TL().Place(L, "vendor", "r3r", 99), "an index past the end appends")
-  assertEqual(ids(L.slots.r3r.elements), "vendor")
+  assertTrue(TL().Place(L, "price", "r3r", 99), "an index past the end appends")
+  assertEqual(ids(L.slots.r3r.elements), "price")
 end)
 
 test("ToastLayout: every element has a name and a one-line description with an example (F37)", function()
@@ -150,8 +152,39 @@ test("ToastLayout: every element has a name and a one-line description with an e
   end
   assertTrue(desc(K.ITEM, "count"):find("x20", 1, true) ~= nil, "Count: how many this toast is for")
   assertTrue(desc(K.REPUTATION, "change"):find("+250", 1, true) ~= nil, "Change: what this gain added")
-  assertTrue(desc(K.REPUTATION, "amount"):find("Honored", 1, true) ~= nil, "Amount: what you have now")
-  assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Count in bags: by container")
+  assertTrue(desc(K.REPUTATION, "amount"):find("Honored", 1, true) ~= nil, "Total: what you have now")
+  assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Held by container: by container")
+end)
+
+test("ToastLayout: one naming scheme on every type (#45 F56)", function()
+  -- red under: an old name left, or the same thing named two ways on two types.
+  local function label(kind, id)
+    for _, e in ipairs(TL().ElementsFor(kind)) do if e.id == id then return e.label end end
+  end
+  for _, kind in ipairs(KINDS) do
+    assertEqual(label(kind, "change"), "Change", kind); assertEqual(label(kind, "amount"), "Total", kind)
+    assertEqual(label(kind, "progress"), "Progress", kind)
+  end
+  assertEqual(label(K.ITEM, "bags"), "Held by container"); assertEqual(label(K.GOLD, "bags"), "Held by container")
+  assertEqual(label(K.GOLD, "name"), "Looted")
+  assertEqual(label(K.REPUTATION, "standing"), "Standing")
+  assertEqual(label(K.XP, "name"), "Title"); assertEqual(label(K.XP, "percent"), "Percent of level")
+  assertEqual(label(K.SKILL, "name"), "Name")
+  for _, kind in ipairs(KINDS) do
+    for _, e in ipairs(TL().ElementsFor(kind)) do
+      assertTrue(e.desc:find("Gold held", 1, true) == nil, kind .. "/" .. e.id .. ": no old name in a description")
+    end
+  end
+end)
+
+test("ToastLayout: DrawsNothing names the shared elements a type has nothing for (#45 F55)", function()
+  -- red under: a no-op shared element left offerable, or one that draws flagged.
+  for _, id in ipairs({ "amount", "progress" }) do
+    assertTrue(TL().DrawsNothing(K.GOLD, id), "money: " .. id)
+    assertTrue(TL().DrawsNothing(K.APPEARANCE, id), "appearance: " .. id)
+  end
+  assertTrue(TL().DrawsNothing(K.ITEM, "progress")); assertFalse(TL().DrawsNothing(K.ITEM, "amount"))
+  assertFalse(TL().DrawsNothing(K.CURRENCY, "progress")); assertFalse(TL().DrawsNothing(K.ITEM, "name"))
 end)
 
 test("ToastLayout: Compose drops elements from the end, then ellipsizes what is left (F17)", function()

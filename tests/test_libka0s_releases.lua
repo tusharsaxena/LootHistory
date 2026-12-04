@@ -843,7 +843,8 @@ test("v1.123.0: the vendored minors and the kit revision match the release", fun
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 39); assertEqual(o.OptionsSwitch, 2); assertEqual(o.OptionsIconChooser, 1)
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.Widgets, 31); assertEqual(w.WidgetsDragHandle, 18); assertEqual(w.WidgetsHeader, 3)
+  assertEqual(w.Widgets, 31); assertEqual(w.WidgetsDragHandle, 18)
+  assertTrue(w.WidgetsHeader >= 3) -- 4 since v1.126.0, pinned there
   assertTrue(w.WidgetsDragPlace >= 1) -- 2 since v1.124.1, pinned there
   assertTrue(T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true) ~= nil, "the TooltipBlock major ships")
   assertTrue(mods("LibKa0s-Feed-1.0").Feed >= 2) -- 3 since v1.124.0, pinned there
@@ -872,7 +873,8 @@ test("v1.124.1: the vendored minors and the kit revision match the release", fun
   local function mods(major) return T.mocks.LibStub(major, true).MODULES end
   assertEqual(mods("LibKa0s-Widgets-1.0").WidgetsDragPlace, 2)
   local feed = mods("LibKa0s-Feed-1.0")
-  assertEqual(feed.Feed, 4); assertEqual(feed.FeedInput, 3)
+  assertTrue(feed.Feed >= 4) -- 5 since v1.126.0, pinned there
+  assertEqual(feed.FeedInput, 3)
   -- FeedModel, FeedRow, FeedRowFit and FeedPreview moved one minor in v1.125.0, pinned there.
   assertTrue(feed.FeedModel >= 6); assertTrue(feed.FeedRow >= 5)
   assertTrue(feed.FeedRowFit >= 2); assertTrue(feed.FeedPreview >= 2)
@@ -887,7 +889,25 @@ end)
 test("v1.125.0: the vendored minors and the kit revision match the release", function()
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.125.0")
-  assertEqual(feed.MODULES.Feed, 4); assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
+  assertTrue(feed.MODULES.Feed >= 4) -- 5 since v1.126.0, pinned there
+  assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
+  assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
+  assertEqual(feed.MODULES.FeedPreview, 3)
+  assertEqual(T.KIT_VERSION, 68)
+end)
+
+-- v1.126.0 (unreleased, branch feat/2026-12-04-lh-feedback-45; Loot History feedback round 4, #45 F50): WidgetsHeader 4
+-- (`btn:SetTint(token)` / `GetTint()`, a mark's rest tint), Widgets key 31.4.7.18.3.8.8.7.4.2.2; and (#45 F57)
+-- Feed 5 (`descriptor.strata`, a feed's own strata), Feed key 5.7.6.3.3.3, its five secondaries unmoved; nothing
+-- else moved, the kit unmoved at 68.
+test("v1.126.0: the vendored minors and the kit revision match the release", function()
+  local W = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
+  assertTrue(W ~= nil and type(W.MODULES) == "table", "Widgets missing: re-vendor v1.126.0")
+  assertEqual(W.MODULES.WidgetsHeader, 4)
+  assertEqual(W.MODULES.Widgets, 31)
+  local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
+  assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.126.0")
+  assertEqual(feed.MODULES.Feed, 5); assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
   assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
   assertEqual(feed.MODULES.FeedPreview, 3)
   assertEqual(T.KIT_VERSION, 68)

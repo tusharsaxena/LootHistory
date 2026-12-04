@@ -29,7 +29,8 @@ local Perf = NS.Perf
 --     which wins over the test strip while a session runs;
 --   * the settings listener (`__ev`): the config snapshot dropped and every feed Refresh()ed.
 --
--- Nothing here draws, ticks or sets a strata: the containers are the Feed's (STRATA HIGH).
+-- Nothing here draws or ticks. The containers are the Feed's; the descriptor asks for C.LAYERS'
+-- ALERT strata, DIALOG, over the Feed's T5 HIGH default (#45 F57, a documented deviation).
 
 local L = NS.L
 local feeds = {}           -- fid -> Feed instance (or NS.FeedStub), built once at the first Enable
@@ -51,6 +52,7 @@ end
 local function descriptor(fid)
   return {
     name    = "LootHistoryToastFeed_" .. fid,
+    strata  = C.LAYERS.STRATA.ALERT,   -- DIALOG, over the HIGH windows (#45 F57; Feed 5)
     content = function(spec, p, key) return paint(fid, spec, p, key) end,
     merge   = M.Merge,
     layout  = function() return M.LayoutFor(fid) end,

@@ -352,7 +352,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 18)
+  assertEqual(sv.global.schemaVersion, 19)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -400,7 +400,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 18)
+  assertEqual(sv.global.schemaVersion, 19)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -421,7 +421,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 18)
+  assertEqual(sv.global.schemaVersion, 19)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -450,7 +450,7 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 18)
+  assertEqual(sv.global.schemaVersion, 19)
   local d = sv.profiles.Default.settings.farm
   assertEqual(d.hudBasis, "net", "the basis is carried")
   assertEqual(d.headlineBasis, nil, "the old basis key is gone")
@@ -485,7 +485,7 @@ test("Migrate v17->v18: existing profiles keep their feeds under the new Loot an
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 18)
+  assertEqual(sv.global.schemaVersion, 19)
   local u = sv.profiles.Untouched.settings.toasts.feeds
   assertEqual(u.main.kinds.reputation, true); assertEqual(u.main.kinds.xp, true)
   assertEqual(u.main.kinds.skill, true, "the old Main showed every kind")
@@ -515,6 +515,12 @@ test("Toasts: a new profile's feeds are Loot and Progress, both on, Loot without
   assertEqual(f.extra.enabled, false, "the third feed ships off")
 end)
 
+test("Toasts: a new profile's Progress feed sits at the top, 40 down, above a default History window (#45 F58)", function()
+  -- red under: Progress at y = -160, where a default-size History window covered it.
+  local f = NS.defaults.profile.settings.toasts.feeds.progress
+  assertEqual(f.slot, "TOP"); assertEqual(f.x, 0); assertEqual(f.y, -40); assertEqual(f.grow, "down")
+end)
+
 test("Migrate v17->v18: a profile with settings of its own is kept even when the account has no history (review)", function()
   local sv = { global = { schemaVersion = 17, history = {} },
                profiles = { Mine = { settings = { toasts = { feeds = { main = { slot = "TOP" } } } } }, Blank = {} } }
@@ -523,4 +529,113 @@ test("Migrate v17->v18: a profile with settings of its own is kept even when the
   assertEqual(f.main.kinds.xp, true, "a customized profile keeps the old Main")
   assertEqual(f.progress.enabled, false, "and the old Progress")
   assertEqual(sv.profiles.Blank.settings, nil, "a blank profile on a history-less account is new")
+end)
+
+-- #45 F54: the Price element no longer spills its AH half into the row's empty right slot, so v19
+-- splits a stored Item layout that drew that way: on a feed whose Prices is Both (unset reads Both),
+-- a `price` in a bottom-left slot whose right slot is empty becomes `vendor` there plus `ah` on the
+-- right. red under: no v19 step, a rewrite on another price mode, one over an occupied right slot,
+-- one that writes a layout the player never stored, or one that is not idempotent.
+local function itemLayout(slots) return { ITEM = { kind = "ITEM", slots = slots } } end
+local function els(t) return t and t.elements and table.concat(t.elements, ",") or "-" end
+
+test("Migrate v18->v19: a stored Price under Prices: Both splits into Vendor price and AH price (F54)", function()
+  local sv = {
+    global = { schemaVersion = 18, history = { { ts = 1 } } },
+    profiles = {
+      Both = { settings = { toasts = { feeds = {
+        main = { price = "both", layouts = itemLayout({
+          r2l = { elements = { "source", "price" }, sep = "pipe", colors = { price = { r = 1, g = 0, b = 0, a = 1 } } },
+          r3l = { elements = { "price" } }, r3r = { elements = { "ah" } } }) },
+        extra = { layouts = itemLayout({ r1l = { elements = { "price" } }, r1r = { elements = {} },
+                                         tl = { elements = { "name", "price" } } }) },
+        progress = { price = "vendor", layouts = itemLayout({ r2l = { elements = { "price" } } }) },
+      } } } },
+      Bare = { settings = { toasts = { feeds = { main = { price = "both" } } } } },
+      Empty = {},
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 19)
+  local f = sv.profiles.Both.settings.toasts.feeds
+  local m = f.main.layouts.ITEM.slots
+  assertEqual(els(m.r2l), "source,vendor", "Price becomes Vendor price where it sat")
+  assertEqual(els(m.r2r), "ah", "and AH price takes the empty right slot")
+  assertEqual(m.r2l.sep, "pipe", "the slot's own style is kept")
+  assertEqual(m.r2l.colors.vendor.r, 1, "its color override follows it")
+  assertEqual(els(m.r3l), "price", "an occupied right slot: Price stays and draws inline")
+  assertEqual(els(m.r3r), "ah")
+  local e = f.extra.layouts.ITEM.slots
+  assertEqual(els(e.r1l), "vendor", "an unset Prices reads Both")
+  assertEqual(els(e.r1r), "ah", "an empty stored right slot counts as empty")
+  assertEqual(els(e.tl), "name,price", "the title row is not a bottom row: kept")
+  assertEqual(els(f.progress.layouts.ITEM.slots.r2l), "price", "another Prices mode keeps Price")
+  assertEqual(f.progress.layouts.ITEM.slots.r2r, nil)
+  assertEqual(sv.profiles.Bare.settings.toasts.feeds.main.layouts, nil, "no stored layout: none written")
+  assertEqual(sv.profiles.Empty.settings, nil, "a profile with no settings gains none")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 18
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- #45 F54+ (owner, 2026-12-04): a feed on one price (Prices set and not Both) with no stored Item
+-- layout drew the old default's `r2l = { "price" }`; v19 stores that old default so it keeps its one
+-- price instead of the new Vendor | AH split. red under: a non-Both feed left on the new default, a
+-- Both or unset feed given the old layout, a stored layout overwritten, or a second run that moves it.
+test("Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)", function()
+  local sv = {
+    global = { schemaVersion = 18, history = { { ts = 1 } } },
+    profiles = {
+      One = { settings = { toasts = { feeds = {
+        main = { price = "vendor" },
+        progress = { price = "highest", layouts = { GOLD = { kind = "GOLD", slots = {} } } },
+        extra = { price = "ah", layouts = itemLayout({ r2l = { elements = { "source" } } }) },
+      } } } },
+      Both = { settings = { toasts = { feeds = { main = { price = "both" }, progress = { kinds = {} } } } } },
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 19)
+  local f = sv.profiles.One.settings.toasts.feeds
+  local m = f.main.layouts.ITEM.slots
+  local want = { icon = "ilvl", tl = "name", tr = "count", r1l = "bags", r1r = "source", r2l = "price",
+                 r2r = "-", r3l = "upgrade", r3r = "-" }
+  for slot, ids in pairs(want) do
+    assertEqual(els(m[slot]) == "" and "-" or els(m[slot]), ids, "the old default's " .. slot)
+  end
+  assertEqual(f.main.layouts.ITEM.kind, "ITEM")
+  local p = f.progress.layouts
+  assertEqual(els(p.ITEM.slots.r2l), "price", "another kind's stored layout does not count as the Item one")
+  assertTrue(p.GOLD ~= nil, "and it is kept")
+  assertEqual(els(f.extra.layouts.ITEM.slots.r2l), "source", "a stored Item layout is the player's: kept")
+  assertEqual(f.extra.layouts.ITEM.slots.r2r, nil)
+  local b = sv.profiles.Both.settings.toasts.feeds
+  assertEqual(b.main.layouts, nil, "a Both feed with no stored layout stays on the new default")
+  assertEqual(b.progress.layouts, nil, "so does an unset Prices (reads Both)")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 18
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- R7 review: a stored Item entry with no `slots` table is not a layout (ToastLayout.Normalize reads it
+-- as the default), so a non-Both feed holding one drew the old default's one Price too. red under: the
+-- step taking any table as a stored layout, which left such a feed on the new Vendor | AH split.
+test("Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)", function()
+  local sv = {
+    global = { schemaVersion = 18, history = { { ts = 1 } } },
+    profiles = { One = { settings = { toasts = { feeds = {
+      main = { price = "vendor", layouts = { ITEM = { kind = "ITEM" } } },
+      extra = { price = "ah", layouts = { ITEM = { slots = "junk" } } },
+    } } } } },
+  }
+  migrate({ global = sv.global, sv = sv })
+  local f = sv.profiles.One.settings.toasts.feeds
+  assertEqual(els(f.main.layouts.ITEM.slots.r2l), "price", "no slots table: the old default stored")
+  assertEqual(els(f.extra.layouts.ITEM.slots.r2l), "price", "a non-table slots: the old default stored")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 18
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
 end)

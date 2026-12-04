@@ -260,7 +260,7 @@ C.TOAST_TOKENS = { xp = "lh.toast.xp", rep = "lh.toast.rep", skill = "lh.toast.s
 -- token beside the toast kinds' (core/SkinSetup.lua), following the library's `divider`.
 C.TIP_RULE_TOKEN = "lh.tipRule"
 -- The farm clock's state colors (F6; HB-LH), this owner's tokens: the panel's title stopwatch, the
--- HUD's badge and the History window's farm mark badge (WidgetsHeader minor 3 `SetBadge`). Each
+-- HUD's badge and the History window's farm mark's tint (WidgetsHeader minor 4 `SetTint`). Each
 -- follows a library role token (core/SkinSetup.lua), so Ka0s Default draws what it drew before.
 C.FARM_STATE_TOKENS = { none = "lh.farm.none", running = "lh.farm.running", paused = "lh.farm.paused",
   auto = "lh.farm.auto", finished = "lh.farm.finished" }
@@ -398,6 +398,13 @@ C.TIP_HEADER_SIZE, C.TIP_HEADER_SIZE_MIN, C.TIP_HEADER_SIZE_MAX = 2, 0, 6
 -- The blank line above an item's hint (feedback round F21): drawn in a font this fraction of its
 -- own size, so it takes about half a line (modules/HoldingsTip.lua's gap font).
 C.TIP_GAP_SCALE = 0.5
+-- Test mode's sample holdings tooltip (feedback round F51): the spots it may take on UIParent, in the
+-- order tried, as { point (also the relative point), x, y } in UI units. When every spot overlaps a shown
+-- toast feed or window, the least overlapped one wins, the earlier on a tie (#45 F51+;
+-- modules/HoldingsTip.lua's placeholderSpot).
+C.TIP_PLACEHOLDER_SPOTS = {
+  { "RIGHT", -80, 0 }, { "LEFT", 80, 0 }, { "TOP", 0, -80 }, { "BOTTOM", 0, 80 },
+}
 
 -- The containers' names, for the key line and the Tooltip page (#34b). `tabs` only on Retail.
 C.TIP_CONTAINER_LABEL = {
@@ -704,8 +711,12 @@ C.TIMELINE = {
 --                      toplevel, so the last one clicked is on top. Peer: the library's first-run
 --                      skin picker (OptionsSkinPicker), HIGH and toplevel too, which the eye's
 --                      History window would cover; core/SkinSetup.lua raises it after the eye.
---   HIGH               the toast feed containers (#38), LibKa0s-Feed-1.0's STRATA (T5, not toplevel,
---                      clamped, library-owned); the addon sets no strata or level on a toast frame.
+--   DIALOG   ALERT     the toast feed containers (#38; T5, not toplevel, clamped, library-owned): on
+--                      DIALOG by this addon's documented deviation from frame-layering-§1's T5 HIGH
+--                      (#45 F57, docs/ARCHITECTURE.md's register), through LibKa0s-Feed-1.0's
+--                      descriptor.strata (Feed 5), so the toasts draw above the HIGH windows. Not
+--                      toplevel, they are peers of the Export modal and the StaticPopups below,
+--                      and the addon sets no level on a toast frame.
 --   DIALOG   MODAL     the Export modal, toplevel and clamped. Peers by the library's and Blizzard's
 --                      choice: the debug console, perf panel and sim panel (toplevel from LibKa0s
 --                      v1.77.0), the StaticPopup confirmations, and the Tooltip page's icon browser
@@ -726,6 +737,7 @@ C.LAYERS = {
   STRATA = {
     WINDOW_PERSISTENT = "MEDIUM",
     WINDOW = "HIGH",
+    ALERT  = "DIALOG",   -- the toast feeds: a documented deviation from T5 HIGH (#45 F57)
     MODAL  = "DIALOG",
     POPUP  = "FULLSCREEN_DIALOG",
   },

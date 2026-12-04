@@ -371,15 +371,16 @@ end)
 -- ── the state color (F6) ─────────────────────────────────────────────────────────────────────
 
 test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)", function()
-  -- red under: a state drawn in the wrong token, the History window's mark left unbadged or badged in
-  -- another state's token (HB-LH: its badge, WidgetsHeader minor 3), or the finished color missing
-  -- while the summary shows.
+  -- red under: a state drawn in the wrong token, the History window's mark left untinted or tinted in
+  -- another state's token (#45 F50: its rest tint, WidgetsHeader minor 4), the mark still badged, or the
+  -- finished color missing while the summary shows.
   world(function()
     FP:Show()
     local f = win()
     if not NS.Browser:GetWindow() then NS.Browser:Show(); NS.Browser:Hide() end
     local mark = NS.Browser:GetWindow().farmButton
-    assertTrue(mark ~= nil and type(mark.SetBadge) == "function", "the History window's farm mark takes a badge")
+    assertTrue(mark ~= nil and type(mark.SetTint) == "function", "the History window's farm mark takes a tint")
+    mark:SetBadge("lh.farm.running") -- a badge left over from an older build goes on the first paint
     assertEqual(rawget(mark, "__lhState"), nil, "no host-private field on the library's mark")
     -- The base mock's texture is its frame, which records no vertex color, so the title mark is spied.
     local painted = {}
@@ -388,7 +389,7 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     end
     spy(f.titleIcon, "title")
     local TOK = NS.FarmHud.STATE_TOKEN
-    local history = function() return mark:GetBadge() end
+    local history = function() return mark:GetTint() end
     FP:PaintStateMarks()
     local function marks() return painted.title end
     assertEqual(FP.State(), "none")
@@ -398,9 +399,10 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     assertEqual(FP.State(), "running")
     assertEqual(marks(), tokenColor("sem.good"), "running: green")
     assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.good"), "the badge too")
-    assertEqual(history(), TOK.running, "the History window's mark, badged in the running token")
+    assertEqual(history(), TOK.running, "the History window's mark, tinted in the running token")
     assertEqual(TOK.running, "lh.farm.running", "an owner token")
-    assertTrue(mark.badge ~= nil and mark.badge:IsShown(), "the badge square drawn")
+    assertTrue(not mark:GetBadge(), "no badge: the bare stopwatch, tinted (F50)")
+    assertTrue(mark.badge == nil or not mark.badge:IsShown(), "no badge square drawn")
     FM.Pause(s, "manual", clock.t); FP:Refresh()
     assertEqual(marks(), tokenColor("sem.statusWarn"), "paused: yellow")
     s.pauseReason = "afk"; FP:Refresh()
@@ -408,13 +410,13 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     s.pauseReason = "idle"; FP:Refresh()
     assertEqual(FP.State(), "auto"); assertEqual(marks(), tokenColor("sem.warn"), "idle: orange")
     assertEqual(history(), TOK.auto, "the History window's mark follows the state")
-    -- The badge lives on the mark: a hover and a skin switch keep it (the library's own paint).
+    -- The tint lives on the mark: a hover and a skin switch keep it (the library's own paint).
     mark:__fire("OnEnter"); mark:__fire("OnLeave")
-    assertEqual(history(), TOK.auto, "still badged after a hover")
+    assertEqual(history(), TOK.auto, "still tinted after a hover")
     NS.ApplySkinChoice("ka0s", "obsidian")
     local kept = history()
     NS.ApplySkinChoice("ka0s", "ka0s")
-    assertEqual(kept, TOK.auto, "still badged after a skin switch")
+    assertEqual(kept, TOK.auto, "still tinted after a skin switch")
     F:Finish("manual", clock.t)
     with(NS.FarmDetails, { SummaryWindow = function() return { IsShown = function() return true end } end }, function()
       FP:PaintStateMarks()
@@ -424,8 +426,25 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     end)
     FP:PaintStateMarks()
     assertEqual(marks(), tokenColor("text.highlight"), "the summary closed: not started again")
-    assertEqual(history(), TOK.none, "not started: the badge in the none token")
+    assertEqual(history(), TOK.none, "not started: the tint in the none token")
+    assertTrue(not mark:GetBadge(), "still no badge")
     rawset(f.titleIcon, "SetVertexColor", nil)
+  end)
+end)
+
+test("FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)", function()
+  -- red under: the fallback dropped, so an older library's mark shows no state, or a call to a missing SetTint.
+  world(function()
+    FP:Show()
+    if not NS.Browser:GetWindow() then NS.Browser:Show(); NS.Browser:Hide() end
+    local w = NS.Browser:GetWindow()
+    local real = w.farmButton
+    local got
+    w.farmButton = { SetBadge = function(_, token) got = token end }
+    local ok, err = pcall(function() FP:PaintStateMarks() end)
+    w.farmButton = real
+    assertTrue(ok, tostring(err))
+    assertEqual(got, NS.FarmHud.STATE_TOKEN.none, "badged in the state's token")
   end)
 end)
 
@@ -693,6 +712,27 @@ test("FarmPanel: a drag saves the top-left corner, so a height change grows and 
     end)
     scr.restore()
     if not ok then error(err, 0) end
+  end)
+end)
+
+-- #45 F58: a panel never moved opens at the left edge, 40 in and 60 up from the middle, clear of a
+-- default-size History window and the toasts. red under: the old RIGHT -40 80 default.
+test("FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)", function()
+  world(function()
+    FP:Show()
+    local f = win()
+    local pts, savedLeft, savedSet = {}, rawget(f, "GetLeft"), rawget(f, "SetPoint")
+    rawset(f, "GetLeft", function() return nil end)   -- unplaced: no top-left re-hold
+    rawset(f, "SetPoint", function(_, p, rel, rp, x, y) pts[#pts + 1] = { p, rel, rp, x, y } end)
+    local ok, err = pcall(function() FP:AdoptProfile() end)   -- re-reads the (empty) stored point
+    rawset(f, "GetLeft", savedLeft); rawset(f, "SetPoint", savedSet)
+    if not ok then error(err, 0) end
+    local first = pts[1]
+    assertTrue(first ~= nil, "a point was set")
+    assertEqual(first[1], "LEFT"); assertEqual(first[3], "LEFT")
+    assertTrue(first[2] == M.UIParent, "relative to UIParent")
+    assertEqual(first[4], 40); assertEqual(first[5], 60)
+    assertEqual(NS.db.profile.settings.farm.panel.point, nil, "the default is read live, never stored")
   end)
 end)
 

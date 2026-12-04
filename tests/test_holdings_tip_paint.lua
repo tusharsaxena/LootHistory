@@ -448,3 +448,160 @@ test("HoldingsTipPaint: a skin switch paints the rule again", function()
     if not ok then error(err, 0) end
   end)
 end)
+
+-- ── test mode's placeholder clear of the toasts (feedback round F51) ─────────────────────────
+
+-- Each feed slot of NS.Toasts._feeds gets a fake Feed (its public Frame and Stats only) whose
+-- container is a frame on the kit's fake screen; nil leaves the slot empty. `live` 0 is an empty feed.
+local function fakeFeed(scr, rect, live)
+  local f = scr.frame{ left = rect[1], bottom = rect[2], width = rect[3], height = rect[4] }
+  return { Frame = function() return f end, Stats = function() return { live = live or 1 } end }
+end
+
+--- Run `fn(scr, tip, H)` with test mode's placeholder on a 1920x1080 fake screen, the tooltip 200x100
+--- and recording its points, and NS.Toasts._feeds emptied (each case fills it); all put back after.
+-- The windows the placeholder also keeps clear of (#45 F51+), by module and public getter. onScreen
+-- answers each getter from its `wins` table (keyed by getter name), so a case shows exactly the
+-- windows it puts there and the shared harness's own windows never count.
+local WIN_GETTERS = { { "Browser", "GetWindow" }, { "FarmPanel", "Window" }, { "FarmPanel", "SessionsWindow" },
+  { "FarmDetails", "DetailsWindow" }, { "FarmDetails", "SummaryWindow" } }
+
+local function onScreen(fn)
+  with(nil, function(h)
+    local H, feeds = NS.HoldingsTip, NS.Toasts._feeds
+    local wins, savedGet = {}, {}
+    for i, g in ipairs(WIN_GETTERS) do
+      local mod = NS[g[1]]
+      savedGet[i] = rawget(mod, g[2])
+      mod[g[2]] = function() return wins[g[2]] end
+    end
+    local scr = dofile("tests/_kit/mock_screen.lua")(M, { width = 1920, height = 1080 })
+    local tip = h.tooltip("LootHistoryTipPlaceholder")
+    rawset(tip, "GetWidth", function() return 200 end)
+    rawset(tip, "GetHeight", function() return 100 end)
+    rawset(tip, "GetEffectiveScale", function() return 1 end)
+    rawset(tip, "ClearAllPoints", function(self) self.__pts = {} end)
+    rawset(tip, "SetPoint", function(self, ...) self.__pts[#self.__pts + 1] = { ... } end)
+    local saved = {}
+    for _, fid in ipairs(C.TOAST_FEEDS) do saved[fid] = feeds[fid]; feeds[fid] = nil end
+    H._placeholderTip = tip
+    local ok, err = pcall(fn, scr, tip, H, wins)
+    for i, g in ipairs(WIN_GETTERS) do NS[g[1]][g[2]] = savedGet[i] end
+    H:ShowPlaceholder(false)
+    H._placeholderTip = nil
+    for _, fid in ipairs(C.TOAST_FEEDS) do feeds[fid] = saved[fid] end
+    scr.restore()
+    if not ok then error(err, 0) end
+  end)
+end
+
+local function spot(tip)
+  local p = tip.__pts[#tip.__pts]
+  return p[1] .. " " .. p[3] .. " " .. p[4] .. " " .. p[5]
+end
+
+local RIGHT_MID, LEFT_MID = "RIGHT RIGHT -80 0", "LEFT LEFT 80 0"
+local TOP_MID, BOTTOM_MID = "TOP TOP 0 -80", "BOTTOM BOTTOM 0 80"
+
+test("HoldingsTipPaint: test mode's placeholder takes the first spot that covers no shown toast (F51)", function()
+  -- red under: a placeholder pinned right-middle over a toast, a spot order other than right, left,
+  -- top, bottom, an empty or hidden feed counted as a toast, no fallback when every spot is
+  -- covered, or a spot read once and kept when a feed moves.
+  onScreen(function(scr, tip, H)
+    local feeds = NS.Toasts._feeds
+    H:ShowPlaceholder(true)
+    assertEqual(spot(tip), RIGHT_MID, "no feed shown: right-middle")
+    assertEqual(#tip.__pts, 1, "one point")
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 })
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), LEFT_MID, "a feed at the right: left-middle (re-read on the repaint)")
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 }, 0)
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "an empty feed is no toast")
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 })
+    feeds.main:Frame():Hide()
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "nor a hidden one")
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 })
+    feeds.progress = fakeFeed(scr, { 40, 400, 320, 300 })
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), TOP_MID, "right and left taken: top-center")
+    feeds.extra = fakeFeed(scr, { 800, 850, 320, 200 })
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), BOTTOM_MID, "right, left and top taken: bottom-center")
+    feeds.extra = fakeFeed(scr, { 800, 50, 320, 1000 })
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "all four taken: right-middle")
+    feeds.main, feeds.progress, feeds.extra = nil, { Frame = function() return nil end }, nil
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "a feed not built yet (no container) is no toast")
+    assertTrue(tip:IsShown(), "shown throughout")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder keeps clear of the History window while it shows (#45 F51+)", function()
+  -- red under: a placement that reads only the toast feeds.
+  onScreen(function(scr, tip, H, wins)
+    wins.GetWindow = scr.frame{ left = 1300, bottom = 200, width = 600, height = 700 }
+    H:ShowPlaceholder(true)
+    assertEqual(spot(tip), LEFT_MID, "the History window at the right: left-middle")
+    wins.GetWindow:Hide()
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "a hidden window is no obstacle")
+    wins.GetWindow = nil
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), RIGHT_MID, "nor one never built")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder keeps clear of each farm window while it shows (#45 F51+)", function()
+  -- red under: a farm window (the panel, its sessions list, Details or Summary) left out.
+  for _, key in ipairs({ "Window", "SessionsWindow", "DetailsWindow", "SummaryWindow" }) do
+    onScreen(function(scr, tip, H, wins)
+      wins[key] = scr.frame{ left = 1500, bottom = 450, width = 400, height = 200 }
+      H:ShowPlaceholder(true)
+      assertEqual(spot(tip), LEFT_MID, key .. " at the right: left-middle")
+      wins[key]:Hide()
+      H.PaintPlaceholder()
+      assertEqual(spot(tip), RIGHT_MID, key .. " hidden: right-middle")
+    end)
+  end
+end)
+
+test("HoldingsTipPaint: every spot taken, the placeholder takes the least overlapped one (#45 F51+)", function()
+  -- red under: the right-middle fallback whatever the overlap, or a tie not kept on the earlier spot.
+  -- The tooltip is 200x100 on 1920x1080:
+  -- right-middle 1640..1840 x 490..590, left-middle 80..280 x 490..590, top 860..1060 x 900..1000,
+  -- bottom 860..1060 x 80..180.
+  onScreen(function(scr, tip, H, wins)
+    local feeds = NS.Toasts._feeds
+    feeds.main = fakeFeed(scr, { 1600, 400, 320, 300 })                         -- right: all of it
+    wins.GetWindow = scr.frame{ left = 0, bottom = 540, width = 300, height = 300 } -- left: half
+    wins.Window = scr.frame{ left = 800, bottom = 850, width = 400, height = 200 }  -- top: all
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 200 } -- bottom: all
+    H:ShowPlaceholder(true)
+    assertEqual(spot(tip), LEFT_MID, "left-middle, half covered, beats three fully covered spots")
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 60 } -- bottom: 30 of 100
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), BOTTOM_MID, "bottom-center, under a third covered, beats left-middle's half")
+    wins.SessionsWindow = scr.frame{ left = 800, bottom = 50, width = 400, height = 80 } -- bottom: half
+    H.PaintPlaceholder()
+    assertEqual(spot(tip), LEFT_MID, "a tie keeps the earlier spot")
+  end)
+end)
+
+test("HoldingsTipPaint: test mode's placeholder still paints with no Toasts module (F51)", function()
+  -- red under: a placement that indexes NS.Toasts unguarded.
+  onScreen(function(_, tip, H)
+    local saved = NS.Toasts
+    NS.Toasts = nil
+    local ok, err = pcall(function()
+      H:ShowPlaceholder(true)
+      assertTrue(tip:IsShown(), "shown")
+      assertEqual(spot(tip), RIGHT_MID, "right-middle")
+      assertEqual(tip.__lines[1].text, NS.L["Sample item"], "painted")
+    end)
+    NS.Toasts = saved
+    if not ok then error(err, 0) end
+  end)
+end)

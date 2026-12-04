@@ -339,10 +339,17 @@ local function withPrices(ahUnit, fn)
   end)
 end
 
+-- The Price element alone in Row 2 left, its right slot empty (the old default: #45 F54 split it).
+local function priceLayout()
+  local L = NS.ToastLayout.Default("ITEM")
+  L.slots.r2l.elements, L.slots.r2r.elements = { "price" }, {}
+  return { ITEM = L }
+end
+
 local function priceLine(mode, ahUnit, qty)
   local l
   withPrices(ahUnit, function()
-    withMain({ price = mode }, function()
+    withMain({ price = mode, layouts = priceLayout() }, function()
       l = content(item({ qty = qty or 2 })).lines[2]
     end)
   end)
@@ -350,9 +357,12 @@ local function priceLine(mode, ahUnit, qty)
 end
 
 test("ToastContent: the five price modes, with and without an AH price", function()
+  -- red under (#45 F54): Price under Both spilling its AH half into the empty right slot instead of
+  -- drawing both inline, joined by the middle dot, in its own slot.
   local F = NS.Compat.CoinMarkup
   local l = priceLine("both", 21000)
-  assertEqual(l.left, "Vendor " .. F(1800)); assertEqual(l.right, "AH " .. F(42000))
+  assertEqual(l.left, "Vendor " .. F(1800) .. " \194\183 AH " .. F(42000), "both inline, in its own slot")
+  assertEqual(l.right, nil, "nothing spills into the empty right slot")
   l = priceLine("both", nil)
   assertEqual(l.left, "Vendor " .. F(1800)); assertEqual(l.right, nil, "no AH price: that part is left out")
   l = priceLine("vendor", 21000)
@@ -367,13 +377,22 @@ test("ToastContent: the five price modes, with and without an AH price", functio
   assertEqual(l.left, nil); assertEqual(l.right, nil)
 end)
 
+test("ToastContent: the default item layout draws Vendor price left and AH price right (#45 F54)", function()
+  -- red under: the default still Price alone, or the two halves in one slot.
+  local F, l = NS.Compat.CoinMarkup, nil
+  withPrices(21000, function()
+    withMain({ price = "both" }, function() l = content(item({ qty = 2 })).lines[2] end)
+  end)
+  assertEqual(l.left, "Vendor " .. F(1800)); assertEqual(l.right, "AH " .. F(42000))
+end)
+
 test("ToastContent: prices are cached on the payload, and a recorded gain reuses its row's price", function()
   withPrices(21000, function(gathers)
     withMain({ price = "both" }, function()
       local p = item({ qty = 2 })
       content(p)
       assertEqual(gathers(), 1)
-      assertEqual(p.vendor, 1800); assertEqual(p.ah, 42000); assertEqual(p.value, 42000)
+      assertEqual(p.vendor, 1800); assertEqual(p.ah, 42000)
       content(p)
       assertEqual(gathers(), 1, "a repaint does not gather again")
       local r = item({ qty = 1, recorded = true, record = { auctionPrice = { tsm = { dbmarket = 500 } } } })
@@ -385,6 +404,12 @@ test("ToastContent: prices are cached on the payload, and a recorded gain reuses
         assertEqual(none.ah, false, "gathered with no price is remembered")
       end)
       assertEqual(content(none).lines[2].right, nil, "and not gathered again")
+    end)
+    -- The Price element records the higher of the two as the payload's value.
+    withMain({ price = "both", layouts = priceLayout() }, function()
+      local p = item({ qty = 2 })
+      content(p)
+      assertEqual(p.value, 42000)
     end)
   end)
 end)
@@ -796,7 +821,7 @@ test("ToastContent: a stored layout is normalized on read and the defaults need 
     assertEqual(#L.slots.r1l.elements, 0, "a stored layout is the player's whole layout")
     assertTrue(M().LayoutOf("main", "ITEM") == L, "cached until the next Rebuild")
   end)
-  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "price", "the default again")
+  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "vendor", "the default again")
 end)
 
 test("ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)", function()

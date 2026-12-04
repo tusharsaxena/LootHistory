@@ -67,6 +67,8 @@ test("Layers: NS.Constants.LAYERS names its strata by the standard's tier keys",
   assertEqual(L.STRATA.WINDOW, "HIGH")
   assertEqual(L.STRATA.MODAL, "DIALOG")
   assertEqual(L.STRATA.POPUP, "FULLSCREEN_DIALOG")
+  -- T5 on DIALOG, not HIGH: this addon's documented deviation (#45 F57, docs/ARCHITECTURE.md).
+  assertEqual(L.STRATA.ALERT, "DIALOG")
 end)
 
 test("Layers: no strata literal and no absolute level in the addon's own code", function()
@@ -137,6 +139,30 @@ test("Layers: the farm sessions list is the on-demand window tier beside the per
   assertTrue(L.toplevel, "a click raises it among its peers")
   assertTrue(L.clamped, "it stays on screen")
   I.NS.FarmPanel:Hide()
+end)
+
+-- #45 F57: the toast feeds draw over the HIGH windows (the History window covered them), on DIALOG
+-- through LibKa0s-Feed's descriptor.strata (Feed 5): an accepted deviation from frame-layering-§1.
+test("Layers: each toast feed's descriptor asks for the ALERT strata, DIALOG (#45 F57)", function()
+  for _, fid in ipairs({ "main", "progress", "extra" }) do
+    assertEqual(NS.Toasts._descriptor(fid).strata, NS.Constants.LAYERS.STRATA.ALERT, fid)
+  end
+  assertEqual(NS.Toasts._descriptor("main").strata, "DIALOG")
+end)
+
+test("Layers: a built toast feed container sits on DIALOG, above the HIGH windows (#45 F57)", function()
+  local I = instance()
+  local feed = I.NS.NewFeed(I.NS.Toasts._descriptor("main"))
+  feed:Preview({})   -- builds the container, shows nothing
+  local c = feed:Frame()
+  assertTrue(c ~= nil, "the container was built")
+  local L = I.M.__layers(c)
+  assertEqual(L.strata, "DIALOG")
+  assertFalse(L.toplevel, "a toast is not toplevel, so it never rises over a clicked modal")
+  I.NS.Browser:Show()
+  local RANK = { MEDIUM = 3, HIGH = 4, DIALOG = 5 }
+  assertTrue(RANK[L.strata] > RANK[I.M.__layers(I.NS.Browser:GetWindow()).strata],
+    "the toasts draw over the History window")
 end)
 
 test("Layers: the Export modal is the modal tier, toplevel and clamped", function()

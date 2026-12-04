@@ -691,24 +691,16 @@ local function fontValues()
   end
 end
 
-local DASH = " \226\128\148 "
-
---- Add element's list (F36, F37): every element of the type not in the selected slot, by name, each
---- placed one tagged with every slot it sits in ("AH price — in Row 2 right"), sorted by name.
-local function addValues(fid, kind, slot)
+--- Add element's list (F36, F37; #45 F55): every element of the type placed in no slot of its layout,
+--- leaving out a shared element that draws nothing on the type (TL.DrawsNothing), each named with its
+--- type ("Item - AH price"), sorted by the element's name. The slot's own list keeps the bare names.
+local function addValues(fid, kind)
   return function()
     local layout, out = TLP.Layout(fid, kind), {}
+    local prefix = L[KIND_LABEL[kind]] .. " - "
     for _, e in ipairs(TL.ElementsFor(kind)) do
-      local slots = TL.SlotsOf(layout, e.id)
-      local here = false
-      for i, at in ipairs(slots) do
-        here = here or at == slot
-        slots[i] = L[SLOT_LABEL[at]]
-      end
-      if not here then
-        local text = L[e.label]
-        if #slots > 0 then text = text .. DASH .. L["in"] .. " " .. table.concat(slots, ", ") end
-        out[#out + 1] = { value = e.id, text = text, name = L[e.label]:lower() }
+      if not TL.SlotOf(layout, e.id) and not TL.DrawsNothing(kind, e.id) then
+        out[#out + 1] = { value = e.id, text = prefix .. L[e.label], name = L[e.label]:lower() }
       end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
@@ -719,8 +711,8 @@ end
 --- Add element's tooltip: what it does, then every element of the type named with its description
 --- (F37; a dropdown entry carries no tooltip of its own).
 local function addTooltip(kind)
-  local lines = { L["Put an element at the end of this slot. An element may sit in several slots; "
-    .. "each entry names the slots it sits in now."], "" }
+  local lines = { L["Put an element at the end of this slot. Elements already in a slot of this type "
+    .. "are left out."], "" }
   local sorted = {}
   for _, e in ipairs(TL.ElementsFor(kind)) do sorted[#sorted + 1] = e end
   table.sort(sorted, function(a, b) return L[a.label]:lower() < L[b.label]:lower() end)
@@ -755,7 +747,7 @@ local function inspectorRows(fid, kind, slot)
     return spec
   end
   local rows = {
-    bound("add", function() return nil end, { type = "string", label = "Add element", values = addValues(fid, kind, slot),
+    bound("add", function() return nil end, { type = "string", label = "Add element", values = addValues(fid, kind),
       tooltip = addTooltip(kind),
       set = function(v) if v and v ~= "" then TLP.Add(v) end end }),
     bound("sep", GET.sep, { type = "string", label = "Separator", values = SEP_VALUES,

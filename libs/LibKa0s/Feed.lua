@@ -20,7 +20,8 @@
 -- value or a getter carrying a player's setting, in three grouped tables read once into a snapshot:
 -- `d.layout` (where and how big), `d.motion` (how rows move) and `d.style` (how they look over the
 -- owner's skin). There is no combat flag and no overflow option: a host holds the feed with Hold
--- and Release, and a full feed drops its oldest row.
+-- and Release, and a full feed drops its oldest row. `d.strata` (minor 5) is the container's
+-- strata, read once in New: one of the client's eight names, anything else lib.STRATA.
 --
 -- == THE FILES ================================================================================
 --
@@ -36,7 +37,7 @@
 --
 -- == THE ENGINE ===============================================================================
 --
--- Nothing is built until the first Push or Preview. Then one container (lib.STRATA, not toplevel,
+-- Nothing is built until the first Push or Preview. Then one container (the feed's strata, not toplevel,
 -- clamped to the screen, no mouse of its own) is anchored by its grow-origin edge at the layout's
 -- slot, and rows are its children, each in a level band of its own (LEVELS, below), laid out by
 -- an absolute Y. `S.live` is the
@@ -70,6 +71,12 @@
 -- Minor 3 (Loot History's feedback round 2, F34): the six-file list above, with FeedRowFit.lua and
 -- FeedPreview.lua (`lib.PreviewRow`), over minor 2's onClose and NUDGE_LIMIT (v1.123.0); no code
 -- moved here. The five secondaries are paired on this minor, so each re-attaches to it.
+-- Minor 5 (Ka0s Loot History #45): `d.strata`, a feed's own strata. The default stays lib.STRATA,
+-- frame-layering-§1's T5 HIGH; `strata` is a host's lever for a deviation it documents (Loot
+-- History draws its toasts over its own HIGH windows). The rows and the drag handle are the
+-- container's children and inherit it, and Widgets' HUD docking copies it onto the strips, so they
+-- follow with no code here. An invalid value falls back rather than raising, as every optional
+-- field does.
 --
 -- == DEPENDENCIES =============================================================================
 --
@@ -81,7 +88,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 20   -- ClassColor (Core minor 20)
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Feed-1.0", 4
+local MAJOR, MINOR = "LibKa0s-Feed-1.0", 5
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -91,7 +98,7 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.Feed = MINOR
 
 -- The defaults a descriptor may leave out. Published so a host cites them rather than restating.
-lib.STRATA = "HIGH"   -- frame-layering's T5 interactive toast tier
+lib.STRATA = "HIGH"   -- frame-layering's T5 interactive toast tier; d.strata overrides it per feed
 lib.SLOTS = {         -- the nine anchor slots, in reading order; never mutate it
   "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT",
 }
@@ -119,6 +126,10 @@ local TAG = "Feed"
 local LEVEL_BASE = 1     -- the first feed's container level
 local LEVEL_STRIDE = 128 -- levels per feed: over FeedRow's ROW_BAND * ROW_BANDS (6 * 20 = 120)
 local LEVEL_FEEDS = 16   -- feeds before the bases wrap, kept far under the client's level ceiling
+local STRATAS = {        -- the client's strata names, the values d.strata may take
+  BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true, FULLSCREEN = true,
+  FULLSCREEN_DIALOG = true, TOOLTIP = true,
+}
 local abs, min, max = math.abs, math.min, math.max
 local HUGE = math.huge
 
@@ -562,7 +573,7 @@ local function ensure(S)
   if S.built then return end
   snapshot(S)
   local c = CreateFrame("Frame", type(S.d.name) == "string" and S.d.name or nil, UIParent)
-  c:SetFrameStrata(lib.STRATA)
+  c:SetFrameStrata(S.strata or lib.STRATA)
   c:SetToplevel(false)
   c:SetClampedToScreen(true)
   c:EnableMouse(false)
@@ -823,6 +834,7 @@ function lib:New(d)   -- luacheck: ignore 212/self
     d = d, live = {}, leaving = {}, waiting = {}, rows = {}, free = {}, entryFree = {}, byKey = {},
     drainPresent = {}, drainFreed = {}, strips = {}, rowsBuilt = 0,
     frozen = false, held = false, locked = true, clickThrough = false, awake = false, built = false,
+    strata = STRATAS[d.strata] and d.strata or nil,   -- minor 5; nil is lib.STRATA, read at build
   }
   return inst
 end

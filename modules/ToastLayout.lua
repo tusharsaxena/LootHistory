@@ -54,10 +54,14 @@ local COLOR_MODES = { element = true, slot = true, class = true }
 -- Every kind offers these three first; then its own, in the order the editor lists them. Each entry
 -- is { id, label, desc }: the name the editor shows and a one-line description with an example (F37),
 -- the Add element list's and the element list's tooltip. The three shared ones read differently per
--- kind, so their descriptions are per kind; one a kind draws nothing for says so.
-local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "Amount" },
+-- kind, so their descriptions are per kind; one a kind draws nothing for says so (TL.DrawsNothing, and
+-- the Add element list leaves it out, #45 F55). The names follow one scheme on every type (#45 F56):
+-- sentence case, what the element shows, no type word (the Add element list prefixes the type), and the
+-- same name for the same thing on every type.
+local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "Total" },
                  { id = "progress", label = "Progress" } }
 local NOTHING = "Draws nothing on %s toast (%s)"
+local NOTHING_HEAD = NOTHING:match("^(.-) %%s")
 local COMMON_DESC = {
   [K.ITEM] = {
     change = "How many this gain added (+1, +20)",
@@ -66,7 +70,7 @@ local COMMON_DESC = {
   },
   [K.GOLD] = {
     change = "The money this gain added (12g 34s 56c)",
-    amount = NOTHING:format("a money", "Gold held shows what you hold"),
+    amount = NOTHING:format("a money", "Held by container shows what you hold"),
     progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
@@ -103,18 +107,18 @@ local OWN = {
     { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
     { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
     { id = "price", label = "Price",
-      desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s)" },
+      desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s · AH 48g)" },
     { id = "ah", label = "AH price", desc = "What this many fetch on the auction house (AH 48g)" },
     { id = "vendor", label = "Vendor price", desc = "What a vendor pays for this many (Vendor 5g 20s)" },
     SOURCE,
     { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloth, Trade Goods)" },
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
-    { id = "bags", label = "Count in bags",
+    { id = "bags", label = "Held by container",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
   },
   [K.GOLD] = {
-    { id = "name", label = "Amount looted", desc = "The money looted, in coins (12g 34s 56c)" },
-    { id = "bags", label = "Gold held", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
+    { id = "name", label = "Looted", desc = "The money looted, in coins (12g 34s 56c)" },
+    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
     { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g/h)" },
@@ -127,7 +131,7 @@ local OWN = {
     SOURCE,
   },
   [K.REPUTATION] = {
-    { id = "standing", label = "Standing name", desc = "The standing's name, before the title in Top left (Honored)" },
+    { id = "standing", label = "Standing", desc = "The standing's name, before the title in Top left (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
     SOURCE,
   },
@@ -139,23 +143,26 @@ local OWN = {
   },
   [K.XP] = {
     { id = "level", label = "Level", desc = "Your level, before the title in Top left (70)" },
-    { id = "name", label = "Experience", desc = "The word Experience, in the XP color (Experience)" },
-    { id = "percent", label = "Percent to level", desc = "How far into your level you are now (62.4% of level)" },
+    { id = "name", label = "Title", desc = "The word Experience, in the XP color (Experience)" },
+    { id = "percent", label = "Percent of level", desc = "How far into your level you are now (62.4% of level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
   },
   [K.SKILL] = {
-    { id = "name", label = "Skill", desc = "The profession's name and your skill now (Sample profession 87)" },
+    { id = "name", label = "Name", desc = "The profession's name and your skill now (Sample profession 87)" },
     { id = "skillCap", label = "Skill cap", desc = "The highest your skill goes today (cap 100)" },
   },
 }
 
-local LISTS, OFFERS = {}, {}
+local LISTS, OFFERS, NOOPS = {}, {}, {}
 for kind, own in pairs(OWN) do
-  local list, offers = {}, {}
+  local list, offers, noops = {}, {}, {}
   for _, e in ipairs(COMMON) do
-    list[#list + 1] = { id = e.id, label = e.label, desc = COMMON_DESC[kind][e.id] }
+    local desc = COMMON_DESC[kind][e.id]
+    list[#list + 1] = { id = e.id, label = e.label, desc = desc }
     offers[e.id] = true
+    if desc:sub(1, #NOTHING_HEAD) == NOTHING_HEAD then noops[e.id] = true end
   end
+  NOOPS[kind] = noops
   for _, e in ipairs(own) do list[#list + 1] = e; offers[e.id] = true end
   LISTS[kind], OFFERS[kind] = list, offers
 end
@@ -167,11 +174,14 @@ function TL.ElementsFor(kind) return LISTS[kind] or NONE end
 --- Whether kind `kind` offers element `id`.
 function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == true end
 
+--- Whether shared element `id` draws nothing on kind `kind` (its description says so; #45 F55).
+function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id] == true end
+
 -- ── the default layouts (F19: today's toasts) ────────────────────────────────────────────────
 
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "price" }, r3l = { "upgrade" } },
+               r2l = { "vendor" }, r2r = { "ah" }, r3l = { "upgrade" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
@@ -188,15 +198,20 @@ local function newSlot(elements)
   return { elements = elements or {}, sep = "space", colorMode = "element", colors = {} }
 end
 
---- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
-function TL.Default(kind)
-  local d, out = DEFAULTS[kind] or NONE, { kind = kind, slots = {} }
+--- A fresh layout of kind `kind` from the slot -> elements spec `d`: every slot present.
+local function fromSpec(kind, d)
+  local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do
     local list = {}
     for i, id in ipairs(d[slot] or NONE) do list[i] = id end
     out.slots[slot] = newSlot(list)
   end
   return out
+end
+
+--- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
+function TL.Default(kind)
+  return fromSpec(kind, DEFAULTS[kind] or NONE)
 end
 
 --- Whether bottom row `n` (1..3) is on: one of its two slots holds an element.
@@ -298,6 +313,69 @@ function TL.Normalize(raw, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
   return out
+end
+
+-- ── the v19 price split (#45 F54) ────────────────────────────────────────────────────────────
+
+local function isEmptySlot(s)
+  return type(s) ~= "table" or type(s.elements) ~= "table" or #s.elements == 0
+end
+
+--- Left slot `left`'s `price` (at `at`) becomes `vendor`, its color override with it.
+local function priceToVendor(left, at)
+  local els = left.elements
+  if indexIn(els, "vendor") then table.remove(els, at) else els[at] = "vendor" end
+  local colors = type(left.colors) == "table" and left.colors
+  if colors and colors.price ~= nil then
+    if colors.vendor == nil then colors.vendor = colors.price end
+    colors.price = nil
+  end
+end
+
+--- core/Database.lua's v19 step, on a STORED Item layout `raw` of a feed whose Prices is Both (#45 F54):
+--- the Price element no longer spills its AH half into its row's empty right slot, so wherever a
+--- bottom row's left slot holds `price` and its right slot is empty, `price` becomes `vendor` there and
+--- the right slot takes `ah`; the row draws what it drew. Every other `price` stays (it draws inline).
+--- Edits `raw` in place; answers the rows split. Idempotent: a split row holds no `price` any more.
+function TL.SplitStoredPrice(raw)
+  local slots = type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local n = 0
+  for _, pair in ipairs(TL.ROW_SLOTS) do
+    local left, right = slots[pair[1]], slots[pair[2]]
+    local at = not isEmptySlot(left) and indexIn(left.elements, "price")
+    if at and isEmptySlot(right) then
+      priceToVendor(left, at)
+      if type(right) ~= "table" then right = {}; slots[pair[2]] = right end
+      right.elements = { "ah" }
+      n = n + 1
+    end
+  end
+  return n
+end
+
+-- The Item default before #45 (F54), when one Price element drew both prices: what a feed with no
+-- stored Item layout drew.
+local PRE_SPLIT_ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
+                         r2l = { "price" }, r3l = { "upgrade" } }
+
+--- core/Database.lua's v19 step on one STORED feed table `f` (#45 F54, and F54+ of 2026-12-04): under
+--- Prices: Both (unset reads Both) a stored Item layout is split (TL.SplitStoredPrice); on any other
+--- Prices pick, a feed with no stored Item layout drew the old default's one Price, so that old default
+--- is stored and the feed keeps showing its one price. Answers the rows split or layouts stored.
+--- Idempotent: a stored layout is never replaced, and a split row holds no `price` any more. An entry
+--- with no `slots` table is no layout (TL.Normalize reads it as the default), so it counts as none.
+function TL.MigrateStoredPrice(f)
+  if type(f) ~= "table" then return 0 end
+  local kind, layouts = K.ITEM, f.layouts
+  if f.price == nil or f.price == "both" then
+    return type(layouts) == "table" and TL.SplitStoredPrice(layouts[kind]) or 0
+  end
+  local stored = type(layouts) == "table" and layouts[kind]
+  if type(stored) == "table" and type(stored.slots) == "table" then return 0 end
+  if type(layouts) ~= "table" then layouts = {}; f.layouts = layouts end
+  layouts[kind] = fromSpec(kind, PRE_SPLIT_ITEM)
+  return 1
 end
 
 --- The text slot `s` joins its elements with.
