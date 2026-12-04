@@ -730,7 +730,7 @@ local PARTITION = {
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all
     -- seven are skipRender.
-    { "Appearance", 8 },
+    { "Appearance", 9 },
   },
 }
 

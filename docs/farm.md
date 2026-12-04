@@ -231,11 +231,33 @@ gross.
 
 **Money on screen** (F7) draws the client's gold, silver and copper coin icons in every farm window
 (the panel, Details, the sessions list, the summary and History's Farm tab): `FarmModel.Coins` for an
-amount, `GoldCoins` for the ranked lists and the sessions list's totals (whole gold, rounded down,
-from one gold up), `RateCoins` for a per-hour rate (the same, `—` for none). All three call the pure
-`Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money text uses too. The chat lines
-(`farm session finished: ...` and the status line) keep `FarmModel.CopperText` and `RateText`, plain
-`g s c` letters. Smoke FARM-25.
+amount, `GoldCoins` for the ranked lists and the sessions lists' totals, `RateCoins` for a per-hour
+rate (`—` for none). Since #46 F64 every one of them reads in **gold, silver and copper**, the
+non-zero parts (`1,083g 33s 46c`); the whole-gold form and `CoinMarkup`'s `compact` option are
+retired. All three call the pure `Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money
+text (the farm rate element included) uses too. The chat lines (`farm session finished: ...` and the
+status line) keep `FarmModel.CopperText` and `RateText`, the same shape in plain `g s c` letters. Only
+the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-35.
+
+**Money columns** (#46 F64) are sized for a full value, `12,345g 67s 89c`: the sessions list's AH
+total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
+520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
+320 px wide, so its tables were rebalanced: **Gold per hour now lists the measures down (Money, Vendor,
+AH) and Gross and Net across**, two 114 px money columns that hold 12,345g 67s 89c signed; Session's
+Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
+labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
+says what it counts). A HUD box holds a full rate with its `/h`.
+
+**The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower
+than **760 px** (300 high; the corner grip's bounds, `NS.MakeResizable`'s `minWidth`). The minimum is
+measured from the widest tab, Items: Qty 40, Vendor/u, Vendor, AH/u and AH at 110 px each, Source 76
+(556 fixed), the scroll bar's 24 px and the 2 x 10 px side padding, which leaves the item name 160 px;
+the default gives the name 160 more. The Money tab's Amount is 110 px, the Log's Value 114 (a cost is
+negative) and Costs' Amount 120, so every money column holds a full `12,345g 67s 89c` at the minimum
+and none shrinks. The six tabs fit the strip at that width too. A stored `settings.farm.details`
+width or height under the minimum (one saved by the older 480 px window) is lifted to it when the
+window restores its geometry, on screen and in the store. The constants are `FD.DEFAULT_W`,
+`FD.DEFAULT_H`, `FD.MIN_W` and `FD.MIN_H`.
 
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
@@ -265,12 +287,20 @@ headline, its rate badge and the **Headline value** setting are retired (F3): sc
 stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
 show AH value, and the Farm tab's Measure starts at AH.
 
+The chips (#46 F59) are four equal, fixed-width cells spanning the boxes' `PAD` (12) edges, each
+`(W − 2·PAD − 3·GAP) / 4` wide whatever its words, `CHIP_H` 22 px tall (`FH.HEIGHT` 110); each chip's
+text is centered and bound to its cell, so an overlong value ellipsizes instead of widening it. The
+summary's HUD (`chips = false`) has no chip row and keeps its height.
+
 Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
 headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
 vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
-a row) and **Gold per hour** (Money / Vendor / AH for Gross and Net). Paused, the panel shows the HUD
+a row) and **Gold per hour** (Money, Vendor and AH down, Gross and Net across, #46 F64). Paused, the panel shows the HUD
 with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
 Details, Sessions; paused: Resume, Finish), no tables.
+The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
+buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at x = 12 and the last ending
+12 px from the panel's right edge.
 **Details** is a toggle (F5): drawn pressed while the Details window shows, and a second press hides
 that window (the summary stays).
 
@@ -288,7 +318,7 @@ summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
 
 ## The sessions list and the summary (F9)
 
-**The sessions list** (`LootHistoryFarmSessions`, 440 x 340, docked to the panel) opens on a tool
+**The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
 row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
 zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
 the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
@@ -311,8 +341,11 @@ AH value, the three best items by AH value, names in their quality color) and **
 (Source / Value / Share, the three largest sources in the History window's source hues, the shares
 summing to 100 over every source). A table with no rows is not drawn. The old meta line, headline,
 basis line and Money / Items / Costs lines are gone: the boxes carry the totals and Net carries the
-costs, and the Details window's Costs tab lists them. The meta lines cut rather than wrap and the
-window's height is the sum of what it places, so nothing draws past the frame. Smoke FARM-31.
+costs, and the Details window's Costs tab lists them. Under the last table the **Details** and
+**Close** buttons sit in a row of their own, centered as a pair on the window (6 px apart), above the
+footer rather than in it (#46 F65); the footer keeps its usual content. The meta lines cut rather
+than wrap and the window's height is the sum of what it places (the body, an 8 px gap, the button
+row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-31.
 
 ## Tooltips (F23)
 

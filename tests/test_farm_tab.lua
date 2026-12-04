@@ -185,7 +185,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone",
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g|*")
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
     assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
     assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
@@ -249,6 +249,27 @@ test("FarmTab: the tab lists the sessions newest first under its header band", f
     assertEqual(cell(vis[2], "char"), "Alt", "the character without its realm")
     B:SetCharSet({ [me()] = true })
     assertEqual(#FT.list:Visible(), 2, "the shared Character filter narrows it")
+  end)
+end)
+
+test("FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscaled (#46 F64)", function()
+  -- red under: a total or rate rounded to whole gold, or the old 90 / 84 px columns.
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm")
+    local cols, FL = FT.list.spec.columns, NS.FarmList
+    assertTrue(B:MinWidth() >= 600, "the History window never gets narrower than the pane checked here")
+    local widths = FL.FitWidths(cols, 600 - FL.BAR_W, {})
+    local full = T.FULL_MONEY
+    local e = { total = full, rate = full, s = { startedAt = T0, activeSec = 3600 }, ref = {} }
+    for i, col in ipairs(cols) do
+      if col.key == "total" or col.key == "rate" then
+        assertEqual(widths[i], col.width, col.key .. " keeps its width (no shrink)")
+        local text = col.text(e)
+        assertEqual(T.coinLetters(text), "12,345g 67s 89c", col.key .. " in full")
+        assertTrue(T.textWidth(text) <= widths[i] - 8, ("%s: %d px fits %d px"):format(col.key, T.textWidth(text), widths[i] - 8))
+      end
+    end
   end)
 end)
 
@@ -627,6 +648,12 @@ test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone
     for i, w in ipairs(list.widths) do if w > widest then widest, at = w, i end end
     assertEqual(list.spec.columns[at].key, "zone", "the zone column is the widest")
     assertTrue(widest >= 130, "room for a full zone name: " .. widest)
+    local full = NS.FarmModel.Coins(T.FULL_MONEY)
+    for i, col in ipairs(list.spec.columns) do
+      if col.key == "total" or col.key == "rate" then
+        assertTrue(T.textWidth(full) <= list.widths[i] - 8, ("%s fits 12,345g 67s 89c (#46 F64): %d px"):format(col.key, list.widths[i]))
+      end
+    end
     local sum = 0
     for _, w in ipairs(list.widths) do sum = sum + w end
     assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")

@@ -490,6 +490,10 @@ local function pickerDue()
   return S:Get(PICKER_PATH) == false
 end
 
+--- Whether this profile's skin picker is still due: the toast preset picker says "The skin picker
+--- opens next." while it is (settings/ToastPresetPicker.lua).
+NS.SkinPickerDue = pickerDue
+
 function NS.HideSkinPicker()
   dropPickerDeferral()
   local O = NS.Options
@@ -574,8 +578,12 @@ function NS.MaybeShowSkinNotice()
     return frame, why
 end
 
+-- THE TOAST PRESET PICKER GOES FIRST (settings/ToastPresetPicker.lua, #46 F62): while its window is
+-- up, or its start is held for combat, the skin picker and the notice wait, answering nil, "held";
+-- the preset picker's close asks again. Read at call time: that file loads long after this one.
 local pickerFirstRun = NS.MaybeShowSkinPicker
 function NS.MaybeShowSkinPicker()
+    if NS.ToastPresetPickerHolding and NS.ToastPresetPickerHolding() then return nil, "held" end
     local frame, why = NS.MaybeShowSkinNotice()
     if frame or why == "queued" then return frame, why end
     return pickerFirstRun()

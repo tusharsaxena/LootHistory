@@ -185,17 +185,19 @@ test("FarmPanel: the running view draws the HUD and the three tables (gross, the
       local badge = f.hud.badge.fs:GetText()
       assertTrue(badge:find("Running", 1, true) ~= nil, "the badge reads Running")
       assertTrue(badge:find(NS.Icon("media-play"), 1, true) ~= nil, "with the media-play mark")
-      assertEqual(hudText(f), "190g 52s/270g /h|763g 45s/1,083g /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
+      assertEqual(hudText(f),
+        "190g 52s/270g 34s 76c /h|763g 45s/1,083g 33s 46c /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
       assertEqual(f.hud.boxes.ah.total:GetText(), NS.Compat.CoinMarkup(7634500), "the coin icons, not letters (F7)")
       assertEqual(f.hud.boxes.vendor.label:GetText(), "Vendor value")
       assertEqual(f.hud.boxes.ah.label:GetText(), "Auction value")
       assertEqual(f.sessionTable.heading:GetText(), "Session")
       assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
-      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g\nItems, vendor value|38g 12s|54g"
-        .. "\nItems, AH value|611g 05s|867g\nCosts|-14g 20s|-20g")
+      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor|38g 12s|54g 09s 22c"
+        .. "\nItems, AH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
       assertEqual(f.goldTable.heading:GetText(), "Gold per hour")
-      assertEqual(f.goldTable:HeaderText(), "|Money|Vendor|AH")
-      assertEqual(rows(f.goldTable), "Gross|216g|270g|1,083g\nNet|196g|250g|1,063g")
+      assertEqual(f.goldTable:HeaderText(), "|Gross|Net", "the bases across (#46 F64)")
+      assertEqual(rows(f.goldTable), "Money|216g 25s 54c|196g 10s 56c\nVendor|270g 34s 76c|250g 19s 78c"
+        .. "\nAH|1,083g 33s 46c|1,063g 18s 48c")
       assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
       local tbl = f.sessionTable
       assertFalse(tbl.rows[1].striped, "row 1 plain")
@@ -228,7 +230,8 @@ test("FarmPanel: the Gross / Net switch writes settings.farm.hudBasis and both b
       M.__fireTimers()
       FP:Refresh()
       assertEqual(NS.db.profile.settings.farm.hudBasis, "net")
-      assertEqual(hudText(f), "176g 32s/250g /h|749g 25s/1,063g /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
+      assertEqual(hudText(f),
+        "176g 32s/250g 19s 78c /h|749g 25s/1,063g 18s 48c /h|Elapsed 00:42:17,Mobs 0,Items 0,XP 0")
       assertTrue(f.hud.seg.net.__pressed, "Net pressed now"); assertFalse(f.hud.seg.gross.__pressed)
       local n = 0
       with(NS.Schema, { Set = function() n = n + 1 end }, function() f.hud.seg.net:__fire("OnClick", "LeftButton") end)
@@ -746,6 +749,135 @@ test("FarmPanel: the action row is a body row with room above and below, and no 
   end)
 end)
 
+--- Region `r`'s first anchor's x offset.
+local function anchorX(r)
+  local p = r.__points and r.__points[1]
+  return p and (p.x or p[4])
+end
+
+--- Each shown footer button's { x, width }, in the order shown.
+local function buttonSpans(f)
+  local out = {}
+  for i, key in ipairs(f.shownButtons) do
+    local b = f.buttons[key]
+    out[i] = { x = anchorX(b), w = b:GetWidth() }
+  end
+  return out
+end
+
+--- The footer's buttons start at x = 12, split the row equally and the last ends 12 px from the right.
+local function assertButtonEdges(f, n, label)
+  local W, GAP = f:GetWidth(), 6
+  local spans = buttonSpans(f)
+  assertEqual(#spans, n, label .. ": the count")
+  local want = (W - 24 - (n - 1) * GAP) / n
+  for i, sp in ipairs(spans) do
+    assertEqual(sp.w, want, label .. ": button " .. i .. " is an equal share")
+    assertEqual(sp.x, 12 + (i - 1) * (want + GAP), label .. ": button " .. i .. "'s x")
+  end
+  assertEqual(spans[n].x + spans[n].w, W - 12, label .. ": the last ends on the right edge")
+end
+
+test("FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)", function()
+  -- red under: the row starting at x = 8, fixed 68 px buttons, or a row that stops short of the
+  -- right edge.
+  world(function()
+    FP:Show()
+    local f = win()
+    assertEqual(f.view, "none")
+    assertButtonEdges(f, 2, "none")
+    local s = mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      assertEqual(f.view, "full")
+      assertButtonEdges(f, 4, "running")
+      FP:ToggleMinimized()
+      assertButtonEdges(f, 4, "minimized")
+      FP:ToggleMinimized()
+      FM.Pause(s, "manual", clock.t)
+      FP:Refresh()
+      assertButtonEdges(f, 2, "paused")
+    end)
+  end)
+end)
+
+test("FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)", function()
+  -- red under: chips as wide as their words, a row centered short of the edges, the old 16 px
+  -- height, or a value that widens its cell instead of ellipsizing.
+  world(function()
+    mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Refresh()
+      local f = win()
+      local h, W, PAD, GAP = f.hud, f:GetWidth(), 12, 6
+      assertEqual(NS.FarmHud.HEIGHT, 110, "the block grows with the chips")
+      local want = (W - 2 * PAD - 3 * GAP) / 4
+      local function check(label)
+        for i, c in ipairs(h.chips) do
+          local x = anchorX(c)
+          assertEqual(c:GetWidth(), want, label .. ": chip " .. i .. " is a quarter")
+          assertEqual(x, PAD + (i - 1) * (want + GAP), label .. ": chip " .. i .. "'s x")
+          assertEqual(c:GetHeight(), 22, label .. ": chip " .. i .. "'s height")
+          assertEqual(#c.fs.__points, 2, "the text is bound to the cell's width")
+          assertEqual(c.fs.__wordWrap, false, "an overlong value truncates")
+        end
+        local x4 = anchorX(h.chips[4])
+        assertEqual(x4 + want, W - PAD, label .. ": the last chip ends on the right edge")
+      end
+      assertEqual(#h.chips, 4)
+      check("short words")
+      for _, c in ipairs(h.chips) do
+        rawset(c.fs, "GetStringWidth", function() return 400 end)
+      end
+      h:PaintNumbers(NS.FarmHud.Model(F:Active(), clock.t, "gross", MOCK_TOTALS), false)
+      check("words wider than the row")
+      for _, c in ipairs(h.chips) do rawset(c.fs, "GetStringWidth", nil) end
+    end)
+  end)
+end)
+
+test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)", function()
+  -- red under: a rate rounded to whole gold, the old 80 / 70 px money columns, the three-column Gold
+  -- per hour grid (no room for g/s/c at 320 px), a box too narrow for its rate, or Session's money
+  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most).
+  world(function()
+    local s = mockSession()
+    s.activeSec = 3600   -- one hour: every rate is its total
+    -- Every money cell holds 12,345g 67s 89c, signed (a Costs row of that size); the labels fit beside.
+    withTotals({ money = T.FULL_MONEY, vendor = 0, ah = 87654321, costs = T.FULL_MONEY }, function()
+      FP:Refresh()
+      local f, tw = win(), T.textWidth
+      assertEqual(f:GetWidth(), 320, "the panel stays 320 px")
+      assertEqual(rows(f.sessionTable), "Money looted|12,345g 67s 89c|12,345g 67s 89c"
+        .. "\nItems, vendor|0c|0c\nItems, AH|8,765g 43s 21c|8,765g 43s 21c"
+        .. "\nCosts|-12,345g 67s 89c|-12,345g 67s 89c")
+      assertEqual(rows(f.goldTable), "Money|12,345g 67s 89c|0c\nVendor|12,345g 67s 89c|0c"
+        .. "\nAH|21,111g 11s 10c|8,765g 43s 21c")
+      for i = 1, f.sessionTable.shown do
+        local cells = f.sessionTable.rows[i].cells
+        for c = 1, 3 do
+          local text = cells[c]:GetText()
+          assertTrue(tw(text) <= cells[c]:GetWidth(), ("Session row %d col %d: %q (%d px) fits %d px")
+            :format(i, c, T.coinLetters(text), tw(text), cells[c]:GetWidth()))
+        end
+      end
+      local full = NS.FarmModel.RateCoins(-T.FULL_MONEY)
+      assertEqual(T.coinLetters(full), "-12,345g 67s 89c")
+      for c = 2, 3 do
+        local cell = f.goldTable.rows[1].cells[c]
+        assertTrue(tw(full) <= cell:GetWidth(), ("Gold per hour col %d: %d px fits %d px"):format(c, tw(full), cell:GetWidth()))
+      end
+      local label = f.goldTable.rows[2].cells[1]
+      assertTrue(tw(label:GetText()) <= label:GetWidth(), "the grid's labels fit")
+      local rate = NS.FarmModel.RateCoins(-T.FULL_MONEY) .. " /h"
+      for _, key in ipairs({ "vendor", "ah" }) do
+        local b = f.hud.boxes[key]
+        assertTrue(tw(rate) + 8 <= b:GetWidth(), ("the %s box (%d px) holds %d px"):format(key, b:GetWidth(), tw(rate)))
+      end
+    end)
+  end)
+end)
+
 test("FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped", function()
   world(function()
     FP:Show()
@@ -913,9 +1045,11 @@ test("FarmPanel: the tables' headers and rows explain themselves (F23)", functio
       local got = hover(f.sessionTable:Row(4))
       assertTrue(has(got, "AddLine(Costs)") and has(got, "Net takes them off."), got)
       assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money looted)"))
-      assertTrue(has(hover(f.goldTable:HeaderHit(4)), "AddLine(AH)"))
+      assertTrue(has(hover(f.goldTable:HeaderHit(3)), "AddLine(Net) AddLine(With the session's costs taken off.)"))
+      assertTrue(has(hover(f.goldTable:HeaderHit(2)), "AddLine(Gross) AddLine(Before costs.)"))
       assertEqual(f.goldTable:HeaderHit(1), nil, "the unlabeled column has no hover")
-      assertTrue(has(hover(f.goldTable:Row(2)), "AddLine(Net) AddLine(With the session's costs taken off.)"))
+      local ah = hover(f.goldTable:Row(3))
+      assertTrue(has(ah, "AddLine(AH)") and has(ah, "the vendor price standing in"), ah)
       assertTrue(has(hover(f.activityTable:HeaderHit(2)), "AddLine(Count)"))
       tipSpy.assertBody(tipSpy(function() f.sessionTable:Row(2):__fire("OnEnter") end), f.sessionTable:Row(2),
         "a panel table row")

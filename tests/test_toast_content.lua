@@ -1089,3 +1089,20 @@ test("Compat: IconResolves refuses a bad value and a texture the client cannot l
   NS.Compat.__iconProbe = saved
   if not ok then error(err, 0) end
 end)
+
+test("ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)", function()
+  -- red under: the per-hour element back in whole gold (the retired compact form).
+  local per = TC().READ.perHour
+  local K = C.GainKind
+  local function sample(rate) return { kind = K.GOLD, sample = true, sampleSession = { 4567800, rate } } end
+  assertEqual(T.coinLetters(per(sample(783000))), "78g 30s", "the sample's rate keeps its silver")
+  assertEqual(T.coinLetters(per(sample(T.FULL_MONEY))), "12,345g 67s 89c")
+  assertEqual(T.coinLetters(per(sample(9922))), "99s 22c", "under a gold")
+  assertEqual(per({ kind = K.GOLD, sample = true }), nil, "no session, no element")
+  assertEqual(per({ kind = K.ITEM, sample = true, sampleSession = { 1, 2 } }), nil, "money only")
+  -- red under: the Layout tab's example promising a "/h" the element does not draw (R7).
+  local desc
+  for _, e in ipairs(NS.ToastLayout.ElementsFor(K.GOLD)) do if e.id == "perHour" then desc = e.desc end end
+  assertTrue(desc:find("(" .. T.coinLetters(per(sample(783000))) .. ")", 1, true) ~= nil,
+    "the Per hour example reads what the toast draws: " .. desc)
+end)

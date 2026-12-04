@@ -32,7 +32,14 @@ local L = NS.L
 -- released). `settings.farm.details` ({ point, x, y, w, h }) is the Details window's named
 -- non-setting state (§4.5); this file is its only writer.
 
-local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 640, 420, 480, 300
+-- The Details window's size (#46 F66). The minimum holds the widest tab, Items, whole: its fixed
+-- columns (Qty 40, four 110 px money columns, Source 76: 556), the list's scroll bar (24), the side
+-- padding (2 x 10) and a 160 px name column make 760; the default gives the name column 160 more.
+-- A money column of 110 px holds a full 12,345g 67s 89c, one that can go negative (the Log's Value)
+-- takes 114 for the minus sign.
+local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 920, 420, 760, 300
+FD.DEFAULT_W, FD.DEFAULT_H, FD.MIN_W, FD.MIN_H = DEFAULT_W, DEFAULT_H, MIN_W, MIN_H
+local MONEY_W, SIGNED_MONEY_W = 110, 114
 local SUMMARY_W = 380
 local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 90, 10, 18
 local COALESCE = 0.25
@@ -133,7 +140,7 @@ end
 
 local function perUnit(v) return v and FarmModel.Coins(v) or L["n/a"] end
 
--- Whole gold for the ranked lists ("445<g>", rounded down); under a gold the full coin form (F7).
+-- The ranked lists' money in gold, silver and copper ("445<g> 92<c>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 -- Seconds as "1 h 12 m" (or "17 m" under an hour).
@@ -405,14 +412,14 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, tip = itemTip, empty = "No item
     defaultAsc = true, tip = "Each item looted, in its quality color. Hover a row for the item's tooltip." },
   { key = "qty", label = "Qty", width = 40, align = "RIGHT", text = function(e) return FarmModel.Grouped(e.qty) end,
     sort = function(e) return e.qty end, tip = "How many you looted this session." },
-  { key = "vu", label = "Vendor/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.vu) end,
+  { key = "vu", label = "Vendor/u", width = MONEY_W, align = "RIGHT", text = function(e) return perUnit(e.vu) end,
     sort = function(e) return e.vu or -1 end, tip = "What a vendor pays for one." },
-  { key = "vendor", label = "Vendor", width = 66, align = "RIGHT",
+  { key = "vendor", label = "Vendor", width = MONEY_W, align = "RIGHT",
     text = function(e) return FarmModel.Coins(e.vendor) end, sort = function(e) return e.vendor end,
     tip = "The quantity at the vendor price." },
-  { key = "au", label = "AH/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.au) end,
+  { key = "au", label = "AH/u", width = MONEY_W, align = "RIGHT", text = function(e) return perUnit(e.au) end,
     sort = function(e) return e.au or -1 end, tip = "The auction price for one, from your price source. n/a when it has none." },
-  { key = "ah", label = "AH", width = 70, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
+  { key = "ah", label = "AH", width = MONEY_W, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
     sort = function(e) return e.ah end,
     tip = "The quantity at the AH price, the vendor price standing in where there is none." },
   { key = "source", label = "Source", width = 76, text = function(e) return sourceLabel(e.source) end,
@@ -421,7 +428,7 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, tip = itemTip, empty = "No item
 SPECS.Money = { sortKey = "amount", sortAsc = false, tip = moneyTip, empty = "No money looted yet.", columns = {
   { key = "source", label = "Source", text = function(e) return sourceLabel(e.source) end, color = entrySource,
     defaultAsc = true, tip = "Where the money came from." },
-  { key = "amount", label = "Amount", width = 110, align = "RIGHT",
+  { key = "amount", label = "Amount", width = MONEY_W, align = "RIGHT",
     text = function(e) return FarmModel.Coins(e.amount) end, sort = function(e) return e.amount end,
     tip = "The money looted from this source." },
   { key = "share", label = "Share", width = 70, align = "RIGHT",
@@ -459,7 +466,7 @@ SPECS.Log = { sortable = false, tip = function(line) return FD.LogTip(logCtx.s, 
     tip = "Time since the session started, paused time included." },
   { key = "what", label = "What", text = function(line) return logCells(line)[2] or "" end,
     tip = "What happened. Hover an item, currency, reputation or experience line for more." },
-  { key = "value", label = "Value", width = 90, align = "RIGHT", text = function(line) return logCells(line)[3] or "" end,
+  { key = "value", label = "Value", width = SIGNED_MONEY_W, align = "RIGHT", text = function(line) return logCells(line)[3] or "" end,
     color = function(line) if logCells(line)[5] == "o" then return bad() end end,
     tip = "Its value at the AH price, the vendor price standing in. Costs are negative." },
   { key = "source", label = "Source", width = 80, text = function(line) return logCells(line)[4] or "" end,
@@ -577,9 +584,13 @@ local function saveGeometry()
   d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(details:GetHeight() + 0.5)
 end
 
+-- A stored size under the minimum (a width saved by an older, narrower window: #46 F66) is lifted to
+-- it, on screen and in the store.
 local function restoreGeometry()
   local d = detailsState()
-  details:SetSize(math.max(MIN_W, d.w or DEFAULT_W), math.max(MIN_H, d.h or DEFAULT_H))
+  if d.w and d.w < MIN_W then d.w = MIN_W end
+  if d.h and d.h < MIN_H then d.h = MIN_H end
+  details:SetSize(d.w or DEFAULT_W, d.h or DEFAULT_H)
   details:ClearAllPoints()
   if d.point then
     details:SetPoint(d.point, UIParent, d.point, d.x or 0, d.y or 0)
@@ -833,17 +844,21 @@ function FD:DetailsWindow() return details end
 -- Under it three static tables (FarmList.Table: a gold heading, column headers, every second row
 -- striped): Activity (Source / Count, two pairs a row, as on the panel), Top items (Item / Qty /
 -- AH value, names in their quality color) and By source (Source / Value / Share, the History
--- window's source hues). A table with no rows is not drawn. The window's height is the sum of what
--- it places, and the meta lines cut with an ellipsis rather than wrap, so nothing draws past the
+-- window's source hues). A table with no rows is not drawn. Details and Close sit centered in a row
+-- of their own under the last table, above the footer (#46 F65). The window's height is the sum of
+-- what it places, and the meta lines cut with an ellipsis rather than wrap, so nothing draws past the
 -- frame.
 
 local SUMMARY_GAP = 4      -- between the HUD and each table
+local SUMMARY_ROW_GAP = 8  -- above and below the Details / Close row (#46 F65)
+local SUMMARY_BTN_GAP = 6  -- between Details and Close
+-- The money columns fit a full g/s/c value, 12,345g 67s 89c, in the 380 px window (#46 F64).
 local SUMMARY_TOP = { { label = "Item", tip = "The session's three most valuable items. Hover one for its tooltip." },
   { label = "Qty", width = 44, align = "RIGHT", tip = "How many you looted." },
-  { label = "AH value", width = 100, align = "RIGHT",
+  { label = "AH value", width = 110, align = "RIGHT",
     tip = "The quantity at the AH price, the vendor price standing in where there is none." } }
 local SUMMARY_SOURCES = { { label = "Source", tip = "The three sources the most value came from." },
-  { label = "Value", width = 100, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
+  { label = "Value", width = 110, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
   { label = "Share", width = 56, align = "RIGHT", tip = "Its part of everything the session earned." } }
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
@@ -997,12 +1012,22 @@ local function buildSummaryBody(f)
   f.topTable = FarmList.Table(f, { title = L["Top items"], columns = localized(SUMMARY_TOP) })
   f.sourceTable = FarmList.Table(f, { title = L["By source"], columns = localized(SUMMARY_SOURCES) })
   f.footer = NS.MakeFooter(f)
+  -- The window's own children, not the footer's (#46 F65): FD:LayoutSummary sets them in a row
+  -- between the last table and the footer, centered as a pair.
   f.buttons = {
-    details = NS.Browser.MakeFlatButton(f.footer, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
-    close = NS.Browser.MakeFlatButton(f.footer, L["Close"], BTN_W, BTN_H, function() FD:HideSummary() end),
+    details = NS.Browser.MakeFlatButton(f, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
+    close = NS.Browser.MakeFlatButton(f, L["Close"], BTN_W, BTN_H, function() FD:HideSummary() end),
   }
-  f.buttons.details:SetPoint("LEFT", f.footer, "LEFT", 8, 0)
-  f.buttons.close:SetPoint("LEFT", f.buttons.details, "RIGHT", 6, 0)
+end
+
+-- Details and Close as a pair centered on the window, their tops at `top` (#46 F65): Details ends
+-- SUMMARY_BTN_GAP / 2 left of the center, Close starts as far right of it.
+local function placeSummaryButtons(f, top)
+  local half = SUMMARY_BTN_GAP / 2
+  f.buttons.details:ClearAllPoints()
+  f.buttons.details:SetPoint("TOPRIGHT", f, "TOP", -half, -top)
+  f.buttons.close:ClearAllPoints()
+  f.buttons.close:SetPoint("TOPLEFT", f, "TOP", half, -top)
 end
 
 local function ensureSummary()
@@ -1018,8 +1043,9 @@ local function ensureSummary()
   return summary
 end
 
---- Place the HUD and every table with rows, then size the window to them, so the footer sits under
---- the last row and nothing draws past the frame (F9). Answers the body's bottom y (a test seam).
+--- Place the HUD and every table with rows, then the Details / Close row under them, and size the
+--- window to it all, so the footer sits under the buttons and nothing draws past the frame
+--- (F9, #46 F65). Answers the body's bottom y (a test seam).
 function FD:LayoutSummary()
   local f = summary
   if not (f and f.model) then return end
@@ -1028,7 +1054,8 @@ function FD:LayoutSummary()
     if t.shown > 0 then y = t:Place(y + SUMMARY_GAP) else t:Hide() end
   end
   f.bodyBottom = y
-  f:SetHeight(y + 8 + NS.FooterHeight())
+  placeSummaryButtons(f, y + SUMMARY_ROW_GAP)
+  f:SetHeight(y + SUMMARY_ROW_GAP + BTN_H + SUMMARY_ROW_GAP + NS.FooterHeight())
   return y
 end
 

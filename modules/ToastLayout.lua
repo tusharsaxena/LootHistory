@@ -121,7 +121,7 @@ local OWN = {
     { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
-    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g/h)" },
+    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g 30s)" },
   },
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
@@ -247,22 +247,31 @@ local function size(v)
   return math.max(TL.SIZE_MIN, math.min(TL.SIZE_MAX, math.floor(v + 0.5)))
 end
 
-local function normSlot(raw, kind)
-  local s, placed = newSlot(), {}
-  if type(raw) ~= "table" then return s end
-  if type(raw.elements) == "table" then
-    for _, id in ipairs(raw.elements) do
-      if type(id) == "string" and TL.Offers(kind, id) and not placed[id] then
-        placed[id] = true
-        s.elements[#s.elements + 1] = id
-      end
+-- A slot's elements: the type offers each, each once, in the stored order.
+local function normElements(s, list, kind)
+  if type(list) ~= "table" then return end
+  local placed = {}
+  for _, id in ipairs(list) do
+    if type(id) == "string" and TL.Offers(kind, id) and not placed[id] then
+      placed[id] = true
+      s.elements[#s.elements + 1] = id
     end
   end
+end
+
+local function normSep(s, raw)
   if raw.sep == "custom" and type(raw.custom) == "string" then
     s.sep, s.custom = "custom", raw.custom:sub(1, TL.CUSTOM_MAX)
   elseif type(raw.sep) == "string" and TL.SEPARATORS[raw.sep] then
     s.sep = raw.sep
   end
+end
+
+local function normSlot(raw, kind)
+  local s = newSlot()
+  if type(raw) ~= "table" then return s end
+  normElements(s, raw.elements, kind)
+  normSep(s, raw)
   if COLOR_MODES[raw.colorMode] then s.colorMode = raw.colorMode end
   s.color = color(raw.color)
   if type(raw.colors) == "table" then

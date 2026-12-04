@@ -240,16 +240,17 @@ test("FarmModel goldens: the mockup's headline, sub-line and gold-per-hour table
   local s, sec = golden()
   local t, Fm = FM().Totals(s), FM()
   assertEqual(Fm.CopperText(Fm.Value(t, "ah", "gross")), "763g 45s")
-  assertEqual(Fm.RateText(Fm.PerHour(Fm.Value(t, "ah", "gross"), sec)), "1,083g")
+  assertEqual(Fm.RateText(Fm.PerHour(Fm.Value(t, "ah", "gross"), sec)), "1,083g 33s 46c")
   assertEqual(Fm.CopperText(Fm.Value(t, "ah", "net")), "749g 25s")
-  assertEqual(Fm.RateText(Fm.PerHour(Fm.Value(t, "ah", "net"), sec)), "1,063g")
+  assertEqual(Fm.RateText(Fm.PerHour(Fm.Value(t, "ah", "net"), sec)), "1,063g 18s 48c")
   local grid = {}
   for _, measure in ipairs({ "money", "vendor", "ah" }) do
     for _, basis in ipairs({ "gross", "net" }) do
       grid[#grid + 1] = Fm.RateText(Fm.PerHour(Fm.Value(t, measure, basis), sec))
     end
   end
-  assertEqual(table.concat(grid, " "), "216g 196g 270g 250g 1,083g 1,063g")
+  assertEqual(table.concat(grid, "|"),
+    "216g 25s 54c|196g 10s 56c|270g 34s 76c|250g 19s 78c|1,083g 33s 46c|1,063g 18s 48c")
   assertEqual(Fm.Clock(sec), "00:42:17")
   assertEqual(Fm.CopperText(t.vendor), "38g 12s"); assertEqual(Fm.CopperText(t.ah), "611g 05s")
   assertEqual(Fm.CopperText(-t.costs), "-14g 20s")
@@ -451,12 +452,30 @@ test("FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.C
   local cm = NS.Compat.CoinMarkup
   assertEqual(FM().Coins(31207), cm(31207)); assertEqual(T.coinLetters(FM().Coins(31207)), "3g 12s 07c")
   assertEqual(T.coinLetters(FM().Coins(-142000)), "-14g 20s")
-  assertEqual(T.coinLetters(FM().GoldCoins(14669999)), "1,466g", "whole gold, rounded down")
-  assertEqual(T.coinLetters(FM().GoldCoins(5500)), "55s", "under a gold the full form")
-  assertEqual(T.coinLetters(FM().RateCoins(10830000)), "1,083g")
-  assertEqual(T.coinLetters(FM().RateCoins(0)), "0g")
-  assertEqual(FM().RateCoins(nil), "\226\128\148", "a nil rate shows an em dash")
   assertEqual(FM().CopperText(31207), "3g 12s 07c", "the chat lines keep their letters")
+end)
+
+test("FarmModel money in g/s/c everywhere (#46 F64): GoldCoins, RateCoins and RateText keep silver and copper", function()
+  local cm = NS.Compat.CoinMarkup
+  for _, v in ipairs({ 0, 7, 5500, 9922, 140000, 12345678, 14669999, -14669999, 123456789 }) do
+    assertEqual(FM().GoldCoins(v), cm(v), "GoldCoins is the full Coins form: " .. v)
+    assertEqual(FM().RateCoins(v), cm(v), "RateCoins is the full Coins form: " .. v)
+    assertEqual(FM().RateText(v), FM().CopperText(v), "RateText is CopperText's shape: " .. v)
+  end
+  local L = T.coinLetters
+  assertEqual(L(FM().GoldCoins(9922)), "99s 22c", "under a gold")
+  assertEqual(L(FM().GoldCoins(140000)), "14g", "an exact gold drops the zero parts")
+  assertEqual(L(FM().GoldCoins(12345678)), "1,234g 56s 78c")
+  assertEqual(L(FM().GoldCoins(14669999)), "1,466g 99s 99c", "never rounded to whole gold")
+  assertEqual(L(FM().GoldCoins(-14669999)), "-1,466g 99s 99c", "negative")
+  assertEqual(L(FM().RateCoins(10833346.5)), "1,083g 33s 46c", "a fractional rate floors to the copper")
+  assertEqual(L(FM().RateCoins(0)), "0c")
+  assertEqual(L(FM().RateCoins(-142000)), "-14g 20s")
+  assertEqual(FM().RateCoins(nil), "\226\128\148", "a nil rate shows an em dash")
+  assertEqual(FM().RateText(12345678), "1,234g 56s 78c"); assertEqual(FM().RateText(9922), "99s 22c")
+  assertEqual(FM().RateText(140000), "14g"); assertEqual(FM().RateText(-142000), "-14g 20s")
+  assertEqual(FM().RateText(10833346.5), "1,083g 33s 46c"); assertEqual(FM().RateText(0), "0c")
+  assertEqual(FM().RateText(nil), "\226\128\148", "a nil rate shows an em dash")
 end)
 
 -- ── the instance offer (D37) ─────────────────────────────────────────────────────────────────

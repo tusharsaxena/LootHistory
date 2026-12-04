@@ -81,15 +81,24 @@ local function spying(fn)
   if not ok then error(err, 0) end
 end
 
---- The picker down (quietly) and this profile's key back to false, whatever `fn` raised.
+--- The picker down (quietly) and this profile's key back to false, whatever `fn` raised. The toast
+--- preset picker, which goes first (#46 F62), is down and this profile has closed it, so these cases
+--- see the skin picker alone; tests/test_toast_preset_picker.lua pins the order between the two.
+local PRESET_PATH = "settings.toasts.presetPickerSeen"
 local function clean(fn)
   return function()
+    NS.HideToastPresetPicker()
+    local presetSeen = NS.Schema:Get(PRESET_PATH)
+    NS.Schema:Set(PRESET_PATH, true)
     NS.HideSkinPicker()
     NS.Schema:Set(PATH, false)
     local ok, err = pcall(fn)
     NS.HideSkinPicker()
+    NS.HideToastPresetPicker()
     if NS.db:GetCurrentProfile() ~= "Default" then NS.db:SetProfile("Default") end
     NS.Schema:Set(PATH, false)
+    NS.Schema:Set(PRESET_PATH, presetSeen)
+    NS.HideToastPresetPicker()
     if not ok then error(err, 0) end
   end
 end
@@ -225,7 +234,12 @@ test("Skin picker: a new profile and a reset profile show it again", clean(funct
   -- profile adopt path, or one before the latch re-reads the new profile's switch.
   local db = NS.db
   NS.Schema:Set(PATH, true)
-  quietly(function()
+  -- A new or reset profile has not closed the toast preset picker either, and it goes first; its
+  -- close is what shows the skin picker then (tests/test_toast_preset_picker.lua). Held off here, so
+  -- the skin picker's own offer on the profile adopt path is what is pinned.
+  local maybePreset = NS.MaybeShowToastPresetPicker
+  NS.MaybeShowToastPresetPicker = function() return nil end
+  local okP, errP = pcall(quietly, function()
     spying(function(calls)
       db:SetProfile("PickerProbe")
       assertEqual(#calls, 1, "a new profile shows the picker")
@@ -237,6 +251,8 @@ test("Skin picker: a new profile and a reset profile show it again", clean(funct
       assertEqual(#calls, 2, "back on a profile that has seen it: no picker")
     end)
   end)
+  NS.MaybeShowToastPresetPicker = maybePreset
+  if not okP then error(errP, 0) end
   if db.DeleteProfile then pcall(db.DeleteProfile, db, "PickerProbe", true) end
 end))
 

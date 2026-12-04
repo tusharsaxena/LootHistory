@@ -54,7 +54,8 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 30 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54) and the toasts above the windows (TOAST-30, #45 F57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| FARM-1 to 33 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), and the History window's farm mark badge (FARM-33, HB-LH) |
+| PRESET-1 to 10 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets row, each preset's feeds, and the presets on WoW Forever |
+| FARM-1 to 35 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -117,6 +118,9 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 - Skins (`core/SkinSetup.lua`, a `NS.Skin` / `NS.SkinColor` call site, an `owner` passed to a
   LibKa0s factory, a `libs/LibKa0s/Skin*.lua` refresh): SKIN, then HIST-43, HIST-44, INS-23, TL-18,
   LED-13, PANEL-22 to PANEL-24 and DEGRADED-1.
+- The toast presets and their picker (`defaults/ToastPresets.lua`, `modules/ToastPresets.lua`,
+  `settings/ToastPresetPicker.lua`, the Presets row in `settings/PanelToasts.lua`, the v20 step): PRESET, then SKIN-27 to SKIN-32 (the skin picker it goes
+  before) and PROFILE.
 - The loot toasts (`core/CompatGain.lua`, `core/FeedSetup.lua`, `modules/GainFeed.lua`, `Progress.lua`, the `modules/Toast*.lua` files, `settings/SchemaToasts.lua`, `settings/PanelToasts.lua`, `settings/PanelToastLayout.lua`, a `libs/LibKa0s/Feed*.lua` refresh): TOAST, then FOREVER-20, FOREVER-21 and FOREVER-23 on WoW Forever, CAP-1 to CAP-3 (the chat taps), REP (the reputation and appearance taps), SIM-1 and DEGRADED-1. A change to the capture taps also runs LED-P2 (the diff tap and the feed claims).
 - The holdings tooltip (`core/CompatTooltip.lua`, `modules/HoldingsTally.lua`, `HoldingsTip.lua`,
   `HoldingsAPI.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`,
@@ -2850,6 +2854,110 @@ confirmation (the General settings page's **Defaults** button, left unanswered) 
 each still reads and takes its clicks; note which draws on top (the toasts are not toplevel). Fail: a
 toast under the History or a farm window, a toast hiding a popup's buttons, or a Lua error. Result:
 
+## Toast presets
+
+The toast presets (#46, spec `docs/superpowers/specs/2026-12-04-46-feedback-round-5-design.md`): the
+first-run toast preset picker (F62, `settings/ToastPresetPicker.lua`), then the apply surfaces (F63: the
+slash verb in `modules/ToastPresets.lua` and the Toasts page's Presets row in `settings/PanelToasts.lua`)
+and the presets themselves (F61, `defaults/ToastPresets.lua`). Run on the `Default` profile
+unless a check makes a new one, and delete each test profile at the end. A check that needs the picker
+offered again on a profile runs `/run LootHistoryDB.profileKeys` (look up the profile) and
+`/lh set settings.toasts.presetPickerSeen false`, then `/reload`.
+
+**PRESET-1. A new profile is offered the picker first (F62).** Client: both. Settings > Profiles, make a
+new profile `PresetA` → at once a narrow window, **Choose a toast preset**, with a gear and a close
+mark top right, *Ka0s Loot History* under the title, a dropdown reading *Advanced - 2 feeds* (a new
+profile's feeds), its description, *The skin picker opens next.*, **Toasts: locked** and **Test mode:
+off**, **Apply** in the primary color and **Not now**, and the footer *Change it later on Toasts >
+Presets.* It sits centered across, three quarters of the way up the screen, above the settings panel;
+drag it by its body → it moves. No skin picker shows while it is up. Fail: the skin picker over it or
+instead of it, a clipped line, or a Lua error. Result:
+
+**PRESET-2. A pick previews; Not now, the close mark and Escape put it back (F62).** Client: both. On
+`PresetA` with the picker up, pick **Expert - 3 feeds** → the sample toasts appear on three feeds at
+once (Loot bottom right, Progress top center, the Wallet left of Loot), *On your screen now. Nothing is
+saved until Apply.* shows and **Test mode: on**. Pick **Simple - 1 feed** → one feed. Click **Toasts:
+locked** → it reads **Toasts: unlocked** and the feeds show their drag anchors. Press **Not now** → the
+window closes, the feeds go back to Advanced's two, test mode is off, the feeds are locked again, and
+the skin picker shows next. `/reload` → neither picker shows. Repeat on a fresh profile `PresetB` with
+the close mark and with Escape → the same. Fail: a preview left on screen, test mode or an unlock left
+behind, the picker offered again after the close, or a Lua error. Result:
+
+**PRESET-3. The first-run Apply keeps the pick, asks nothing (F62).** Client: both. New profile
+`PresetC`, pick **Expert**, press **Apply** → no confirm, the window closes, chat reads `[LH] Toast
+preset applied: Expert.`, test mode is off, the three feeds stay where the preview put them, and the
+skin picker shows next. `/reload` → no preset picker, and Settings > Toasts shows the Wallet (the third
+feed) on, bottom right. Fail: a confirm, a preview undone, or a Lua error. Result:
+
+**PRESET-4. An upgrade never offers it (F62, v20).** Client: both. On an account last run on a build
+before #46 (schema v19), log in on this build → no preset picker on any profile, the skin picker as
+before (when due). `/lh debug on` before the login prints `[Migrate] v19 -> v20`. A brand-new install
+(no SavedVariables) shows the preset picker at the first login, then the skin picker after it. Fail: the
+picker on an existing profile, or a Lua error. Result:
+
+**PRESET-5. On demand: `/lh toast preset` with no name (F62, F63).** Client: both. On `Default`,
+`/lh toast preset` → the picker opens whatever its key says, without *The skin picker opens next.* when
+that one is seen. Pick **Intermediate**, press **Apply** → the preview goes, the feeds are your own
+again, and the confirm asks whether to apply the Intermediate toast preset, saying their look is kept.
+**Cancel** → your feeds stay; repeat and **Apply** → the preset is applied. In combat (a target dummy),
+`/lh toast preset` → `[LH] The toast preset picker cannot open in combat.` and no window. Fail: an
+apply without the confirm, the preview left under the confirm, or a Lua error. Result:
+
+**PRESET-6. Combat, the gear, the stand-down and a profile switch (F62).** Client: both. (a) Make
+profile `PresetD` in combat on a target dummy (Settings > Profiles opens out of combat; enter combat
+first, then `/lh profile PresetD`) → no window until combat ends, then the preset picker, and the skin
+picker only after its close. (b) On a fresh profile with the picker up and a preset picked, click the
+gear → the preview is restored, the window closes, Settings opens on the Toasts page, and no skin
+picker shows over it; `/reload` → the preset picker is not offered again, the skin picker is. (c) With
+the picker up and a preset picked, `/lh disable` → the window closes and the preview is restored;
+`/lh enable` and `/reload` → it is offered again. (d) With the picker up on profile `PresetE` and Expert
+picked, `/lh profile Default` → `Default`'s feeds are its own, and switching back to `PresetE` shows
+its feeds as they were before the pick, with the picker offered again. Fail: a skin picker over the
+settings panel, a preview saved into a profile, the picker marked seen by a stand-down or a switch, or a
+Lua error. Result:
+
+**PRESET-7. `/lh toast preset <name>` and its alias ask first (F63).** Client: both. On `Default`,
+`/lh toast preset expert` → a confirm asks whether to apply the Expert toast preset, saying it replaces
+where your toast feeds sit and what they show and that their look is kept; nothing on screen has moved
+yet. **Cancel** → nothing changes. Repeat and **Apply** → chat reads `[LH] Toast preset applied:
+Expert.` and three feeds are on. `/lh preset toast SIMPLE` → the same confirm for Simple (any case).
+`/lh toast preset bogus` → one line naming the four presets, and no confirm. `/lh preset` alone → `[LH]
+Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a look
+change (font, colors, border) after an apply, or a Lua error. Result:
+
+**PRESET-8. The Toasts page's Presets row (F63).** Client: both. `/lh toast preset advanced` and
+Apply, then Settings > Toasts, General tab → after the *Hide Blizzard alerts (all feeds)* heading and
+its box, a heading *Presets (all feeds)*, a **Preset** dropdown reading *Advanced - 2 feeds* and an
+**Apply preset…** button beside it; pick Progress in the banner → the same row, the same value. Open
+the dropdown → Simple - 1 feed, Intermediate - 1 feed, Advanced - 2 feeds, Expert - 3 feeds, in that
+order. Pick **Expert** → nothing on screen moves. Press **Apply preset…** → the same confirm as
+PRESET-7; **Cancel** → nothing changes; repeat and **Apply** → the preset is applied and the dropdown
+reads *Expert - 3 feeds*. Set Loot's **Shown at once** to another number → the dropdown goes blank;
+**Apply preset…** with it blank → `[LH] Pick a toast preset first.` and no confirm. `/lh disable` →
+the page grays both controls under the disabled notice; `/lh enable`. Fail: a write on the pick alone,
+an apply without the confirm, the dropdown not following an apply made by the slash verb, a clipped
+button, or a Lua error. Result:
+
+**PRESET-9. Each preset places the feeds as the spec says (F61).** Client: both. On a test profile
+`PresetF`, apply each preset in turn with `/lh toast preset <name>` and then `/lh test`, and note the
+feeds: **Simple** → one feed, Loot, bottom right, items, money and currencies only, Common and better
+(a Poor item makes no toast), four at once at most. **Intermediate** → Loot alone shows every kind,
+reputation and experience included, six at most. **Advanced** → Loot bottom right (items, money,
+currencies, appearances) and Progress top center (reputation, experience, skill-ups), five each: a new
+profile's setup. **Expert** → Loot bottom right with items and appearances only, Progress top center,
+and the third feed, the Wallet, just left of Loot on the same line with money and currencies, three at
+most; widen Loot on its General tab and apply Expert again → the Wallet moves left with it. After each,
+a style change you made beforehand (a font size, a background color) is still there. Fail: a feed in
+the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look reset, or a Lua error.
+Result:
+
+**PRESET-10. The presets on WoW Forever (F61, F63).** Client: WoW Forever. Repeat PRESET-7 with
+`expert` and PRESET-8's row → the same confirm, the same four presets, the same apply line. Apply
+**Advanced** and **Expert** → the feeds sit where PRESET-9 says, and no appearance toast shows (the
+kind is masked on this client by the feature gate, as before the presets). A brand-new install on WoW Forever shows the first-run preset picker
+before the skin picker, as PRESET-1. Fail: an appearance toast, a missing preset, or a Lua error.
+Result:
+
 ## Farm mode
 
 The farm session (#39, spec `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, runtime
@@ -3008,7 +3116,7 @@ is disabled. Result:
 farm panel, **Details** (Items, Money, Costs and Log), the sessions list, a finished session's summary
 and History's Farm tab → every amount draws the gold, silver and copper coin icons, never `g s c`
 letters: totals as `763` gold `45` silver (two-digit silver and copper after gold), rates and the
-ranked lists as whole gold, an empty amount as `0` copper. The coins grow with the text (a HUD box's total
+ranked lists in gold, silver and copper too (#46 F64, FARM-35), an empty amount as `0` copper. The coins grow with the text (a HUD box's total
 draws larger coins than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
 icons, and an item toast's vendor and AH prices too. The chat lines (`/lh farm`, the finish line) and
 the CSV exports still write `Ng Ns Nc` letters. On WoW Forever the same icons show. Fail: a letter
@@ -3018,9 +3126,9 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
 value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
 Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
-vendor value; the Auction value box its Money looted plus Items, AH value. Under the HUD, **Session**
+vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
 (Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
-(Money / Vendor / AH by Gross and Net) each have a gold heading with a rule, column headers and every
+(Money, Vendor and AH down, Gross and Net across, #46 F64) each have a gold heading with a rule, column headers and every
 second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
 ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
 drawn over another. Result:
@@ -3056,9 +3164,14 @@ quality color. Drag the window to its smallest size, then as wide as the screen 
 the last column header (Money's **Share**, Costs' **Amount**, Items' **Source**) stays inside the
 window, the header band spans the table above the rows, and the name column takes the spare width.
 Shrink the window while on Items, then switch to Money → its columns fit too. Open History's Farm tab
-and the sessions list at their smallest widths → no header runs past the right edge. Fail: a header
-or cell cut off at the right edge, a tab without shaded rows, or a Source in the plain body color.
-Result:
+and the sessions list at their smallest widths → no header runs past the right edge. Size (#46 F66):
+a fresh profile opens the window about 920 px wide, and the grip stops at about 760 px; at that
+smallest width, on a session with a five-digit gold item (or a simulated one), Items' Vendor/u,
+Vendor, AH/u and AH, Money's Amount and the Log's Value each show the full `12,345g 67s 89c` with no
+`...`, the item names keep a readable column, and all six tabs fit the strip. A width saved by an
+older build under 760 px comes back at 760. Fail: a header or cell cut off at the right edge, a money
+value ending in `...` at the smallest width, a tab without shaded rows, or a Source in the plain
+body color. Result:
 
 **FARM-31. The sessions list and the summary (F9).** Client: both. Finish three sessions, two in
 one zone with a long name and one elsewhere, then open the panel's **Sessions** → a tool row with
@@ -3071,9 +3184,10 @@ with it. Two hint lines close the window. Click a row → the summary opens: the
 class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
 **Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
 Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
-the Details and Close buttons under the last table. Finish a session with only coin looted → the
+the Details and Close buttons centered as a pair in their own row under the last table, above the
+footer and not inside it (#46 F65); both click. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
-frame, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+frame, a button inside the footer or off center, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
 that does not move the HUD's. Result:
 
 **FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
@@ -3104,6 +3218,31 @@ skin (Settings › Appearance, Obsidian then Ka0s Default) with a session runnin
 each skin's green and keeps it. Fail: a filled square behind the stopwatch, the stopwatch left in a
 previous state's color, the two stopwatches disagreeing, or the color lost after a hover or a skin
 switch. Result:
+
+**FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60).** Client: both. Start
+a session → under the two boxes the four chips (Elapsed, Mobs, Items, XP) are four equal cells, taller
+than before, the first lined up with the Vendor value box's left edge and the last with the Auction
+value box's right edge; each chip's words are centered. Let the clock pass an hour and loot until the
+XP chip reads a long number → the cells keep their widths (a value too long for its cell ends in an
+ellipsis). The action row below the tables (Pause, Finish, Details, Sessions) starts on the tables'
+left edge and ends on their right edge, four equal buttons; pause → Resume and Finish split the same
+row in two; minimize → the row keeps the same edges; finish → with no session, Start and Sessions
+split it. Fail: a chip wider or narrower than its neighbors, a chip row that stops short of the
+boxes' edges, a button row starting further in than the tables or stopping short of the right edge,
+or a button wider than another. Result:
+
+**FARM-35. Gold in gold, silver and copper on every farm screen (#46 F64).** Client: both. Run a
+session past a minute with coin and items looted, then look at the panel's HUD (each box's `/h`
+rate), its **Session** table (Total and Per hour) and **Gold per hour** table (Money, Vendor and AH
+down, Gross and Net across), **Sessions** (AH total, AH /h), a finished session's summary (**Top
+items**' AH value, **By source**'s Value), **Details**' lists, History's **Farm** tab (Total, Gross/h,
+and a row's hover), a money toast with the **Per hour** element on, and `/lh farm` in chat → every
+amount reads gold, silver and copper (`1,083` gold `33` silver `46` copper; the zero parts left out),
+none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the Gold per hour
+cells, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
+the windows' default size, and History's window at its minimum width. The Timeline chart's axis labels
+stay whole gold. Fail: a rate or total with only gold, an ellipsis in a Gold per hour cell, or in the
+sessions list's or the Farm tab's money columns. Result:
 
 ## Simulator
 
@@ -3968,6 +4107,33 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 5's Details width (#46, F66, H7, 2026-12-05), awaiting the owner, on both
+clients: FARM-30 amended (the Details window opens about 920 px wide, sizes no narrower than about
+760 px, and every money column shows a full g/s/c value at that width; a narrower saved width comes
+back at the minimum).
+
+Added by feedback round 5's summary buttons (#46, F65, H6, 2026-12-05), awaiting the owner, on both
+clients: FARM-31 amended (the summary's Details and Close centered in a row above the footer, the
+footer unchanged).
+
+Added by feedback round 5's gold in g/s/c (#46, F64, H5, 2026-12-04), awaiting the owner, on both
+clients: FARM-35, new (every farm amount and rate in gold, silver and copper, the money columns
+widened, the Gold per hour table transposed, the sessions list 520 px wide), and FARM-25 and FARM-26
+amended (the Gold per hour shape; rates and ranked lists no longer whole gold).
+
+Added by feedback round 5's apply surfaces (#46, F61, F63, H4, 2026-12-04), awaiting the owner:
+PRESET-7 to PRESET-9 on both clients and PRESET-10 on WoW Forever, new (`/lh toast preset <name>` and
+its alias through the confirm, the Toasts page's Presets row, each preset's feeds, the presets on WoW
+Forever).
+
+Added by feedback round 5's toast preset picker (#46, F62, H3, 2026-12-04), awaiting the owner, on both
+clients: PRESET-1 to PRESET-6, new (the first-run toast preset picker before the skin picker, its
+preview and restores, Apply, on demand with the confirm, combat, the gear, the hides).
+
+Added by feedback round 5's farm geometry (#46, F59, F60, H1, 2026-12-04), awaiting the owner, on both
+clients: FARM-34, new (the chips are four equal fixed cells, 22 px tall, across the boxes' edges, and
+the action row's buttons split the row equally on the tables' 12 px edges in every view).
 
 Added by feedback round 4's default spots, windows and price migration (#45, F58, F51+, F54+, H7, 2026-12-04),
 awaiting the owner, on both clients: the Loot toasts intro and FARM-1 amended (a fresh or never-moved

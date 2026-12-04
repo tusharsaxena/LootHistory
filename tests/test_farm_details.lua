@@ -398,7 +398,7 @@ test("FarmDetails: every tab's columns fit the table at the minimum size and at 
     s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
     FD:Open(save(s))
     local f = dw()
-    for _, size in ipairs({ { 1920, 1080 }, { 480, 300 } }) do
+    for _, size in ipairs({ { 1920, 1080 }, { FD.MIN_W, FD.MIN_H } }) do
       f:SetSize(size[1], size[2])
       for _, name in ipairs(FD.TABS) do
         FD:SelectTab(name)
@@ -409,7 +409,7 @@ test("FarmDetails: every tab's columns fit the table at the minimum size and at 
     f:SetSize(1920, 1080)
     FD:SelectTab("Money")
     FD:SelectTab("Items")
-    f:SetSize(480, 300)
+    f:SetSize(FD.MIN_W, FD.MIN_H)
     FD:RelayoutShown()
     FD:SelectTab("Money")
     assertFits(f.lists.Money, "Money, shrunk behind another tab")
@@ -429,7 +429,7 @@ end)
 
 -- ── resize ───────────────────────────────────────────────────────────────────────────────────
 
-test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()
+test("FarmDetails: resizable from its minimum size; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()
   -- red under: the rebind or the save wired to OnSizeChanged, the relayout run per tick rather than
   -- once per frame (standalone-windows *Resizing*), or the grip ignoring the lock.
   world(function()
@@ -437,16 +437,16 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     FD:SelectTab("Items")
     local f = dw()
     assertTrue(f.__resizable, "the Details window is resizable")
-    assertEqual(f.__resizeBounds[1], 480); assertEqual(f.__resizeBounds[2], 300)
+    assertEqual(f.__resizeBounds[1], FD.MIN_W); assertEqual(f.__resizeBounds[2], FD.MIN_H)
     local list = f.lists.Items
     local binds, relays = 0, 0
     local bind, relay = list.Bind, list.Relayout
     rawset(list, "Bind", function(l) binds = binds + 1; return bind(l) end)
     rawset(list, "Relayout", function(l) relays = relays + 1; return relay(l) end)
     NS.db.profile.settings.farm.details = {}
-    f:SetSize(800, 500)
+    f:SetSize(1000, 500)
     relays = 0
-    for _ = 1, 3 do f:__fire("OnSizeChanged", 800, 500) end
+    for _ = 1, 3 do f:__fire("OnSizeChanged", 1000, 500) end
     assertEqual(relays, 0, "a tick only marks the relayout pending")
     local pulse = f.relayPulse
     assertTrue(pulse:GetScript("OnUpdate") ~= nil, "the one-frame pulse is armed")
@@ -455,7 +455,7 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     assertEqual(pulse:GetScript("OnUpdate"), nil, "the pulse disarms after its pass")
     pulse:__fire("OnUpdate", 0.016)
     assertEqual(relays, 1, "an idle frame runs no pass")
-    f:__fire("OnSizeChanged", 800, 500)
+    f:__fire("OnSizeChanged", 1000, 500)
     assertEqual(binds, 0, "a tick never rebinds")
     assertEqual(NS.db.profile.settings.farm.details.w, nil, "a tick never saves")
     with(NS.db.profile.settings, { locked = false }, function()
@@ -466,7 +466,7 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     assertEqual(relays, 2, "the release flushed the pending relayout before its rebind")
     assertEqual(pulse:GetScript("OnUpdate"), nil, "and disarmed the pulse")
     local d = NS.db.profile.settings.farm.details
-    assertEqual(d.w, 800); assertEqual(d.h, 500)
+    assertEqual(d.w, 1000); assertEqual(d.h, 500)
     rawset(list, "Bind", nil); rawset(list, "Relayout", nil)
     local calls = 0
     rawset(f, "StartSizing", function() calls = calls + 1 end)
@@ -480,11 +480,76 @@ end)
 
 test("FarmDetails: the saved geometry comes back on the next build's restore", function()
   world(function()
-    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 700, h = 450 }
+    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 1000, h = 450 }
     FD:AdoptProfile()
     FD:Open(save(mockFinished()))
     local f = dw()
-    assertEqual(f:GetWidth(), 700); assertEqual(f:GetHeight(), 450)
+    assertEqual(f:GetWidth(), 1000); assertEqual(f:GetHeight(), 450)
+  end)
+end)
+
+test("FarmDetails: opens 920 px wide and sizes no narrower than 760 px (#46 F66)", function()
+  -- red under: the old 640/480 sizes, or a grip whose bounds miss the new minimum.
+  assertEqual(FD.MIN_W, 760); assertEqual(FD.DEFAULT_W, 920)
+  assertEqual(FD.MIN_H, 300); assertEqual(FD.DEFAULT_H, 420)
+  world(function()
+    FD:Open(save(mockFinished()))
+    FD:AdoptProfile()   -- no stored geometry (world clears it): the defaults
+    local f = dw()
+    assertEqual(f:GetWidth(), 920); assertEqual(f:GetHeight(), 420)
+    assertEqual(f.__resizeBounds[1], 760, "the grip stops at the new minimum")
+  end)
+end)
+
+test("FarmDetails: a stored width under the minimum is lifted to it on open (#46 F66)", function()
+  -- red under: a width saved by the old 480 px window coming back below the new minimum.
+  world(function()
+    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 640, h = 450 }
+    FD:AdoptProfile()
+    FD:Open(save(mockFinished()))
+    local f, d = dw(), NS.db.profile.settings.farm.details
+    assertEqual(f:GetWidth(), FD.MIN_W, "drawn at the minimum")
+    assertEqual(d.w, FD.MIN_W, "and stored at it")
+    assertEqual(f:GetHeight(), 450, "the height is kept")
+    assertEqual(d.point, "TOPLEFT"); assertEqual(d.x, 40)
+  end)
+end)
+
+test("FarmDetails: at the minimum width every money column fits a full g/s/c value and the name column stays usable (#46 F66)", function()
+  -- red under: a money column under a full 12,345g 67s 89c (the old 64/66/70 px Items columns, the
+  -- 90 px Log value), a name column under 160 px, or the tab strip running past the window.
+  local full, cost = NS.FarmModel.Coins(T.FULL_MONEY), NS.FarmModel.Coins(-T.FULL_MONEY)
+  local MONEY = { Items = { vu = full, vendor = full, au = full, ah = full }, Money = { amount = full },
+    Costs = { text = cost }, Log = { value = cost } }
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
+    FD:Open(save(s))
+    local f = dw()
+    f:SetSize(FD.MIN_W, FD.MIN_H)
+    FD:RelayoutShown()
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      local list = f.lists[name]
+      assertFits(list, name .. " at the minimum")
+      local sum = 0
+      for i, col in ipairs(list.spec.columns) do
+        local w = list.widths[i]
+        sum = sum + w
+        if col.width then assertEqual(w, col.width, name .. "." .. col.key .. " keeps its width at the minimum") end
+        if not col.width and name == "Items" then
+          assertTrue(w >= 160, ("the item name column is %d px"):format(w))
+        end
+        local text = MONEY[name] and MONEY[name][col.key]
+        if text then
+          assertTrue(T.textWidth(text) <= w - 8,
+            ("%s.%s: %d px fits %d px"):format(name, col.key, T.textWidth(text), w - 8))
+        end
+      end
+      assertTrue(sum + NS.FarmList.BAR_W + 20 <= f:GetWidth(), name .. ": nothing runs past the window")
+    end
+    local tabW = f.tabs[FD.TABS[1]]:GetWidth()   -- the tabs sit side by side, 4 px apart
+    assertTrue(#FD.TABS * (tabW + 4) - 4 <= FD.ContentWidth(), "the tab strip fits the window")
   end)
 end)
 
@@ -622,7 +687,7 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertTrue(second:find("Isle of Dorn, Ringing Deeps", 1, true) ~= nil, "the zones by time")
       assertFalse(f.hud.meta[1]:GetWordWrap() == true, "a meta line cuts, never wraps")
       assertEqual(T.coinLetters(f.hud.boxes.ah.total:GetText()), "1,466g")
-      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g /h")
+      assertEqual(T.coinLetters(f.hud.boxes.ah.rate:GetText()), "1,221g 66s 66c /h")
       assertEqual(T.coinLetters(f.hud.boxes.vendor.total:GetText()), "327g 50s")
       assertTrue(f.hud.seg.gross.__pressed, "the HUD's basis")
       assertEqual(f.activityTable.heading:GetText(), "Activity")
@@ -630,14 +695,14 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertEqual(tableRows(f.activityTable), "Mobs looted|97|Items looted|402;Nodes gathered|88|Quests turned in|5")
       assertEqual(f.topTable.heading:GetText(), "Top items")
       assertEqual(f.topTable:HeaderText(), "Item|Qty|AH value")
-      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g;Ironclaw Ore|96|278g")
+      assertEqual(tableRows(f.topTable), "Stormcharged Bracers|1|480g;Bismuth|212|445g 92c;Ironclaw Ore|96|278g 64c")
       local r, g, b = NS.QualityColor(2)
       local cr, cg, cb = f.topTable.rows[1].cells[1]:GetTextColor()
       assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(r, g, b), "the quality color")
       assertEqual(f.sourceTable.heading:GetText(), "By source")
       assertEqual(f.sourceTable:HeaderText(), "Source|Value|Share")
-      -- whole gold rounds down since the coin icons (F7): Kill is 677 gold and change
-      assertEqual(tableRows(f.sourceTable), "Gathering|723g|49%;Kill|677g|46%;Container|65g|5%")
+      -- gold, silver and copper (#46 F64), never rounded down to whole gold
+      assertEqual(tableRows(f.sourceTable), "Gathering|723g 01s 56c|49%;Kill|677g 98s 44c|46%;Container|65g|5%")
       local kr, kg, kb = FD.SourceColor("KILL")
       cr, cg, cb = f.sourceTable.rows[2].cells[1]:GetTextColor()
       assertEqual(("%.3f %.3f %.3f"):format(cr, cg, cb), ("%.3f %.3f %.3f"):format(kr, kg, kb), "the source hue (F8)")
@@ -645,6 +710,22 @@ test("FarmDetails: the summary is the HUD with its Finished badge, two meta line
       assertEqual(f:GetName() or f.__name, "LootHistoryFarmSummary")
       assertEqual(table.concat(f.headerButtons.order, ","), "settings,close", "not a companion")
     end)
+  end)
+end)
+
+test("FarmDetails: the summary's Top items and By source read in g/s/c and fit a full value (#46 F64)", function()
+  -- red under: the ranked lists back in whole gold, or the old 100 px money columns.
+  world(function()
+    local ref = save(mockFinished())
+    FD:OpenSummary(ref)
+    local f, tw = sw(), T.textWidth
+    assertEqual(T.coinLetters(FD.TopRows({ { name = "X", qty = 1, value = T.FULL_MONEY } })[1][3]), "12,345g 67s 89c")
+    assertEqual(T.coinLetters(FD.SourceRows({ { src = "KILL", label = "Kill", value = 14669999, pct = 1 } })[1][2]),
+      "1,466g 99s 99c", "never rounded down to whole gold")
+    local full = NS.FarmModel.GoldCoins(T.FULL_MONEY)
+    local top, src = f.topTable.rows[1].cells[3], f.sourceTable.rows[1].cells[2]
+    assertTrue(tw(full) <= top:GetWidth(), ("Top items' AH value: %d px fits %d px"):format(tw(full), top:GetWidth()))
+    assertTrue(tw(full) <= src:GetWidth(), ("By source's Value: %d px fits %d px"):format(tw(full), src:GetWidth()))
   end)
 end)
 
@@ -684,6 +765,51 @@ test("FarmDetails: nothing in the summary draws past its frame (F9)", function()
     assertFalse(sw().topTable:IsShown(), "no items, no Top items table")
     assertTrue(sw().sourceTable:IsShown())
     check("a money-only session")
+  end)
+end)
+
+-- A summary button's left and right edges and its top's depth, read from its one anchor on the
+-- window (TOPLEFT / TOPRIGHT against the window's TOP, a negative y down from the top).
+local function buttonBox(f, b)
+  assertEqual(#b.__points, 1, "one anchor")
+  local p = b.__points[1]
+  assertTrue(p.relativeTo == f, "anchored on the window, not the footer")
+  assertEqual(p.relativePoint, "TOP")
+  local ax, w = f:GetWidth() / 2 + (p.x or 0), b:GetWidth()
+  local left = (p.point == "TOPRIGHT") and ax - w or ax
+  return left, left + w, -(p.y or 0)
+end
+
+test("FarmDetails: the summary's Details and Close sit centered in a row above the footer (#46 F65)", function()
+  -- red under: the buttons parented to the footer and anchored at its left edge, the height without the row.
+  world(function()
+    local function check(what)
+      local f = sw()
+      local det, cls = f.buttons.details, f.buttons.close
+      assertTrue(rawget(det, "__parent") == f, what .. ": Details is the window's child")
+      assertTrue(rawget(cls, "__parent") == f, what .. ": Close is the window's child")
+      assertTrue(rawget(det, "__parent") ~= f.footer and rawget(cls, "__parent") ~= f.footer, what .. ": not the footer's")
+      local dl, dr, dtop = buttonBox(f, det)
+      local cl, cr, ctop = buttonBox(f, cls)
+      local mid = f:GetWidth() / 2
+      assertEqual(cl - dr, 6, what .. ": a 6 px gap between them")
+      assertEqual(mid - dl, cr - mid, what .. ": the pair is centered on the window")
+      assertEqual(dtop, ctop, what .. ": one row")
+      local footerTop = f:GetHeight() - NS.FooterHeight()
+      assertTrue(dtop > f.bodyBottom, what .. ": the row starts under the last table")
+      assertTrue(dtop + det:GetHeight() <= footerTop, what .. ": the row ends above the footer")
+      assertEqual(f:GetHeight(), f.bodyBottom + 8 + det:GetHeight() + 8 + NS.FooterHeight(),
+        what .. ": the height is the body, the gap, the row, the gap and the footer")
+    end
+    FD:OpenSummary(save(mockFinished()))
+    check("all three tables")
+    local s = mockFinished(2)
+    s.items, s.money, s.activity = {}, {}, {}
+    s.totals = FM.Totals(s)
+    FD:OpenSummary(save(s))
+    assertFalse(sw().topTable:IsShown(), "no items, no Top items table")
+    assertFalse(sw().sourceTable:IsShown(), "no value, no By source table")
+    check("no tables")
   end)
 end)
 

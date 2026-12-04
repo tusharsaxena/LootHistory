@@ -195,6 +195,14 @@ local SUITES = {
   -- strip, peeled out of test_toast_feed. After it, with the addon brought up; every case clears what it
   -- showed.
   "test_toast_test",
+  -- The toast presets (#46 F61, F63's slash half): the data, the apply in one batch, match, snapshot
+  -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
+  -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.
+  "test_toast_presets",
+  -- The first-run toast preset picker (#46 F62): the latch, the order before the skin picker, the
+  -- combat hold, preview, Not now, Apply, the hides, the gear and the profile events. After
+  -- test_toast_presets, with the addon brought up; every case puts the feeds back and the window down.
+  "test_toast_preset_picker",
   -- modules/ToastBlizz.lua and the Toasts page (#38): the alert hiding and its restore, then the
   -- page's banner, rows and acts. After test_toast_feed, with the addon brought up; every case puts
   -- back what it wrote and leaves the addon up.
@@ -430,6 +438,27 @@ local function coinLetters(s)
   return (s:gsub("|TInterface\\MoneyFrame\\UI%-(%a+)Icon[^|]*|t", COIN_LETTER))
 end
 
+-- A text's drawn width in a small template font (GameFontHighlightSmall, 10 px), estimated: the mock
+-- measures nothing (GetStringWidth answers 0), so the money columns' fit (#46 F64) is checked against
+-- this model rather than the client. Each coin icon (CoinMarkup's height 0: the font's height plus
+-- its 2 px offset) is 12 px; a narrow glyph (space , . : ; ' / | ! i l t I) 3; another lowercase
+-- letter 5; a digit, an upper-case letter or anything else 6. Color escapes draw nothing.
+local NARROW = {}
+for ch in (" ,.:;'/|!iltI"):gmatch(".") do NARROW[ch] = true end
+local function textWidth(s)
+  if type(s) ~= "string" then return 0 end
+  local icons
+  s, icons = s:gsub("|T[^|]*|t", "")
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  local w = icons * 12
+  for ch in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    if NARROW[ch] then w = w + 3 elseif ch:match("^%l$") then w = w + 5 else w = w + 6 end
+  end
+  return w
+end
+-- The full g/s/c value every money column must fit at its window's default and minimum size (#46 F64).
+local FULL_MONEY = 123456789   -- 12,345g 67s 89c
+
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -438,7 +467,7 @@ _G.LH_TEST = Kit.expose{
   addonFiles = ADDON_FILES, suites = SUITES, lifecycle = LIFECYCLE,
   forever = FOREVER, bagIndex = bagIndex, ME = ME, nameKey = nameKey, ka0sDefault = ka0sDefault,
   RETAIL_ONLY = RETAIL_ONLY, retailWords = retailWords, rollWonLine = rollWonLine,
-  coinLetters = coinLetters,
+  coinLetters = coinLetters, textWidth = textWidth, FULL_MONEY = FULL_MONEY,
 }
 
 -- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the
@@ -452,4 +481,7 @@ _G.LH_TEST = Kit.expose{
 -- and color blocks, which the panel suites build and keep, took the Retail run to 335.4. 345 from
 -- IC-LH (v1.124.0 re-vendor run): the library chooser on each Containers row and the review cases
 -- that build the page again (the stand-down swatch tick) took the Retail run to between 340.0 and 340.5.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 345 }
+-- 350 from #46 H2: tests/test_toast_presets.lua took the Retail run from just under 345 to 346. Not one
+-- case's leak: the suite's data and apply cases alone stay under 345, and so do its slash cases alone
+-- (bisected); together they tip it. The feeds and the gain feed are held during its cases.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 350 }

@@ -613,6 +613,14 @@ local ROWS = {
     widget = "CheckBox", skipRender = true,
     page = "General", group = "Appearance", label = "Skin picker seen",
     tooltip = "Whether the first-run skin picker was closed on this profile." },
+  -- The first-run toast preset picker's memory (#46 F62), the skin picker's twin: set when the picker
+  -- closes, so it shows once per profile; schema v20 sets it on every profile stored before it. Drawn
+  -- by nothing, and declared on General rather than Toasts so only a profile reset (General's
+  -- Defaults, /lh resetall) puts it back to false, never the Toasts page's own Defaults.
+  { path = "settings.toasts.presetPickerSeen", default = PD.settings.toasts.presetPickerSeen, type = "bool",
+    widget = "CheckBox", skipRender = true,
+    page = "General", group = "Appearance", label = "Toast preset picker seen",
+    tooltip = "Whether the first-run toast preset picker was closed on this profile." },
 }
 
 -- ONE array, Master controls first. The composed block is spliced at the HEAD rather than declared
@@ -1226,7 +1234,9 @@ end
 
 -- ── Verb targets (feedback round 2, F29) ──────────────────────────────────────────────────────
 -- `/lh <verb> <target>` runs the target's sub-tree act: `/lh unlock toast` is `/lh toast unlock`.
--- Targets and their verbs: toast (unlock, lock, test), farm (unlock, lock, test), tooltip (test).
+-- Targets and their verbs: toast (unlock, lock, test, preset), farm (unlock, lock, test), tooltip (test).
+-- `preset` (#46 F63) takes the rest of the line as the preset's name: `/lh preset toast expert` is
+-- `/lh toast preset expert` (NS.ToastPresets.RunSlash, modules/ToastPresets.lua).
 
 --- The tooltip's sub-tree: `test` toggles test mode's placeholder holdings tooltip alone.
 function NS.RunTooltipVerb(rest)
@@ -1247,26 +1257,40 @@ function NS.RunTooltipVerb(rest)
   return true
 end
 
+--- The toast sub-tree: `preset [name]` is the presets' verb, every other word the feeds' own.
+local function runToast(verb, more)
+  if verb == "preset" then return NS.ToastPresets.RunSlash(more) end
+  return NS.Toasts:RunVerb(verb)
+end
+
 local TARGETS = {
-  toast   = { unlock = true, lock = true, test = true, run = function(verb) NS.Toasts:RunVerb(verb) end },
+  toast   = { unlock = true, lock = true, test = true, preset = true, run = runToast },
   farm    = { unlock = true, lock = true, test = true, run = function(verb) NS.Farm:RunVerb(verb) end },
   tooltip = { test = true, run = function(verb) NS.RunTooltipVerb(verb) end },
 }
+local TARGET_ORDER = { "toast", "farm", "tooltip" }
 
---- Run `verb` on the target `rest` names. No target: `bare()` runs (when given) and the answer is
---- false; a target that does not take the verb prints the usage. Answers whether a target ran.
+--- Run `verb` on the target `rest` names, handing it the rest of the line after the target. No
+--- target: `bare()` runs (when given) and the answer is false; a target that does not take the verb
+--- prints the usage. Answers whether a target ran.
 function NS.RunTarget(verb, rest, bare)
-  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  local word, more = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  word = word:lower()
   if word == "" then
     if bare then bare() end
     return false
   end
   local t = TARGETS[word]
   if not (t and t[verb]) then
-    NS.Print(NS.L["Usage: /lh %s [toast | farm%s]"]:format(verb, verb == "test" and " | tooltip" or ""))
+    -- The targets that take this verb, in a fixed order: "toast | farm" for lock, "toast" for preset.
+    local takes = {}
+    for _, name in ipairs(TARGET_ORDER) do
+      if TARGETS[name][verb] then takes[#takes + 1] = name end
+    end
+    NS.Print(NS.L["Usage: /lh %s [%s]"]:format(verb, table.concat(takes, " | ")))
     return true
   end
-  t.run(verb)
+  t.run(verb, more)
   return true
 end
 
@@ -1328,8 +1352,21 @@ NS.COMMANDS = gateFeatureVerbs{
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the
   -- companion panel (modules/FarmPanel.lua).
-  { "toast",    NS.L["Toast feeds: toast unlock | lock | test (the enabled feeds only)"],
-    function(rest) if NS.Toasts then NS.Toasts:RunVerb(rest) end end },
+  { "toast",    NS.L["Toast feeds: toast unlock | lock | test (the enabled feeds only); toast preset [name]"],
+    function(rest)
+      local word, more = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+      if word:lower() == "preset" then return runToast("preset", more) end
+      if NS.Toasts then NS.Toasts:RunVerb(rest) end
+    end },
+  -- The toast presets' verb-first alias (#46 F63): `/lh preset toast [name]` is `/lh toast preset [name]`,
+  -- through the target table above, as `/lh unlock toast` is `/lh toast unlock`. `toast` is its only
+  -- target. A feature verb, so the gate refuses it while the addon is disabled.
+  { "preset",   NS.L["Toast presets: preset toast [name], the same as toast preset [name]"],
+    function(rest)
+      if not NS.RunTarget("preset", rest) then
+        NS.Print(NS.L["Usage: /lh preset toast [name]"])
+      end
+    end },
   { "tooltip",  NS.L["Holdings tooltip: tooltip test shows test mode's placeholder tooltip alone"],
     function(rest) NS.RunTooltipVerb(rest) end },
   { "farm",     NS.L["Farm session: farm [start|pause|resume|finish|lock|unlock|test]; bare toggles the panel"],

@@ -121,8 +121,11 @@ NS.defaults.profile = {
     -- The loot toast feeds (#38, toast spec §9.2): Main on, Progress and Third off (T15). New keys
     -- with defaults: AceDB merges them into every existing profile, so no migration is owed. The
     -- gain feed reads `enabled` and `kinds` from M3.1 on; the rows that write them are M3.6's.
+    -- `presetPickerSeen` (#46 F62): the first-run toast preset picker was closed on this profile, so a
+    -- new or reset profile offers it once; schema v20 marks every profile stored before it seen.
     toasts = {
       hideAlerts = false,
+      presetPickerSeen = false,
       feeds = {
         -- Feedback round F19: no feed is built in; a new profile gets Loot and Progress, both on, and
         -- core/Database.lua's v18 step keeps an existing profile's feeds as they were.

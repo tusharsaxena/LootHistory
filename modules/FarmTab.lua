@@ -102,7 +102,7 @@ function FT.Rows(store, kind, f, measure)
   return FT.MarkBest(out, measure)
 end
 
--- Whole gold ("1,466<g>", rounded down); under a gold the full coin form (F7).
+-- The totals in gold, silver and copper ("1,466<g> 12<s>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
 local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
@@ -269,7 +269,8 @@ end
 -- ── the tab ──────────────────────────────────────────────────────────────────────────────────
 
 local TAB_KEYS = { "date", "char", "zone", "active", "total", "rate", "star" }
-local TAB_WIDTHS = { 60, 110, nil, 54, 90, 84, 24 }
+-- Total and Gross/h fit a full g/s/c value ("12,345g 67s 89c") unscaled down to a 600 px pane (#46 F64).
+local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 24 }
 
 local function measureLabel()
   return L["Measure"] .. ": " .. L[MEASURE_WORD[FT.Measure()] or "AH"]

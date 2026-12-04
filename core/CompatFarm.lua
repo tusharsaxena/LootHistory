@@ -100,12 +100,25 @@ end
 
 local COIN_PARTS, COIN_SPEC = {}, {}
 
+-- A secret, a non-number or NaN reads as 0 copper.
+local function plainCopper(copper)
+  if Compat.IsSecret(copper) or type(copper) ~= "number" or copper ~= copper then return 0 end
+  return copper
+end
+
+-- Silver or copper `v` as part n + 1 when it shows (non-zero, or `zeros` below a larger part), two
+-- digits after a larger part. Answers the parts' new count.
+local function subPart(n, v, key, height, zeros)
+  if v == 0 and not (zeros and n > 0) then return n end
+  n = n + 1
+  COIN_PARTS[n] = coin(n > 1 and ("%02d"):format(v) or tostring(v), key, height)
+  return n
+end
+
 --- PURE. `copper` as text with the client's gold, silver and copper coin icons, the farm windows'
 --- and the toasts' money (F7): "763<g> 45<s>", the non-zero parts, silver and copper two digits
 --- after a larger part, "0<c>" for none, "-" before a negative amount. `opts` (optional):
 ---   zeros    every part below the largest one shows, zeros included ("14<g> 00<s> 00<c>").
----   compact  at least one gold reads as whole gold, rounded down ("1,466<g>"), and none as "0<g>";
----            under a gold the full form. The ranked lists and the per-hour rates.
 ---   height   the icon size in pixels; 0 (the default) sizes it to the font, so a large total
 ---            gets large coins.
 --- A non-number or a secret is 0. Plain-text paths (chat, export) keep their letters and never
@@ -113,23 +126,14 @@ local COIN_PARTS, COIN_SPEC = {}, {}
 function Compat.CoinMarkup(copper, opts)
   opts = opts or COIN_SPEC
   local height = tonumber(opts.height) or 0
-  if Compat.IsSecret(copper) or type(copper) ~= "number" or copper ~= copper then copper = 0 end
+  copper = plainCopper(copper)
   local sign = copper < 0 and "-" or ""
   copper = math.floor(copper < 0 and -copper or copper)
   local g = math.floor(copper / COPPER_PER_GOLD)
-  if opts.compact and (g > 0 or copper == 0) then
-    if g == 0 then sign = "" end
-    return sign .. coin(grouped(g), "g", height)
-  end
-  local s, c = math.floor(copper % COPPER_PER_GOLD / COPPER_PER_SILVER), copper % COPPER_PER_SILVER
   local n = 0
-  if g > 0 then n = n + 1; COIN_PARTS[n] = coin(grouped(g), "g", height) end
-  if s > 0 or (opts.zeros and n > 0) then
-    n = n + 1; COIN_PARTS[n] = coin(n > 1 and ("%02d"):format(s) or tostring(s), "s", height)
-  end
-  if c > 0 or (opts.zeros and n > 0) then
-    n = n + 1; COIN_PARTS[n] = coin(n > 1 and ("%02d"):format(c) or tostring(c), "c", height)
-  end
+  if g > 0 then n = 1; COIN_PARTS[1] = coin(grouped(g), "g", height) end
+  n = subPart(n, math.floor(copper % COPPER_PER_GOLD / COPPER_PER_SILVER), "s", height, opts.zeros)
+  n = subPart(n, copper % COPPER_PER_SILVER, "c", height, opts.zeros)
   if n == 0 then return coin("0", "c", height) end
   return sign .. table.concat(COIN_PARTS, " ", 1, n)
 end

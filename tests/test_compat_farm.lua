@@ -1,8 +1,8 @@
 -- tests/test_compat_farm.lua — core/CompatFarm.lua's farm-session reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): LootSourceGUIDs (every GUID of
 -- a slot, the tail wiped, the absent API), IsPlayerAFK (a secret or non-boolean answers nil),
--- QuestTitle, HookLogoutFamily's count, and CoinMarkup (F7: the coin icons, the zeros and compact
--- forms, the sign, the icon height). Each case plants the client globals it needs on the mock
+-- QuestTitle, HookLogoutFamily's count, and CoinMarkup (F7: the coin icons, the zeros form and the
+-- retired compact one (#46 F64), the sign, the icon height). Each case plants the client globals it needs on the mock
 -- and puts them back; a secret is the kit's secret double (T.secret) with issecretvalue planted.
 
 local T = _G.LH_TEST
@@ -164,16 +164,18 @@ test("CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-di
   assertEqual(T.coinLetters(cm(6110500)), "611g 05s", "the suite's reader turns the icons back into letters")
 end)
 
-test("CompatFarm CoinMarkup: zeros shows every part below the largest; compact rounds to whole gold", function()
+test("CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone", function()
   local cm = C().CoinMarkup
   assertEqual(T.coinLetters(cm(140000, { zeros = true })), "14g 00s 00c")
   assertEqual(T.coinLetters(cm(500, { zeros = true })), "5s 00c")
   assertEqual(T.coinLetters(cm(7, { zeros = true })), "7c")
   assertEqual(T.coinLetters(cm(0, { zeros = true })), "0c")
-  assertEqual(T.coinLetters(cm(14669999, { compact = true })), "1,466g", "whole gold, rounded down")
-  assertEqual(T.coinLetters(cm(-14669999, { compact = true })), "-1,466g")
-  assertEqual(T.coinLetters(cm(9922, { compact = true })), "99s 22c", "under a gold the full form")
-  assertEqual(T.coinLetters(cm(0, { compact = true })), "0g", "none is 0 gold in the compact form")
+  -- #46 F64: every gold amount reads in g/s/c, so the whole-gold `compact` option was removed; a
+  -- caller still passing it gets the full form.
+  for _, v in ipairs({ 14669999, -14669999, 9922, 0 }) do
+    assertEqual(cm(v, { compact = true }), cm(v), "no compact form: " .. v)
+  end
+  assertEqual(T.coinLetters(cm(14669999, { compact = true })), "1,466g 99s 99c")
 end)
 
 test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared", function()
