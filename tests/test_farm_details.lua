@@ -398,7 +398,7 @@ test("FarmDetails: every tab's columns fit the table at the minimum size and at 
     s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
     FD:Open(save(s))
     local f = dw()
-    for _, size in ipairs({ { 1920, 1080 }, { 480, 300 } }) do
+    for _, size in ipairs({ { 1920, 1080 }, { FD.MIN_W, FD.MIN_H } }) do
       f:SetSize(size[1], size[2])
       for _, name in ipairs(FD.TABS) do
         FD:SelectTab(name)
@@ -409,7 +409,7 @@ test("FarmDetails: every tab's columns fit the table at the minimum size and at 
     f:SetSize(1920, 1080)
     FD:SelectTab("Money")
     FD:SelectTab("Items")
-    f:SetSize(480, 300)
+    f:SetSize(FD.MIN_W, FD.MIN_H)
     FD:RelayoutShown()
     FD:SelectTab("Money")
     assertFits(f.lists.Money, "Money, shrunk behind another tab")
@@ -429,7 +429,7 @@ end)
 
 -- ── resize ───────────────────────────────────────────────────────────────────────────────────
 
-test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()
+test("FarmDetails: resizable from its minimum size; size ticks coalesce to one relayout per frame, the release rebinds once and saves", function()
   -- red under: the rebind or the save wired to OnSizeChanged, the relayout run per tick rather than
   -- once per frame (standalone-windows *Resizing*), or the grip ignoring the lock.
   world(function()
@@ -437,16 +437,16 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     FD:SelectTab("Items")
     local f = dw()
     assertTrue(f.__resizable, "the Details window is resizable")
-    assertEqual(f.__resizeBounds[1], 480); assertEqual(f.__resizeBounds[2], 300)
+    assertEqual(f.__resizeBounds[1], FD.MIN_W); assertEqual(f.__resizeBounds[2], FD.MIN_H)
     local list = f.lists.Items
     local binds, relays = 0, 0
     local bind, relay = list.Bind, list.Relayout
     rawset(list, "Bind", function(l) binds = binds + 1; return bind(l) end)
     rawset(list, "Relayout", function(l) relays = relays + 1; return relay(l) end)
     NS.db.profile.settings.farm.details = {}
-    f:SetSize(800, 500)
+    f:SetSize(1000, 500)
     relays = 0
-    for _ = 1, 3 do f:__fire("OnSizeChanged", 800, 500) end
+    for _ = 1, 3 do f:__fire("OnSizeChanged", 1000, 500) end
     assertEqual(relays, 0, "a tick only marks the relayout pending")
     local pulse = f.relayPulse
     assertTrue(pulse:GetScript("OnUpdate") ~= nil, "the one-frame pulse is armed")
@@ -455,7 +455,7 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     assertEqual(pulse:GetScript("OnUpdate"), nil, "the pulse disarms after its pass")
     pulse:__fire("OnUpdate", 0.016)
     assertEqual(relays, 1, "an idle frame runs no pass")
-    f:__fire("OnSizeChanged", 800, 500)
+    f:__fire("OnSizeChanged", 1000, 500)
     assertEqual(binds, 0, "a tick never rebinds")
     assertEqual(NS.db.profile.settings.farm.details.w, nil, "a tick never saves")
     with(NS.db.profile.settings, { locked = false }, function()
@@ -466,7 +466,7 @@ test("FarmDetails: resizable from 480x300; size ticks coalesce to one relayout p
     assertEqual(relays, 2, "the release flushed the pending relayout before its rebind")
     assertEqual(pulse:GetScript("OnUpdate"), nil, "and disarmed the pulse")
     local d = NS.db.profile.settings.farm.details
-    assertEqual(d.w, 800); assertEqual(d.h, 500)
+    assertEqual(d.w, 1000); assertEqual(d.h, 500)
     rawset(list, "Bind", nil); rawset(list, "Relayout", nil)
     local calls = 0
     rawset(f, "StartSizing", function() calls = calls + 1 end)
@@ -480,11 +480,76 @@ end)
 
 test("FarmDetails: the saved geometry comes back on the next build's restore", function()
   world(function()
-    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 700, h = 450 }
+    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 1000, h = 450 }
     FD:AdoptProfile()
     FD:Open(save(mockFinished()))
     local f = dw()
-    assertEqual(f:GetWidth(), 700); assertEqual(f:GetHeight(), 450)
+    assertEqual(f:GetWidth(), 1000); assertEqual(f:GetHeight(), 450)
+  end)
+end)
+
+test("FarmDetails: opens 920 px wide and sizes no narrower than 760 px (#46 F66)", function()
+  -- red under: the old 640/480 sizes, or a grip whose bounds miss the new minimum.
+  assertEqual(FD.MIN_W, 760); assertEqual(FD.DEFAULT_W, 920)
+  assertEqual(FD.MIN_H, 300); assertEqual(FD.DEFAULT_H, 420)
+  world(function()
+    FD:Open(save(mockFinished()))
+    FD:AdoptProfile()   -- no stored geometry (world clears it): the defaults
+    local f = dw()
+    assertEqual(f:GetWidth(), 920); assertEqual(f:GetHeight(), 420)
+    assertEqual(f.__resizeBounds[1], 760, "the grip stops at the new minimum")
+  end)
+end)
+
+test("FarmDetails: a stored width under the minimum is lifted to it on open (#46 F66)", function()
+  -- red under: a width saved by the old 480 px window coming back below the new minimum.
+  world(function()
+    NS.db.profile.settings.farm.details = { point = "TOPLEFT", x = 40, y = -60, w = 640, h = 450 }
+    FD:AdoptProfile()
+    FD:Open(save(mockFinished()))
+    local f, d = dw(), NS.db.profile.settings.farm.details
+    assertEqual(f:GetWidth(), FD.MIN_W, "drawn at the minimum")
+    assertEqual(d.w, FD.MIN_W, "and stored at it")
+    assertEqual(f:GetHeight(), 450, "the height is kept")
+    assertEqual(d.point, "TOPLEFT"); assertEqual(d.x, 40)
+  end)
+end)
+
+test("FarmDetails: at the minimum width every money column fits a full g/s/c value and the name column stays usable (#46 F66)", function()
+  -- red under: a money column under a full 12,345g 67s 89c (the old 64/66/70 px Items columns, the
+  -- 90 px Log value), a name column under 160 px, or the tab strip running past the window.
+  local full, cost = NS.FarmModel.Coins(T.FULL_MONEY), NS.FarmModel.Coins(-T.FULL_MONEY)
+  local MONEY = { Items = { vu = full, vendor = full, au = full, ah = full }, Money = { amount = full },
+    Costs = { text = cost }, Log = { value = cost } }
+  world(function()
+    local s = mockFinished()
+    s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
+    FD:Open(save(s))
+    local f = dw()
+    f:SetSize(FD.MIN_W, FD.MIN_H)
+    FD:RelayoutShown()
+    for _, name in ipairs(FD.TABS) do
+      FD:SelectTab(name)
+      local list = f.lists[name]
+      assertFits(list, name .. " at the minimum")
+      local sum = 0
+      for i, col in ipairs(list.spec.columns) do
+        local w = list.widths[i]
+        sum = sum + w
+        if col.width then assertEqual(w, col.width, name .. "." .. col.key .. " keeps its width at the minimum") end
+        if not col.width and name == "Items" then
+          assertTrue(w >= 160, ("the item name column is %d px"):format(w))
+        end
+        local text = MONEY[name] and MONEY[name][col.key]
+        if text then
+          assertTrue(T.textWidth(text) <= w - 8,
+            ("%s.%s: %d px fits %d px"):format(name, col.key, T.textWidth(text), w - 8))
+        end
+      end
+      assertTrue(sum + NS.FarmList.BAR_W + 20 <= f:GetWidth(), name .. ": nothing runs past the window")
+    end
+    local tabW = f.tabs[FD.TABS[1]]:GetWidth()   -- the tabs sit side by side, 4 px apart
+    assertTrue(#FD.TABS * (tabW + 4) - 4 <= FD.ContentWidth(), "the tab strip fits the window")
   end)
 end)
 

@@ -32,7 +32,14 @@ local L = NS.L
 -- released). `settings.farm.details` ({ point, x, y, w, h }) is the Details window's named
 -- non-setting state (§4.5); this file is its only writer.
 
-local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 640, 420, 480, 300
+-- The Details window's size (#46 F66). The minimum holds the widest tab, Items, whole: its fixed
+-- columns (Qty 40, four 110 px money columns, Source 76: 556), the list's scroll bar (24), the side
+-- padding (2 x 10) and a 160 px name column make 760; the default gives the name column 160 more.
+-- A money column of 110 px holds a full 12,345g 67s 89c, one that can go negative (the Log's Value)
+-- takes 114 for the minus sign.
+local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 920, 420, 760, 300
+FD.DEFAULT_W, FD.DEFAULT_H, FD.MIN_W, FD.MIN_H = DEFAULT_W, DEFAULT_H, MIN_W, MIN_H
+local MONEY_W, SIGNED_MONEY_W = 110, 114
 local SUMMARY_W = 380
 local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 90, 10, 18
 local COALESCE = 0.25
@@ -405,14 +412,14 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, tip = itemTip, empty = "No item
     defaultAsc = true, tip = "Each item looted, in its quality color. Hover a row for the item's tooltip." },
   { key = "qty", label = "Qty", width = 40, align = "RIGHT", text = function(e) return FarmModel.Grouped(e.qty) end,
     sort = function(e) return e.qty end, tip = "How many you looted this session." },
-  { key = "vu", label = "Vendor/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.vu) end,
+  { key = "vu", label = "Vendor/u", width = MONEY_W, align = "RIGHT", text = function(e) return perUnit(e.vu) end,
     sort = function(e) return e.vu or -1 end, tip = "What a vendor pays for one." },
-  { key = "vendor", label = "Vendor", width = 66, align = "RIGHT",
+  { key = "vendor", label = "Vendor", width = MONEY_W, align = "RIGHT",
     text = function(e) return FarmModel.Coins(e.vendor) end, sort = function(e) return e.vendor end,
     tip = "The quantity at the vendor price." },
-  { key = "au", label = "AH/u", width = 64, align = "RIGHT", text = function(e) return perUnit(e.au) end,
+  { key = "au", label = "AH/u", width = MONEY_W, align = "RIGHT", text = function(e) return perUnit(e.au) end,
     sort = function(e) return e.au or -1 end, tip = "The auction price for one, from your price source. n/a when it has none." },
-  { key = "ah", label = "AH", width = 70, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
+  { key = "ah", label = "AH", width = MONEY_W, align = "RIGHT", text = function(e) return FarmModel.Coins(e.ah) end,
     sort = function(e) return e.ah end,
     tip = "The quantity at the AH price, the vendor price standing in where there is none." },
   { key = "source", label = "Source", width = 76, text = function(e) return sourceLabel(e.source) end,
@@ -421,7 +428,7 @@ SPECS.Items = { sortKey = "ah", sortAsc = false, tip = itemTip, empty = "No item
 SPECS.Money = { sortKey = "amount", sortAsc = false, tip = moneyTip, empty = "No money looted yet.", columns = {
   { key = "source", label = "Source", text = function(e) return sourceLabel(e.source) end, color = entrySource,
     defaultAsc = true, tip = "Where the money came from." },
-  { key = "amount", label = "Amount", width = 110, align = "RIGHT",
+  { key = "amount", label = "Amount", width = MONEY_W, align = "RIGHT",
     text = function(e) return FarmModel.Coins(e.amount) end, sort = function(e) return e.amount end,
     tip = "The money looted from this source." },
   { key = "share", label = "Share", width = 70, align = "RIGHT",
@@ -459,7 +466,7 @@ SPECS.Log = { sortable = false, tip = function(line) return FD.LogTip(logCtx.s, 
     tip = "Time since the session started, paused time included." },
   { key = "what", label = "What", text = function(line) return logCells(line)[2] or "" end,
     tip = "What happened. Hover an item, currency, reputation or experience line for more." },
-  { key = "value", label = "Value", width = 90, align = "RIGHT", text = function(line) return logCells(line)[3] or "" end,
+  { key = "value", label = "Value", width = SIGNED_MONEY_W, align = "RIGHT", text = function(line) return logCells(line)[3] or "" end,
     color = function(line) if logCells(line)[5] == "o" then return bad() end end,
     tip = "Its value at the AH price, the vendor price standing in. Costs are negative." },
   { key = "source", label = "Source", width = 80, text = function(line) return logCells(line)[4] or "" end,
@@ -577,9 +584,13 @@ local function saveGeometry()
   d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(details:GetHeight() + 0.5)
 end
 
+-- A stored size under the minimum (a width saved by an older, narrower window: #46 F66) is lifted to
+-- it, on screen and in the store.
 local function restoreGeometry()
   local d = detailsState()
-  details:SetSize(math.max(MIN_W, d.w or DEFAULT_W), math.max(MIN_H, d.h or DEFAULT_H))
+  if d.w and d.w < MIN_W then d.w = MIN_W end
+  if d.h and d.h < MIN_H then d.h = MIN_H end
+  details:SetSize(d.w or DEFAULT_W, d.h or DEFAULT_H)
   details:ClearAllPoints()
   if d.point then
     details:SetPoint(d.point, UIParent, d.point, d.x or 0, d.y or 0)

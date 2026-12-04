@@ -2760,7 +2760,7 @@ Total.
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)
 
-### test_farm_details.lua (33)
+### test_farm_details.lua (36)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2775,8 +2775,11 @@ Total.
 - FarmDetails: Source cells take the History window's source hues, Costs its reason hues
 - FarmDetails: every tab's columns fit the table at the minimum size and at a wide one
 - FarmList: FitWidths gives the name column the rest and shrinks fixed columns that would overflow
-- FarmDetails: resizable from 480x300; size ticks coalesce to one relayout per frame, the release rebinds once and saves
+- FarmDetails: resizable from its minimum size; size ticks coalesce to one relayout per frame, the release rebinds once and saves
 - FarmDetails: the saved geometry comes back on the next build's restore
+- FarmDetails: opens 920 px wide and sizes no narrower than 760 px (#46 F66)
+- FarmDetails: a stored width under the minimum is lifted to it on open (#46 F66)
+- FarmDetails: at the minimum width every money column fits a full g/s/c value and the name column stays usable (#46 F66)
 - FarmDetails: the open session refreshes live, coalesced, and follows its finish into the saved list
 - FarmDetails: a window whose session is gone closes; a saved session ignores gain traffic
 - FarmDetails: Open refuses with no session, while stood down and while visibility hides
@@ -3568,7 +3571,7 @@ Total.
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 23 |
 | test_farm_panel.lua | 41 |
-| test_farm_details.lua | 33 |
+| test_farm_details.lua | 36 |
 | test_farm_tab.lua | 31 |
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 16 |
@@ -3602,4 +3605,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3071** |
+| **Total** | **3074** |

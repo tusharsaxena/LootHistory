@@ -247,6 +247,17 @@ AH) and Gross and Net across**, two 114 px money columns that hold 12,345g 67s 8
 Total and Per hour are 102 px each beside its labels, which holds a value up to 9,999g 99s 99c (a
 larger one ellipsizes). A HUD box holds a full rate with its `/h`.
 
+**The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower
+than **760 px** (300 high; the corner grip's bounds, `NS.MakeResizable`'s `minWidth`). The minimum is
+measured from the widest tab, Items: Qty 40, Vendor/u, Vendor, AH/u and AH at 110 px each, Source 76
+(556 fixed), the scroll bar's 24 px and the 2 x 10 px side padding, which leaves the item name 160 px;
+the default gives the name 160 more. The Money tab's Amount is 110 px, the Log's Value 114 (a cost is
+negative) and Costs' Amount 120, so every money column holds a full `12,345g 67s 89c` at the minimum
+and none shrinks. The six tabs fit the strip at that width too. A stored `settings.farm.details`
+width or height under the minimum (one saved by the older 480 px window) is lifted to it when the
+window restores its geometry, on screen and in the store. The constants are `FD.DEFAULT_W`,
+`FD.DEFAULT_H`, `FD.MIN_W` and `FD.MIN_H`.
+
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
 Currencies, the Log) draws the History window's source hue, `modules/AnalyticsFormat.lua`'s

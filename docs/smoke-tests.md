@@ -3164,9 +3164,14 @@ quality color. Drag the window to its smallest size, then as wide as the screen 
 the last column header (Money's **Share**, Costs' **Amount**, Items' **Source**) stays inside the
 window, the header band spans the table above the rows, and the name column takes the spare width.
 Shrink the window while on Items, then switch to Money → its columns fit too. Open History's Farm tab
-and the sessions list at their smallest widths → no header runs past the right edge. Fail: a header
-or cell cut off at the right edge, a tab without shaded rows, or a Source in the plain body color.
-Result:
+and the sessions list at their smallest widths → no header runs past the right edge. Size (#46 F66):
+a fresh profile opens the window about 920 px wide, and the grip stops at about 760 px; at that
+smallest width, on a session with a five-digit gold item (or a simulated one), Items' Vendor/u,
+Vendor, AH/u and AH, Money's Amount and the Log's Value each show the full `12,345g 67s 89c` with no
+`...`, the item names keep a readable column, and all six tabs fit the strip. A width saved by an
+older build under 760 px comes back at 760. Fail: a header or cell cut off at the right edge, a money
+value ending in `...` at the smallest width, a tab without shaded rows, or a Source in the plain
+body color. Result:
 
 **FARM-31. The sessions list and the summary (F9).** Client: both. Finish three sessions, two in
 one zone with a long name and one elsewhere, then open the panel's **Sessions** → a tool row with
@@ -4102,6 +4107,11 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 5's Details width (#46, F66, H7, 2026-12-05), awaiting the owner, on both
+clients: FARM-30 amended (the Details window opens about 920 px wide, sizes no narrower than about
+760 px, and every money column shows a full g/s/c value at that width; a narrower saved width comes
+back at the minimum).
 
 Added by feedback round 5's summary buttons (#46, F65, H6, 2026-12-05), awaiting the owner, on both
 clients: FARM-31 amended (the summary's Details and Close centered in a row above the footer, the
