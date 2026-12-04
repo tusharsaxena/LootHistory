@@ -37,6 +37,10 @@ with a first-run picker, a slash command and a Settings row (F61–F63).
 | H3 | The first-run picker (F62): window, preview, latch, skin picker ordering, combat hold, hides | done | H3-46: First-run toast preset picker before the skin picker |
 | H4 | The Toasts page's Presets row (F63 settings half); docs ripple | done | H4-46: The Toasts page's Presets row; the round's docs ripple |
 | R5 | Whole-branch review, fixes, docs, push, report | done | R5-46: Review fixes: stand-down keeps the feeds locked, an outside apply re-baselines the picker |
+| H5 | Gold in g/s/c on every screen; compact form retired; columns widened (F64) | pending | |
+| H6 | Session summary's Details and Close in a centered row above the footer (F65) | pending | |
+| H7 | Session details window default and minimum width; money columns fit (F66) | pending | |
+| R7 | Review of H5–H7, fixes, push, report | pending | |
 | R6 | After the owner's go-ahead: merge, close #46, delete the branch | pending | |
 
 ## Tasks
@@ -59,3 +63,15 @@ with a first-run picker, a slash command and a Settings row (F61–F63).
 - **H4.** The Presets row on the Toasts page (page-wide, beside `hideAlerts`): a dropdown and an
   "Apply preset…" button through the confirm. Docs: schema.md, settings-panel.md, slash-dispatch.md,
   smoke-tests.md (new PRESET-* rows), farm.md, ARCHITECTURE module map, README, test-cases.md, badge.
+- **H5.** `modules/FarmModel.lua` (`GoldCoins`, `RateCoins` lose `compact`; `RateText` becomes
+  `CopperText`'s shape), and the callers' column widths: `FarmHud.lua` (box rates), `FarmPanel.lua`
+  (Session, Gold per hour), `FarmTab.lua` (Total, Gross/h, the summary rates), `FarmDetails.lua`
+  (summary lists, details lists), `ToastContent.lua` (farm rate), `Farm.lua` (finish line). Tests:
+  the formatters' new output, each surface's text for a sub-gold and a 1,234g 56s 78c value, and the
+  widths fitting at the default and minimum sizes. Docs: farm.md, smoke FARM rows.
+- **H6.** `FarmDetails.lua` `buildSummaryBody`/`LayoutSummary`: the buttons parent to the window,
+  centered as a pair in a row between the body and the footer; height = body + gap + row + footer.
+  Tests: the pair is centered, sits above the footer, and the window grows by the row.
+- **H7.** `FarmDetails.lua` `DEFAULT_W`/`MIN_W` and the details lists' money column widths; a stored
+  `settings.farm.details.w` below the new minimum is lifted on open. Tests: the minimum, the lift, and
+  the money columns' widths fitting a full value.

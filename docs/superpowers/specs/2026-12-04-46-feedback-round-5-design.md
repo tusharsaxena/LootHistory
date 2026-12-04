@@ -1,6 +1,6 @@
-# Feedback round 5 (2026-12-04, issue #46): farm window chips and buttons, toast presets
+# Feedback round 5 (2026-12-04, issue #46): farm window chips and buttons, toast presets, gold in g/s/c
 
-The owner's feedback of 2026-12-04 (#46), with screenshots, and the owner's answers the same day.
+The owner's feedback of 2026-12-04 (#46), with screenshots, and the owner's answers the same day. F64–F66 are the owner's follow-ups the same evening, added after H1–H4 were planned.
 This file records the decisions. Where it disagrees with an earlier round's spec, this file wins.
 
 ## Intent
@@ -19,6 +19,9 @@ switch setups with one command, and should not lose their styling when they do.
 | F61 | Toast presets | Four **toast presets**, each setting only the feeds' **enabled, kinds, slot, x, y, grow, shown and minQuality**. Style, motion, countdown bar, toast layouts, highlights, hidden sources and the page-wide switches are untouched. See *The presets* below. |
 | F62 | Preset picker | A **first-run preset picker modelled on Ka0s Aura Master's** (`AuraMaster/settings/PresetPicker.lua`). It is offered once per profile on a **new or reset profile**, before the skin picker, and **existing profiles never see it unprompted** (a migration marks them seen). It also opens on demand from `/lh toast preset` with no name. See *The picker* below. |
 | F63 | Apply surfaces | `/lh toast preset <name>`, alias `/lh preset toast <name>`, applies a preset; with no name it opens the picker. The Toasts page gets a page-wide **Presets** row: a dropdown plus an "Apply preset…" button. Outside the first-run picker, every apply goes through a **confirm** (StaticPopup) that says the feeds' placement and contents will be replaced and their look kept. |
+| F64 | Gold everywhere in g/s/c | Every gold amount on every screen reads in **gold, silver and copper**: the farm windows' compact whole-gold form retires. `FarmModel.GoldCoins` and `RateCoins` draw the full `Coins` form (`NS.Compat.CoinMarkup` without `compact`), and the chat's `RateText` becomes `CopperText`'s shape. That covers the farm HUD's per-hour rates, the farm window's Session and Gold per hour tables, the Session summary's Top items and By source, the sessions list's Total and Gross/h (both the Farm tab and the Farm window), the Session details lists, the farm rate on toasts, and the session-finish chat line. Columns widen so a full value is not ellipsized at the window's default and minimum width. History, Insights, the ledger and the tooltips already read in g/s/c (`NS.Util.FormatMoney`). The Timeline chart's axis labels stay whole gold (crowding; builder's call, the owner may revisit). |
+| F65 | Session summary buttons | The Session summary window's **Details and Close buttons move out of the footer** into their own row **above it, centered** as a pair. The footer stays. The window's height is the body, the gap, the button row and the footer. |
+| F66 | Session details width | The Session details window's **default and minimum width grow** so it reads uncramped and its money columns (Vendor/u, Vendor, AH/u, AH) fit full g/s/c values without ellipsis at the minimum width. A stored narrower width is lifted to the new minimum on open. |
 
 ## The presets
 
