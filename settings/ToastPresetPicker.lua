@@ -19,6 +19,10 @@ local _, NS = ...
 --                                   lock it found put back, a held start dropped. `r` true when the
 --                                   active profile was just replaced (a reset or a copy): its feeds are
 --                                   the replacement's, so no snapshot is written over them.
+--   NS.ToastPresetPickerAdopt()     a preset confirmed elsewhere while the window is up (the slash
+--                                   verb's or the Toasts page's confirm, NS.ToastPresets.ApplyAndSay):
+--                                   the snapshot dropped and the dropdown repainted, so that apply is
+--                                   the new baseline and Not now keeps it.
 --   NS.ToastPresetPickerHolding()   true while the window is up or a start is held: core/SkinSetup.lua's
 --                                   skin picker waits behind it, so the two never show at once.
 --   NS.ToastPresetPicker            { frame, state }: the window once built and its session state, for
@@ -116,9 +120,12 @@ local function recordFound()
   state.unlockedAtOpen = u
 end
 
---- The test mode and lock the window found, put back.
+--- The test mode and lock the window found, put back. On a stood-down addon the lock stays as
+--- Toasts:Disable left it (every feed locked): an unlock there would show a draggable feed with
+--- samples while the addon is off.
 local function putBackFound()
   setTestMode(state.testAtOpen)
+  if NS.IsStoodDown and NS.IsStoodDown() then return end
   setUnlocked(state.unlockedAtOpen)
 end
 
@@ -425,6 +432,14 @@ function NS.ShowToastPresetPicker()
     return nil
   end
   return show(false)
+end
+
+function NS.ToastPresetPickerAdopt()
+  local f = Picker.frame
+  if not (f and f:IsShown()) then return end
+  state.snap, state.picked = nil, false
+  state.sel = NS.ToastPresets.Match()
+  refresh()
 end
 
 function NS.HideToastPresetPicker(replaced)

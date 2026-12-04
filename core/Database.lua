@@ -319,6 +319,24 @@ end
 -- was off), so the new defaults change nothing on screen. A fresh install, no history yet, has nothing
 -- to keep and is left on the new defaults. Idempotent (only unset values are written).
 local OLD_MAIN_KINDS = { "reputation", "xp", "skill" }
+
+--- `parent[key]` as a table: the stored one, or a new empty one written in its place.
+local function subTable(parent, key)
+  if type(parent[key]) ~= "table" then parent[key] = {} end
+  return parent[key]
+end
+
+--- One profile's feeds under the old defaults, wherever it stored nothing.
+local function keepProfileFeeds(prof)
+  local feeds = subTable(subTable(subTable(prof, "settings"), "toasts"), "feeds")
+  local kinds = subTable(subTable(feeds, "main"), "kinds")
+  for _, k in ipairs(OLD_MAIN_KINDS) do
+    if kinds[k] == nil then kinds[k] = true end
+  end
+  local progress = subTable(feeds, "progress")
+  if progress.enabled == nil then progress.enabled = false end
+end
+
 local function keepFeedsUnderNewDefaults(g)
   -- An account with history predates this step; so does any profile that already stores settings of
   -- its own, whatever the history (a purge, a short retention). A blank profile on an empty account
@@ -330,18 +348,7 @@ local function keepFeedsUnderNewDefaults(g)
   local n = 0
   for _, prof in pairs(profiles) do
     if type(prof) == "table" and (olderAccount or type(prof.settings) == "table") then
-      prof.settings = type(prof.settings) == "table" and prof.settings or {}
-      local t = prof.settings
-      t.toasts = type(t.toasts) == "table" and t.toasts or {}
-      t.toasts.feeds = type(t.toasts.feeds) == "table" and t.toasts.feeds or {}
-      local feeds = t.toasts.feeds
-      feeds.main = type(feeds.main) == "table" and feeds.main or {}
-      feeds.main.kinds = type(feeds.main.kinds) == "table" and feeds.main.kinds or {}
-      for _, k in ipairs(OLD_MAIN_KINDS) do
-        if feeds.main.kinds[k] == nil then feeds.main.kinds[k] = true end
-      end
-      feeds.progress = type(feeds.progress) == "table" and feeds.progress or {}
-      if feeds.progress.enabled == nil then feeds.progress.enabled = false end
+      keepProfileFeeds(prof)
       n = n + 1
     end
   end

@@ -92,7 +92,9 @@ local function widthOf(feeds, fid)
 end
 
 --- The x of a feed that sits `D.WALLET_GAP` left of feed `of` in preset `set`: the other feed's x less
---- its width (from the profile) less the gap, held inside the nudge range.
+--- its width (from the profile) less the gap, held inside the nudge range. KNOWN LIMIT: with Loot at
+--- x -220, a Loot width above 368 (600 - 220 - 12) puts the spec's x outside the range, and the held x
+--- overlaps the Wallet onto Loot; the spec's placement has no answer there (R5-46, owner's call).
 local function leftOfX(set, of, feeds)
   local x = (set[of].x or 0) - widthOf(feeds, of) - D.WALLET_GAP
   local max = NS.Constants and NS.Constants.TOAST_NUDGE_MAX or 600

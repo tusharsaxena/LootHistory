@@ -246,6 +246,29 @@ test("Preset picker: /lh toast preset with no name opens it", around(function()
   assertTrue(NS.ToastPresetPickerHolding(), "and it holds the skin picker")
 end))
 
+test("Preset picker: a preset confirmed elsewhere during the preview survives Not now", around(function()
+  -- red under: the picker's snapshot, taken before the outside apply, written back by Not now.
+  local popups = {}
+  local real = M.StaticPopup_Show
+  M.StaticPopup_Show = function(which, a, b, data) popups[#popups + 1] = { which, a, b, data }; return {} end
+  local ok, err = pcall(function()
+    NS.Schema:Set(SEEN, true)
+    local f = NS.ShowToastPresetPicker()
+    f.dd.onSelect("expert")
+    quietly(function() NS.Slash:OnSlash("toast preset simple") end)
+    assertEqual(#popups, 1, "the slash verb asks first")
+    quietly(function() M.StaticPopupDialogs[TPr.POPUP].OnAccept(nil, popups[1][4]) end)
+    assertTrue(shown(), "the picker stays up")
+    assertEqual(NS.ToastPresetPicker.state.snap, nil, "the confirmed apply is the new baseline")
+    assertEqual(NS.ToastPresetPicker.state.sel, "simple", "and the dropdown shows it")
+    f.notNow:__fire("OnClick")
+    assertEqual(TPr.Match(), "simple", "Not now keeps the confirmed apply")
+    assertFalse(testMode(), "and puts the test mode back")
+  end)
+  M.StaticPopup_Show = real
+  if not ok then error(err, 0) end
+end))
+
 -- ── this addon's own hides and the gear ──────────────────────────────────────────────────────
 
 test("Preset picker: this addon's own hide restores the preview but does not mark it seen", around(function(calls)
@@ -268,6 +291,25 @@ test("Preset picker: the stand-down takes it down, unmarked", around(function()
     assertEqual(NS.Schema:Get(SEEN), false)
   end)
   NS.Schema:Set("settings.enabled", true)
+  if not ok then error(err, 0) end
+end))
+
+test("Preset picker: the stand-down leaves the feeds locked, even unlocked at open", around(function()
+  -- red under: putBackFound unlocking again after Toasts:Disable cleared the lock (a stood-down
+  -- addon showing a draggable feed with samples).
+  NS.Toasts:SetUnlocked("main", true)
+  assertTrue(NS.State.toastUnlocked.main == true, "unlocked before the picker opens")
+  local f = NS.MaybeShowToastPresetPicker()
+  f.dd.onSelect("expert")
+  NS.Schema:Set("settings.enabled", false)
+  local ok, err = pcall(function()
+    assertFalse(shown(), "the stand-down hid it")
+    assertEqual(next(NS.State.toastUnlocked), nil, "no feed unlocked on the stood-down addon")
+  end)
+  NS.Schema:Set("settings.enabled", true)
+  for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
+    if NS.State.toastUnlocked[fid] then NS.Toasts:SetUnlocked(fid, false) end
+  end
   if not ok then error(err, 0) end
 end))
 

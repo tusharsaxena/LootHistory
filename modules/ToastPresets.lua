@@ -210,10 +210,12 @@ end
 
 -- ── the slash verb and its confirm (F63) ─────────────────────────────────────────────────────
 
---- Apply preset `id` and say so on one line.
+--- Apply preset `id` and say so on one line. A preset picker previewing meanwhile takes the apply
+--- as its new baseline (settings/, when it is loaded), so its Not now keeps what the player confirmed.
 function TPr.ApplyAndSay(id)
   local ok = TPr.Apply(id)
   if ok then NS.Print(L["Toast preset applied: %s."]:format(TPr.Label(id))) end
+  if ok and type(NS.ToastPresetPickerAdopt) == "function" then NS.ToastPresetPickerAdopt() end
   return ok and true or false
 end
 

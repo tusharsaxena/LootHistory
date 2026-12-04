@@ -2918,7 +2918,7 @@ Total.
 - Slash: an unknown preset prints the valid names; no name opens the picker, or names them
 - Slash: the toast help row names preset, and preset sits right after toast
 
-### test_toast_preset_picker.lua (14)
+### test_toast_preset_picker.lua (16)
 
 - Preset picker: due while presetPickerSeen is false and the addon stands up
 - Preset picker: it shows when due, and the skin picker waits behind it
@@ -2929,8 +2929,10 @@ Total.
 - Preset picker: the first-run Apply keeps the pick, asks nothing and marks it seen
 - Preset picker: an on-demand Apply restores the preview and asks first
 - Preset picker: /lh toast preset with no name opens it
+- Preset picker: a preset confirmed elsewhere during the preview survives Not now
 - Preset picker: this addon's own hide restores the preview but does not mark it seen
 - Preset picker: the stand-down takes it down, unmarked
+- Preset picker: the stand-down leaves the feeds locked, even unlocked at open
 - Preset picker: the gear marks it seen and opens Settings, with no skin picker
 - Preset picker: a switch restores into the profile it opened on, then offers the new one
 - Preset picker: a reset profile takes it down without a restore and offers it again
@@ -3565,7 +3567,7 @@ Total.
 | test_toast_feed.lua | 56 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 13 |
-| test_toast_preset_picker.lua | 14 |
+| test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 30 |
 | test_panel_toast_layout.lua | 28 |
@@ -3594,4 +3596,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3063** |
+| **Total** | **3065** |
