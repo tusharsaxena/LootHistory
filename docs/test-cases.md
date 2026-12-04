@@ -2957,12 +2957,12 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (30)
+### test_panel_toasts.lua (26)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
 - Toasts page: the banner lists the three feeds, in order, and picks Loot first
-- Toasts page: the strip is General, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28)
+- Toasts page: the strip is General, Presets, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28, #47)
 - Toasts page: picking a feed keeps the tab and filters the rows to that feed
 - Toasts rows: every feed emits the same leaves in the same order, stamped with its feed
 - Toasts rows: every path has a shipped default equal to the row's, and every FromSkin defaults true
@@ -2985,10 +2985,6 @@ Total.
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
-- Toasts page: General draws a page-wide Presets row after the alert row: the four presets and Apply preset... (#46 F63)
-- Toasts page: the Presets dropdown shows the preset the feeds match, or none (#46 F63)
-- Toasts page: Apply preset... asks first through the preset confirm, and Accept applies (#46 F63)
-- Toasts page: Apply preset... with nothing picked or matched says so and asks nothing (#46 F63)
 
 ### test_panel_toast_layout.lua (28)
 
@@ -3020,6 +3016,24 @@ Total.
 - Layout tab: Reset layout clears the picked icon (#43 F46)
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
+
+### test_panel_toast_presets.lua (15)
+
+- Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
+- Presets tab: the General tab no longer carries a Presets row (#47 P1)
+- Presets tab: the intro, the Preset dropdown, the status line, What it sets and the button pair (#47 P2)
+- Presets tab: What it sets names each feed's kinds, position and count, and Off (#47 P2)
+- Presets tab: a client without toast appearances masks the Appearances kind (#47 P2, Forever gate)
+- Presets tab: a pick previews it in ONE SETTINGS_CHANGED; a second pick swaps without a new snapshot (#47 P3)
+- Presets tab: Stop preview restores the feeds, the test mode and the lock found (#47 P3)
+- Presets tab: leaving it for another tab restores the preview (#47 P3)
+- Presets tab: closing Settings restores the preview (#47 P3)
+- Presets tab: a profile switch restores into the profile it previewed on (#47 P3)
+- Presets tab: a reset profile drops the snapshot rather than writing it over the reset (#47 P3)
+- Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
+- Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
+- Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
+- Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
 
 ### test_sim_seam.lua (11)
 
@@ -3578,8 +3592,9 @@ Total.
 | test_toast_presets.lua | 13 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 30 |
+| test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
+| test_panel_toast_presets.lua | 15 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3605,4 +3620,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3074** |
+| **Total** | **3085** |

@@ -65,7 +65,9 @@ three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `m
 (the sample toasts) and `modules/ToastBlizz.lua` (Blizzard alert hiding), with their settings page in
 `settings/SchemaToasts.lua` and `settings/PanelToasts.lua`. The toast presets (#46) are the data
 `defaults/ToastPresets.lua`, their apply, match, snapshot and slash verb `modules/ToastPresets.lua`, and
-the first-run toast preset picker `settings/ToastPresetPicker.lua`, which goes before the skin picker. Farm mode (#39) is the pure session model
+the first-run toast preset picker `settings/ToastPresetPicker.lua`, which goes before the skin picker, and
+the Toasts page's Presets tab `settings/PanelToastPresets.lua` (#47), which previews a preset on screen
+before it is kept. Farm mode (#39) is the pure session model
 `modules/FarmModel.lua`, its runtime `modules/Farm.lua` (the second receiver of
 `Ka0s_LootHistory_Gain`), the instance offer `modules/FarmOffer.lua` (D37: a pop-up on entering
 instanced content), `core/CompatFarm.lua` (its client reads), the companion panel and docked
@@ -207,10 +209,12 @@ setting (General, Style, Motion, Countdown and Behavior tabs, F28; the same leav
 feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
 `settings.toasts.hideAlerts`: 102 rows per feed (General 9, Layout 1, Style 43, Motion 7, Countdown 15, Behavior 27; Style's Icon group is #43's F47) plus the alert row on General
 and 307 in all, on both clients (each feed's three appearance rows are `toastAppearances`', which WoW Forever has too, #43 F43). Its banner picks the feed the tabs edit (session state), and the
-descriptor's `rowsForPage` keeps only that feed's rows. General closes with the page-wide **Presets** row
-(#46 F63, `settings/PanelToasts.lua`): a dropdown of the four toast presets showing the one the feeds
-match, and *Apply preset…* through the presets' confirm. It is no schema row (a preset is an act over
-the feed rows, not a stored setting), so the counts above do not change.
+descriptor's `rowsForPage` keeps only that feed's rows. The **Presets** tab, second after General (#47,
+`settings/PanelToastPresets.lua`), offers the four toast presets with a live preview (the preset written
+with toast test mode on, restored by Stop preview, any leave of the tab, closing Settings, a profile
+switch or the stand-down), what each sets per feed, and *Apply preset…* through the presets' confirm. It
+holds no schema row (a preset is an act over the feed rows, not a stored setting), so the counts above do
+not change.
 The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 26 rows
 (`settings/SchemaFarm.lua`): General 11 (the session's six under **Session**, Lock the farm panel among them (F30), then the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW
 Forever. Its `settings.farm.keep` is account-wide (`global.farmKeep`, D18) and reset-exempt, like the
@@ -705,7 +709,10 @@ facade with this addon as its **owner**.
   Escape and this addon's own hides restore it and put back the test mode and lock they found. Those
   hides are the stand-down, every profile event (first, beside `NS.HideSkinPicker`) and AceDB's
   `OnProfileShutdown` / `OnDatabaseShutdown`, both bound in `NS.BindLifecycle`, so a switch restores
-  into the profile the window opened on. See [settings-panel.md](settings-panel.md).
+  into the profile the window opened on. The Toasts page's Presets tab (#47) previews through the same
+  helpers (`NS.ToastPresets.PreviewPick` and its siblings) and ends on the same routes
+  (`NS.EndToastPresetsPreview`), and the two never both hold a preview: the picker's showing ends the
+  tab's, and a pick on the tab takes the picker down. See [settings-panel.md](settings-panel.md).
 - **Repaint flow.** `NS.ApplySkinChoice` runs right after `NS:InitDB` and first on every profile
   event (`core/LootHistory.lua`), applying the stored Scope, overrides and Font outline with the stored skin, and
   from each Skin tab row with only its own half. It calls

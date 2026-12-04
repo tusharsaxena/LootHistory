@@ -349,11 +349,16 @@ settings\PanelToasts.lua
 # CONVENTIONAL: the Toasts page's Layout tab editor (F20); settings\PanelToasts.lua reaches it at
 # call time, and it reaches NS.ToastsPage, NS.Options and the toast modules at call time only.
 settings\PanelToastLayout.lua
+# LOAD-BEARING POSITION: the Toasts page's Presets tab (#47); binds NS.ToastsPage.PRESETS_TAB and
+# NS.ToastPresets at load, so settings\PanelToasts.lua (and modules\, by section order) must be above.
+# settings\PanelToasts.lua reaches its Draw and Leave at call time.
+settings\PanelToastPresets.lua
 # CONVENTIONAL: the Farm page's builder, registered from P:Register (settings\Panel.lua) at call time.
 settings\PanelFarm.lua
 # CONVENTIONAL: the Profiles page's builder is registered from P:Register (settings\Panel.lua) at
 # addon:OnInitialize, after General's, so nothing here resolves at load.
 settings\Profiles.lua
-# CONVENTIONAL: the first-run toast preset picker (#46 F62). Builds its window on first show; reaches
-# NS.ToastPresets, NS.Toasts, NS.Schema and the widget seams at call time only.
+# CONVENTIONAL: the first-run toast preset picker (#46 F62). Builds its window on first show; binds
+# NS.ToastPresets (modules\, above by section order) at load and reaches NS.Toasts, NS.Schema, the
+# Presets tab and the widget seams at call time only.
 settings\ToastPresetPicker.lua

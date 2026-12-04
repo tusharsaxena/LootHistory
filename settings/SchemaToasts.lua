@@ -155,6 +155,9 @@ local KINDS = {
   { "item", "Items" }, { "money", "Money" }, { "currency", "Currencies" }, { "reputation", "Reputation" },
   { "appearance", "Appearances" }, { "xp", "Experience" }, { "skill", "Skill-ups" },
 }
+-- The same labels by leaf, for the Presets tab's What it sets lines (settings/PanelToastPresets.lua).
+ST.KIND_LABEL = {}
+for _, k in ipairs(KINDS) do ST.KIND_LABEL[k[1]] = k[2] end
 -- The Appearances kind and the New appearances highlight rows serve the toasts' appearances, on
 -- both clients (#43, F43).
 local APPEARANCE_CLIENTS = C.FEATURE_CLIENTS.toastAppearances

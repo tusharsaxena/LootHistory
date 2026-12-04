@@ -142,9 +142,9 @@ test("Toasts page: the banner lists the three feeds, in order, and picks Loot fi
   end)
 end)
 
-test("Toasts page: the strip is General, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28)", function()
+test("Toasts page: the strip is General, Presets, Layout, Style, Motion, Countdown, Behavior (F20, F25, F28, #47)", function()
   onPage("main", "General", function(_, ctx)
-    assertEqual(#ctx.__tabLayout.buttons, 6, "six tabs, the Layout tab second (N3.3b)")
+    assertEqual(#ctx.__tabLayout.buttons, 7, "seven tabs: Presets second (#47 P1), then Layout (N3.3b)")
     assertEqual(table.concat(ST.TABS, ","), "General,Layout,Style,Motion,Countdown,Behavior")
     local P = "settings.toasts.feeds.main."
     assertEqual(NS.Schema:FindRow(P .. "gap").group, "General", "gap and width are placement (F28)")
@@ -164,7 +164,7 @@ end)
 test("Toasts page: picking a feed keeps the tab and filters the rows to that feed", function()
   local seen
   local saved = O.RenderRows
-  -- The schema's rows only: the Presets row (#46 F63) is a nested path-less call from General's hook.
+  -- The schema's rows only: a host tab's path-less rows are not the filter's.
   O.RenderRows = function(ctx, rows, ...)
     if rows[1] and rows[1].path then seen = rows end
     return saved(ctx, rows, ...)
@@ -561,131 +561,5 @@ test("Toasts page: the Style tab draws the Icon group's rows (F47)", function()
     for _, label in ipairs({ "Show icon", "Zoom (%)", "Opacity", "Use the quality color" }) do
       assertTrue(findByLabel(widgets, label) ~= nil, "drawn: " .. label)
     end
-  end)
-end)
-
--- ── the Presets row (#46 F63, the settings half) ─────────────────────────────────────────────
-
-local TPr = NS.ToastPresets
-local APPLY_TEXT = "Apply preset\226\128\166"
-
---- The Presets row's dropdown and button among `widgets`.
-local function presetsRow(widgets)
-  local dd, btn
-  for _, w in ipairs(widgets) do
-    if w.type == "Dropdown" and w.labelText == "Preset" then dd = w end
-    if w.type == "Button" and w.text == APPLY_TEXT then btn = w end
-  end
-  return dd, btn
-end
-
---- Run `fn` with the live feeds and the gain feed held (onPage puts both back on the profile's own
---- feeds on its way out): a preset's kinds would otherwise register capture rows and seed baselines
---- for a few lines of a case (the leak gate, tests/run.lua).
-local function held(fn)
-  local Toasts, GF = NS.Toasts, NS.GainFeed
-  local refresh, recompute = Toasts.RefreshConfig, GF.Recompute
-  Toasts.RefreshConfig, GF.Recompute = function() end, function() end
-  local ok, err = pcall(fn)
-  Toasts.RefreshConfig, GF.Recompute = refresh, recompute
-  if not ok then error(err, 0) end
-end
-
---- Run `fn(shown)` with StaticPopup_Show recording every show.
-local function withPopups(fn)
-  local real, shown = mocks.StaticPopup_Show, {}
-  mocks.StaticPopup_Show = function(which, a, b, data) shown[#shown + 1] = { which, a, b, data }; return {} end
-  local ok, err = pcall(fn, shown)
-  mocks.StaticPopup_Show = real
-  if not ok then error(err, 0) end
-end
-
-test("Toasts page: General draws a page-wide Presets row after the alert row: the four presets and Apply preset... (#46 F63)", function()
-  onPage("progress", "General", function(widgets)
-    local dd, btn = presetsRow(widgets)
-    assertTrue(dd ~= nil, "a Preset dropdown on General, on any feed")
-    assertTrue(btn ~= nil, "an Apply preset... button")
-    assertEqual(table.concat(dd.order, ","), "simple,intermediate,advanced,expert", "the four, in order")
-    assertEqual(dd.list.simple, "Simple - 1 feed")
-    assertEqual(dd.list.intermediate, "Intermediate - 1 feed")
-    assertEqual(dd.list.advanced, "Advanced - 2 feeds")
-    assertEqual(dd.list.expert, "Expert - 3 feeds")
-    local at = {}
-    for i, w in ipairs(widgets) do
-      if w.type == "Heading" and w.text == ST.ALERTS_SUBGROUP then at.alerts = i end
-      if w.type == "Heading" and w.text == TP.PRESETS_SUBGROUP then at.presets = i end
-      if w == dd then at.dd = i end
-    end
-    assertEqual(TP.PRESETS_SUBGROUP, "Presets (all feeds)")
-    assertTrue(at.alerts and at.presets and at.alerts < at.presets and at.presets < at.dd,
-      "under its own heading, after the alert row's")
-  end)
-  onPage("main", "Style", function(widgets)
-    assertTrue(presetsRow(widgets) == nil, "General only")
-  end)
-end)
-
-test("Toasts page: the Presets dropdown shows the preset the feeds match, or none (#46 F63)", function()
-  onPage("main", "General", function(_, ctx)
-    held(function()
-      TPr.Apply("expert")
-      local dd = presetsRow(built(function() TP.Select("main") end))
-      assertEqual(dd.value, "expert", "a render shows the match")
-      -- An apply may redraw the page (a newer dropdown) or only refresh it (the same one): read the live one.
-      local function live()
-        for i = #AceGUI.__created, 1, -1 do
-          local w = AceGUI.__created[i]
-          if w.type == "Dropdown" and w.labelText == "Preset" and not w.__released then return w end
-        end
-      end
-      TPr.Apply("simple")
-      O.RefreshPanel(ctx, false)
-      assertEqual(live().value, "simple", "a refresh follows a preset applied elsewhere")
-      NS.Schema:Set(prefix("main") .. "shown", 9)
-      O.RefreshPanel(ctx, false)
-      assertEqual(live().value, nil, "an edited feed matches none")
-    end)
-  end)
-end)
-
-test("Toasts page: Apply preset... asks first through the preset confirm, and Accept applies (#46 F63)", function()
-  onPage("main", "General", function()
-    held(function()
-      withPopups(function(shown)
-        TPr.Apply("advanced")
-        local dd, btn = presetsRow(built(function() TP.Select("main") end))
-        dd:__fire("OnValueChanged", "expert")
-        assertEqual(dd.value, "expert", "the pick shows")
-        assertEqual(TPr.Match(), "advanced", "a pick writes nothing")
-        btn:__fire("OnClick")
-        assertEqual(#shown, 1, "a confirm")
-        assertEqual(shown[1][1], TPr.POPUP); assertEqual(shown[1][2], "Expert")
-        assertEqual(shown[1][4].name, "expert")
-        assertEqual(TPr.Match(), "advanced", "nothing is written before the confirm")
-        mocks.StaticPopupDialogs[TPr.POPUP].OnAccept(nil, shown[1][4])
-        assertEqual(TPr.Match(), "expert", "Accept applies")
-      end)
-    end)
-  end)
-end)
-
-test("Toasts page: Apply preset... with nothing picked or matched says so and asks nothing (#46 F63)", function()
-  onPage("main", "General", function()
-    held(function()
-      withPopups(function(shown)
-        NS.Schema:Set(prefix("main") .. "shown", 9)
-        local dd, btn = presetsRow(built(function() TP.Select("main") end))
-        assertEqual(dd.value, nil)
-        local out = {}
-        local cf = mocks.DEFAULT_CHAT_FRAME
-        local old = cf.AddMessage
-        cf.AddMessage = function(_, l) out[#out + 1] = l end
-        local ok, err = pcall(btn.__fire, btn, "OnClick")
-        cf.AddMessage = old
-        if not ok then error(err, 0) end
-        assertEqual(#shown, 0, "no confirm")
-        assertEqual(out[#out], NS.PREFIX .. " Pick a toast preset first.")
-      end)
-    end)
   end)
 end)
