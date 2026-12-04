@@ -2946,7 +2946,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (26)
+### test_panel_toasts.lua (30)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -2974,6 +2974,10 @@ Total.
 - Toasts page: while the addon is disabled the banner's acts refuse with the one disabled line (review of F32)
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
+- Toasts page: General draws a page-wide Presets row after the alert row: the four presets and Apply preset... (#46 F63)
+- Toasts page: the Presets dropdown shows the preset the feeds match, or none (#46 F63)
+- Toasts page: Apply preset... asks first through the preset confirm, and Accept applies (#46 F63)
+- Toasts page: Apply preset... with nothing picked or matched says so and asks nothing (#46 F63)
 
 ### test_panel_toast_layout.lua (28)
 
@@ -3563,7 +3567,7 @@ Total.
 | test_toast_presets.lua | 13 |
 | test_toast_preset_picker.lua | 14 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 26 |
+| test_panel_toasts.lua | 30 |
 | test_panel_toast_layout.lua | 28 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3590,4 +3594,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3059** |
+| **Total** | **3063** |

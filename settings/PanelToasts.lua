@@ -173,13 +173,53 @@ local function drawHideSources(ctx)
   if row and scroll and makeMultiCheck then makeMultiCheck(ctx, row, scroll) end
 end
 
+-- The Presets row (#46 F63's settings half): page-wide, so it closes the General tab under its own
+-- heading right after the alert row's, on whichever feed the banner picked. The dropdown shows the
+-- player's pick, or else the preset the feeds match now (NS.ToastPresets.Match), or none; the pick is
+-- session state and writes nothing. Apply preset... goes through the preset confirm
+-- (NS.ToastPresets.Confirm), which writes the three feeds in one batch on Accept. A preset is an act
+-- over many rows, not a stored setting, so the dropdown is a path-less row bound to the pick (the
+-- library's record-backed arm, as the Layout tab's Copy to is) and the button the library's
+-- InlineButtonPair; both are drawn from the alert row's afterSubgroup hook.
+TP.PRESETS_SUBGROUP = "Presets (all feeds)"
+local presetPick   -- the dropdown's pick, cleared by an apply; never stored
+
+local function shownPreset() return presetPick or NS.ToastPresets.Match() end
+
+local function applyPreset()
+  local id = shownPreset()
+  if not id then return NS.Print(L["Pick a toast preset first."]) end
+  presetPick = nil
+  return NS.ToastPresets.Confirm(id)
+end
+
+local function presetValues()
+  local TPr, out = NS.ToastPresets, {}
+  for i, id in ipairs(TPr.Names()) do out[i] = { value = id, text = TPr.ChoiceLabel(id) } end
+  return out
+end
+
+local function drawPresets(ctx)
+  if not NS.ToastPresets then return end
+  O.RenderRows(ctx, { { field = "toastPreset", type = "string", subgroup = L[TP.PRESETS_SUBGROUP],
+    label = L["Preset"], values = presetValues,
+    tooltip = L["Where the toast feeds sit and what they show, set in one go. The preset the feeds match "
+      .. "now is shown; none shows once you change one. Picking writes nothing: Apply preset... does."],
+    get = function() return shownPreset() end, set = function(v) presetPick = v end } })
+  O.InlineButtonPair(ctx,
+    { text = L["Apply preset\226\128\166"],
+      tooltip = L["Replace where the toast feeds sit and what they show with the picked preset. Their look "
+        .. "is kept. Asks first."],
+      onClick = guarded(applyPreset) }, nil)
+end
+
 -- ── the render ───────────────────────────────────────────────────────────────────────────────
 
 -- The Layout tab's editor (F20), reached at call time: settings/PanelToastLayout.lua loads below.
 local function drawLayout(ctx) NS.ToastLayoutPage.Draw(ctx) end
 
 local TAB_OPTS = {
-  afterSubgroup = { Details = drawHideSources },
+  afterSubgroup = { Details = drawHideSources, [NS.SchemaToasts.ALERTS_SUBGROUP] = drawPresets },
   tabs = { { key = "Layout", label = "Layout", render = drawLayout } },
   disabledFor = function() return NS.AddonIsOff and NS.AddonIsOff() end,
   disabledNotice = "Loot History is disabled. Nothing here takes effect until Enable Loot History is ticked "

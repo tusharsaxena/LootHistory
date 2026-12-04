@@ -85,12 +85,7 @@ local function paint(member, ...)
   if type(fn) == "function" then return fn(...) end
 end
 
-local function choiceLabel(id)
-  local n = NS.ToastPresets.FeedCount(id)
-  local name = L[NS.ToastPresets.Label(id)]
-  if n == 1 then return L["%s - 1 feed"]:format(name) end
-  return L["%s - %d feeds"]:format(name, n)
-end
+local function choiceLabel(id) return NS.ToastPresets.ChoiceLabel(id) end
 
 -- ── the toast test mode and the lock ─────────────────────────────────────────────────────────
 

@@ -53,6 +53,15 @@ function TPr.Label(name) return field(name, "label") end
 function TPr.FeedCount(name) return field(name, "feeds") end
 function TPr.Description(name) return field(name, "description") end
 
+--- The preset's line in a dropdown, "Expert - 3 feeds": the first-run picker's and the Toasts
+--- page's Presets row's (settings/ToastPresetPicker.lua, settings/PanelToasts.lua). nil when unknown.
+function TPr.ChoiceLabel(name)
+  local label, n = TPr.Label(name), TPr.FeedCount(name)
+  if not label then return nil end
+  if n == 1 then return L["%s - 1 feed"]:format(L[label]) end
+  return L["%s - %d feeds"]:format(L[label], n)
+end
+
 --- The labels, joined for a chat line: "Simple, Intermediate, Advanced, Expert".
 function TPr.LabelList()
   local out = {}
