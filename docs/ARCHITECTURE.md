@@ -1025,6 +1025,15 @@ and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` she
 
 ## Known limitations
 
+- **The Feed banner is drawn over the Toasts page's Presets tab (#47 P4, an open owner decision).**
+  The spec's P4 hides it there; options-ui-§14 says the band keeps the picker permanently above the
+  strip, so the build held P4 for the owner instead of deviating (the plan's ledger,
+  `docs/superpowers/plans/2026-12-05-47-presets-tab.md`). It is **not** a ratified deviation and has
+  no row in the register above. Until the owner picks one of the three ways out (implement P4 with a
+  register row, change the standard upstream, or amend the spec to keep the banner), a banner act made
+  while the tab previews is undone without a word when the preview ends: **New feed**, **Reset feed…**
+  and **Unlock** write preset-owned fields (a feed's switch, its place) or the lock, and Stop preview,
+  a tab leave or closing Settings writes the snapshot, and the lock found, back over them.
 - **WoW Forever is built from its interface files, not yet measured in game.** Every Forever row in
   [§ Per-client features](#per-client-features-clients-4) and [forever-quirks.md](forever-quirks.md) rests on the 1.60.1
   interface files and other addons' Forever code. Each has a safe default and a probe

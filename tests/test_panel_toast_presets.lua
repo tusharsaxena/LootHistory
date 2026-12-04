@@ -370,6 +370,30 @@ test("Presets tab: opening the picker ends the tab's preview, and a tab pick end
   assertEqual(NS.Schema:Get(SEEN), true)
 end)
 
+test("Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)", function()
+  -- red under: a pick that reaches the tab in combat (a control outside the library's write seam), whose
+  -- NS.HideToastPresetPicker drops the PLAYER_REGEN_ENABLED hold, so neither the toast preset picker nor
+  -- the skin picker behind it shows this session.
+  local before = line()
+  NS.Schema:Set(SEEN, false)
+  NS.HideToastPresetPicker()
+  onTab()   -- drawn before the fight: the library refuses a structural render in combat
+  local real = M.InCombatLockdown
+  M.InCombatLockdown = function() return true end
+  local ok, err = pcall(function()
+    assertEqual(NS.MaybeShowToastPresetPicker(), nil, "held in combat")
+    pick("simple")
+    assertEqual(Tab.state.snap, nil, "the library's combat lock refused the pick")
+    assertEqual(line(), before, "nothing written")
+    assertTrue(NS.ToastPresetPickerHolding(), "the held start survives")
+    M.InCombatLockdown = function() return false end
+    M.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(NS.ToastPresetPicker.frame:IsShown(), "the combat edge shows the picker")
+  end)
+  M.InCombatLockdown = real
+  if not ok then error(err, 0) end
+end)
+
 test("Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)", function()
   local popups = {}
   local real = M.StaticPopup_Show

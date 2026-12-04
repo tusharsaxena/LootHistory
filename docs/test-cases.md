@@ -3017,7 +3017,7 @@ Total.
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
-### test_panel_toast_presets.lua (15)
+### test_panel_toast_presets.lua (16)
 
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
 - Presets tab: the General tab no longer carries a Presets row (#47 P1)
@@ -3033,6 +3033,7 @@ Total.
 - Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
 - Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
+- Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)
 - Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
 
 ### test_sim_seam.lua (11)
@@ -3594,7 +3595,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
-| test_panel_toast_presets.lua | 15 |
+| test_panel_toast_presets.lua | 16 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3620,4 +3621,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3085** |
+| **Total** | **3086** |
