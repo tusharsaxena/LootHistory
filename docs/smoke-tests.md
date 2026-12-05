@@ -55,7 +55,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 30 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54) and the toasts above the windows (TOAST-30, #45 F57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 12 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, and the presets on WoW Forever |
-| FARM-1 to 35 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64) |
+| FARM-1 to 35 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -3116,34 +3116,43 @@ Result:
 
 **FARM-21. The instance offer starts a session.** Client: both. With no session open and the Farm
 page's **Instances** switches on, enter a dungeon (a follower dungeon or a normal one) → about two
-seconds after the loading screen a pop-up reads *You entered <dungeon>. Start a farm session?* with
-**Start session** and **Not now**. **Start session** → `farm session started.` and the panel opens,
-exactly as its own Start does. Fail: no pop-up, a session started without one, or a pop-up in the
-open world. Result:
+seconds after the loading screen a small skinned window titled **Farm session** opens, centered about
+three quarters of the way up the screen, in the same look as the toast preset picker (`/lh toast
+preset`): the gear and close marks in its title bar, *You entered <dungeon>. Start a farm session?*
+wrapped in its body, **Start session** (the primary button) and **Not now** on one row, and the footer
+*Turn this off in Settings > Farm.* No "Ka0s" in the window. It can be dragged. **Start session** →
+the window closes, `farm session started.` and the panel opens, exactly as its own Start does. Enter
+another dungeon and press the gear → the window closes and Settings opens on the Farm page; that
+dungeon is answered (it does not ask again on a `/reload`). Enter another and press Escape, then
+another and press the close mark → each closes it as **Not now**. Press Alt-Z with it up → it hides
+with the UI and is back (still unanswered) on Alt-Z again. Pull a mob as you zone in → it still opens
+in combat, with no Lua error. Fail: a stock Blizzard pop-up, no window, a session started without
+one, a window in the open world, the gear or Escape leaving the instance unanswered, or a Lua error.
+Result:
 
 **FARM-22. End and start new, and Keep current.** Client: both. Start a session in the open world and
-loot something, then enter a dungeon → the pop-up reads *You entered <dungeon>. End the current farm
+loot something, then enter a dungeon → the offer window reads *You entered <dungeon>. End the current farm
 session and start a new one?* with **End and start new** and **Keep current**. **End and start new** →
 the finish line and the summary of the first session, then `farm session started.` for a new one.
 Repeat with a paused session and press **Keep current** → the session is still open and still paused.
-Fail: the first session lost or discarded with loot in it, or a second pop-up. Result:
+Fail: the first session lost or discarded with loot in it, or a second offer. Result:
 
 **FARM-23. No nagging, and leaving hides it.** Client: both. In a dungeon, answer **Not now**. Die and
-run back, `/reload`, leave and come back in → no pop-up each time. Enter a different instance (a
+run back, `/reload`, leave and come back in → no offer each time. Enter a different instance (a
 raid, a delve, a battleground or an arena) → it asks again. Enter a dungeon and leave before
-answering → the pop-up closes as you load out, and coming back in asks again. Answer **Not now** in
-a dungeon, enter a different instance and walk out of its pop-up unanswered, then go back into the
-first dungeon → it asks again. With the Start pop-up up, start a session from the panel or `/lh farm
-start` → the pop-up closes. Fail: a pop-up on a run-back or a reload, one left open outside the
+answering → the window closes as you load out, and coming back in asks again. Answer **Not now** in
+a dungeon, enter a different instance and walk out of its offer unanswered, then go back into the
+first dungeon → it asks again. With the Start offer up, start a session from the panel or `/lh farm
+start` → the window closes. Fail: an offer on a run-back or a reload, one left open outside the
 instance, or a Start session button left up that does nothing. Result:
 
 **FARM-24. The Instances switches.** Client: both. On Farm → General the five session rows sit under
 **Session** and the five offer rows under **Instances**. Untick **Offer a farm session in instances**
 → the four kind rows gray out and their tooltips end *Needs Offer a farm session in instances.*;
-enter an instance → no pop-up. Tick it again, untick **Dungeons** → a dungeon is quiet and a
+enter an instance → no offer. Tick it again, untick **Dungeons** → a dungeon is quiet and a
 raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it has no delves or
-scenarios). Switch the addon off with `/lh disable` inside an instance → no pop-up; `/lh enable` there
-→ it asks (unless that instance was answered). Fail: a pop-up with its switch off, or while the addon
+scenarios). Switch the addon off with `/lh disable` inside an instance → no offer (a shown one closes); `/lh enable` there
+→ it asks (unless that instance was answered). Fail: an offer with its switch off, or while the addon
 is disabled. Result:
 
 **FARM-25. Coin icons (F7).** Client: both. Start a session, loot coin and a few items, then open the

@@ -69,8 +69,8 @@ the first-run toast preset picker `settings/ToastPresetPicker.lua`, which goes b
 the Toasts page's Presets tab `settings/PanelToastPresets.lua` (#47), which previews a preset on screen
 before it is kept. Farm mode (#39) is the pure session model
 `modules/FarmModel.lua`, its runtime `modules/Farm.lua` (the second receiver of
-`Ka0s_LootHistory_Gain`), the instance offer `modules/FarmOffer.lua` (D37: a pop-up on entering
-instanced content), `core/CompatFarm.lua` (its client reads), the companion panel and docked
+`Ka0s_LootHistory_Gain`), the instance offer `modules/FarmOffer.lua` (D37: a small Ka0s window on entering
+instanced content, built like the toast preset picker), `core/CompatFarm.lua` (its client reads), the companion panel and docked
 sessions list `modules/FarmPanel.lua`, the list widget and static table `modules/FarmList.lua`, the HUD
 `modules/FarmHud.lua` (the panel's zone, state badge, Gross / Net switch, boxes and chips), the Details window and
 summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` and test mode's
@@ -511,7 +511,7 @@ The Reconciler's rows register only while `settings.trackLedger` is on, one even
 | `PLAYER_DEAD` | `Farm:OnDeath`: one death on the open session | `modules/Farm.lua` |
 | `PLAYER_FLAGS_CHANGED` (unit `player`, the `farmUnit` frame) | `Farm:OnFlags`: an AFK flag pauses a running session (F3, **Pause when AFK**), clearing it resumes an AFK pause; a nil `Compat.IsPlayerAFK` changes nothing | `modules/Farm.lua` |
 | `PLAYER_LOGOUT` / `PLAYER_CAMPING` / `PLAYER_QUITING` / `LOGOUT_CANCEL` | the farm session's lifecycle, **not** event rows (a real logout must reach them while a simulation runs): `PLAYER_LOGOUT` finishes the session as `logout` with a fresh logout intent and suspends it otherwise; the camping and quitting events stamp the intent and `LOGOUT_CANCEL` clears it. Registered straight on `Farm.__ev` while a session is open | `modules/Farm.lua` |
-| `PLAYER_ENTERING_WORLD` / `ZONE_CHANGED_NEW_AREA` (the offer's own `FarmOffer.__ev`) | the instance offer (D37): each (re)arms one `C.FARM.OFFER_DELAY` (2 s) settle timer, whose read (`Compat.CurrentInstance`) may raise `KA0S_LOOTHISTORY_FARM_OFFER`. **Not** event rows (not capture; a simulation never offers). Registered while the addon stands up and **Offer a farm session in instances** is on, with or without a session, on both clients | `modules/FarmOffer.lua` |
+| `PLAYER_ENTERING_WORLD` / `ZONE_CHANGED_NEW_AREA` (the offer's own `FarmOffer.__ev`) | the instance offer (D37): each (re)arms one `C.FARM.OFFER_DELAY` (2 s) settle timer, whose read (`Compat.CurrentInstance`) may show the offer window `LootHistoryFarmOffer`. **Not** event rows (not capture; a simulation never offers). Registered while the addon stands up and **Offer a farm session in instances** is on, with or without a session, on both clients | `modules/FarmOffer.lua` |
 | `hooksecurefunc` `Logout` / `Quit` / `ForceQuit` / `CancelLogout` / `ReloadUI` / `C_UI.Reload` | the logout intent's set and clear (`Compat.HookLogoutFamily`, `core/CompatFarm.lua`), installed once per client session at the first `Farm:Enable`, each body gated on the latch. Not `NS.HOOK_ROWS` | `modules/Farm.lua` |
 
 All flavor-varying or deprecated calls behind these handlers are routed through
@@ -594,7 +594,7 @@ and Blizzard's tiers included. The addon owns five tiers, by the standard's keys
 clamped; frame-layering-§1 T4, standard v2.123.0), `WINDOW` (HIGH:
 the History window, the farm Details and summary windows and the farm sessions list docked to the panel, #39, each toplevel and clamped, every
 pane inside them inherited), `ALERT` (DIALOG: the toast feeds' containers, #38, not toplevel; a documented deviation from T5's HIGH, #45 F57, below), `MODAL` (DIALOG: the
-Export modal, toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
+Export modal and the farm session offer window `LootHistoryFarmOffer`, D37, each toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
 dismissed by `GLOBAL_MOUSE_DOWN` with no click catcher, closed by the window's `OnHide` and the
 disable ladder). It writes no frame level; the library's grip (+10) is the only explicit band in a
 window. `tests/test_layers.lua` pins all of it through the kit's layer recorder. The toast feeds'

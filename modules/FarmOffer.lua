@@ -10,8 +10,8 @@ local L = NS.L
 -- 2026-11-27-39-farm-mode-design.md §5.10). Entering instanced content (a dungeon, a raid, a delve or
 -- another scenario, a battleground or an arena) asks whether to start a farm session; it never starts
 -- one by itself. With a session already open (running or paused) it asks whether to end it and start
--- a new one. The decision is pure (FarmModel.OfferKind); this file owns when it is asked, the popup,
--- and the two answers:
+-- a new one. The decision is pure (FarmModel.OfferKind); this file owns when it is asked, the window
+-- (LootHistoryFarmOffer, a small Ka0s window built like the toast preset picker) and the two answers:
 --
 --   registration   `FO.__ev` holds PLAYER_ENTERING_WORLD and ZONE_CHANGED_NEW_AREA while the addon
 --                  stands up AND Offer a farm session in instances is on: unticked, it is a real
@@ -26,8 +26,9 @@ local L = NS.L
 --                  reload or a reset run of it stays quiet until a different instance is entered:
 --                  a settled read inside any other instance drops it, answered there or not.
 --   the answers    Start session / End and start new run the panel's own entry points
---                  (Farm:FinishVerb, then Farm:Start); Not now / Keep current (and Escape) only record
---                  the instance. Leaving the instance before answering hides the popup unanswered,
+--                  (Farm:FinishVerb, then Farm:Start); Not now / Keep current (and the close mark, Escape
+--                  and the gear, which then opens Settings on the Farm page) only record the
+--                  instance. Leaving the instance before answering hides the window unanswered,
 --                  and so does a session started or finished another way (FARM_CHANGED `start` /
 --                  `finish`, heard on `FO._settings`), so no button is left that would do nothing
 --                  or something the player no longer wants.
@@ -35,10 +36,9 @@ local L = NS.L
 -- Nothing here is a capture row: the simulator's real-event filter never sees these events, and a
 -- simulation suppresses the offer (it stops itself on entering an instance anyway, modules/Sim.lua).
 
-FO.POPUP = "KA0S_LOOTHISTORY_FARM_OFFER"
 FO.EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }
 
--- The popup's two shapes (D37). %s = the instance's name.
+-- The window's two shapes (D37). %s = the instance's name.
 FO.SHAPES = {
   start = { text = "You entered %s. Start a farm session?", accept = "Start session", cancel = "Not now" },
   replace = { text = "You entered %s. End the current farm session and start a new one?",
@@ -81,7 +81,7 @@ function FO:Forget()
   if mine then mine.offerAnswered = nil end
 end
 
---- Any session start inside an instance (the popup's, the panel's, the verb's, the binding's) marks
+--- Any session start inside an instance (the offer's, the panel's, the verb's, the binding's) marks
 --- that instance answered, so a reload inside it does not ask to replace the session just started.
 function FO:NoteStart()
   if NS.SimStores and NS.SimStores.farm then return end
@@ -92,10 +92,173 @@ function FO:NoteStart()
   if self._shown and self._shown.id == id then self:Hide() end
 end
 
--- ── the popup ────────────────────────────────────────────────────────────────────────────────
+-- ── the window ───────────────────────────────────────────────────────────────────────────────
+--
+-- Built lazily from this addon's seams, as settings/ToastPresetPicker.lua is: the shell through
+-- NS.ApplySkin, the title marks through NS.MakeHeaderButtons (gear and close), the buttons through
+-- NS.Browser.MakeFlatButton and the footer through NS.MakeFooter, each guarded so a degraded install
+-- draws stock frames. DIALOG strata (NS.Constants.LAYERS.STRATA.MODAL), toplevel, in UISpecialFrames
+-- (Escape is Not now), placed on each fresh show where the preset picker opens. Nothing on it is
+-- protected, so it shows in combat too.
+
+local WINDOW = "LootHistoryFarmOffer"
+local WIDTH, PAD, ROW_H, GAP = 320, 14, 22, 8
+local CANCEL_W = 110
+local SHARE = 0.75        -- the preset picker's spot: its center 75 % of the way up UIParent
+local closing = false     -- true while this file hides the window itself, so OnHide is not an answer
+
+--- Call the skin facade's `member` when it has one (the degraded facade lacks some).
+local function paint(member, ...)
+  local fn = NS.Skin and NS.Skin[member]
+  if type(fn) == "function" then return fn(...) end
+end
+
+local function hideQuietly()
+  local f = FO.frame
+  closing = true
+  if f then f:Hide() end
+  closing = false
+end
+
+--- The player's answer: the window down (not itself an answer), then FO:Answer on the shown offer.
+local function answer(accepted)
+  local data = FO._shown
+  hideQuietly()
+  FO:Answer(data, accepted)
+end
+
+--- The gear: Not now, then Settings on the Farm page, where Offer a farm session in instances is.
+local function openSettings()
+  answer(false)
+  local O = NS.Options
+  if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Farm") end
+end
+
+local function fontString(f, template, role)
+  local fs = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+  if fs.SetJustifyH then fs:SetJustifyH("LEFT") end
+  if fs.SetJustifyV then fs:SetJustifyV("TOP") end
+  paint("Text", fs, role or "body")
+  return fs
+end
+
+local function button(f, text, onClick, primary)
+  local b
+  local B = NS.Browser
+  if B and B.MakeFlatButton then
+    b = B.MakeFlatButton(f, text, 80, ROW_H, function() onClick() end)
+  else
+    b = CreateFrame("Button", nil, f, "BackdropTemplate")
+    b:SetHeight(ROW_H)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(text)
+    b:SetScript("OnClick", function() onClick() end)
+  end
+  if primary then paint("Button", b, { primary = true }) end
+  return b
+end
+
+local function plainClose(parent, onClick)
+  local b = button(parent, "x", onClick)
+  b:SetWidth(ROW_H)
+  return b
+end
+
+local function buildMarks(f)
+  local close = function() answer(false) end
+  local hb = NS.MakeHeaderButtons and NS.MakeHeaderButtons(f, { frame = f, point = "TOPRIGHT", y = -6,
+    close = close, settings = openSettings,
+    makeClose = function(parent, onClick) return NS.MakeCloseButton(parent, onClick) or plainClose(parent, onClick) end })
+  if hb then
+    f.close, f.settings = hb.close, hb.settings
+    return hb.right
+  end
+  f.close = NS.MakeCloseButton(f, close) or plainClose(f, close)
+  f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -6)
+  return { f.close }
+end
+
+local function buildBody(f)
+  f.title = fontString(f, "GameFontNormal", "heading")
+  f.title:SetText(L["Farm session"])
+  f.title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -10)
+  paint("Header", f, { title = f.title, right = buildMarks(f) })
+  f.text = fontString(f, "GameFontHighlight")
+  if f.text.SetWordWrap then f.text:SetWordWrap(true) end
+  f.accept = button(f, "", function() answer(true) end, true)
+  f.cancel = button(f, "", function() answer(false) end)
+  f.footer = NS.MakeFooter(f, { left = L["Turn this off in Settings > Farm."] })
+end
+
+local function build()
+  if not (type(CreateFrame) == "function" and UIParent) then return nil end
+  local f = CreateFrame("Frame", WINDOW, UIParent, "BackdropTemplate")
+  FO.frame = f
+  f:Hide()
+  f:SetWidth(WIDTH)
+  f:SetFrameStrata(NS.Constants.LAYERS.STRATA.MODAL)   -- DIALOG, the preset picker's tier (frame-layering-§1)
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+  -- Escape (UISpecialFrames) hides it: Not now. A hide of UIParent (Alt-Z) fires OnHide with the window
+  -- still shown, and a hide this file makes itself is not the player's: neither is an answer.
+  f:SetScript("OnHide", function(self)
+    if closing or (self.IsShown and self:IsShown()) then return end
+    answer(false)
+  end)
+  if NS.ApplySkin then NS.ApplySkin(f) end
+  buildBody(f)
+  if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, WINDOW) end
+  return f
+end
+
+--- The offer window, built on the first call; nil when the client cannot build one.
+function FO:Window()
+  return FO.frame or build()
+end
+
+--- One row under the last: `region` placed `h` tall, a GAP below the previous row.
+local function stack(f, y, region, h, x, w)
+  region:ClearAllPoints()
+  region:SetPoint("TOPLEFT", f, "TOPLEFT", x or PAD, -y)
+  region:SetWidth(w or (WIDTH - 2 * PAD))
+  region:SetHeight(h)
+  return y + h + GAP
+end
+
+local function layout(f)
+  local inner = WIDTH - 2 * PAD
+  f.text:SetWidth(inner)
+  local th = f.text.GetStringHeight and f.text:GetStringHeight()
+  th = (type(th) == "number" and th > 28) and math.ceil(th) or 28
+  local y = stack(f, 36, f.text, th)
+  local acceptW = inner - CANCEL_W - 6
+  stack(f, y, f.accept, ROW_H, PAD, acceptW)
+  y = stack(f, y, f.cancel, ROW_H, PAD + acceptW + 6, CANCEL_W)
+  -- The body ends a row gap above the footer, which sits on the bottom edge.
+  f:SetHeight(y + (NS.FooterHeight and NS.FooterHeight() or 24))
+end
+
+--- Centered across, its center 75 % of the way up UIParent (the preset picker's spot), or the bare
+--- CENTER when UIParent's height cannot be read.
+local function place(f)
+  local h = UIParent and UIParent.GetHeight and UIParent:GetHeight()
+  f:ClearAllPoints()
+  if type(h) == "number" and h > 0 then
+    f:SetPoint("CENTER", UIParent, "BOTTOM", 0, h * SHARE)
+  else
+    f:SetPoint("CENTER")
+  end
+end
 
 local function hidePopup(self)
-  if self._shown and type(StaticPopup_Hide) == "function" then StaticPopup_Hide(FO.POPUP) end
+  local f = FO.frame
+  if f and f:IsShown() then hideQuietly() end
   self._shown = nil
 end
 
@@ -105,7 +268,7 @@ function FO:Hide()
   hidePopup(self)
 end
 
---- The popup's answers. `accepted`: Start session / End and start new. Either answer records the
+--- The window's answers. `accepted`: Start session / End and start new. Either answer records the
 --- instance; an accept then runs the panel's own entry points.
 function FO:Answer(data, accepted)
   self._shown = nil
@@ -118,21 +281,27 @@ function FO:Answer(data, accepted)
   if not F:Active() then F:Start() end
 end
 
---- Show the popup; true when the client drew it. StaticPopup_Show answers nil without drawing during
---- a cinematic, with every popup slot taken, or with the dialog missing: then nothing is marked shown,
---- and the caller leaves the instance unhandled so the next settled read inside it asks again.
+--- Show the window; true when it is drawn. A shown offer is repainted in place (a newer offer replaces
+--- it, which is not an answer); a fresh show is placed again. With no window (no CreateFrame or no
+--- UIParent) nothing is marked shown, and the caller leaves the instance unhandled so the next settled
+--- read inside it asks again.
 local function show(self, what, id, name)
+  local f = self:Window()
+  if not f then
+    debug("offer not drawn (instance %s): asks again on the next settled read", tostring(id))
+    return false
+  end
   local shape = FO.SHAPES[what]
-  local dialog = StaticPopupDialogs and StaticPopupDialogs[FO.POPUP]
-  if not (dialog and type(StaticPopup_Show) == "function") then return false end
-  dialog.text = L[shape.text]
-  dialog.button1, dialog.button2 = L[shape.accept], L[shape.cancel]
-  self._shown = { id = id, what = what }
+  self._shown = { id = id, what = what, name = name }
   debug("offer %s (instance %s, %s)", what, tostring(id), tostring(name))
-  if StaticPopup_Show(FO.POPUP, name, nil, self._shown) then return true end
-  debug("offer not drawn (instance %s): asks again on the next settled read", tostring(id))
-  self._shown = nil
-  return false
+  f.text:SetText(L[shape.text]:format(name))
+  f.accept.text:SetText(L[shape.accept])
+  f.cancel.text:SetText(L[shape.cancel])
+  if not f:IsShown() then place(f) end
+  f:Show()
+  layout(f)
+  if f.Raise then f:Raise() end
+  return true
 end
 
 -- ── the check ────────────────────────────────────────────────────────────────────────────────
@@ -223,22 +392,4 @@ end
 function FO:Disable()
   goDown(self)
   if self._settings then self._settings:UnregisterAllMessages(); self._settings = nil end
-end
-
-if type(StaticPopupDialogs) == "table" then
-  -- One popup, two shapes (FO.SHAPES): its text and buttons are written just before each show. The
-  -- instance's id and the shape arrive as the popup's data. A newer show replaces this one with
-  -- reason "override", which is not the player's answer.
-  StaticPopupDialogs[FO.POPUP] = {
-    text = L[FO.SHAPES.start.text],
-    button1 = L[FO.SHAPES.start.accept],
-    button2 = L[FO.SHAPES.start.cancel],
-    OnAccept = function(_, data) FO:Answer(data, true) end,
-    OnCancel = function(_, data, reason)
-      if reason == "override" then return end
-      FO:Answer(data, false)
-    end,
-    timeout = 0, whileDead = true, hideOnEscape = true,
-    preferredIndex = 3,
-  }
 end
