@@ -41,7 +41,7 @@
 | R0 | Spec, plan, issue #51 | done | `R0-51: Feedback round 7 spec and plan` |
 | F1 | Farm test data in every farm window (F77) | done | `F1-51: Test mode's farm part fills every farm window and comes back on /lh test` |
 | F1b | F1 review fixes | done | `F1b-51: Review fixes: every farm window's Test strip ends the farm part, the Farm tab is marked Test, docs` |
-| F2 | Header stopwatch one color; sessions list row hover (F78, F79) | todo | |
+| F2 | Header stopwatch one color; sessions list row hover (F78, F79) | done | `F2-51: The farm panel's stopwatch keeps the header icons' color; Farm list rows light on hover` |
 | F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | todo | |
 | T1 | Three slot rows, names, the migration (F81) | todo | |
 | T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | todo | |

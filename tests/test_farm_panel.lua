@@ -454,10 +454,11 @@ end)
 
 -- ── the state color (F6) ─────────────────────────────────────────────────────────────────────
 
-test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)", function()
+test("FarmPanel: the badge and the History mark draw the clock's state; the title stopwatch keeps icon.tint (F6, #51 F78)", function()
   -- red under: a state drawn in the wrong token, the History window's mark left untinted or tinted in
-  -- another state's token (#45 F50: its rest tint, WidgetsHeader minor 4), the mark still badged, or the
-  -- finished color missing while the summary shows.
+  -- another state's token (#45 F50: its rest tint, WidgetsHeader minor 4), the mark still badged, the
+  -- finished color missing while the summary shows, or the panel's title stopwatch tinted by the
+  -- state again (#51 F78: one color, the other header icons' icon.tint, in every state).
   world(function()
     FP:Show()
     local f = win()
@@ -477,22 +478,26 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     FP:PaintStateMarks()
     local function marks() return painted.title end
     assertEqual(FP.State(), "none")
-    assertEqual(marks(), tokenColor("text.highlight"), "not started: white")
+    -- Read live: on WoW Forever the opening skin is not Ka0s Default, and the hover-and-switch step
+    -- below lands on Ka0s Default, so the token's value moves within the case.
+    local function ICON() return tokenColor("icon.tint") end
+    assertEqual(marks(), ICON(), "not started: the header icons' color")
     local s = mockSession()
     FP:Refresh()
     assertEqual(FP.State(), "running")
-    assertEqual(marks(), tokenColor("sem.good"), "running: green")
+    assertEqual(marks(), ICON(), "running: still the header icons' color (F78)")
     assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.good"), "the badge too")
     assertEqual(history(), TOK.running, "the History window's mark, tinted in the running token")
     assertEqual(TOK.running, "lh.farm.running", "an owner token")
     assertTrue(not mark:GetBadge(), "no badge: the bare stopwatch, tinted (F50)")
     assertTrue(mark.badge == nil or not mark.badge:IsShown(), "no badge square drawn")
     FM.Pause(s, "manual", clock.t); FP:Refresh()
-    assertEqual(marks(), tokenColor("sem.statusWarn"), "paused: yellow")
+    assertEqual(marks(), ICON(), "paused: one color")
+    assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.statusWarn"), "the badge keeps the status")
     s.pauseReason = "afk"; FP:Refresh()
-    assertEqual(marks(), tokenColor("sem.warn"), "AFK: orange")
+    assertEqual(marks(), ICON(), "AFK: one color")
     s.pauseReason = "idle"; FP:Refresh()
-    assertEqual(FP.State(), "auto"); assertEqual(marks(), tokenColor("sem.warn"), "idle: orange")
+    assertEqual(FP.State(), "auto"); assertEqual(marks(), ICON(), "idle: one color")
     assertEqual(history(), TOK.auto, "the History window's mark follows the state")
     -- The tint lives on the mark: a hover and a skin switch keep it (the library's own paint).
     mark:__fire("OnEnter"); mark:__fire("OnLeave")
@@ -505,11 +510,17 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     with(NS.FarmDetails, { SummaryWindow = function() return { IsShown = function() return true end } end }, function()
       FP:PaintStateMarks()
       assertEqual(FP.State(), "finished", "no open session, the summary showing")
-      assertEqual(marks(), tokenColor("text.muted"), "finished: muted")
+      assertEqual(marks(), ICON(), "finished: one color")
       assertEqual(history(), TOK.finished)
     end)
     FP:PaintStateMarks()
-    assertEqual(marks(), tokenColor("text.highlight"), "the summary closed: not started again")
+    assertEqual(marks(), ICON(), "the summary closed: one color")
+    -- A skin switch repaints it in the new skin's icon.tint (the paint runs on NS.Skin.OnLooksChanged).
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local obsidian = tokenColor("icon.tint")
+    local got = marks()
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    assertEqual(got, obsidian, "the title stopwatch follows the skin's icon.tint")
     assertEqual(history(), TOK.none, "not started: the tint in the none token")
     assertTrue(not mark:GetBadge(), "still no badge")
     rawset(f.titleIcon, "SetVertexColor", nil)
@@ -1038,6 +1049,38 @@ test("FarmList: the empty line, and the row click routes", function()
   row:__fire("OnClick", "RightButton")
   row:__fire("OnDoubleClick", "LeftButton")
   assertEqual(table.concat(got, ","), "a:LeftButton,a:RightButton,dbl:a")
+end)
+
+local installPaint = dofile("tests/_kit/mock_paint.lua")
+local function rgba(c)
+  if type(c) ~= "table" then return tostring(c) end
+  return ("%.3f,%.3f,%.3f,%.3f"):format(c[1], c[2], c[3], c[4] or 1)
+end
+local function tokenRGBA(name) return rgba({ NS.SkinColor(name) }) end
+
+test("FarmList: a row highlights on hover in list.hover, the History table's, and follows the skin (#51 F79)", function()
+  -- red under: a sessions-list row with no hover highlight, one drawn on another layer than the
+  -- client's HIGHLIGHT (so it would not come and go with the pointer), a color other than the History
+  -- table's list.hover, or a pooled row left in the old skin's hover after a switch and a rebind.
+  local restore = installPaint(M)
+  local ok, err = pcall(function()
+    local list = newList({ tip = function(e) return "text", e.name, "body" end })
+    list:SetData({ { name = "a", n = 1 }, { name = "b", n = 2 } })
+    for i, row in ipairs(list.pool.active) do
+      local hl = rawget(row, "hl")
+      assertTrue(hl ~= nil and hl ~= row, "row " .. i .. ": a hover texture of its own")
+      assertEqual((hl:GetDrawLayer()), "HIGHLIGHT", "row " .. i .. ": on the HIGHLIGHT layer")
+      assertEqual(rgba(rawget(hl, "__color")), tokenRGBA("list.hover"), "row " .. i .. ": list.hover")
+    end
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local want = tokenRGBA("list.hover")
+    list:Bind()
+    local got = rgba(rawget(list.pool.active[1].hl, "__color"))
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    assertEqual(got, want, "a rebind repaints the hover in the new skin")
+  end)
+  restore()
+  if not ok then error(err, 0) end
 end)
 
 -- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────

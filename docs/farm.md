@@ -283,6 +283,14 @@ resize relays only the shown tab). The header band, the rows and the columns sha
 table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
 History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
 
+**The row hover** (#51 F79): every row of the list widget (`FarmList`) carries the History table's
+row highlight, a `list.hover` texture on the client's `HIGHLIGHT` layer, so a row lights while the
+pointer is over it and goes dark when it leaves. It is recolored at each bind, as the stripe is, so a
+skin switch reaches a pooled row on the next one. The sessions list (docked and on the Farm tab) keeps
+no selected row, so no selected look competes with it; the Details window's log lists draw the same
+widget and light the same way. The static tables of the panel and the summary are not hovered. Smoke
+FARM-38.
+
 ## The panel (feedback round 2026-11-29, F1-F6)
 
 The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a state badge, a **Gross /
@@ -328,13 +336,16 @@ that window (the summary stays).
 `lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white),
 running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
 (orange), finished `text.muted` (while the summary shows and no session is open). Each defaults to
-its role's Ka0s Default value; every other skin draws the role's own. The badge and the stopwatch
-before the panel's title draw it as a tint. The History window's title-bar farm mark is a header
+its role's Ka0s Default value; every other skin draws the role's own. The badge draws it as a tint.
+The stopwatch before the panel's title does not (#51 F78): it keeps one color in every state, the
+skin's `icon.tint`, the token the panel's other header icons (minimize, lock, gear, close) rest in, and
+the status chip carries the state. The History window's title-bar farm mark is a header
 mark tinted in the state's token (`SetTint`, WidgetsHeader minor 4, #45 F50): the bare stopwatch in
-the state color, as the panel's own title mark, which the library lights in the hover color under the
+the state color, which the library lights in the hover color under the
 pointer and repaints on hover-out and on a skin switch. On a WidgetsHeader 3 library (no `SetTint`)
 it falls back to the badge (`SetBadge`, HB-LH): a filled square in the state color. `FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
-summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
+summary's show and hide, and on a skin switch (the panel's in `icon.tint`, the History mark in the
+state's token). Smoke FARM-26 to FARM-29 and FARM-38.
 
 ## The sessions list and the summary (F9)
 

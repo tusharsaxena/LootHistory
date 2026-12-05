@@ -277,6 +277,11 @@ local function buildRow(self)
   -- color is set at each bind, so a skin switch reaches a pooled row on the next one.
   row.stripe = row:CreateTexture(nil, "BACKGROUND")
   row.stripe:SetAllPoints(row)
+  -- The hover (#51 F79): the History table's row highlight, list.hover on the client's HIGHLIGHT
+  -- layer, so it shows while the pointer is over the row and goes with it. Recolored at each bind,
+  -- as the stripe is. The list keeps no selected row, so there is no selected look for it to cover.
+  row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+  row.hl:SetAllPoints(row)
   row.cells = {}
   for i, col in ipairs(self.spec.columns) do
     local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -334,6 +339,7 @@ function List:Bind()
     row.striped = (offset + i) % 2 == 0
     row.stripe:SetColorTexture(NS.SkinColor("list.stripe"))
     row.stripe:SetShown(row.striped)
+    row.hl:SetColorTexture(NS.SkinColor("list.hover"))
     bindCells(self, row, entry)
     self.visible[i] = entry
   end

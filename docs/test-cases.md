@@ -2755,7 +2755,7 @@ Total.
 - FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (43)
+### test_farm_panel.lua (44)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2769,7 +2769,7 @@ Total.
 - FarmPanel: no view draws a Gold per hour table (#50 F70)
 - FarmPanel: a pause keeps the panel's size and minimized state; only the hint line comes and goes (#50 F72)
 - FarmPanel: with no session the panel says so and offers Start
-- FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: the badge and the History mark draw the clock's state; the title stopwatch keeps icon.tint (F6, #51 F78)
 - FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
 - FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
@@ -2796,6 +2796,7 @@ Total.
 - FarmList: a fixed-order list ignores the header
 - FarmList: a 2000-row list binds only the visible slice onto pooled rows
 - FarmList: the empty line, and the row click routes
+- FarmList: a row highlights on hover in list.hover, the History table's, and follows the skin (#51 F79)
 - FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
@@ -3644,7 +3645,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
-| test_farm_panel.lua | 43 |
+| test_farm_panel.lua | 44 |
 | test_farm_details.lua | 36 |
 | test_farm_tab.lua | 40 |
 | test_toast_feed.lua | 57 |
@@ -3680,4 +3681,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3137** |
+| **Total** | **3138** |

@@ -34,11 +34,12 @@ local L = NS.L
 -- list below), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
 -- Details window shows, and a second press hides it.
 --
--- THE STATE COLOR (F6): the stopwatch before the panel's title, the HUD's badge and the History
--- window's title-bar stopwatch (tinted, #45 F50) all draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN):
--- not started, running, paused, an idle or AFK auto-pause, finished (the summary showing).
--- FP:PaintStateMarks repaints the two stopwatches; it runs on every FARM_CHANGED and SETTINGS_CHANGED,
--- the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
+-- THE STATE COLOR (F6): the HUD's badge and the History window's title-bar stopwatch (tinted, #45 F50)
+-- draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN): not started, running, paused, an idle
+-- or AFK auto-pause, finished (the summary showing). The stopwatch before the panel's own title keeps
+-- one color in every state, the header icons' `icon.tint` (lock, gear, close; #51 F78): the status chip
+-- carries the state there. FP:PaintStateMarks repaints both stopwatches; it runs on every FARM_CHANGED
+-- and SETTINGS_CHANGED, the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
 --
 -- THE SESSIONS LIST (`LootHistoryFarmSessions`, §7.2) is the panel's COMPANION: only its Sessions
 -- button opens it, so its header is close alone (B:MakeTitleMarks' companion form). It is docked to
@@ -89,6 +90,13 @@ end
 local function tint(fs, token)
   local r, g, b = NS.SkinColor(token)
   if r then fs:SetTextColor(r, g, b) end
+end
+
+--- The title stopwatch in the header icons' one color (#51 F78): the skin's `icon.tint`, the token
+--- the library's header marks rest in; a facade that answers none leaves the art's own white.
+local function paintTitleIcon(icon)
+  local r, g, b = NS.SkinColor("icon.tint")
+  if r then icon:SetVertexColor(r, g, b) end
 end
 
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
@@ -315,13 +323,13 @@ local function titleBar(f)
   title:SetText(L["Farm session"])
   f.title = title
   -- The farm mark before the title (owner, 2026-11-28): the same stopwatch as the History window's
-  -- farm mark, in the clock's state color (F6, FP:PaintStateMarks).
+  -- farm mark, in the header icons' one color (#51 F78, FP:PaintStateMarks), never the state's.
   local icon = bar:CreateTexture(nil, "OVERLAY")
   icon:SetSize(14, 14)
   icon:SetPoint("RIGHT", title, "LEFT", -4, 0)
   icon:SetTexture(NS.Icon("ph:timer"))
-  icon:SetVertexColor(FarmHud.StateColor("none"))
   f.titleIcon = icon
+  paintTitleIcon(icon)
   -- The mode badge beside the title: the simulation's word, shown while one runs and its strip is
   -- not drawn (minimized, or a degraded install with no strip) -- preview-mode's header-word rule.
   local mark = NS.Browser.SIM_MARK
@@ -609,15 +617,14 @@ function FP.State()
   return FarmHud.StateOf(NS.Farm and session(), summary ~= nil and summary:IsShown())
 end
 
---- Paint both stopwatches in the state color: the panel's title mark tinted, and the History
---- window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
+--- Paint both stopwatches: the panel's title mark in the header icons' `icon.tint` (#51 F78, no state
+--- tint; the status chip carries the state), and the History window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
 --- through its own SetTint (WidgetsHeader minor 4, #45 F50), which the library repaints on hover-out
 --- and on every skin switch; any badge goes. A WidgetsHeader 3 mark (no SetTint) is badged in the
 --- token instead (HB-LH), and a WidgetsHeader 2 mark keeps its rest tint.
 function FP:PaintStateMarks()
   local state = FP.State()
-  local r, g, b = FarmHud.StateColor(state)
-  if frame and frame.titleIcon then frame.titleIcon:SetVertexColor(r, g, b) end
+  if frame and frame.titleIcon then paintTitleIcon(frame.titleIcon) end
   local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
   local mark = w and w.farmButton
   local token = FarmHud.STATE_TOKEN[state] or false
