@@ -2953,7 +2953,7 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (14)
+### test_toast_presets.lua (15)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
 - ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
@@ -2962,6 +2962,7 @@ Total.
 - ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
 - ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)
 - ToastPresets: an off feed is reset to its own defaults, turned off (#50 F76)
+- ToastPresets: Match holds an off feed to `enabled` alone (#50 F76 review)
 - ToastPresets: Match answers nil once a feed is moved off the preset
 - ToastPresets: Snapshot and Restore round-trip the whole feeds in one SETTINGS_CHANGED (#50 F76)
 - ToastPresets: presetPickerSeen is a hidden row defaulting to false
@@ -3639,7 +3640,7 @@ Total.
 | test_farm_tab.lua | 31 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 14 |
+| test_toast_presets.lua | 15 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
@@ -3670,4 +3671,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3127** |
+| **Total** | **3128** |

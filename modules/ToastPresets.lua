@@ -94,16 +94,25 @@ local function feedHolds(have, want)
   return true
 end
 
+-- A feed the preset turns off names only `enabled = false`: the rest of its built table is the
+-- feed's defaults, which an apply writes but the match does not hold it to (an off feed moved or
+-- given other kinds still names the preset).
 local function presetHolds(id, feeds)
   for fid, want in pairs(D.Fields(id)) do
-    if not feedHolds(feeds[fid], want) then return false end
+    if want.enabled == false then
+      local have = feeds[fid]
+      if type(have) ~= "table" or have.enabled ~= false then return false end
+    elseif not feedHolds(feeds[fid], want) then
+      return false
+    end
   end
   return true
 end
 
 --- The id of the preset the feeds equal on every field it sets, or nil. `feeds` defaults to the active
 --- profile's; a raw table must carry every leaf a preset sets (AceDB's merged view does). The match
---- reads the preset's own fields (D.FIELDS) only: a look changed after an apply still names it.
+--- reads the preset's own fields (D.FIELDS) only, and only `enabled` of a feed it turns off: a look
+--- changed after an apply, or an off feed moved, still names it.
 function TPr.Match(feeds)
   feeds = feeds or liveFeeds()
   if type(feeds) ~= "table" then return nil end

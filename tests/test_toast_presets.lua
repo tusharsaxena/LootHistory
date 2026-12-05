@@ -230,6 +230,19 @@ test("ToastPresets: an off feed is reset to its own defaults, turned off (#50 F7
   end)
 end)
 
+test("ToastPresets: Match holds an off feed to `enabled` alone (#50 F76 review)", function()
+  -- red under: a match that holds an off feed's placement and kinds to its defaults.
+  withFeeds(function()
+    assertTrue(TPr.Apply("expert"))
+    assertTrue(TPr.Apply("simple"))
+    NS.Schema:Set(prefix("extra") .. "x", -552)
+    NS.Schema:Set(prefix("extra") .. "kinds.item", not PD.extra.kinds.item)
+    assertEqual(TPr.Match(), "simple", "an off feed moved and given other kinds still names the preset")
+    NS.Schema:Set(prefix("extra") .. "enabled", true)
+    assertEqual(TPr.Match(), nil, "an off feed turned on does not")
+  end)
+end)
+
 test("ToastPresets: Match answers nil once a feed is moved off the preset", function()
   withFeeds(function()
     assertTrue(TPr.Apply("intermediate"))
