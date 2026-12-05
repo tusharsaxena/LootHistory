@@ -683,7 +683,8 @@ local function styleOf(s)
   return { size = s.size, font = s.font, outline = s.outline, shadow = s.shadow }
 end
 
-local ROW_LINE = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
+-- The Feed's lines under the title: Row 2 (`r1*`) is its line 1, Row 3 (`r2*`) its line 2 (#51 F81).
+local ROW_LINE = { r1l = 1, r1r = 1, r2l = 2, r2r = 2 }
 
 --- Draw slot `name`'s text, its style and its pieces into the Feed's row spec.
 local function place(spec, name, text, color, prefix, parts, sep, style)
@@ -808,8 +809,7 @@ end
 
 local preview, previewLines = {}, { {}, {}, {} }
 local SLOT_FIELD = { icon = "badge", tr = "count" }
-local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" },
-                     r3l = { 3, "left" }, r3r = { 3, "right" } }
+local LINE_FIELD = { r1l = { 1, "left" }, r1r = { 1, "right" }, r2l = { 2, "left" }, r2r = { 2, "right" } }
 local previewPayload = {}
 
 --- The row spec TC.Content fills for `payload` on feed `fid`, read from a copy of the payload (TC.Content

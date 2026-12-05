@@ -502,8 +502,9 @@ test("ToastContent: an upgrade draws its line and the upgrade highlight", functi
         withMain({ price = "none" }, function()
           local p = item({ quality = 3 })
           local spec = content(p)
-          assertTrue(spec.lines[3].left:find("+9 over equipped", 1, true) ~= nil, tostring(spec.lines[3].left))
-          sameColor(spec.lines[3].leftColor, "sem.good", "the upgrade line")
+          -- #51 F81: the upgrade sits at the end of Row 3 left (the Feed's line 2); no price here.
+          assertTrue(spec.lines[2].left:find("+9 over equipped", 1, true) ~= nil, tostring(spec.lines[2].left))
+          sameColor(spec.lines[2].leftColor, "sem.good", "the upgrade line")
           assertTrue(spec.highlight == true)
           assertEqual(p.highlight, "upgrade")
         end)
@@ -624,8 +625,8 @@ test("ToastContent: a sample carries its own upgrade and cap, and no client read
       local up = item({ link = nil, quality = 4, extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 })
       local spec = content(up)
       assertEqual(spec.badge, "639", "the sample's item level")
-      assertTrue(spec.lines[3].left ~= nil and spec.lines[3].left:find("13", 1, true) ~= nil,
-        "the sample's upgrade line: " .. tostring(spec.lines[3].left))
+      assertTrue(spec.lines[2].left ~= nil and spec.lines[2].left:find("+13", 1, true) ~= nil,
+        "the sample's upgrade line (Row 3 left, after the vendor price, #51 F81): " .. tostring(spec.lines[2].left))
       local cur = { kind = "CURRENCY", dir = "IN", id = 3008, qty = 40, name = "Valorstones", quality = 1,
                     sampleCap = { 1910, 2000 } }
       local l = content(cur).lines[1]
@@ -718,11 +719,11 @@ test("ToastContent: the test-mode item sample carries its prices, counts, type a
         if p.kind == "ITEM" then
           for _, id in ipairs(WANT[p.sample]) do
             local L = NS.ToastLayout.Default("ITEM")
-            L.slots.r3r.elements = { id }
+            L.slots.r2r.elements = { id }
             local over = NS.Util.DeepCopy(ALL_ON)
             over.layouts = { ITEM = L }
             withMain(over, function()
-              local t = TC().SlotTexts("main", p).r3r
+              local t = TC().SlotTexts("main", p).r2r
               assertTrue(t ~= nil and t ~= "", p.sample .. "/" .. id .. " draws")
             end)
           end
@@ -755,7 +756,6 @@ test("ToastContent: a slot draws its elements joined by its separator, where the
       s.r1r.elements = {}
       s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element" }
       s.r2r.elements = {}
-      s.r3l.elements = {}
       s.tr.elements = { "count", "ilvl" }
       s.tr.sep = "dot"
       s.icon.elements = {}
@@ -821,7 +821,7 @@ test("ToastContent: a stored layout is normalized on read and the defaults need 
     assertEqual(#L.slots.r1l.elements, 0, "a stored layout is the player's whole layout")
     assertTrue(M().LayoutOf("main", "ITEM") == L, "cached until the next Rebuild")
   end)
-  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "vendor", "the default again")
+  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "vendor,upgrade", "the default again")
 end)
 
 test("ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)", function()
@@ -853,7 +853,7 @@ test("ToastContent: an element's own color override draws it in that color, in t
   -- ignored, or read in the slot mode too.
   quiet(nil, function()
     local layouts = itemLayout(function(s)
-      s.r1r.elements, s.r2r.elements, s.r3l.elements = {}, {}, {}
+      s.r1r.elements, s.r2r.elements = {}, {}
       s.r2l = { elements = { "vendor", "source" }, sep = "pipe", colorMode = "element",
                 colors = { vendor = { r = 0, g = 1, b = 0, a = 1 }, source = { r = 1, g = 0, b = 0, a = 1 } } }
     end)

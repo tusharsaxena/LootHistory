@@ -226,7 +226,8 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
         assertTrue(hit(ctx, slot):IsShown(), slot .. " shown")
       end
       at("icon", REG.badge); at("tl", REG.title); at("tr", REG.count)
-      at("r1l", REG.lines[1].left); at("r2r", REG.lines[2].right); at("r3l", REG.lines[3].left)
+      at("r1l", REG.lines[1].left); at("r2r", REG.lines[2].right)
+      assertEqual(ctx._tlHits.r3l, nil, "no hit frame for the retired bottom row (#51 F81)")
       assertTrue(hit(ctx, "tl").selected, "the title's left selected first")
       assertTrue(hit(ctx, "tl").outlined, "and outlined")
       local widgets = redrawn(function() hit(ctx, "r1r"):__fire("OnClick") end)
@@ -235,7 +236,7 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
       assertTrue(hit(ctx, "r1r").outlined and not hit(ctx, "tl").outlined, "one outline")
       local heading
       for _, w in ipairs(widgets) do
-        if w.type == "Heading" and w.text == "Row 1 right slot" then heading = w end
+        if w.type == "Heading" and w.text == "Row 2 right slot" then heading = w end
       end
       assertTrue(heading ~= nil, "the inspector names the slot")
       assertEqual(#ctx._tlList.rows, 1, "the source, the one element of that slot, in the list")
@@ -260,31 +261,33 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
   if not ok then error(err, 0) end
 end)
 
-test("Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)", function()
-  -- red under: an empty slot drawn blank (nothing to click), a bottom row left off the preview while
-  -- the type does not use it, or the Add row box back under the preview.
+test("Layout tab: an empty slot draws its name faintly where it would draw, all three rows always (F34, #43 F49, #51 F81)", function()
+  -- red under: an empty slot drawn blank (nothing to click), a row left off the preview while the type
+  -- does not use it, the Add row box back under the preview, or the old names (Top right, a third row
+  -- under the title) drawn after #51 F81.
   withRows(function(log)
     onLayout("main", K.SKILL, function(_, ctx)
       local spec = lastSpec(log)
-      assertTrue(spec.count ~= nil and spec.count:find("Top right", 1, true) ~= nil, "the empty count slot named")
+      assertTrue(spec.count ~= nil and spec.count:find("Row 1 right", 1, true) ~= nil, "the empty count slot named")
       assertEqual(spec.sub, nil, "no full-width line to name (F44)")
-      assertTrue(spec.title:find("Top left", 1, true) == nil, "a slot that draws keeps its own text")
+      assertTrue(spec.title:find("Row 1 left", 1, true) == nil, "a slot that draws keeps its own text")
       assertTrue(hit(ctx, "tr").empty, "marked empty")
-      assertEqual(stored().SKILL, nil, "the skill-up stores no layout: its default leaves the bottom rows empty")
-      for n = 1, 3 do
-        local line = spec.lines[n]
-        assertTrue(line.left ~= nil and line.left:find("Row " .. n .. " left", 1, true) ~= nil, "row " .. n .. " left named")
-        assertTrue(line.right ~= nil and line.right:find("Row " .. n .. " right", 1, true) ~= nil, "row " .. n .. " right named")
+      assertEqual(stored().SKILL, nil, "the skill-up stores no layout: its default leaves Rows 2 and 3 empty")
+      for n = 1, 2 do
+        local line, row = spec.lines[n], n + 1
+        assertTrue(line.left ~= nil and line.left:find("Row " .. row .. " left", 1, true) ~= nil, "row " .. row .. " left named")
+        assertTrue(line.right ~= nil and line.right:find("Row " .. row .. " right", 1, true) ~= nil, "row " .. row .. " right named")
       end
-      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }) do
+      assertEqual(spec.lines[3].left, nil, "no former bottom row drawn"); assertEqual(spec.lines[3].right, nil)
+      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r" }) do
         assertTrue(hit(ctx, slot):IsShown(), slot .. ": an empty row's slot is clickable")
         assertTrue(hit(ctx, slot).empty, slot .. ": marked empty")
       end
-      redrawn(function() hit(ctx, "r3r"):__fire("OnClick") end)
-      assertEqual(TLP.Slot(), "r3r", "an empty row's slot selects")
+      redrawn(function() hit(ctx, "r2r"):__fire("OnClick") end)
+      assertEqual(TLP.Slot(), "r2r", "an empty row's slot selects")
       assertEqual(stored().SKILL, nil, "selecting stores nothing until an element goes in")
       assertTrue(TLP.Add("change"))
-      assertEqual(ids(stored().SKILL.slots.r3r.elements), "change", "the element lands in the row")
+      assertEqual(ids(stored().SKILL.slots.r2r.elements), "change", "the element lands in the row")
       assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
     end)
   end)
@@ -419,10 +422,10 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     settle(mark)
     assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
     local L = stored().ITEM
-    assertEqual(ids(L.slots.r2l.elements), "vendor,price", "placed here")
+    assertEqual(ids(L.slots.r2l.elements), "vendor,upgrade,price", "placed here")
     assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
-    assertEqual(#ctx._tlList.rows, 2, "the slot's own list shows it")
-    widgets = redrawn(function() TLP.SelectSlot("r3r") end)
+    assertEqual(#ctx._tlList.rows, 3, "the slot's own list shows it")
+    widgets = redrawn(function() TLP.SelectSlot("r2r") end)
     dd = findByLabel(widgets, "Add element")
     assertEqual(dd.list.price, nil, "placed now: gone from every slot's list")
   end)
@@ -440,9 +443,9 @@ test("Layout tab: an empty slot draws its editor: Add element, its own rows, Cop
   -- body's List layout anchors each row to the BOTTOMLEFT of the one before, and the client gives a
   -- frame of height 0 no rect, so every row after that placeholder resolved nowhere and drew nothing.
   -- red under: a zero-height placeholder in the render, or a control missing after the note.
-  onLayout("main", K.ITEM, function(_, ctx)
-    local widgets = redrawn(function() TLP.SelectSlot("r3r") end)
-    assertEqual(#TLP.Layout("main", K.ITEM).slots.r3r.elements, 0, "the item's row 3 right is empty")
+  onLayout("main", K.GOLD, function(_, ctx)
+    local widgets = redrawn(function() TLP.SelectSlot("r2r") end)
+    assertEqual(#TLP.Layout("main", K.GOLD).slots.r2r.elements, 0, "the money's Row 3 right is empty")
     for _, w in ipairs(widgets) do
       assertTrue(w.height ~= 0, "no widget of height 0 in the chain (" .. tostring(w.type) .. ")")
     end
@@ -453,9 +456,9 @@ test("Layout tab: an empty slot draws its editor: Add element, its own rows, Cop
     assertEqual(ctx._tlList, nil, "no element rows, no reorder list")
     local mark = #mocks.__timers
     local dd = findByLabel(widgets, "Add element")
-    dd.callbacks.OnValueChanged(dd, nil, "price")
+    dd.callbacks.OnValueChanged(dd, nil, "perHour")
     settle(mark)
-    assertEqual(ids(stored().ITEM.slots.r3r.elements), "price", "an add fills the empty slot")
+    assertEqual(ids(stored().GOLD.slots.r2r.elements), "perHour", "an add fills the empty slot")
   end)
 end)
 
@@ -622,14 +625,14 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
     TLP.SelectKind(K.CURRENCY); TLP.SelectSlot("r2l"); TLP.Add("weeklyCap")
     assertTrue(TLP.ResetKind("main", K.ITEM))
     assertEqual(stored().ITEM, nil, "nothing stored for the item: the default draws")
-    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor", "today's item layout")
+    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor,upgrade", "today's item layout")
     assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
   end)
 end)
 
 test("Layout tab: a reset drops the slot picked for that type (review)", function()
   onLayout("main", K.SKILL, function()
-    TLP.SelectSlot("r3r")
+    TLP.SelectSlot("r2r")
     TLP.ResetKind("main", K.SKILL)
     assertEqual(TLP.Slot(), "tl", "back to the title slot")
   end)

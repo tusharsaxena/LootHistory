@@ -45,7 +45,7 @@
 | F2b | F2 review fixes | done | `F2b-51: Review fixes: FARM-33 drops the panel-stopwatch match, docs follow the one-color stopwatch and the row hover` |
 | F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | done | `F3-51: Farm sessions bank seconds per zone and subzone; the Zone column, both zone filters and the star read the pair` |
 | F3b | F3 review fixes | done | `F3b-51: Review fixes: a subzone equal to its zone is none, so the spot files under the zone alone` |
-| T1 | Three slot rows, names, the migration (F81) | todo | |
+| T1 | Three slot rows, names, the migration (F81) | done | `T1-51: Toast layouts have three rows of a left and a right slot; the old bottom row folds onto the end of Row 3 (schema v22)` |
 | T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | todo | |
 | R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |
 | R2 | After the owner's go-ahead: merge, close #51, delete the branch | todo | |

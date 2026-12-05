@@ -14,8 +14,11 @@ local KINDS = { K.ITEM, K.GOLD, K.CURRENCY, K.REPUTATION, K.APPEARANCE, K.XP, K.
 
 local function ids(list) return table.concat(list or {}, ",") end
 
-test("ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)", function()
-  assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r,r3l,r3r")
+test("ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)", function()
+  -- #51 F81: Row 1 is the title pair (`tl`, `tr`), Rows 2 and 3 the keys `r1*` and `r2*`; the former
+  -- bottom row (`r3l`, `r3r`) is gone. red under: the old bottom row still a slot.
+  assertEqual(table.concat(TL().SLOTS, ","), "icon,tl,tr,r1l,r1r,r2l,r2r")
+  assertEqual(#TL().ROW_SLOTS, 2, "two rows under Row 1")
 end)
 
 test("ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)", function()
@@ -54,8 +57,9 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(d.slots.tl.elements), "name"); assertEqual(ids(d.slots.tr.elements), "count")
   assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
   -- #45 F54: the price split, vendor left and AH right (was Price alone, its AH half spilled right).
-  assertEqual(ids(d.slots.r2l.elements), "vendor"); assertEqual(ids(d.slots.r2r.elements), "ah")
-  assertEqual(ids(d.slots.r3l.elements), "upgrade")
+  -- #51 F81: the former bottom row's Upgrade sits at the end of Row 3 left, as the migration puts it.
+  assertEqual(ids(d.slots.r2l.elements), "vendor,upgrade"); assertEqual(ids(d.slots.r2r.elements), "ah")
+  assertEqual(d.slots.r3l, nil, "no former bottom row (#51 F81)")
   assertEqual(d.slots.sub, nil, "no full-width line (F44)")
   assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "cap")
   assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
@@ -80,9 +84,10 @@ end)
 
 test("ToastLayout: a row is on only while one of its slots holds an element (F27)", function()
   local d = TL().Default(K.ITEM)
-  assertTrue(TL().RowOn(d, 1)); assertTrue(TL().RowOn(d, 2)); assertTrue(TL().RowOn(d, 3))
+  assertTrue(TL().RowOn(d, 1)); assertTrue(TL().RowOn(d, 2))
+  assertFalse(TL().RowOn(d, 3), "no third row under Row 1 (#51 F81)")
   local s = TL().Default(K.SKILL)
-  assertFalse(TL().RowOn(s, 2)); assertFalse(TL().RowOn(s, 3))
+  assertFalse(TL().RowOn(s, 1)); assertFalse(TL().RowOn(s, 2))
 end)
 
 test("ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)", function()
@@ -120,20 +125,21 @@ test("ToastLayout: an element may sit in several slots; Place adds, Remove takes
   assertEqual(ids(L.slots.r1r.elements), "ah,source")
   assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element placed in a second slot")
   assertEqual(ids(L.slots.r1r.elements), "ah,source", "it stays where it was")
-  assertEqual(ids(L.slots.r2l.elements), "vendor,source")
+  assertEqual(ids(L.slots.r2l.elements), "vendor,source,upgrade")
   assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
-  assertEqual(ids(L.slots.r2l.elements), "source,vendor", "never twice in one slot")
+  assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgrade", "never twice in one slot")
   assertEqual(TL().SlotOf(L, "source"), "r1r", "SlotOf answers the first slot in TL.SLOTS order")
   assertEqual(table.concat(TL().SlotsOf(L, "source"), ","), "r1r,r2l", "SlotsOf answers every slot")
   assertEqual(#TL().SlotsOf(L, "rested"), 0); assertEqual(TL().SlotOf(L, "rested"), nil)
   assertTrue(TL().Remove(L, "source", "r1r"), "out of one slot")
-  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor", "kept in the other")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgrade", "kept in the other")
   assertFalse(TL().Remove(L, "source", "r1r"), "removing it from a slot it is not in changes nothing")
   assertFalse(TL().Remove(L, "source"), "no slot named: nothing removed")
   assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
   assertFalse(TL().Place(L, "ah", "attic", 1), "no such slot")
-  assertTrue(TL().Place(L, "price", "r3r", 99), "an index past the end appends")
-  assertEqual(ids(L.slots.r3r.elements), "price")
+  assertTrue(TL().Place(L, "price", "r2r", 99), "an index past the end appends")
+  assertEqual(ids(L.slots.r2r.elements), "ah,price")
+  assertFalse(TL().Place(L, "price", "r3r", 1), "the former bottom row is no slot (#51 F81)")
 end)
 
 test("ToastLayout: every element has a name and a one-line description with an example (F37)", function()
@@ -247,21 +253,20 @@ end)
 
 -- ── round 3 (#43): the full-width slot goes, Item drops Appearance collected, fixed icons (F44, F42, F46) ──
 
-test("ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)", function()
+test("ToastLayout: normalize migrates sub to the first empty left slot under Row 1, else the end of Row 3 left (F44)", function()
   -- Review Focus 1: a profile saved before round 3 loads with nothing lost but Item's `look`. red
-  -- under: `sub`'s elements dropped, moved into a filled slot, or the stored table written.
-  local raw = { slots = { r1l = { elements = { "bags" } }, r3l = { elements = { "upgrade" } },
-                          sub = { elements = { "price", "look" } } } }
+  -- under: `sub`'s elements dropped, moved into a filled slot, or the stored table written. Since #51
+  -- F81 the rows under Row 1 are two (`r1l`, `r2l`), and the former bottom row folds in first.
+  local raw = { slots = { r1l = { elements = { "bags" } }, sub = { elements = { "price", "look" } } } }
   local n = TL().Normalize(raw, K.ITEM)
   assertEqual(n.slots.sub, nil, "no full-width slot after normalize")
-  assertEqual(ids(n.slots.r1l.elements), "bags", "a filled row-1 left is left alone")
-  assertEqual(ids(n.slots.r2l.elements), "price", "the first empty bottom-left slot takes sub's elements")
-  assertEqual(ids(n.slots.r3l.elements), "upgrade")
+  assertEqual(ids(n.slots.r1l.elements), "bags", "a filled Row 2 left is left alone")
+  assertEqual(ids(n.slots.r2l.elements), "price", "the first empty left slot takes sub's elements")
   assertEqual(ids(raw.slots.sub.elements), "price,look", "the stored table is never written")
   local full = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, r2l = { elements = { "price" } },
                                           r3l = { elements = { "upgrade", "ah" } },
                                           sub = { elements = { "vendor", "ah" } } } }, K.ITEM)
-  assertEqual(ids(full.slots.r3l.elements), "upgrade,ah,vendor", "every left full: the end of Row 3 left, once each")
+  assertEqual(ids(full.slots.r2l.elements), "price,upgrade,ah,vendor", "every left full: the end of Row 3 left, once each")
   local first = TL().Normalize({ slots = { sub = { elements = { "look" } } } }, K.APPEARANCE)
   assertEqual(ids(first.slots.r1l.elements), "look", "an empty row 1 left takes it first")
   local none = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, sub = { elements = {} } } }, K.ITEM)
@@ -271,8 +276,8 @@ end)
 test("ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)", function()
   assertFalse(TL().Offers(K.ITEM, "look"), "an item does not offer look")
   assertTrue(TL().Offers(K.APPEARANCE, "look"), "an appearance still does")
-  local n = TL().Normalize({ slots = { r3l = { elements = { "look", "upgrade" } } } }, K.ITEM)
-  assertEqual(ids(n.slots.r3l.elements), "upgrade")
+  local n = TL().Normalize({ slots = { r2l = { elements = { "look", "upgrade" } } } }, K.ITEM)
+  assertEqual(ids(n.slots.r2l.elements), "upgrade")
   assertFalse(TL().Place(TL().Default(K.ITEM), "look", "r1l"), "and the editor cannot place it")
 end)
 
@@ -310,4 +315,64 @@ test("ToastLayout: layout.icon of a bad type is dropped (F46)", function()
   for _, bad in ipairs({ {}, true, "", 0, -5, 0 / 0, 1.5, 1 / 0 }) do
     assertEqual(TL().Normalize({ slots = {}, icon = bad }, K.GOLD).icon, nil, "bad icon " .. tostring(bad))
   end
+end)
+
+-- ── #51 F81: three rows of a left and a right slot; the former bottom row folds into Row 3 ──
+
+test("ToastLayout: normalize folds the former bottom row onto the end of Row 3, same side, once each (#51 F81)", function()
+  -- Review Focus 4: a layout customized in all four old rows keeps every element; old Row 3 (`r3*`)
+  -- is appended to new Row 3 (`r2*`) without a repeat, its color overrides with it, and the stored
+  -- table is never written. red under: a dropped element, a repeat, the wrong side, or a write.
+  local red = { r = 1, g = 0, b = 0, a = 1 }
+  local raw = { slots = {
+    tl = { elements = { "name" } }, tr = { elements = { "count" } },
+    r1l = { elements = { "bags" } }, r1r = { elements = { "source" } },
+    r2l = { elements = { "vendor" }, sep = "pipe" }, r2r = { elements = { "ah" } },
+    r3l = { elements = { "upgrade", "vendor" }, colors = { upgrade = red }, sep = "dot", size = 20 },
+    r3r = { elements = { "ah", "bind" } },
+  } }
+  local n = TL().Normalize(raw, K.ITEM)
+  assertEqual(ids(n.slots.tl.elements), "name", "Row 1 is untouched")
+  assertEqual(ids(n.slots.r1l.elements), "bags", "Row 2 is untouched")
+  assertEqual(ids(n.slots.r2l.elements), "vendor,upgrade", "old Row 3 left at the end of new Row 3 left, once")
+  assertEqual(ids(n.slots.r2r.elements), "ah,bind", "old Row 3 right at the end of new Row 3 right, once")
+  assertEqual(n.slots.r2l.colors.upgrade.r, 1, "a moved element keeps its color override")
+  assertEqual(n.slots.r2l.sep, "pipe", "new Row 3 keeps its own style")
+  assertEqual(n.slots.r2l.size, nil)
+  assertEqual(n.slots.r3l, nil, "no former bottom row after normalize"); assertEqual(n.slots.r3r, nil)
+  assertEqual(ids(raw.slots.r3l.elements), "upgrade,vendor", "the stored table is never written")
+  local only = TL().Normalize({ slots = { r3r = { elements = { "source" } } } }, K.CURRENCY)
+  assertEqual(ids(only.slots.r2r.elements), "source", "an empty Row 3 takes the old row whole")
+  local again = TL().Normalize(n, K.ITEM)
+  assertEqual(ids(again.slots.r2l.elements), "vendor,upgrade", "normalizing again changes nothing")
+end)
+
+test("ToastLayout: FoldStoredRows moves a stored layout's former bottom row in place, idempotent (#51 F81)", function()
+  -- The v22 step's per-layout work. red under: the old keys left behind, a repeat, an element of
+  -- another side, a slot created for nothing, or a second run that moves anything.
+  local blue = { r = 0, g = 0, b = 1, a = 1 }
+  local raw = { kind = "ITEM", slots = {
+    r2l = { elements = { "vendor" }, sep = "pipe" },
+    r3l = { elements = { "upgrade", "vendor", 7 }, colors = { upgrade = blue } },
+    r3r = { elements = { "bind" } },
+  } }
+  assertEqual(TL().FoldStoredRows(raw), 1, "one layout changed")
+  assertEqual(ids(raw.slots.r2l.elements), "vendor,upgrade", "appended to Row 3 left, once, a non-id dropped")
+  assertEqual(raw.slots.r2l.colors.upgrade.b, 1, "its color override follows it")
+  assertEqual(raw.slots.r2l.sep, "pipe", "the slot's own style is kept")
+  assertEqual(ids(raw.slots.r2r.elements), "bind", "an absent Row 3 right is made for the right side's elements")
+  assertEqual(raw.slots.r3l, nil); assertEqual(raw.slots.r3r, nil)
+  assertEqual(TL().FoldStoredRows(raw), 0, "a second run changes nothing")
+  local empty = { slots = { r3l = { elements = {} }, r3r = "junk" } }
+  assertEqual(TL().FoldStoredRows(empty), 1, "an empty or broken old row is still removed")
+  assertEqual(empty.slots.r2l, nil, "and no slot is made for nothing"); assertEqual(empty.slots.r3r, nil)
+  assertEqual(TL().FoldStoredRows({ slots = { r1l = { elements = { "bags" } } } }), 0, "nothing to fold")
+  assertEqual(TL().FoldStoredRows("junk"), 0); assertEqual(TL().FoldStoredRows({}), 0)
+  local f = { layouts = { ITEM = { slots = { r3l = { elements = { "upgrade" } } } },
+                          GOLD = { slots = { r3r = { elements = { "source" } } } },
+                          XP = { slots = { tl = { elements = { "level" } } } } } }
+  assertEqual(TL().MigrateStoredRows(f), 2, "every kind's stored layout on the feed")
+  assertEqual(ids(f.layouts.GOLD.slots.r2r.elements), "source")
+  assertEqual(TL().MigrateStoredRows(f), 0, "idempotent")
+  assertEqual(TL().MigrateStoredRows({}), 0); assertEqual(TL().MigrateStoredRows(nil), 0)
 end)

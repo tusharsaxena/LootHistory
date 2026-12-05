@@ -8,10 +8,16 @@ local C = NS.Constants
 -- toast type's (`kind`), on one feed, and says which ELEMENTS draw in which SLOT:
 --
 --   icon          the overlay on the icon (today: an item's level)
---   tl, tr        the title row's left and right (today: the name, with a reputation's standing or
---                 an XP gain's level before it, and the count)
---   r1l .. r3r    three bottom rows of a left and a right slot (F27): today row 1 is the counts,
---                 cap or progress and the source, row 2 an item's price, row 3 its upgrade
+--   tl, tr        Row 1 Left and Row 1 Right, the title row (today: the name, with a reputation's
+--                 standing or an XP gain's level before it, and the count)
+--   r1l, r1r      Row 2 Left and Row 2 Right (today: the counts, cap or progress, and the source)
+--   r2l, r2r      Row 3 Left and Row 3 Right (today: an item's prices and its upgrade)
+--
+-- #51 F81 (docs/superpowers/specs/2026-12-06-51-feedback-round-7-design.md): the layout is three rows
+-- of a left and a right slot. The keys kept their stored names (the title row is still `tl`/`tr`, and
+-- `r1*`/`r2*` are the editor's Rows 2 and 3), so no stored key changes meaning; the former bottom row
+-- (`r3l`, `r3r`) is retired, and its elements fold onto the end of Row 3 on the same side: on read
+-- (Normalize) and once, in place, on core/Database.lua's v22 step (MigrateStoredRows).
 --
 -- Round 3 (#43, docs/superpowers/specs/2026-12-03-43-toast-feedback-design.md) retired the full-width
 -- line (`sub`, F44): Normalize moves a stored layout's sub elements into a bottom row's left slot.
@@ -32,10 +38,13 @@ local C = NS.Constants
 
 local K = C.GainKind
 
-TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }
+TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r" }
 local IS_SLOT = {}
 for _, s in ipairs(TL.SLOTS) do IS_SLOT[s] = true end
-TL.ROW_SLOTS = { { "r1l", "r1r" }, { "r2l", "r2r" }, { "r3l", "r3r" } }
+-- The rows under Row 1 (the title pair): Row 2 and Row 3, each { left, right }.
+TL.ROW_SLOTS = { { "r1l", "r1r" }, { "r2l", "r2r" } }
+-- The retired bottom row's slots and where their elements go (#51 F81): the end of Row 3, same side.
+local RETIRED_ROW = { { "r3l", "r2l" }, { "r3r", "r2r" } }
 
 -- The separators, by stored word (F17), and the custom one's stored text beside it.
 TL.SEPARATORS = { space = " ", pipe = " | ", dot = " \194\183 ", slash = " / ", dash = " \226\128\147 ",
@@ -131,7 +140,7 @@ local OWN = {
     SOURCE,
   },
   [K.REPUTATION] = {
-    { id = "standing", label = "Standing", desc = "The standing's name, before the title in Top left (Honored)" },
+    { id = "standing", label = "Standing", desc = "The standing's name, before the title in Row 1 left (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
     SOURCE,
   },
@@ -142,7 +151,7 @@ local OWN = {
     { id = "sourceItem", label = "Source item", desc = "The item the appearance came from (Sample source item)" },
   },
   [K.XP] = {
-    { id = "level", label = "Level", desc = "Your level, before the title in Top left (70)" },
+    { id = "level", label = "Level", desc = "Your level, before the title in Row 1 left (70)" },
     { id = "name", label = "Title", desc = "The word Experience, in the XP color (Experience)" },
     { id = "percent", label = "Percent of level", desc = "How far into your level you are now (62.4% of level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
@@ -179,9 +188,10 @@ function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id]
 
 -- ── the default layouts (F19: today's toasts) ────────────────────────────────────────────────
 
+-- #51 F81: the former bottom row's Upgrade sits at the end of Row 3 left, where the migration moves it.
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "vendor" }, r2r = { "ah" }, r3l = { "upgrade" } },
+               r2l = { "vendor", "upgrade" }, r2r = { "ah" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
@@ -214,7 +224,7 @@ function TL.Default(kind)
   return fromSpec(kind, DEFAULTS[kind] or NONE)
 end
 
---- Whether bottom row `n` (1..3) is on: one of its two slots holds an element.
+--- Whether row `n` under Row 1 (1: Row 2, 2: Row 3; TL.ROW_SLOTS) is on: one of its two slots holds an element.
 function TL.RowOn(layout, n)
   local pair = TL.ROW_SLOTS[n]
   if not (pair and type(layout) == "table" and type(layout.slots) == "table") then return false end
@@ -284,22 +294,51 @@ local function normSlot(raw, kind)
   return s
 end
 
--- The bottom rows' left slots, in the order the retired `sub` slot's elements look for an empty one.
-local SUB_TARGETS = { "r1l", "r2l", "r3l" }
+-- The left slots under Row 1, in the order the retired `sub` slot's elements look for an empty one.
+local SUB_TARGETS = { "r1l", "r2l" }
 
---- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty bottom-left
---- slot (row 1, 2, then 3), else the end of Row 3 left, each element once in its new slot. Only the
---- elements move; the old slot's style is dropped.
+--- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty left slot
+--- under Row 1 (Row 2, then Row 3), else the end of Row 3 left, each element once in its new slot. Only
+--- the elements move; the old slot's style is dropped.
 local function migrateSub(out, rawSub, kind)
   local moved = normSlot(rawSub, kind).elements
   if #moved == 0 then return end
-  local target = "r3l"
+  local target = "r2l"
   for _, slot in ipairs(SUB_TARGETS) do
     if #out.slots[slot].elements == 0 then target = slot; break end
   end
   local list = out.slots[target].elements
   for _, id in ipairs(moved) do
     if not indexIn(list, id) then list[#list + 1] = id end
+  end
+end
+
+--- Append the element ids `ids` to slot table `dst`, each once (one already there stays where it is),
+--- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped.
+local function appendMoved(dst, ids, colors)
+  if type(dst.elements) ~= "table" then dst.elements = {} end
+  local list = dst.elements
+  for _, id in ipairs(ids) do
+    if type(id) == "string" and not indexIn(list, id) then
+      list[#list + 1] = id
+      local c = type(colors) == "table" and colors[id] or nil
+      if c ~= nil then
+        if type(dst.colors) ~= "table" then dst.colors = {} end
+        dst.colors[id] = c
+      end
+    end
+  end
+end
+
+--- Fold a stored layout's retired bottom row (#51 F81) onto `out`, normalized: each side's elements go
+--- to the end of Row 3 on that side, once each, their color overrides with them; the old slots' style
+--- is dropped.
+local function foldRetiredRow(out, rawSlots, kind)
+  for _, pair in ipairs(RETIRED_ROW) do
+    if rawSlots[pair[1]] ~= nil then
+      local moved = normSlot(rawSlots[pair[1]], kind)
+      appendMoved(out.slots[pair[2]], moved.elements, moved.colors)
+    end
   end
 end
 
@@ -312,19 +351,60 @@ end
 
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
 --- element the kind offers kept once per slot (an element may sit in several slots, F36), the
---- separator, color mode and style validated; a stored `sub` slot's elements moved into a bottom row
---- (F44); `icon` kept only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default.
---- Never writes `raw`.
+--- separator, color mode and style validated; the retired bottom row's elements folded onto the end of
+--- Row 3 (#51 F81), then a stored `sub` slot's elements moved into a row's left slot (F44); `icon` kept
+--- only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default. Never writes `raw`.
 function TL.Normalize(raw, kind)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
+  foldRetiredRow(out, raw.slots, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
   return out
 end
 
+-- ── the v22 row fold (#51 F81) ───────────────────────────────────────────────────────────────
+
+--- core/Database.lua's v22 step on one STORED layout `raw` (#51 F81): the retired bottom row's elements
+--- go to the end of Row 3 on the same side, once each (an element already there stays put), their color
+--- overrides with them, and the old `r3l` / `r3r` keys are removed, whatever they held. No slot is made
+--- for nothing. Edits `raw` in place; answers 1 when it removed an old key, else 0. Idempotent.
+function TL.FoldStoredRows(raw)
+  local slots = type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local changed = 0
+  for _, pair in ipairs(RETIRED_ROW) do
+    local src = slots[pair[1]]
+    if src ~= nil then
+      local ids = type(src) == "table" and type(src.elements) == "table" and src.elements or NONE
+      if #ids > 0 then
+        local dst = slots[pair[2]]
+        if type(dst) ~= "table" then dst = {}; slots[pair[2]] = dst end
+        appendMoved(dst, ids, src.colors)
+      end
+      slots[pair[1]] = nil
+      changed = 1
+    end
+  end
+  return changed
+end
+
+--- core/Database.lua's v22 step on one STORED feed table `f`: TL.FoldStoredRows on each kind's stored
+--- layout. Answers the layouts changed.
+function TL.MigrateStoredRows(f)
+  local layouts = type(f) == "table" and f.layouts
+  if type(layouts) ~= "table" then return 0 end
+  local n = 0
+  for _, raw in pairs(layouts) do n = n + TL.FoldStoredRows(raw) end
+  return n
+end
+
 -- ── the v19 price split (#45 F54) ────────────────────────────────────────────────────────────
+
+-- The rows the v19 step split, as they stood before #51 F81 retired the bottom row: v19 runs on the
+-- ladder before v22 folds that row, so it still splits a Price stored there.
+local V19_ROWS = { { "r1l", "r1r" }, { "r2l", "r2r" }, { "r3l", "r3r" } }
 
 local function isEmptySlot(s)
   return type(s) ~= "table" or type(s.elements) ~= "table" or #s.elements == 0
@@ -350,7 +430,7 @@ function TL.SplitStoredPrice(raw)
   local slots = type(raw) == "table" and raw.slots
   if type(slots) ~= "table" then return 0 end
   local n = 0
-  for _, pair in ipairs(TL.ROW_SLOTS) do
+  for _, pair in ipairs(V19_ROWS) do
     local left, right = slots[pair[1]], slots[pair[2]]
     local at = not isEmptySlot(left) and indexIn(left.elements, "price")
     if at and isEmptySlot(right) then
@@ -364,9 +444,10 @@ function TL.SplitStoredPrice(raw)
 end
 
 -- The Item default before #45 (F54), when one Price element drew both prices: what a feed with no
--- stored Item layout drew.
+-- stored Item layout drew, in #51 F81's three rows (its bottom row's Upgrade at the end of Row 3 left, as
+-- v22 would have folded it).
 local PRE_SPLIT_ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-                         r2l = { "price" }, r3l = { "upgrade" } }
+                         r2l = { "price", "upgrade" } }
 
 --- core/Database.lua's v19 step on one STORED feed table `f` (#45 F54, and F54+ of 2026-12-04): under
 --- Prices: Both (unset reads Both) a stored Item layout is split (TL.SplitStoredPrice); on any other

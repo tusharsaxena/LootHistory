@@ -797,9 +797,9 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (20)
+### test_toast_layout.lua (22)
 
-- ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
+- ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
 - ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
@@ -812,13 +812,15 @@ Total.
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
-- ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)
+- ToastLayout: normalize migrates sub to the first empty left slot under Row 1, else the end of Row 3 left (F44)
 - ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
 - ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)
 - ToastLayout: Place and Remove refuse the retired sub slot (F44)
 - ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
+- ToastLayout: normalize folds the former bottom row onto the end of Row 3, same side, once each (#51 F81)
+- ToastLayout: FoldStoredRows moves a stored layout's former bottom row in place, idempotent (#51 F81)
 
 ### test_toast_content.lua (49)
 
@@ -1051,7 +1053,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 21
+- Database: a fresh store at schemaVersion 0 walks every step to 22
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2045,7 +2047,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (28)
+### test_views.lua (29)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2075,6 +2077,7 @@ Total.
 - Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 - Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
 - Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
+- Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
 
 ### test_panel.lua (56)
 
@@ -3053,7 +3056,7 @@ Total.
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
 - Layout tab: the preview paints the feed's own toast row with the type's sample (F34)
 - Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)
-- Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)
+- Layout tab: an empty slot draws its name faintly where it would draw, all three rows always (F34, #43 F49, #51 F81)
 - Layout tab: the preview draws no countdown bar while the feed shows one (#43 F49)
 - Layout tab: no Add row box under the preview (#43 F49)
 - Layout tab: the preview row is released when the page hides and on a stand-down (F34)
@@ -3584,7 +3587,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 20 |
+| test_toast_layout.lua | 22 |
 | test_toast_content.lua | 49 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
@@ -3621,7 +3624,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 28 |
+| test_views.lua | 29 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3688,4 +3691,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3145** |
+| **Total** | **3148** |
