@@ -317,6 +317,11 @@ test("FarmPanel: the paused view is the full view, dimmed, its hint one line (#5
       assertEqual(f.note:GetText(), "The clock is stopped. Your next gain or Resume starts it again.")
       assertTrue(f.note:IsShown(), "the hint")
       assertEqual(f.note.__wordWrap, false, "the hint is one line")
+      for _, why in ipairs({ "idle", "afk", "manual" }) do
+        local hint = FP.PausedHint({ pauseReason = why })
+        assertTrue(T.textWidth(hint) <= 320 - 2 * 12,
+          ("%s hint: %d px fits the %d px column"):format(why, T.textWidth(hint), 320 - 2 * 12))
+      end
       assertEqual(table.concat(f.shownButtons, ","), "resume,finish,details,sessions",
         "running's row, Resume in Pause's place")
       assertTrue(f.sessionTable:IsShown(), "the Session table while paused")

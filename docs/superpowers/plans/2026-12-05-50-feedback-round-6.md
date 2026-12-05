@@ -40,7 +40,7 @@
 | W1 | Farm panel: Gold per hour gone, chips 2×2, paused full view (F70–F72) | done | `W1-50: Farm panel drops Gold per hour, chips two rows of two, paused keeps the full view`, `W1b-50: Review fixes: FARM-14 names the paused four-button row and joins the amended list` |
 | T1 | Toast defaults gap 1 and bar 1; the empty slot's editor (F73–F75) | done | `T1-50: Toast gap and countdown default to 1 px, an empty slot's editor drawn in full`, `T1b-50: Review fixes: TOAST-14 names height 2 as the pre-#50 default` |
 | T2 | Presets reset the whole feed; wording; the tab path's persistence test (F76) | done | `T2-50: A toast preset resets each feed whole, look and layouts included, and its preview restores them exactly`, `T2b-50: Review fixes: Match holds a feed the preset turns off to enabled alone` |
-| R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |
+| R1 | Whole-branch review, fixes, docs ripple, badge, push, report | done | `R1-50: Review fixes: slash surface, HIST-50/51 on the split locks, README test mode for every part, the paused hint's fit asserted` |
 | R2 | After the owner's go-ahead: merge, close #50, delete the branch | todo | |
 
 ## Tasks

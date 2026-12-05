@@ -1305,23 +1305,29 @@ row tooltip. Result:
 marks a window owes*, standard v2.115.0).** Unlocked (`/lh unlock`), `/lh show` → the title bar's
 right end carries three same-size marks, an open padlock, the gear, then the ✕ in the corner, evenly
 spaced, gray at rest and centered on the title bar. Hover the padlock → it lights the skin's link
-color and a *Lock the window* tooltip opens above it. Click it → one chat line `settings.locked =
+color and a *Lock the window* tooltip opens above it. Click it (it runs `/lh history lock`) → one chat line `settings.windowLocked =
 true`, the mark becomes a closed padlock, the tooltip still open under the cursor reads *Unlock
 the window* at once (no leave and re-enter), and the title bar no longer drags the window and the
-corner grip no longer resizes it. Click it again → one line
-`settings.locked = false`, the open padlock is back and the window drags again. Open the export modal
+corner grip no longer resizes it, while the toasts and the farm panel still drag. Click it again → one line
+`settings.windowLocked = false`, the open padlock is back and the window drags again. Open the export modal
 → its title bar still reads gear · ✕, with no padlock. Pick **Obsidian** → the three marks repaint
 with no reload and keep their places. Fail: no padlock, a padlock right of the gear, a mark that
 keeps its old face or tooltip after a click, a lock that does not stop the drag, or a padlock on the
 export modal. Result:
 
-**HIST-51. One lock, four surfaces (AF-HDR-LH).** With the History window open and unlocked, tick
-Settings → General → Master controls → **Lock frame** → the title bar's padlock closes at once. Clear
-the box → it opens. Right-click the minimap button and click **Locked** → one line `settings.locked =
-true` and the padlock closes; click **Locked** again → it opens. `/lh lock` → it closes; `/lh unlock`
-→ it opens. Switch to a profile whose **Lock frame** is ticked (`/lh profile <name>`) → the padlock
-shows closed; switch back → it matches that profile's box. Fail: a padlock that disagrees with the
-box, the menu or the verbs, or one that only updates after `/reload`. Result:
+**HIST-51. History's own lock, and lock all (AF-HDR-LH; amended by #50 F67, F69).** With everything
+unlocked (`/lh unlock`) and the History window open, click the padlock → Settings → General →
+Interface → **Lock the History window** ticks at once, while Master controls → **Lock frame** and the
+minimap menu's **Locked** stay clear (the farm panel and the toasts are still unlocked). `/lh history
+unlock` → the padlock opens and the Interface box clears; `/lh history lock` (or `/lh lock history`)
+→ both close again. Now `/lh lock farm` and `/lh toast lock` → **Lock frame** and **Locked** tick
+only now, all three parts locked. Clear **Lock frame** → the padlock opens, the farm panel and the
+toasts drag again, and **Locked** clears; click **Locked** → all three lock and the padlock closes.
+`/lh unlock` → all three open. Switch to a profile whose History window is locked (`/lh profile
+<name>`) → the padlock shows closed and its Interface box is ticked; switch back → both match that
+profile's own `windowLocked`. Fail: a padlock that disagrees with its Interface box or the `history`
+verb, **Lock frame** or **Locked** ticked while a part is unlocked, a cleared **Lock frame** that leaves
+a part locked, or a mark that only updates after `/reload`. Result:
 
 **HIST-52. A cut-off character name is named whole on hover (owner ruling F2, K101-FU-02).** Client:
 both. Run it on Retail and on WoW Forever. With a character whose name is long enough to be cut off
@@ -3152,7 +3158,7 @@ mark turns to the enlarge arrows; click again (or double-click the title) → fu
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
 mark shows locked and its title will not drag. Set General visibility to *Out of combat* and pull a
-mob → the panel hides, and comes back when combat ends. Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
+mob → the panel hides, and comes back when combat ends. Let a session auto-pause (stand still past the idle setting) → the hint *The clock is stopped. Your next gain or Resume starts it again.* fits on its one line, with no ellipsis (#50 F72). Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
 or a panel left up in combat. Result:
 
 **FARM-15. Where the farm windows' tooltips open.** Client: both. Hover a panel button, a sessions-list
@@ -4240,6 +4246,13 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
+clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and
+only History stops dragging) and HIST-51 rewritten (the padlock tracks **Lock the History window**;
+**Lock frame** and **Locked** tick only once all three parts are locked, and clearing them unlocks all
+three; a profile switch shows that profile's own `windowLocked`); FARM-14 amended again (the idle
+hint fits its one line).
 
 Added by feedback round 6's whole-feed presets (#50, F76, T2, 2026-12-05), awaiting the owner, on both
 clients: PRESET-13, new (a preset replaces each feed whole, layouts and look included; Stop preview puts
