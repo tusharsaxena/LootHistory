@@ -230,6 +230,24 @@ test("FarmModel subzones: no subzone text wins as none; a pre-#51 session reads 
   assertEqual(old.primarySubzone, "Rambleshire", "its subzone time counts from the first read")
 end)
 
+test("FarmModel subzones: a subzone equal to its zone is none, so the spot reads as the zone alone", function()
+  -- red under: subzone text taken as read, filing the session as "Dornogal - Dornogal", apart
+  -- from the zone's own no-subzone time and with a star of its own.
+  local s = FM().New(T0, 7, "Charone-Realm", "MAGE", "Dornogal", "Dornogal")
+  assertEqual(s.subzone, "", "the zone's own name is no subzone")
+  FM().ApplyGain(s, gain("XP", { qty = 5 }), T0 + 10)
+  FM().Close(s, "manual", T0 + 60)
+  assertEqual(s.primarySubzone, nil)
+  assertEqual(FM().Place(s), "Dornogal")
+  local m = FM().New(T0, 8, "Charone-Realm", "MAGE", "Isle of Dorn", "Rambleshire")
+  FM().SetZone(m, "Dornogal", T0 + 20, "Dornogal")
+  assertEqual(m.subzone, "", "SetZone reads the subzone against the new zone")
+  assertEqual(FM().SetZone(m, "Dornogal", T0 + 30, ""), false, "the same place, so no move")
+  assertEqual(FM().Subzone("Dornogal", nil), nil, "not read stays not read")
+  assertEqual(FM().Place({ primaryZone = "Dornogal", primarySubzone = "Dornogal" }), "Dornogal",
+    "Place drops a saved subzone equal to its zone")
+end)
+
 test("FarmModel subzones: an idle back-bank takes the idle span back from the subzones left last", function()
   -- red under: subzone seconds left banked past the last gain, so the idle walk through
   -- Freywold Village (200-500) would outweigh Rambleshire's 150 farmed seconds.

@@ -13,6 +13,7 @@ local C = NS.Constants
 --   M.Elapsed / PausedSec / Bank / BankZone / Pause / Resume / IdleAt / SetZone      the clock (§5.2)
 --   M.PrimaryZone / PrimarySubzone / Close      Finish's pure half (§5.4; the subzone #51 F80)
 --   M.Place                                     a session's "Zone - Subzone" (the lists' Zone, #51 F80)
+--   M.Subzone                                   a subzone text read against its zone (one equal to it is none)
 --   M.Pack / Unpack / Log / TrimLog / TrimCap   the packed log and the two caps (§4.3)
 --   M.Totals / Value / PerHour                  the sums and the rates (§5.3, F8)
 --   M.ApplyGain / SetPrices / ApplyCost / ApplyCurrencyCost      the tallies (§5.5, §5.6, F4)
@@ -53,11 +54,21 @@ local function markStretch(s, at)
   trail[#trail + 1] = { t = at, z = s.zone, sb = s.subzone }
 end
 
+--- A subzone text read against its `zone`: the client answers some cities and instances with the
+--- zone's own name, which is no subzone (""), so the spot does not sit apart from the zone's own
+--- time as "Dornogal - Dornogal". nil (not read) stays nil.
+function M.Subzone(zone, subzone)
+  if subzone ~= nil and subzone == zone then return "" end
+  return subzone
+end
+
 --- A fresh open session, running from `now` in `zone` ("" when unknown) and `subzone` ("" with no
---- subzone text, nil when not read). `zoneOrder` keeps the zones in the order first seen, which
---- PrimaryZone's tie rule reads; `subSec` keeps the seconds per zone and subzone (#51 F80).
+--- subzone text, nil when not read; one equal to the zone is none, M.Subzone). `zoneOrder` keeps the
+--- zones in the order first seen, which PrimaryZone's tie rule reads; `subSec` keeps the seconds per
+--- zone and subzone (#51 F80).
 function M.New(now, id, char, classFile, zone, subzone)
   zone = zone or ""
+  subzone = M.Subzone(zone, subzone)
   local s = {
     v = M.VERSION, id = id, name = "", char = char, classFile = classFile,
     startedAt = now, activeSec = 0, runningSince = now, lastSeen = now,
@@ -194,10 +205,11 @@ end
 
 --- Enter `zone` and `subzone` at `now`: the old place banked, the new one remembered; a new zone is
 --- logged (`z`), a subzone move is not (#51 F80). An empty zone, or an unchanged zone and subzone,
---- changes nothing. A nil `subzone` keeps the current one in the same zone. Answers whether the zone
---- changed.
+--- changes nothing. A nil `subzone` keeps the current one in the same zone; one equal to the zone is
+--- none (M.Subzone). Answers whether the zone changed.
 function M.SetZone(s, zone, now, subzone)
   if not zone or zone == "" then return false end
+  subzone = M.Subzone(zone, subzone)
   local moved = zone ~= s.zone
   if subzone == nil and not moved then subzone = s.subzone end
   if not moved and subzone == s.subzone then return false end
@@ -239,11 +251,11 @@ function M.PrimarySubzone(s, zone)
 end
 
 --- A session's place (#51 F80): "Zone - Subzone", or the zone alone with no subzone (a session saved
---- before #51 has none); "" with no zone. The lists' Zone column, their zone filters and the star's
---- grouping all read it.
+--- before #51 has none, and a subzone equal to the zone is none); "" with no zone. The lists' Zone
+--- column, their zone filters and the star's grouping all read it.
 function M.Place(s)
   local zone, sub = s.primaryZone or "", s.primarySubzone
-  if zone ~= "" and sub and sub ~= "" then return zone .. " - " .. sub end
+  if zone ~= "" and sub and sub ~= "" and sub ~= zone then return zone .. " - " .. sub end
   return zone
 end
 

@@ -872,7 +872,7 @@ Total.
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
 
-### test_farm_model.lua (35)
+### test_farm_model.lua (36)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -886,6 +886,7 @@ Total.
 - FarmModel subzones: banked per zone and subzone; a subzone move is no zone change and no log line
 - FarmModel subzones: Close files the session under its most-time subzone within its primary zone
 - FarmModel subzones: no subzone text wins as none; a pre-#51 session reads its zone alone
+- FarmModel subzones: a subzone equal to its zone is none, so the spot reads as the zone alone
 - FarmModel subzones: an idle back-bank takes the idle span back from the subzones left last
 - FarmModel BestPerZone: one star per zone and subzone; a pre-#51 session is a pair of its own
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
@@ -3585,7 +3586,7 @@ Total.
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 20 |
 | test_toast_content.lua | 49 |
-| test_farm_model.lua | 35 |
+| test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3687,4 +3688,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3144** |
+| **Total** | **3145** |

@@ -86,7 +86,9 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
   back the same way from the open session's stretch trail (`subTrail`, below).
 - **Subzones (#51 F80).** Beside `zoneSec` the session banks seconds per zone and subzone
   (`subSec[zone][subzone]`; `""` is time with no subzone text), read through `Compat.Zone`'s second
-  answer on both clients. A subzone move (`ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, or a zone move that
+  answer on both clients. Some cities and instances answer with the zone's own name, which
+  `FarmModel.Subzone` reads as no subzone (`""`), and `Place` drops a saved one equal to its zone, so
+  the spot never files apart as "Dornogal - Dornogal". A subzone move (`ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, or a zone move that
   also changes it) banks the stretch it closes and starts the next; it is not logged, so the Details
   log keeps its zone lines only, and it does not repaint. The open session keeps a trail of its place
   stretches since the clock last started (`subTrail`, at most 64, dropped at finish), which only the
