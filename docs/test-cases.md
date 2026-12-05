@@ -2690,7 +2690,7 @@ Total.
 - Farm: StorageStats estimates every saved and open session; Database:StorageStats carries it
 - Farm: Pause after idle re-arms the ticker; Pause when AFK off resumes an AFK pause
 
-### test_farm_offer.lua (23)
+### test_farm_offer.lua (30)
 
 - FarmOffer: entering each instanced kind asks to start a session; outside an instance never asks
 - FarmOffer: PLAYER_ENTERING_WORLD inside an instance asks too (a login or a reload inside one)
@@ -2699,14 +2699,14 @@ Total.
 - FarmOffer: a paused session is open too, and Keep current leaves it as it is
 - FarmOffer: after Not now, a zone change inside, a run-back, a reload and a reset run of it stay quiet
 - FarmOffer: a different instance asks again
-- FarmOffer: leaving before answering hides the popup unanswered, so re-entering asks again
+- FarmOffer: leaving before answering hides the window unanswered, so re-entering asks again
 - FarmOffer: a session started by hand inside an instance answers it, so a reload does not ask to replace it
 - FarmOffer: the master switch off unregisters both events and asks nothing; on registers them again
 - FarmOffer: a kind's switch off keeps that kind quiet, and hides its shown offer
 - FarmOffer: disabled, nothing is registered and nothing asks; the stand-up asks inside an instance
 - FarmOffer: a simulation never offers
-- FarmOffer: a newer show's override is not an answer
-- FarmOffer: a popup the client refuses to draw is not marked shown, and the next read asks again
+- FarmOffer: a newer offer replacing the shown one is not an answer
+- FarmOffer: with no window to draw the offer is not marked shown, and the next read asks again
 - FarmOffer: entering a different instance drops the answer even unanswered there
 - FarmOffer: a session started another way hides a shown Start offer and answers the instance
 - FarmOffer: a session finished by hand hides a shown replace offer
@@ -2714,6 +2714,13 @@ Total.
 - FarmOffer: a profile switch to one with the offer off hides a shown offer and unregisters
 - FarmOffer: an arena's shown offer goes with the Battlegrounds and arenas switch
 - FarmOffer: leaving the instance hides its offer even when a simulation has started
+- FarmOffer: the window is a Ka0s window like the preset picker: title, marks, Escape, footer
+- FarmOffer: the accept is painted primary and the cancel is not
+- FarmOffer: a fresh show opens where the preset picker does, 75 % of the way up UIParent
+- FarmOffer: the close mark and Escape are Not now
+- FarmOffer: the gear is Not now, then Settings on the Farm page
+- FarmOffer: this module's own hide and a UIParent hide are not answers
+- FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
 ### test_farm_panel.lua (41)
@@ -3569,7 +3576,7 @@ Total.
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
-| test_farm_offer.lua | 23 |
+| test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 41 |
 | test_farm_details.lua | 36 |
 | test_farm_tab.lua | 31 |
@@ -3605,4 +3612,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3074** |
+| **Total** | **3081** |

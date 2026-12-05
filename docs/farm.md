@@ -12,7 +12,7 @@ and test mode do with it.
 |---|---|
 | `modules/FarmModel.lua` | Pure: every rule over a session table (the clock, the tallies, the packed log, totals, rates, trims, best per zone, the activity lines, the formatters). No client call, no bus. |
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
-| `modules/FarmOffer.lua` | The instance offer (D37): the popup that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
+| `modules/FarmOffer.lua` | The instance offer (D37): the Ka0s window that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
 | `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips; the clock's state colors. |
@@ -98,25 +98,35 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   `FarmOffer.__ev`, each (re)arm one `NS.After(C.FARM.OFFER_DELAY)` (2 s), so the read lands once the
   zone has settled; the stand-up arms one too, so a login, a reload or switching the addon on inside
   an instance counts.
-- **The popup**, `KA0S_LOOTHISTORY_FARM_OFFER`, has two shapes. With no session open: *You entered
+- **The window**, `LootHistoryFarmOffer`, is a small Ka0s window built like the toast preset picker
+  (`settings/ToastPresetPicker.lua`): the skinned shell (`NS.ApplySkin`), the title *Farm session*
+  with the gear and close marks (`NS.MakeHeaderButtons`), the question, the two buttons on one row
+  (`NS.Browser.MakeFlatButton`, the accept painted primary) and a footer reading *Turn this off in
+  Settings > Farm.* (`NS.MakeFooter`). It is built on the first offer, sits on DIALOG
+  (`C.LAYERS.STRATA.MODAL`), toplevel and clamped, can be dragged, and opens on each fresh show
+  where the preset picker does: centered, 75 % of the way up the screen (no saved position).
+  Nothing on it is protected, so it shows in combat too. It has two shapes. With no session open: *You entered
   The Rookery. Start a farm session?* with **Start session** and **Not now**. With one open, running
   or paused: *You entered The Rookery. End the current farm session and start a new one?* with **End
   and start new** and **Keep current**. Start session is `Farm:Start`, the panel's own Start (the chat
   line, the panel shown). End and start new is `Farm:FinishVerb`, the panel's Finish (the chat line
   and the summary), then `Farm:Start`.
-- **No nagging.** Either answer (Escape too) records the instance's id in this character's live farm
+- **No nagging.** Either answer records the instance (Not now / Keep current, the close mark, Escape
+  and the gear, which then opens Settings on the Farm page, are all the cancel). A hide the offer
+  makes itself (leaving, a switch, a stand-down, a newer offer repainting the shown one) and a
+  UIParent hide (Alt-Z) are not answers. The answer records the instance's id in this character's live farm
   entry as `offerAnswered`, and so does any session start inside an instance. The offer stays quiet
   for the instance the player is already in (a zone change inside it) and for the one last answered
   for, until a different instance is entered: a wipe run-back, a reload or a reset run of the same
   dungeon asks nothing. A settled read inside any other instance drops the saved answer, whether
-  the player answers there or not (walking out of its popup, or its kind switched off), so the first
+  the player answers there or not (walking out of its offer, or its kind switched off), so the first
   instance asks again next time. While the master switch is off nothing is heard, so an instance
-  entered then does not drop it. Leaving the instance before answering hides the popup unanswered,
+  entered then does not drop it. Leaving the instance before answering hides the window unanswered,
   so coming back in asks again. A session started or finished another way (the panel, the binding,
-  `/lh farm`) hides a shown popup too (`FarmChanged` `start` / `finish`, on `FarmOffer._settings`):
-  a start answers the instance, a finish leaves it handled for this client session. A popup the
-  client refuses to draw (`StaticPopup_Show` answers nil during a cinematic or with every popup slot
-  taken) is not marked shown or handled, so the next settled read inside the instance asks again.
+  `/lh farm`) hides a shown offer too (`FarmChanged` `start` / `finish`, on `FarmOffer._settings`):
+  a start answers the instance, a finish leaves it handled for this client session. An offer with
+  no window to draw (no `CreateFrame` or no `UIParent`) is not marked shown or handled, so the next
+  settled read inside the instance asks again.
 - **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
   **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
   `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab (the session's

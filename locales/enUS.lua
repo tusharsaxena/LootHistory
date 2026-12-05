@@ -77,11 +77,13 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the toast samples (modules/ToastSample.lua, test mode and the Test act) --
 --   "Sample currency", "Sample faction", "Honored", "Sample appearance", "Sample source item",
 --   "Sample profession", "Sample upgrade", "Plate"           the samples' names and values
--- and the farm session's instance offer (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
+-- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons
 --   "You entered %s. End the current farm session and start a new one?"  the offer, a session open
 --   "End and start new" / "Keep current"                                  ...and its two buttons
+--   "Farm session"                                                        the offer window's title
+--   "Turn this off in Settings > Farm."                                   ...and its footer hint
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI
