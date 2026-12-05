@@ -779,8 +779,11 @@ function FP:IsShown() return frame ~= nil and frame:IsShown() end
 
 --- `/lh farm test` / `/lh test farm` (F29): the running sample alone, on or off.
 function FP:ToggleTestSample()
-  if not testSample and NS.Compat.PlayerInCombat() then   -- combat ends test mode, so none starts in it
-    NS.Print(NS.L["Test mode cannot start in combat."])
+  -- A start is refused in combat (combat ends test mode) and while a simulation runs (#50).
+  local BT = NS.BrowserTable
+  local why = not testSample and BT and BT.PartStartRefusal and BT.PartStartRefusal()
+  if why then
+    NS.Print(why)
     return false
   end
   self:SetTestMode(not testSample)

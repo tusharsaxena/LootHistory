@@ -97,6 +97,16 @@ end
 
 -- ── the sections ──────────────────────────────────────────────────────────────────────────────
 
+--- The test-mode parts on now (#50, F68), comma-joined in BrowserTable.TEST_PARTS order, or "none".
+--- `testMode=` beside it is the Test mode box's read: every loaded part on.
+local function testParts(BT)
+  local on = {}
+  for _, part in ipairs(BT and BT.TEST_PARTS or {}) do
+    if part.has() and part.on() then on[#on + 1] = part.name end
+  end
+  return #on > 0 and table.concat(on, ",") or "none"
+end
+
 --- The host half of the identity header (STD-10 (b)): what the library cannot know. The library
 --- has already printed the client, locale, debug flag, combat state and NS.InitSummary's line.
 local function identity(out)
@@ -108,8 +118,9 @@ local function identity(out)
   out:add(TAG, "identity: profile: '%s' (settings per profile; history account-wide)",
     NS.db and NS.db.GetCurrentProfile and NS.db:GetCurrentProfile() or "?")
   local BT = NS.BrowserTable
-  out:add(TAG, "identity: enabled=%s stoodDown=%s testMode=%s",
-    tostring(not NS.AddonIsOff()), tostring(NS.IsStoodDown()), tostring(BT and BT.testMode == true))
+  out:add(TAG, "identity: enabled=%s stoodDown=%s testMode=%s testParts=%s",
+    tostring(not NS.AddonIsOff()), tostring(NS.IsStoodDown()),
+    tostring(BT ~= nil and BT.AllTestOn ~= nil and BT.AllTestOn()), testParts(BT))
 end
 
 local function patterns(out)

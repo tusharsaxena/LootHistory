@@ -214,3 +214,80 @@ test("TestMode: the row's off-set ends a part left on alone, so a reset ends it 
     assertEqual(#calls, 0, "nothing on: nothing switched")
   end)
 end)
+
+test("TestMode: /lh toast test and /lh test toast toggle the toast part alone, after the master too (F68, F69)", function()
+  -- red under: a toast verb that pushes the per-feed burst and never moves Toasts._testMode.
+  local FP, Toasts = NS.FarmPanel, NS.Toasts
+  local savedShow, path = FP.Show, "settings.toasts.feeds.main.enabled"
+  local savedEnabled = NS.Schema:Get(path)
+  FP.Show = function() end
+  NS.Schema:Set(path, true)
+  local ok, err = pcall(function()
+    chat(function() NS.Slash:OnSlash("test") end)
+    assertTrue(BT:AllTestOn(), "/lh test: every part on")
+    local out = chat(function() NS.Slash:OnSlash("toast test") end)
+    assertEqual(out[#out], "toast test off")
+    assertEqual(Toasts._testMode, nil, "the toast part is off")
+    assertFalse(NS.Schema:Get("state.testMode"), "the box reads unticked")
+    assertTrue(BT.testMode == true and FP.TestModeOn(), "the other parts stay on")
+    out = chat(function() NS.Slash:OnSlash("test toast") end)
+    assertEqual(out[#out], "toast test on")
+    assertTrue(Toasts._testMode == true, "the other order turns it back on")
+    assertTrue(NS.Schema:Get("state.testMode"), "the box ticks again")
+  end)
+  chat(function() BT:SetAllTestMode(false) end)
+  NS.Schema:Set(path, savedEnabled)
+  FP.Show = savedShow
+  if not ok then error(err, 0) end
+end)
+
+test("TestMode: the toast part's start needs an enabled feed and is refused in combat (F68)", function()
+  local Toasts, paths, saved = NS.Toasts, {}, {}
+  for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
+    paths[#paths + 1] = "settings.toasts.feeds." .. fid .. ".enabled"
+    saved[#paths] = NS.Schema:Get(paths[#paths])
+    NS.Schema:Set(paths[#paths], false)
+  end
+  local savedC = NS.Compat.PlayerInCombat
+  local ok, err = pcall(function()
+    local out = chat(function() NS.Slash:OnSlash("toast test") end)
+    assertEqual(Toasts._testMode, nil, "no feed on: nothing starts")
+    assertEqual(out[1], "No toast feed is on. Turn one on in Settings > Toasts.")
+    NS.Schema:Set(paths[1], true)
+    NS.Compat.PlayerInCombat = function() return true end
+    out = chat(function() NS.Slash:OnSlash("toast test") end)
+    assertEqual(Toasts._testMode, nil, "in combat: nothing starts")
+    assertEqual(out[1], "Test mode cannot start in combat.")
+  end)
+  NS.Compat.PlayerInCombat = savedC
+  if Toasts._testMode then Toasts:SetTestMode(false) end
+  for i, path in ipairs(paths) do NS.Schema:Set(path, saved[i]) end
+  if not ok then error(err, 0) end
+end)
+
+test("TestMode: any part on alone refuses a simulation, and a part's start refuses while one runs (F68)", function()
+  -- red under: Sim's check reading the history part alone.
+  for _, name in ipairs(NAMES) do
+    withParts({ [name] = true }, function()
+      assertEqual(NS.SimHost.Refusal(), "Turn test mode off before starting a simulation.", name .. " alone")
+    end)
+  end
+  local Sim, FP, HT, Toasts = NS.Sim, NS.FarmPanel, NS.HoldingsTip, NS.Toasts
+  local path = "settings.toasts.feeds.main.enabled"
+  local savedA, savedEnabled = Sim.IsActive, NS.Schema:Get(path)
+  Sim.IsActive = function() return true end
+  NS.Schema:Set(path, true)
+  local ok, err = pcall(function()
+    local line = "Test mode cannot start while a simulation is running (/lh sim stop ends it)."
+    for _, verb in ipairs({ "farm test", "tooltip test", "toast test" }) do
+      local out = chat(function() NS.Slash:OnSlash(verb) end)
+      assertEqual(out[1], line, verb)
+    end
+    assertFalse(FP.TestModeOn(), "the farm part stays off")
+    assertEqual(HT._placeholderUp, nil, "the tooltip part stays off")
+    assertEqual(Toasts._testMode, nil, "the toast part stays off")
+  end)
+  Sim.IsActive = savedA
+  NS.Schema:Set(path, savedEnabled)
+  if not ok then error(err, 0) end
+end)

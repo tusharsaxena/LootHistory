@@ -365,7 +365,7 @@ BrowserTable._columnByKey, BrowserTable._groupColumn = COLUMN_BY_KEY, GROUP_COLU
 -- SetAllTestMode, turns every part on or off together: the Master controls `Test mode` checkbox
 -- (state.testMode, which reads AllTestOn), the bare `/lh test` (ToggleTestMode) and the launcher's
 -- Test mode entry. `/lh history test`, `/lh toast test`, `/lh farm test` and `/lh tooltip test`
--- reach the parts alone.
+-- (and the other order, `/lh test <part>`) toggle the parts alone.
 
 -- The Master controls checkbox reads every part, so every start, stop and refusal re-reads the
 -- panel. The master act holds the repaint while it switches the parts and repaints once after.
@@ -393,6 +393,17 @@ local function testModeRefusal()
   if NS.Browser and NS.Browser.VisibilityAllows and not NS.Browser:VisibilityAllows() then
     return "the General visibility setting keeps the window hidden."
   end
+end
+
+--- Why a part's own start (`/lh toast test`, `/lh farm test`, `/lh tooltip test`) cannot go ahead
+--- now, or nil: the simulator runs (test mode and the simulator exclude each other, part by part
+--- too), or the player is in combat (combat ends test mode). The history part and the master act use
+--- testModeRefusal above, which also reads the General visibility setting.
+function BrowserTable.PartStartRefusal()
+  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then
+    return NS.L["Test mode cannot start while a simulation is running (/lh sim stop ends it)."]
+  end
+  if NS.Compat.PlayerInCombat() then return NS.L["Test mode cannot start in combat."] end
 end
 
 --- A material effect (debug-logging-§10): every table and Insights line after this one reads the

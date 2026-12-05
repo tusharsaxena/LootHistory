@@ -673,11 +673,12 @@ test("Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)"
   if not ok then error(err, 0) end
 end)
 
-test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)", function()
+test("Toasts: /lh toasts unlock | lock act on the enabled toast feeds only; test is the toast part (F12, F68)", function()
   withFeeds({ main = { enabled = true }, progress = { enabled = false }, extra = { enabled = true } }, function()
-    local savedU, savedT, calls = Toasts.SetUnlocked, Toasts.Test, {}
+    local savedU, savedT, savedM, calls = Toasts.SetUnlocked, Toasts.Test, Toasts.SetTestMode, {}
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
     Toasts.Test = function(_, fid) calls[#calls + 1] = "t:" .. fid; return 1 end
+    Toasts.SetTestMode = function(_, on) calls[#calls + 1] = on and "m:on" or "m:off" end
     local lockedBefore = NS.Schema:Get("settings.locked")
     local ok, err = pcall(function()
       NS.Slash:OnSlash("toast unlock")
@@ -688,12 +689,13 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
       assertEqual(table.concat(calls, ","), "l:main,l:extra")
       calls = {}
       NS.Slash:OnSlash("toast TEST")
-      assertEqual(table.concat(calls, ","), "t:main,t:extra", "the word is case-blind")
+      assertEqual(table.concat(calls, ","), "m:on",
+        "the word is case-blind, and it toggles test mode's toast part, not the per-feed burst (#50)")
       calls = {}
       NS.Slash:OnSlash("toast wobble")
       assertEqual(#calls, 0, "an unknown word does nothing but print the usage")
     end)
-    Toasts.SetUnlocked, Toasts.Test = savedU, savedT
+    Toasts.SetUnlocked, Toasts.Test, Toasts.SetTestMode = savedU, savedT, savedM
     if not ok then error(err, 0) end
   end)
   local found

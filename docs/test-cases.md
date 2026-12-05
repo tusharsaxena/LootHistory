@@ -1613,7 +1613,7 @@ Total.
 - Locks: the History window's lock mark flips History's own lock (F67)
 - Locks: the farm lock mark's tip names only the farm's own lock (F67)
 
-### test_testmode.lua (11)
+### test_testmode.lua (14)
 
 - TestMode: the four parts, in order (F68)
 - TestMode: each part turns on and off alone (F68)
@@ -1626,6 +1626,9 @@ Total.
 - TestMode: /lh history test and /lh test history toggle the history part alone (F69)
 - TestMode: the usage lines name the test verb and its four targets (F69)
 - TestMode: the row's off-set ends a part left on alone, so a reset ends it (F68)
+- TestMode: /lh toast test and /lh test toast toggle the toast part alone, after the master too (F68, F69)
+- TestMode: the toast part's start needs an enabled feed and is refused in combat (F68)
+- TestMode: any part on alone refuses a simulation, and a part's start refuses while one runs (F68)
 
 ### test_schema.lua (55)
 
@@ -2587,7 +2590,7 @@ Total.
 - perf: suspend and resume log to the console whatever the debug flag says
 - perf: /lh perf dispatches to the harness
 
-### test_diagnostics.lua (24)
+### test_diagnostics.lua (25)
 
 - diagnostics: the report is bracketed by this addon's brand, and no section fails
 - diagnostics: every DX-LH section writes its own lead line, in the report's order
@@ -2599,6 +2602,7 @@ Total.
 - diagnostics: the tail is the newest 25 records, stored fields only, with no link escapes
 - diagnostics: the rejected events `/lh debug events` prints are folded into the report
 - diagnostics: while stood down, the capture section says so instead of printing empty wiring
+- diagnostics: the identity line reads the Test mode box and names the parts on (#50, F68)
 - diagnostics: the report calls no item, tooltip or keystone API; the sections leave the debug flag alone and the run turns it on
 - diagnostics: a raising section costs exactly one line and the sections after it still land
 - diagnostics: an over-cap report ends with the truncated line, then the end marker
@@ -2903,7 +2907,7 @@ Total.
 - Toasts: a drop through the real seam keeps its nudge and the feed's grow (review of F11)
 - Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)
 - Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
-- Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
+- Toasts: /lh toasts unlock | lock act on the enabled toast feeds only; test is the toast part (F12, F68)
 - ToastSample: one sample per kind, routed by each feed's kinds (F13, F41)
 - Toasts: SETTINGS_CHANGED (toasts, profile, enabled) re-snapshots and refreshes every feed
 - Toasts: Reset feed, Reset style to skin and the page Defaults each refresh every feed once
@@ -3580,7 +3584,7 @@ Total.
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
 | test_locks.lua | 10 |
-| test_testmode.lua | 11 |
+| test_testmode.lua | 14 |
 | test_schema.lua | 55 |
 | test_schema_seam.lua | 26 |
 | test_schema_stub.lua | 9 |
@@ -3618,7 +3622,7 @@ Total.
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
-| test_diagnostics.lua | 24 |
+| test_diagnostics.lua | 25 |
 | test_probe.lua | 19 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
@@ -3660,4 +3664,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3117** |
+| **Total** | **3121** |

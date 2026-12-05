@@ -649,7 +649,13 @@ unlocks a window, or a new profile that starts locked. Result:
 and the farm panel, the toast feeds and the holdings tooltip show nothing of test mode. `/lh test
 history` → `history test off`. `/lh farm test` → the farm panel alone shows its running sample with
 its strip; right-click the farm panel's strip and end it → the sample goes and the History window is
-untouched. `/lh tooltip test` → the placeholder tooltip alone. `/lh history nope` → `Usage: /lh
+untouched. `/lh tooltip test` → the placeholder tooltip alone. `/lh toast test` → `toast test on`, the
+enabled feeds alone show their sticky samples under the Test mode strip; `/lh test toast` → `toast test
+off`. With every toast feed off, `/lh toast test` → `No toast feed is on. Turn one on in Settings >
+Toasts.` `/lh sim start`, then `/lh farm test`, `/lh toast test` and `/lh tooltip test` → each refused
+with `Test mode cannot start while a simulation is running (/lh sim stop ends it).`; `/lh sim stop`.
+With the farm part on alone, `/lh sim start` → `Turn test mode off before starting a simulation.`
+`/lh diagnostics` with the farm part on alone → `testMode=false testParts=farm`. `/lh history nope` → `Usage: /lh
 history [lock|unlock|test]`; `/lh test nope` → `Usage: /lh test [history | toast | farm | tooltip]`.
 In combat, `/lh history test` → refused with one line naming combat. Fail: one part's switch reaching
 another part. Result:
@@ -657,6 +663,8 @@ another part. Result:
 **STATE-23. Test mode is test all (#50 F68).** With every part off, tick Master controls → **Test
 mode** → the History window, the toast feeds' samples, the farm panel's sample and the placeholder
 tooltip all show. `/lh farm test` → the farm sample goes and the box unticks; the other three stay.
+`/lh test farm` → it comes back and the box ticks. `/lh toast test` → the toast samples go and the box
+unticks; `/lh test toast` → they come back and the box ticks.
 `/lh test` → every part comes back on (`test mode on`) and the box ticks; `/lh test` again → every
 part goes off (`test mode off`). The launcher's right-click **Test mode** entry shows the box's value
 and runs the same act. Turn on `/lh history test` alone and enter combat (a target dummy) → it ends
@@ -1813,7 +1821,7 @@ diagnostics` → each writes the same report. Result: pass (owner-marked 2026-10
 debug diag` → toggles the console like any unknown word. Result: pass (owner-marked 2026-10-10)
 
 **DIAG-24. While disabled.** `/lh disable`, then `/lh diagnostics` and `/lh debug diagnostics` → full
-reports reading `identity: enabled=false stoodDown=true testMode=false` and `capture: stood down
+reports reading `identity: enabled=false stoodDown=true testMode=false testParts=none` and `capture: stood down
 (the loot, currency and context events are unregistered)`; debug logging turns on (DIAG-21) but
 nothing else comes back on. `/lh enable`.
 Result: pass (owner-marked 2026-10-10)
@@ -2646,7 +2654,7 @@ outside the handle (F10). Right-click the handle → Settings > Toasts opens wit
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
 the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toast unlock`,
-`/lh toast lock` and `/lh toast test` (and the other order, `/lh unlock toast`, `/lh lock toast`, `/lh test toast`; F29) do the same to every enabled feed and leave the History
+`/lh toast lock` (and the other order, `/lh unlock toast`, `/lh lock toast`; F29) do the same to every enabled feed and leave the History
 window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
 snap back, or a handle left behind. Result:
 

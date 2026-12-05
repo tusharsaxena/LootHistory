@@ -1275,9 +1275,12 @@ function NS.RunTooltipVerb(rest)
     return false
   end
   local on = not HT._placeholderUp
-  -- Test mode cannot start in combat (combat ends it); a part of it alone refuses the same way.
-  if on and NS.Compat.PlayerInCombat() then
-    NS.Print(NS.L["Test mode cannot start in combat."])
+  -- Test mode cannot start in combat (combat ends it) or while a simulation runs; a part of it alone
+  -- refuses the same way (BrowserTable.PartStartRefusal).
+  local BT = NS.BrowserTable
+  local why = on and BT and BT.PartStartRefusal and BT.PartStartRefusal()
+  if why then
+    NS.Print(why)
     return false
   end
   HT:ShowPlaceholder(on)
