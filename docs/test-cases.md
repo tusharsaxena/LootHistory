@@ -3017,8 +3017,9 @@ Total.
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
-### test_panel_toast_presets.lua (16)
+### test_panel_toast_presets.lua (17)
 
+- Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
 - Presets tab: the General tab no longer carries a Presets row (#47 P1)
 - Presets tab: the intro, the Preset dropdown, the status line, What it sets and the button pair (#47 P2)
@@ -3595,7 +3596,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 28 |
-| test_panel_toast_presets.lua | 16 |
+| test_panel_toast_presets.lua | 17 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3621,4 +3622,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3086** |
+| **Total** | **3087** |

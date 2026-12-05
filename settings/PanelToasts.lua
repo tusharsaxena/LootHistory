@@ -216,12 +216,16 @@ local function draw(ctx)
   if NS.ToastLayoutPage then NS.ToastLayoutPage.Cancel(ctx) end
   O.ClearScroll(ctx)
   ctx.unit = selected
-  O.PageBanner(ctx, {
-    label = L["Feed"], list = C.TOAST_FEED_LABEL, order = C.TOAST_FEEDS, value = selected,
-    tooltip = L["The feed every tab below edits."],
-    onSelect = function(fid) TP.Select(fid) end,
-    acts = bannerActs(),
-  })
+  -- No Feed banner on the Presets tab (#47 P4, a ratified options-ui-§14 deviation): a preset sets
+  -- all three feeds, and a banner act taken during its preview would be undone by the restore.
+  if ctx.activeTab ~= TP.PRESETS_TAB then
+    O.PageBanner(ctx, {
+      label = L["Feed"], list = C.TOAST_FEED_LABEL, order = C.TOAST_FEEDS, value = selected,
+      tooltip = L["The feed every tab below edits."],
+      onSelect = function(fid) TP.Select(fid) end,
+      acts = bannerActs(),
+    })
+  end
   O.RenderTabbedSchema(ctx, NS.SchemaToasts.PAGE, TP.AFTER_GROUP, nil, TAB_OPTS)
   lastTab = ctx.activeTab   -- as settled: the first render of a fresh page lands on General
   if ctx.scroll and ctx.scroll.DoLayout then ctx.scroll:DoLayout() end

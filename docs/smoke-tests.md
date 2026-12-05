@@ -2929,6 +2929,7 @@ change (font, colors, border) after an apply, or a Lua error. Result:
 **PRESET-8. The Toasts page's Presets tab (#47).** Client: both. `/lh toast preset advanced` and
 Apply, then Settings > Toasts → the strip reads General, **Presets**, Layout, Style, Motion, Countdown,
 Behavior, and the General tab no longer ends with a *Presets (all feeds)* heading. Click **Presets** →
+**no Feed banner** above the strip (it is back, with its feed, on General and every other tab), then
 an intro line (a preset is a ready-made set of toast feeds; applying one changes all three feeds in this
 profile; their look is kept), a **Preset** dropdown reading *Advanced - 2 feeds*, the line *Pick a preset
 to see it on your screen.*, a *What it sets* heading over *Loot: Items, Money, Currencies, Appearances -

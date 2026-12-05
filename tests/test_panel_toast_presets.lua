@@ -123,6 +123,32 @@ local function test(name, fn)
   end)
 end
 
+-- ── P4: no Feed banner on the tab ────────────────────────────────────────────────────────────
+
+--- Whether `widgets` hold the banner's Feed picker.
+local function hasBanner(widgets)
+  for _, w in ipairs(widgets) do
+    if w.type == "Dropdown" and w.labelText == "Feed" then return true end
+  end
+  return false
+end
+
+test("Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)", function()
+  -- red under: O.PageBanner drawn whatever the active tab.
+  assertFalse(hasBanner(onTab()), "no Feed picker on Presets")
+  local back = built(function()
+    TP.ctx.activeTab = "General"
+    TP.Select("main")
+  end)
+  assertTrue(hasBanner(back), "the Feed picker is back on General")
+  local layout = built(function()
+    TP.ctx.activeTab = "Layout"
+    TP.Select("progress")
+  end)
+  assertTrue(hasBanner(layout), "and on Layout, with its feed")
+  assertEqual(TP.Selected(), "progress")
+end)
+
 -- ── P1: the tab and its place ────────────────────────────────────────────────────────────────
 
 test("Presets tab: second on the strip, right after General, labeled Presets (#47 P1)", function()
