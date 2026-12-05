@@ -683,7 +683,7 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 
 ## schemaVersion & the migration seam
 
-`schemaVersion` is a version stamp on the persisted DB, declared `0` in `defaults/Global.lua` and carried to the current shape **21** (`NS.SCHEMA_VERSION`, the ladder's highest `to`) by the migrations below. It lives alongside `history` and `minimap` under `global`: one stamp for the account, because every step is account-wide.
+`schemaVersion` is a version stamp on the persisted DB, declared `0` in `defaults/Global.lua` and carried to the current shape **22** (`NS.SCHEMA_VERSION`, the ladder's highest `to`) by the migrations below. It lives alongside `history` and `minimap` under `global`: one stamp for the account, because every step is account-wide.
 
 **The `0` floor** (savedvariables-§1, standard v2.65.0). The declared default is the pre-migration floor, never the current version, and it never moves. AceDB's `removeDefaults` strips a stored value equal to its default at logout, and its defaults merge backfills a declared default onto an account that stored no stamp; `0` has neither problem, since any stamp the runner advanced differs from it and persists, and an unstamped account reads `0` and walks every step. The runner, not the defaults, owns the stamp. Every step is idempotent against an empty history, so a brand-new install walking the whole ladder changes nothing but the stamp.
 

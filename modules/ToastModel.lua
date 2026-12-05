@@ -168,7 +168,7 @@ function M.LayoutFor(fid)
   t.grow = f.grow == "down" and "DOWN" or "UP"
   t.shown, t.width, t.rowHeight, t.iconSize = shownOf(fid, f.shown), f.width, f.rowHeight, f.iconSize
   t.padding, t.gap, t.align, t.iconSide = f.padding, f.gap, f.align, f.iconSide
-  -- The Top right slot draws at the toast's corner, the title fitted before it (#43, F45), always.
+  -- The Row 1 right slot (`tr`) draws at the toast's corner, the title fitted before it (#43, F45), always.
   t.countEdge = true
   return t
 end

@@ -13,10 +13,12 @@ local C = NS.Constants
 --   icon, tint, title, count    every kind (the first line)
 --   badge                       an item's level, over the icon (cfg.ilvl)
 --   prefix                      ‹standing› on reputation, ‹level› on experience
---   lines[1]                    the counts as container marks (items, money), the cap (currencies) or
---                               the progress (reputation, experience); the source tag on the right
---   lines[2]                    an item's value by the feed's price mode
---   lines[3]                    the upgrade over the equipped item (TC.Upgrade, T13)
+--   lines[1]                    Row 2 (r1l, r1r): the counts as container marks (items, money), the cap
+--                               (currencies) or the progress (reputation, experience); the source tag
+--                               on the right
+--   lines[2]                    Row 3 (r2l, r2r): an item's prices by the feed's price mode and its
+--                               upgrade over the equipped item (TC.Upgrade, T13)
+--   lines[3]                    the Feed's spare line, which no slot fills since #51 F81
 --   highlight                   the first switched-on highlight that applies; its name is kept on
 --                               the payload (p.highlight) for the host's sound (modules/ToastFeed.lua)
 --
