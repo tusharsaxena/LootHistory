@@ -374,6 +374,82 @@ test("Presets tab: Apply preset... asks; Accept keeps it, test mode off, every f
   if not ok then error(err, 0) end
 end)
 
+--- `v` as one comparable string, table keys sorted.
+local function ser(v)
+  if type(v) ~= "table" then return tostring(v) end
+  local keys = {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  local out = {}
+  for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. ser(v[k]) end
+  return "{" .. table.concat(out, ",") .. "}"
+end
+
+--- A customized look on every feed: the gap, a color, the countdown and a stored layout on Loot.
+local function customize()
+  local P = "settings.toasts.feeds."
+  NS.Schema:Set(P .. "main.gap", 6)
+  NS.Schema:Set(P .. "main.bgColor", { r = 1, g = 0, b = 0, a = 1 })
+  NS.Schema:Set(P .. "progress.barHeight", 4)
+  NS.Schema:Set(P .. "main.layouts", { [C.GainKind.ITEM] = NS.ToastLayout.Default(C.GainKind.ITEM) })
+end
+
+test("Presets tab: Stop preview puts a customized feed back exactly, layouts and colors included (#50 F76)", function()
+  -- red under: a snapshot of the preset fields alone, so the preset's reset of the look outlives the preview.
+  customize()
+  local before = ser(TPr.Snapshot().feeds)
+  onTab()
+  pick("intermediate")
+  assertEqual(next(NS.db.profile.settings.toasts.feeds.main.layouts), nil, "the preview resets the layouts")
+  live("Button", "Stop preview"):__fire("OnClick")
+  assertEqual(ser(TPr.Snapshot().feeds), before, "every row of every feed is back")
+  assertTrue(NS.db.profile.settings.toasts.feeds.main.layouts[C.GainKind.ITEM] ~= nil, "the layout is back")
+end)
+
+test("Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps the preset whole (#50 F76)", function()
+  -- red under: the owner's report. A preset that keeps the layouts (or the look), or a leave or a hide
+  -- after the confirm whose restore writes the snapshot back over the apply.
+  local popups = {}
+  local real = M.StaticPopup_Show
+  M.StaticPopup_Show = function(which, a, b, data) popups[#popups + 1] = { which, a, b, data }; return {} end
+  local ok, err = pcall(function()
+    customize()
+    onTab()
+    pick("intermediate")
+    live("Button", APPLY_TEXT):__fire("OnClick")
+    assertEqual(#popups, 1, "the preset confirm")
+    quietly(function() M.StaticPopupDialogs[TPr.POPUP].OnAccept(nil, popups[1][4]) end)
+    TP.ctx.__tabLayout.buttons[3]:__fire("OnClick")
+    assertEqual(TP.ctx.activeTab, "Layout", "the tab is left")
+    panel():Hide()
+    panel():__fire("OnHide")
+    local want = NS.ToastPresetData.Fields("intermediate")
+    local got = TPr.Snapshot().feeds
+    for _, fid in ipairs(C.TOAST_FEEDS) do
+      local w = {}
+      for _, leaf in ipairs(TPr._feedLeaves(fid)) do
+        local v = want[fid]
+        for part in leaf:gmatch("[^%.]+") do
+          if type(v) == "table" then v = v[part] else v = nil end
+        end
+        if v ~= nil then
+          local node = w
+          local parts = {}
+          for part in leaf:gmatch("[^%.]+") do parts[#parts + 1] = part end
+          for i = 1, #parts - 1 do node[parts[i]] = node[parts[i]] or {}; node = node[parts[i]] end
+          node[parts[#parts]] = v
+        end
+      end
+      assertEqual(ser(got[fid]), ser(w), fid .. " is the preset's, every row")
+    end
+    assertEqual(TPr.Match(), "intermediate")
+    assertEqual(next(NS.db.profile.settings.toasts.feeds.main.layouts), nil, "the layouts are the preset's")
+    assertEqual(Tab.state.snap, nil, "no preview is left to restore")
+  end)
+  M.StaticPopup_Show = real
+  if not ok then error(err, 0) end
+end)
+
 -- ── P5: one preview at a time ────────────────────────────────────────────────────────────────
 
 test("Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)", function()

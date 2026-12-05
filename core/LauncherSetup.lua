@@ -244,9 +244,10 @@ if not Launcher then
   return
 end
 
---- Whether the frames are locked: the *Lock frame* row's `settings.locked`, through B:IsLocked.
+--- Whether every part is locked: the *Lock frame* row's read (#50, F67: lock all, History, the farm
+--- and the toasts), through the single seam.
 local function lockedNow()
-  return (NS.Browser and NS.Browser.IsLocked and NS.Browser:IsLocked()) and true or false
+  return (NS.Schema and NS.Schema.Get and NS.Schema:Get("settings.locked")) and true or false
 end
 
 NS.Launcher = Launcher:New({
@@ -284,18 +285,17 @@ NS.Launcher = Launcher:New({
   isEnabled  = function() return not (NS.AddonIsOff and NS.AddonIsOff()) end,
   setEnabled = function(on) runVerb(on and "enable" or "disable") end,
 
-  -- LOCKED: the *Lock frame* row's `settings.locked`, read through B:IsLocked (the History
-  -- window's and the export modal's own drag gate). The toggle runs `/lh unlock` while locked and
-  -- `/lh lock` while not (AF-HDR-LH), the verbs the History window's lock mark also runs: each is
-  -- `/lh set settings.locked <bool>` through the single write seam, so the row's onChange repaints
-  -- the chrome and the lock mark, and the confirmation line is the verb's own.
+  -- LOCKED: the *Lock frame* row's `settings.locked`, lock all (#50, F67): ticked only while History,
+  -- the farm and the toasts are all locked. The toggle runs `/lh unlock` while locked and `/lh lock`
+  -- while not (AF-HDR-LH): each is `/lh set settings.locked <bool>` through the single write seam,
+  -- whose set locks or unlocks all three parts, and the confirmation line is the verb's own.
   isLocked   = lockedNow,
   toggleLock = function() runVerb(lockedNow() and "unlock" or "lock") end,
 
-  -- TEST MODE: `state.testMode`'s get, BrowserTable.testMode, the one switch `/lh test`, the Test
-  -- mode box and the combat start share. The toggle is the `/lh test` verb, so a refused start
+  -- TEST MODE: `state.testMode`'s get, the master "test all" (#50, F68): BrowserTable:AllTestOn,
+  -- every part on. The toggle is the bare `/lh test` verb (the master act), so a refused start
   -- prints its own one line and a switch prints "test mode on|off", exactly as typed.
-  isTestMode     = function() return NS.BrowserTable ~= nil and NS.BrowserTable.testMode == true end,
+  isTestMode     = function() return NS.BrowserTable ~= nil and NS.BrowserTable:AllTestOn() end,
   toggleTestMode = function() runVerb("test") end,
 
   -- SHOW WINDOW: the History browser, this addon's primary window (standalone-windows). The toggle

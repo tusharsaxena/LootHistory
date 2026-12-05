@@ -3,8 +3,14 @@ local _, NS = ...
 -- The toast presets' apply logic (#46 F61, F63; docs/superpowers/specs/2026-12-04-46-feedback-round-5-design.md).
 -- The data and the builder are defaults/ToastPresets.lua's (NS.ToastPresetData, loaded above every
 -- module by section order); this file names them, matches the profile's feeds against them, applies
--- one, snapshots and restores the fields a preset writes, and owns `/lh toast preset [name]` (alias
--- `/lh preset toast [name]`, settings/Schema.lua) with its confirm.
+-- one, snapshots and restores the whole feeds a preset writes, and owns `/lh toast preset [name]`
+-- (alias `/lh preset toast [name]`, settings/Schema.lua) with its confirm.
+--
+-- A PRESET REPLACES EACH FEED WHOLE (#50 F76): an apply writes every stored row of all three feeds
+-- (every Toasts row whose `feed` is that feed, NS.SchemaToasts), each from the feed D.Fields built
+-- (the feed's own defaults, then the preset). The page-wide row (`settings.toasts.hideAlerts`) and
+-- `presetPickerSeen` are no feed's, so a preset never reaches them. The snapshot a preview takes reads
+-- the same rows, so its restore puts a customized feed back exactly, layouts and colors included.
 --
 -- EVERY WRITE IS ONE BATCH through the Schema seam (NS.Schema:SetMany, `act` named), so an apply or a
 -- restore is one `[Set] <act> <scope>: N rows` line and the feeds hear ONE SETTINGS_CHANGED "toasts"
@@ -88,15 +94,25 @@ local function feedHolds(have, want)
   return true
 end
 
+-- A feed the preset turns off names only `enabled = false`: the rest of its built table is the
+-- feed's defaults, which an apply writes but the match does not hold it to (an off feed moved or
+-- given other kinds still names the preset).
 local function presetHolds(id, feeds)
-  for fid, want in pairs(D.Fields(id, feeds)) do
-    if not feedHolds(feeds[fid], want) then return false end
+  for fid, want in pairs(D.Fields(id)) do
+    if want.enabled == false then
+      local have = feeds[fid]
+      if type(have) ~= "table" or have.enabled ~= false then return false end
+    elseif not feedHolds(feeds[fid], want) then
+      return false
+    end
   end
   return true
 end
 
 --- The id of the preset the feeds equal on every field it sets, or nil. `feeds` defaults to the active
---- profile's; a raw table must carry every leaf a preset sets (AceDB's merged view does).
+--- profile's; a raw table must carry every leaf a preset sets (AceDB's merged view does). The match
+--- reads the preset's own fields (D.FIELDS) only, and only `enabled` of a feed it turns off: a look
+--- changed after an apply, or an off feed moved, still names it.
 function TPr.Match(feeds)
   feeds = feeds or liveFeeds()
   if type(feeds) ~= "table" then return nil end
@@ -108,18 +124,56 @@ end
 
 -- ── writing ──────────────────────────────────────────────────────────────────────────────────
 
---- Append feed `fid`'s fields `f` to `out` as SetMany entries; a kind leaf each, nil fields left out.
+local function copy(v)
+  if type(v) ~= "table" then return v end
+  local out = {}
+  for k, x in pairs(v) do out[k] = copy(x) end
+  return out
+end
+
+--- The leaves (dotted, below the feed's prefix) of every stored row of feed `fid`, in the schema's
+--- order: what a preset writes and a snapshot reads. The slot row comes before its x, y and grow, and
+--- the batch's `dropping` flag keeps its onChange off them.
+local function feedLeaves(fid)
+  local out, P, ST = {}, prefix(fid), NS.SchemaToasts
+  for _, row in ipairs(NS.Schema.Schema or {}) do
+    local path = type(row) == "table" and row.path
+    if row.feed == fid and ST and row.page == ST.PAGE and type(path) == "string" and not row.sessionOnly
+       and path:sub(1, #P) == P then
+      out[#out + 1] = path:sub(#P + 1)
+    end
+  end
+  return out
+end
+TPr._feedLeaves = feedLeaves   -- tests only
+
+--- The value at dotted `leaf` in table `t`, or nil.
+local function readLeaf(t, leaf)
+  for part in leaf:gmatch("[^%.]+") do
+    if type(t) ~= "table" then return nil end
+    t = t[part]
+  end
+  return t
+end
+
+--- `v` stored at dotted `leaf` in table `t`, making the tables on the way.
+local function writeLeaf(t, leaf, v)
+  local parts = {}
+  for part in leaf:gmatch("[^%.]+") do parts[#parts + 1] = part end
+  for i = 1, #parts - 1 do
+    if type(t[parts[i]]) ~= "table" then t[parts[i]] = {} end
+    t = t[parts[i]]
+  end
+  t[parts[#parts]] = v
+end
+
+--- Append feed `fid`'s table `f` to `out` as SetMany entries: one per stored row of the feed, its
+--- value read off `f` (a copy); a row `f` holds nothing for is left out.
 local function entriesFor(fid, f, out)
   local P = prefix(fid)
-  for _, key in ipairs(D.FIELDS) do
-    local v = f[key]
-    if key == "kinds" and type(v) == "table" then
-      for _, k in ipairs(D.KINDS) do
-        if v[k] ~= nil then out[#out + 1] = { path = P .. "kinds." .. k, value = v[k] } end
-      end
-    elseif v ~= nil and key ~= "kinds" then
-      out[#out + 1] = { path = P .. key, value = v }
-    end
+  for _, leaf in ipairs(feedLeaves(fid)) do
+    local v = readLeaf(f, leaf)
+    if v ~= nil then out[#out + 1] = { path = P .. leaf, value = copy(v) } end
   end
 end
 
@@ -140,31 +194,30 @@ local function write(byFeed, act, scope)
   return ok, err
 end
 
---- Apply preset `name` to the active profile's three feeds: every feed's preset fields in ONE
---- NS.Schema:SetMany (one SETTINGS_CHANGED). Answers true, or false and why.
+--- Apply preset `name` to the active profile's three feeds: each feed reset to its own defaults and
+--- the preset laid on top (D.Fields), every stored row of all three in ONE NS.Schema:SetMany (one
+--- SETTINGS_CHANGED). Answers true, or false and why.
 function TPr.Apply(name)
   local id = TPr.Find(name)
   if not id then return false, "unknown preset" end
-  local feeds = liveFeeds()
-  if not feeds then return false, "no profile" end
-  return write(D.Fields(id, feeds), "preset", id)
+  if not liveFeeds() then return false, "no profile" end
+  return write(D.Fields(id), "preset", id)
 end
 
---- The fields any preset writes, read off the active profile's three feeds: `{ profile =, feeds =
---- { [fid] = { enabled, kinds, slot, x, y, grow, shown, minQuality } } }`, fresh tables; nil before
---- InitDB. `profile` is the profile it was taken on.
+--- The active profile's three feeds, WHOLE: every stored row of each feed read off it, `{ profile =,
+--- feeds = { [fid] = <the feed's rows, nested as stored> } }`, fresh tables; nil before InitDB.
+--- `profile` is the profile it was taken on.
 function TPr.Snapshot()
   local feeds = liveFeeds()
   if not feeds then return nil end
   local db = NS.db
   local snap = { profile = db.GetCurrentProfile and db:GetCurrentProfile() or nil, feeds = {} }
   for _, fid in ipairs(C.TOAST_FEEDS) do
-    local f, s = type(feeds[fid]) == "table" and feeds[fid] or {}, { kinds = {} }
-    for _, key in ipairs(D.FIELDS) do
-      if key ~= "kinds" then s[key] = f[key] end
+    local f, s = type(feeds[fid]) == "table" and feeds[fid] or {}, {}
+    for _, leaf in ipairs(feedLeaves(fid)) do
+      local v = readLeaf(f, leaf)
+      if v ~= nil then writeLeaf(s, leaf, copy(v)) end
     end
-    local fk = type(f.kinds) == "table" and f.kinds or {}
-    for _, k in ipairs(D.KINDS) do s.kinds[k] = fk[k] end
     snap.feeds[fid] = s
   end
   return snap
@@ -330,8 +383,8 @@ end
 if type(StaticPopupDialogs) == "table" then
   -- The apply confirm: %s is the preset's label; the preset's id arrives as the popup's data.
   StaticPopupDialogs[TPr.POPUP] = {
-    text = L["Apply the %s toast preset? It replaces where your toast feeds sit and what they show. "
-      .. "Their look is kept."],
+    text = L["Apply the %s toast preset? It replaces your toast feeds' whole setup: where they sit, what "
+      .. "they show and how they look."],
     button1 = L["Apply"],
     button2 = L["Cancel"],
     OnAccept = function(_, data) if data and data.name then TPr.ApplyAndSay(data.name, data.from) end end,

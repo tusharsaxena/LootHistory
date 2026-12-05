@@ -145,16 +145,19 @@ test("Schema: the fourth line is [Minimap button] [Test mode], composed and in t
       "the host binds get/set, as it does for the console row")
     -- The composer's words, then this addon's note through MasterControls `notes` (item 020,
     -- LOO-L19): a host never replaces a composed tooltip (XC-04).
-    assertTrue(type(row.tooltip) == "string" and row.tooltip:find("History, Insights, Holdings and "
-      .. "Timeline, and shows sample toasts on every enabled toast feed.", 1, true) ~= nil, "the composed tooltip carries the host's note: " .. tostring(row.tooltip))
+    assertTrue(type(row.tooltip) == "string" and row.tooltip:find("the toast feeds, the farm panel and "
+      .. "the holdings tooltip. It is ticked only while all of them are on", 1, true) ~= nil, "the composed tooltip carries the host's note: " .. tostring(row.tooltip))
   end)
 
 test("Schema: Test mode is never written to the store, and ships no stored default", function()
   local BT = NS.BrowserTable
   NS.db.global.state = nil
-  local realSet = BT.SetTestMode
-  local asked = {}
-  BT.SetTestMode = function(self, on) asked[#asked + 1] = on; self.testMode = on and true or false; return true end
+  local realSet, realOn = BT.SetAllTestMode, BT.AllTestOn
+  local asked, allOn = {}, false
+  BT.AllTestOn = function() return allOn end
+  local realAny = BT.AnyTestOn
+  BT.AnyTestOn = function() return allOn end
+  BT.SetAllTestMode = function(_, on) asked[#asked + 1] = on; allOn = on and true or false; return true end
   local ok, err = pcall(function()
     NS.Schema:Set("state.testMode", true)
     assertEqual(NS.Schema:Get("state.testMode"), true)
@@ -162,7 +165,7 @@ test("Schema: Test mode is never written to the store, and ships no stored defau
     NS.Schema:Set("state.testMode", false)
     assertEqual(NS.Schema:Get("state.testMode"), false)
   end)
-  BT.SetTestMode, BT.testMode = realSet, false
+  BT.SetAllTestMode, BT.AllTestOn, BT.AnyTestOn = realSet, realOn, realAny
   if not ok then error(err, 0) end
   assertEqual(#asked, 2, "the set switches only when the value differs")
   -- The seam's root is the active profile (settings/Schema.lua resolveRoot), so a session row that
@@ -428,6 +431,13 @@ test("Schema: the shipped default equals the schema's declared default", functio
         row.path .. " disagrees with defaults/Global.lua")
       assertEqual(NS.SchemaLib.Read(NS.defaults.profile, row.path), nil,
         row.path .. " is account-wide and must not be declared per profile")
+    elseif row.path == "settings.locked" then
+      -- Lock all stores nothing (#50, F67): no shipped key, and its default is a fresh profile's
+      -- read, everything unlocked, which is what the parts' own defaults ship.
+      assertEqual(NS.SchemaLib.Read(NS.defaults.profile, row.path), nil, "settings.locked is not shipped")
+      assertEqual(row.default, false)
+      assertEqual(NS.defaults.profile.settings.windowLocked, false, "History ships unlocked")
+      assertEqual(NS.defaults.profile.settings.farm.panel.locked, false, "the farm ships unlocked")
     elseif not row.sessionOnly then
       local shipped = NS.SchemaLib.Read(NS.defaults.profile, row.path)
       if row.type == "table" or row.type == "color" then
@@ -543,9 +553,14 @@ end)
 ---
 --- `settings.rollupRetentionDays` (the Timeline's daily rollup, timeline ledger P3) is the third,
 --- for the same reason: it governs recorded data every profile shares.
+---
+--- `settings.locked` (the Master controls Lock frame row, #50 F67) is the fourth, argued by the owner's
+--- ruling of 2026-12-05: it is lock all and stores nothing. Its get reads History's, the farm's and
+--- the toasts' own locks, and its set writes them back through the seam.
 local STORED_ROWS_WITH_ACCESSORS = {
   ["minimap.shown"] = true, ["settings.retentionDays"] = true,
   ["settings.rollupRetentionDays"] = true, ["settings.farm.keep"] = true,
+  ["settings.locked"] = true,
 }
 
 test("Schema: only the session-only rows carry their own get/set", function()
@@ -725,7 +740,8 @@ local PARTITION = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
-    { "Interface", 5 }, { "History", 2 },
+    -- History's own lock (#50, F67) closes the History window block.
+    { "Interface", 6 }, { "History", 2 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all

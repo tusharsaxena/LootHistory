@@ -214,10 +214,14 @@ function Toasts.SyncStrips()
   end
 end
 
---- Test mode (BrowserTable:SetTestMode calls this after its own switch succeeded): each enabled feed
---- shows one sticky sample per kind under the test strip; off clears both. Live gains still push.
+--- Test mode's toast part (#50, F68: on its own, from the preset picker's toggle, or through
+--- BrowserTable:SetAllTestMode): each enabled feed shows one sticky sample per kind under the test
+--- strip; off clears both. Live gains still push. The settings panel repaints, so the Test mode box
+--- re-reads every part.
 function Toasts:SetTestMode(on)
   self._testMode = on and true or nil
+  local BT = NS.BrowserTable
+  if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
   if not self._up then return end
   for _, fid in ipairs(C.TOAST_FEEDS) do self:SyncPreview(fid) end
   self:SyncStrips()
@@ -326,6 +330,21 @@ end
 function Toasts.OnUnlockChanged(_, _)
   local TP = NS.ToastsPage
   if TP and TP.Refresh then TP.Refresh() end
+  -- The Master controls Lock frame box reads the toasts too (#50, F67), so it redraws as well.
+  if NS.Browser and NS.Browser.RepaintLockAll then NS.Browser.RepaintLockAll() end
+end
+
+--- The Lock frame row's toast half (#50, F67): unlock (`on`) the enabled feeds, or lock every
+--- unlocked feed, as `/lh toast unlock | lock` does but printing nothing (the checkbox says nothing
+--- in chat, and the bare verb's line is the row's set line).
+function Toasts:SetAllUnlocked(on)
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    if on and NS.Schema:Get(prefix(fid) .. "enabled") == true then
+      self:SetUnlocked(fid, true)
+    elseif not on and NS.State.toastUnlocked[fid] then
+      self:SetUnlocked(fid, false)
+    end
+  end
 end
 
 --- The unlock anchor's right-click (F10): Settings > Toasts with feed `fid` selected.
@@ -335,18 +354,49 @@ function Toasts.OpenFeedSettings(_, fid)
   if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Toasts") end
 end
 
--- `/lh toast <word>` (F12): unlock, lock or test the enabled toast feeds, in feed order, and nothing
--- else (the windows' lock is `/lh lock` / `/lh unlock`, unchanged).
+-- `/lh toast <word>` (F12): unlock or lock the enabled toast feeds, in feed order, and nothing
+-- else (History's lock is `/lh history lock | unlock`; the bare `/lh lock` / `/lh unlock` lock all).
+-- `test` is test mode's toast part (toggleTestPart below).
 local TOAST_VERBS = {
   unlock = function(self, fid) return self:SetUnlocked(fid, true) end,
   lock   = function(self, fid) return self:SetUnlocked(fid, false) end,
-  test   = function(self, fid) return self:Test(fid) end,
 }
+
+local function anyFeedEnabled()
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    if NS.Schema:Get(prefix(fid) .. "enabled") == true then return true end
+  end
+  return false
+end
+
+--- `/lh toast test` and `/lh test toast` (#50, F68, F69): flip test mode's toast part alone, as
+--- `/lh farm test` and `/lh tooltip test` flip theirs, printing `toast test on|off`. A start needs an
+--- enabled feed and is refused in combat or while a simulation runs (BrowserTable.PartStartRefusal);
+--- a stop always goes. The one-shot burst is the Toasts page's per-feed Test button (Toasts:Test).
+local function toggleTestPart(self)
+  local on = not self._testMode
+  if on then
+    if not anyFeedEnabled() then
+      NS.Print(L["No toast feed is on. Turn one on in Settings > Toasts."])
+      return false
+    end
+    local BT = NS.BrowserTable
+    local why = BT and BT.PartStartRefusal and BT.PartStartRefusal()
+    if why then
+      NS.Print(why)
+      return false
+    end
+  end
+  self:SetTestMode(on)
+  NS.Format("toast test %s", on and "on" or "off")
+  return true
+end
 
 --- The `toast` verb's body: `rest` is "unlock", "lock" or "test" (case-blind); anything else prints
 --- the usage. With no feed on it says so.
 function Toasts:RunVerb(rest)
   local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  if word == "test" then return toggleTestPart(self) end
   local act = TOAST_VERBS[word]
   if not act then
     NS.Print(L["Usage: /lh toast unlock | lock | test"])

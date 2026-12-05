@@ -15,7 +15,7 @@ and test mode do with it.
 | `modules/FarmOffer.lua` | The instance offer (D37): the Ka0s window that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
 | `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
-| `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips; the clock's state colors. |
+| `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
@@ -252,9 +252,8 @@ the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-
 **Money columns** (#46 F64) are sized for a full value, `12,345g 67s 89c`: the sessions list's AH
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
 520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
-320 px wide, so its tables were rebalanced: **Gold per hour now lists the measures down (Money, Vendor,
-AH) and Gross and Net across**, two 114 px money columns that hold 12,345g 67s 89c signed; Session's
-Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
+320 px wide, so its tables were rebalanced (the transposed **Gold per hour** table this round built
+went in #50 F70); Session's Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
 labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
 says what it counts). A HUD box holds a full rate with its `/h`.
 
@@ -288,7 +287,7 @@ History's Farm tab draw the same list widget, so they take the stripes and the f
 
 The companion panel opens on a **HUD** (`modules/FarmHud.lua`): the zone, a state badge, a **Gross /
 Net** switch, two boxes, **Vendor value** and **Auction value**, each the session total large and its
-per-hour rate small, and four chips, Elapsed, Mobs, Items and XP. Money looted counts in both boxes
+per-hour rate small, and four chips, Elapsed and Mobs, then Items and XP. Money looted counts in both boxes
 (Vendor value is money plus items at their vendor price, Auction value money plus items at their AH
 price), and Net takes the costs off both. The switch is the `settings.farm.hudBasis` row (Show in the
 HUD on the Farm page, `gross` by default), written through `Schema:Set`; the HUD, the sessions list's
@@ -297,17 +296,28 @@ headline, its rate badge and the **Headline value** setting are retired (F3): sc
 stored Headline basis to `hudBasis` and dropped the stored value, the sessions list and the summary
 show AH value, and the Farm tab's Measure starts at AH.
 
-The chips (#46 F59) are four equal, fixed-width cells spanning the boxes' `PAD` (12) edges, each
-`(W − 2·PAD − 3·GAP) / 4` wide whatever its words, `CHIP_H` 22 px tall (`FH.HEIGHT` 110); each chip's
-text is centered and bound to its cell, so an overlong value ellipsizes instead of widening it. The
-summary's HUD (`chips = false`) has no chip row and keeps its height.
+The chips (#50 F71) sit in **two rows of two**, Elapsed and Mobs, then Items and XP, each as wide as
+the box above it: column one under the Vendor value box (x = `PAD`), column two under the Auction
+value box (ending `PAD` from the right edge). Each is `CHIP_H` 22 px tall, the rows one `GAP` (6)
+apart, so `FH.HEIGHT` is 138 (110 with #46 F59's one row of four quarter-width cells, whose words were
+cut off). A Place re-lays them on their boxes' widths. Each chip's text is centered and bound to its
+cell, so an overlong value ellipsizes instead of widening it. The summary's HUD (`chips = false`) has
+no chip row and keeps its height.
 
-Under the HUD, three tables (`FarmList.Table`), each with a gold section heading and its rule, column
+Under the HUD, two tables (`FarmList.Table`), each with a gold section heading and its rule, column
 headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
-vendor value, items at AH value, costs), **Activity** (Source / Count twice: the activity lines two to
-a row) and **Gold per hour** (Money, Vendor and AH down, Gross and Net across, #46 F64). Paused, the panel shows the HUD
-with its boxes dimmed and the paused hint; minimized (F5, F26), the HUD and the action row of the state it shrank (running: Pause, Finish,
-Details, Sessions; paused: Resume, Finish), no tables.
+vendor value, items at AH value, costs) and **Activity** (Source / Count twice: the activity lines two
+to a row). The **Gold per hour** table is gone from every view (#50 F70): the HUD's boxes carry the
+per-hour figures, by the Gross / Net switch, and the panel is shorter by it. The Session summary and
+Session details windows never drew one.
+
+**Paused** (#50 F72) draws the full view: the HUD with its boxes dimmed, the paused hint as one line
+under it (it does not wrap), then the same two tables, and the action row **Resume, Finish, Details,
+Sessions**, running's row with Resume in Pause's place. The panel is one hint line (18 px) taller than
+running and a resume puts it back. A pause never collapses the panel and never writes
+`settings.farm.panel.minimized`: minimized (F5, F26) is the player's own choice, the HUD and the
+action row of the state it shrank (running: Pause, Finish, Details, Sessions; paused: Resume, Finish,
+Details, Sessions), no tables, and a minimized panel stays minimized through a pause and a resume.
 The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
 buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at x = 12 and the last ending
 12 px from the panel's right edge.
@@ -375,7 +385,7 @@ reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` d
 | Every list and table | a column header | its label and a one-line explanation (the column's `tip`; a font-string header in a static table gets a hover frame over its cell) |
 | HUD (panel and summary) | the Vendor value and Auction value boxes | what the box counts, and the basis it shows (Gross: before costs; Net: costs taken off) |
 | HUD | the Elapsed, Mobs, Items and XP chips, the state badge, the Gross and Net halves of the switch | one line each (`FH.TIPS`, `FH.TipFor`); the sessions list's switch is the same widget |
-| Panel | the Session and Gold per hour rows | what the line counts (Costs: History's loss rows, taken off by Net; `n/a`: the two capture switches it needs) |
+| Panel | the Session rows | what the line counts (Costs: History's loss rows, taken off by Net; `n/a`: the two capture switches it needs) |
 | Details > Items, summary > Top items | a row | the item's tooltip (its link) |
 | Details > Currencies, Costs | a currency row | the currency's tooltip; a copper cost a short line (Net takes it off) |
 | Details > Money | a row | the source, the amount and its share |

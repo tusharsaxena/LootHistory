@@ -525,6 +525,33 @@ test("Toasts: combat re-locks an unlocked feed and clears its preview", function
   assertEqual(log[3], "SetLocked:true"); assertEqual(log[4], "ClearPreview")
 end)
 
+-- #50 F67: the Lock frame row reads ticked only while History, the farm and every toast feed are
+-- locked. A feed unlocked alone unticks it, combat's re-lock re-ticks it, and each move redraws the
+-- settings panel so the box follows. red under: a master that ignores the toasts, or an unlock that
+-- leaves the panel's box stale.
+test("Toasts: a feed unlocked alone unticks the Lock frame; combat's re-lock re-ticks it (F67)", function()
+  local f = lockFake(0)
+  local s = NS.db.profile.settings
+  local saved, savedRefresh, refreshed = { s.windowLocked, s.farm.panel.locked }, NS.Panel.Refresh, 0
+  s.windowLocked, s.farm.panel.locked = true, true
+  NS.Panel.Refresh = function() refreshed = refreshed + 1 end
+  local ok, err = pcall(withFake, f, function()
+    assertTrue(NS.Schema:Get("settings.locked"), "all three locked")
+    Toasts:SetUnlocked("main", true)
+    assertFalse(NS.Schema:Get("settings.locked"), "one toast feed unlocked unticks the master")
+    assertTrue(refreshed > 0, "the unlock redraws the settings panel")
+    refreshed = 0
+    Toasts:OnCombatStart()
+    Toasts:OnCombatEnd()
+    assertTrue(NS.Schema:Get("settings.locked"), "combat's re-lock re-ticks it")
+    assertTrue(refreshed > 0, "and redraws the panel")
+  end)
+  NS.Panel.Refresh = savedRefresh
+  s.windowLocked, s.farm.panel.locked = saved[1], saved[2]
+  NS.State.toastUnlocked.main = nil
+  if not ok then error(err, 0) end
+end)
+
 local ALL_OFF = { main = { enabled = false }, progress = { enabled = false }, extra = { enabled = false } }
 
 local function toastRow(event)
@@ -646,11 +673,12 @@ test("Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)"
   if not ok then error(err, 0) end
 end)
 
-test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)", function()
+test("Toasts: /lh toasts unlock | lock act on the enabled toast feeds only; test is the toast part (F12, F68)", function()
   withFeeds({ main = { enabled = true }, progress = { enabled = false }, extra = { enabled = true } }, function()
-    local savedU, savedT, calls = Toasts.SetUnlocked, Toasts.Test, {}
+    local savedU, savedT, savedM, calls = Toasts.SetUnlocked, Toasts.Test, Toasts.SetTestMode, {}
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
     Toasts.Test = function(_, fid) calls[#calls + 1] = "t:" .. fid; return 1 end
+    Toasts.SetTestMode = function(_, on) calls[#calls + 1] = on and "m:on" or "m:off" end
     local lockedBefore = NS.Schema:Get("settings.locked")
     local ok, err = pcall(function()
       NS.Slash:OnSlash("toast unlock")
@@ -661,12 +689,13 @@ test("Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds onl
       assertEqual(table.concat(calls, ","), "l:main,l:extra")
       calls = {}
       NS.Slash:OnSlash("toast TEST")
-      assertEqual(table.concat(calls, ","), "t:main,t:extra", "the word is case-blind")
+      assertEqual(table.concat(calls, ","), "m:on",
+        "the word is case-blind, and it toggles test mode's toast part, not the per-feed burst (#50)")
       calls = {}
       NS.Slash:OnSlash("toast wobble")
       assertEqual(#calls, 0, "an unknown word does nothing but print the usage")
     end)
-    Toasts.SetUnlocked, Toasts.Test = savedU, savedT
+    Toasts.SetUnlocked, Toasts.Test, Toasts.SetTestMode = savedU, savedT, savedM
     if not ok then error(err, 0) end
   end)
   local found
@@ -1195,14 +1224,18 @@ test("Slash: a target works in either order, and the bare verbs keep their meani
   withFeeds({ main = { enabled = true }, progress = { enabled = false } }, function()
     local savedU, calls = Toasts.SetUnlocked, {}
     Toasts.SetUnlocked = function(_, fid, on) calls[#calls + 1] = (on and "u:" or "l:") .. fid; return on end
-    local locked = NS.Schema:Get("settings.locked")
+    local s = NS.db.profile.settings
+    local history, farm = s.windowLocked, s.farm.panel.locked
     local ok, err = pcall(function()
+      s.windowLocked = true
       NS.Slash:OnSlash("unlock toast")
       NS.Slash:OnSlash("lock toast")
       assertEqual(table.concat(calls, ","), "u:main,l:main", "/lh unlock toast is /lh toast unlock")
-      assertEqual(NS.Schema:Get("settings.locked"), locked, "a targeted verb leaves the Lock frame alone")
+      assertEqual(s.windowLocked, true, "a targeted verb leaves History's lock alone")
       NS.Slash:OnSlash("unlock")
       assertEqual(NS.Schema:Get("settings.locked"), false, "bare /lh unlock still writes the Lock frame")
+      assertEqual(s.windowLocked, false, "which unlocks History (F67)")
+      assertEqual(calls[#calls], "u:main", "and the enabled toast feeds")
       NS.Slash:OnSlash("unlock farm")
       assertEqual(NS.Schema:Get("settings.farm.panel.locked"), false)
       NS.Slash:OnSlash("lock farm")
@@ -1211,7 +1244,7 @@ test("Slash: a target works in either order, and the bare verbs keep their meani
       assertEqual(NS.Schema:Get("settings.farm.panel.locked"), false)
     end)
     Toasts.SetUnlocked = savedU
-    NS.Schema:Set("settings.locked", locked)
+    s.windowLocked, s.farm.panel.locked = history, farm
     if not ok then error(err, 0) end
   end)
   local found

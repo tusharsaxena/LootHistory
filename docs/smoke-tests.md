@@ -28,10 +28,10 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | ID range | Theme | Client | What it covers |
 |---|---|---|---|
 | INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
-| SLASH-1 to 10 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin` |
+| SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
 | PANEL-1 to 27 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
-| STATE-1 to 18 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it |
+| STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
@@ -54,8 +54,8 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 30 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54) and the toasts above the windows (TOAST-30, #45 F57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| PRESET-1 to 12 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, and the presets on WoW Forever |
-| FARM-1 to 35 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64) |
+| PRESET-1 to 13 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76) |
+| FARM-1 to 36 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -248,13 +248,24 @@ combat, and no window. `/lh disable`, then `/lh skin` → one line naming `/lh e
 Lua error. Result: Owner reported pass, 2026-10-31
 
 **SLASH-11. `/lh lock` and `/lh unlock` (AF-HDR-LH; slash-commands-§8).** `/lh help` → `/lh lock`
-("Lock the window in place") and `/lh unlock` ("Unlock the window so it can be dragged") sit right
-after `/lh skin`. With the History window open, `/lh lock` → one line `settings.locked = true`, the
-title bar no longer drags the window, the corner grip no longer resizes it, and Settings → General →
-Master controls → **Lock frame** is ticked. `/lh unlock` → one line `settings.locked = false`, the
-window drags and resizes again and the box is clear. `/lh disable`, then `/lh lock` → one line naming
+("Lock every part (History, toasts, farm); …") and `/lh unlock` ("Unlock every part so it can be
+dragged; …") sit right after `/lh skin`. (Amended by #50 F67, 2026-12-05: the pair is lock all.) With
+the History window and the farm panel open and a toast feed on, `/lh lock` → one line
+`settings.locked = true`, neither window drags or resizes, the toast feed shows no anchor, and
+Settings → General → Master controls → **Lock frame** is ticked. `/lh unlock` → one line
+`settings.locked = false`, both windows drag and resize again, the enabled toast feeds show their
+unlock anchors and samples, and the box is clear. `/lh disable`, then `/lh lock` → one line naming
 `/lh enable` and the box unchanged; `/lh enable` afterwards. Fail: a verb missing from help, a second
 line, a lock that leaves the box out of step, or a disabled addon that locks. Result:
+
+**SLASH-12. The `history` verb (#50 F69).** `/lh help` → a `/lh history` row. `/lh history lock` →
+one line `settings.windowLocked = true`, the History window and the export window no longer drag, and
+the farm panel and the toasts are unchanged. `/lh unlock history` → `settings.windowLocked = false`
+and the window drags again. `/lh history` → the History window toggles. `/lh history nope` → `Usage:
+/lh history [lock|unlock]`. `/lh lock nope` → `Usage: /lh lock [history | toast | farm]`. `/lh
+disable`, then `/lh history lock` → one line naming `/lh enable` and nothing locked; `/lh enable`
+afterwards. Fail: a missing row or usage word, a lock reaching another part, or a disabled addon that
+locks. Result:
 
 ## Settings panel
 
@@ -611,6 +622,55 @@ tooltip is titled `Test mode`. (OWNER_SCOPE A; LH-10; SM-LH-10) Result: pass (ow
 **STATE-18. Combat takes the strip down, and no header word appears.** In test mode, enter combat
 (hit a target dummy) → test mode ends, the strip goes, every tab's pane moves back up under the
 filter bar, and no `TEST MODE` word appears beside the title at any point. (LH-10; SM-LH-12) Result: pass (owner-marked 2026-10-23)
+
+**STATE-19. Three locks stand alone (#50 F67).** Open the History window and the farm panel, turn a
+toast feed on. Click the History window's header lock mark → the History window and the export window
+stop dragging, the farm panel still drags, and the farm panel's lock mark tip reads *Lock the farm
+panel* with no Lock frame clause. Click the farm panel's lock mark → the farm panel and a Session
+details window stop dragging and resizing; the History window is unchanged. `/lh toast unlock` → the
+feeds unlock and neither window moves. Fail: one lock reaching another part. Result:
+
+**STATE-20. Lock frame is lock all (#50 F67).** With History and the farm locked and no toast feed
+unlocked, Master controls → **Lock frame** is ticked. `/lh toast unlock` → the box unticks; enter
+combat (a target dummy) → the feeds re-lock and the box ticks again. Untick **Lock frame** → the
+History window, the farm panel and the enabled toast feeds all unlock, with no chat line; tick it →
+all three lock. The launcher's right-click **Locked** entry shows the same value and flips all three.
+`/lh get settings.locked` answers the box. Fail: a box out of step with the parts, a chat line from
+the checkbox, or a part left behind. Result:
+
+**STATE-21. The upgrade keeps a locked player locked (#50 F67, schema v21).** On a profile saved by
+the previous release with **Lock frame** ticked, log in → the History window and the farm panel are
+both locked, Interface → *Lock the History window* and Farm → *Lock the farm panel* are ticked, and
+`/lh get settings.locked` answers true. On a new profile → both unlocked. Fail: an upgrade that
+unlocks a window, or a new profile that starts locked. Result:
+
+**STATE-22. Four test-mode parts stand alone (#50 F68, F69).** Out of combat, with a toast feed on.
+`/lh history test` → `history test on`, the History window opens on the sample with its amber strip,
+and the farm panel, the toast feeds and the holdings tooltip show nothing of test mode. `/lh test
+history` → `history test off`. `/lh farm test` → the farm panel alone shows its running sample with
+its strip; right-click the farm panel's strip and end it → the sample goes and the History window is
+untouched. `/lh tooltip test` → the placeholder tooltip alone. `/lh toast test` → `toast test on`, the
+enabled feeds alone show their sticky samples under the Test mode strip; `/lh test toast` → `toast test
+off`. With every toast feed off, `/lh toast test` → `No toast feed is on. Turn one on in Settings >
+Toasts.` `/lh sim start`, then `/lh farm test`, `/lh toast test` and `/lh tooltip test` → each refused
+with `Test mode cannot start while a simulation is running (/lh sim stop ends it).`; `/lh sim stop`.
+With the farm part on alone, `/lh sim start` → `Turn test mode off before starting a simulation.`
+`/lh diagnostics` with the farm part on alone → `testMode=false testParts=farm`. `/lh history nope` → `Usage: /lh
+history [lock|unlock|test]`; `/lh test nope` → `Usage: /lh test [history | toast | farm | tooltip]`.
+In combat, `/lh history test` → refused with one line naming combat. Fail: one part's switch reaching
+another part. Result:
+
+**STATE-23. Test mode is test all (#50 F68).** With every part off, tick Master controls → **Test
+mode** → the History window, the toast feeds' samples, the farm panel's sample and the placeholder
+tooltip all show. `/lh farm test` → the farm sample goes and the box unticks; the other three stay.
+`/lh test farm` → it comes back and the box ticks. `/lh toast test` → the toast samples go and the box
+unticks; `/lh test toast` → they come back and the box ticks.
+`/lh test` → every part comes back on (`test mode on`) and the box ticks; `/lh test` again → every
+part goes off (`test mode off`). The launcher's right-click **Test mode** entry shows the box's value
+and runs the same act. Turn on `/lh history test` alone and enter combat (a target dummy) → it ends
+with `test mode off — combat started`; tick the box and enter combat → every part ends. In combat,
+ticking the box → refused with one line, nothing starts. Fail: a box out of step with the parts, a
+part left on after combat, or a start in combat. Result:
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list
@@ -1245,23 +1305,29 @@ row tooltip. Result:
 marks a window owes*, standard v2.115.0).** Unlocked (`/lh unlock`), `/lh show` → the title bar's
 right end carries three same-size marks, an open padlock, the gear, then the ✕ in the corner, evenly
 spaced, gray at rest and centered on the title bar. Hover the padlock → it lights the skin's link
-color and a *Lock the window* tooltip opens above it. Click it → one chat line `settings.locked =
+color and a *Lock the window* tooltip opens above it. Click it (it runs `/lh history lock`) → one chat line `settings.windowLocked =
 true`, the mark becomes a closed padlock, the tooltip still open under the cursor reads *Unlock
 the window* at once (no leave and re-enter), and the title bar no longer drags the window and the
-corner grip no longer resizes it. Click it again → one line
-`settings.locked = false`, the open padlock is back and the window drags again. Open the export modal
+corner grip no longer resizes it, while the toasts and the farm panel still drag. Click it again → one line
+`settings.windowLocked = false`, the open padlock is back and the window drags again. Open the export modal
 → its title bar still reads gear · ✕, with no padlock. Pick **Obsidian** → the three marks repaint
 with no reload and keep their places. Fail: no padlock, a padlock right of the gear, a mark that
 keeps its old face or tooltip after a click, a lock that does not stop the drag, or a padlock on the
 export modal. Result:
 
-**HIST-51. One lock, four surfaces (AF-HDR-LH).** With the History window open and unlocked, tick
-Settings → General → Master controls → **Lock frame** → the title bar's padlock closes at once. Clear
-the box → it opens. Right-click the minimap button and click **Locked** → one line `settings.locked =
-true` and the padlock closes; click **Locked** again → it opens. `/lh lock` → it closes; `/lh unlock`
-→ it opens. Switch to a profile whose **Lock frame** is ticked (`/lh profile <name>`) → the padlock
-shows closed; switch back → it matches that profile's box. Fail: a padlock that disagrees with the
-box, the menu or the verbs, or one that only updates after `/reload`. Result:
+**HIST-51. History's own lock, and lock all (AF-HDR-LH; amended by #50 F67, F69).** With everything
+unlocked (`/lh unlock`) and the History window open, click the padlock → Settings → General →
+Interface → **Lock the History window** ticks at once, while Master controls → **Lock frame** and the
+minimap menu's **Locked** stay clear (the farm panel and the toasts are still unlocked). `/lh history
+unlock` → the padlock opens and the Interface box clears; `/lh history lock` (or `/lh lock history`)
+→ both close again. Now `/lh lock farm` and `/lh toast lock` → **Lock frame** and **Locked** tick
+only now, all three parts locked. Clear **Lock frame** → the padlock opens, the farm panel and the
+toasts drag again, and **Locked** clears; click **Locked** → all three lock and the padlock closes.
+`/lh unlock` → all three open. Switch to a profile whose History window is locked (`/lh profile
+<name>`) → the padlock shows closed and its Interface box is ticked; switch back → both match that
+profile's own `windowLocked`. Fail: a padlock that disagrees with its Interface box or the `history`
+verb, **Lock frame** or **Locked** ticked while a part is unlocked, a cleared **Lock frame** that leaves
+a part locked, or a mark that only updates after `/reload`. Result:
 
 **HIST-52. A cut-off character name is named whole on hover (owner ruling F2, K101-FU-02).** Client:
 both. Run it on Retail and on WoW Forever. With a character whose name is long enough to be cut off
@@ -1761,7 +1827,7 @@ diagnostics` → each writes the same report. Result: pass (owner-marked 2026-10
 debug diag` → toggles the console like any unknown word. Result: pass (owner-marked 2026-10-10)
 
 **DIAG-24. While disabled.** `/lh disable`, then `/lh diagnostics` and `/lh debug diagnostics` → full
-reports reading `identity: enabled=false stoodDown=true testMode=false` and `capture: stood down
+reports reading `identity: enabled=false stoodDown=true testMode=false testParts=none` and `capture: stood down
 (the loot, currency and context events are unregistered)`; debug logging turns on (DIAG-21) but
 nothing else comes back on. `/lh enable`.
 Result: pass (owner-marked 2026-10-10)
@@ -2594,7 +2660,7 @@ outside the handle (F10). Right-click the handle → Settings > Toasts opens wit
 Drag the feed across the screen, to the far side and right next to another feed, and press **Lock**
 → the handle and samples go and the feed stays exactly where it was dropped, no snap back (F11);
 the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toast unlock`,
-`/lh toast lock` and `/lh toast test` (and the other order, `/lh unlock toast`, `/lh lock toast`, `/lh test toast`; F29) do the same to every enabled feed and leave the History
+`/lh toast lock` (and the other order, `/lh unlock toast`, `/lh lock toast`; F29) do the same to every enabled feed and leave the History
 window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
 snap back, or a handle left behind. Result:
 
@@ -2647,8 +2713,9 @@ Result:
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
-way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 looks as it always did (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
-each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
+each card's hold, 1 px tall, and the cards stack 1 px apart (#50 F73, F74: **Height (px)** and **Gap
+between toasts (px)** both default to 1); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 
@@ -2760,7 +2827,9 @@ and **Shadow** Off → each shows; set them back. Set **Text color** to One slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
 Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
 only the price changes. Remove **Price** with its close mark → it leaves the slot and is offered in Add
-element again. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Top right* shows its name faintly where it
+element again. Remove **Source** too, the slot's last element → the slot reads *This slot is empty. Add
+an element below.* and **Add element**, Separator, the Text and Color rows and *Copy and reset* are all
+still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Top right* shows its name faintly where it
 would draw, and all three bottom rows are drawn with each half's name faint (#43, F49; no *Add row* box);
 click *Row 1 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
@@ -2868,7 +2937,7 @@ offered again on a profile runs `/run LootHistoryDB.profileKeys` (look up the pr
 **PRESET-1. A new profile is offered the picker first (F62).** Client: both. Settings > Profiles, make a
 new profile `PresetA` → at once a narrow window, **Choose a toast preset**, with a gear and a close
 mark top right, *Ka0s Loot History* under the title, a dropdown reading *Advanced - 2 feeds* (a new
-profile's feeds), its description, *The skin picker opens next.*, **Toasts: locked** and **Test mode:
+profile's feeds), its description, *Replaces your feeds' whole setup, look included.* (#50 F76), *The skin picker opens next.*, **Toasts: locked** and **Test mode:
 off**, **Apply** in the primary color and **Not now**, and the footer *Change it later on Toasts >
 Presets.* It sits centered across, three quarters of the way up the screen, above the settings panel;
 drag it by its body → it moves. No skin picker shows while it is up. Fail: the skin picker over it or
@@ -2899,7 +2968,8 @@ picker on an existing profile, or a Lua error. Result:
 **PRESET-5. On demand: `/lh toast preset` with no name (F62, F63).** Client: both. On `Default`,
 `/lh toast preset` → the picker opens whatever its key says, without *The skin picker opens next.* when
 that one is seen. Pick **Intermediate**, press **Apply** → the preview goes, the feeds are your own
-again, and the confirm asks whether to apply the Intermediate toast preset, saying their look is kept.
+again, and the confirm asks whether to apply the Intermediate toast preset, saying it replaces the
+feeds' whole setup, look included (#50 F76).
 **Cancel** → your feeds stay; repeat and **Apply** → the preset is applied. In combat (a target dummy),
 `/lh toast preset` → `[LH] The toast preset picker cannot open in combat.` and no window. Fail: an
 apply without the confirm, the preview left under the confirm, or a Lua error. Result:
@@ -2919,19 +2989,19 @@ Lua error. Result:
 
 **PRESET-7. `/lh toast preset <name>` and its alias ask first (F63).** Client: both. On `Default`,
 `/lh toast preset expert` → a confirm asks whether to apply the Expert toast preset, saying it replaces
-where your toast feeds sit and what they show and that their look is kept; nothing on screen has moved
-yet. **Cancel** → nothing changes. Repeat and **Apply** → chat reads `[LH] Toast preset applied:
+your toast feeds' whole setup: where they sit, what they show and how they look (#50 F76); nothing on
+screen has moved yet. **Cancel** → nothing changes. Repeat and **Apply** → chat reads `[LH] Toast preset applied:
 Expert.` and three feeds are on. `/lh preset toast SIMPLE` → the same confirm for Simple (any case).
 `/lh toast preset bogus` → one line naming the four presets, and no confirm. `/lh preset` alone → `[LH]
-Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a look
-change (font, colors, border) after an apply, or a Lua error. Result:
+Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a confirm
+that says the look is kept, or a Lua error. Result:
 
 **PRESET-8. The Toasts page's Presets tab (#47).** Client: both. `/lh toast preset advanced` and
 Apply, then Settings > Toasts → the strip reads General, **Presets**, Layout, Style, Motion, Countdown,
 Behavior, and the General tab no longer ends with a *Presets (all feeds)* heading. Click **Presets** →
 **no Feed banner** above the strip (it is back, with its feed, on General and every other tab), then
-an intro line (a preset is a ready-made set of toast feeds; applying one changes all three feeds in this
-profile; their look is kept), a **Preset** dropdown reading *Advanced - 2 feeds*, the line *Pick a preset
+an intro line (a preset is a ready-made set of toast feeds; applying one replaces the whole setup of all
+three feeds in this profile, look included: style, motion, countdown, layouts; #50 F76), a **Preset** dropdown reading *Advanced - 2 feeds*, the line *Pick a preset
 to see it on your screen.*, a *What it sets* heading over *Loot: Items, Money, Currencies, Appearances -
 bottom right - 5 shown*, *Progress: Reputation, Experience, Skill-ups - top center - 5 shown* and *Third
 feed: Off*, then **Apply preset…** and **Stop preview** side by side. Open the dropdown → Simple - 1
@@ -2956,10 +3026,11 @@ reputation and experience included, six at most. **Advanced** → Loot bottom ri
 currencies, appearances) and Progress top center (reputation, experience, skill-ups), five each: a new
 profile's setup. **Expert** → Loot bottom right with items and appearances only, Progress top center,
 and the third feed, the Wallet, just left of Loot on the same line with money and currencies, three at
-most; widen Loot on its General tab and apply Expert again → the Wallet moves left with it. After each,
-a style change you made beforehand (a font size, a background color) is still there. Fail: a feed in
-the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look reset, or a Lua error.
-Result:
+most; widen Loot on its General tab and apply Expert again → Loot is back to its default width and the
+Wallet sits just left of it, as before (#50 F76: the apply resets Loot first). After each, a style change
+you made beforehand (a font size, a background color) is gone: every feed wears its default look. Fail: a
+feed in the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look kept, or a Lua
+error. Result:
 
 **PRESET-10. The presets on WoW Forever (F61, F63).** Client: WoW Forever. Repeat PRESET-7 with
 `expert` and PRESET-8's tab → the same confirm, the same four presets, the same apply line, and What it
@@ -2992,6 +3063,20 @@ samples go (test mode as you had it) and the tab's status line reads *Pick a pre
 keeps Simple. Fail: a preview saved into a profile, both the picker and the tab previewing, a slash apply
 undone by leaving the tab, or a Lua error. Result:
 
+**PRESET-13. A preset replaces each feed whole, layouts and look included (#50 F76).** Client: both. On
+a test profile `PresetH`, open Settings > Toasts and change Loot's setup: on Layout, empty two slots of
+the Item toast (the top right and the row 3 left, as in the owner's report); on General, set the gap to
+6; on Style, set a background color; on Countdown, set the height to 4. Click **Presets**, pick
+**Intermediate** → the samples show Loot with the default Item layout (both slots filled), the default
+gap, color and bar. Press **Stop preview** → your emptied slots, gap, color and bar are back exactly. Pick
+**Intermediate** again, press **Apply preset…** → the confirm says the whole setup is replaced, look
+included; **Apply** → `[LH] Toast preset applied: Intermediate.` Click **Layout**, then close Settings,
+then `/reload` and reopen Settings > Toasts → Loot's Item layout is the default (no empty slot), the gap
+is 1, the color and the bar are the defaults, Progress is off, and the Alerts row (Hide Blizzard alerts)
+is as you had it. `/lh toast test` → the toasts wear the default look. Delete `PresetH`. Fail: an emptied
+slot still empty after the apply, any customized value kept, a leave or a close putting the old setup
+back, the Alerts row changed, or a Lua error. Result:
+
 ## Farm mode
 
 The farm session (#39, spec `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, runtime
@@ -3005,7 +3090,7 @@ gold**). Turn `/lh debug on` for the checks that read `[Farm]` lines. A check fa
 the panel opens (on a profile that never moved it, at the left edge, a little above the middle: #45 F58,
 which moved the default from the right edge, so an unmoved panel opens on the left after the update) with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
 Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
-pause` → a yellow *Paused: manual* badge, the boxes dim, the clock stops, and a loot now changes nothing.
+pause` → a yellow *Paused: manual* badge, the boxes dim, the tables stay (#50 F72), the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
 finished: <zone>, <value> in <time>.` and the summary opens, its numbers matching the panel's last
 ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result:
@@ -3068,12 +3153,12 @@ back on. Fail: a cost of 0 shown as if counted. Result:
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
 **Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD and the action row
-(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume and Finish; no tables), its title bar staying put while the bottom edge moves up, and the
+(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume, Finish, Details, Sessions (#50 F72); no tables), its title bar staying put while the bottom edge moves up, and the
 mark turns to the enlarge arrows; click again (or double-click the title) → full, growing downward,
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
 mark shows locked and its title will not drag. Set General visibility to *Out of combat* and pull a
-mob → the panel hides, and comes back when combat ends. Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
+mob → the panel hides, and comes back when combat ends. Let a session auto-pause (stand still past the idle setting) → the hint *The clock is stopped. Your next gain or Resume starts it again.* fits on its one line, with no ellipsis (#50 F72). Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
 or a panel left up in combat. Result:
 
 **FARM-15. Where the farm windows' tooltips open.** Client: both. Hover a panel button, a sessions-list
@@ -3167,12 +3252,11 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
-value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
-Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
+value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips in two
+rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money looted plus Items,
 vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
-(Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
-(Money, Vendor and AH down, Gross and Net across, #46 F64) each have a gold heading with a rule, column headers and every
-second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
+(Value / Total / Per hour) and **Activity** (Source / Count, two pairs a row) each have a gold heading
+with a rule, column headers and every second row shaded; there is no **Gold per hour** table (#50 F70). At the panel's width nothing is cut off or overlaps (a long zone name ends in an
 ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
 drawn over another. Result:
 
@@ -3237,7 +3321,7 @@ that does not move the HUD's. Result:
 a currency, a repair, a reputation gain and some experience, hover in turn: the panel's Vendor value
 and Auction value boxes (each names Gross or Net and what it counts; click **Net** and hover again →
 the title reads Net), each chip, the state badge, both halves of the switch, every column header of
-the Session, Activity and Gold per hour tables, and each Session row (Costs says Net takes it off) →
+the Session and Activity tables, and each Session row (Costs says Net takes it off) →
 each shows a short explanation beside the panel. Open **Details** → an Items row shows the item's
 own tooltip, a Currencies row the currency's, a Costs row its reason; on the Log an item line shows
 the item, a reputation line the faction and the gain, an experience line the amount; every column
@@ -3262,30 +3346,42 @@ each skin's green and keeps it. Fail: a filled square behind the stopwatch, the 
 previous state's color, the two stopwatches disagreeing, or the color lost after a hover or a skin
 switch. Result:
 
-**FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60).** Client: both. Start
-a session → under the two boxes the four chips (Elapsed, Mobs, Items, XP) are four equal cells, taller
-than before, the first lined up with the Vendor value box's left edge and the last with the Auction
-value box's right edge; each chip's words are centered. Let the clock pass an hour and loot until the
-XP chip reads a long number → the cells keep their widths (a value too long for its cell ends in an
-ellipsis). The action row below the tables (Pause, Finish, Details, Sessions) starts on the tables'
-left edge and ends on their right edge, four equal buttons; pause → Resume and Finish split the same
-row in two; minimize → the row keeps the same edges; finish → with no session, Start and Sessions
-split it. Fail: a chip wider or narrower than its neighbors, a chip row that stops short of the
-boxes' edges, a button row starting further in than the tables or stopping short of the right edge,
-or a button wider than another. Result:
+**FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60; #50 F71).** Client: both. Start
+a session → under the two boxes the four chips sit in two rows of two, Elapsed and Mobs, then Items
+and XP, each as tall as before; the left column is exactly as wide as the Vendor value box and lined
+up under it, the right column as wide as the Auction value box and lined up under it, the rows a
+small gap apart; each chip's words are centered and none is cut off. Let the clock pass an hour and
+loot until the XP chip reads a long number → the cells keep their widths (a value too long for its
+cell ends in an ellipsis). The action row below the tables (Pause, Finish, Details, Sessions) starts
+on the tables' left edge and ends on their right edge, four equal buttons; pause → Resume, Finish,
+Details and Sessions split the same row in four; minimize → the row keeps the same edges; finish →
+with no session, Start and Sessions split it. Fail: a chip wider or narrower than the box above it,
+a chip row that stops short of the boxes' edges, the chips back on one row, a button row starting
+further in than the tables or stopping short of the right edge, or a button wider than another.
+Result:
 
 **FARM-35. Gold in gold, silver and copper on every farm screen (#46 F64).** Client: both. Run a
 session past a minute with coin and items looted, then look at the panel's HUD (each box's `/h`
-rate), its **Session** table (Total and Per hour) and **Gold per hour** table (Money, Vendor and AH
-down, Gross and Net across), **Sessions** (AH total, AH /h), a finished session's summary (**Top
+rate), its **Session** table (Total and Per hour), **Sessions** (AH total, AH /h), a finished session's summary (**Top
 items**' AH value, **By source**'s Value), **Details**' lists, History's **Farm** tab (Total, Gross/h,
 and a row's hover), a money toast with the **Per hour** element on, and `/lh farm` in chat → every
 amount reads gold, silver and copper (`1,083` gold `33` silver `46` copper; the zero parts left out),
-none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the Gold per hour
-cells, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
+none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the HUD boxes'
+rates, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
 the windows' default size, and History's window at its minimum width. The Timeline chart's axis labels
-stay whole gold. Fail: a rate or total with only gold, an ellipsis in a Gold per hour cell, or in the
+stay whole gold. Fail: a rate or total with only gold, or an ellipsis in a HUD box's rate or in the
 sessions list's or the Farm tab's money columns. Result:
+
+**FARM-36. A pause keeps the panel as it was (#50 F72).** Client: both. Start a session, loot a few
+items and note the panel's height. `/lh farm pause` → the panel stays full: the HUD with its boxes
+dimmed, one line *The clock is stopped. Resume starts it again.* under it (not wrapped), the
+**Session** and **Activity** tables, and Resume, Finish, Details and Sessions in the action row; the
+panel grows by that one line only. `/lh farm resume` → the hint goes and the panel is back at the
+height you noted. Minimize the panel, then pause → it stays minimized (the HUD and the Resume row),
+and resume → still minimized. Go idle until the session pauses itself → the same full view, the hint
+*Your next gain or Resume starts it again.* Fail: a pause collapsing the panel to the HUD, the tables
+gone while paused, a two-button paused row, a hint wrapping onto a second line, or a pause or resume
+expanding a minimized panel. Result:
 
 ## Simulator
 
@@ -4150,6 +4246,28 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
+clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and
+only History stops dragging) and HIST-51 rewritten (the padlock tracks **Lock the History window**;
+**Lock frame** and **Locked** tick only once all three parts are locked, and clearing them unlocks all
+three; a profile switch shows that profile's own `windowLocked`); FARM-14 amended again (the idle
+hint fits its one line).
+
+Added by feedback round 6's whole-feed presets (#50, F76, T2, 2026-12-05), awaiting the owner, on both
+clients: PRESET-13, new (a preset replaces each feed whole, layouts and look included; Stop preview puts
+a customized feed back exactly; the tab path pick, Apply, leave, close and `/reload` keeps it), and
+PRESET-1, PRESET-5, PRESET-7, PRESET-8 and PRESET-9 amended (the picker's scope line; the confirm and the tab's
+intro say the whole setup is replaced, look included; a style change made before an apply is gone).
+
+Added by feedback round 6's toast defaults and empty slot (#50, F73-F75, T1, 2026-12-05), awaiting the
+owner, on both clients: TOAST-14 amended (a fresh profile's countdown bar is 1 px and its cards stack
+1 px apart) and TOAST-25 amended (an emptied slot still draws Add element, its rows and Copy and reset).
+
+Added by feedback round 6's farm panel (#50, F70-F72, W1, 2026-12-05), awaiting the owner, on both
+clients: FARM-36, new (a pause keeps the full view, its hint one line, Resume · Finish · Details ·
+Sessions, and a minimized panel minimized), and FARM-1, FARM-14, FARM-26, FARM-32, FARM-34 and FARM-35 amended
+(no Gold per hour table; the chips two rows of two, each as wide as the box above it).
 
 Added by the Toasts page's Presets tab (#47, T1, 2026-12-05), awaiting the owner, on both clients:
 PRESET-8 rewritten (the Presets row became the Presets tab, second, with its preview), PRESET-11 and

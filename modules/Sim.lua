@@ -110,7 +110,9 @@ local CHECKS = {
     end
   end,
   function()
-    if NS.BrowserTable and NS.BrowserTable.testMode then
+    -- Any part of test mode (#50, F68: history, toast, farm or tooltip, alone or together).
+    local BT = NS.BrowserTable
+    if BT and BT.AnyTestOn and BT.AnyTestOn() then
       return L["Turn test mode off before starting a simulation."]
     end
   end,

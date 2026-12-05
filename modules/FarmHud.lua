@@ -8,8 +8,8 @@ local L = NS.L
 -- modules/FarmHud.lua — the farm session's HUD (feedback round 2026-11-29, F1, F2, F6; mockup
 -- "Farm panel: two-part HUD"): the block at the top of the companion panel, and from N1.4 the
 -- summary's. One row of zone, state badge and the Gross / Net switch; two boxes, Vendor value and
--- Auction value, each the session total large and its per-hour rate small; then four chips, Elapsed,
--- Mobs, Items and XP.
+-- Auction value, each the session total large and its per-hour rate small; then four chips in two
+-- rows of two (#50 F71), Elapsed and Mobs, then Items and XP, each as wide as the box above it.
 --
 --   FH.StateOf(s, finished)   the clock's state: none | running | paused | auto | finished
 --   FH.STATE_TOKEN[state]     the owner skin token that state is drawn in (F6; HB-LH: `lh.farm.*`)
@@ -33,11 +33,13 @@ local L = NS.L
 -- explanation (FH.TIPS, FH.TipFor), through NS.FarmList.Hover (modules/FarmList.lua, read at call
 -- time), so they are placed, hidden on leave and refused while stood down as every farm hover is.
 
-FH.HEIGHT = 110                    -- the panel's block: the top row, the boxes and the chips
+FH.HEIGHT = 138                    -- the panel's block: the top row, the boxes and two chip rows
 local PAD = 12
 local TOP_H, BOX_H, CHIP_H, GAP = 18, 56, 22, 6
+local CHIP_COLS = 2                -- two rows of two (#50 F71)
+local CHIP_ROWS_H = 2 * (GAP + CHIP_H)   -- both chip rows, each under one GAP
 local META_H = 14                  -- one meta line (the summary's)
-local TAIL = FH.HEIGHT - (TOP_H + GAP + BOX_H + GAP + CHIP_H)   -- the room under the last row
+local TAIL = FH.HEIGHT - (TOP_H + GAP + BOX_H + CHIP_ROWS_H)   -- the room under the last row
 FH.SEG_W, FH.SEG_H = 38, 16
 local SEG_W, SEG_H = FH.SEG_W, FH.SEG_H
 local PLAY_FALLBACK = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
@@ -316,7 +318,7 @@ end
 
 --- The block's height: FH.HEIGHT on the panel; the summary's adds its meta lines and drops the chips.
 function HUD:Height()
-  return self:BoxTop() + BOX_H + (self.hasChips and (GAP + CHIP_H) or 0) + TAIL
+  return self:BoxTop() + BOX_H + (self.hasChips and CHIP_ROWS_H or 0) + TAIL
 end
 
 --- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own).
@@ -347,14 +349,20 @@ function HUD:PaintSwitch(basis)
   FH.PaintSwitch(self.seg, basis)
 end
 
--- Lay the chips as four equal, fixed cells spanning PAD..W-PAD, the boxes' edges, whatever their
--- words (#46 F59): a value too wide for its cell ellipsizes inside it.
+-- Lay the chips in two rows of two under the boxes (#50 F71; #46 F59 had one row of quarters, too
+-- narrow for its words): column one under the Vendor value box, column two under the Auction value
+-- box, each chip as wide as its box, whatever its words (a value too wide ellipsizes inside it); the
+-- rows one GAP apart.
 local function layoutChips(hud, y)
+  local cols = { hud.boxes.vendor, hud.boxes.ah }
   local room = (hud.parent.GetWidth and hud.parent:GetWidth() or 0) - 2 * PAD
-  local w = math.max(0, (room - 3 * GAP) / 4)
   for i, c in ipairs(hud.chips) do
+    local col, row = (i - 1) % CHIP_COLS + 1, math.floor((i - 1) / CHIP_COLS)
+    local w = cols[col]:GetWidth() or 0
+    -- Column two ends on the right edge, as its box does (anchored TOPRIGHT -PAD).
+    local x = col == 1 and PAD or (PAD + room - w)
     c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", hud.host, "TOPLEFT", PAD + (i - 1) * (w + GAP), -y)
+    c:SetPoint("TOPLEFT", hud.host, "TOPLEFT", x, -(y + row * (CHIP_H + GAP)))
     c:SetWidth(w)
   end
 end
@@ -402,6 +410,8 @@ function HUD:Place(y)
   local w = math.max(60, (room - GAP) / 2)
   self.boxes.vendor:SetWidth(w)
   self.boxes.ah:SetWidth(w)
+  -- The chips follow their boxes' widths (#50 F71), so a Place re-lays them too.
+  if self.hasChips then layoutChips(self, self:BoxTop() + BOX_H + GAP) end
   self.host:Show()
   return y + self:Height()
 end

@@ -227,6 +227,20 @@ test("diagnostics: while stood down, the capture section says so instead of prin
   if not ok then error(err, 0) end
 end)
 
+test("diagnostics: the identity line reads the Test mode box and names the parts on (#50, F68)", function()
+  local Toasts = NS.Toasts
+  local lines = build()
+  assertTrue(find(lines, "testMode=false testParts=none") ~= nil, tostring(find(lines, "testMode=")))
+  Toasts:SetTestMode(true)
+  local ok, err = pcall(function()
+    lines = build()
+    assertTrue(find(lines, "testMode=false testParts=toast") ~= nil,
+      "one part on alone: the box reads off, the part is named; " .. tostring(find(lines, "testMode=")))
+  end)
+  Toasts:SetTestMode(false)
+  if not ok then error(err, 0) end
+end)
+
 -- ── what the report must not touch (STD-05, DX-LH "Never") ────────────────────────────────
 
 test("diagnostics: the report calls no item, tooltip or keystone API; the sections leave the debug flag alone and the run turns it on", function()

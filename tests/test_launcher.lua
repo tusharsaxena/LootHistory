@@ -213,12 +213,17 @@ end
 local function withState(state, fn)
   local s = NS.db.profile.settings
   local BT = NS.BrowserTable
-  local was = { locked = s.locked, test = BT.testMode, enabled = NS.Schema:Get("settings.enabled") }
-  s.locked = state.locked
-  BT.testMode = state.test
+  -- The lock is the Lock frame row's read (F67): History and the farm both locked, no toast feed
+  -- unlocked. Both parts are set to `state.locked`, so the row reads it.
+  -- The test mode is the Test mode box's read (F68): every part on. BT.AllTestOn is stood in for, so
+  -- no part's window opens here.
+  local was = { history = s.windowLocked, farm = s.farm.panel.locked, test = BT.AllTestOn,
+    enabled = NS.Schema:Get("settings.enabled") }
+  s.windowLocked, s.farm.panel.locked = state.locked, state.locked
+  BT.AllTestOn = function() return state.test == true end
   NS.Schema:Set("settings.enabled", state.enabled)
   local ok, res, extra = pcall(fn)
-  s.locked, BT.testMode = was.locked, was.test
+  s.windowLocked, s.farm.panel.locked, BT.AllTestOn = was.history, was.farm, was.test
   NS.Schema:Set("settings.enabled", was.enabled)
   if not ok then error(res, 0) end
   return res, extra
@@ -348,7 +353,7 @@ test("launcher: right-click opens the options menu — the brand title, then the
     for _, e in ipairs(menu.entries) do assertTrue(e.enabled, e.text .. " must be live while enabled") end
     assertEqual(menu:Checked("Enabled"), true)
     assertEqual(now.Locked, true, "Locked reads settings.locked when the menu opens")
-    assertEqual(now["Test mode"], false, "Test mode reads BrowserTable.testMode")
+    assertEqual(now["Test mode"], false, "Test mode reads the master: every part on (F68)")
     assertEqual(now["Show window"], true, "Show window reads the History window's IsShown")
 
     local _
@@ -389,7 +394,8 @@ test("launcher: each menu entry toggles through the addon's own handler, once", 
       assertEqual(#sets, 1, "Locked writes once, through the single write seam")
       assertEqual(sets[1][1], "settings.locked", "the Lock frame row's own path")
       assertEqual(sets[1][2], true, "unlocked -> locked")
-      assertEqual(NS.db.profile.settings.locked, true, "and the lock landed")
+      assertEqual(NS.Schema:Get("settings.locked"), true, "and the lock landed")
+      assertEqual(rawget(NS.db.profile.settings, "locked"), nil, "the master row stores nothing (F67)")
       assertEqual(#calls.verbs, 3, "Locked runs no verb")
     end)
     -- The other direction: Enabled while the addon is off runs /lh enable.
@@ -441,14 +447,14 @@ test("launcher: while disabled, Enabled stays live and the other three are graye
           "Show window (enable the addon first)", "Farm session (enable the addon first)" }
         for i, w in ipairs(want) do assertEqual(texts[i], w, "disabled menu entry " .. i) end
         assertTrue(menu:Find("Enabled").enabled, "Enabled stays clickable while off")
-        local lockedBefore = NS.db.profile.settings.locked
+        local lockedBefore = NS.Schema:Get("settings.locked")
         for _, prefix in ipairs({ "Locked", "Test mode", "Sim mode", "Show window", "Farm session" }) do
           assertEqual(menu:Find(prefix).enabled, false, prefix .. " must be grayed while off")
           assertTrue(menu:Click(prefix) == nil, "a grayed entry cannot be clicked")
           menu:ForceClick(prefix)
         end
         assertEqual(#calls.verbs, 0, "a grayed entry must call no handler: " .. table.concat(calls.verbs, ", "))
-        assertEqual(NS.db.profile.settings.locked, lockedBefore, "a grayed Locked writes nothing")
+        assertEqual(NS.Schema:Get("settings.locked"), lockedBefore, "a grayed Locked writes nothing")
       end)
     end)
   end)
@@ -669,11 +675,11 @@ test("launcher: the enabled tooltip is the library's block, with the addon's one
 
 test("launcher: Locked and Test mode are read on every show, never cached", function()
   -- The accessors are the ones the Master-controls rows read: `settings.locked` in the store, and
-  -- BrowserTable.testMode (the session-only `state.testMode` row's own get).
+  -- BrowserTable:AllTestOn (the session-only `state.testMode` row's own get, F68).
   -- red under: a value captured at Register time, or an accessor reading some other copy.
   local lines = withState({ locked = true, test = true, enabled = true }, tooltipLines)
   assertEqual(lines[3], "Locked: Yes", "the lock is read from settings.locked on this show")
-  assertEqual(lines[4], "Test mode: On", "the test mode is read from BrowserTable.testMode")
+  assertEqual(lines[4], "Test mode: On", "the test mode is read from BrowserTable:AllTestOn")
   lines = withState({ locked = false, test = false, enabled = true }, tooltipLines)
   assertEqual(lines[3], "Locked: No")
   assertEqual(lines[4], "Test mode: Off")
@@ -727,13 +733,14 @@ test("launcher: the descriptor answers the library's questions, and every toggle
       Version = function() return "7.7.7" end,
       AddonIsOff = function() return off end,
       Panel = { Open = function() opens = opens + 1 end },
-      Schema = { Set = function(_, path, v) sets[#sets + 1] = { path, v } end },
+      Schema = { Set = function(_, path, v) sets[#sets + 1] = { path, v } end,
+        Get = function(_, path) if path == "settings.locked" then return locked end end },
       Browser = {
         Toggle = function() error("the window toggle must go through /lh toggle, not B:Toggle") end,
-        IsLocked = function() return locked end,
+        IsLocked = function() error("Locked is the master row's read, not History's own lock (F67)") end,
         GetWindow = function() return { IsShown = function() return winShown end } end,
       },
-      BrowserTable = { testMode = false },
+      BrowserTable = { allOn = false, AllTestOn = function(self) return self.allOn end },
       Database = { Count = function() return 3 end },
       SkinColor = NS.SkinColor,
       COMMANDS = { verb("show"), verb("toggle"), verb("enable"), verb("disable"), verb("test"),
@@ -769,7 +776,7 @@ test("launcher: the descriptor answers the library's questions, and every toggle
     ran = {}
     captured.toggleLock()
     locked = true
-    assertEqual(captured.isLocked(), true, "isLocked reads B:IsLocked on every call")
+    assertEqual(captured.isLocked(), true, "isLocked reads the Lock frame row on every call (F67)")
     captured.toggleLock()
     assertEqual(table.concat(ran, ","), "lock,unlock",
       "toggleLock runs /lh lock while unlocked and /lh unlock while locked (AF-HDR-LH)")
@@ -783,8 +790,8 @@ test("launcher: the descriptor answers the library's questions, and every toggle
 
     assertEqual(captured.version(), "7.7.7", "the version is NS.Version(), the TOC's own")
     assertEqual(captured.isTestMode(), false)
-    ns.BrowserTable.testMode = true
-    assertEqual(captured.isTestMode(), true, "isTestMode reads BrowserTable.testMode on every call")
+    ns.BrowserTable.allOn = true
+    assertEqual(captured.isTestMode(), true, "isTestMode reads BrowserTable:AllTestOn on every call (F68)")
 
     -- The host hook draws the addon's OWN line and nothing else.
     local drawn, rgb = {}, nil

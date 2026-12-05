@@ -470,10 +470,11 @@ test("FarmPanel: test mode's sample never reaches the panel, which shows the liv
 end)
 
 test("FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)", function()
+  -- The master act (#50, F68): the farm part comes on with every other part.
   -- red under: no sample on the panel, a sample that writes the live store, a sample over a live
   -- session, or a panel left open on the sample after test mode ends.
   world(function()
-    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    chat(function() assertTrue(NS.BrowserTable:SetAllTestMode(true)) end)
     local f = FP:Window()
     assertTrue(FP:IsShown(), "test mode opens the panel")
     assertEqual(f.view, "full", "a running sample")
@@ -481,41 +482,41 @@ test("FarmPanel: test mode opens the panel on a running sample marked Test; endi
     assertEqual(#f.shownButtons, 0, "no action row: its verbs would act on no session")
     assertEqual(f.hud.zone:GetText(), NS.FarmTestData.SESSIONS[1].zone)
     assertEqual(F:Active(), nil, "nothing written to the live store")
-    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(false) end)
     assertFalse(FP:IsShown(), "test mode opened it, so ending it closes it")
     -- Opened by the player first: the sample shows, and ending test mode leaves the panel up.
     FP:Show()
-    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(true) end)
     assertEqual(FP:Window().view, "full")
-    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(false) end)
     assertTrue(FP:IsShown(), "the player's panel stays")
     assertEqual(FP:Window().view, "none")
     assertFalse(FP:Window().testStrip:IsShown())
     -- A live session wins: the sample never covers it.
     local s = F:Start()
     s.zone = "Isle of Dorn"
-    chat(function() NS.BrowserTable:SetTestMode(true) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(true) end)
     assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn", "the live session, not the sample")
     assertFalse(FP:Window().testStrip:IsShown(), "and no Test strip over it")
-    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(false) end)
   end)
-  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+  NS.BrowserTable:SetAllTestMode(false)
 end)
 
 test("FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)", function()
   -- red under: test mode's close taking down a panel that now draws the player's own session, or a
   -- stand-down leaving test mode's claim on the panel.
   world(function()
-    chat(function() assertTrue(NS.BrowserTable:SetTestMode(true)) end)
+    chat(function() assertTrue(NS.BrowserTable:SetAllTestMode(true)) end)
     assertTrue(FP:IsShown(), "opened on the sample")
     local s = F:Start()
     s.zone = "Isle of Dorn"
     FP:Refresh()
-    chat(function() NS.BrowserTable:SetTestMode(false) end)
+    chat(function() NS.BrowserTable:SetAllTestMode(false) end)
     assertTrue(FP:IsShown(), "the live session's panel stays")
     assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
   end)
-  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+  NS.BrowserTable:SetAllTestMode(false)
 end)
 
 -- ── the sessions list ────────────────────────────────────────────────────────────────────────
@@ -722,7 +723,7 @@ test("FarmPanel sessions: a row hovers its session lines beside the pair; header
   end)
 end)
 
-test("FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)", function()
+test("FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)", function()
   world(function()
     FP:Show()
     local f = FP:Window()
@@ -730,10 +731,10 @@ test("FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm te
     NS.Schema:Set("settings.farm.panel.locked", true)
     assertTrue(FP.IsLocked(), "its own lock")
     NS.Schema:Set("settings.farm.panel.locked", false)
-    local locked = NS.Schema:Get("settings.locked")
-    NS.Schema:Set("settings.locked", true)
-    assertTrue(FP.IsLocked(), "the Lock frame still locks it")
-    NS.Schema:Set("settings.locked", locked)
+    local history = NS.Schema:Get("settings.windowLocked")
+    NS.Schema:Set("settings.windowLocked", true)
+    assertFalse(FP.IsLocked(), "History's lock no longer holds it (F67)")
+    NS.Schema:Set("settings.windowLocked", history)
     assertTrue(f.lockButton ~= nil, "the header's lock mark")
     f.lockButton:__fire("OnClick")
     assertEqual(NS.Schema:Get("settings.farm.panel.locked"), true, "the mark writes the panel's own lock")

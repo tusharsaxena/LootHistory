@@ -102,7 +102,8 @@ local MASTER_ROWS, MASTER_AFTER_GROUP = O.MasterControls{
   -- fills. It replaced a host `tooltip` stamped over the composed one, which is the drift XC-04
   -- names.
   notes = {
-    testMode = "It fills every tab of the History window: History, Insights, Holdings and Timeline, and shows sample toasts on every enabled toast feed.",
+    locked   = "Locks or unlocks every part at once: the History and export windows, the farm panel with its Session windows, and the toast feeds. It is ticked only while all of them are locked; each part also locks on its own.",
+    testMode = "Turns test mode on or off for every part at once: the History window's tabs, the toast feeds, the farm panel and the holdings tooltip. It is ticked only while all of them are on; each part also turns on alone.",
     simMode  = "Ticked while the sim panel is open or a simulation runs. Ticking it is a bare /lh sim: the status line and the sim panel, where you pick a scenario; unticking it stops a running simulation and closes the panel.",
   },
   -- THE MINIMAP BUTTON (launcher-§3, LibKa0s compose minor 7). VERBATIM and unprefixed, like the
@@ -129,7 +130,9 @@ local MASTER_ROWS, MASTER_AFTER_GROUP = O.MasterControls{
     visibility = PD.settings.visibility,
     scale      = PD.settings.scale,
     alpha      = PD.settings.alpha,
-    locked     = PD.settings.locked,
+    -- The Lock frame row stores nothing (#50, F67): its value is read from the three parts' own
+    -- locks, so the composer's default is the literal a fresh profile reads, everything unlocked.
+    locked     = false,
     -- Session-only, so there is nothing in defaults/Profile.lua to read it from: the console is
     -- closed at every load and "closed" is `false`. Declared all the same, because a row with no
     -- default is a row `/lh reset` cannot restore and a `Schema:Default` that answers nil.
@@ -219,8 +222,13 @@ stamp(MASTER_ROWS, {
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
     end,
   },
+  -- LOCK ALL (#50, F67; owner ruling 2026-12-05). The row owns no storage: its get reads the three
+  -- parts and its set writes them, so Register's defaults check skips it and nothing is stored at
+  -- `settings.locked` (migration v21 moved a stored value onto History's and the farm's own locks).
   ["settings.locked"] = {
     widget = "CheckBox",
+    get = function() return NS.Browser.AllLocked() end,
+    set = function(v) NS.Browser.LockAll(v) end,
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
     end,
@@ -265,21 +273,28 @@ stamp(MASTER_ROWS, {
       if NS.Launcher then NS.Launcher:SetShown(shown) end
     end,
   },
-  -- Session-only as well: its value IS BrowserTable.testMode, never a stored key. The set switches
-  -- only when the value differs and goes through BrowserTable:SetTestMode, the one switch the box,
-  -- `/lh test` and the combat start share; that refreshes the panel on every start and stop, so a
-  -- refused start (window not allowed on screen, or in combat) redraws the box unticked.
+  -- Session-only as well, and "test all" (#50, F68): its value IS BrowserTable:AllTestOn (every part
+  -- on: history, toasts, farm, tooltip), never a stored key. The set switches only when the value
+  -- differs and goes through BrowserTable:SetAllTestMode, the master act the box, the bare `/lh test`
+  -- and the launcher share; that refreshes the panel on every start and stop, so a refused start
+  -- (window not allowed on screen, or in combat) redraws the box unticked.
   -- Session-only too (R6-SIM): its value IS NS.IsSimMode(), and its get/set are the composer's own,
   -- built over the launcher's pair (compose minor 19), so only the widget is stamped here.
   ["state.sim"] = { widget = "CheckBox" },
   ["state.testMode"] = {
     widget = "CheckBox",
     -- No `tooltip` here: the words are the composer's, with the host note passed above.
-    get = function() return NS.BrowserTable ~= nil and NS.BrowserTable.testMode == true end,
+    get = function() return NS.BrowserTable ~= nil and NS.BrowserTable.AllTestOn() end,
     set = function(v)
       local BT = NS.BrowserTable
-      if not (BT and BT.SetTestMode) then return end
-      if (v and true or false) ~= (BT.testMode == true) then BT:SetTestMode(v) end
+      if not (BT and BT.SetAllTestMode) then return end
+      -- On: only when some part is still off. Off: whenever any part is on, so a reset (whose row walk
+      -- writes `false` while the box may already read unticked) ends a part left on alone too.
+      if v then
+        if not BT.AllTestOn() then BT:SetAllTestMode(true) end
+      elseif BT.AnyTestOn() then
+        BT:SetAllTestMode(false)
+      end
     end,
   },
 })
@@ -482,6 +497,18 @@ local ROWS = {
       "default Direction filter. Applies the next time the default view is loaded (Clear or reopen).",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "view") end
+    end },
+
+  -- History's own lock (#50, F67): the History window and the export modal, and nothing else. The
+  -- window's header lock mark and `/lh history lock | unlock` write it; the Master controls Lock
+  -- frame row writes it with the farm's and the toasts' locks.
+  { path = "settings.windowLocked", default = PD.settings.windowLocked, type = "bool", widget = "CheckBox",
+    page = "General", group = "Interface", subgroup = "History window", label = "Lock the History window",
+    tooltip = "Keep the History window and the export window where they are. Lock frame on the Master "
+      .. "controls tab locks every part of the addon at once.",
+    onChange = function()
+      if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
+      NS.Browser.RepaintLockAll()
     end },
 
   -- The pace of a playing simulation: the seconds between two steps.
@@ -1234,7 +1261,8 @@ end
 
 -- ── Verb targets (feedback round 2, F29) ──────────────────────────────────────────────────────
 -- `/lh <verb> <target>` runs the target's sub-tree act: `/lh unlock toast` is `/lh toast unlock`.
--- Targets and their verbs: toast (unlock, lock, test, preset), farm (unlock, lock, test), tooltip (test).
+-- Targets and their verbs: history (unlock, lock, test; #50 F69), toast (unlock, lock, test, preset), farm
+-- (unlock, lock, test), tooltip (test).
 -- `preset` (#46 F63) takes the rest of the line as the preset's name: `/lh preset toast expert` is
 -- `/lh toast preset expert` (NS.ToastPresets.RunSlash, modules/ToastPresets.lua).
 
@@ -1247,9 +1275,12 @@ function NS.RunTooltipVerb(rest)
     return false
   end
   local on = not HT._placeholderUp
-  -- Test mode cannot start in combat (combat ends it); a part of it alone refuses the same way.
-  if on and NS.Compat.PlayerInCombat() then
-    NS.Print(NS.L["Test mode cannot start in combat."])
+  -- Test mode cannot start in combat (combat ends it) or while a simulation runs; a part of it alone
+  -- refuses the same way (BrowserTable.PartStartRefusal).
+  local BT = NS.BrowserTable
+  local why = on and BT and BT.PartStartRefusal and BT.PartStartRefusal()
+  if why then
+    NS.Print(why)
     return false
   end
   HT:ShowPlaceholder(on)
@@ -1264,11 +1295,12 @@ local function runToast(verb, more)
 end
 
 local TARGETS = {
+  history = { unlock = true, lock = true, test = true, run = function(verb) NS.Browser.RunVerb(verb) end },
   toast   = { unlock = true, lock = true, test = true, preset = true, run = runToast },
   farm    = { unlock = true, lock = true, test = true, run = function(verb) NS.Farm:RunVerb(verb) end },
   tooltip = { test = true, run = function(verb) NS.RunTooltipVerb(verb) end },
 }
-local TARGET_ORDER = { "toast", "farm", "tooltip" }
+local TARGET_ORDER = { "history", "toast", "farm", "tooltip" }
 
 --- Run `verb` on the target `rest` names, handing it the rest of the line after the target. No
 --- target: `bare()` runs (when given) and the answer is false; a target that does not take the verb
@@ -1282,7 +1314,7 @@ function NS.RunTarget(verb, rest, bare)
   end
   local t = TARGETS[word]
   if not (t and t[verb]) then
-    -- The targets that take this verb, in a fixed order: "toast | farm" for lock, "toast" for preset.
+    -- The targets that take this verb, in a fixed order: "history | toast | farm" for lock, "toast" for preset.
     local takes = {}
     for _, name in ipairs(TARGET_ORDER) do
       if TARGETS[name][verb] then takes[#takes + 1] = name end
@@ -1305,14 +1337,15 @@ NS.COMMANDS = gateFeatureVerbs{
   -- help text is the library's VERB_HELP, one wording for every Ka0s addon.
   { "skin",     NS.L["Choose a skin: open the skin picker"], function() NS.RunSkinVerb() end },
   -- THE LOCK PAIR (slash-commands-§8, AF-HDR-LH): aliases of one `set` of the Master controls
-  -- "Lock frame" row, exactly as enable / disable are of theirs, so the checkbox, the verbs, the
-  -- launcher's Locked entry and the History window's lock mark show one value. Feature verbs, so a
-  -- disabled addon refuses them with the line naming `/lh enable`.
-  -- Bare, the Lock frame checkbox's setting (slash-commands' lock rule). With a target (toast, farm) the
-  -- target's own lock, the sub-tree form's act (F29; owner ruling 2026-11-30, the deviations register).
-  { "lock",     NS.L["Lock the window in place; lock toast | farm locks that alone"],
+  -- "Lock frame" row, exactly as enable / disable are of theirs, so the checkbox, the verbs and the
+  -- launcher's Locked entry show one value. That row is "lock all" (#50, F67): History, the farm and
+  -- the toasts. Feature verbs, so a disabled addon refuses them with the line naming `/lh enable`.
+  -- Bare, the Lock frame checkbox's setting (slash-commands' lock rule). With a target (history, toast,
+  -- farm) the target's own lock, the sub-tree form's act (F29, F69; owner rulings 2026-11-30 and
+  -- 2026-12-05, the deviations register).
+  { "lock",     NS.L["Lock every part (History, toasts, farm); lock history | toast | farm locks that alone"],
     function(rest) NS.RunTarget("lock", rest, function() NS.Slash:CliSet("settings.locked true") end) end },
-  { "unlock",   NS.L["Unlock the window so it can be dragged; unlock toast | farm unlocks that alone"],
+  { "unlock",   NS.L["Unlock every part so it can be dragged; unlock history | toast | farm unlocks that alone"],
     function(rest) NS.RunTarget("unlock", rest, function() NS.Slash:CliSet("settings.locked false") end) end },
   -- THE TWO RESERVED VERBS (slash-commands-§2). ALIASES, never a second switch: each is literally
   -- `/lh set settings.enabled <bool>` with the path filled in -- the same stored path the Master
@@ -1349,6 +1382,11 @@ NS.COMMANDS = gateFeatureVerbs{
     function(rest) NS.Slash:CliProfile(rest) end },
   { "holdings", "Search what your characters and " .. C.ACCOUNT.holder:lower() .. " hold: holdings <query>",
     function(rest) NS.Slash:Holdings(rest) end },
+  -- The History part's verb (#50, F69): `history lock | unlock` is History's own lock, `history test`
+  -- its own test mode, bare toggles the window. A feature verb, so the gate above refuses it while the
+  -- addon is disabled.
+  { "history",  NS.L["History window: history lock | unlock | test acts on it alone; bare toggles the window"],
+    function(rest) NS.Browser.RunVerb(rest) end },
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the
   -- companion panel (modules/FarmPanel.lua).
@@ -1410,9 +1448,10 @@ NS.COMMANDS = gateFeatureVerbs{
   { "perf", NS.L["A/B performance capture \226\128\148 /lh perf opens the step panel"], function(rest)
       for _, line in ipairs(NS.Perf.OnCommand(rest or "")) do print(line) end
     end },
-  { "test", "Toggle a synthetic preview dataset (table + Insights); test toast | farm | tooltip shows that part alone", function(rest)
-      -- With a target, that part of test mode alone (F29). Bare, the same switch as the Master
-      -- controls `Test mode` box; a refused start prints its own line, so this prints only on a switch.
+  { "test", "Toggle test mode on every part (History, toasts, farm, tooltip); test history | toast | farm | tooltip tests that part alone", function(rest)
+      -- With a target, that part of test mode alone (F29, #50 F69). Bare, the master act the Master
+      -- controls `Test mode` box runs (#50, F68): every part off when every part is on, otherwise
+      -- every part on. A refused start prints its own line, so this prints only on a switch.
       if NS.RunTarget("test", rest, nil) then return end
       local BT = NS.BrowserTable
       if not (BT and BT.ToggleTestMode) then return end

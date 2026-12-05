@@ -1045,7 +1045,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 20
+- Database: a fresh store at schemaVersion 0 walks every step to 21
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1185,13 +1185,13 @@ Total.
 - browser: HistoryChanged still repaints immediately
 - browser: master scale MULTIPLIES the per-window scale, it does not replace it
 - browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
-- browser: Lock frame is what the drag handler asks, and it is addon-wide
+- browser: History's own lock is what the drag handler asks, for the window and the export modal
 - browser: General visibility answers all four modes against the combat state
 - browser: Show refuses while the visibility setting forbids it, and says why
 - browser: a combat transition re-applies visibility through the private event target
 - browser: 'Only out of combat' hides the window at the pull, before lockdown engages
 - browser: 'Only in combat' hides the window when combat ends
-- browser: Lock frame gates the resize grip as well as the title-bar drag
+- browser: History's lock gates the resize grip as well as the title-bar drag
 - browser: the History window resizes down to B:MinWidth() x SKIN.minH
 - browser: releasing the resize grip persists the window geometry
 - browser: a resize refreshes the table once, on release, not per size step
@@ -1211,9 +1211,9 @@ Total.
 - Browser: the farm mark is the `farm` extra, and a click runs the bare /lh farm verb once (#39)
 - Browser: the lock mark shows unlock while unlocked and lock while locked (AF-HDR-LH)
 - Browser: a repaint swaps the mark's art through the library's SetArt (RV124A-LH)
-- Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)
+- Browser: a click on the lock mark locks History, then unlocks it, and repaints (AF-HDR-LH, F67)
 - Browser: a click under the cursor rewrites the open tooltip (AF-HDR-LH review)
-- Browser: /lh lock and /lh unlock write settings.locked and repaint the mark (AF-HDR-LH)
+- Browser: /lh lock and /lh unlock reach History's lock and repaint the mark (AF-HDR-LH, F67)
 - Browser: the lock mark is the History window's alone, and a degraded install builds none (AF-HDR-LH)
 - History: a cut-off Character cell names the character whole on hover (F2)
 - History: a Character cell drawn whole adds no name to the row's hover (F2)
@@ -1599,6 +1599,36 @@ Total.
 - Reset prompt: confirmed reset purges history and keeps holdings
 - Reset prompt: in combat the offer waits for PLAYER_REGEN_ENABLED and stand-down drops it
 - Reset prompt: closing the export window after "Export first" asks again, once
+
+### test_locks.lua (10)
+
+- Locks: each lock stands alone (F67)
+- Locks: the Lock frame row reads ticked only while all three are locked (F67)
+- Locks: the Lock frame row's set reaches all three and stores nothing (F67)
+- Locks: bare /lh lock and /lh unlock are the Lock frame row's set (F67)
+- Locks: /lh history lock | unlock and /lh lock | unlock history act on History alone (F69)
+- Locks: a bare /lh history toggles the window; another word prints the usage (F69)
+- Locks: the lock pair's usage lists history | toast | farm (F69)
+- Locks: /lh history is a feature verb, refused while disabled and writing nothing (F69)
+- Locks: the History window's lock mark flips History's own lock (F67)
+- Locks: the farm lock mark's tip names only the farm's own lock (F67)
+
+### test_testmode.lua (14)
+
+- TestMode: the four parts, in order (F68)
+- TestMode: each part turns on and off alone (F68)
+- TestMode: the Test mode box reads ticked only while every part is on (F68)
+- TestMode: ticking the box turns every part on, unticking turns every part off (F68)
+- TestMode: bare /lh test turns all off when every part is on, otherwise all on (F68)
+- TestMode: a part turned off after the master leaves the box unticked and the rest on (F68)
+- TestMode: combat start ends every part, together or alone (F68)
+- TestMode: a start in combat is refused, all or the history part (F68)
+- TestMode: /lh history test and /lh test history toggle the history part alone (F69)
+- TestMode: the usage lines name the test verb and its four targets (F69)
+- TestMode: the row's off-set ends a part left on alone, so a reset ends it (F68)
+- TestMode: /lh toast test and /lh test toast toggle the toast part alone, after the master too (F68, F69)
+- TestMode: the toast part's start needs an enabled feed and is refused in combat (F68)
+- TestMode: any part on alone refuses a simulation, and a part's start refuses while one runs (F68)
 
 ### test_schema.lua (55)
 
@@ -2009,7 +2039,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (27)
+### test_views.lua (28)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2038,6 +2068,7 @@ Total.
 - Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
 - Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 - Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
+- Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
 
 ### test_panel.lua (56)
 
@@ -2559,7 +2590,7 @@ Total.
 - perf: suspend and resume log to the console whatever the debug flag says
 - perf: /lh perf dispatches to the harness
 
-### test_diagnostics.lua (24)
+### test_diagnostics.lua (25)
 
 - diagnostics: the report is bracketed by this addon's brand, and no section fails
 - diagnostics: every DX-LH section writes its own lead line, in the report's order
@@ -2571,6 +2602,7 @@ Total.
 - diagnostics: the tail is the newest 25 records, stored fields only, with no link escapes
 - diagnostics: the rejected events `/lh debug events` prints are folded into the report
 - diagnostics: while stood down, the capture section says so instead of printing empty wiring
+- diagnostics: the identity line reads the Test mode box and names the parts on (#50, F68)
 - diagnostics: the report calls no item, tooltip or keystone API; the sections leave the debug flag alone and the run turns it on
 - diagnostics: a raising section costs exactly one line and the sections after it still land
 - diagnostics: an over-cap report ends with the truncated line, then the end marker
@@ -2723,17 +2755,19 @@ Total.
 - FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (41)
+### test_farm_panel.lua (43)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
-- FarmPanel: the running view draws the HUD and the three tables (gross, the mockup's numbers)
+- FarmPanel: the running view draws the HUD and the two tables (gross, the mockup's numbers)
 - FarmPanel: the Gross / Net switch writes settings.farm.hudBasis and both boxes follow
 - FarmPanel: a rate under a minute reads the dash
 - FarmPanel: Costs read n/a with ledger capture off
 - FarmPanel: the activity lines draw in §6 order, two pairs a row, and hideZero drops the zero lines
-- FarmPanel: the paused view dims the boxes and hints by the pause's reason
+- FarmPanel: the paused view is the full view, dimmed, its hint one line (#50 F72)
 - FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
+- FarmPanel: no view draws a Gold per hour table (#50 F70)
+- FarmPanel: a pause keeps the panel's size and minimized state; only the hint line comes and goes (#50 F72)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
 - FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
@@ -2754,7 +2788,7 @@ Total.
 - FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
 - FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)
-- FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)
+- FarmPanel: the chips are two rows of two, each as wide as the box above it, 22 px tall (#50 F71)
 - FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
@@ -2765,7 +2799,7 @@ Total.
 - FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
-- FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)
+- FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
 ### test_farm_details.lua (36)
 
@@ -2838,9 +2872,9 @@ Total.
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
-- FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
+- FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 
-### test_toast_feed.lua (56)
+### test_toast_feed.lua (57)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2867,6 +2901,7 @@ Total.
 - Toasts: a refused unlock reads as locked and previews nothing
 - Toasts: the live Feed refuses an unlock in combat
 - Toasts: combat re-locks an unlocked feed and clears its preview
+- Toasts: a feed unlocked alone unticks the Lock frame; combat's re-lock re-ticks it (F67)
 - Toasts: with every feed off, an unlock puts the combat rows on and combat re-locks it
 - Toasts: a real pull during a sim session still reaches the combat rows
 - Toasts: a drag's nudge is written through the Schema seam as one batch
@@ -2874,7 +2909,7 @@ Total.
 - Toasts: a drop through the real seam keeps its nudge and the feed's grow (review of F11)
 - Toasts: /lh toasts lock frees every unlocked feed, an off one too (review of F12)
 - Toasts: OpenFeedSettings selects the feed and opens the Toasts page (F10)
-- Toasts: /lh toasts unlock | lock | test act on the enabled toast feeds only (F12)
+- Toasts: /lh toasts unlock | lock act on the enabled toast feeds only; test is the toast part (F12, F68)
 - ToastSample: one sample per kind, routed by each feed's kinds (F13, F41)
 - Toasts: SETTINGS_CHANGED (toasts, profile, enabled) re-snapshots and refreshes every feed
 - Toasts: Reset feed, Reset style to skin and the page Defaults each refresh every feed once
@@ -2903,7 +2938,7 @@ Total.
 
 - Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
 - Toasts: test mode leaves a disabled feed alone
-- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
+- Toasts: the master test act drives the feeds, and combat start ends both (#50, F68)
 - Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
 - Toasts: Test feed pushes one toast per enabled kind (F41)
 - Toasts: test push lifts and restores the cap (F41)
@@ -2918,18 +2953,20 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (13)
+### test_toast_presets.lua (15)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
-- ToastPresets: each preset's fields are the spec's table, and only the preset fields
-- ToastPresets: Advanced equals a new profile's feeds on every field it sets
-- ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and the profile's Loot width
-- ToastPresets: Apply writes every feed in ONE SetMany, sends ONE SETTINGS_CHANGED, and keeps the look
-- ToastPresets: an off feed keeps its own placement and kinds
+- ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
+- ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)
+- ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)
+- ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
+- ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)
+- ToastPresets: an off feed is reset to its own defaults, turned off (#50 F76)
+- ToastPresets: Match holds an off feed to `enabled` alone (#50 F76 review)
 - ToastPresets: Match answers nil once a feed is moved off the preset
-- ToastPresets: Snapshot and Restore round-trip the preset fields in one SETTINGS_CHANGED
+- ToastPresets: Snapshot and Restore round-trip the whole feeds in one SETTINGS_CHANGED (#50 F76)
 - ToastPresets: presetPickerSeen is a hidden row defaulting to false
-- Slash: /lh toast preset <name> asks first, applies on Accept, and keeps the look
+- Slash: /lh toast preset <name> asks first, and Accept applies the whole setup, look included (#50 F76)
 - Slash: /lh preset toast <name> is /lh toast preset <name>
 - Slash: an unknown preset prints the valid names; no name opens the picker, or names them
 - Slash: the toast help row names preset, and preset sits right after toast
@@ -2993,7 +3030,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (28)
+### test_panel_toast_layout.lua (29)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3007,6 +3044,7 @@ Total.
 - Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
 - Layout tab: Add element lists the type's unplaced elements as "<type> - <element>", sorted (#45 F55)
+- Layout tab: an empty slot draws its editor: Add element, its own rows, Copy and reset (#50 F75)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
@@ -3024,7 +3062,7 @@ Total.
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
-### test_panel_toast_presets.lua (17)
+### test_panel_toast_presets.lua (19)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3040,6 +3078,8 @@ Total.
 - Presets tab: a reset profile drops the snapshot rather than writing it over the reset (#47 P3)
 - Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
 - Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
+- Presets tab: Stop preview puts a customized feed back exactly, layouts and colors included (#50 F76)
+- Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps the preset whole (#50 F76)
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
 - Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)
 - Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
@@ -3550,6 +3590,8 @@ Total.
 | test_slash_verbs.lua | 20 |
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
+| test_locks.lua | 10 |
+| test_testmode.lua | 14 |
 | test_schema.lua | 55 |
 | test_schema_seam.lua | 26 |
 | test_schema_stub.lua | 9 |
@@ -3562,7 +3604,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 27 |
+| test_views.lua | 28 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3587,23 +3629,23 @@ Total.
 | test_disabled.lua | 29 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
-| test_diagnostics.lua | 24 |
+| test_diagnostics.lua | 25 |
 | test_probe.lua | 19 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
-| test_farm_panel.lua | 41 |
+| test_farm_panel.lua | 43 |
 | test_farm_details.lua | 36 |
 | test_farm_tab.lua | 31 |
-| test_toast_feed.lua | 56 |
+| test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 13 |
+| test_toast_presets.lua | 15 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 28 |
-| test_panel_toast_presets.lua | 17 |
+| test_panel_toast_layout.lua | 29 |
+| test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3629,4 +3671,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3094** |
+| **Total** | **3128** |

@@ -36,7 +36,7 @@ local _, NS = ...
 -- its source's flag. Migration v20 marks every stored profile seen, so an upgrade never shows it.
 --
 -- WHAT A PICK DOES. Nothing is previewed on open: the dropdown shows the preset the feeds match, or
--- none. The first pick snapshots the feeds' preset fields (NS.ToastPresets.Snapshot, once per
+-- none. The first pick snapshots the feeds whole (NS.ToastPresets.Snapshot, once per
 -- showing), every pick writes its preset (NS.ToastPresets.Apply, one batch) and turns toast test mode
 -- on (NS.Toasts:SetTestMode, the toast half of `/lh test`), so the real feeds show samples where they
 -- will sit. Apply keeps it, turns test mode off and locks the feeds; Not now, the close mark, Escape
@@ -254,6 +254,9 @@ local function buildBody(f)
   f.owner:SetText(NS.BRAND or "Ka0s Loot History")
   buildDropdown(f)
   f.blurb = fontString(f, "GameFontHighlightSmall")
+  -- What any preset does (#50 F76): it replaces the feeds' whole setup, their look included.
+  f.scope = fontString(f, "GameFontHighlightSmall", "muted")
+  f.scope:SetText(L["Replaces your feeds' whole setup, look included."])
   f.nextHint = fontString(f, "GameFontHighlightSmall", "muted")
   f.nextHint:SetText(L["The skin picker opens next."])
   f.status = fontString(f, "GameFontNormalSmall", "accent")
@@ -306,6 +309,7 @@ local function layout(f)
   local y = stack(f, 34, f.owner, 16)
   y = stack(f, y, f.dd, ROW_H)
   y = stack(f, y, f.blurb, 28)
+  y = stack(f, y, f.scope, 14)
   if f.nextHint:IsShown() then y = stack(f, y, f.nextHint, 14) end
   if f.status:IsShown() then y = stack(f, y, f.status, 14) end
   stack(f, y, f.lockToggle, ROW_H, PAD, half - 3)

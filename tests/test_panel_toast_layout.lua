@@ -435,6 +435,30 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
   end)
 end)
 
+test("Layout tab: an empty slot draws its editor: Add element, its own rows, Copy and reset (#50 F75)", function()
+  -- Root cause: the slot's list host was a placeholder of the list's height, 0 for an empty slot. The
+  -- body's List layout anchors each row to the BOTTOMLEFT of the one before, and the client gives a
+  -- frame of height 0 no rect, so every row after that placeholder resolved nowhere and drew nothing.
+  -- red under: a zero-height placeholder in the render, or a control missing after the note.
+  onLayout("main", K.ITEM, function(_, ctx)
+    local widgets = redrawn(function() TLP.SelectSlot("r3r") end)
+    assertEqual(#TLP.Layout("main", K.ITEM).slots.r3r.elements, 0, "the item's row 3 right is empty")
+    for _, w in ipairs(widgets) do
+      assertTrue(w.height ~= 0, "no widget of height 0 in the chain (" .. tostring(w.type) .. ")")
+    end
+    assertTrue(findByLabel(widgets, "Add element") ~= nil, "the Add element dropdown")
+    assertTrue(findByLabel(widgets, "Separator") ~= nil, "the slot's own rows")
+    assertTrue(findByLabel(widgets, "Text color") ~= nil, "its color row")
+    assertTrue(findByLabel(widgets, "Copy to") ~= nil, "Copy and reset")
+    assertEqual(ctx._tlList, nil, "no element rows, no reorder list")
+    local mark = #mocks.__timers
+    local dd = findByLabel(widgets, "Add element")
+    dd.callbacks.OnValueChanged(dd, nil, "price")
+    settle(mark)
+    assertEqual(ids(stored().ITEM.slots.r3r.elements), "price", "an add fills the empty slot")
+  end)
+end)
+
 test("Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)", function()
   onLayout("main", K.ITEM, function(_, ctx)
     local rows = TLP._rows("main", K.ITEM, "tl")

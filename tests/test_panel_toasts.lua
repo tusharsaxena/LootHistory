@@ -97,7 +97,7 @@ test("Toasts rows: the Countdown tab holds the bar's switch, the canonical bar b
     if row.group == "Motion" then assertTrue(row.path ~= P .. "timerBar", "no longer on Motion") end
   end
   local h = NS.Schema:FindRow(P .. "barHeight")
-  assertEqual(h.min, 1); assertEqual(h.max, 12); assertEqual(h.default, 2, "today's 2 px")
+  assertEqual(h.min, 1); assertEqual(h.max, 12); assertEqual(h.default, 1, "1 px (#50 F74)")
   assertEqual(NS.Schema:FindRow(P .. "barPosition").default, "bottom")
   assertEqual(NS.Schema:FindRow(P .. "barDirection").default, "drain")
   assertEqual(NS.Schema:FindRow(P .. "barFrom").default, "left")
@@ -240,7 +240,7 @@ test("Toasts rows: the nudge sliders span the Feed's clamp, and the enter values
   assertEqual(NS.Schema:FindRow(prefix("main") .. "shown").max, C.TOAST_SHOWN_MAX)
   local gap = NS.Schema:FindRow(prefix("main") .. "gap")   -- F15: the space between toasts, named for it
   assertEqual(gap.label, "Gap between toasts (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
-  assertEqual(gap.default, 5, "today's spacing, kept")
+  assertEqual(gap.default, 1, "1 px between toasts (#50 F73)")
   assertEqual(NS.Schema:FindRow(prefix("main") .. "timerBar").default, true, "the countdown bar on by default (F14)")
 end)
 

@@ -1022,7 +1022,11 @@ local function drawList(ctx, scroll, disabled)
   O.TextRow(ctx, n > 0 and L["Drag an element by the handle to reorder it."]
     or L["This slot is empty. Add an element below."], { fontObject = "GameFontHighlightSmall" })
   O.AddSpacer(scroll, O.ROW_VSPACER)   -- F35
-  local hf, placeholder = hosted(ctx, scroll, "_tlListHost", math.max(n, 0) * ROW_H)
+  -- An empty slot hosts no list (#50 F75): the body's List layout anchors each row to the BOTTOMLEFT
+  -- of the one before, and the client gives a frame of height 0 no rect, so a zero-height host left
+  -- every row after it (Add element, the slot's rows, Copy and reset) resolving nowhere, undrawn.
+  if n == 0 then TLP.Cancel(ctx); return end
+  local hf, placeholder = hosted(ctx, scroll, "_tlListHost", n * ROW_H)
   if not ctx._tlRows then ctx._tlRows = buildRows(hf) end
   placeholder:SetHeight(n * ROW_H)
   paintList(ctx, disabled)

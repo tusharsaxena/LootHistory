@@ -523,16 +523,13 @@ local MIGRATIONS = {
   -- successor in every stored profile; Blizzard's own "Friz Quadrata TT" stays. Idempotent.
   { to = 15, apply = function() return retireFontsInProfiles() end },
 
-  -- v15 -> v16 (IS-LH-01): Item sources is removed; `settings.itemSources` leaves every stored
-  -- profile. Idempotent.
+  -- v15 -> v16 (IS-LH-01): Item sources is removed; `settings.itemSources` leaves every profile.
   { to = 16, apply = function() return dropItemSourcesSetting() end },
 
-  -- v16 -> v17 (feedback round 2026-11-29, F2, F3): the farm headline's basis moves to
-  -- `settings.farm.hudBasis`, and the retired Headline value leaves every stored profile. Idempotent.
+  -- v16 -> v17 (F2, F3): the headline's basis moves to `settings.farm.hudBasis`; Headline value goes.
   { to = 17, apply = function() return retireFarmHeadline() end },
 
-  -- v17 -> v18 (feedback round F19): existing profiles keep their feeds under the new Loot and
-  -- Progress defaults. Idempotent.
+  -- v17 -> v18 (F19): existing profiles keep their feeds under the new Loot and Progress defaults.
   { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
 
   -- v18 -> v19 (#45 F54): a stored Item layout's Price under Prices: Both splits into Vendor price and
@@ -542,6 +539,9 @@ local MIGRATIONS = {
   -- v19 -> v20 (#46 F62): every stored profile marks the first-run toast preset picker seen, so an
   -- upgrade never shows it; a fresh install's blank profile keeps false (NS.ToastPresets.MarkSeen).
   { to = 20, apply = function(g) return NS.ToastPresets.MarkSeen(g) end },
+
+  -- v20 -> v21 (#50 F67): a stored Lock frame becomes History's and the farm's own locks (B.SplitLockFrame).
+  { to = 21, apply = function() return NS.Browser.SplitLockFrame(NS.db and NS.db.sv) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

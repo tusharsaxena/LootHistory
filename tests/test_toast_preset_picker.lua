@@ -109,6 +109,8 @@ test("Preset picker: it shows when due, and the skin picker waits behind it", ar
   assertEqual(f.owner:GetText(), "Ka0s Loot History")
   assertEqual(f.nextHint:IsShown(), true, "the skin picker is still due: it says so")
   assertEqual(f.status:IsShown(), false, "nothing is previewed on open")
+  assertEqual(f.scope:GetText(), "Replaces your feeds' whole setup, look included.",
+    "it says a preset replaces the whole setup (#50 F76)")
   local specials = M.UISpecialFrames
   local listed = false
   for _, n in ipairs(specials) do if n == "LootHistoryToastPresetPicker" then listed = true end end

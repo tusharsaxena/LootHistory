@@ -637,7 +637,8 @@ test("Skin preview: /lh skin with the window hidden turns test mode on and shows
   local f = openVerb()
   assertTrue(BT.testMode == true, "the picker did not turn test mode on")
   assertTrue(windowShown(), "the start did not show the History window")
-  assertEqual(NS.Schema:Get("state.testMode"), true, "the Master controls box reads the same switch")
+  assertEqual(NS.Schema:Get("state.testMode"), false,
+    "the picker turns the history part alone, so the test-all box stays unticked (#50, F68)")
   assertEqual(f.preview.lit, true, "the eye is lit while test mode is on")
   assertTrue(f:IsShown(), "the picker stays up")
 end))

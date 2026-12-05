@@ -653,17 +653,19 @@ end)
 test("browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil", function()
   -- SetScale(nil) raises in the client. The read has to answer a number for a profile written
   -- before these keys existed.
-  withSettings({ scale = nil, alpha = nil, locked = nil }, function()
-    local scale, alpha, locked = B:MasterChrome()
-    assertEqual(scale, 1.0); assertEqual(alpha, 1.0); assertEqual(locked, false)
+  withSettings({ scale = nil, alpha = nil, windowLocked = nil }, function()
+    local scale, alpha = B:MasterChrome()
+    assertEqual(scale, 1.0); assertEqual(alpha, 1.0)
+    assertEqual(B:IsLocked(), false, "an absent History lock reads unlocked")
   end)
 end)
 
-test("browser: Lock frame is what the drag handler asks, and it is addon-wide", function()
-  -- red under: gating on anything else, or forgetting the export modal — modules/Export.lua asks
-  -- NS.Browser:IsLocked() for its own title bar, so ONE setting locks both frames.
-  withSettings({ locked = true }, function() assertTrue(B:IsLocked()) end)
-  withSettings({ locked = false }, function() assertFalse(B:IsLocked()) end)
+test("browser: History's own lock is what the drag handler asks, for the window and the export modal", function()
+  -- #50 F67: History's lock is `settings.windowLocked`, its own. red under: gating on anything else,
+  -- or forgetting the export modal — modules/Export.lua asks NS.Browser:IsLocked() for its own title
+  -- bar, so ONE setting locks both frames.
+  withSettings({ windowLocked = true }, function() assertTrue(B:IsLocked()) end)
+  withSettings({ windowLocked = false }, function() assertFalse(B:IsLocked()) end)
 end)
 
 test("browser: General visibility answers all four modes against the combat state", function()
@@ -770,8 +772,8 @@ test("browser: 'Only in combat' hides the window when combat ends", function()
     "'Only in combat' left the window up after combat ended")
 end)
 
-test("browser: Lock frame gates the resize grip as well as the title-bar drag", function()
-  -- Lock frame stops the window being dragged OR resized: a locked window that still resizes from
+test("browser: History's lock gates the resize grip as well as the title-bar drag", function()
+  -- History's lock stops the window being dragged OR resized: a locked window that still resizes from
   -- its corner grip, and persists the new size on release, is not locked.
   -- red under: the grip's OnMouseDown calling frame:StartSizing without asking B:IsLocked().
   withSettings({ visibility = "always" }, function()
@@ -781,9 +783,9 @@ test("browser: Lock frame gates the resize grip as well as the title-bar drag", 
     rawset(f, "StartSizing", function() calls = calls + 1 end)
     local down = f.resizeGrip:GetScript("OnMouseDown")
     local ok, err = pcall(function()
-      withSettings({ locked = true }, function() down() end)
+      withSettings({ windowLocked = true }, function() down() end)
       assertEqual(calls, 0, "a locked window must not start sizing")
-      withSettings({ locked = false }, function() down() end)
+      withSettings({ windowLocked = false }, function() down() end)
       assertEqual(calls, 1, "an unlocked window still resizes from its grip")
     end)
     rawset(f, "StartSizing", nil)
@@ -872,7 +874,7 @@ test("browser: a locked grip starts no sizing and its release saves nothing", fu
   -- red under: canResize not passed, or the save hooked onto the grip's OnMouseUp ungated.
   withGripWindow(function(f)
     local sizing, stops = f.__sizingCount, f.__stopCount
-    withSettings({ locked = true }, function()
+    withSettings({ windowLocked = true }, function()
       NS.db.profile.settings.window = nil
       dragGrip(f)
     end)
@@ -1107,19 +1109,23 @@ end)
 -- ── The History window's lock mark (AF-HDR-LH) ──────────────────────────────────────────────────
 -- standalone-windows *Which marks a window owes* (standard v2.115.0): a primary window's header
 -- carries close, settings and lock. The lock is a W.HeaderButtons extra, the catalog's `lock` while
--- locked and `unlock` while not, its click the `/lh lock` / `/lh unlock` verb the launcher's Locked
--- entry also runs, and the host repaints it whenever `settings.locked` moves.
+-- locked and `unlock` while not, its click the `/lh history lock` / `/lh history unlock` verb (#50
+-- F67: History's own lock), and the host repaints it whenever `settings.windowLocked` moves.
 
 --- Run `fn(f, mark)` with the History window up, unlocked to start, putting the lock back after.
 local function withLockMark(fn)
-  local before = NS.db.profile.settings.locked
-  NS.Schema:Set("settings.locked", false)
+  local s = NS.db.profile.settings
+  local before, farm = s.windowLocked, s.farm.panel.locked
+  NS.Schema:Set("settings.windowLocked", false)
   withSettings({ visibility = "always" }, function()
     B:Show()
     local f = B:GetWindow()
     local ok, err = pcall(fn, f, f.lockButton)
     B:Hide()
-    NS.Schema:Set("settings.locked", before)
+    NS.Schema:Set("settings.windowLocked", before)
+    NS.Schema:Set("settings.farm.panel.locked", farm)
+    -- A bare /lh unlock unlocks the enabled toast feeds too (F67); lock them again for the suites after.
+    for fid in pairs(NS.State.toastUnlocked) do NS.Toasts:SetUnlocked(fid, false) end
     if not ok then error(err, 0) end
   end)
 end
@@ -1175,7 +1181,7 @@ test("Browser: the lock mark shows unlock while unlocked and lock while locked (
     local path, tip = paintedLock(mark)
     assertEqual(path, NS.Icon("unlock"), "unlocked: the catalog's unlock mark")
     assertEqual(tip, "Lock the window", "unlocked: the tooltip says a click locks")
-    NS.Schema:Set("settings.locked", true)
+    NS.Schema:Set("settings.windowLocked", true)
     path, tip = paintedLock(mark)
     assertEqual(path, NS.Icon("lock"), "locked: the catalog's lock mark")
     assertEqual(tip, "Unlock the window", "locked: the tooltip says a click unlocks")
@@ -1194,7 +1200,7 @@ test("Browser: a repaint swaps the mark's art through the library's SetArt (RV12
       B:PaintLockMark()
       assertEqual(calls[#calls], "unlock", "unlocked: SetArt with the unlock face")
       assertEqual(mark:GetArt(), "unlock", "GetArt answers the art the mark shows")
-      NS.Schema:Set("settings.locked", true)
+      NS.Schema:Set("settings.windowLocked", true)
       B:PaintLockMark()
       assertEqual(calls[#calls], "lock", "locked: SetArt with the lock face")
       assertEqual(mark:GetArt(), "lock")
@@ -1210,18 +1216,18 @@ test("Browser: a repaint swaps the mark's art through the library's SetArt (RV12
   assertEqual(old.__tip, "Unlock the window")
 end)
 
-test("Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)", function()
+test("Browser: a click on the lock mark locks History, then unlocks it, and repaints (AF-HDR-LH, F67)", function()
   -- red under: a click that writes nothing, a second lock state, or a mark left on its old face.
   withLockMark(function(_, mark)
     local face
     rawset(mark.icon, "SetTexture", function(_, p) face = p end)
     mark:__fire("OnClick", "LeftButton")
-    assertEqual(NS.db.profile.settings.locked, true, "the click locked the window")
+    assertEqual(NS.db.profile.settings.windowLocked, true, "the click locked the window")
     assertTrue(B:IsLocked(), "B:IsLocked, the drag gate, reads the same value")
     assertEqual(face, NS.Icon("lock"), "the change repainted the mark")
     mark:__fire("OnClick", "LeftButton")
     rawset(mark.icon, "SetTexture", nil)
-    assertEqual(NS.db.profile.settings.locked, false, "the second click unlocked it")
+    assertEqual(NS.db.profile.settings.windowLocked, false, "the second click unlocked it")
     assertEqual(face, NS.Icon("unlock"), "and repainted it back")
   end)
 end)
@@ -1250,7 +1256,7 @@ test("Browser: a click under the cursor rewrites the open tooltip (AF-HDR-LH rev
   end)
 end)
 
-test("Browser: /lh lock and /lh unlock write settings.locked and repaint the mark (AF-HDR-LH)", function()
+test("Browser: /lh lock and /lh unlock reach History's lock and repaint the mark (AF-HDR-LH, F67)", function()
   -- red under: a verb missing, one writing a second key, or a mark the verb does not reach.
   local function verb(name)
     for _, c in ipairs(NS.COMMANDS) do if c[1] == name then return c[3] end end
@@ -1260,11 +1266,11 @@ test("Browser: /lh lock and /lh unlock write settings.locked and repaint the mar
     local face
     rawset(mark.icon, "SetTexture", function(_, p) face = p end)
     verb("lock")("")
-    assertEqual(NS.db.profile.settings.locked, true, "/lh lock locks")
+    assertEqual(NS.db.profile.settings.windowLocked, true, "/lh lock locks History with the rest")
     assertEqual(face, NS.Icon("lock"), "/lh lock repainted the mark")
     verb("unlock")("")
     rawset(mark.icon, "SetTexture", nil)
-    assertEqual(NS.db.profile.settings.locked, false, "/lh unlock unlocks")
+    assertEqual(NS.db.profile.settings.windowLocked, false, "/lh unlock unlocks it")
     assertEqual(face, NS.Icon("unlock"), "/lh unlock repainted the mark")
   end)
 end)

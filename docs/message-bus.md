@@ -76,7 +76,7 @@ Sent from nineteen schema-row `onChange` handlers in [`settings/Schema.lua`](../
 - `"quality"` (`settings.qualityThreshold`), `"questfilter"` (`settings.excludeQuestItems`), `"ammofilter"` (`settings.excludeAmmo`), `"currency"` (`settings.recordCurrency`), `"reputation"` (`settings.recordReputation`), `"appearance"` (`settings.recordAppearances`, Retail only) and `"excludes"` (`settings.excludedSources`);
 - `"ledger"` (`settings.trackLedger` and `settings.recordGold`);
 - `"view"` (`settings.showTransfers`);
-- `"chrome"` (`settings.scale`, `settings.alpha` and `settings.locked`, so the Browser re-applies the addon-wide chrome to both of its frames);
+- `"chrome"` (`settings.scale`, `settings.alpha`, `settings.locked` (lock all) and `settings.windowLocked` (History's own lock, #50 F67), so the Browser re-applies the addon-wide chrome to both of its frames and repaints the lock marks);
 - `"tooltip"` (every `settings.tooltip.*` row on the Tooltip page, #34, #34b).
 
 Every row on the **Toasts** page (`settings/SchemaToasts.lua`, #38) sends a thirteenth, `"toasts"`, whichever feed or setting it is. Every row on the **Farm** page (`settings/SchemaFarm.lua`, #39) sends a fourteenth, `"farm"`, which the farm panel, the Details window and the Farm tab repaint on, and which the instance offer (`NS.FarmOffer`, D37) re-syncs its two events on.

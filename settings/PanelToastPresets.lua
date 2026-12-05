@@ -60,8 +60,9 @@ Tab.KEY = NS.ToastsPage.PRESETS_TAB
 local state = { sel = nil, snap = nil, testAtOpen = false, unlockedAtOpen = {} }
 Tab.state = state
 
-local INTRO = "A preset is a ready-made set of toast feeds: where each feed sits and what it shows. Applying "
-  .. "one changes all three feeds in this profile. Their look (style, motion, layout) is kept."
+local INTRO = "A preset is a ready-made set of toast feeds: where each feed sits, what it shows and how it "
+  .. "looks. Applying one replaces the whole setup of all three feeds in this profile, look (style, motion, "
+  .. "countdown, layouts) included."
 Tab.INTRO = INTRO   -- tests only
 local IDLE = "Pick a preset to see it on your screen."
 local LIVE = "Previewing %s on your screen in test mode. Nothing is saved until Apply; leaving this tab or "
@@ -133,9 +134,7 @@ end
 --- Preset `id`'s lines, one per feed in the feeds' order: "Loot: Items, Money - bottom right - 4
 --- shown", or "Third feed: Off" for a feed it turns off. Empty for an unknown preset.
 function Tab.Lines(id)
-  local p = NS.db and NS.db.profile
-  local feeds = p and p.settings and p.settings.toasts and p.settings.toasts.feeds
-  local fields = NS.ToastPresetData.Fields(id, feeds) or {}
+  local fields = NS.ToastPresetData.Fields(id) or {}
   local out = {}
   for _, fid in ipairs(C.TOAST_FEEDS) do
     local f, name = fields[fid], L[C.TOAST_FEED_LABEL[fid]]
@@ -179,8 +178,7 @@ function Tab.Draw(ctx)
   for _, line in ipairs(lines) do O.TextRow(ctx, line) end
   O.InlineButtonPair(ctx,
     { text = L["Apply preset\226\128\166"],
-      tooltip = L["Keep the preset: it replaces where your toast feeds sit and what they show. Their look is "
-        .. "kept. Asks first."],
+      tooltip = L["Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."],
       onClick = apply },
     { text = L["Stop preview"],
       tooltip = L["Put your own feeds back, with the test mode and lock you had."],

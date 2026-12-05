@@ -352,7 +352,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -400,7 +400,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -421,7 +421,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -450,7 +450,7 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   local d = sv.profiles.Default.settings.farm
   assertEqual(d.hudBasis, "net", "the basis is carried")
   assertEqual(d.headlineBasis, nil, "the old basis key is gone")
@@ -485,7 +485,7 @@ test("Migrate v17->v18: existing profiles keep their feeds under the new Loot an
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   local u = sv.profiles.Untouched.settings.toasts.feeds
   assertEqual(u.main.kinds.reputation, true); assertEqual(u.main.kinds.xp, true)
   assertEqual(u.main.kinds.skill, true, "the old Main showed every kind")
@@ -556,7 +556,7 @@ test("Migrate v18->v19: a stored Price under Prices: Both splits into Vendor pri
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   local f = sv.profiles.Both.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   assertEqual(els(m.r2l), "source,vendor", "Price becomes Vendor price where it sat")
@@ -596,7 +596,7 @@ test("Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   local f = sv.profiles.One.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   local want = { icon = "ilvl", tl = "name", tr = "count", r1l = "bags", r1r = "source", r2l = "price",
@@ -655,7 +655,7 @@ test("Migrate v19->v20: every stored profile marks the toast preset picker seen;
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 20)
+  assertEqual(sv.global.schemaVersion, 21)
   assertEqual(sv.profiles.Default.settings.toasts.presetPickerSeen, true, "a stored profile is marked seen")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Toasts.settings.toasts.presetPickerSeen, true)
@@ -673,4 +673,40 @@ test("Migrate v19->v20: every stored profile marks the toast preset picker seen;
   local new = { global = { schemaVersion = 0, history = {} }, profiles = {} }
   migrate({ global = new.global, sv = new })
   assertEqual(next(new.profiles), nil, "a brand-new install walks the ladder and writes no profile")
+end)
+
+-- #50 F67: the Lock frame row stores nothing any more. A stored `settings.locked = true` held the
+-- History window, the export modal, the farm panel and the Session windows, so v21 keeps all of
+-- them held: History's own lock and the farm's own lock both set, and the master value cleared. A
+-- profile that never locked is left alone. red under: no v21 step, one that locks only History,
+-- one that keeps the master value, one that locks a profile stored `false`, or one not idempotent.
+test("Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)", function()
+  local sv = {
+    global = { schemaVersion = 20, history = { { ts = 1 } } },
+    profiles = {
+      Locked   = { settings = { locked = true, scale = 0.9 } },
+      Unlocked = { settings = { locked = false } },
+      Unset    = { settings = { qualityThreshold = 3 } },
+      Farm     = { settings = { locked = true, farm = { panel = { minimized = true } } } },
+      Blank    = {},
+    },
+  }
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(sv.global.schemaVersion, 21)
+  local p = sv.profiles
+  assertEqual(p.Locked.settings.windowLocked, true, "History stays locked")
+  assertEqual(p.Locked.settings.farm.panel.locked, true, "the farm stays locked")
+  assertEqual(p.Locked.settings.locked, nil, "the master value is cleared")
+  assertEqual(p.Locked.settings.scale, 0.9, "another setting is kept")
+  assertEqual(p.Unlocked.settings.locked, nil, "a stored false is cleared too")
+  assertEqual(p.Unlocked.settings.windowLocked, nil, "and locks nothing")
+  assertEqual(p.Unlocked.settings.farm, nil)
+  assertEqual(p.Unset.settings.windowLocked, nil, "a profile that never locked is left unlocked")
+  assertEqual(p.Unset.settings.farm, nil)
+  assertEqual(p.Farm.settings.farm.panel.locked, true)
+  assertEqual(p.Farm.settings.farm.panel.minimized, true, "the panel's other state is kept")
+  local after = ser(sv.profiles)
+  sv.global.schemaVersion = 20
+  migrate({ global = sv.global, sv = sv })
+  assertEqual(ser(sv.profiles), after, "a second run changes nothing")
 end)

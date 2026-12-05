@@ -462,7 +462,7 @@ end)
 
 test("ToastModel: StyleFor hands the Feed the countdown bar's look, opacity and class color (F25, F48)", function()
   local t = M().StyleFor("main")
-  assertEqual(t.barHeight, 2); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
+  assertEqual(t.barHeight, 1); assertEqual(t.barPosition, "bottom"); assertEqual(t.barDirection, "drain")
   assertEqual(t.barFrom, "left"); assertEqual(t.barTrack, false)
   assertTrue(t.barTextureFromSkin == true and t.barColorFromSkin == true, "the skin's bar by default")
   withFeed("main", { barHeight = 6, barPosition = "top", barDirection = "fill", barFrom = "right", barTrack = true,

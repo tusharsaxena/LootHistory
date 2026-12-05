@@ -444,6 +444,7 @@ settings.tooltip.totalMin2 | bool | true | nil | nil | nil
 settings.tooltip.warband | bool | true | nil | nil | nil
 settings.trackLedger | bool | true | nil | nil | nil
 settings.visibility | string | "always" | nil | nil | nil
+settings.windowLocked | bool | false | nil | nil | nil
 settings.windowScale | number | 1 | 0.6 | 1.6 | 0.05
 state.debugConsole | bool | false | nil | nil | nil
 state.sim | bool | false | nil | nil | nil
@@ -516,10 +517,10 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.sim.stepDelay",
-    "Show transfers by default follows Timeline lines on Interface")
+    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.sim.stepDelay",
+    "Show transfers by default follows Timeline lines on Interface; History's lock closes the block (F67)")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
-                          "settings.showTransfers" }) do
+                          "settings.showTransfers", "settings.windowLocked" }) do
     assertEqual(row(path).subgroup, "History window", path .. " subsection")
   end
   assertEqual(row("settings.windowScale").tooltip,
@@ -544,6 +545,7 @@ test("Schema: Test mode keeps the composed tooltip and appends the host's note (
   -- red under: a host `tooltip` stamped onto state.testMode again.
   local tip = NS.Schema:FindRow("state.testMode").tooltip
   assertEqual(tip, "Show placeholder content, so the display can be seen and placed without waiting "
-    .. "for the real thing. It fills every tab of the History window: History, Insights, Holdings and "
-    .. "Timeline, and shows sample toasts on every enabled toast feed.")
+    .. "for the real thing. Turns test mode on or off for every part at once: the History window's tabs, "
+    .. "the toast feeds, the farm panel and the holdings tooltip. It is ticked only while all of them are "
+    .. "on; each part also turns on alone.")
 end)
