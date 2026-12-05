@@ -1014,7 +1014,9 @@ local function ensureSessions()
   f:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, 0)
   sessionsBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:LayoutSessions() end)
-  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end)
+  -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end,
+    function() FP:SetTestMode(false) end)
   sessionsTools(f)
   f.host = CreateFrame("Frame", nil, f)
   f:HookScript("OnHide", function() debug("farm sessions hidden") end)

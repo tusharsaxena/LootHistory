@@ -3388,15 +3388,18 @@ and every part of test mode off, `/lh farm test` → `farm test on`, the farm pa
 sample with the docked **Farm sessions** list beside it, both under the amber Test strip; the list holds
 six sample sessions over several days, zones and characters, with a star. Click a row → the Session
 summary on that sample session, marked Test; double-click → the Details window on it, marked Test. Open
-History → **Farm** → the same six sessions over every character, with History's own strip off.
+History → **Farm** → the same six sessions over every character, under the amber Test strip, which the
+Farm tab alone carries while History's part is off (switch to the History tab → no strip; back → it shows).
 `/lh farm test` → `farm test off`: the panel, the list, the summary and Details close, the Farm tab
 lists your own sessions again, and after a `/reload` it still lists no sample session. Open the panel and its list yourself, then
 `/lh farm test` twice → both stay open, on your own sessions after. Start a session while the farm part
 is on → the panel draws yours, no strip; `/lh farm test` → the panel stays, the list test mode opened
-closes. Then `/lh test`, close the farm panel with its close mark, right-click the History window's strip
+closes. `/lh farm test` again, then right-click the Test strip of the docked list → **End test** → the sample
+goes and every window test mode opened closes; repeat from the Session summary, the Details window and the
+History window's Farm tab, each ending the farm part alone. Then `/lh test`, close the farm panel with its close mark, right-click the History window's strip
 (History alone ends), close the History window, `/lh test` → `test mode on`, and the History window, the
 farm panel and its list are all back. Fail: a farm window with no sample, a window left on a sample
-after the part ends, a sample in the saved sessions, a player's window closed by test mode, or `/lh test`
+after the part ends, a sample in the saved sessions, a farm strip whose **End test** leaves the sample, a player's window closed by test mode, or `/lh test`
 showing no farm window. Result:
 
 ## Simulator

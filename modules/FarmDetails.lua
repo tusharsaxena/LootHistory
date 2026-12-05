@@ -546,7 +546,9 @@ local function buildWindow(name, w, h, hooks)
   f:SetClampedToScreen(true)
   titleBar(f, hooks.onMoved, hooks.onClose)
   f.simStrip = NS.Browser.MakeSimStrip(f, hooks.relayout)
-  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, hooks.relayout)
+  -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, hooks.relayout,
+    function() NS.FarmPanel:SetTestMode(false) end)
   if f.simStrip then f.simStrip:Hide() end
   if f.testStrip then f.testStrip:Hide() end
   f:HookScript("OnHide", function()

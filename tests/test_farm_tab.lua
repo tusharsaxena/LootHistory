@@ -612,6 +612,63 @@ test("FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm 
   end)
 end)
 
+test("FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)", function()
+  -- red under: the Farm tab listing sample sessions unmarked, a mark on the other tabs, or an end
+  -- that stops the history part (off already) and leaves the sample.
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm")
+    local strip = B:GetWindow().testStrip
+    assertFalse(strip:IsShown(), "no mark on real sessions")
+    chat(function() FP:SetTestMode(true) end)
+    assertTrue(strip:IsShown(), "the Farm tab's sample is marked Test")
+    B:SelectTab("History")
+    assertFalse(strip:IsShown(), "the History tab shows no sample of the farm part")
+    B:SelectTab("Farm")
+    assertTrue(strip:IsShown(), "and the mark comes back with the tab")
+    chat(function() strip.onEnd() end)
+    assertEqual(NS.State.testFarm, nil, "the end stops the farm part")
+    assertFalse(FP.TestModeOn())
+    assertFalse(NS.BrowserTable.testMode == true, "the history part stays off")
+    assertFalse(strip:IsShown(), "and the mark goes")
+    assertEqual(#FT.list.data, 2, "the real sessions again")
+  end)
+end)
+
+test("FarmPanel: the docked list's Test strip end stops the farm part (F77 review)", function()
+  -- red under: the strip built with no end, which falls back to the history part's and leaves the sample.
+  world(function()
+    seed()
+    chat(function() FP:SetTestMode(true) end)
+    local strip = FP:SessionsWindow().testStrip
+    assertTrue(strip:IsShown(), "marked Test")
+    chat(function() strip.onEnd() end)
+    assertEqual(NS.State.testFarm, nil, "the sample is gone")
+    assertFalse(FP.TestModeOn(), "the farm part is off")
+    assertFalse(FP:SessionsShown(), "the list test mode opened closes")
+  end)
+end)
+
+test("FarmPanel: the summary's and Details' Test strip ends stop the farm part (F77 review)", function()
+  -- red under: either window's strip built with no end, which ends the history part instead.
+  world(function()
+    seed()
+    for _, which in ipairs({ "SummaryWindow", "DetailsWindow" }) do
+      chat(function() FP:SetTestMode(true) end)
+      M.__fireTimers()
+      local e = FP:SessionsWindow().list.data[1]
+      FT.RowClick(e, "LeftButton")
+      FT.RowDoubleClick(e)
+      local w = FD[which](FD)
+      assertTrue(w:IsShown() and w.testStrip:IsShown(), which .. " on a sample session, marked Test")
+      chat(function() w.testStrip.onEnd() end)
+      assertEqual(NS.State.testFarm, nil, which .. ": the sample is gone")
+      assertFalse(FP.TestModeOn(), which .. ": the farm part is off")
+      assertFalse(w:IsShown(), which .. ": the window on a sample closes")
+    end
+  end)
+end)
+
 test("FarmPanel: windows the player opened stay open through farm test mode and read the real sessions after (F77)", function()
   -- Review focus 1. red under: test mode closing a panel, list or summary the player opened.
   world(function()

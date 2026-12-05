@@ -229,6 +229,8 @@ end
 --- sample shows, so no sample session hides behind "Current").
 function B:OnFarmSampleChanged()
   live.Farm = nil
+  -- The Farm tab's Test mark follows the farm part (#51, F77 review).
+  self:UpdateTestStrip()
   if not (B:GetWindow() and B:ActiveTab() == "Farm") then return end
   self:RefreshFilterOptions()
   self:ApplyView(initialFor("Farm"))

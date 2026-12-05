@@ -316,6 +316,8 @@ function B:SelectTab(name)
     NS.Skin.SetTabSelection(frame.tabs[t], active)
   end
   BuildPane(name)
+  -- The Farm tab carries the farm part's Test mark, the others do not (#51, F77 review).
+  B:UpdateTestStrip()
   -- Refresh the shown view against the shared filter, then the shared footer/DB size (issue #13).
   if tabSpecs[name].refresh then tabSpecs[name].refresh() end
   B:UpdateFooter()
@@ -470,11 +472,18 @@ end
 -- other (modules/Sim.lua refuses a start in test mode; BrowserTable refuses test mode while one
 -- runs), so at most one strip shows. A strip takes room, so the body below the title bar moves down
 -- by its BodyOffset while it shows and back up when it goes (relayBody).
--- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition.
+-- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition. The Farm tab
+-- shows the farm part's sample (#51, F77), so on that tab the farm part alone turns the strip on
+-- too; B:SelectTab and B:OnFarmSampleChanged call this, so the mark follows the tab and the part.
+local function testShown()
+  if NS.BrowserTable and NS.BrowserTable.testMode then return true end
+  return lastTab == "Farm" and NS.State ~= nil and NS.State.testFarm ~= nil
+end
+
 function B:UpdateTestStrip()
   if not (frame and frame.testBadge) then return end
   local sim = simulating()
-  local on = sim or (NS.BrowserTable and NS.BrowserTable.testMode) or false
+  local on = sim or testShown()
   local mark = sim and SIM_MARK or TEST_MARK
   local strip = modeStripFor(sim)
   frame.testBadge:SetText(L[mark.badge])
@@ -604,9 +613,18 @@ B.SIM_MARK = SIM_MARK
 
 --- The test-mode strip for another window of this addon (the farm Details and summary windows, #39,
 --- showing a test-mode sample session): the History window's amber band, words and tooltip, docked
---- under `win.titleBar`. `onEnd` (optional) ends the part the window shows (#50, F68: the farm panel
---- passes its own); with none the strip ends the history part. nil on a degraded install.
+--- under `win.titleBar`. `onEnd` (optional) ends the part the window shows (#50, F68; #51, F77: the
+--- farm panel, its docked list and the summary and Details windows pass the farm part's end); with
+--- none the strip ends the history part. nil on a degraded install.
 function B.MakeTestModeStrip(win, onOffset, onEnd) return buildModeStrip(TEST_MARK, testTip, win, onOffset, onEnd) end
+
+-- The History window's Test strip end (#51, F77 review): the history part while it is on; with it
+-- off the strip shows only for the farm part's sample on the Farm tab, so the end stops that part.
+local function endHistoryTest()
+  local BT, FP = NS.BrowserTable, NS.FarmPanel
+  if not BT.testMode and FP and FP.TestModeOn() then return FP:SetTestMode(false) end
+  return BT:SetTestMode(false)
+end
 
 local function EnsureFrame()
   if frame then return frame end
@@ -717,7 +735,7 @@ local function EnsureFrame()
   -- and its cyan simulation band, each docked directly under the title bar (AD-88-LH) and shown by
   -- B:UpdateTestStrip while its mode is on. nil on a degraded install, where the title badge alone
   -- marks the mode. The library draws no tooltip, so each strip's is hooked here.
-  frame.testStrip = buildModeStrip(TEST_MARK, testTip)
+  frame.testStrip = buildModeStrip(TEST_MARK, testTip, nil, nil, endHistoryTest)
   frame.simStrip = buildModeStrip(SIM_MARK, simTip)
 
   -- Shared footer (AD-89-LH; standalone-windows' *The footer*, standard v2.110.0): the library's

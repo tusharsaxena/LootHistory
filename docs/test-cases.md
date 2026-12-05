@@ -2840,7 +2840,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (37)
+### test_farm_tab.lua (40)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2866,6 +2866,9 @@ Total.
 - FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
 - FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77)
 - FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)
+- FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)
+- FarmPanel: the docked list's Test strip end stops the farm part (F77 review)
+- FarmPanel: the summary's and Details' Test strip ends stop the farm part (F77 review)
 - FarmPanel: windows the player opened stay open through farm test mode and read the real sessions after (F77)
 - FarmPanel: a live session started in farm test mode takes the panel; ending the part keeps it (F77)
 - TestMode: /lh test reopens the farm panel closed while the farm part stayed on (F77, the #50 K2 cause)
@@ -3643,7 +3646,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 43 |
 | test_farm_details.lua | 36 |
-| test_farm_tab.lua | 37 |
+| test_farm_tab.lua | 40 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 15 |
@@ -3677,4 +3680,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3134** |
+| **Total** | **3137** |
