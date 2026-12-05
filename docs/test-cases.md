@@ -2953,18 +2953,19 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (13)
+### test_toast_presets.lua (14)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
-- ToastPresets: each preset's fields are the spec's table, and only the preset fields
-- ToastPresets: Advanced equals a new profile's feeds on every field it sets
-- ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and the profile's Loot width
-- ToastPresets: Apply writes every feed in ONE SetMany, sends ONE SETTINGS_CHANGED, and keeps the look
-- ToastPresets: an off feed keeps its own placement and kinds
+- ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
+- ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)
+- ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)
+- ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
+- ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)
+- ToastPresets: an off feed is reset to its own defaults, turned off (#50 F76)
 - ToastPresets: Match answers nil once a feed is moved off the preset
-- ToastPresets: Snapshot and Restore round-trip the preset fields in one SETTINGS_CHANGED
+- ToastPresets: Snapshot and Restore round-trip the whole feeds in one SETTINGS_CHANGED (#50 F76)
 - ToastPresets: presetPickerSeen is a hidden row defaulting to false
-- Slash: /lh toast preset <name> asks first, applies on Accept, and keeps the look
+- Slash: /lh toast preset <name> asks first, and Accept applies the whole setup, look included (#50 F76)
 - Slash: /lh preset toast <name> is /lh toast preset <name>
 - Slash: an unknown preset prints the valid names; no name opens the picker, or names them
 - Slash: the toast help row names preset, and preset sits right after toast
@@ -3060,7 +3061,7 @@ Total.
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
 
-### test_panel_toast_presets.lua (17)
+### test_panel_toast_presets.lua (19)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3076,6 +3077,8 @@ Total.
 - Presets tab: a reset profile drops the snapshot rather than writing it over the reset (#47 P3)
 - Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
 - Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
+- Presets tab: Stop preview puts a customized feed back exactly, layouts and colors included (#50 F76)
+- Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps the preset whole (#50 F76)
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
 - Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)
 - Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
@@ -3636,12 +3639,12 @@ Total.
 | test_farm_tab.lua | 31 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 13 |
+| test_toast_presets.lua | 14 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 29 |
-| test_panel_toast_presets.lua | 17 |
+| test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 11 |
@@ -3667,4 +3670,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3124** |
+| **Total** | **3127** |

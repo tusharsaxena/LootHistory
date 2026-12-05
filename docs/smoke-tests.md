@@ -54,7 +54,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 30 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54) and the toasts above the windows (TOAST-30, #45 F57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| PRESET-1 to 12 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, and the presets on WoW Forever |
+| PRESET-1 to 13 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76) |
 | FARM-1 to 36 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
@@ -2931,7 +2931,7 @@ offered again on a profile runs `/run LootHistoryDB.profileKeys` (look up the pr
 **PRESET-1. A new profile is offered the picker first (F62).** Client: both. Settings > Profiles, make a
 new profile `PresetA` → at once a narrow window, **Choose a toast preset**, with a gear and a close
 mark top right, *Ka0s Loot History* under the title, a dropdown reading *Advanced - 2 feeds* (a new
-profile's feeds), its description, *The skin picker opens next.*, **Toasts: locked** and **Test mode:
+profile's feeds), its description, *Replaces your feeds' whole setup, look included.* (#50 F76), *The skin picker opens next.*, **Toasts: locked** and **Test mode:
 off**, **Apply** in the primary color and **Not now**, and the footer *Change it later on Toasts >
 Presets.* It sits centered across, three quarters of the way up the screen, above the settings panel;
 drag it by its body → it moves. No skin picker shows while it is up. Fail: the skin picker over it or
@@ -2962,7 +2962,8 @@ picker on an existing profile, or a Lua error. Result:
 **PRESET-5. On demand: `/lh toast preset` with no name (F62, F63).** Client: both. On `Default`,
 `/lh toast preset` → the picker opens whatever its key says, without *The skin picker opens next.* when
 that one is seen. Pick **Intermediate**, press **Apply** → the preview goes, the feeds are your own
-again, and the confirm asks whether to apply the Intermediate toast preset, saying their look is kept.
+again, and the confirm asks whether to apply the Intermediate toast preset, saying it replaces the
+feeds' whole setup, look included (#50 F76).
 **Cancel** → your feeds stay; repeat and **Apply** → the preset is applied. In combat (a target dummy),
 `/lh toast preset` → `[LH] The toast preset picker cannot open in combat.` and no window. Fail: an
 apply without the confirm, the preview left under the confirm, or a Lua error. Result:
@@ -2982,19 +2983,19 @@ Lua error. Result:
 
 **PRESET-7. `/lh toast preset <name>` and its alias ask first (F63).** Client: both. On `Default`,
 `/lh toast preset expert` → a confirm asks whether to apply the Expert toast preset, saying it replaces
-where your toast feeds sit and what they show and that their look is kept; nothing on screen has moved
-yet. **Cancel** → nothing changes. Repeat and **Apply** → chat reads `[LH] Toast preset applied:
+your toast feeds' whole setup: where they sit, what they show and how they look (#50 F76); nothing on
+screen has moved yet. **Cancel** → nothing changes. Repeat and **Apply** → chat reads `[LH] Toast preset applied:
 Expert.` and three feeds are on. `/lh preset toast SIMPLE` → the same confirm for Simple (any case).
 `/lh toast preset bogus` → one line naming the four presets, and no confirm. `/lh preset` alone → `[LH]
-Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a look
-change (font, colors, border) after an apply, or a Lua error. Result:
+Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a confirm
+that says the look is kept, or a Lua error. Result:
 
 **PRESET-8. The Toasts page's Presets tab (#47).** Client: both. `/lh toast preset advanced` and
 Apply, then Settings > Toasts → the strip reads General, **Presets**, Layout, Style, Motion, Countdown,
 Behavior, and the General tab no longer ends with a *Presets (all feeds)* heading. Click **Presets** →
 **no Feed banner** above the strip (it is back, with its feed, on General and every other tab), then
-an intro line (a preset is a ready-made set of toast feeds; applying one changes all three feeds in this
-profile; their look is kept), a **Preset** dropdown reading *Advanced - 2 feeds*, the line *Pick a preset
+an intro line (a preset is a ready-made set of toast feeds; applying one replaces the whole setup of all
+three feeds in this profile, look included: style, motion, countdown, layouts; #50 F76), a **Preset** dropdown reading *Advanced - 2 feeds*, the line *Pick a preset
 to see it on your screen.*, a *What it sets* heading over *Loot: Items, Money, Currencies, Appearances -
 bottom right - 5 shown*, *Progress: Reputation, Experience, Skill-ups - top center - 5 shown* and *Third
 feed: Off*, then **Apply preset…** and **Stop preview** side by side. Open the dropdown → Simple - 1
@@ -3019,10 +3020,11 @@ reputation and experience included, six at most. **Advanced** → Loot bottom ri
 currencies, appearances) and Progress top center (reputation, experience, skill-ups), five each: a new
 profile's setup. **Expert** → Loot bottom right with items and appearances only, Progress top center,
 and the third feed, the Wallet, just left of Loot on the same line with money and currencies, three at
-most; widen Loot on its General tab and apply Expert again → the Wallet moves left with it. After each,
-a style change you made beforehand (a font size, a background color) is still there. Fail: a feed in
-the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look reset, or a Lua error.
-Result:
+most; widen Loot on its General tab and apply Expert again → Loot is back to its default width and the
+Wallet sits just left of it, as before (#50 F76: the apply resets Loot first). After each, a style change
+you made beforehand (a font size, a background color) is gone: every feed wears its default look. Fail: a
+feed in the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look kept, or a Lua
+error. Result:
 
 **PRESET-10. The presets on WoW Forever (F61, F63).** Client: WoW Forever. Repeat PRESET-7 with
 `expert` and PRESET-8's tab → the same confirm, the same four presets, the same apply line, and What it
@@ -3054,6 +3056,20 @@ own feeds, not Simple. (d) `/lh toast preset simple` and **Apply** in the confir
 samples go (test mode as you had it) and the tab's status line reads *Pick a preset…*; leaving the tab
 keeps Simple. Fail: a preview saved into a profile, both the picker and the tab previewing, a slash apply
 undone by leaving the tab, or a Lua error. Result:
+
+**PRESET-13. A preset replaces each feed whole, layouts and look included (#50 F76).** Client: both. On
+a test profile `PresetH`, open Settings > Toasts and change Loot's setup: on Layout, empty two slots of
+the Item toast (the top right and the row 3 left, as in the owner's report); on General, set the gap to
+6; on Style, set a background color; on Countdown, set the height to 4. Click **Presets**, pick
+**Intermediate** → the samples show Loot with the default Item layout (both slots filled), the default
+gap, color and bar. Press **Stop preview** → your emptied slots, gap, color and bar are back exactly. Pick
+**Intermediate** again, press **Apply preset…** → the confirm says the whole setup is replaced, look
+included; **Apply** → `[LH] Toast preset applied: Intermediate.` Click **Layout**, then close Settings,
+then `/reload` and reopen Settings > Toasts → Loot's Item layout is the default (no empty slot), the gap
+is 1, the color and the bar are the defaults, Progress is off, and the Alerts row (Hide Blizzard alerts)
+is as you had it. `/lh toast test` → the toasts wear the default look. Delete `PresetH`. Fail: an emptied
+slot still empty after the apply, any customized value kept, a leave or a close putting the old setup
+back, the Alerts row changed, or a Lua error. Result:
 
 ## Farm mode
 
@@ -4224,6 +4240,12 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 6's whole-feed presets (#50, F76, T2, 2026-12-05), awaiting the owner, on both
+clients: PRESET-13, new (a preset replaces each feed whole, layouts and look included; Stop preview puts
+a customized feed back exactly; the tab path pick, Apply, leave, close and `/reload` keeps it), and
+PRESET-1, PRESET-5, PRESET-7, PRESET-8 and PRESET-9 amended (the picker's scope line; the confirm and the tab's
+intro say the whole setup is replaced, look included; a style change made before an apply is gone).
 
 Added by feedback round 6's toast defaults and empty slot (#50, F73-F75, T1, 2026-12-05), awaiting the
 owner, on both clients: TOAST-14 amended (a fresh profile's countdown bar is 1 px and its cards stack

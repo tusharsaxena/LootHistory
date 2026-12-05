@@ -41,11 +41,22 @@ end
 
 --- One feed's preset fields as a line: "on BOTTOMRIGHT -220,180 up shown 4 q1 kinds item,money".
 local function line(f)
-  if f.enabled == false and f.slot == nil then return "off" end
+  if f.enabled == false then return "off" end
   local ks = {}
   for _, k in ipairs(KINDS) do if f.kinds[k] then ks[#ks + 1] = k end end
   return ("%s %s %s,%s %s shown %s q%s kinds %s"):format(f.enabled and "on" or "off", tostring(f.slot),
     tostring(f.x), tostring(f.y), tostring(f.grow), tostring(f.shown), tostring(f.minQuality), table.concat(ks, ","))
+end
+
+--- `v` as one comparable string, table keys sorted, so two whole feeds compare by value.
+local function ser(v)
+  if type(v) ~= "table" then return tostring(v) end
+  local keys = {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  local out = {}
+  for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. ser(v[k]) end
+  return "{" .. table.concat(out, ",") .. "}"
 end
 
 --- Every chat line `fn` printed, in order, tags included.
@@ -77,9 +88,10 @@ test("ToastPresets: four presets, in the picker's order, each with its label and
     "Expert calls the third feed the Wallet")
 end)
 
-test("ToastPresets: each preset's fields are the spec's table, and only the preset fields", function()
-  -- red under: a kind, a spot, a Shown at once or a minimum quality off the spec's table, or a field
-  -- outside enabled, kinds, slot, x, y, grow, shown and minQuality.
+test("ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)", function()
+  -- red under: a kind, a spot, a Shown at once or a minimum quality off the spec's table, or a feed
+  -- field outside enabled, kinds, slot, x, y, grow, shown and minQuality that is not the feed's own
+  -- default (an off feed included: its defaults with enabled = false).
   local want = {
     simple = { main = "on BOTTOMRIGHT -220,180 up shown 4 q1 kinds item,money,currency",
                progress = "off", extra = "off" },
@@ -91,60 +103,84 @@ test("ToastPresets: each preset's fields are the spec's table, and only the pres
                progress = "on TOP 0,-40 down shown 5 q0 kinds reputation,xp,skill",
                extra = "on BOTTOMRIGHT -552,180 up shown 3 q0 kinds money,currency" },
   }
-  local allowed = {}
-  for _, f in ipairs(D.FIELDS) do allowed[f] = true end
+  local preset = {}
+  for _, f in ipairs(D.FIELDS) do preset[f] = true end
   assertEqual(table.concat(D.FIELDS, ","), "enabled,kinds,slot,x,y,grow,shown,minQuality")
   for id, byFeed in pairs(want) do
-    local got = D.Fields(id, PD)
+    local got = D.Fields(id)
     for _, fid in ipairs(C.TOAST_FEEDS) do
-      assertEqual(line(got[fid]), byFeed[fid], id .. " " .. fid)
-      for k in pairs(got[fid]) do assertTrue(allowed[k], id .. " " .. fid .. " sets only preset fields: " .. k) end
+      local f = got[fid]
+      assertEqual(line(f), byFeed[fid], id .. " " .. fid)
+      if byFeed[fid] == "off" then
+        local d = NS.Util.DeepCopy(PD[fid])
+        d.enabled = false
+        assertEqual(ser(f), ser(d), id .. " " .. fid .. ": an off feed is its defaults, turned off")
+      end
+      for k, v in pairs(PD[fid]) do
+        if not preset[k] then assertEqual(ser(f[k]), ser(v), id .. " " .. fid .. " " .. k .. " is the default") end
+      end
+      for k in pairs(f) do assertTrue(PD[fid][k] ~= nil, id .. " " .. fid .. " carries only feed fields: " .. k) end
     end
   end
-  assertEqual(D.Fields("nope", PD), nil)
+  assertEqual(D.Fields("nope"), nil)
+  local a, b = D.Fields("expert"), D.Fields("expert")
+  assertTrue(a.main.layouts ~= b.main.layouts and a.main.layouts ~= PD.main.layouts, "fresh tables every call")
 end)
 
-test("ToastPresets: Advanced equals a new profile's feeds on every field it sets", function()
+test("ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)", function()
   -- red under: defaults/Profile.lua's feeds and the Advanced preset drifting apart.
-  local got = D.Fields("advanced", PD)
-  for _, fid in ipairs(C.TOAST_FEEDS) do
-    for _, field in ipairs(D.FIELDS) do
-      local v = got[fid][field]
-      if field == "kinds" and v then
-        for _, k in ipairs(KINDS) do assertEqual(v[k], PD[fid].kinds[k], fid .. " kinds." .. k) end
-      elseif v ~= nil then
-        assertEqual(v, PD[fid][field], fid .. " " .. field)
-      end
-    end
-  end
+  local got = D.Fields("advanced")
+  for _, fid in ipairs(C.TOAST_FEEDS) do assertEqual(ser(got[fid]), ser(PD[fid]), fid) end
   assertEqual(TPr.Match(PD), "advanced", "the shipped feeds match Advanced")
 end)
 
-test("ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and the profile's Loot width", function()
-  -- red under: a constant x, one read off the shipped width rather than the profile's, or no gap.
-  local function walletX(width)
-    local f = NS.Util.DeepCopy(PD)
-    f.main.width = width
-    return D.Fields("expert", f).extra.x
-  end
-  assertEqual(walletX(320), -220 - 320 - 12)
-  assertEqual(walletX(250), -220 - 250 - 12, "a narrower Loot pulls the Wallet in")
-  assertEqual(walletX(500), -C.TOAST_NUDGE_MAX, "held inside the nudge range")
+test("ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)", function()
+  -- red under: a constant x off the spec, no gap, or an x read off the profile's Loot width, which the
+  -- reset puts back to its default before the Wallet is placed.
+  assertEqual(D.Fields("expert").extra.x, -220 - PD.main.width - 12)
   withFeeds(function()
     NS.Schema:Set(prefix("main") .. "width", 280)
     assertTrue(TPr.Apply("expert"))
-    assertEqual(feeds().extra.x, -220 - 280 - 12, "the apply reads the width at apply time")
+    assertEqual(feeds().main.width, PD.main.width, "the apply resets Loot's width")
+    assertEqual(feeds().extra.x, -220 - PD.main.width - 12, "and the Wallet sits by the reset width")
   end)
+end)
+
+test("ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)", function()
+  -- red under: a feed field with no row (an apply would keep the player's value), or a leaf list
+  -- that leaves out a feed's rows.
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local rows = {}
+    for _, leaf in ipairs(TPr._feedLeaves(fid)) do rows[leaf] = true end
+    local function walk(t, pre)
+      for k, v in pairs(t) do
+        local leaf = pre .. k
+        if not rows[leaf] then
+          assertTrue(type(v) == "table" and next(v) ~= nil, fid .. "." .. leaf .. " has a row")
+          walk(v, leaf .. ".")
+        end
+      end
+    end
+    walk(PD[fid], "")
+    assertTrue(rows.layouts and rows.gap and rows.barHeight and rows["hl.mount"] and rows["kinds.item"],
+      fid .. ": the leaves name the layouts, the style, the countdown, the highlights and the kinds")
+  end
 end)
 
 -- ── the apply ────────────────────────────────────────────────────────────────────────────────
 
-test("ToastPresets: Apply writes every feed in ONE SetMany, sends ONE SETTINGS_CHANGED, and keeps the look", function()
+test("ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)", function()
   -- red under: a write per feed or per row, a SETTINGS_CHANGED per row, the slot row's onChange
-  -- resetting the preset's offsets and grow, or a style, layout or highlight leaf touched.
+  -- resetting the preset's offsets and grow, a style, motion, countdown, layout or highlight leaf kept
+  -- (the owner's report: a customized layout outlived the apply), or a page-wide row touched.
+  local alerts = NS.Schema:Get("settings.toasts.hideAlerts")
   withFeeds(function()
+    NS.Schema:Set("settings.toasts.hideAlerts", not alerts)
     NS.Schema:Set(prefix("main") .. "fontSize", 17)
+    NS.Schema:Set(prefix("main") .. "gap", 7)
+    NS.Schema:Set(prefix("main") .. "bgColor", { r = 1, g = 0, b = 0, a = 1 })
     NS.Schema:Set(prefix("extra") .. "hold", 9)
+    NS.Schema:Set(prefix("extra") .. "barHeight", 4)
     NS.Schema:Set(prefix("progress") .. "hl.mount", false)
     feeds().main.layouts = { GOLD = { kind = "GOLD", slots = {} } }
     local S, calls, reasons = NS.Schema, 0, {}
@@ -164,23 +200,32 @@ test("ToastPresets: Apply writes every feed in ONE SetMany, sends ONE SETTINGS_C
       "the Wallet's offsets survive the slot row's onChange")
     assertEqual(line(f.main), "on BOTTOMRIGHT -220,180 up shown 5 q0 kinds item,appearance")
     assertEqual(line(f.progress), "on TOP 0,-40 down shown 5 q0 kinds reputation,xp,skill")
-    assertEqual(f.main.fontSize, 17, "a style leaf is untouched")
-    assertEqual(f.extra.hold, 9, "a motion leaf is untouched")
-    assertEqual(f.progress.hl.mount, false, "a highlight is untouched")
-    assertTrue(f.main.layouts.GOLD ~= nil, "a stored layout is untouched")
+    assertEqual(f.main.fontSize, PD.main.fontSize, "a style leaf is reset")
+    assertEqual(f.main.gap, PD.main.gap, "the gap is reset")
+    assertEqual(ser(f.main.bgColor), ser(PD.main.bgColor), "a color is reset")
+    assertEqual(f.extra.hold, PD.extra.hold, "a motion leaf is reset")
+    assertEqual(f.extra.barHeight, PD.extra.barHeight, "a countdown leaf is reset")
+    assertEqual(f.progress.hl.mount, true, "a highlight is reset")
+    assertEqual(next(f.main.layouts), nil, "a stored layout is reset: every type draws its default")
+    assertEqual(NS.Schema:Get("settings.toasts.hideAlerts"), not alerts, "the page-wide row is untouched")
     assertEqual(TPr.Match(), "expert")
     assertEqual(NS.SchemaToasts.dropping, nil, "the drop flag is always cleared")
   end)
+  NS.Schema:Set("settings.toasts.hideAlerts", alerts)
 end)
 
-test("ToastPresets: an off feed keeps its own placement and kinds", function()
+test("ToastPresets: an off feed is reset to its own defaults, turned off (#50 F76)", function()
+  -- red under: an off feed written as `enabled = false` alone, keeping the last preset's spot and kinds.
   withFeeds(function()
     assertTrue(TPr.Apply("expert"))
+    NS.Schema:Set(prefix("progress") .. "fontSize", 19)
     assertTrue(TPr.Apply("simple"))
     local f = feeds()
     assertEqual(f.extra.enabled, false); assertEqual(f.progress.enabled, false)
-    assertEqual(f.extra.x, -552, "the Wallet's spot is kept for the next time it is turned on")
-    assertEqual(f.extra.kinds.item, false, "and what it showed")
+    assertEqual(f.extra.slot, PD.extra.slot); assertEqual(f.extra.x, PD.extra.x)
+    assertEqual(f.extra.kinds.item, PD.extra.kinds.item, "its kinds are its defaults")
+    assertEqual(f.progress.slot, "TOP", "Progress's own default spot")
+    assertEqual(f.progress.fontSize, PD.progress.fontSize, "and its look")
     assertEqual(TPr.Match(), "simple")
   end)
 end)
@@ -195,13 +240,19 @@ test("ToastPresets: Match answers nil once a feed is moved off the preset", func
   end)
 end)
 
-test("ToastPresets: Snapshot and Restore round-trip the preset fields in one SETTINGS_CHANGED", function()
-  -- red under: a restore that misses a feed, a kind or an offset, one write per row, or a restore into
-  -- a profile other than the one the snapshot was taken on.
+test("ToastPresets: Snapshot and Restore round-trip the whole feeds in one SETTINGS_CHANGED (#50 F76)", function()
+  -- red under: a restore that misses a feed, a kind, an offset, a style leaf, a color or a layout, one
+  -- write per row, or a restore into a profile other than the one the snapshot was taken on.
   withFeeds(function()
     NS.Schema:Set(prefix("extra") .. "enabled", true)
     NS.Schema:Set(prefix("main") .. "kinds.xp", true)
-    local before = {}
+    NS.Schema:Set(prefix("main") .. "gap", 6)
+    NS.Schema:Set(prefix("main") .. "fontColor", { r = 0.1, g = 0.2, b = 0.3, a = 1 })
+    NS.Schema:Set(prefix("progress") .. "barHeight", 3)
+    local layouts = NS.Util.DeepCopy(NS.ToastLayout and NS.ToastLayout.Default
+      and NS.ToastLayout.Default(C.GainKind.ITEM) or { slots = {} })
+    NS.Schema:Set(prefix("main") .. "layouts", { [C.GainKind.ITEM] = layouts })
+    local before, whole = {}, ser(TPr.Snapshot().feeds)
     for _, fid in ipairs(C.TOAST_FEEDS) do before[fid] = line(feeds()[fid]) end
     local snap = TPr.Snapshot()
     assertEqual(snap.profile, NS.db:GetCurrentProfile())
@@ -215,6 +266,9 @@ test("ToastPresets: Snapshot and Restore round-trip the preset fields in one SET
     assertTrue(ok, "the restore answered true")
     assertEqual(#reasons, 1, "one SETTINGS_CHANGED")
     for _, fid in ipairs(C.TOAST_FEEDS) do assertEqual(line(feeds()[fid]), before[fid], fid .. " is back") end
+    assertEqual(ser(TPr.Snapshot().feeds), whole, "every row of every feed is back exactly, layouts included")
+    assertEqual(feeds().main.gap, 6); assertEqual(feeds().progress.barHeight, 3)
+    assertTrue(feeds().main.layouts[C.GainKind.ITEM] ~= nil, "the customized layout is back")
     local other = NS.Util.DeepCopy(snap)
     other.profile = "Some other profile"
     local refused, why = TPr.Restore(other)
@@ -244,7 +298,7 @@ local function withPopups(fn)
   if not ok then error(err, 0) end
 end
 
-test("Slash: /lh toast preset <name> asks first, applies on Accept, and keeps the look", function()
+test("Slash: /lh toast preset <name> asks first, and Accept applies the whole setup, look included (#50 F76)", function()
   -- red under: an apply before the confirm, a popup that names no preset, or an Accept that does not apply.
   withFeeds(function()
     withPopups(function(shown)
@@ -255,12 +309,12 @@ test("Slash: /lh toast preset <name> asks first, applies on Accept, and keeps th
       assertEqual(shown[1][4].name, "expert")
       assertEqual(feeds().extra.enabled, false, "nothing is written before the confirm")
       local d = M.StaticPopupDialogs[TPr.POPUP]
-      assertTrue(d.text:find("Their look is kept", 1, true) ~= nil, "the confirm says the look is kept")
-      assertTrue(d.text:find("where your toast feeds sit and what they show", 1, true) ~= nil,
-        "and that placement and contents are replaced")
+      assertTrue(d.text:find("whole setup", 1, true) ~= nil, "the confirm says the whole setup is replaced")
+      assertTrue(d.text:find("how they look", 1, true) ~= nil, "look included")
+      assertTrue(d.text:find("kept", 1, true) == nil, "nothing is said to be kept")
       local out = chatDuring(function() d.OnAccept(nil, shown[1][4]) end)
       assertEqual(TPr.Match(), "expert", "Accept applies")
-      assertEqual(feeds().main.fontSize, 15)
+      assertEqual(feeds().main.fontSize, PD.main.fontSize, "the look is reset with the rest")
       assertEqual(out[#out], NS.PREFIX .. " Toast preset applied: Expert.")
     end)
   end)

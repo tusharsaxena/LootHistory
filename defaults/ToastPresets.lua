@@ -4,15 +4,18 @@ local _, NS = ...
 -- presets"): four setups of the three fixed feeds, matched to how much a player wants to see. PURE
 -- DATA plus one builder; modules/ToastPresets.lua applies them through the Schema seam.
 --
--- A preset sets ONLY the feed fields in D.FIELDS: enabled, kinds, slot, x, y, grow, shown and
--- minQuality. Style, motion, the countdown bar, the toast layouts, highlights, hidden sources and the
--- page-wide switches are never a preset's. An "off" feed is `{ enabled = false }` alone, so turning it
--- off keeps where it sat and what it showed for the next time the player turns it on.
+-- A PRESET REPLACES EACH FEED WHOLE (#50 F76, docs/superpowers/specs/2026-12-05-50-feedback-round-6-design.md):
+-- every feed starts from its OWN defaults in defaults/Profile.lua (placement, kinds, style, motion,
+-- the countdown bar, the toast layouts, highlights, hidden sources: every per-feed field), and the
+-- preset's own fields, D.FIELDS (enabled, kinds, slot, x, y, grow, shown and minQuality), are laid on
+-- top. An "off" feed is its defaults with `enabled = false`. The page-wide toast settings (outside
+-- `settings.toasts.feeds.<fid>`) are never a preset's. Before #50 a preset wrote D.FIELDS alone and
+-- kept the look, so a customized layout outlived the apply (the owner's report).
 --
 -- Positions are today's defaults (defaults/Profile.lua): Loot's spot is BOTTOMRIGHT -220, 180, grow
--- up; Progress's is TOP 0, -40, grow down. Advanced IS a new profile's feeds on these fields, and
+-- up; Progress's is TOP 0, -40, grow down. Advanced IS a new profile's feeds, every field, and
 -- tests/test_toast_presets.lua pins that. Expert's third feed is the Wallet, left of Loot: its x is
--- built from the Loot feed's x and the profile's Loot width when the preset is applied (D.Fields).
+-- built from the Loot feed's x and Loot's width AFTER the reset (its default), in D.Fields.
 NS.ToastPresetData = NS.ToastPresetData or {}
 local D = NS.ToastPresetData
 
@@ -82,38 +85,39 @@ local function copy(v)
   return out
 end
 
---- The width of feed `fid` in `feeds` (the profile's feeds), else its shipped default.
-local function widthOf(feeds, fid)
-  local f = type(feeds) == "table" and feeds[fid]
-  local w = type(f) == "table" and tonumber(f.width)
-  if w then return w end
+--- Feed `fid`'s own shipped defaults (defaults/Profile.lua), a fresh deep copy.
+local function defaultsOf(fid)
   local d = NS.defaults and NS.defaults.profile.settings.toasts.feeds[fid]
-  return d and d.width or 0
+  return copy(d) or {}
 end
 
---- The x of a feed that sits `D.WALLET_GAP` left of feed `of` in preset `set`: the other feed's x less
---- its width (from the profile) less the gap, held inside the nudge range. KNOWN LIMIT: with Loot at
---- x -220, a Loot width above 368 (600 - 220 - 12) puts the spec's x outside the range, and the held x
---- overlaps the Wallet onto Loot; the spec's placement has no answer there (R5-46, owner's call).
-local function leftOfX(set, of, feeds)
-  local x = (set[of].x or 0) - widthOf(feeds, of) - D.WALLET_GAP
+--- The x of a feed that sits `D.WALLET_GAP` left of feed `of`, from that feed as BUILT (`out[of]`,
+--- reset to its defaults, then the preset): its x less its width less the gap, held inside the nudge
+--- range. The width is the reset's, so the Wallet lands in the same place on every profile.
+local function leftOfX(out, of)
+  local f = out[of] or {}
+  local x = (tonumber(f.x) or 0) - (tonumber(f.width) or 0) - D.WALLET_GAP
   local max = NS.Constants and NS.Constants.TOAST_NUDGE_MAX or 600
   return math.max(-max, math.min(max, x))
 end
 
---- The builder: the fields preset `name` writes, per feed, for a profile whose feeds are `feeds`
---- (`settings.toasts.feeds`, read for the widths a placement is built from). Answers
---- `{ [fid] = { field = value, kinds = { leaf = bool } } }`, fresh tables every call, or nil for an
---- unknown name. Only D.FIELDS are ever present.
-function D.Fields(name, feeds)
+--- The builder: every feed preset `name` writes, WHOLE. Each feed is its own defaults
+--- (defaults/Profile.lua) with the preset's D.FIELDS laid on top; an off feed is its defaults with
+--- `enabled = false`. Answers `{ [fid] = <a whole feed table> }`, fresh tables every call, or nil for
+--- an unknown name.
+function D.Fields(name)
   local p = D.Find(name)
   if not p then return nil end
   local out = {}
   for fid, spec in pairs(p.set) do
-    local f = {}
-    for _, field in ipairs(D.FIELDS) do f[field] = copy(spec[field]) end
-    if spec.leftOf then f.x = leftOfX(p.set, spec.leftOf, feeds) end
+    local f = defaultsOf(fid)
+    for _, field in ipairs(D.FIELDS) do
+      if spec[field] ~= nil then f[field] = copy(spec[field]) end
+    end
     out[fid] = f
+  end
+  for fid, spec in pairs(p.set) do
+    if spec.leftOf then out[fid].x = leftOfX(out, spec.leftOf) end
   end
   return out
 end
