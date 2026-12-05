@@ -4,7 +4,7 @@
 ![CurseForge Version](https://img.shields.io/curseforge/v/1607560)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3094%2F3094_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3106%2F3106_passing-green)
 
 Supports Retail and WoW Forever. Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open the window whenever you like to read back your loot. The **Insights** tab shows the same log broken down by source, value, quality and more. And as you play, loot toasts pop up on screen for what you just picked up, and farm mode times a farming run and tells you what it earned per hour.
 
@@ -51,7 +51,7 @@ Most items are filed straight from what the game reported, and those are marked 
 
 ## Usage
 
-There's nothing to set up. Install it, log in, and it's already recording. Two small windows come up once on each new profile: **Choose a toast preset** first, then **Choose a skin**. Pick a setup and a look, or close them, and after that all you'll see is a minimap button, because the History window stays shut until you open it. Drag the window by its title bar and pull its bottom-right corner to size it, then click the padlock in its title bar to keep it there. `/lh lock` and `/lh unlock`, **Lock frame** on the Master controls tab and **Locked** in the minimap button's menu do the same. A new install has no loot to look at, so `/lh test`, or the **Test mode** box on Master controls, fills the window with sample rows, under an amber strip directly below the title bar that says they're a sample and not yours. Combat switches it off, and it's never saved.
+There's nothing to set up. Install it, log in, and it's already recording. Two small windows come up once on each new profile: **Choose a toast preset** first, then **Choose a skin**. Pick a setup and a look, or close them, and after that all you'll see is a minimap button, because the History window stays shut until you open it. Drag the window by its title bar and pull its bottom-right corner to size it, then click the padlock in its title bar to keep it there (`/lh history lock` does the same). The toasts and the farm window lock on their own too, and `/lh lock` and `/lh unlock`, **Lock frame** on the Master controls tab and **Locked** in the minimap button's menu lock or unlock all of them at once. A new install has no loot to look at, so `/lh test`, or the **Test mode** box on Master controls, fills the window with sample rows, under an amber strip directly below the title bar that says they're a sample and not yours. Combat switches it off, and it's never saved.
 
 Reading back your loot happens in the History window, in this order:
 

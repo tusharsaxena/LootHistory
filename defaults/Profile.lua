@@ -78,7 +78,9 @@ NS.defaults.profile = {
     -- instance, the master rows are the addon-wide ones).
     scale            = 1.0,
     alpha            = 1.0,
-    locked           = false,  -- stop the History window and the export modal being dragged
+    -- NO `locked` here (#50, F67): the Master controls Lock frame row stores nothing. It reads the
+    -- three parts' own locks (History's `windowLocked` below, the farm's `farm.panel.locked`, the
+    -- toasts' session-only unlock) and its set writes them; migration v21 moved a stored value.
     qualityThreshold = 1,      -- Common (white) and above
     excludeQuestItems = true,  -- on by default (opt-out): drop Quest-class items at capture
     -- Ammunition and thrown weapons (arrows, bullets, throwing knives): not recorded, captured or in
@@ -95,6 +97,7 @@ NS.defaults.profile = {
     -- NO retentionDays here: it governs the account-wide history, so it is account-wide too
     -- (defaults/Global.lua, D6).
     windowScale      = 1.0,
+    windowLocked     = false,  -- History's own lock: the History window and the export modal (F67)
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,

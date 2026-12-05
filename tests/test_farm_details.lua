@@ -458,7 +458,7 @@ test("FarmDetails: resizable from its minimum size; size ticks coalesce to one r
     f:__fire("OnSizeChanged", 1000, 500)
     assertEqual(binds, 0, "a tick never rebinds")
     assertEqual(NS.db.profile.settings.farm.details.w, nil, "a tick never saves")
-    with(NS.db.profile.settings, { locked = false }, function()
+    with(NS.db.profile.settings.farm.panel, { locked = false }, function()
       f.resizeGrip:__fire("OnMouseDown", "LeftButton")
       f.resizeGrip:__fire("OnMouseUp", "LeftButton")
     end)
@@ -470,7 +470,7 @@ test("FarmDetails: resizable from its minimum size; size ticks coalesce to one r
     rawset(list, "Bind", nil); rawset(list, "Relayout", nil)
     local calls = 0
     rawset(f, "StartSizing", function() calls = calls + 1 end)
-    with(NS.db.profile.settings, { locked = true }, function()
+    with(NS.db.profile.settings.farm.panel, { locked = true }, function()   -- the farm's own lock (F67)
       f.resizeGrip:__fire("OnMouseDown", "LeftButton")
     end)
     rawset(f, "StartSizing", nil)

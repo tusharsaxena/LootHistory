@@ -578,20 +578,19 @@ end)
 
 test("FarmPanel: the lock mark repaints on SETTINGS_CHANGED through the Browser fan-out", function()
   world(function()
-    local before = NS.db.profile.settings.locked
+    local panel = NS.db.profile.settings.farm.panel
     FP:Show()
     local mark, path = win().lockButton, nil
     rawset(mark.icon, "SetTexture", function(_, p) path = p end)
     local ok, err = pcall(function()
-      NS.Schema:Set("settings.locked", true)
+      panel.locked = true
       NS.Browser:OnSettingsChanged()
-      assertEqual(path, NS.Icon("lock")); assertTrue(mark.__tip:find("Lock frame", 1, true) ~= nil, "F30: says Lock frame holds it")
-      NS.Schema:Set("settings.locked", false)
+      assertEqual(path, NS.Icon("lock")); assertEqual(mark.__tip, NS.L["Unlock the farm panel"])
+      panel.locked = false
       NS.Browser:OnSettingsChanged()
       assertEqual(path, NS.Icon("unlock")); assertEqual(mark.__tip, NS.L["Lock the farm panel"])
     end)
     rawset(mark.icon, "SetTexture", nil)
-    NS.Schema:Set("settings.locked", before)
     if not ok then error(err, 0) end
   end)
 end)
@@ -601,9 +600,9 @@ test("FarmPanel: the title drag is refused while locked", function()
     FP:Show()
     local f, moved = win(), 0
     rawset(f, "StartMoving", function() moved = moved + 1 end)
-    with(NS.Browser, { IsLocked = function() return true end }, function()
-      f.titleBar:__fire("OnDragStart")
-    end)
+    NS.db.profile.settings.farm.panel.locked = true
+    f.titleBar:__fire("OnDragStart")
+    NS.db.profile.settings.farm.panel.locked = false
     assertEqual(moved, 0, "locked: no drag")
     f.titleBar:__fire("OnDragStart")
     assertEqual(moved, 1, "unlocked: the drag starts")
@@ -1057,22 +1056,24 @@ test("FarmPanel: the tables' headers and rows explain themselves (F23)", functio
   end)
 end)
 
-test("FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)", function()
-  local locked = NS.Schema:Get("settings.locked")
-  NS.Schema:Set("settings.locked", true)
+test("FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)", function()
+  -- #50 F67: the farm panel follows `settings.farm.panel.locked` alone. red under: FP.IsLocked still
+  -- reading History's lock, or a tip that still says Lock frame holds the panel.
+  local history = NS.Schema:Get("settings.windowLocked")
+  NS.Schema:Set("settings.windowLocked", true)
   NS.Schema:Set("settings.farm.panel.locked", false)
   local ok, err = pcall(function()
     FP:Show()
     local mark = FP:Window().lockButton
     FP:PaintLockMark()
-    assertTrue(mark.__tip:find("^Lock the farm panel") ~= nil, "the own lock is off: a click locks it: " .. tostring(mark.__tip))
+    assertFalse(FP.IsLocked(), "History locked leaves the panel free")
+    assertEqual(mark.__tip, "Lock the farm panel", "the own lock is off: a click locks it")
     NS.Schema:Set("settings.farm.panel.locked", true)
     FP:PaintLockMark()
-    assertTrue(mark.__tip:find("^Unlock the farm panel") ~= nil, tostring(mark.__tip))
-    assertTrue(mark.__tip:find("Lock frame", 1, true) ~= nil, "and says Lock frame still holds it")
+    assertEqual(mark.__tip, "Unlock the farm panel", "no Lock frame clause")
   end)
   NS.Schema:Set("settings.farm.panel.locked", false)
-  NS.Schema:Set("settings.locked", locked)
+  NS.Schema:Set("settings.windowLocked", history)
   FP:Hide()
   if not ok then error(err, 0) end
 end)

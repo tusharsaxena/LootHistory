@@ -1045,7 +1045,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 20
+- Database: a fresh store at schemaVersion 0 walks every step to 21
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1185,13 +1185,13 @@ Total.
 - browser: HistoryChanged still repaints immediately
 - browser: master scale MULTIPLIES the per-window scale, it does not replace it
 - browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
-- browser: Lock frame is what the drag handler asks, and it is addon-wide
+- browser: History's own lock is what the drag handler asks, for the window and the export modal
 - browser: General visibility answers all four modes against the combat state
 - browser: Show refuses while the visibility setting forbids it, and says why
 - browser: a combat transition re-applies visibility through the private event target
 - browser: 'Only out of combat' hides the window at the pull, before lockdown engages
 - browser: 'Only in combat' hides the window when combat ends
-- browser: Lock frame gates the resize grip as well as the title-bar drag
+- browser: History's lock gates the resize grip as well as the title-bar drag
 - browser: the History window resizes down to B:MinWidth() x SKIN.minH
 - browser: releasing the resize grip persists the window geometry
 - browser: a resize refreshes the table once, on release, not per size step
@@ -1211,9 +1211,9 @@ Total.
 - Browser: the farm mark is the `farm` extra, and a click runs the bare /lh farm verb once (#39)
 - Browser: the lock mark shows unlock while unlocked and lock while locked (AF-HDR-LH)
 - Browser: a repaint swaps the mark's art through the library's SetArt (RV124A-LH)
-- Browser: a click on the lock mark runs /lh lock, then /lh unlock, and repaints (AF-HDR-LH)
+- Browser: a click on the lock mark locks History, then unlocks it, and repaints (AF-HDR-LH, F67)
 - Browser: a click under the cursor rewrites the open tooltip (AF-HDR-LH review)
-- Browser: /lh lock and /lh unlock write settings.locked and repaint the mark (AF-HDR-LH)
+- Browser: /lh lock and /lh unlock reach History's lock and repaint the mark (AF-HDR-LH, F67)
 - Browser: the lock mark is the History window's alone, and a degraded install builds none (AF-HDR-LH)
 - History: a cut-off Character cell names the character whole on hover (F2)
 - History: a Character cell drawn whole adds no name to the row's hover (F2)
@@ -1599,6 +1599,19 @@ Total.
 - Reset prompt: confirmed reset purges history and keeps holdings
 - Reset prompt: in combat the offer waits for PLAYER_REGEN_ENABLED and stand-down drops it
 - Reset prompt: closing the export window after "Export first" asks again, once
+
+### test_locks.lua (10)
+
+- Locks: each lock stands alone (F67)
+- Locks: the Lock frame row reads ticked only while all three are locked (F67)
+- Locks: the Lock frame row's set reaches all three and stores nothing (F67)
+- Locks: bare /lh lock and /lh unlock are the Lock frame row's set (F67)
+- Locks: /lh history lock | unlock and /lh lock | unlock history act on History alone (F69)
+- Locks: a bare /lh history toggles the window; another word prints the usage (F69)
+- Locks: the lock pair's usage lists history | toast | farm (F69)
+- Locks: /lh history is a feature verb, refused while disabled and writing nothing (F69)
+- Locks: the History window's lock mark flips History's own lock (F67)
+- Locks: the farm lock mark's tip names only the farm's own lock (F67)
 
 ### test_schema.lua (55)
 
@@ -2009,7 +2022,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (27)
+### test_views.lua (28)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2038,6 +2051,7 @@ Total.
 - Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old default's one Price (F54+)
 - Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 - Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
+- Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
 
 ### test_panel.lua (56)
 
@@ -2765,7 +2779,7 @@ Total.
 - FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
-- FarmPanel: the lock mark's tooltip names what a click does while Lock frame holds the panel (review of F30)
+- FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
 ### test_farm_details.lua (36)
 
@@ -2838,9 +2852,9 @@ Total.
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
-- FarmPanel: its own lock gates the drag, beside the Lock frame; /lh farm test toggles the sample (F29, F30)
+- FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 
-### test_toast_feed.lua (56)
+### test_toast_feed.lua (57)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -2867,6 +2881,7 @@ Total.
 - Toasts: a refused unlock reads as locked and previews nothing
 - Toasts: the live Feed refuses an unlock in combat
 - Toasts: combat re-locks an unlocked feed and clears its preview
+- Toasts: a feed unlocked alone unticks the Lock frame; combat's re-lock re-ticks it (F67)
 - Toasts: with every feed off, an unlock puts the combat rows on and combat re-locks it
 - Toasts: a real pull during a sim session still reaches the combat rows
 - Toasts: a drag's nudge is written through the Schema seam as one batch
@@ -3550,6 +3565,7 @@ Total.
 | test_slash_verbs.lua | 20 |
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
+| test_locks.lua | 10 |
 | test_schema.lua | 55 |
 | test_schema_seam.lua | 26 |
 | test_schema_stub.lua | 9 |
@@ -3562,7 +3578,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 27 |
+| test_views.lua | 28 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3596,7 +3612,7 @@ Total.
 | test_farm_panel.lua | 41 |
 | test_farm_details.lua | 36 |
 | test_farm_tab.lua | 31 |
-| test_toast_feed.lua | 56 |
+| test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 13 |
 | test_toast_preset_picker.lua | 16 |
@@ -3629,4 +3645,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3094** |
+| **Total** | **3106** |

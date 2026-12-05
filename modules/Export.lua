@@ -503,8 +503,8 @@ local function EnsureFrame()
   local tbar = CreateFrame("Frame", nil, frame)
   tbar:SetPoint("TOPLEFT", 1, -1); tbar:SetPoint("TOPRIGHT", -1, -1); tbar:SetHeight(30)
   tbar:EnableMouse(true); tbar:RegisterForDrag("LeftButton")
-  -- Lock frame (options-ui-§15) is addon-wide, so it covers this modal too — asked of NS.Browser,
-  -- which owns this addon's window chrome and is where the master rows are read.
+  -- History's own lock (#50, F67: `settings.windowLocked`) covers this modal too, asked of NS.Browser,
+  -- which owns this addon's window chrome.
   tbar:SetScript("OnDragStart", function()
     if NS.Browser and NS.Browser.IsLocked and NS.Browser:IsLocked() then return end
     frame:StartMoving()

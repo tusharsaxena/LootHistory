@@ -326,6 +326,21 @@ end
 function Toasts.OnUnlockChanged(_, _)
   local TP = NS.ToastsPage
   if TP and TP.Refresh then TP.Refresh() end
+  -- The Master controls Lock frame box reads the toasts too (#50, F67), so it redraws as well.
+  if NS.Browser and NS.Browser.RepaintLockAll then NS.Browser.RepaintLockAll() end
+end
+
+--- The Lock frame row's toast half (#50, F67): unlock (`on`) the enabled feeds, or lock every
+--- unlocked feed, as `/lh toast unlock | lock` does but printing nothing (the checkbox says nothing
+--- in chat, and the bare verb's line is the row's set line).
+function Toasts:SetAllUnlocked(on)
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    if on and NS.Schema:Get(prefix(fid) .. "enabled") == true then
+      self:SetUnlocked(fid, true)
+    elseif not on and NS.State.toastUnlocked[fid] then
+      self:SetUnlocked(fid, false)
+    end
+  end
 end
 
 --- The unlock anchor's right-click (F10): Settings > Toasts with feed `fid` selected.
@@ -336,7 +351,7 @@ function Toasts.OpenFeedSettings(_, fid)
 end
 
 -- `/lh toast <word>` (F12): unlock, lock or test the enabled toast feeds, in feed order, and nothing
--- else (the windows' lock is `/lh lock` / `/lh unlock`, unchanged).
+-- else (History's lock is `/lh history lock | unlock`; the bare `/lh lock` / `/lh unlock` lock all).
 local TOAST_VERBS = {
   unlock = function(self, fid) return self:SetUnlocked(fid, true) end,
   lock   = function(self, fid) return self:SetUnlocked(fid, false) end,

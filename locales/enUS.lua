@@ -25,8 +25,13 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Shows or hides the history browser."         that row's tooltip in the Keybindings tab (NS.BINDINGS)
 -- and the History window's lock mark and the lock pair (modules/Browser.lua, settings/Schema.lua; AF-HDR-LH) --
 --   "Lock the window" / "Unlock the window"       the lock mark's tooltip, unlocked / locked
---   "Lock the window in place"                    /lh lock's help row
---   "Unlock the window so it can be dragged"      /lh unlock's help row
+--   "Lock every part (History, toasts, farm); lock history | toast | farm locks that alone"
+--                                                 /lh lock's help row (lock all, #50 F67)
+--   "Unlock every part so it can be dragged; unlock history | toast | farm unlocks that alone"
+--                                                 /lh unlock's help row
+--   "History window: history lock | unlock locks or unlocks it alone; bare toggles the window"
+--                                                 /lh history's help row (#50 F69)
+--   "Usage: /lh history [lock|unlock]"            /lh history's usage line
 -- and the farm session's ingress (#39, farm spec §8: core/LauncherSetup.lua, modules/Browser.lua,
 -- settings/SchemaFarm.lua) --
 --   "Toggle farm session" / "Start or finish farm session"   the two farm bindings' rows

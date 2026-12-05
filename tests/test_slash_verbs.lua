@@ -459,21 +459,23 @@ end)
 test("/lh lock and /lh unlock are feature verbs: refused while disabled, writing nothing (AF-HDR-LH)",
   function()
     -- red under: a lock pair missing the gate, or one that writes before it refuses.
-    local before = NS.db.profile.settings.locked
-    NS.Schema:Set("settings.locked", false)
+    local s = NS.db.profile.settings
+    local history, farm = s.windowLocked, s.farm.panel.locked
+    s.windowLocked, s.farm.panel.locked = false, false
     whileDisabled(function()
       for _, verb in ipairs({ "lock", "unlock" }) do
         local out = capture(function() Sl:OnSlash(verb) end)
         assertEqual(#out, 1, "/lh " .. verb .. " answers on one line, got: " .. table.concat(out, " | "))
         assertEqual(out[1], refusalFor(), "the refusal is the collection's one line")
       end
-      assertEqual(NS.db.profile.settings.locked, false, "a refused /lh lock wrote settings.locked")
+      assertEqual(s.windowLocked, false, "a refused /lh lock wrote History's lock")
+      assertEqual(s.farm.panel.locked, false, "a refused /lh lock wrote the farm's lock")
     end)
     local out = capture(function() Sl:OnSlash("lock") end)
-    assertEqual(NS.db.profile.settings.locked, true, "enabled, /lh lock locks")
+    assertEqual(NS.Schema:Get("settings.locked"), true, "enabled, /lh lock locks")
     assertTrue(out[1] ~= nil and out[1]:find("settings.locked", 1, true) ~= nil,
       "the confirmation is the set line: " .. tostring(out[1]))
-    NS.Schema:Set("settings.locked", before)
+    s.windowLocked, s.farm.panel.locked = history, farm
   end)
 
 -- ── /lh farm (#39, farm spec §8, D21) ───────────────────────────────────────────────────────────

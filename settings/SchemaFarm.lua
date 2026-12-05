@@ -116,14 +116,17 @@ local function generalRows(out)
       g.farmKeep = v
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
-  -- F30: the farm panel's own lock, beside the Lock frame checkbox (either locks it). Its header's lock
-  -- mark and `/lh farm lock | unlock` write it.
+  -- F30, #50 F67: the farm's own lock, alone over the farm panel and the Session summary and details
+  -- windows. Its header's lock mark and `/lh farm lock | unlock` write it, and so does the Master
+  -- controls Lock frame row (lock all), whose box redraws when this moves.
   r("panel.locked", { type = "bool", widget = "CheckBox", default = PD.settings.farm.panel.locked,
     label = "Lock the farm panel",
-    tooltip = "Keep the farm panel where it is. Lock frame on the Master controls tab locks it too.",
+    tooltip = "Keep the farm panel and the Session windows where they are. Lock frame on the Master "
+      .. "controls tab locks every part of the addon at once.",
     onChange = function(v)
       if NS.FarmPanel and NS.FarmPanel.PaintLockMark then NS.FarmPanel:PaintLockMark() end
       changed("panel.locked", v)
+      if NS.Browser and NS.Browser.RepaintLockAll then NS.Browser.RepaintLockAll() end
     end })
   -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
   -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which

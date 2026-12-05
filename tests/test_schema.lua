@@ -428,6 +428,13 @@ test("Schema: the shipped default equals the schema's declared default", functio
         row.path .. " disagrees with defaults/Global.lua")
       assertEqual(NS.SchemaLib.Read(NS.defaults.profile, row.path), nil,
         row.path .. " is account-wide and must not be declared per profile")
+    elseif row.path == "settings.locked" then
+      -- Lock all stores nothing (#50, F67): no shipped key, and its default is a fresh profile's
+      -- read, everything unlocked, which is what the parts' own defaults ship.
+      assertEqual(NS.SchemaLib.Read(NS.defaults.profile, row.path), nil, "settings.locked is not shipped")
+      assertEqual(row.default, false)
+      assertEqual(NS.defaults.profile.settings.windowLocked, false, "History ships unlocked")
+      assertEqual(NS.defaults.profile.settings.farm.panel.locked, false, "the farm ships unlocked")
     elseif not row.sessionOnly then
       local shipped = NS.SchemaLib.Read(NS.defaults.profile, row.path)
       if row.type == "table" or row.type == "color" then
@@ -543,9 +550,14 @@ end)
 ---
 --- `settings.rollupRetentionDays` (the Timeline's daily rollup, timeline ledger P3) is the third,
 --- for the same reason: it governs recorded data every profile shares.
+---
+--- `settings.locked` (the Master controls Lock frame row, #50 F67) is the fourth, argued by the owner's
+--- ruling of 2026-12-05: it is lock all and stores nothing. Its get reads History's, the farm's and
+--- the toasts' own locks, and its set writes them back through the seam.
 local STORED_ROWS_WITH_ACCESSORS = {
   ["minimap.shown"] = true, ["settings.retentionDays"] = true,
   ["settings.rollupRetentionDays"] = true, ["settings.farm.keep"] = true,
+  ["settings.locked"] = true,
 }
 
 test("Schema: only the session-only rows carry their own get/set", function()
@@ -725,7 +737,8 @@ local PARTITION = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
-    { "Interface", 5 }, { "History", 2 },
+    -- History's own lock (#50, F67) closes the History window block.
+    { "Interface", 6 }, { "History", 2 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all

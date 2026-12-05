@@ -28,10 +28,10 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | ID range | Theme | Client | What it covers |
 |---|---|---|---|
 | INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
-| SLASH-1 to 10 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin` |
+| SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
 | PANEL-1 to 27 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
-| STATE-1 to 18 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it |
+| STATE-1 to 21 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67) |
 | TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
@@ -248,13 +248,24 @@ combat, and no window. `/lh disable`, then `/lh skin` → one line naming `/lh e
 Lua error. Result: Owner reported pass, 2026-10-31
 
 **SLASH-11. `/lh lock` and `/lh unlock` (AF-HDR-LH; slash-commands-§8).** `/lh help` → `/lh lock`
-("Lock the window in place") and `/lh unlock` ("Unlock the window so it can be dragged") sit right
-after `/lh skin`. With the History window open, `/lh lock` → one line `settings.locked = true`, the
-title bar no longer drags the window, the corner grip no longer resizes it, and Settings → General →
-Master controls → **Lock frame** is ticked. `/lh unlock` → one line `settings.locked = false`, the
-window drags and resizes again and the box is clear. `/lh disable`, then `/lh lock` → one line naming
+("Lock every part (History, toasts, farm); …") and `/lh unlock` ("Unlock every part so it can be
+dragged; …") sit right after `/lh skin`. (Amended by #50 F67, 2026-12-05: the pair is lock all.) With
+the History window and the farm panel open and a toast feed on, `/lh lock` → one line
+`settings.locked = true`, neither window drags or resizes, the toast feed shows no anchor, and
+Settings → General → Master controls → **Lock frame** is ticked. `/lh unlock` → one line
+`settings.locked = false`, both windows drag and resize again, the enabled toast feeds show their
+unlock anchors and samples, and the box is clear. `/lh disable`, then `/lh lock` → one line naming
 `/lh enable` and the box unchanged; `/lh enable` afterwards. Fail: a verb missing from help, a second
 line, a lock that leaves the box out of step, or a disabled addon that locks. Result:
+
+**SLASH-12. The `history` verb (#50 F69).** `/lh help` → a `/lh history` row. `/lh history lock` →
+one line `settings.windowLocked = true`, the History window and the export window no longer drag, and
+the farm panel and the toasts are unchanged. `/lh unlock history` → `settings.windowLocked = false`
+and the window drags again. `/lh history` → the History window toggles. `/lh history nope` → `Usage:
+/lh history [lock|unlock]`. `/lh lock nope` → `Usage: /lh lock [history | toast | farm]`. `/lh
+disable`, then `/lh history lock` → one line naming `/lh enable` and nothing locked; `/lh enable`
+afterwards. Fail: a missing row or usage word, a lock reaching another part, or a disabled addon that
+locks. Result:
 
 ## Settings panel
 
@@ -611,6 +622,27 @@ tooltip is titled `Test mode`. (OWNER_SCOPE A; LH-10; SM-LH-10) Result: pass (ow
 **STATE-18. Combat takes the strip down, and no header word appears.** In test mode, enter combat
 (hit a target dummy) → test mode ends, the strip goes, every tab's pane moves back up under the
 filter bar, and no `TEST MODE` word appears beside the title at any point. (LH-10; SM-LH-12) Result: pass (owner-marked 2026-10-23)
+
+**STATE-19. Three locks stand alone (#50 F67).** Open the History window and the farm panel, turn a
+toast feed on. Click the History window's header lock mark → the History window and the export window
+stop dragging, the farm panel still drags, and the farm panel's lock mark tip reads *Lock the farm
+panel* with no Lock frame clause. Click the farm panel's lock mark → the farm panel and a Session
+details window stop dragging and resizing; the History window is unchanged. `/lh toast unlock` → the
+feeds unlock and neither window moves. Fail: one lock reaching another part. Result:
+
+**STATE-20. Lock frame is lock all (#50 F67).** With History and the farm locked and no toast feed
+unlocked, Master controls → **Lock frame** is ticked. `/lh toast unlock` → the box unticks; enter
+combat (a target dummy) → the feeds re-lock and the box ticks again. Untick **Lock frame** → the
+History window, the farm panel and the enabled toast feeds all unlock, with no chat line; tick it →
+all three lock. The launcher's right-click **Locked** entry shows the same value and flips all three.
+`/lh get settings.locked` answers the box. Fail: a box out of step with the parts, a chat line from
+the checkbox, or a part left behind. Result:
+
+**STATE-21. The upgrade keeps a locked player locked (#50 F67, schema v21).** On a profile saved by
+the previous release with **Lock frame** ticked, log in → the History window and the farm panel are
+both locked, Interface → *Lock the History window* and Farm → *Lock the farm panel* are ticked, and
+`/lh get settings.locked` answers true. On a new profile → both unlocked. Fail: an upgrade that
+unlocks a window, or a new profile that starts locked. Result:
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list

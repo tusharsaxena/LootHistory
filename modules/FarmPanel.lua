@@ -92,21 +92,19 @@ end
 
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
 
---- F30: the panel is locked while its own lock or the Lock frame checkbox is on.
+--- F30, #50 F67: the farm's own lock alone (`settings.farm.panel.locked`), over the farm panel, its
+--- Sessions list and the Session summary and details windows. History's lock no longer holds it.
 function FP.IsLocked()
   local panel = NS.db and NS.db.profile and NS.db.profile.settings.farm.panel
-  return NS.Browser:IsLocked() or (panel ~= nil and panel.locked == true)
+  return panel ~= nil and panel.locked == true
 end
 
--- The mark's art follows whether the panel is locked; its tip names what a click does to the
--- panel's own lock, and says when Lock frame holds the panel anyway (review of F30).
+-- The mark's art follows whether the panel is locked; its tip names what a click does.
 local function lockFace()
-  local panel = NS.db and NS.db.profile and NS.db.profile.settings.farm.panel
-  local own = panel ~= nil and panel.locked == true
-  local tip = own and NS.L["Unlock the farm panel"] or NS.L["Lock the farm panel"]
-  if NS.Browser:IsLocked() then tip = tip .. NS.L[" (Lock frame on the Master controls tab still holds it)"] end
-  return FP.IsLocked() and "lock" or "unlock", tip
+  if FP.IsLocked() then return "lock", NS.L["Unlock the farm panel"] end
+  return "unlock", NS.L["Lock the farm panel"]
 end
+FP._lockFace = lockFace   -- tests only
 
 --- The header's lock mark flips the panel's own lock (F30).
 function FP:ToggleLock()

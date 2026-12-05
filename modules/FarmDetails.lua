@@ -502,6 +502,13 @@ local function paintStrips(f, ref)
   if f.testStrip then f.testStrip:SetShown(ref ~= nil and ref.store == "test") end
 end
 
+--- The Session summary and details windows follow the farm's own lock (#50, F67): FP.IsLocked,
+--- `settings.farm.panel.locked`, asked at call time (modules/FarmPanel.lua loads first).
+function FD.IsLocked()
+  local FP = NS.FarmPanel
+  return FP ~= nil and FP.IsLocked ~= nil and FP.IsLocked() or false
+end
+
 local function titleBar(f, onMoved, onClose)
   local bar = CreateFrame("Frame", nil, f)
   bar:SetPoint("TOPLEFT", 1, -1)
@@ -509,9 +516,9 @@ local function titleBar(f, onMoved, onClose)
   bar:SetHeight(TITLE_H)
   bar:EnableMouse(true)
   bar:RegisterForDrag("LeftButton")
-  -- Lock frame (options-ui-§15) gates the drag, as on the History window.
+  -- The farm's own lock gates the drag (#50, F67), as on the farm panel.
   bar:SetScript("OnDragStart", function()
-    if NS.Browser:IsLocked() then return end
+    if FD.IsLocked() then return end
     f:StartMoving()
   end)
   bar:SetScript("OnDragStop", function()
@@ -697,7 +704,7 @@ local function ensureDetails()
     owner = addonName,
     minWidth = MIN_W,
     minHeight = MIN_H,
-    canResize = function() return not NS.Browser:IsLocked() end,
+    canResize = function() return not FD.IsLocked() end,
     onResizeStop = function()
       FD:FlushRelayout()
       saveGeometry()
