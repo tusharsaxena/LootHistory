@@ -2707,7 +2707,7 @@ Result:
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
-way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 looks as it always did (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
+way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
 each card's hold, 1 px tall, and the cards stack 1 px apart (#50 F73, F74: **Height (px)** and **Gap
 between toasts (px)** both default to 1); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
