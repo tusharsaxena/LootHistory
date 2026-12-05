@@ -2755,17 +2755,19 @@ Total.
 - FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (41)
+### test_farm_panel.lua (43)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
-- FarmPanel: the running view draws the HUD and the three tables (gross, the mockup's numbers)
+- FarmPanel: the running view draws the HUD and the two tables (gross, the mockup's numbers)
 - FarmPanel: the Gross / Net switch writes settings.farm.hudBasis and both boxes follow
 - FarmPanel: a rate under a minute reads the dash
 - FarmPanel: Costs read n/a with ledger capture off
 - FarmPanel: the activity lines draw in §6 order, two pairs a row, and hideZero drops the zero lines
-- FarmPanel: the paused view dims the boxes and hints by the pause's reason
+- FarmPanel: the paused view is the full view, dimmed, its hint one line (#50 F72)
 - FarmPanel: minimized shows the HUD and the state's action row (F5, F26)
+- FarmPanel: no view draws a Gold per hour table (#50 F70)
+- FarmPanel: a pause keeps the panel's size and minimized state; only the hint line comes and goes (#50 F72)
 - FarmPanel: with no session the panel says so and offers Start
 - FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
 - FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
@@ -2786,7 +2788,7 @@ Total.
 - FarmPanel: a panel never moved takes the default spot at the left middle (#45 F58)
 - FarmPanel: the action row is a body row with room above and below, and no footer rule
 - FarmPanel: the action row sits on the tables' 12 px edges and splits equally (#46 F60)
-- FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)
+- FarmPanel: the chips are two rows of two, each as wide as the box above it, 22 px tall (#50 F71)
 - FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)
 - FarmPanel: the panel sits on WINDOW_PERSISTENT, toplevel and clamped
 - FarmList: SetData sorts by the opening sort and binds the slice
@@ -3628,7 +3630,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
-| test_farm_panel.lua | 41 |
+| test_farm_panel.lua | 43 |
 | test_farm_details.lua | 36 |
 | test_farm_tab.lua | 31 |
 | test_toast_feed.lua | 57 |
@@ -3664,4 +3666,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3121** |
+| **Total** | **3123** |

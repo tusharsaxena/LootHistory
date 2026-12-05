@@ -55,7 +55,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 30 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54) and the toasts above the windows (TOAST-30, #45 F57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 12 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, and the presets on WoW Forever |
-| FARM-1 to 35 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64) |
+| FARM-1 to 36 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -3065,7 +3065,7 @@ gold**). Turn `/lh debug on` for the checks that read `[Farm]` lines. A check fa
 the panel opens (on a profile that never moved it, at the left edge, a little above the middle: #45 F58,
 which moved the default from the right edge, so an unmoved panel opens on the left after the update) with the zone, a green *Running* badge, both boxes at 0 and the Elapsed chip counting.
 Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted* move. `/lh farm
-pause` → a yellow *Paused: manual* badge, the boxes dim, the clock stops, and a loot now changes nothing.
+pause` → a yellow *Paused: manual* badge, the boxes dim, the tables stay (#50 F72), the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
 finished: <zone>, <value> in <time>.` and the summary opens, its numbers matching the panel's last
 ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result:
@@ -3227,12 +3227,11 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
-value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips:
-Elapsed, Mobs, Items, XP. The Vendor value box equals the Session table's Money looted plus Items,
+value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips in two
+rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money looted plus Items,
 vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
-(Value / Total / Per hour), **Activity** (Source / Count, two pairs a row) and **Gold per hour**
-(Money, Vendor and AH down, Gross and Net across, #46 F64) each have a gold heading with a rule, column headers and every
-second row shaded. At the panel's width nothing is cut off or overlaps (a long zone name ends in an
+(Value / Total / Per hour) and **Activity** (Source / Count, two pairs a row) each have a gold heading
+with a rule, column headers and every second row shaded; there is no **Gold per hour** table (#50 F70). At the panel's width nothing is cut off or overlaps (a long zone name ends in an
 ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
 drawn over another. Result:
 
@@ -3297,7 +3296,7 @@ that does not move the HUD's. Result:
 a currency, a repair, a reputation gain and some experience, hover in turn: the panel's Vendor value
 and Auction value boxes (each names Gross or Net and what it counts; click **Net** and hover again →
 the title reads Net), each chip, the state badge, both halves of the switch, every column header of
-the Session, Activity and Gold per hour tables, and each Session row (Costs says Net takes it off) →
+the Session and Activity tables, and each Session row (Costs says Net takes it off) →
 each shows a short explanation beside the panel. Open **Details** → an Items row shows the item's
 own tooltip, a Currencies row the currency's, a Costs row its reason; on the Log an item line shows
 the item, a reputation line the faction and the gain, an experience line the amount; every column
@@ -3322,30 +3321,42 @@ each skin's green and keeps it. Fail: a filled square behind the stopwatch, the 
 previous state's color, the two stopwatches disagreeing, or the color lost after a hover or a skin
 switch. Result:
 
-**FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60).** Client: both. Start
-a session → under the two boxes the four chips (Elapsed, Mobs, Items, XP) are four equal cells, taller
-than before, the first lined up with the Vendor value box's left edge and the last with the Auction
-value box's right edge; each chip's words are centered. Let the clock pass an hour and loot until the
-XP chip reads a long number → the cells keep their widths (a value too long for its cell ends in an
-ellipsis). The action row below the tables (Pause, Finish, Details, Sessions) starts on the tables'
-left edge and ends on their right edge, four equal buttons; pause → Resume and Finish split the same
-row in two; minimize → the row keeps the same edges; finish → with no session, Start and Sessions
-split it. Fail: a chip wider or narrower than its neighbors, a chip row that stops short of the
-boxes' edges, a button row starting further in than the tables or stopping short of the right edge,
-or a button wider than another. Result:
+**FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60; #50 F71).** Client: both. Start
+a session → under the two boxes the four chips sit in two rows of two, Elapsed and Mobs, then Items
+and XP, each as tall as before; the left column is exactly as wide as the Vendor value box and lined
+up under it, the right column as wide as the Auction value box and lined up under it, the rows a
+small gap apart; each chip's words are centered and none is cut off. Let the clock pass an hour and
+loot until the XP chip reads a long number → the cells keep their widths (a value too long for its
+cell ends in an ellipsis). The action row below the tables (Pause, Finish, Details, Sessions) starts
+on the tables' left edge and ends on their right edge, four equal buttons; pause → Resume, Finish,
+Details and Sessions split the same row in four; minimize → the row keeps the same edges; finish →
+with no session, Start and Sessions split it. Fail: a chip wider or narrower than the box above it,
+a chip row that stops short of the boxes' edges, the chips back on one row, a button row starting
+further in than the tables or stopping short of the right edge, or a button wider than another.
+Result:
 
 **FARM-35. Gold in gold, silver and copper on every farm screen (#46 F64).** Client: both. Run a
 session past a minute with coin and items looted, then look at the panel's HUD (each box's `/h`
-rate), its **Session** table (Total and Per hour) and **Gold per hour** table (Money, Vendor and AH
-down, Gross and Net across), **Sessions** (AH total, AH /h), a finished session's summary (**Top
+rate), its **Session** table (Total and Per hour), **Sessions** (AH total, AH /h), a finished session's summary (**Top
 items**' AH value, **By source**'s Value), **Details**' lists, History's **Farm** tab (Total, Gross/h,
 and a row's hover), a money toast with the **Per hour** element on, and `/lh farm` in chat → every
 amount reads gold, silver and copper (`1,083` gold `33` silver `46` copper; the zero parts left out),
-none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the Gold per hour
-cells, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
+none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the HUD boxes'
+rates, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
 the windows' default size, and History's window at its minimum width. The Timeline chart's axis labels
-stay whole gold. Fail: a rate or total with only gold, an ellipsis in a Gold per hour cell, or in the
+stay whole gold. Fail: a rate or total with only gold, or an ellipsis in a HUD box's rate or in the
 sessions list's or the Farm tab's money columns. Result:
+
+**FARM-36. A pause keeps the panel as it was (#50 F72).** Client: both. Start a session, loot a few
+items and note the panel's height. `/lh farm pause` → the panel stays full: the HUD with its boxes
+dimmed, one line *The clock is stopped. Resume starts it again.* under it (not wrapped), the
+**Session** and **Activity** tables, and Resume, Finish, Details and Sessions in the action row; the
+panel grows by that one line only. `/lh farm resume` → the hint goes and the panel is back at the
+height you noted. Minimize the panel, then pause → it stays minimized (the HUD and the Resume row),
+and resume → still minimized. Go idle until the session pauses itself → the same full view, the hint
+*Your next gain or Resume starts it again.* Fail: a pause collapsing the panel to the HUD, the tables
+gone while paused, a two-button paused row, a hint wrapping onto a second line, or a pause or resume
+expanding a minimized panel. Result:
 
 ## Simulator
 
@@ -4210,6 +4221,11 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 6's farm panel (#50, F70-F72, W1, 2026-12-05), awaiting the owner, on both
+clients: FARM-36, new (a pause keeps the full view, its hint one line, Resume · Finish · Details ·
+Sessions, and a minimized panel minimized), and FARM-1, FARM-26, FARM-32, FARM-34 and FARM-35 amended
+(no Gold per hour table; the chips two rows of two, each as wide as the box above it).
 
 Added by the Toasts page's Presets tab (#47, T1, 2026-12-05), awaiting the owner, on both clients:
 PRESET-8 rewritten (the Presets row became the Presets tab, second, with its preview), PRESET-11 and

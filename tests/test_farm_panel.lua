@@ -171,7 +171,7 @@ end
 local function colorOf(r, g, b) return ("%.2f %.2f %.2f"):format(r, g, b) end
 local function tokenColor(token) return colorOf(NS.SkinColor(token)) end
 
-test("FarmPanel: the running view draws the HUD and the three tables (gross, the mockup's numbers)", function()
+test("FarmPanel: the running view draws the HUD and the two tables (gross, the mockup's numbers)", function()
   -- red under: a box missing the money looted (F1), a rate on the wrong measure, the chips out of
   -- order, a table without its column headers (F4), or a stripe on the wrong rows.
   world(function()
@@ -194,10 +194,7 @@ test("FarmPanel: the running view draws the HUD and the three tables (gross, the
       assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
       assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor|38g 12s|54g 09s 22c"
         .. "\nItems, AH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
-      assertEqual(f.goldTable.heading:GetText(), "Gold per hour")
-      assertEqual(f.goldTable:HeaderText(), "|Gross|Net", "the bases across (#46 F64)")
-      assertEqual(rows(f.goldTable), "Money|216g 25s 54c|196g 10s 56c\nVendor|270g 34s 76c|250g 19s 78c"
-        .. "\nAH|1,083g 33s 46c|1,063g 18s 48c")
+      assertEqual(f.goldTable, nil, "no Gold per hour table: the boxes carry the rates (#50 F70)")
       assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
       local tbl = f.sessionTable
       assertFalse(tbl.rows[1].striped, "row 1 plain")
@@ -304,7 +301,9 @@ end)
 
 -- ── the other views ──────────────────────────────────────────────────────────────────────────
 
-test("FarmPanel: the paused view dims the boxes and hints by the pause's reason", function()
+test("FarmPanel: the paused view is the full view, dimmed, its hint one line (#50 F72)", function()
+  -- red under: a pause collapsing the panel to the HUD (the tables gone), the old two-button row, or
+  -- the hint wrapping onto a second line.
   world(function()
     local s = mockSession()
     withTotals(MOCK_TOTALS, function()
@@ -316,8 +315,14 @@ test("FarmPanel: the paused view dims the boxes and hints by the pause's reason"
       assertTrue(f.hud.badge.fs:GetText():find("Paused: idle 5 min", 1, true) ~= nil, f.hud.badge.fs:GetText())
       assertTrue(f.hud.dimmed, "dimmed")
       assertEqual(f.note:GetText(), "The clock is stopped. Your next gain or Resume starts it again.")
-      assertEqual(table.concat(f.shownButtons, ","), "resume,finish")
-      assertFalse(f.sessionTable:IsShown(), "no tables while paused")
+      assertTrue(f.note:IsShown(), "the hint")
+      assertEqual(f.note.__wordWrap, false, "the hint is one line")
+      assertEqual(table.concat(f.shownButtons, ","), "resume,finish,details,sessions",
+        "running's row, Resume in Pause's place")
+      assertTrue(f.sessionTable:IsShown(), "the Session table while paused")
+      assertTrue(f.activityTable:IsShown(), "the Activity table while paused")
+      assertEqual(f.goldTable, nil, "no Gold per hour table while paused (#50 F70)")
+      assertEqual(rows(f.sessionTable):match("^[^\n]*"), "Money looted|152g 40s|216g 25s 54c", "its numbers")
       s.pauseReason = "manual"
       FP:Refresh()
       assertEqual(f.note:GetText(), "The clock is stopped. Resume starts it again.")
@@ -350,8 +355,79 @@ test("FarmPanel: minimized shows the HUD and the state's action row (F5, F26)", 
       FM.Pause(s, "manual", clock.t)
       FP:Refresh()
       assertEqual(f.view, "min", "a paused session minimized is still minimized")
-      assertEqual(table.concat(f.shownButtons, ","), "resume,finish", "the paused row")
+      assertEqual(table.concat(f.shownButtons, ","), "resume,finish,details,sessions", "the paused row")
       assertFalse(f.activityTable:IsShown(), "no tables while paused either")
+    end)
+  end)
+end)
+
+test("FarmPanel: no view draws a Gold per hour table (#50 F70)", function()
+  -- red under: the table kept in any view, or its rows' builder left behind.
+  world(function()
+    local s = mockSession()
+    withTotals(MOCK_TOTALS, function()
+      local f
+      local function noGold(label)
+        f = win()
+        assertEqual(f.goldTable, nil, label)
+        for _, region in ipairs({ f:GetChildren() }) do
+          local hd = rawget(region, "heading")
+          assertFalse(hd ~= nil and hd.GetText ~= nil and hd:GetText() == "Gold per hour", label .. ": no such heading")
+        end
+      end
+      FP:Refresh(); noGold("running")
+      FM.Pause(s, "manual", clock.t); FP:Refresh(); noGold("paused")
+      FP:ToggleMinimized(); noGold("minimized")
+      FP:ToggleMinimized()
+      assertEqual(FP.GoldRows, nil, "the rows' builder is gone")
+    end)
+  end)
+end)
+
+test("FarmPanel: a pause keeps the panel's size and minimized state; only the hint line comes and goes (#50 F72)", function()
+  -- red under: a pause writing settings.farm.panel.minimized, a minimized panel expanded by a pause,
+  -- a paused panel collapsed, or a resume landing on another height.
+  world(function()
+    local s = mockSession()
+    withTotals(MOCK_TOTALS, function()
+      FP:Show()
+      FP:Refresh()
+      local f = win()
+      local runH = f:GetHeight()
+      local writes = {}
+      local real = NS.Schema.Set
+      with(NS.Schema, { Set = function(self, path, v) writes[#writes + 1] = path; return real(self, path, v) end }, function()
+        F:PauseVerb()
+        M.__fireTimers()
+        FP:Refresh()
+        assertEqual(f.view, "paused")
+        assertEqual(f:GetHeight(), runH + 18, "paused is the full view plus its one-line hint")
+        assertEqual(table.concat(f.shownButtons, ","), "resume,finish,details,sessions", "paused's row")
+        F:ResumeVerb()
+        M.__fireTimers()
+        FP:Refresh()
+        assertEqual(f.view, "full")
+        assertEqual(f:GetHeight(), runH, "a resume lands on the running height")
+        assertEqual(table.concat(f.shownButtons, ","), "pause,finish,details,sessions", "running's row")
+      end)
+      for _, path in ipairs(writes) do
+        assertFalse(path == "settings.farm.panel.minimized", "a pause or resume never writes minimized")
+      end
+      FP:ToggleMinimized()
+      local minH = f:GetHeight()
+      F:PauseVerb()
+      M.__fireTimers()
+      FP:Refresh()
+      assertEqual(NS.db.profile.settings.farm.panel.minimized, true, "still minimized")
+      assertEqual(f.view, "min", "a minimized panel stays minimized when paused")
+      assertEqual(f:GetHeight(), minH, "the minimized height")
+      assertFalse(f.sessionTable:IsShown(), "no tables while minimized")
+      F:ResumeVerb()
+      M.__fireTimers()
+      FP:Refresh()
+      assertEqual(f.view, "min", "and when resumed")
+      FP:ToggleMinimized()
+      assertEqual(s.runningSince ~= nil, true, "running again")
     end)
   end)
 end)
@@ -795,33 +871,40 @@ test("FarmPanel: the action row sits on the tables' 12 px edges and splits equal
       FP:ToggleMinimized()
       FM.Pause(s, "manual", clock.t)
       FP:Refresh()
-      assertButtonEdges(f, 2, "paused")
+      assertButtonEdges(f, 4, "paused")
     end)
   end)
 end)
 
-test("FarmPanel: the chips are four equal fixed cells across the content width, 22 px tall (#46 F59)", function()
-  -- red under: chips as wide as their words, a row centered short of the edges, the old 16 px
-  -- height, or a value that widens its cell instead of ellipsizing.
+test("FarmPanel: the chips are two rows of two, each as wide as the box above it, 22 px tall (#50 F71)", function()
+  -- red under: the old one-row quarters (#46 F59, whose words were cut off), a column narrower or
+  -- wider than its box, rows not one GAP apart, the old 16 px height, FH.HEIGHT not grown by a row,
+  -- or a value that widens its cell instead of ellipsizing.
   world(function()
     mockSession()
     withTotals(MOCK_TOTALS, function()
       FP:Refresh()
       local f = win()
       local h, W, PAD, GAP = f.hud, f:GetWidth(), 12, 6
-      assertEqual(NS.FarmHud.HEIGHT, 110, "the block grows with the chips")
-      local want = (W - 2 * PAD - 3 * GAP) / 4
+      assertEqual(NS.FarmHud.HEIGHT, 138, "the block grows by a chip row and its gap")
+      assertEqual(h:Height(), 138, "the panel's HUD is FH.HEIGHT")
+      local box = { h.boxes.vendor, h.boxes.ah }
+      local boxX = { PAD, W - PAD - box[2]:GetWidth() }
+      local function anchorY(r) local p = r.__points and r.__points[1]; return p and (p.y or p[5]) end
       local function check(label)
+        local y1 = anchorY(h.chips[1])
         for i, c in ipairs(h.chips) do
-          local x = anchorX(c)
-          assertEqual(c:GetWidth(), want, label .. ": chip " .. i .. " is a quarter")
-          assertEqual(x, PAD + (i - 1) * (want + GAP), label .. ": chip " .. i .. "'s x")
+          local col, row = (i - 1) % 2 + 1, math.floor((i - 1) / 2)
+          assertEqual(c:GetWidth(), box[col]:GetWidth(), label .. ": chip " .. i .. " is as wide as its box")
+          assertEqual(anchorX(c), boxX[col], label .. ": chip " .. i .. " sits under its box")
+          assertEqual(anchorY(c), y1 - row * (22 + GAP), label .. ": chip " .. i .. "'s row")
           assertEqual(c:GetHeight(), 22, label .. ": chip " .. i .. "'s height")
           assertEqual(#c.fs.__points, 2, "the text is bound to the cell's width")
           assertEqual(c.fs.__wordWrap, false, "an overlong value truncates")
         end
-        local x4 = anchorX(h.chips[4])
-        assertEqual(x4 + want, W - PAD, label .. ": the last chip ends on the right edge")
+        assertEqual(anchorX(h.chips[2]) + h.chips[2]:GetWidth(), W - PAD, label .. ": column two ends on the right edge")
+        assertEqual(h.chips[1].key, "Elapsed"); assertEqual(h.chips[2].key, "Mobs")
+        assertEqual(h.chips[3].key, "Items"); assertEqual(h.chips[4].key, "XP")
       end
       assertEqual(#h.chips, 4)
       check("short words")
@@ -850,8 +933,6 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
       assertEqual(rows(f.sessionTable), "Money looted|12,345g 67s 89c|12,345g 67s 89c"
         .. "\nItems, vendor|0c|0c\nItems, AH|8,765g 43s 21c|8,765g 43s 21c"
         .. "\nCosts|-12,345g 67s 89c|-12,345g 67s 89c")
-      assertEqual(rows(f.goldTable), "Money|12,345g 67s 89c|0c\nVendor|12,345g 67s 89c|0c"
-        .. "\nAH|21,111g 11s 10c|8,765g 43s 21c")
       for i = 1, f.sessionTable.shown do
         local cells = f.sessionTable.rows[i].cells
         for c = 1, 3 do
@@ -860,14 +941,6 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
             :format(i, c, T.coinLetters(text), tw(text), cells[c]:GetWidth()))
         end
       end
-      local full = NS.FarmModel.RateCoins(-T.FULL_MONEY)
-      assertEqual(T.coinLetters(full), "-12,345g 67s 89c")
-      for c = 2, 3 do
-        local cell = f.goldTable.rows[1].cells[c]
-        assertTrue(tw(full) <= cell:GetWidth(), ("Gold per hour col %d: %d px fits %d px"):format(c, tw(full), cell:GetWidth()))
-      end
-      local label = f.goldTable.rows[2].cells[1]
-      assertTrue(tw(label:GetText()) <= label:GetWidth(), "the grid's labels fit")
       local rate = NS.FarmModel.RateCoins(-T.FULL_MONEY) .. " /h"
       for _, key in ipairs({ "vendor", "ah" }) do
         local b = f.hud.boxes[key]
@@ -1044,11 +1117,6 @@ test("FarmPanel: the tables' headers and rows explain themselves (F23)", functio
       local got = hover(f.sessionTable:Row(4))
       assertTrue(has(got, "AddLine(Costs)") and has(got, "Net takes them off."), got)
       assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money looted)"))
-      assertTrue(has(hover(f.goldTable:HeaderHit(3)), "AddLine(Net) AddLine(With the session's costs taken off.)"))
-      assertTrue(has(hover(f.goldTable:HeaderHit(2)), "AddLine(Gross) AddLine(Before costs.)"))
-      assertEqual(f.goldTable:HeaderHit(1), nil, "the unlabeled column has no hover")
-      local ah = hover(f.goldTable:Row(3))
-      assertTrue(has(ah, "AddLine(AH)") and has(ah, "the vendor price standing in"), ah)
       assertTrue(has(hover(f.activityTable:HeaderHit(2)), "AddLine(Count)"))
       tipSpy.assertBody(tipSpy(function() f.sessionTable:Row(2):__fire("OnEnter") end), f.sessionTable:Row(2),
         "a panel table row")
