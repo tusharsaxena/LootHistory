@@ -3128,7 +3128,7 @@ back on. Fail: a cost of 0 shown as if counted. Result:
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
 **Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD and the action row
-(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume and Finish; no tables), its title bar staying put while the bottom edge moves up, and the
+(zone, badge, switch, both boxes and the chips, then Pause, Finish, Details, Sessions; paused, Resume, Finish, Details, Sessions (#50 F72); no tables), its title bar staying put while the bottom edge moves up, and the
 mark turns to the enlarge arrows; click again (or double-click the title) → full, growing downward,
 and the choice survives `/reload`. No rule is drawn above the action buttons, and they have room
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
@@ -4224,7 +4224,7 @@ Result:
 
 Added by feedback round 6's farm panel (#50, F70-F72, W1, 2026-12-05), awaiting the owner, on both
 clients: FARM-36, new (a pause keeps the full view, its hint one line, Resume · Finish · Details ·
-Sessions, and a minimized panel minimized), and FARM-1, FARM-26, FARM-32, FARM-34 and FARM-35 amended
+Sessions, and a minimized panel minimized), and FARM-1, FARM-14, FARM-26, FARM-32, FARM-34 and FARM-35 amended
 (no Gold per hour table; the chips two rows of two, each as wide as the box above it).
 
 Added by the Toasts page's Presets tab (#47, T1, 2026-12-05), awaiting the owner, on both clients:

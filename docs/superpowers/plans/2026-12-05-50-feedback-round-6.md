@@ -37,7 +37,7 @@
 | R0 | Spec, plan, issue #50 | done | `R0-50: Feedback round 6 spec and plan` |
 | K1 | Independent locks, master lock-all row, v21, the `history` verb's lock half, launcher and marks (F67, F69) | done | `K1-50: Independent locks, Lock frame as lock all, schema v21 and the history verb's lock half`, `K1b-50: Review fixes: options-ui-§15 register row, Lock frame notes, B.LockExtra removed` |
 | K2 | Independent test mode, the master test-all act, the `history` verb's test half (F68, F69) | done | `K2-50: Independent test mode, Test mode as test all and the history verb's test half`, `K2b-50: Review fixes: /lh toast test toggles the toast part, any part excludes the simulator, diagnostics names the parts` |
-| W1 | Farm panel: Gold per hour gone, chips 2×2, paused full view (F70–F72) | done | `W1-50: Farm panel drops Gold per hour, chips two rows of two, paused keeps the full view` |
+| W1 | Farm panel: Gold per hour gone, chips 2×2, paused full view (F70–F72) | done | `W1-50: Farm panel drops Gold per hour, chips two rows of two, paused keeps the full view`, `W1b-50: Review fixes: FARM-14 names the paused four-button row and joins the amended list` |
 | T1 | Toast defaults gap 1 and bar 1; the empty slot's editor (F73–F75) | todo | |
 | T2 | Presets reset the whole feed; wording; the tab path's persistence test (F76) | todo | |
 | R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |
