@@ -469,9 +469,12 @@ function BrowserTable.ToggleHistoryTest()
 end
 
 -- The four parts, in the order the master act switches them (history first: it publishes the samples
--- the others' windows may read). Each is { name, has(), on(), set(on, why) }; `has` is false for a
--- part whose module is not loaded, which the master neither reads nor switches. Published for the
--- tests, which stand in for `on` and `set`.
+-- the others' windows may read). Each is { name, has(), on(), set(on, why), reveal() }; `has` is false
+-- for a part whose module is not loaded, which the master neither reads nor switches. `reveal`
+-- (optional) brings back the windows of a part already on, which the master's start does not switch
+-- (#51, F77): since #50 K2 a part outlives its closed window (the History strip's end stops History
+-- alone, and the farm panel's close mark leaves the farm part on), so without it `/lh test` showed
+-- no farm window. Published for the tests, which stand in for `on` and `set`.
 local function T() return NS.Toasts end
 local function FP() return NS.FarmPanel end
 local function HT() return NS.HoldingsTip end
@@ -479,7 +482,10 @@ local TEST_PARTS = {
   { name = "history",
     has = function() return true end,
     on  = function() return BrowserTable.testMode == true end,
-    set = function(on, why) return BrowserTable:SetTestMode(on, why) end },
+    set = function(on, why) return BrowserTable:SetTestMode(on, why) end,
+    reveal = function()
+      if BrowserTable.testMode and NS.Browser and NS.Browser.Show then NS.Browser:Show() end
+    end },
   { name = "toast",
     has = function() return T() ~= nil and T().SetTestMode ~= nil end,
     on  = function() return T()._testMode == true end,
@@ -487,7 +493,8 @@ local TEST_PARTS = {
   { name = "farm",
     has = function() return FP() ~= nil and FP().SetTestMode ~= nil and FP().TestModeOn ~= nil end,
     on  = function() return FP().TestModeOn() end,
-    set = function(on) FP():SetTestMode(on) return true end },
+    set = function(on) FP():SetTestMode(on) return true end,
+    reveal = function() if FP().RevealTest then FP():RevealTest() end end },
   { name = "tooltip",
     has = function() return HT() ~= nil and HT().ShowPlaceholder ~= nil end,
     on  = function() return HT()._placeholderUp == true end,
@@ -513,8 +520,9 @@ end
 BrowserTable.AnyTestOn = anyTestOn
 
 --- The master act: every part on or off together. A start testModeRefusal turns away starts no
---- part, prints one line and answers false; otherwise each part not yet at `on` is switched, the
---- panel is repainted once, and the answer is true.
+--- part, prints one line and answers false; otherwise each part not yet at `on` is switched (and on a
+--- start each part already on brings its windows back), the panel is repainted once, and the answer
+--- is true.
 function BrowserTable:SetAllTestMode(on, why)
   on = on and true or false
   local refusal = on and testModeRefusal()
@@ -525,7 +533,11 @@ function BrowserTable:SetAllTestMode(on, why)
   holdRepaint = true
   local ok, err = pcall(function()
     for _, part in ipairs(TEST_PARTS) do
-      if part.has() and part.on() ~= on then part.set(on, why) end
+      if part.has() and part.on() ~= on then
+        part.set(on, why)
+      elseif on and part.has() and part.reveal then
+        part.reveal()
+      end
     end
   end)
   holdRepaint = false

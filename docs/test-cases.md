@@ -2840,7 +2840,7 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (31)
+### test_farm_tab.lua (37)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
@@ -2859,11 +2859,17 @@ Total.
 - FarmTab: a test-mode sample row refuses Rename and Delete with the line
 - FarmTab: a simulation's row edits the simulation's store; a live reference is refused there
 - FarmTab: SessionName trims, cuts on a character boundary and falls back
-- FarmTab: TD.Publish publishes the farm sample and clears it, and says so on the bus
+- FarmTab: the farm part publishes the farm sample and clears it, and says so on the bus (F77)
 - FarmTab: test mode publishes the sample, and combat start ends it and clears the sample
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
 - FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
+- FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77)
+- FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)
+- FarmPanel: windows the player opened stay open through farm test mode and read the real sessions after (F77)
+- FarmPanel: a live session started in farm test mode takes the panel; ending the part keeps it (F77)
+- TestMode: /lh test reopens the farm panel closed while the farm part stayed on (F77, the #50 K2 cause)
+- FarmPanel: /lh farm test says what it did (F77)
 - FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel
 - FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
 - FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
@@ -3637,7 +3643,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 43 |
 | test_farm_details.lua | 36 |
-| test_farm_tab.lua | 31 |
+| test_farm_tab.lua | 37 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 15 |
@@ -3671,4 +3677,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3128** |
+| **Total** | **3134** |

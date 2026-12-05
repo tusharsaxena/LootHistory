@@ -114,8 +114,9 @@ function FP:ToggleLock()
 end
 
 -- F13: test mode's running sample (FarmTestData.Running), shown only while no live session is open
--- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the panel.
-local testSample, openedByTest = nil, false
+-- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the
+-- panel, and `sessionsByTest` the same of the docked sessions list (#51, F77).
+local testSample, openedByTest, sessionsByTest = nil, false, false
 
 --- The session the panel draws: the live (or simulated) one, else test mode's sample. The second
 --- answer says it is the sample.
@@ -757,7 +758,12 @@ function FP:ToggleTestSample()
     NS.Print(why)
     return false
   end
-  self:SetTestMode(not testSample)
+  local on = not testSample
+  self:SetTestMode(on)
+  -- Said in chat, as the other parts' verbs say theirs (#51, F77): a toggle that turned the part off
+  -- while its panel was closed used to read as nothing happening.
+  NS.Format("farm test %s", on and "on" or "off")
+  return true
 end
 
 --- Whether test mode's farm part is on (#50, F68): the running sample is held.
@@ -768,23 +774,61 @@ local function repaintTestAll()
   if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
 end
 
---- Test mode's farm part (F13; #50 F68: on its own, or through BrowserTable:SetAllTestMode): on, the
---- panel shows a running sample under the Test strip while no live session is open, opening it if
---- needed; off, the sample goes, and a panel test mode opened closes. A live session is always drawn
---- instead of the sample. The settings panel repaints, so the Test mode box re-reads every part.
+-- The farm part's sample sessions (#51, F77): published to NS.State.testFarm, which the session lists
+-- and the summary and Details windows read (Farm:ActiveStore, the "test" references), or cleared.
+-- FARM_CHANGED("store") says so on the bus; the docked list and the summary and Details windows are
+-- repainted at once rather than on their coalesced repaint, so one on a sample session closes the
+-- moment the sample goes; the History window's Farm tab reopens on its opening state.
+local function repaintFarmWindows()
+  if FP:SessionsShown() then FP:RefreshSessions() end
+  local FD = NS.FarmDetails
+  if not FD then return end
+  if FD:IsShown() then FD:Refresh() end
+  local summary = FD:SummaryWindow()
+  if summary and summary:IsShown() then FD:RefreshSummary() end
+end
+
+local function publishSample(now)
+  local FTD = NS.FarmTestData
+  testSample = now and FTD and FTD.Running(now) or nil
+  NS.State.testFarm = now and FTD and FTD.Build(now) or nil
+  if NS.Browser and NS.Browser.OnFarmSampleChanged then NS.Browser:OnFarmSampleChanged() end
+  NS.Farm:Changed("store")
+  repaintFarmWindows()
+end
+
+--- Bring the farm part's windows up (its start, and the master act on a part already on, #51 F77):
+--- the panel on the running sample, opened if needed, and the docked sessions list beside it. A live
+--- session is drawn instead of the sample and keeps the panel as the player left it.
+function FP:RevealTest()
+  if not testSample then return end
+  if NS.Farm:Active() then return self:Refresh() end
+  if not self:IsShown() then
+    self:Show()
+    openedByTest = self:IsShown()
+  end
+  if self:IsShown() and not self:SessionsShown() then
+    self:ShowSessions()
+    sessionsByTest = self:SessionsShown()
+  end
+  return self:Refresh()
+end
+
+--- Test mode's farm part (F13; #50 F68: on its own, or through BrowserTable:SetAllTestMode; #51 F77):
+--- on, the panel shows a running sample under the Test strip while no live session is open, opening
+--- it and its sessions list if needed, and every session list reads the sample sessions; off, both
+--- samples go, the list test mode opened closes, and so does a panel test mode opened that draws no
+--- live session. The settings panel repaints, so the Test mode box re-reads every part.
 function FP:SetTestMode(on)
   if on then
-    testSample = NS.FarmTestData and NS.FarmTestData.Running(time()) or nil
+    publishSample(time())
     repaintTestAll()
-    if NS.Farm:Active() then return self:Refresh() end
-    if not self:IsShown() then
-      self:Show()
-      openedByTest = self:IsShown()
-    end
-    return self:Refresh()
+    return self:RevealTest()
   end
-  testSample = nil
+  publishSample(nil)
   repaintTestAll()
+  if sessionsByTest then self:HideSessions() end
+  sessionsByTest = false
   -- Closed only when test mode opened it and it still draws no session of the player's own.
   local close = openedByTest and not NS.Farm:Active()
   openedByTest = false
@@ -991,29 +1035,38 @@ local function ensureSessions()
   return f
 end
 
+-- The sessions the list shows, each as { s, char }: this character's saved sessions in
+-- Farm:ActiveStore(), or in test mode every sample session, whose characters are the History
+-- sample's and never this one (#51, F77).
 local function mySessions()
-  local mine = NS.Farm:ActiveStore()[NS.Util.PlayerKey()]
-  return mine and mine.sessions or {}
+  local store, out = NS.Farm:ActiveStore(), {}
+  local test = NS.FarmTab.StoreKind() == "test"
+  for char, mine in pairs(store) do
+    if test or char == NS.Util.PlayerKey() then
+      for _, s in ipairs(mine.sessions or {}) do out[#out + 1] = { s = s, char = char } end
+    end
+  end
+  return out
 end
 
---- The zone filter's choices: the primary zones of this character's saved sessions in
---- Farm:ActiveStore(), sorted, each once.
+--- The zone filter's choices: the primary zones of the sessions the list shows, sorted, each once.
 function FP.SessionZones()
   local seen, out = {}, {}
-  for _, s in ipairs(mySessions()) do
-    local z = s.primaryZone or ""
+  for _, e in ipairs(mySessions()) do
+    local z = e.s.primaryZone or ""
     if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
   end
   table.sort(out)
   return out
 end
 
---- This character's saved sessions in Farm:ActiveStore() in the zone filter's zone (every zone
+--- This character's saved sessions in Farm:ActiveStore() (every sample session in test mode, F77)
+--- in the zone filter's zone (every zone
 --- when none is picked), as list entries at AH value (F3) on the HUD's basis (F2), each zone's best
 --- starred. A pick no session has any more is dropped first.
 function FP.SessionEntries()
   local FT = NS.FarmTab
-  local kind, char = FT.StoreKind(), NS.Util.PlayerKey()
+  local kind = FT.StoreKind()
   local zone = FP.sessionsZone
   if zone then
     local found = false
@@ -1022,8 +1075,8 @@ function FP.SessionEntries()
   end
   local basis = FP.Basis()
   local out = {}
-  for _, s in ipairs(mySessions()) do
-    if not zone or s.primaryZone == zone then out[#out + 1] = FT.Entry(s, kind, char, "ah", basis) end
+  for _, m in ipairs(mySessions()) do
+    if not zone or m.s.primaryZone == zone then out[#out + 1] = FT.Entry(m.s, kind, m.char, "ah", basis) end
   end
   return FT.MarkBest(out, "ah", basis)
 end
@@ -1095,7 +1148,7 @@ end
 
 --- Stand-down: the bus target goes (the panel itself goes in the Hide step).
 function FP:Disable()
-  openedByTest = false   -- the stand-down hid the panel: test mode no longer owns it
+  openedByTest, sessionsByTest = false, false   -- the stand-down hid the panel: test mode no longer owns it
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev = nil

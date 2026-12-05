@@ -40,7 +40,7 @@ in `defaults/Global.lua`), so no migration was owed for it. The full field list 
 
 `Farm:LiveStore()` is `db.global.farm`. `Farm:Store()` is where writes go: the simulator's
 `NS.SimStores.farm` while a simulation runs, else the live store. `Farm:ActiveStore()` is what the
-lists read: test mode's `NS.State.testFarm` while test mode is on, else `Store()`. `Farm:Active()` is
+lists read: test mode's `NS.State.testFarm` while its farm part is on, else `Store()`. `Farm:Active()` is
 read-only (`Store()[me].active`); only `Farm:Mine()` creates a character's entry, so a read never
 writes saved data.
 
@@ -425,17 +425,32 @@ simulator's filter, so the simulated world's deliveries reach it through `NS.Del
 `tests/test_sim_store.lua` pins the saved `db.global.farm` byte-identical across every scenario, and a
 sim session tallying exactly the gains the feed sent.
 
-**Test mode** publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six finished sessions over
-the History sample's characters, in Isle of Dorn three times, the Ringing Deeps twice and Hallowfall
-once, each with 40 log lines, built from a fixed seed so two builds for one time are equal. The Farm
-tab and the sessions list read it through `ActiveStore()`; nothing writes it, so Rename and Delete
-refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never reads it:
-it reads `Store()` and always shows the live (or simulated) session. With none open, test mode gives
-the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running, under
-the amber Test strip, with no action row (its verbs would act on no session), stored nowhere. Test
-mode opens the panel for it if it was shut, and closes it again when test mode ends; a panel the
-player had open stays. Test mode ends at combat start,
-which clears the sample with it.
+**Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
+which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
+samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six
+finished sessions over the History sample's characters, over six days, in Isle of Dorn three times,
+the Ringing Deeps twice and Hallowfall once, each naming a subzone (`subzone`, Isle of Dorn two of
+them) and carrying 40 log lines, built from a fixed seed so two builds for one time are equal. The
+Farm tab, the panel's docked sessions list and the Session summary and Details windows read it
+through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
+test mode, since none belongs to the player's character, and the Farm tab reopens over every character
+(`B:OnFarmSampleChanged`, the per-tab views' preview rule). Nothing writes the sample, so Rename and
+Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never
+reads it: it reads `Store()` and always shows the live (or simulated) session. With none open, the part
+gives the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running,
+under the amber Test strip, with no action row (its verbs would act on no session), stored nowhere.
+
+The part's start (`FP:RevealTest`) opens the panel on the sample if it was shut, and the docked list
+beside it if that was shut; a live session open keeps the panel as the player left it. Its end clears
+both samples, repaints the lists and the two reading windows at once (a summary or Details window on a
+sample session closes, as one on a deleted session does), closes the list test mode opened, and closes
+the panel test mode opened unless it now draws a live session. A window the player opened stays and
+reads the real sessions again. The master act's start brings back the windows of a part already on
+(`TEST_PARTS[i].reveal`): since #50 K2 a part outlives its closed window (the History strip's end
+stops History alone, and the panel's close mark leaves the farm part on), so `/lh test` after that
+used to skip the farm part and show no farm window. Test mode ends at combat start, which clears the
+samples with it.
 
 ## Where to look next
 

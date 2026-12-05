@@ -39,7 +39,7 @@
 | Task | What | Status | Commits |
 |---|---|---|---|
 | R0 | Spec, plan, issue #51 | done | `R0-51: Feedback round 7 spec and plan` |
-| F1 | Farm test data in every farm window (F77) | todo | |
+| F1 | Farm test data in every farm window (F77) | done | `F1-51: Test mode's farm part fills every farm window and comes back on /lh test` |
 | F2 | Header stopwatch one color; sessions list row hover (F78, F79) | todo | |
 | F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | todo | |
 | T1 | Three slot rows, names, the migration (F81) | todo | |

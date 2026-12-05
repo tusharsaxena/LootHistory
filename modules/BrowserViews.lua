@@ -212,9 +212,26 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
+-- Whether `tab` shows a test-mode sample: every tab under the history part, and the Farm tab under
+-- the farm part too (#51, F77), whose sample sessions belong to the sample's characters.
+local function previewing(tab)
+  if NS.BrowserTable and NS.BrowserTable.testMode then return true end
+  return tab == "Farm" and NS.State ~= nil and NS.State.testFarm ~= nil
+end
+
 local function initialFor(tab)
-  if NS.BrowserTable and NS.BrowserTable.testMode then return stockView(tab), "all" end
+  if previewing(tab) then return stockView(tab), "all" end
   return savedViewOrStock(tab), "current"
+end
+
+--- The farm part of test mode published or cleared its sample (#51, F77): the Farm tab's parked
+--- state goes, and a Farm tab on the bar opens again on its opening state (every character while the
+--- sample shows, so no sample session hides behind "Current").
+function B:OnFarmSampleChanged()
+  live.Farm = nil
+  if not (B:GetWindow() and B:ActiveTab() == "Farm") then return end
+  self:RefreshFilterOptions()
+  self:ApplyView(initialFor("Farm"))
 end
 
 function B._forgetLive(tab)
@@ -472,7 +489,7 @@ end
 -- both land on the stock view over every character without writing.
 function B:SaveView()
   if not (NS.db and NS.db.profile) then return end
-  if NS.BrowserTable and NS.BrowserTable.testMode then
+  if previewing(B:ActiveTab()) then
     print("test mode is a preview: the view was not saved.")
     return
   end
@@ -486,7 +503,7 @@ end
 -- calls it with no argument and keeps the message.
 function B:ResetView(silent)
   local p = NS.db and NS.db.profile
-  local testMode = NS.BrowserTable and NS.BrowserTable.testMode
+  local testMode = previewing(B:ActiveTab())
   if p and not testMode and type(p.savedViews) == "table" then
     p.savedViews[B:ActiveTab()] = nil
     if next(p.savedViews) == nil then p.savedViews = nil end
