@@ -3340,12 +3340,11 @@ History window with no session → the farm mark (left of the lock) is the bare 
 no filled square behind it, the same size as the other marks; the lock, settings and close marks stay
 plain glyphs in their usual color. Start a session → the stopwatch turns green; `/lh farm pause` →
 yellow; an AFK or idle pause → orange; Finish → muted gray while the summary shows, white once it
-closes. It matches the panel's own title stopwatch in every state. Hover the farm mark → it lights in
+closes. The panel's own title stopwatch stays in the header icons' color (FARM-38). Hover the farm mark → it lights in
 the hover color and its tooltip opens; move off → it returns to the state color at once. Switch the
 skin (Settings › Appearance, Obsidian then Ka0s Default) with a session running → the stopwatch takes
 each skin's green and keeps it. Fail: a filled square behind the stopwatch, the stopwatch left in a
-previous state's color, the two stopwatches disagreeing, or the color lost after a hover or a skin
-switch. Result:
+previous state's color, or the color lost after a hover or a skin switch. Result:
 
 **FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60; #50 F71).** Client: both. Start
 a session → under the two boxes the four chips sit in two rows of two, Elapsed and Mobs, then Items
@@ -4283,7 +4282,9 @@ Result:
 Added by feedback round 7's farm header and sessions list (#51, F78, F79, F2, 2026-12-06), awaiting the
 owner, on both clients: FARM-38, new (the panel's title stopwatch in the header icons' one color in every
 state; a sessions-list row, docked and on the Farm tab, lit on hover in the History table's tint), and
-FARM-28 amended (the state colors are the History mark's and the badge's, not the panel's stopwatch).
+FARM-28 amended (the state colors are the History mark's and the badge's, not the panel's stopwatch),
+and FARM-33 amended (the History mark no longer matched against the panel's stopwatch, which keeps the
+header icons' color).
 
 Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
 clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and
