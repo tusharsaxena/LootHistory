@@ -210,8 +210,9 @@ local STAND_DOWN_STEPS = {
   -- The first-run skin picker is a frame this addon shows; it goes down unmarked, so it comes back
   -- on the next login the addon stands up for (core/SkinSetup.lua). The toast preset picker too
   -- (settings/ToastPresetPicker.lua, #46 F62), its preview restored and the test mode and lock it
-  -- found put back.
-  call("HideSkinPicker"), call("HideToastPresetPicker"),
+  -- found put back; and the Toasts page's Presets tab's preview the same way (#47), the lock left as
+  -- Toasts:Disable left it.
+  call("HideSkinPicker"), call("HideToastPresetPicker"), call("EndToastPresetsPreview"),
   -- The Tooltip page's icon browser (#34b, settings/PanelTooltip.lua): closed, and refusing an Open
   -- until the stand-up; the segment editor's icon buttons say why meanwhile.
   method("TooltipPage", "StandDown"),
@@ -382,7 +383,9 @@ function NS.BindLifecycle()
 end
 
 --- AceDB's OnProfileShutdown and OnDatabaseShutdown: the toast preset picker down, unmarked, while the
---- profile it opened on is still the active one (settings/ToastPresetPicker.lua).
+--- profile it opened on is still the active one (settings/ToastPresetPicker.lua); the Toasts page's
+--- Presets tab's preview restored the same way (settings/PanelToastPresets.lua, #47).
 function NS.OnProfileShutdown()
   if NS.HideToastPresetPicker then NS.HideToastPresetPicker() end
+  if NS.EndToastPresetsPreview then NS.EndToastPresetsPreview() end
 end

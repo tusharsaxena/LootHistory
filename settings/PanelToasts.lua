@@ -8,11 +8,13 @@ local makeMultiCheck = NS.Panel._makeMultiCheck
 
 -- The Toasts page (#38, toast spec docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md §9.1;
 -- D23, options-ui-§13/§14). The BANNER picks the feed every tab edits, and is the page's only picker:
--- the mockup's feed tabs became the banner, and the strip holds the sections (General, Layout, Style,
--- Motion, Countdown, Behavior; F28 keeps the banner the one picker, options-ui-§13/§14). The Layout
--- tab is a host tab keyed by its group: settings/PanelToastLayout.lua draws its editor. The pick is session state, never stored; each render hands it to the
--- rows filter as the page ctx's `unit` (settings/OptionsSetup.lua rowsForPage), so every control on
--- screen is bound to that feed's own path. Picking a feed keeps the tab.
+-- the mockup's feed tabs became the banner, and the strip holds the sections (General, Presets, Layout,
+-- Style, Motion, Countdown, Behavior; F28 keeps the banner the one picker, options-ui-§13/§14). The
+-- Layout tab is a host tab keyed by its group: settings/PanelToastLayout.lua draws its editor. The
+-- Presets tab (#47) is a host tab of its own, second: settings/PanelToastPresets.lua draws it. The
+-- pick is session state, never stored; each render hands it to the rows filter as the page ctx's
+-- `unit` (settings/OptionsSetup.lua rowsForPage), so every control on screen is bound to that feed's
+-- own path. Picking a feed keeps the tab.
 --
 -- THE ACTS sit on the General tab (options-ui-§14's escape): Test feed, Unlock/Lock and Reset feed.
 -- Reset style to skin closes the Style tab. The Hide sources picker is host-drawn under the Behavior
@@ -21,12 +23,17 @@ local makeMultiCheck = NS.Panel._makeMultiCheck
 
 local L = NS.L
 local selected = "main"   -- the banner's pick: session state
+local rendering = false   -- true while render runs: a write it makes (a leave's restore) redraws nothing
+local lastTab             -- the tab the last render drew, so a render can tell the Presets tab was left
+
+-- The Presets tab's key (#47): settings/PanelToastPresets.lua draws it, second, before Layout.
+TP.PRESETS_TAB = "Presets"
 
 --- The feed the page edits now.
 function TP.Selected() return selected end
 
 local function redraw()
-  if TP.ctx then O.RefreshPanel(TP.ctx, true) end
+  if TP.ctx and not rendering then O.RefreshPanel(TP.ctx, true) end
 end
 
 --- Redraw the page when it shows (an unlock made elsewhere, review of F32); a hidden page redraws on
@@ -173,73 +180,65 @@ local function drawHideSources(ctx)
   if row and scroll and makeMultiCheck then makeMultiCheck(ctx, row, scroll) end
 end
 
--- The Presets row (#46 F63's settings half): page-wide, so it closes the General tab under its own
--- heading right after the alert row's, on whichever feed the banner picked. The dropdown shows the
--- player's pick, or else the preset the feeds match now (NS.ToastPresets.Match), or none; the pick is
--- session state and writes nothing. Apply preset... goes through the preset confirm
--- (NS.ToastPresets.Confirm), which writes the three feeds in one batch on Accept. A preset is an act
--- over many rows, not a stored setting, so the dropdown is a path-less row bound to the pick (the
--- library's record-backed arm, as the Layout tab's Copy to is) and the button the library's
--- InlineButtonPair; both are drawn from the alert row's afterSubgroup hook.
-TP.PRESETS_SUBGROUP = "Presets (all feeds)"
-local presetPick   -- the dropdown's pick, cleared by an apply; never stored
-
-local function shownPreset() return presetPick or NS.ToastPresets.Match() end
-
-local function applyPreset()
-  local id = shownPreset()
-  if not id then return NS.Print(L["Pick a toast preset first."]) end
-  presetPick = nil
-  return NS.ToastPresets.Confirm(id)
-end
-
-local function presetValues()
-  local TPr, out = NS.ToastPresets, {}
-  for i, id in ipairs(TPr.Names()) do out[i] = { value = id, text = TPr.ChoiceLabel(id) } end
-  return out
-end
-
-local function drawPresets(ctx)
-  if not NS.ToastPresets then return end
-  O.RenderRows(ctx, { { field = "toastPreset", type = "string", subgroup = L[TP.PRESETS_SUBGROUP],
-    label = L["Preset"], values = presetValues,
-    tooltip = L["Where the toast feeds sit and what they show, set in one go. The preset the feeds match "
-      .. "now is shown; none shows once you change one. Picking writes nothing: Apply preset... does."],
-    get = function() return shownPreset() end, set = function(v) presetPick = v end } })
-  O.InlineButtonPair(ctx,
-    { text = L["Apply preset\226\128\166"],
-      tooltip = L["Replace where the toast feeds sit and what they show with the picked preset. Their look "
-        .. "is kept. Asks first."],
-      onClick = guarded(applyPreset) }, nil)
-end
-
 -- ── the render ───────────────────────────────────────────────────────────────────────────────
 
 -- The Layout tab's editor (F20), reached at call time: settings/PanelToastLayout.lua loads below.
 local function drawLayout(ctx) NS.ToastLayoutPage.Draw(ctx) end
+-- The Presets tab (#47), reached at call time: settings/PanelToastPresets.lua loads below.
+local function drawPresetsTab(ctx) NS.ToastPresetsTab.Draw(ctx) end
 
 local TAB_OPTS = {
-  afterSubgroup = { Details = drawHideSources, [NS.SchemaToasts.ALERTS_SUBGROUP] = drawPresets },
-  tabs = { { key = "Layout", label = "Layout", render = drawLayout } },
+  afterSubgroup = { Details = drawHideSources },
+  tabs = {
+    { key = TP.PRESETS_TAB, label = L["Presets"], before = "Layout", render = drawPresetsTab,
+      tooltip = L["Set where all three toast feeds sit and what they show in one go, previewed on your "
+        .. "screen first."] },
+    { key = "Layout", label = "Layout", render = drawLayout },
+  },
   disabledFor = function() return NS.AddonIsOff and NS.AddonIsOff() end,
   disabledNotice = "Loot History is disabled. Nothing here takes effect until Enable Loot History is ticked "
     .. "(the General page > Master controls).",
   rerender = function(ctx) O.RefreshPanel(ctx, true) end,
 }
 
-local function render(ctx)
+--- A render that finds the page moved off the Presets tab ends the preview that tab put up (#47 P3):
+--- a tab click sets `ctx.activeTab` and re-renders through TAB_OPTS.rerender, so this is the leave.
+local function noteTab(ctx)
+  local now = ctx.activeTab
+  if lastTab == TP.PRESETS_TAB and now ~= TP.PRESETS_TAB and NS.ToastPresetsTab then
+    NS.ToastPresetsTab.Leave()
+  end
+  lastTab = now
+end
+
+local function draw(ctx)
   -- The Layout tab's reorder controller first, before any widget is made (options-ui-§18).
   if NS.ToastLayoutPage then NS.ToastLayoutPage.Cancel(ctx) end
   O.ClearScroll(ctx)
   ctx.unit = selected
-  O.PageBanner(ctx, {
-    label = L["Feed"], list = C.TOAST_FEED_LABEL, order = C.TOAST_FEEDS, value = selected,
-    tooltip = L["The feed every tab below edits."],
-    onSelect = function(fid) TP.Select(fid) end,
-    acts = bannerActs(),
-  })
+  -- No Feed banner on the Presets tab (#47 P4, a ratified options-ui-§14 deviation): a preset sets
+  -- all three feeds, and a banner act taken during its preview would be undone by the restore.
+  if ctx.activeTab ~= TP.PRESETS_TAB then
+    O.PageBanner(ctx, {
+      label = L["Feed"], list = C.TOAST_FEED_LABEL, order = C.TOAST_FEEDS, value = selected,
+      tooltip = L["The feed every tab below edits."],
+      onSelect = function(fid) TP.Select(fid) end,
+      acts = bannerActs(),
+    })
+  end
   O.RenderTabbedSchema(ctx, NS.SchemaToasts.PAGE, TP.AFTER_GROUP, nil, TAB_OPTS)
+  lastTab = ctx.activeTab   -- as settled: the first render of a fresh page lands on General
   if ctx.scroll and ctx.scroll.DoLayout then ctx.scroll:DoLayout() end
+end
+
+local function render(ctx)
+  rendering = true
+  local ok, err = pcall(function()
+    noteTab(ctx)
+    draw(ctx)
+  end)
+  rendering = false
+  if not ok then error(err, 0) end
 end
 TP._render = render   -- tests only
 
@@ -256,5 +255,9 @@ function TP.Build(mainCategory)
   ctx.rebuilders = {}
   ctx.panel.defaultsOnClick = function() O.RestoreDefaults(NS.SchemaToasts.PAGE, ctx); redraw() end
   O.SetRenderer(ctx, render)
+  -- Closing Settings, or moving to another page, ends the Presets tab's preview (#47 P3).
+  if ctx.panel.HookScript then
+    ctx.panel:HookScript("OnHide", function() if NS.ToastPresetsTab then NS.ToastPresetsTab.Leave() end end)
+  end
   Settings.RegisterCanvasLayoutSubcategory(mainCategory, ctx.panel, "Toasts")
 end

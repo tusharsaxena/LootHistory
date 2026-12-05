@@ -107,6 +107,8 @@ function NS.OnProfileEvent(event, key)
   -- down already at OnProfileShutdown, restoring its preview into the profile it opened on; a reset or
   -- a copy replaced the profile whole, so no snapshot is written over the replacement.
   if NS.HideToastPresetPicker then NS.HideToastPresetPicker(event ~= "OnProfileChanged") end
+  -- The Toasts page's Presets tab's preview (settings/PanelToastPresets.lua, #47), the same way.
+  if NS.EndToastPresetsPreview then NS.EndToastPresetsPreview(event ~= "OnProfileChanged") end
   -- Then, before anything rebuilds: the new profile's skin (core/SkinSetup.lua). Skin:SetChoice
   -- repaints every recorded frame and fires OnLooksChanged whether or not the History window was
   -- ever built (B:AdoptProfile returns early when it was not), so the skin cannot depend on it. No

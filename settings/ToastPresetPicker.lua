@@ -41,7 +41,9 @@ local _, NS = ...
 -- on (NS.Toasts:SetTestMode, the toast half of `/lh test`), so the real feeds show samples where they
 -- will sit. Apply keeps it, turns test mode off and locks the feeds; Not now, the close mark, Escape
 -- and this addon's own hides restore the snapshot and put back the test mode and the lock they found
--- (the lock through NS.Toasts:SetUnlocked, the seam `/lh toast unlock` drives).
+-- (the lock through NS.Toasts:SetUnlocked, the seam `/lh toast unlock` drives). The mechanics are
+-- NS.ToastPresets' preview helpers, shared with the Toasts page's Presets tab (#47); the two never
+-- both hold a preview: opening this window ends the tab's, and a pick on the tab takes this one down.
 --
 -- THE CONFIRM. The first-run showing's Apply asks nothing (the profile is new). An on-demand showing's
 -- Apply ends the preview with a restore and hands the pick to NS.ToastPresets.Confirm, the StaticPopup
@@ -92,49 +94,15 @@ end
 local function choiceLabel(id) return NS.ToastPresets.ChoiceLabel(id) end
 
 -- ── the toast test mode and the lock ─────────────────────────────────────────────────────────
+-- The preview's mechanics are NS.ToastPresets' (modules/ToastPresets.lua, shared with the Toasts
+-- page's Presets tab); `state` carries the fields they read and write.
 
-local function testModeOn() return NS.Toasts ~= nil and NS.Toasts._testMode == true end
-
-local function setTestMode(on)
-  local T = NS.Toasts
-  if T and T.SetTestMode and testModeOn() ~= (on == true) then T:SetTestMode(on) end
-end
-
-local function anyUnlocked() return next(NS.State.toastUnlocked) ~= nil end
-
---- Every feed back to `want` ({ [fid] = true } unlocked, else locked), through the unlock seam.
-local function setUnlocked(want)
-  local T = NS.Toasts
-  if not (T and T.SetUnlocked) then return end
-  for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
-    local on = want[fid] == true
-    if (NS.State.toastUnlocked[fid] == true) ~= on then T:SetUnlocked(fid, on) end
-  end
-end
-
---- What the window found at open: the toast test mode and the unlocked feeds.
-local function recordFound()
-  state.testAtOpen = testModeOn()
-  local u = {}
-  for fid in pairs(NS.State.toastUnlocked) do u[fid] = true end
-  state.unlockedAtOpen = u
-end
-
---- The test mode and lock the window found, put back. On a stood-down addon the lock stays as
---- Toasts:Disable left it (every feed locked): an unlock there would show a draggable feed with
---- samples while the addon is off.
-local function putBackFound()
-  setTestMode(state.testAtOpen)
-  if NS.IsStoodDown and NS.IsStoodDown() then return end
-  setUnlocked(state.unlockedAtOpen)
-end
-
---- The preview this window started, restored (one batch; refused, writing nothing, on another profile).
-local function restorePreview()
-  local snap = state.snap
-  state.snap = nil
-  if snap then NS.ToastPresets.Restore(snap) end
-end
+local TPr = NS.ToastPresets
+local function testModeOn() return TPr.TestModeOn() end
+local function setTestMode(on) TPr.SetTestMode(on) end
+local function anyUnlocked() return TPr.AnyUnlocked() end
+local function putBackFound() TPr.PutBackFound(state) end
+local function restorePreview() TPr.PreviewRestore(state) end
 
 local function toggleLock()
   if NS.Toasts and NS.Toasts.RunVerb then NS.Toasts:RunVerb(anyUnlocked() and "lock" or "unlock") end
@@ -177,9 +145,7 @@ local function apply()
   local sel = state.sel
   if not (state.picked and sel) then return dismiss() end
   if state.firstRun then
-    state.snap = nil
-    setTestMode(false)
-    setUnlocked({})
+    TPr.PreviewKeep(state)
     finish()
     NS.Print(L["Toast preset applied: %s."]:format(L[NS.ToastPresets.Label(sel)]))
     return
@@ -193,10 +159,8 @@ end
 --- A pick: snapshot once, write the preset, toast test mode on.
 local function pick(id)
   if not NS.ToastPresets.Find(id) then return end
-  if not state.snap then state.snap = NS.ToastPresets.Snapshot() end
   state.sel, state.picked = id, true
-  NS.ToastPresets.Apply(id)
-  setTestMode(true)
+  TPr.PreviewPick(state, id)
   refresh()
 end
 
@@ -256,11 +220,13 @@ local function plainClose(parent, onClick)
 end
 
 --- The gear: the window down as Not now (its latch set, no skin picker over the panel), then
---- Settings on the Toasts page, where its Presets row is.
+--- Settings on the Toasts page's Presets tab (#47).
 local function openSettings()
   toSettings = true
   dismiss()
   toSettings = false
+  local TP = NS.ToastsPage
+  if TP and TP.ctx and NS.ToastPresetsTab then TP.ctx.activeTab = NS.ToastPresetsTab.KEY end
   local O = NS.Options
   if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Toasts") end
 end
@@ -387,8 +353,11 @@ end
 local function show(firstRun)
   local f = Picker.frame or build()
   if not f:IsShown() then
+    -- One preview at a time (#47 P5): the Presets tab's ends first, restored, so what is found is
+    -- the player's own.
+    if NS.EndToastPresetsPreview then NS.EndToastPresetsPreview() end
     state.sel, state.picked, state.snap, state.firstRun = NS.ToastPresets.Match(), false, nil, firstRun
-    recordFound()
+    TPr.RecordFound(state)
     place(f)
   end
   if NS.HideSkinPicker then NS.HideSkinPicker() end

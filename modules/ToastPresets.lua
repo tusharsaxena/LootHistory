@@ -54,7 +54,7 @@ function TPr.FeedCount(name) return field(name, "feeds") end
 function TPr.Description(name) return field(name, "description") end
 
 --- The preset's line in a dropdown, "Expert - 3 feeds": the first-run picker's and the Toasts
---- page's Presets row's (settings/ToastPresetPicker.lua, settings/PanelToasts.lua). nil when unknown.
+--- page's Presets tab's (settings/ToastPresetPicker.lua, settings/PanelToastPresets.lua). nil when unknown.
 function TPr.ChoiceLabel(name)
   local label, n = TPr.Label(name), TPr.FeedCount(name)
   if not label then return nil end
@@ -181,6 +181,79 @@ function TPr.Restore(snap)
   return write(snap.feeds, "restore", "presets")
 end
 
+-- ── the preview (F62's picker and #47's Presets tab) ─────────────────────────────────────────
+--
+-- A preview is a preset written for real with toast test mode on, so the feeds show samples where
+-- they will sit, and undone by writing the snapshot back. Its owner keeps the session state in a table
+-- of its own, `st`: `snap` (the feeds before the first pick; nil while nothing is previewed),
+-- `testAtOpen` and `unlockedAtOpen` (the test mode and the unlocked feeds found). The first-run picker
+-- (settings/ToastPresetPicker.lua) records what it found when it opens; the Toasts page's Presets tab
+-- (settings/PanelToastPresets.lua) at its first pick. Test mode goes through NS.Toasts:SetTestMode
+-- (the toast half of `/lh test`), the lock through NS.Toasts:SetUnlocked (the seam `/lh toast unlock`
+-- drives). Only one owner previews at a time (#47 P5); the owners see to that.
+
+--- Whether toast test mode is on.
+function TPr.TestModeOn() return NS.Toasts ~= nil and NS.Toasts._testMode == true end
+
+--- Toast test mode on or off, when it is not already.
+function TPr.SetTestMode(on)
+  local T = NS.Toasts
+  if T and T.SetTestMode and TPr.TestModeOn() ~= (on == true) then T:SetTestMode(on) end
+end
+
+--- Whether any feed is unlocked.
+function TPr.AnyUnlocked() return next(NS.State.toastUnlocked) ~= nil end
+
+--- Every feed back to `want` ({ [fid] = true } unlocked, else locked), through the unlock seam.
+function TPr.SetUnlocked(want)
+  local T = NS.Toasts
+  if not (T and T.SetUnlocked) then return end
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local on = want[fid] == true
+    if (NS.State.toastUnlocked[fid] == true) ~= on then T:SetUnlocked(fid, on) end
+  end
+end
+
+--- What the owner found: the toast test mode and the unlocked feeds, into `st`.
+function TPr.RecordFound(st)
+  st.testAtOpen = TPr.TestModeOn()
+  local u = {}
+  for fid in pairs(NS.State.toastUnlocked) do u[fid] = true end
+  st.unlockedAtOpen = u
+end
+
+--- The test mode and lock `st` found, put back. On a stood-down addon the lock stays as Toasts:Disable
+--- left it (every feed locked): an unlock there would show a draggable feed with samples while the
+--- addon is off.
+function TPr.PutBackFound(st)
+  TPr.SetTestMode(st.testAtOpen)
+  if NS.IsStoodDown and NS.IsStoodDown() then return end
+  TPr.SetUnlocked(st.unlockedAtOpen or {})
+end
+
+--- A pick: the feeds snapshotted once (the first pick of a preview), preset `id` written (one batch)
+--- and toast test mode on. Answers what TPr.Apply answers.
+function TPr.PreviewPick(st, id)
+  if not st.snap then st.snap = TPr.Snapshot() end
+  local ok, err = TPr.Apply(id)
+  TPr.SetTestMode(true)
+  return ok, err
+end
+
+--- The preview `st` holds, restored (one batch; refused, writing nothing, on another profile).
+function TPr.PreviewRestore(st)
+  local snap = st.snap
+  st.snap = nil
+  if snap then TPr.Restore(snap) end
+end
+
+--- The preview kept: the snapshot dropped, test mode off and every feed locked.
+function TPr.PreviewKeep(st)
+  st.snap = nil
+  TPr.SetTestMode(false)
+  TPr.SetUnlocked({})
+end
+
 -- ── schema v20 (F62) ─────────────────────────────────────────────────────────────────────────
 
 --- core/Database.lua's v19 -> v20 step: `settings.toasts.presetPickerSeen = true` in every stored
@@ -211,21 +284,25 @@ end
 -- ── the slash verb and its confirm (F63) ─────────────────────────────────────────────────────
 
 --- Apply preset `id` and say so on one line. A preset picker previewing meanwhile takes the apply
---- as its new baseline (settings/, when it is loaded), so its Not now keeps what the player confirmed.
-function TPr.ApplyAndSay(id)
+--- as its new baseline (settings/, when it is loaded), so its Not now keeps what the player confirmed;
+--- so does the Toasts page's Presets tab (#47 P5). `from` names who asked ("tab": the tab's own Apply
+--- preset..., which keeps its preview rather than putting back what it found).
+function TPr.ApplyAndSay(id, from)
   local ok = TPr.Apply(id)
   if ok then NS.Print(L["Toast preset applied: %s."]:format(TPr.Label(id))) end
   if ok and type(NS.ToastPresetPickerAdopt) == "function" then NS.ToastPresetPickerAdopt() end
+  if ok and type(NS.ToastPresetsTabAdopt) == "function" then NS.ToastPresetsTabAdopt(from) end
   return ok and true or false
 end
 
---- Ask first (StaticPopup), then apply on Accept. With no popup to draw, apply at once.
-function TPr.Confirm(name)
+--- Ask first (StaticPopup), then apply on Accept. With no popup to draw, apply at once. `from` is
+--- handed to TPr.ApplyAndSay on Accept.
+function TPr.Confirm(name, from)
   local id = TPr.Find(name)
   if not id then return false end
   local dialog = StaticPopupDialogs and StaticPopupDialogs[TPr.POPUP]
-  if not (dialog and type(StaticPopup_Show) == "function") then return TPr.ApplyAndSay(id) end
-  StaticPopup_Show(TPr.POPUP, TPr.Label(id), nil, { name = id })
+  if not (dialog and type(StaticPopup_Show) == "function") then return TPr.ApplyAndSay(id, from) end
+  StaticPopup_Show(TPr.POPUP, TPr.Label(id), nil, { name = id, from = from })
   return true
 end
 
@@ -257,7 +334,7 @@ if type(StaticPopupDialogs) == "table" then
       .. "Their look is kept."],
     button1 = L["Apply"],
     button2 = L["Cancel"],
-    OnAccept = function(_, data) if data and data.name then TPr.ApplyAndSay(data.name) end end,
+    OnAccept = function(_, data) if data and data.name then TPr.ApplyAndSay(data.name, data.from) end end,
     timeout = 0, whileDead = true, hideOnEscape = true,
     preferredIndex = 3,
   }
