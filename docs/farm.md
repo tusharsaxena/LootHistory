@@ -47,8 +47,9 @@ writes saved data.
 **Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
 the farm session holds no registration at all: no row, event, message, hook or timer, and
 `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
-follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the three event
-rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA` and `PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
+follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the five event
+rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80) and
+`PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
 `PLAYER_QUITING`, `LOGOUT_CANCEL`) straight on `Farm.__ev`, the `Ka0s_LootHistory_Gain` receiver, the
 `Database:OnWrite` cost hook, `GainFeed:SetFarm(C.FARM.GAIN_KINDS)` and the idle ticker. The
@@ -81,7 +82,16 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
   and leave the `standDown` pause alone.
 - **A back-bank across a zone change** (the idle rule banking back to a gain made in an earlier zone)
   takes the idle span back from the zone stretches that already banked it, newest first (read from the
-  `z` log lines), so the zones' seconds never sum past `activeSec`.
+  `z` log lines), so the zones' seconds never sum past `activeSec`. The subzones' seconds are taken
+  back the same way from the open session's stretch trail (`subTrail`, below).
+- **Subzones (#51 F80).** Beside `zoneSec` the session banks seconds per zone and subzone
+  (`subSec[zone][subzone]`; `""` is time with no subzone text), read through `Compat.Zone`'s second
+  answer on both clients. A subzone move (`ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, or a zone move that
+  also changes it) banks the stretch it closes and starts the next; it is not logged, so the Details
+  log keeps its zone lines only, and it does not repaint. The open session keeps a trail of its place
+  stretches since the clock last started (`subTrail`, at most 64, dropped at finish), which only the
+  idle back-bank reads. An open session saved before #51 has no subzone until the first read, and
+  banks none before it.
 - Rates are per active hour and read `—` under `C.FARM.MIN_RATE_SEC` (60 s).
 
 ## The instance offer (D37)
@@ -142,7 +152,10 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
 stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`), sets `primaryZone` (the zone with
-the most time, a tie to the first seen), names the session after it, snapshots `totals`, trims the
+the most time, a tie to the first seen) and `primarySubzone` (the subzone with the most time **within
+the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
+F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
+renamed session keeps its name), snapshots `totals`, trims the
 log to `LOG_CAP` and drops the runtime fields. The session goes onto the saved list and the list is
 trimmed to `farmKeep`. **A session with an empty log is discarded** (F6) and the chat says
 `farm session discarded: nothing was gained.`; any log line, a pause line included, keeps it. Only
@@ -229,7 +242,8 @@ while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
 
 These stamp `lastSeen` but never `lastGainAt`, so they do not hold off the idle pause. **Zones** and
 **deaths** come from the session's own rows: a zone change banks the time spent in the old zone and
-logs the new one; a death is counted even on a manual pause, since it is not a gain.
+logs the new one, and a subzone move banks the old subzone's time without a log line (#51 F80); a death
+is counted even on a manual pause, since it is not a gain.
 
 **Costs** (D19) come from a `Database:OnWrite` hook over the rows History writes: this character's
 `OUT` gold under `REPAIR`, `BUY` or `AH_POST_FEE`, and currency spent under `BUY`. The hook adds the
@@ -350,12 +364,18 @@ state's token). Smoke FARM-26 to FARM-29 and FARM-38.
 ## The sessions list and the summary (F9)
 
 **The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
-row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
-zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
+row: the zone filter on the left, a library dropdown listing **All zones** and then every place
+(zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
+(`FP.SessionZones`, sorted), and a Gross / Net switch on
 the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
 pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
-whose zone has no session left reads as All zones again. The columns are Date, Zone, Active, AH
-total, AH /h and the best-per-zone star; Zone is the flexible column, so it takes the spare width and
+whose zone has no session left reads as All zones again. The columns are Date, Zone (`Zone -
+Subzone`, the zone alone with no subzone), Active, AH total, AH /h and the best-per-hour star, one
+per zone and subzone. A session saved before #51 has no subzone, so it is its zone's own place: it
+takes no star from a subzoned session in the same zone, nor gives one. The footer's star hint reads
+"marks the best per hour in its zone and subzone", and the Farm tab's Zone column, its Zone filter
+(`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. Zone is the flexible
+column, so it takes the spare width and
 cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
 the Details window's are. Every second row is striped. Two hint lines close the window (click for
 the summary, double-click for the record, right-click to rename or delete, the star). On an install
@@ -363,7 +383,7 @@ without the library's dropdown the filter is not drawn and the list shows every 
 
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
-`chips = false`): the session's primary zone, the **Finished** badge in `text.muted`, the Gross / Net
+`chips = false`): the session's place (`FarmModel.Place`), the **Finished** badge in `text.muted`, the Gross / Net
 switch, then two meta lines (the date, the start and end times, active and paused time; the
 character in its class color and the zones by time spent), then the Vendor value and Auction value
 boxes. Under it three static tables with gold headings, column headers and striped rows:
@@ -414,7 +434,7 @@ inside a free-text field becomes `/`. Thirteen kinds round-trip through `FarmMod
 passes `LOG_CAP + LOG_BATCH` (2,100), counting them in `logDropped`, and Finish trims it to exactly
 `LOG_CAP` (2,000). Totals never come from the log, so a trim changes no total.
 
-`Farm.EstimateBytes(s)` is `256 + 60·log lines + 90·items + 40·(currencies + costs + zones)`, about
+`Farm.EstimateBytes(s)` is `256 + 60·log lines + 90·items + 40·(currencies + costs + zones + subzones)`, about
 110 KB for a full log, and a one-hour session writes a few hundred lines. `Farm:StorageStats()` sums it
 over every character's sessions, open ones included, and the General page's storage readout prints
 `Farm sessions: N (~X)` under the history line.
@@ -431,7 +451,7 @@ stop; each swap calls `Farm:OnStoreSwapped()` (Reconcile, then `FARM_CHANGED("st
 simulation `Store()` is the session store, so a live open session is never written and its idle
 ticker is down; `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
 and loot windows and is dropped unsaved at the stop. The panel shows it with the cyan Sim mode strip
-(the minimized panel wears the title badge instead). Farm's three event rows are absorbed by the
+(the minimized panel wears the title badge instead). Farm's five event rows are absorbed by the
 simulator's filter, so the simulated world's deliveries reach it through `NS.DeliverAll`.
 `tests/test_sim_store.lua` pins the saved `db.global.farm` byte-identical across every scenario, and a
 sim session tallying exactly the gains the feed sent.
@@ -441,8 +461,9 @@ which print `farm test on|off`, or with every part from `/lh test` and the Test 
 samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
 alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six
 finished sessions over the History sample's characters, over six days, in Isle of Dorn three times,
-the Ringing Deeps twice and Hallowfall once, each naming a subzone (`subzone`, Isle of Dorn two of
-them) and carrying 40 log lines, built from a fixed seed so two builds for one time are equal. The
+the Ringing Deeps twice and Hallowfall once, each filed under a subzone (`subSec` and
+`primarySubzone`, named for its place, #51 F80; Isle of Dorn two of them, so four stars) and carrying
+40 log lines, built from a fixed seed so two builds for one time are equal. The
 Farm tab, the panel's docked sessions list and the Session summary and Details windows read it
 through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character

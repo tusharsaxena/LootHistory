@@ -169,6 +169,99 @@ test("FarmModel Close: an empty log is discarded (F6); otherwise stamped, named,
   assertEqual(u.primaryZone, "Unknown")
 end)
 
+-- ── subzones (#51 F80) ───────────────────────────────────────────────────────────────────────
+
+test("FarmModel subzones: banked per zone and subzone; a subzone move is no zone change and no log line", function()
+  -- red under: a subzone move that logs a `z` line or answers true, or a stretch banked to the
+  -- subzone entered rather than the one left.
+  local s = FM().New(T0, 7, "Charone-Realm", "MAGE", "Isle of Dorn", "Rambleshire")
+  assertEqual(s.subzone, "Rambleshire")
+  assertFalse(FM().SetZone(s, "Isle of Dorn", T0 + 100, "Freywold Village"), "a subzone move is not a zone change")
+  assertEqual(#s.log, 0, "and is not logged")
+  assertEqual(s.subSec["Isle of Dorn"].Rambleshire, 100)
+  assertEqual(s.subzone, "Freywold Village")
+  assertFalse(FM().SetZone(s, "Isle of Dorn", T0 + 110, "Freywold Village"), "unchanged")
+  assertTrue(FM().SetZone(s, "Ringing Deeps", T0 + 150, "Gundargaz"))
+  assertEqual(s.subSec["Isle of Dorn"]["Freywold Village"], 50)
+  assertEqual(s.zoneSec["Isle of Dorn"], 150, "the zone still banks the whole stretch")
+  FM().Pause(s, "manual", T0 + 200)
+  assertEqual(s.subSec["Ringing Deeps"].Gundargaz, 50)
+  FM().SetZone(s, "Ringing Deeps", T0 + 300, "Opportunity Point")
+  FM().Resume(s, T0 + 400)
+  FM().Bank(s, T0 + 430)
+  assertEqual(s.subSec["Ringing Deeps"].Gundargaz, 50, "paused seconds are no subzone's")
+  assertEqual(s.subSec["Ringing Deeps"]["Opportunity Point"], 30)
+end)
+
+test("FarmModel subzones: Close files the session under its most-time subzone within its primary zone", function()
+  -- red under: the most-time subzone of any zone (Gundargaz, in the Deeps), or the last subzone.
+  local s = FM().New(T0, 7, "Charone-Realm", "MAGE", "Isle of Dorn", "Rambleshire")
+  FM().SetZone(s, "Isle of Dorn", T0 + 100, "Freywold Village")   -- Rambleshire 100
+  FM().SetZone(s, "Ringing Deeps", T0 + 250, "Gundargaz")         -- Freywold 150; Dorn 250
+  FM().SetZone(s, "Isle of Dorn", T0 + 450, "Rambleshire")        -- Gundargaz 200
+  FM().ApplyGain(s, gain("XP", { qty = 5 }), T0 + 460)
+  FM().Close(s, "manual", T0 + 480)                                -- Rambleshire 130; Dorn 280
+  assertEqual(s.primaryZone, "Isle of Dorn")
+  assertEqual(s.primarySubzone, "Freywold Village", "150 s beats Rambleshire's 130 s; Gundargaz is not Dorn's")
+  assertEqual(s.name, "Isle of Dorn - Freywold Village", "an unnamed session takes its place's name")
+  assertEqual(FM().Place(s), "Isle of Dorn - Freywold Village")
+  assertEqual(s.subTrail, nil, "the stretch trail is open-only")
+end)
+
+test("FarmModel subzones: no subzone text wins as none; a pre-#51 session reads its zone alone", function()
+  local s = FM().New(T0, 7, "Charone-Realm", "MAGE", "Isle of Dorn", "")
+  FM().SetZone(s, "Isle of Dorn", T0 + 300, "Rambleshire")
+  FM().ApplyGain(s, gain("XP", { qty = 5 }), T0 + 310)
+  FM().Close(s, "manual", T0 + 320)
+  assertEqual(s.primarySubzone, nil, "300 s with no subzone text beat 20 s in Rambleshire")
+  assertEqual(FM().Place(s), "Isle of Dorn")
+  assertEqual(FM().Place({ primaryZone = "Hallowfall" }), "Hallowfall", "a pre-#51 session")
+  assertEqual(FM().Place({}), "")
+  local r = FM().New(T0, 8, "Charone-Realm", "MAGE", "Isle of Dorn", "Rambleshire")
+  r.name = "My run"
+  FM().ApplyGain(r, gain("XP", { qty = 5 }), T0 + 1)
+  FM().Close(r, "manual", T0 + 30)
+  assertEqual(r.name, "My run", "a renamed session keeps its name")
+  local old = FM().New(T0, 9, "Charone-Realm", "MAGE", "Isle of Dorn")
+  old.subSec, old.subzone = nil, nil                                -- an open session saved before #51
+  FM().SetZone(old, "Isle of Dorn", T0 + 40, "Rambleshire")
+  FM().ApplyGain(old, gain("XP", { qty = 5 }), T0 + 41)
+  FM().Close(old, "manual", T0 + 100)
+  assertEqual(old.primarySubzone, "Rambleshire", "its subzone time counts from the first read")
+end)
+
+test("FarmModel subzones: an idle back-bank takes the idle span back from the subzones left last", function()
+  -- red under: subzone seconds left banked past the last gain, so the idle walk through
+  -- Freywold Village (200-500) would outweigh Rambleshire's 150 farmed seconds.
+  local s = FM().New(T0, 7, "Charone-Realm", "MAGE", "Isle of Dorn", "Rambleshire")
+  s.lastGainAt = T0 + 150
+  FM().SetZone(s, "Isle of Dorn", T0 + 200, "Freywold Village")
+  FM().SetZone(s, "Ringing Deeps", T0 + 500, "Gundargaz")
+  FM().SetZone(s, "Ringing Deeps", T0 + 550, "Opportunity Point")
+  FM().Pause(s, "idle", FM().IdleAt(s, T0 + 900, 5))
+  assertEqual(s.activeSec, 150)
+  assertEqual(s.subSec["Isle of Dorn"].Rambleshire, 150, "Rambleshire keeps its seconds up to the gain")
+  assertEqual(s.subSec["Isle of Dorn"]["Freywold Village"], 0, "the idle walk is no subzone's")
+  assertEqual(s.subSec["Ringing Deeps"].Gundargaz, 0)
+  assertEqual(s.subSec["Ringing Deeps"]["Opportunity Point"] or 0, 0)
+  assertEqual(FM().PrimarySubzone(s, "Isle of Dorn"), "Rambleshire")
+end)
+
+test("FarmModel BestPerZone: one star per zone and subzone; a pre-#51 session is a pair of its own", function()
+  -- red under: the star keyed on the zone alone (one star for all of Isle of Dorn).
+  local function done(id, sub, money)
+    return { id = id, primaryZone = "Isle of Dorn", primarySubzone = sub, activeSec = 3600, startedAt = id,
+             totals = { money = money, vendor = 0, ah = 0, costs = 0 } }
+  end
+  local list = { done(1, "Rambleshire", 100), done(2, "Rambleshire", 300), done(3, "Freywold Village", 50),
+                 done(4, nil, 900) }
+  local ids = FM().BestPerZone(list, "money")
+  local got = {}
+  for id in pairs(ids) do got[#got + 1] = id end
+  table.sort(got)
+  assertEqual(table.concat(got, ","), "2,3,4", "the pre-#51 session's 900 takes no star from Rambleshire")
+end)
+
 -- ── the packed log ───────────────────────────────────────────────────────────────────────────
 
 test("FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`", function()

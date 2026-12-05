@@ -10,8 +10,9 @@ local FTD = NS.FarmTestData
 -- ever sees it (Farm:Rename and Farm:Delete refuse a test row), and the panel draws FTD.Running.
 --
 -- The sessions: Isle of Dorn three times, the Ringing Deeps twice and Hallowfall once, each zone with
--- one best session (FarmModel.BestPerZone at AH, gross), over six days. Each names a subzone (#51
--- F80's `subzone`), Isle of Dorn two of them, so the zone and subzone pairs outnumber the zones. The
+-- one best session per zone and subzone (FarmModel.BestPerZone at AH, gross), over six days. Each
+-- files under a subzone (#51 F80: `subSec` per zone and subzone, `primarySubzone`, named for its
+-- FarmModel.Place), Isle of Dorn two of them, so the zone and subzone pairs outnumber the zones. The
 -- three newest reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
 -- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
@@ -104,11 +105,17 @@ local function fillLog(rng, s, spec, picks)
   end
 end
 
+-- Seconds with no subzone text in the primary zone: less than its subzone's, so the subzone wins.
+local NO_SUB_SEC = 240
+
 local function zoneTime(s, spec)
   local second = spec.zone2 and spec.sec2 or 0
-  s.zoneSec, s.zoneOrder = { [spec.zone] = spec.active - second }, { spec.zone }
+  local first = spec.active - second
+  s.zoneSec, s.zoneOrder = { [spec.zone] = first }, { spec.zone }
+  s.subSec = { [spec.zone] = { [spec.sub] = first - NO_SUB_SEC, [""] = NO_SUB_SEC } }
   if spec.zone2 then
     s.zoneSec[spec.zone2], s.zoneOrder[2] = second, spec.zone2
+    s.subSec[spec.zone2] = { [""] = second }
   end
 end
 
@@ -130,10 +137,11 @@ local function session(rng, now, spec, id)
   activity(rng, s)
   s.activeSec = spec.active
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"
-  s.primaryZone, s.name, s.subzone = spec.zone, spec.zone, spec.sub
-  s.zone = spec.zone2 or spec.zone
+  s.primaryZone, s.primarySubzone = spec.zone, spec.sub
+  s.name = FM.Place(s)
+  s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or spec.sub
   s.totals = FM.Totals(s)
-  s.runningSince, s.mobRing, s.mobPos, s.lastSeen = nil, nil, nil, nil
+  s.runningSince, s.mobRing, s.mobPos, s.lastSeen, s.subTrail = nil, nil, nil, nil, nil
   return s
 end
 
@@ -144,8 +152,8 @@ function FTD.Running(now)
   local s = session(sample().rng(SEED), now, spec, 1)
   s.startedAt = now - spec.active - spec.paused
   s.activeSec, s.runningSince, s.lastSeen = spec.active, now, now
-  s.endedAt, s.endReason, s.name, s.primaryZone = nil, nil, "", nil
-  s.zone, s.zoneSince = spec.zone, now
+  s.endedAt, s.endReason, s.name, s.primaryZone, s.primarySubzone = nil, nil, "", nil, nil
+  s.zone, s.subzone, s.zoneSince = spec.zone, spec.sub, now
   s.mobRing, s.mobPos = {}, 0
   s.totals = nil
   return s

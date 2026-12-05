@@ -909,7 +909,7 @@ local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
 local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it
 local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
 FP.SESSIONS_HINT = { "Click a row for its summary; double-click for its full record.",
-  "Right-click to rename or delete. %s marks the best per hour in its zone." }
+  "Right-click to rename or delete. %s marks the best per hour in its zone and subzone." }
 
 FP.sessionsZone = nil   -- the zone filter's pick, nil for All zones
 
@@ -1058,11 +1058,12 @@ local function mySessions()
   return out
 end
 
---- The zone filter's choices: the primary zones of the sessions the list shows, sorted, each once.
+--- The zone filter's choices: the places (zone and subzone, FarmModel.Place, #51 F80) of the sessions
+--- the list shows, sorted, each once.
 function FP.SessionZones()
   local seen, out = {}, {}
   for _, e in ipairs(mySessions()) do
-    local z = e.s.primaryZone or ""
+    local z = FarmModel.Place(e.s)
     if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
   end
   table.sort(out)
@@ -1085,7 +1086,7 @@ function FP.SessionEntries()
   local basis = FP.Basis()
   local out = {}
   for _, m in ipairs(mySessions()) do
-    if not zone or m.s.primaryZone == zone then out[#out + 1] = FT.Entry(m.s, kind, m.char, "ah", basis) end
+    if not zone or FarmModel.Place(m.s) == zone then out[#out + 1] = FT.Entry(m.s, kind, m.char, "ah", basis) end
   end
   return FT.MarkBest(out, "ah", basis)
 end

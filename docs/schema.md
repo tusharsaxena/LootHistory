@@ -620,11 +620,14 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
 -- a session
 {
   v = 1,                             -- the session's own shape stamp; a reshape migrates by `v`
-  id, name, char, classFile,         -- name: the primary zone at finish ("" while open), renamable (48 bytes)
+  id, name, char, classFile,         -- name: the place at finish, "Zone - Subzone" or the zone ("" while open), renamable (48 bytes)
   startedAt, endedAt, endReason,     -- endReason "manual" | "logout" | "stale"
   activeSec, runningSince, pauseReason,   -- the clock: banked seconds, epoch while running, the pause's reason
   lastGainAt, lastSeen, resumeOnLoad, wasRunning,
   zone, zoneSince, zoneSec = { [zone] = sec }, zoneOrder = { zone, ... }, primaryZone,
+  subzone, subSec = { [zone] = { [subzone] = sec } }, primarySubzone,   -- #51 F80; "" = no subzone text;
+                                     -- primarySubzone nil when none won (and on a session saved before #51)
+  subTrail = { { t, z, sb }, ... },  -- the open session only: its place stretches since the clock started
   items = { [itemID] = { link, q, qty, vu, au, src = { [SOURCE] = qty } } },   -- vu/au copper per unit or nil
   money = { [SOURCE] = copper }, currencies = { [currencyID] = { qty, src } },
   costs = { [REASON] = copper }, costCurrencies = { [currencyID] = qty },
@@ -638,7 +641,10 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
 ```
 
 - **No migration.** `farm = {}` and `farmKeep = 100` are declared in `defaults/Global.lua`, additive and
-  backfilled by AceDB, so `schemaVersion` did not move for them (the v11 precedent).
+  backfilled by AceDB, so `schemaVersion` did not move for them (the v11 precedent). The subzone
+  fields (#51 F80) are additive too, and the session's `v` stays 1: a session saved before them has no
+  `subSec` or `primarySubzone` and reads as its zone alone, and an open one starts banking subzones
+  at its first read.
 - **Writers.** `NS.Farm` (`modules/Farm.lua`) alone: start, the tallies, the edges, finish, the cap
   trim, and `Farm:Rename` / `Farm:Delete` (the Farm tab's and the sessions list's row menu, through
   their popups). A simulation writes `NS.SimStores.farm` instead and never the saved store; test

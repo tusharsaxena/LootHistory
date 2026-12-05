@@ -872,7 +872,7 @@ Total.
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
 
-### test_farm_model.lua (30)
+### test_farm_model.lua (35)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -883,6 +883,11 @@ Total.
 - FarmModel zones: a back-bank across several zone changes trims each stretch, newest first
 - FarmModel PrimaryZone: the most active seconds, a tie to the zone seen first
 - FarmModel Close: an empty log is discarded (F6); otherwise stamped, named, totaled, trimmed
+- FarmModel subzones: banked per zone and subzone; a subzone move is no zone change and no log line
+- FarmModel subzones: Close files the session under its most-time subzone within its primary zone
+- FarmModel subzones: no subzone text wins as none; a pre-#51 session reads its zone alone
+- FarmModel subzones: an idle back-bank takes the idle span back from the subzones left last
+- FarmModel BestPerZone: one star per zone and subzone; a pre-#51 session is a pair of its own
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
 - FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exactly 2000 at Finish
 - FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all
@@ -2672,7 +2677,7 @@ Total.
 
 - Dispatch: every capture registration comes from NS.EVENT_ROWS and the (target, event) set equals the pre-refactor snapshot
 - Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts
-- Dispatch: the farm session's three rows register on its own targets while a session is open, and go at finish
+- Dispatch: the farm session's five rows register on its own targets while a session is open, and go at finish
 - Dispatch: registered follows Enable/Disable, including trackLedger off
 - Dispatch: DeliverAll calls exactly the registered rows in order and isolates a raising row
 - Dispatch: a real event goes through NS.Deliver, and RealEventFilter answering true consumes it
@@ -2841,20 +2846,21 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (40)
+### test_farm_tab.lua (41)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
 - FarmTab: rows filter by Character, Zone and Search (name or zone); the open session is not listed
-- FarmTab: the test sample reproduces the mockup's rows, one star per zone
+- FarmTab: the test sample reproduces the mockup's rows, one star per zone and subzone
 - FarmTab: the sample is deterministic
 - FarmTab: the Total and Gross/h columns follow the measure
 - FarmTab: the tab lists the sessions newest first under its header band
 - FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscaled (#46 F64)
 - FarmTab: the Measure cycle is part of the tab's saved view
 - FarmTab: click opens the summary, double-click Details, right-click the menu
+- FarmTab: zone and subzone pairs: the Zone column, the filters, the star and the empty rename (#51 F80)
 - FarmTab: Rename asks with the name, renames, and an empty answer restores the zone
 - FarmTab: Delete confirms with the name and date, and deletes
 - FarmTab: a test-mode sample row refuses Rename and Delete with the line
@@ -2865,7 +2871,7 @@ Total.
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
 - FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
-- FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77)
+- FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77, F80)
 - FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)
 - FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)
 - FarmPanel: the docked list's Test strip end stops the farm part (F77 review)
@@ -3579,7 +3585,7 @@ Total.
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 20 |
 | test_toast_content.lua | 49 |
-| test_farm_model.lua | 30 |
+| test_farm_model.lua | 35 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3647,7 +3653,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 36 |
-| test_farm_tab.lua | 40 |
+| test_farm_tab.lua | 41 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 15 |
@@ -3681,4 +3687,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3138** |
+| **Total** | **3144** |

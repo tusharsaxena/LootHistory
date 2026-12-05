@@ -178,17 +178,17 @@ test("FarmTab: rows filter by Character, Zone and Search (name or zone); the ope
   end)
 end)
 
-test("FarmTab: the test sample reproduces the mockup's rows, one star per zone", function()
+test("FarmTab: the test sample reproduces the mockup's rows, one star per zone and subzone", function()
   -- red under: a sample whose numbers drift from mockups.html's Saved sessions rows.
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g 66s 66c|*")
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn - Rambleshire|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
-    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
+    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps - Gundargaz|0:48|792g|990g|*")
+    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn - Rambleshire|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
       zones[e.s.primaryZone] = (zones[e.s.primaryZone] or 0) + 1
@@ -197,7 +197,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone",
       assertTrue(e.s.endedAt ~= nil and e.s.runningSince == nil, "finished")
     end
     assertEqual(zones["Isle of Dorn"], 3); assertEqual(zones["Ringing Deeps"], 2); assertEqual(zones.Hallowfall, 1)
-    assertEqual(stars, 3, "one best session per zone")
+    assertEqual(stars, 4, "one best session per zone and subzone (#51 F80): Freywold Village has its own")
     assertTrue(cell(rows[1], "star"):find(NS.Icon("star"), 1, true) ~= nil, "the star is the catalog's mark")
   end)
 end)
@@ -319,6 +319,44 @@ test("FarmTab: click opens the summary, double-click Details, right-click the me
     local items = FT.RowActions(e)
     assertEqual(items[1].label, "Rename\226\128\166")
     assertTrue(items[2].label:find("Delete\226\128\166", 1, true) ~= nil)
+  end)
+end)
+
+test("FarmTab: zone and subzone pairs: the Zone column, the filters, the star and the empty rename (#51 F80)", function()
+  -- red under: the column, the Zone options, the docked filter or the star keyed on the zone alone,
+  -- or a pre-#51 session (no subzone) starred against a subzoned one in its zone.
+  world(function()
+    local store = F:LiveStore()
+    local function sub(s, name) s.primarySubzone = name; s.name = FM.Place(s); return s end
+    put(store, sub(finished(me(), 1, T0 - 3 * 86400, "Isle of Dorn", 3600, 500), "Rambleshire"))
+    put(store, sub(finished(me(), 2, T0 - 2 * 86400, "Isle of Dorn", 3600, 300), "Rambleshire"))
+    put(store, sub(finished(me(), 3, T0 - 86400, "Isle of Dorn", 3600, 100), "Freywold Village"))
+    local ref = put(store, finished(me(), 4, T0 - 4 * 86400, "Isle of Dorn", 3600, 900))   -- pre-#51
+    assertEqual(values(B._options.zone("farm")),
+      "all,Isle of Dorn,Isle of Dorn - Freywold Village,Isle of Dorn - Rambleshire")
+    local rows = FT.Rows(store, "live", {}, "ah")
+    table.sort(rows, function(a, b) return a.s.id < b.s.id end)
+    assertEqual(cell(rows[1], "zone"), "Isle of Dorn - Rambleshire")
+    assertEqual(cell(rows[4], "zone"), "Isle of Dorn", "no subzone: the zone alone")
+    local starred = {}
+    for _, e in ipairs(rows) do if e.best then starred[#starred + 1] = e.s.id end end
+    assertEqual(table.concat(starred, ","), "1,3,4", "one star per pair; 900g pre-#51 takes none from 500g")
+    assertEqual(#FT.Rows(store, "live", { zone = { ["Isle of Dorn - Rambleshire"] = true } }, "ah"), 2)
+    assertEqual(#FT.Rows(store, "live", { zone = { ["Isle of Dorn"] = true } }, "ah"), 1, "the pair of its own")
+    assertEqual(#FT.Rows(store, "live", { text = "freywold" }, "ah"), 1, "Search reads the subzone")
+    assertEqual(table.concat(NS.FarmPanel.SessionZones(), ","),
+      "Isle of Dorn,Isle of Dorn - Freywold Village,Isle of Dorn - Rambleshire")
+    NS.FarmPanel.sessionsZone = "Isle of Dorn - Rambleshire"
+    assertEqual(#NS.FarmPanel.SessionEntries(), 2, "the docked filter narrows to the pair")
+    NS.FarmPanel.sessionsZone = nil
+    assertTrue(NS.FarmPanel.SESSIONS_HINT[2]:find("its zone and subzone", 1, true) ~= nil, "the footer's wording")
+    local _, _, lines = FT.RowTip(rows[1])
+    assertEqual(lines[1].text, "Isle of Dorn - Rambleshire", "the tooltip's Zone line")
+    local rRef = { store = "live", char = me(), id = 1 }
+    F:Rename(rRef, "")
+    assertEqual(FD.Resolve(rRef).name, "Isle of Dorn - Rambleshire", "an empty rename restores the place")
+    F:Rename(ref, "")
+    assertEqual(FD.Resolve(ref).name, "Isle of Dorn")
   end)
 end)
 
@@ -546,17 +584,19 @@ local function stars(entries)
   return n
 end
 
-test("FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77)", function()
+test("FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77, F80)", function()
   -- red under: a sample with no subzone, one day, one zone, or no best session.
   local store = NS.FarmTestData.Build(T0)
   local days, zones, subzones, n = {}, {}, {}, 0
   for _, mine in pairs(store) do
     for _, s in ipairs(mine.sessions) do
       n = n + 1
-      assertTrue(type(s.subzone) == "string" and s.subzone ~= "", "session " .. n .. " has a subzone")
+      assertTrue(type(s.primarySubzone) == "string" and s.primarySubzone ~= "", "session " .. n .. " has a subzone")
+      assertEqual(NS.FarmModel.PrimarySubzone(s, s.primaryZone), s.primarySubzone, "its subzone seconds agree")
+      assertEqual(s.name, NS.FarmModel.Place(s), "named for its zone and subzone")
       days[FM.DayLabel(s.startedAt)] = true
       zones[s.primaryZone] = true
-      subzones[s.primaryZone .. "/" .. s.subzone] = true
+      subzones[s.primaryZone .. "/" .. s.primarySubzone] = true
     end
   end
   local function count(t) local c = 0 for _ in pairs(t) do c = c + 1 end return c end
@@ -566,7 +606,8 @@ test("FarmTestData: several days, zones and subzones, a star, each session a sub
   assertTrue(count(subzones) > count(zones), "more than one subzone in a zone")
   assertTrue(stars(FT.Rows(store, "test", {}, "ah")) >= 1, "a star")
   local running = NS.FarmTestData.Running(T0)
-  assertTrue(type(running.subzone) == "string" and running.subzone ~= "", "the running sample has one too")
+  assertTrue(type(running.subzone) == "string" and running.subzone ~= "", "the running sample stands in one")
+  assertEqual(running.primarySubzone, nil, "an open session has no primary subzone yet")
 end)
 
 test("FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)", function()

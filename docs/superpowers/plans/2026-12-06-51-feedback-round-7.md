@@ -43,7 +43,7 @@
 | F1b | F1 review fixes | done | `F1b-51: Review fixes: every farm window's Test strip ends the farm part, the Farm tab is marked Test, docs` |
 | F2 | Header stopwatch one color; sessions list row hover (F78, F79) | done | `F2-51: The farm panel's stopwatch keeps the header icons' color; Farm list rows light on hover` |
 | F2b | F2 review fixes | done | `F2b-51: Review fixes: FARM-33 drops the panel-stopwatch match, docs follow the one-color stopwatch and the row hover` |
-| F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | todo | |
+| F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | done | `F3-51: Farm sessions bank seconds per zone and subzone; the Zone column, both zone filters and the star read the pair` |
 | T1 | Three slot rows, names, the migration (F81) | todo | |
 | T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | todo | |
 | R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |

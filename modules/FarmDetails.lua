@@ -1069,7 +1069,7 @@ function FD:LayoutSummary()
 end
 
 local function paintSummary(f, s, m)
-  f.hud:Paint(m.hud, s, { zone = s.primaryZone })
+  f.hud:Paint(m.hud, s, { zone = s.primaryZone and FarmModel.Place(s) })
   f.hud:SetMeta(m.meta)
   f.activityTable:SetRows(NS.FarmPanel.ActivityRows(m.activity))
   f.topTable:SetRows(FD.TopRows(m.top))

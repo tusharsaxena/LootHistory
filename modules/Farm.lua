@@ -410,10 +410,12 @@ end
 
 -- ── zones, deaths and AFK (§5.8, EVENT_ROWS owner `Farm`) ───────────────────────────────────
 
+--- A zone or subzone move (#51 F80: the subzone banks per zone and subzone; only a zone move repaints).
 function Farm:OnZone()
   local s = self:Active()
   if not s then return end
-  if FarmModel.SetZone(s, (NS.Compat.Zone()), time()) then self:Changed("gain") end
+  local zone, subzone = NS.Compat.Zone()
+  if FarmModel.SetZone(s, zone, time(), subzone) then self:Changed("gain") end
 end
 
 function Farm:OnDeath()
@@ -445,6 +447,8 @@ function Farm:OnFlags(unit)
 end
 
 NS.EventRow("Farm", "farm", "ZONE_CHANGED_NEW_AREA", function() Farm:OnZone() end)
+NS.EventRow("Farm", "farm", "ZONE_CHANGED", function() Farm:OnZone() end)
+NS.EventRow("Farm", "farm", "ZONE_CHANGED_INDOORS", function() Farm:OnZone() end)
 NS.EventRow("Farm", "farm", "PLAYER_DEAD", function() Farm:OnDeath() end)
 NS.EventRow("Farm", "farmUnit", "PLAYER_FLAGS_CHANGED", function(_, unit) Farm:OnFlags(unit) end, "player")
 
@@ -527,7 +531,8 @@ function Farm:Start()
     return nil
   end
   local now = time()
-  local s = FarmModel.New(now, mine.nextId, NS.Util.PlayerKey(), NS.Compat.PlayerClassFile(), (NS.Compat.Zone()))
+  local zone, subzone = NS.Compat.Zone()
+  local s = FarmModel.New(now, mine.nextId, NS.Util.PlayerKey(), NS.Compat.PlayerClassFile(), zone, subzone)
   mine.nextId = mine.nextId + 1
   mine.active = s
   self:Reconcile()
@@ -692,12 +697,13 @@ function Farm:Characters()
   return out
 end
 
---- The distinct primary zones of every saved session in ActiveStore() (the Zone options, "farm").
+--- The distinct places (zone and subzone, FarmModel.Place, #51 F80) of every saved session in
+--- ActiveStore() (the Zone options, "farm").
 function Farm:Zones()
   local seen, out = {}, {}
   for _, mine in pairs(self:ActiveStore()) do
     for _, s in ipairs(mine.sessions or {}) do
-      local z = s.primaryZone or ""
+      local z = FarmModel.Place(s)
       if not seen[z] then seen[z] = true; out[#out + 1] = z end
     end
   end
@@ -725,11 +731,12 @@ local function savedRef(self, ref)
   return nil
 end
 
---- Rename a saved session (FarmModel.SessionName: an empty name restores the zone). Answers true.
+--- Rename a saved session (FarmModel.SessionName: an empty name restores its zone and subzone,
+--- FarmModel.Place). Answers true.
 function Farm:Rename(ref, name)
   local s = savedRef(self, ref)
   if not s then return false end
-  s.name = FarmModel.SessionName(name, s.primaryZone)
+  s.name = FarmModel.SessionName(name, FarmModel.Place(s))
   debug("rename #%s", tostring(s.id))
   self:Changed("rename")
   return true
@@ -923,7 +930,9 @@ end
 
 --- One session's estimated SavedVariables bytes (§4.6).
 function Farm.EstimateBytes(s)
-  local small = countOf(s.currencies) + countOf(s.costs) + countOf(s.zoneSec)
+  local subs = 0
+  for _, by in pairs(s.subSec or {}) do subs = subs + countOf(by) end
+  local small = countOf(s.currencies) + countOf(s.costs) + countOf(s.zoneSec) + subs
   return 256 + 60 * #(s.log or {}) + 90 * countOf(s.items) + 40 * small
 end
 
