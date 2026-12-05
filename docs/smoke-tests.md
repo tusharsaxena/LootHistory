@@ -2708,7 +2708,8 @@ Result:
 **Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
 way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 looks as it always did (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
-each card's hold; turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+each card's hold, 1 px tall, and the cards stack 1 px apart (#50 F73, F74: **Height (px)** and **Gap
+between toasts (px)** both default to 1); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 
@@ -2820,7 +2821,9 @@ and **Shadow** Off → each shows; set them back. Set **Text color** to One slot
 color** → the slot draws in it; Class color → your class color, the swatch's opacity kept. Back on
 Each element's own color, untick **Use the element's color** beside **Price color** and pick a color →
 only the price changes. Remove **Price** with its close mark → it leaves the slot and is offered in Add
-element again. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Top right* shows its name faintly where it
+element again. Remove **Source** too, the slot's last element → the slot reads *This slot is empty. Add
+an element below.* and **Add element**, Separator, the Text and Color rows and *Copy and reset* are all
+still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Top right* shows its name faintly where it
 would draw, and all three bottom rows are drawn with each half's name faint (#43, F49; no *Add row* box);
 click *Row 1 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
@@ -4221,6 +4224,10 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 6's toast defaults and empty slot (#50, F73-F75, T1, 2026-12-05), awaiting the
+owner, on both clients: TOAST-14 amended (a fresh profile's countdown bar is 1 px and its cards stack
+1 px apart) and TOAST-25 amended (an emptied slot still draws Add element, its rows and Copy and reset).
 
 Added by feedback round 6's farm panel (#50, F70-F72, W1, 2026-12-05), awaiting the owner, on both
 clients: FARM-36, new (a pause keeps the full view, its hint one line, Resume · Finish · Details ·

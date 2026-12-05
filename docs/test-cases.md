@@ -3028,7 +3028,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (28)
+### test_panel_toast_layout.lua (29)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3042,6 +3042,7 @@ Total.
 - Layout tab: with Show icon off, the Icon slot has no hit frame and the Slot pick reaches it (#43 F47)
 - Layout tab: the preview is the live Feed row in the harness, every drawn slot clickable (F34)
 - Layout tab: Add element lists the type's unplaced elements as "<type> - <element>", sorted (#45 F55)
+- Layout tab: an empty slot draws its editor: Add element, its own rows, Copy and reset (#50 F75)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
@@ -3639,7 +3640,7 @@ Total.
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 28 |
+| test_panel_toast_layout.lua | 29 |
 | test_panel_toast_presets.lua | 17 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3666,4 +3667,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3123** |
+| **Total** | **3124** |
