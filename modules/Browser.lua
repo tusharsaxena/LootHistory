@@ -135,10 +135,6 @@ local function lockExtra()
   return { key = "lock", icon = icon, tip = tip, onClick = function() B:ToggleLock() end }
 end
 
---- A fresh `lock` extra for another window of this addon that owes the mark (the farm panel, #39):
---- the same art, tooltip and verbs as the History window's, so every lock mark is one path.
-function B.LockExtra() return lockExtra() end
-
 --- The farm windows' settings mark (the panel, Details and Summary, #39): the Farm page, every row
 --- those windows read (OptionsRegistry minor 4 opens a page by its key, settings/Panel.lua).
 function B.OpenFarmSettings()

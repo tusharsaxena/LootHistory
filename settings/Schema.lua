@@ -102,6 +102,7 @@ local MASTER_ROWS, MASTER_AFTER_GROUP = O.MasterControls{
   -- fills. It replaced a host `tooltip` stamped over the composed one, which is the drift XC-04
   -- names.
   notes = {
+    locked   = "Locks or unlocks every part at once: the History and export windows, the farm panel with its Session windows, and the toast feeds. It is ticked only while all of them are locked; each part also locks on its own.",
     testMode = "It fills every tab of the History window: History, Insights, Holdings and Timeline, and shows sample toasts on every enabled toast feed.",
     simMode  = "Ticked while the sim panel is open or a simulation runs. Ticking it is a bare /lh sim: the status line and the sim panel, where you pick a scenario; unticking it stops a running simulation and closes the panel.",
   },
