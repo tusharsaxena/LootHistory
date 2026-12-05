@@ -1,0 +1,48 @@
+# Feedback round 7 (#51) Implementation Plan
+
+> **For agentic workers:** execute task by task; each task ends green and committed (`<ID>-51: …`).
+
+**Goal:**
+- Test mode fills every farm window.
+- The farm header and the sessions list are polished.
+- Farm bests are per subzone.
+- Toast layouts have three rows, each type offers elements that fit it, and each preset has layouts of its own.
+
+**Spec:** `docs/superpowers/specs/2026-12-06-51-feedback-round-7-design.md`
+
+**Branch:** `feat/2026-12-06-feedback-51`
+
+## Global Constraints
+
+- The gate:
+  - `lua tests/run.lua`
+  - `KA0S_KIT_CLIENT=forever lua tests/run.lua`
+  - `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .`
+  - `python3 -m pytest -q tools/seeds`
+
+  It passes with 0 failed and luacheck 0/0.
+- No function above CCN 15.
+- CRLF files stay CRLF.
+- Settings writes go through the Schema seam.
+- `docs/test-cases.md` is regenerated, and the README badge equals its Total.
+
+## Review Focus
+
+1. **Test mode on, then off.** No test session is left in the saved store, the docked list and the Farm tab show the real sessions again, and windows the player opened stay open.
+2. **A live session started while farm test mode is on.** The live session takes over the panel. Ending test mode doesn't close a panel showing a live session.
+3. **Subzone time.** A session that crosses subzones and zones files under its most-time subzone within its primary zone. A pre-#51 session gets no ★ against a subzoned one in the same zone.
+4. **The slot migration.** A customised layout with elements in all four old rows keeps every element: old Row 3 is appended to new Row 3, and nothing is duplicated. It runs once (idempotent), on every profile.
+5. **Dropped elements.** A stored layout holding an element removed from its type loses only that element. The preview and the toast draw with no error. Forever still masks the appearance kind and any Retail-only element.
+
+## Status ledger (the resume checkpoint)
+
+| Task | What | Status | Commits |
+|---|---|---|---|
+| R0 | Spec, plan, issue #51 | done | `R0-51: Feedback round 7 spec and plan` |
+| F1 | Farm test data in every farm window (F77) | todo | |
+| F2 | Header stopwatch one color; sessions list row hover (F78, F79) | todo | |
+| F3 | Subzone capture, column, filter and ★ per zone and subzone (F80) | todo | |
+| T1 | Three slot rows, names, the migration (F81) | todo | |
+| T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | todo | |
+| R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |
+| R2 | After the owner's go-ahead: merge, close #51, delete the branch | todo | |
