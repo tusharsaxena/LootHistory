@@ -144,7 +144,7 @@ test("Locks: a bare /lh history toggles the window; another word prints the usag
     chat(function() NS.Slash:OnSlash("history") end)
     assertEqual(toggled, 1, "bare /lh history is /lh toggle")
     local out = chat(function() NS.Slash:OnSlash("history nope") end)
-    assertEqual(out[1], "Usage: /lh history [lock|unlock]")
+    assertEqual(out[1], "Usage: /lh history [lock|unlock|test]")
     assertEqual(toggled, 1)
   end)
   B.Toggle = saved

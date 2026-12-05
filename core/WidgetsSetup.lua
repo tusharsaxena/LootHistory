@@ -319,7 +319,8 @@ end
 --- @param parent table  the frame to parent it to
 --- @param text string   the localized line, set once at birth
 --- @param kind string|nil  "test" (the default) or "sim"; the library maps anything else to "test"
---- @param dock table|nil  { titleBar, window, onOffset } for `dock = "title"`
+--- @param dock table|nil  { titleBar, window, onOffset, onEnd } for `dock = "title"`; `onEnd` (optional)
+---                      is a test strip's end, the history part's when absent (#50, F68)
 --- @return table|nil    the library's strip, with `strip.text` and `strip.kind` (and, docked,
 ---                      `strip:BodyOffset()` and `strip:Place()`)
 function NS.MakeTestStrip(parent, text, kind, dock)
@@ -328,7 +329,8 @@ function NS.MakeTestStrip(parent, text, kind, dock)
   local isSim = kind == "sim"
   local opts = { text = text, icon = NS.Icon and NS.Icon("info"), kind = kind,
     owner = addonName, sim = isSim and NS.Sim or nil,
-    onEnd = (not isSim) and function() NS.BrowserTable:SetTestMode(false) end or nil }
+    onEnd = (not isSim) and ((type(dock) == "table" and dock.onEnd)
+      or function() NS.BrowserTable:SetTestMode(false) end) or nil }
   if type(dock) == "table" and dock.titleBar then
     opts.dock, opts.titleBar, opts.window, opts.onOffset = "title", dock.titleBar, dock.window, dock.onOffset
   end

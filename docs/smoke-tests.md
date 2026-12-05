@@ -31,7 +31,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
 | PANEL-1 to 27 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
-| STATE-1 to 21 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67) |
+| STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
@@ -643,6 +643,26 @@ the previous release with **Lock frame** ticked, log in → the History window a
 both locked, Interface → *Lock the History window* and Farm → *Lock the farm panel* are ticked, and
 `/lh get settings.locked` answers true. On a new profile → both unlocked. Fail: an upgrade that
 unlocks a window, or a new profile that starts locked. Result:
+
+**STATE-22. Four test-mode parts stand alone (#50 F68, F69).** Out of combat, with a toast feed on.
+`/lh history test` → `history test on`, the History window opens on the sample with its amber strip,
+and the farm panel, the toast feeds and the holdings tooltip show nothing of test mode. `/lh test
+history` → `history test off`. `/lh farm test` → the farm panel alone shows its running sample with
+its strip; right-click the farm panel's strip and end it → the sample goes and the History window is
+untouched. `/lh tooltip test` → the placeholder tooltip alone. `/lh history nope` → `Usage: /lh
+history [lock|unlock|test]`; `/lh test nope` → `Usage: /lh test [history | toast | farm | tooltip]`.
+In combat, `/lh history test` → refused with one line naming combat. Fail: one part's switch reaching
+another part. Result:
+
+**STATE-23. Test mode is test all (#50 F68).** With every part off, tick Master controls → **Test
+mode** → the History window, the toast feeds' samples, the farm panel's sample and the placeholder
+tooltip all show. `/lh farm test` → the farm sample goes and the box unticks; the other three stay.
+`/lh test` → every part comes back on (`test mode on`) and the box ticks; `/lh test` again → every
+part goes off (`test mode off`). The launcher's right-click **Test mode** entry shows the box's value
+and runs the same act. Turn on `/lh history test` alone and enter combat (a target dummy) → it ends
+with `test mode off — combat started`; tick the box and enter combat → every part ends. In combat,
+ticking the box → refused with one line, nothing starts. Fail: a box out of step with the parts, a
+part left on after combat, or a start in combat. Result:
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list

@@ -214,10 +214,14 @@ function Toasts.SyncStrips()
   end
 end
 
---- Test mode (BrowserTable:SetTestMode calls this after its own switch succeeded): each enabled feed
---- shows one sticky sample per kind under the test strip; off clears both. Live gains still push.
+--- Test mode's toast part (#50, F68: on its own, from the preset picker's toggle, or through
+--- BrowserTable:SetAllTestMode): each enabled feed shows one sticky sample per kind under the test
+--- strip; off clears both. Live gains still push. The settings panel repaints, so the Test mode box
+--- re-reads every part.
 function Toasts:SetTestMode(on)
   self._testMode = on and true or nil
+  local BT = NS.BrowserTable
+  if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
   if not self._up then return end
   for _, fid in ipairs(C.TOAST_FEEDS) do self:SyncPreview(fid) end
   self:SyncStrips()

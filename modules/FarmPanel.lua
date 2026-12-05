@@ -448,7 +448,9 @@ local function ensureFrame()
   f:SetClampedToScreen(true)
   titleBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:Layout() end)
-  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:Layout() end)
+  -- The strip's end (its right-click) ends the farm part, the one it marks (#50, F68).
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:Layout() end,
+    function() FP:SetTestMode(false) end)
   if f.testStrip then f.testStrip:Hide() end
   bodyTexts(f)
   footerButtons(f)
@@ -784,12 +786,22 @@ function FP:ToggleTestSample()
   self:SetTestMode(not testSample)
 end
 
---- Test mode's half (F13, BrowserTable:SetTestMode after its switch): on, the panel shows a running
---- sample under the Test strip while no live session is open, opening it if needed; off, the sample
---- goes, and a panel test mode opened closes. A live session is always drawn instead of the sample.
+--- Whether test mode's farm part is on (#50, F68): the running sample is held.
+function FP.TestModeOn() return testSample ~= nil end
+
+local function repaintTestAll()
+  local BT = NS.BrowserTable
+  if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
+end
+
+--- Test mode's farm part (F13; #50 F68: on its own, or through BrowserTable:SetAllTestMode): on, the
+--- panel shows a running sample under the Test strip while no live session is open, opening it if
+--- needed; off, the sample goes, and a panel test mode opened closes. A live session is always drawn
+--- instead of the sample. The settings panel repaints, so the Test mode box re-reads every part.
 function FP:SetTestMode(on)
   if on then
     testSample = NS.FarmTestData and NS.FarmTestData.Running(time()) or nil
+    repaintTestAll()
     if NS.Farm:Active() then return self:Refresh() end
     if not self:IsShown() then
       self:Show()
@@ -798,6 +810,7 @@ function FP:SetTestMode(on)
     return self:Refresh()
   end
   testSample = nil
+  repaintTestAll()
   -- Closed only when test mode opened it and it still draws no session of the player's own.
   local close = openedByTest and not NS.Farm:Active()
   openedByTest = false

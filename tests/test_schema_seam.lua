@@ -545,6 +545,7 @@ test("Schema: Test mode keeps the composed tooltip and appends the host's note (
   -- red under: a host `tooltip` stamped onto state.testMode again.
   local tip = NS.Schema:FindRow("state.testMode").tooltip
   assertEqual(tip, "Show placeholder content, so the display can be seen and placed without waiting "
-    .. "for the real thing. It fills every tab of the History window: History, Insights, Holdings and "
-    .. "Timeline, and shows sample toasts on every enabled toast feed.")
+    .. "for the real thing. Turns test mode on or off for every part at once: the History window's tabs, "
+    .. "the toast feeds, the farm panel and the holdings tooltip. It is ticked only while all of them are "
+    .. "on; each part also turns on alone.")
 end)

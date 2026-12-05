@@ -29,9 +29,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --                                                 /lh lock's help row (lock all, #50 F67)
 --   "Unlock every part so it can be dragged; unlock history | toast | farm unlocks that alone"
 --                                                 /lh unlock's help row
---   "History window: history lock | unlock locks or unlocks it alone; bare toggles the window"
+--   "History window: history lock | unlock | test acts on it alone; bare toggles the window"
 --                                                 /lh history's help row (#50 F69)
---   "Usage: /lh history [lock|unlock]"            /lh history's usage line
+--   "Usage: /lh history [lock|unlock|test]"       /lh history's usage line
 -- and the farm session's ingress (#39, farm spec §8: core/LauncherSetup.lua, modules/Browser.lua,
 -- settings/SchemaFarm.lua) --
 --   "Toggle farm session" / "Start or finish farm session"   the two farm bindings' rows

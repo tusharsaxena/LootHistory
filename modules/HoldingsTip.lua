@@ -687,9 +687,12 @@ function HT.PaintPlaceholder()
   placePlaceholder(tip)   -- after the Show, so the tooltip has its size (F51)
 end
 
---- Test mode's half (BrowserTable:SetTestMode): show the placeholder, or take it down.
+--- Test mode's tooltip part (#50, F68: on its own or through BrowserTable:SetAllTestMode): show the
+--- placeholder, or take it down. The settings panel repaints, so the Test mode box re-reads every part.
 function HT.ShowPlaceholder(_, on)
   HT._placeholderUp = on and true or nil
+  local BT = NS.BrowserTable
+  if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
   if on then return HT.PaintPlaceholder() end
   local tip = placeholderTip()
   if tip then tip:Hide() end

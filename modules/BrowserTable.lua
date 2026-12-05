@@ -357,16 +357,27 @@ BrowserTable._columnByKey, BrowserTable._groupColumn = COLUMN_BY_KEY, GROUP_COLU
 
 -- ── Test mode (preview-mode, options-ui-§15) ─────────────────────────────────────────────────
 --
--- The History window's test mode: the sample dataset (modules/BrowserTableTestData.lua), on the window and Insights, turned on
--- and left on until turned off. Session-only (never stored, off after /reload), independent of the
--- Lock frame setting, and ended when combat starts. ONE switch, SetTestMode, behind three drivers:
--- the Master controls `Test mode` checkbox (state.testMode), `/lh test` and the combat start.
+-- Test mode has four parts (#50, F68), each turned on and off alone: history (the sample dataset,
+-- modules/BrowserTableTestData.lua, on the History window and Insights; SetTestMode below), the
+-- toasts (NS.Toasts:SetTestMode), the farm panel's running sample (NS.FarmPanel:SetTestMode) and the
+-- holdings tooltip's placeholder (NS.HoldingsTip:ShowPlaceholder). Session-only (never stored, off
+-- after /reload), independent of every lock, and ended when combat starts. The MASTER ACT,
+-- SetAllTestMode, turns every part on or off together: the Master controls `Test mode` checkbox
+-- (state.testMode, which reads AllTestOn), the bare `/lh test` (ToggleTestMode) and the launcher's
+-- Test mode entry. `/lh history test`, `/lh toast test`, `/lh farm test` and `/lh tooltip test`
+-- reach the parts alone.
 
--- The Master controls checkbox reads BrowserTable.testMode, so every start, stop and refusal
--- re-reads the panel.
+-- The Master controls checkbox reads every part, so every start, stop and refusal re-reads the
+-- panel. The master act holds the repaint while it switches the parts and repaints once after.
+local holdRepaint = false
 local function refreshPanel()
+  if holdRepaint then return end
   if NS.Panel and NS.Panel.Refresh then NS.Panel:Refresh() end
 end
+
+--- A part's test mode moved (the toasts, the farm sample, the tooltip placeholder): redraw the
+--- settings panel, so the Test mode box re-reads all four.
+BrowserTable.RepaintTestAll = refreshPanel
 
 -- Why a start cannot go ahead right now, or nil. A preview nobody can see is not a preview, so a
 -- start the General visibility setting would keep off screen is refused rather than run invisibly;
@@ -416,9 +427,9 @@ local function showTestDataset(self, on)
   end
 end
 
---- Turn test mode on or off. Returns true when test mode now matches `on`, false for a refused
---- start, which prints one line and leaves the checkbox unticked. A start opens the window; a stop
---- never does. `why` (optional) is the reason a stop names in its [Table] line.
+--- The history part: turn it on or off. Returns true when it now matches `on`, false for a refused
+--- start, which prints one line. A start opens the window; a stop never does. `why` (optional) is the
+--- reason a stop names in its [Table] line. The other three parts are not touched (#50, F68).
 function BrowserTable:SetTestMode(on, why)
   on = on and true or false
   if on == (self.testMode == true) then return true end
@@ -434,32 +445,96 @@ function BrowserTable:SetTestMode(on, why)
   if NS.TestData then NS.TestData.Publish(NS.State.testRecords) end
   traceTestMode(on, why)
   showTestDataset(self, on)
-  -- The toast feeds' half (#38, toast spec §8.7): each enabled feed's samples and test strip.
-  if NS.Toasts and NS.Toasts.SetTestMode then NS.Toasts:SetTestMode(on) end
-  -- The farm panel's half (feedback round F13): a running sample session marked Test.
-  if NS.FarmPanel and NS.FarmPanel.SetTestMode then NS.FarmPanel:SetTestMode(on) end
-  -- And the tooltip's (F13): a stand-alone placeholder with the Loot History block.
-  if NS.HoldingsTip and NS.HoldingsTip.ShowPlaceholder then NS.HoldingsTip:ShowPlaceholder(on) end
   refreshPanel()
   return true
 end
 
---- `/lh test`: flip the mode. Returns the mode after the call and whether it switched.
-function BrowserTable:ToggleTestMode()
-  local switched = self:SetTestMode(not self.testMode)
-  return self.testMode, switched
+--- `/lh history test` and `/lh test history` (#50, F69): flip the history part alone. A switch prints
+--- one line; a refused start prints its own.
+function BrowserTable.ToggleHistoryTest()
+  local part = BrowserTable.TEST_PARTS[1]
+  local on = not part.on()
+  if part.set(on) then NS.Format("history test %s", on and "on" or "off") end
 end
 
---- PLAYER_REGEN_DISABLED (modules/Browser.lua): end a running test mode with one line. Opens nothing.
-function BrowserTable:EndTestModeForCombat()
-  -- A part of test mode shown alone (F29: /lh test farm | tooltip) ends with combat too.
-  if not self.testMode then
-    local FP, HT = NS.FarmPanel, NS.HoldingsTip
-    if FP and FP.SetTestMode then FP:SetTestMode(false) end
-    if HT and HT._placeholderUp and HT.ShowPlaceholder then HT:ShowPlaceholder(false) end
-    return
+-- The four parts, in the order the master act switches them (history first: it publishes the samples
+-- the others' windows may read). Each is { name, has(), on(), set(on, why) }; `has` is false for a
+-- part whose module is not loaded, which the master neither reads nor switches. Published for the
+-- tests, which stand in for `on` and `set`.
+local function T() return NS.Toasts end
+local function FP() return NS.FarmPanel end
+local function HT() return NS.HoldingsTip end
+local TEST_PARTS = {
+  { name = "history",
+    has = function() return true end,
+    on  = function() return BrowserTable.testMode == true end,
+    set = function(on, why) return BrowserTable:SetTestMode(on, why) end },
+  { name = "toast",
+    has = function() return T() ~= nil and T().SetTestMode ~= nil end,
+    on  = function() return T()._testMode == true end,
+    set = function(on) T():SetTestMode(on) return true end },
+  { name = "farm",
+    has = function() return FP() ~= nil and FP().SetTestMode ~= nil and FP().TestModeOn ~= nil end,
+    on  = function() return FP().TestModeOn() end,
+    set = function(on) FP():SetTestMode(on) return true end },
+  { name = "tooltip",
+    has = function() return HT() ~= nil and HT().ShowPlaceholder ~= nil end,
+    on  = function() return HT()._placeholderUp == true end,
+    set = function(on) HT():ShowPlaceholder(on) return true end },
+}
+BrowserTable.TEST_PARTS = TEST_PARTS
+
+--- The Test mode box's read: every loaded part on.
+function BrowserTable.AllTestOn()
+  for _, part in ipairs(TEST_PARTS) do
+    if part.has() and not part.on() then return false end
   end
-  self:SetTestMode(false, "combat started")
+  return true
+end
+
+--- Whether any loaded part is on (the Test mode row's off-set and the combat end read it).
+local function anyTestOn()
+  for _, part in ipairs(TEST_PARTS) do
+    if part.has() and part.on() then return true end
+  end
+  return false
+end
+BrowserTable.AnyTestOn = anyTestOn
+
+--- The master act: every part on or off together. A start testModeRefusal turns away starts no
+--- part, prints one line and answers false; otherwise each part not yet at `on` is switched, the
+--- panel is repainted once, and the answer is true.
+function BrowserTable:SetAllTestMode(on, why)
+  on = on and true or false
+  local refusal = on and testModeRefusal()
+  if refusal then
+    refuseTestMode(refusal)
+    return false
+  end
+  holdRepaint = true
+  local ok, err = pcall(function()
+    for _, part in ipairs(TEST_PARTS) do
+      if part.has() and part.on() ~= on then part.set(on, why) end
+    end
+  end)
+  holdRepaint = false
+  refreshPanel()
+  if not ok then error(err, 0) end
+  return true
+end
+
+--- The bare `/lh test` and the launcher entry: every part off when every part is on, otherwise every
+--- part on. Returns the master's read after the call and whether the act ran.
+function BrowserTable:ToggleTestMode()
+  local switched = self:SetAllTestMode(not self.AllTestOn())
+  return self.AllTestOn(), switched
+end
+
+--- PLAYER_REGEN_DISABLED (modules/Browser.lua): end every part that is on, with one line. Opens
+--- nothing.
+function BrowserTable:EndTestModeForCombat()
+  if not anyTestOn() then return end
+  self:SetAllTestMode(false, "combat started")
   NS.Print("test mode off \226\128\148 combat started")
 end
 

@@ -114,17 +114,17 @@ test("Toasts: test mode leaves a disabled feed alone", function()
   end)
 end)
 
-test("Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both", function()
+test("Toasts: the master test act drives the feeds, and combat start ends both (#50, F68)", function()
   local seen, saved = {}, Toasts.SetTestMode
   Toasts.SetTestMode = function(self, on) seen[#seen + 1] = tostring(on); return saved(self, on) end
   local ok, err = pcall(function()
-    assertTrue(NS.BrowserTable:SetTestMode(true))
+    assertTrue(NS.BrowserTable:SetAllTestMode(true))
     assertTrue(Toasts._testMode == true)
     NS.BrowserTable:EndTestModeForCombat()
     assertEqual(Toasts._testMode, nil, "the existing end of test mode reaches the feeds")
   end)
   Toasts.SetTestMode = saved
-  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+  NS.BrowserTable:SetAllTestMode(false)
   clearAll()
   if not ok then error(err, 0) end
   assertEqual(table.concat(seen, ","), "true,false")

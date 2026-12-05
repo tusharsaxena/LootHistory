@@ -576,10 +576,12 @@ end
 
 -- One mode strip of `mark`'s kind and text, docked by the library directly under the title bar
 -- (`dock = "title"`, Widgets minor 27; never anchored here), with `tip` on hover; its show and hide
--- relay the body (`onOffset`). nil on a degraded install (no Widgets library).
-local function buildModeStrip(mark, tip, win, onOffset)
+-- relay the body (`onOffset`). `onEnd` (optional) is a test strip's end, its right-click; with none
+-- it ends the history part (#50, F68). nil on a degraded install (no Widgets library).
+local function buildModeStrip(mark, tip, win, onOffset, onEnd)
   win = win or frame
-  local dock = { titleBar = win.titleBar, window = win, onOffset = onOffset or function() relayBody() end }
+  local dock = { titleBar = win.titleBar, window = win, onOffset = onOffset or function() relayBody() end,
+    onEnd = onEnd }
   local strip = NS.MakeTestStrip(win, L[mark.strip], mark.kind, dock)
   if not strip then return nil end
   strip:EnableMouse(true)
@@ -602,8 +604,9 @@ B.SIM_MARK = SIM_MARK
 
 --- The test-mode strip for another window of this addon (the farm Details and summary windows, #39,
 --- showing a test-mode sample session): the History window's amber band, words and tooltip, docked
---- under `win.titleBar`. nil on a degraded install.
-function B.MakeTestModeStrip(win, onOffset) return buildModeStrip(TEST_MARK, testTip, win, onOffset) end
+--- under `win.titleBar`. `onEnd` (optional) ends the part the window shows (#50, F68: the farm panel
+--- passes its own); with none the strip ends the history part. nil on a degraded install.
+function B.MakeTestModeStrip(win, onOffset, onEnd) return buildModeStrip(TEST_MARK, testTip, win, onOffset, onEnd) end
 
 local function EnsureFrame()
   if frame then return frame end
@@ -872,17 +875,18 @@ local function setHistoryLock(on)
   NS.Schema:Set("settings.windowLocked", on)
   NS.Format("settings.windowLocked = %s", tostring(B:IsLocked()))
 end
-local HISTORY_VERBS = { lock = function() setHistoryLock(true) end, unlock = function() setHistoryLock(false) end }
+local HISTORY_VERBS = { lock = function() setHistoryLock(true) end, unlock = function() setHistoryLock(false) end,
+  test = function() NS.BrowserTable:ToggleHistoryTest() end }
 
 --- The `history` verb's body (settings/Schema.lua's row, behind the feature-verb gate): bare toggles
---- the History window (as `/lh toggle`), `lock` and `unlock` act on History alone, and any other word
---- prints the usage. `/lh lock history` reaches it through NS.RunTarget.
+--- the History window (as `/lh toggle`), `lock`, `unlock` and `test` act on History alone, and any
+--- other word prints the usage. `/lh lock history` and `/lh test history` reach it through NS.RunTarget.
 function B.RunVerb(rest)
   local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
   if word == "" then return B:Toggle() end
   local act = HISTORY_VERBS[word]
   if not act then
-    NS.Print(NS.L["Usage: /lh history [lock|unlock]"])
+    NS.Print(NS.L["Usage: /lh history [lock|unlock|test]"])
     return false
   end
   act()

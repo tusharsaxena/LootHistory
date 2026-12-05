@@ -1613,6 +1613,20 @@ Total.
 - Locks: the History window's lock mark flips History's own lock (F67)
 - Locks: the farm lock mark's tip names only the farm's own lock (F67)
 
+### test_testmode.lua (11)
+
+- TestMode: the four parts, in order (F68)
+- TestMode: each part turns on and off alone (F68)
+- TestMode: the Test mode box reads ticked only while every part is on (F68)
+- TestMode: ticking the box turns every part on, unticking turns every part off (F68)
+- TestMode: bare /lh test turns all off when every part is on, otherwise all on (F68)
+- TestMode: a part turned off after the master leaves the box unticked and the rest on (F68)
+- TestMode: combat start ends every part, together or alone (F68)
+- TestMode: a start in combat is refused, all or the history part (F68)
+- TestMode: /lh history test and /lh test history toggle the history part alone (F69)
+- TestMode: the usage lines name the test verb and its four targets (F69)
+- TestMode: the row's off-set ends a part left on alone, so a reset ends it (F68)
+
 ### test_schema.lua (55)
 
 - Schema: debugConsole row is session-only, on the Master controls tab
@@ -2918,7 +2932,7 @@ Total.
 
 - Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
 - Toasts: test mode leaves a disabled feed alone
-- Toasts: BrowserTable's test mode switch drives the feeds, and combat start ends both
+- Toasts: the master test act drives the feeds, and combat start ends both (#50, F68)
 - Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
 - Toasts: Test feed pushes one toast per enabled kind (F41)
 - Toasts: test push lifts and restores the cap (F41)
@@ -3566,6 +3580,7 @@ Total.
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
 | test_locks.lua | 10 |
+| test_testmode.lua | 11 |
 | test_schema.lua | 55 |
 | test_schema_seam.lua | 26 |
 | test_schema_stub.lua | 9 |
@@ -3645,4 +3660,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3106** |
+| **Total** | **3117** |

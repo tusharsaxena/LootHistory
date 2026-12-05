@@ -145,16 +145,19 @@ test("Schema: the fourth line is [Minimap button] [Test mode], composed and in t
       "the host binds get/set, as it does for the console row")
     -- The composer's words, then this addon's note through MasterControls `notes` (item 020,
     -- LOO-L19): a host never replaces a composed tooltip (XC-04).
-    assertTrue(type(row.tooltip) == "string" and row.tooltip:find("History, Insights, Holdings and "
-      .. "Timeline, and shows sample toasts on every enabled toast feed.", 1, true) ~= nil, "the composed tooltip carries the host's note: " .. tostring(row.tooltip))
+    assertTrue(type(row.tooltip) == "string" and row.tooltip:find("the toast feeds, the farm panel and "
+      .. "the holdings tooltip. It is ticked only while all of them are on", 1, true) ~= nil, "the composed tooltip carries the host's note: " .. tostring(row.tooltip))
   end)
 
 test("Schema: Test mode is never written to the store, and ships no stored default", function()
   local BT = NS.BrowserTable
   NS.db.global.state = nil
-  local realSet = BT.SetTestMode
-  local asked = {}
-  BT.SetTestMode = function(self, on) asked[#asked + 1] = on; self.testMode = on and true or false; return true end
+  local realSet, realOn = BT.SetAllTestMode, BT.AllTestOn
+  local asked, allOn = {}, false
+  BT.AllTestOn = function() return allOn end
+  local realAny = BT.AnyTestOn
+  BT.AnyTestOn = function() return allOn end
+  BT.SetAllTestMode = function(_, on) asked[#asked + 1] = on; allOn = on and true or false; return true end
   local ok, err = pcall(function()
     NS.Schema:Set("state.testMode", true)
     assertEqual(NS.Schema:Get("state.testMode"), true)
@@ -162,7 +165,7 @@ test("Schema: Test mode is never written to the store, and ships no stored defau
     NS.Schema:Set("state.testMode", false)
     assertEqual(NS.Schema:Get("state.testMode"), false)
   end)
-  BT.SetTestMode, BT.testMode = realSet, false
+  BT.SetAllTestMode, BT.AllTestOn, BT.AnyTestOn = realSet, realOn, realAny
   if not ok then error(err, 0) end
   assertEqual(#asked, 2, "the set switches only when the value differs")
   -- The seam's root is the active profile (settings/Schema.lua resolveRoot), so a session row that

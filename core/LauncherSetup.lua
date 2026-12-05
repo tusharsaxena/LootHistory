@@ -292,10 +292,10 @@ NS.Launcher = Launcher:New({
   isLocked   = lockedNow,
   toggleLock = function() runVerb(lockedNow() and "unlock" or "lock") end,
 
-  -- TEST MODE: `state.testMode`'s get, BrowserTable.testMode, the one switch `/lh test`, the Test
-  -- mode box and the combat start share. The toggle is the `/lh test` verb, so a refused start
+  -- TEST MODE: `state.testMode`'s get, the master "test all" (#50, F68): BrowserTable:AllTestOn,
+  -- every part on. The toggle is the bare `/lh test` verb (the master act), so a refused start
   -- prints its own one line and a switch prints "test mode on|off", exactly as typed.
-  isTestMode     = function() return NS.BrowserTable ~= nil and NS.BrowserTable.testMode == true end,
+  isTestMode     = function() return NS.BrowserTable ~= nil and NS.BrowserTable:AllTestOn() end,
   toggleTestMode = function() runVerb("test") end,
 
   -- SHOW WINDOW: the History browser, this addon's primary window (standalone-windows). The toggle
