@@ -240,7 +240,7 @@ test("Toasts rows: the nudge sliders span the Feed's clamp, and the enter values
   assertEqual(NS.Schema:FindRow(prefix("main") .. "shown").max, C.TOAST_SHOWN_MAX)
   local gap = NS.Schema:FindRow(prefix("main") .. "gap")   -- F15: the space between toasts, named for it
   assertEqual(gap.label, "Gap between toasts (px)"); assertEqual(gap.min, 0); assertEqual(gap.max, 24)
-  assertEqual(gap.default, 1, "1 px between toasts (#50 F73)")
+  assertEqual(gap.default, 0, "no gap between toasts (owner, 2026-12-07)")
   assertEqual(NS.Schema:FindRow(prefix("main") .. "timerBar").default, true, "the countdown bar on by default (F14)")
 end)
 
@@ -458,7 +458,7 @@ test("Toasts rows: Motion carries Exit beside Enter and the exit time (F31)", fu
   local P = prefix("main")
   local exit = NS.Schema:FindRow(P .. "exit")
   assertTrue(exit ~= nil and exit.group == "Motion", "an Exit row on Motion")
-  assertEqual(exit.default, "fade")
+  assertEqual(exit.default, "right", "slides to the right by default (owner, 2026-12-07)")
   local words = {}
   for i, o in ipairs(exit.values) do words[i] = o.value end
   assertEqual(table.concat(words, ","), "none,fade,right,left,up,down", "the Enter list's choices")

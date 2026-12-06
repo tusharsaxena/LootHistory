@@ -348,8 +348,8 @@ end)
 
 test("ToastModel: MotionFor maps the defaults and every enter word, and leaves an unknown one out", function()
   local t = M().MotionFor("main")
-  assertEqual(t.enter, "right"); assertEqual(t.enterTime, 0.3); assertEqual(t.hold, 5)
-  assertEqual(t.fadeTime, 1); assertEqual(t.mergeWindow, 3)
+  assertEqual(t.enter, "right"); assertEqual(t.enterTime, 0.5); assertEqual(t.hold, 5)
+  assertEqual(t.fadeTime, 0.5); assertEqual(t.mergeWindow, 3)
   assertTrue(t.pulse); assertTrue(t.timerBar, "the countdown bar is on by default (F14)"); assertTrue(t.smooth); assertTrue(t.pin)
   withFeed("main", { timerBar = false }, function() assertFalse(M().MotionFor("main").timerBar, "off when turned off") end)
   -- F14: the stored word names the way the toast moves; the Feed's names the side it comes from, so
@@ -518,7 +518,7 @@ end)
 
 test("ToastModel: MotionFor hands the Feed the exit and its time (F31)", function()
   local t = M().MotionFor("main")
-  assertEqual(t.exit, "fade", "fade by default, today's exit")
+  assertEqual(t.exit, "right", "slides to the right by default (owner, 2026-12-07)")
   assertEqual(t.exitTime, t.fadeTime, "the exit time is the stored fade time")
   -- The stored word names the way the toast moves as it leaves, and the Feed's names the side it
   -- leaves toward: the same word, unlike the enter's (F14).
