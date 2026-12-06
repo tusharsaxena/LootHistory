@@ -872,14 +872,15 @@ local function defaultCompiled(kind, id)
   return c
 end
 
---- Element `id`'s piece for payload `p`: its value put into its template (`tpls[id]`, the layout's
---- compiled own, else the default), and its color; nil when the value is (F84: the words hide with it).
-local function piece(id, p, cfg, fmt, tpls)
+--- Element `id`'s piece for payload `p`: its value put into its template (`own`, the slot's compiled
+--- wording, #52 F86; else `tpls[id]`, the layout's compiled type template; else the default), and its
+--- color; nil when the value is (F84: the words hide with it).
+local function piece(id, p, cfg, fmt, tpls, own)
   local f = fmt and fmt[id] or NOFMT
   local value, color, whole = VALUE[id](p, cfg, f)
   if value == nil or value == "" then return nil, color end
   if whole then return value, color end
-  return NS.ToastTemplate.Fill(tpls[id] or defaultCompiled(p.kind, id), value), color
+  return NS.ToastTemplate.Fill(own or tpls[id] or defaultCompiled(p.kind, id), value), color
 end
 
 local NOTPLS = {}
@@ -962,13 +963,23 @@ local function joinSlot(name, s, n, own, base)
   return text, base, parts, sep
 end
 
-local function renderSlot(name, s, p, cfg, fmt, tpls)
+--- Slot element `id`'s piece and color, and whether it is one the slot draws: a Text element's own text
+--- (#52 F87; `stpl` is the slot's compiled wording), else the element's piece in the slot's wording.
+local function slotPiece(id, p, cfg, fmt, tpls, stpl)
+  local own = stpl and stpl[id]
+  if NS.ToastLayout.IsText(id) then return own and NS.ToastTemplate.Text(own) or nil, nil, true end
+  if not VALUE[id] then return nil, nil, false end
+  local text, color = piece(id, p, cfg, fmt, tpls, own)
+  return text, color, true
+end
+
+local function renderSlot(name, s, p, cfg, fmt, tpls, stpl)
   local n, base, prefix = 0, nil, nil
   local plainBefore = false   -- a piece with no color of its own came first: it keeps the row's color
   local own = s.colorMode ~= "slot" and s.colorMode ~= "class"
   for i, id in ipairs(s.elements) do
-    if VALUE[id] then
-      local text, color = piece(id, p, cfg, fmt, tpls)
+    local text, color, drawn = slotPiece(id, p, cfg, fmt, tpls, stpl)
+    if drawn then
       if name == "tl" and i == 1 and (id == "standing" or id == "level") then
         prefix = text
       elseif text ~= nil and text ~= "" then
@@ -1094,6 +1105,12 @@ function TC.HoverTip(p)
   return pick(p)
 end
 
+--- Feed `fid`'s compiled type templates and slot wording for `kind` (the model's cache), or none.
+local function compiledOf(M, fid, kind)
+  if not M then return NOTPLS, NOTPLS end
+  return M.TemplatesOf(fid, kind), M.SlotTemplatesOf(fid, kind)
+end
+
 --- Fill the Feed's row `spec` for `payload` on feed `fid`. False skips a payload of no known kind.
 --- Each slot of the payload's layout on feed `fid` (ToastModel.LayoutOf) is read under pcall: a client
 --- read that raises leaves that slot empty and the rest of the row draws.
@@ -1104,14 +1121,16 @@ function TC.Content(fid, spec, payload)
   local M = NS.ToastModel
   local cfg = M and M.Config(fid) or EMPTY
   local layout = M and M.LayoutOf and M.LayoutOf(fid, p.kind) or NS.ToastLayout.Default(p.kind)
-  -- The layout's templates, compiled when its cache was built (#52 F84): a paint parses none.
-  local tpls = M and M.TemplatesOf(fid, p.kind) or NOTPLS
+  -- The layout's templates and its slots' wording, compiled when its cache was built (#52 F84, F86): a
+  -- paint parses none.
+  local tpls, stpls = compiledOf(M, fid, p.kind)
   firstLine(spec, p, k, cfg, layout)
   local ok, err = pcall(upgradeAndHighlight, spec, p, cfg, layout)
   if not ok then debugFail(p, "upgrade", err) end
   for _, name in ipairs(NS.ToastLayout.SLOTS) do
     local slot = layout.slots[name]
-    local done, text, color, prefix, parts, sep = pcall(renderSlot, name, slot, p, cfg, layout.fmt, tpls)
+    local done, text, color, prefix, parts, sep = pcall(renderSlot, name, slot, p, cfg, layout.fmt, tpls,
+      stpls[name])
     if done then
       place(spec, name, text, color, prefix, parts, sep, text and styleOf(slot) or nil)
     else

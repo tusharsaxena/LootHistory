@@ -64,7 +64,7 @@ end
 
 --- One tag's segment: VALUE for the element's token, a global token's markup, or nil and the reason.
 local function tagSegment(tag, token)
-  if tag == token then return VALUE end
+  if token and tag == token then return VALUE end
   local name, arg = tag:match("^(%a+):(.*)$")
   local global = name and GLOBAL[name]
   if not global then return nil, L("Unknown tag {%s}"):format(tag) end
@@ -90,10 +90,11 @@ end
 
 --- Compile template `tpl` for an element whose value token is `token` ("value" when nil): its segments
 --- (texts and TT.VALUE, `n` of them), or nil and the reason (localized) when it is not text, is too long,
---- spans lines, leaves a `{` open, names an unknown tag, icon or atlas, or lost its value token.
+--- spans lines, leaves a `{` open, names an unknown tag, icon or atlas, or lost its value token. A `token`
+--- of false is a Text element's (#52 F87): no value token, so none is required and `{value}` is unknown.
 function TT.Compile(tpl, token)
   compiles = compiles + 1
-  token = token or "value"
+  if token == nil then token = "value" end
   local why = precheck(tpl)
   if why then return nil, why end
   local out, has, pos = {}, false, 1
@@ -109,9 +110,15 @@ function TT.Compile(tpl, token)
     push(out, seg)
     pos = b + 1
   end
-  if not has then return nil, L("Missing {%s}"):format(token) end
+  if token and not has then return nil, L("Missing {%s}"):format(token) end
   out.n = #out
   return out
+end
+
+--- A Text element's compiled template (TT.Compile with token false) as its one text: nil when empty.
+function TT.Text(c)
+  if type(c) ~= "table" or c.n ~= 1 or type(c[1]) ~= "string" then return nil end
+  return c[1]
 end
 
 --- Whether `tpl` compiles for value token `token`, and the reason when it does not.

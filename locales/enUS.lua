@@ -97,6 +97,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- %s = the tag, icon or atlas named, %d = the cap) --
 --   "Not text" / "Longer than %d characters" / "One line only" / "A { with no }"
 --   "Unknown tag {%s}" / "Missing {%s}" / "No icon named %s" / "Not an atlas name: %s"
+-- and the slot string's reasons a typed slot is refused (modules/ToastLayout.lua, #52 F86, F87; %s = an
+-- element's id, %d = the cap) --
+--   "No such slot" / "{%s} is not offered on this toast type" / "Two elements in one piece: {%s} and {%s}"
+--   "{%s} is in this slot twice" / "More than %d Text pieces"
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

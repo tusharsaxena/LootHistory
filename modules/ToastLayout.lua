@@ -37,6 +37,14 @@ local C = NS.Constants
 -- template on this toast type and its money and number formats (modules/ToastTemplate.lua); Normalize
 -- drops what does not compile or does not apply.
 --
+-- A slot also carries `tpl` (#52 F86, F87): { [id] = wording }, sparse, its PER-SLOT WORDING. An element's
+-- is a template with `{value}` (whatever its value token), which wins over the type template in this slot
+-- only and goes with the element when it leaves the slot. A TEXT ELEMENT (`text1`..`text4`, TL.TEXT_IDS,
+-- on every type, up to four per slot) is the slot's own words and icons: its wording is a template with no
+-- value token, and a Text element with none is dropped. The SLOT STRING is the slot's pieces joined by its
+-- separator, each an element written `{<id>}` inside its wording, or a Text element's text: TL.SlotString
+-- writes it, TL.ParseSlotString reads a typed one back into a slot table.
+--
 -- The element READERS (what an element draws for a payload) are modules/ToastContent.lua's; this
 -- file names the elements and owns the layout's shape. Binds NS.Constants at load only.
 
@@ -242,7 +250,17 @@ function TL.ValueKind(kind, id)
   return t and t[id] or nil
 end
 
+-- #52 F87: the Text elements, the slot's own words, offered on every type, each id once per slot.
+TL.TEXT_IDS = { "text1", "text2", "text3", "text4" }
+TL.TEXT_MAX = #TL.TEXT_IDS
+local IS_TEXT = {}
+for _, id in ipairs(TL.TEXT_IDS) do IS_TEXT[id] = true end
+
+--- Whether `id` is a Text element's (#52 F87).
+function TL.IsText(id) return IS_TEXT[id] == true end
+
 local LISTS, OFFERS, NOOPS, GATED = {}, {}, {}, {}
+local KNOWN = {}   -- every element id of any kind, gated or not (the slot string's unknown-tag check)
 for kind, own in pairs(OWN) do
   local list, offers, noops = {}, {}, {}
   for _, e in ipairs(COMMON) do
@@ -257,6 +275,7 @@ for kind, own in pairs(OWN) do
     offers[e.id] = e.feature or true
     if e.feature then GATED[kind] = true end
   end
+  for _, e in ipairs(list) do KNOWN[e.id] = true end
   LISTS[kind], OFFERS[kind] = list, offers
 end
 local NONE = {}
@@ -281,10 +300,13 @@ function TL.ElementsFor(kind)
   return out
 end
 
---- Whether kind `kind` offers element `id` on this client.
+--- Whether kind `kind` offers element `id` on this client. Every kind offers the Text elements (#52 F87);
+--- TL.ElementsFor does not list them (the editor's Add element offers one "Text").
 function TL.Offers(kind, id)
   local offers = OFFERS[kind]
-  return offers ~= nil and offers[id] ~= nil and gateOpen(offers[id])
+  if offers == nil then return false end
+  if IS_TEXT[id] then return true end
+  return offers[id] ~= nil and gateOpen(offers[id])
 end
 
 --- Whether shared element `id` draws nothing on kind `kind` (its description says so; #45 F55).
@@ -456,11 +478,33 @@ local function normSep(s, raw)
   end
 end
 
-local function normSlot(raw, kind)
+--- Slot `s`'s per-slot wording (#52 F86, F87) from stored slot `raw`: an entry for each of its elements
+--- whose wording compiles (an element's with `{value}`, a Text element's with no value token and some
+--- text), its compiled segments put in `sink[id]` when a sink is given. A Text element with none is taken
+--- out of the slot (it would draw nothing). `from[id]` is the stored id each element came from.
+local function normSlotTpl(s, raw, from, sink)
+  local stored = type(raw.tpl) == "table" and raw.tpl or NONE
+  local keep, TT = {}, NS.ToastTemplate
+  for _, id in ipairs(s.elements) do
+    local w, text = stored[from[id]], IS_TEXT[id]
+    local c = type(w) == "string" and TT.Compile(w, not text and "value") or nil
+    if c and text and not TT.Text(c) then c = nil end
+    if c then
+      s.tpl = s.tpl or {}
+      s.tpl[id] = w
+      if sink then sink[id] = c end
+    end
+    if c or not text then keep[#keep + 1] = id end
+  end
+  s.elements = keep
+end
+
+local function normSlot(raw, kind, sink)
   local s = newSlot()
   if type(raw) ~= "table" then return s end
   local from = {}
   normElements(s, raw.elements, kind, from)
+  normSlotTpl(s, raw, from, sink)
   normSep(s, raw)
   if COLOR_MODES[raw.colorMode] then s.colorMode = raw.colorMode end
   s.color = color(raw.color)
@@ -494,12 +538,13 @@ local function migrateSub(out, rawSub, kind)
 end
 
 --- Append the element ids `ids` to slot table `dst`, each once (one already there stays where it is),
---- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped.
+--- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped, and so are
+--- Text elements (#52 F87: their words stay with the slot they were typed in).
 local function appendMoved(dst, ids, colors)
   if type(dst.elements) ~= "table" then dst.elements = {} end
   local list = dst.elements
   for _, id in ipairs(ids) do
-    if type(id) == "string" and not indexIn(list, id) then
+    if type(id) == "string" and not IS_TEXT[id] and not indexIn(list, id) then
       list[#list + 1] = id
       local c = type(colors) == "table" and colors[id] or nil
       if c ~= nil then
@@ -555,7 +600,8 @@ local function normFmt(raw, kind, sink)
   if type(raw) ~= "table" then return nil end
   local out
   for id, f in pairs(raw) do
-    local e = type(id) == "string" and TL.Offers(kind, id) and normFmtEntry(f, kind, id, sink) or nil
+    local e = type(id) == "string" and not IS_TEXT[id] and TL.Offers(kind, id) and normFmtEntry(f, kind, id, sink)
+      or nil
     if e then
       out = out or {}
       out[id] = e
@@ -571,11 +617,17 @@ end
 --- only for TL.ICON_KINDS (F46); `fmt` cleaned (#52 F84, F85: a template that does not compile is
 --- dropped, so its element draws its default), each kept template's compiled segments put in
 --- `sink[id]` when a sink table is given (the toast model's cache, so a template compiles once per
---- build). Nothing stored (not a table) answers the default. Never writes `raw`.
-function TL.Normalize(raw, kind, sink)
+--- build); each slot's `tpl` cleaned (#52 F86, F87: a wording that does not compile is dropped, and a Text
+--- element with none leaves the slot), its compiled segments put in `slotSink[slot][id]` when a slot sink
+--- is given. Nothing stored (not a table) answers the default. Never writes `raw`.
+function TL.Normalize(raw, kind, sink, slotSink)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
-  for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
+  for _, slot in ipairs(TL.SLOTS) do
+    local ss = slotSink and {} or nil
+    out.slots[slot] = normSlot(raw.slots[slot], kind, ss)
+    if ss and next(ss) ~= nil then slotSink[slot] = ss end
+  end
   foldRetiredRow(out, raw.slots, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
@@ -817,13 +869,17 @@ function TL.SlotOf(layout, id)
 end
 
 --- Take element `id` out of slot `slot` alone (it stays in any other slot it sits in, F36); its color
---- override in that slot goes with it. Answers whether it was there.
+--- override and its per-slot wording (#52 F86) in that slot go with it. Answers whether it was there.
 function TL.Remove(layout, id, slot)
   local s = IS_SLOT[slot] and layout.slots[slot]
   local at = s and indexIn(s.elements, id)
   if not at then return false end
   table.remove(s.elements, at)
   if s.colors then s.colors[id] = nil end
+  if type(s.tpl) == "table" then
+    s.tpl[id] = nil
+    if next(s.tpl) == nil then s.tpl = nil end
+  end
   return true
 end
 
@@ -841,6 +897,247 @@ function TL.Place(layout, id, slot, index)
   index = math.max(1, math.min(tonumber(index) or (#list + 1), #list + 1))
   table.insert(list, index, id)
   return true
+end
+
+-- ── the slot string and Text elements (#52 F86, F87) ─────────────────────────────────────────
+--
+-- The slot string is what the editor's slot line shows and takes: the slot's pieces joined by its
+-- separator. A piece is one element written `{<id>}` with any words and icons around it (its per-slot
+-- wording, stored with `{value}`), or a piece of plain text and icons (a Text element). Parsing splits on
+-- the separator; a blank one (the space, or a custom one of spaces or nothing) cannot tell the words of
+-- two pieces apart, so there a piece starts at each element tag that follows the separator: the words
+-- before the first tag lead the first piece, the words between two tags lead the second, and the words
+-- after the last tag end the last. A blank slot's string with no element tag is one Text piece.
+
+local function Lx(s) return NS.L[s] end
+
+TL.SLOT_STRING_MAX = 256   -- characters of a slot string
+
+local function chars(s)
+  local _, n = s:gsub("[^\128-\191]", "")
+  return n
+end
+
+local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+
+--- Element `id`'s piece of slot `s`: its per-slot wording with `{value}` written as `{<id>}`, else
+--- `{<id>}`; a Text element's own text.
+local function canonicalPiece(s, id)
+  local w = type(s.tpl) == "table" and s.tpl[id] or nil
+  if IS_TEXT[id] then return type(w) == "string" and w or "" end
+  if type(w) ~= "string" then return "{" .. id .. "}" end
+  return (w:gsub("{value}", "{" .. id .. "}"))
+end
+
+local function slotAt(layout, slotKey)
+  local s = IS_SLOT[slotKey] and type(layout) == "table" and type(layout.slots) == "table" and layout.slots[slotKey]
+  return type(s) == "table" and s or nil
+end
+
+--- Slot `slotKey`'s slot string on layout `layout` of kind `kind` (#52 F86), canonical: each element the
+--- kind offers as its piece (canonicalPiece), joined by the slot's separator. "" for no slot.
+function TL.SlotString(kind, layout, slotKey)
+  local s = slotAt(layout, slotKey)
+  if not s then return "" end
+  local out = {}
+  for _, id in ipairs(type(s.elements) == "table" and s.elements or NONE) do
+    if TL.Offers(kind, id) then out[#out + 1] = canonicalPiece(s, id) end
+  end
+  return table.concat(out, TL.SepText(s))
+end
+
+--- The `{tag}` spans of `text` that name no global token (no `:`): { { from, to, tag }, ... }. Stops at a
+--- `{` with no `}` (compiling the piece reports it).
+local function elementTags(text)
+  local out, pos = {}, 1
+  while true do
+    local a = text:find("{", pos, true)
+    local b = a and text:find("}", a + 1, true)
+    if not b then return out end
+    local tag = text:sub(a + 1, b - 1)
+    if not tag:find(":", 1, true) then out[#out + 1] = { a, b, tag } end
+    pos = b + 1
+  end
+end
+
+--- `text` cut into pieces on blank separator `sep`: a new piece at each element tag the separator comes
+--- before (the separator itself dropped); the words between two tags lead the later piece.
+local function splitBlank(text, sep)
+  local tags, pieces, start = elementTags(text), {}, 1
+  for k = 2, #tags do
+    local from = tags[k - 1][2] + 1
+    if text:sub(from, tags[k][1] - 1):sub(1, #sep) == sep then
+      pieces[#pieces + 1] = text:sub(start, from - 1)
+      start = from + #sep
+    end
+  end
+  pieces[#pieces + 1] = text:sub(start)
+  return pieces
+end
+
+--- `text` cut into pieces on each occurrence of separator `sep` (plain text, not a pattern).
+local function splitPlain(text, sep)
+  local pieces, pos = {}, 1
+  while true do
+    local a, b = text:find(sep, pos, true)
+    if not a then
+      pieces[#pieces + 1] = text:sub(pos)
+      return pieces
+    end
+    pieces[#pieces + 1] = text:sub(pos, a - 1)
+    pos = b + 1
+  end
+end
+
+--- Why element tag `{tag}` cannot stand in a slot of kind `kind`, or nil when it can.
+local function tagRefusal(kind, tag)
+  if IS_TEXT[tag] or not KNOWN[tag] then return Lx("Unknown tag {%s}"):format(tag) end
+  if not TL.Offers(kind, tag) then return Lx("{%s} is not offered on this toast type"):format(tag) end
+  return nil
+end
+
+--- The one element piece `piece` names (its id; the same tag may repeat), false for none (a Text piece), or
+--- nil and the reason.
+local function pieceElement(kind, piece)
+  local found
+  for _, t in ipairs(elementTags(piece)) do
+    local why = tagRefusal(kind, t[3])
+    if why then return nil, why end
+    if found and found ~= t[3] then
+      return nil, Lx("Two elements in one piece: {%s} and {%s}"):format(found, t[3])
+    end
+    found = t[3]
+  end
+  return found or false
+end
+
+--- One trimmed, non-empty piece as an entry: { id, tpl } for an element (no tpl when it is the bare tag),
+--- { text } for a Text piece; nil and the reason when it does not compile.
+local function parsePiece(kind, piece)
+  local id, why = pieceElement(kind, piece)
+  if id == nil then return nil, why end
+  local TT = NS.ToastTemplate
+  if id == false then
+    local c, err = TT.Compile(piece, false)
+    if not c then return nil, err end
+    return { text = piece }
+  end
+  local w = piece:gsub("{" .. id .. "}", "{value}")
+  if w == "{value}" then return { id = id } end
+  local c, err = TT.Compile(w, "value")
+  if not c then return nil, err end
+  return { id = id, tpl = w }
+end
+
+--- Slot string `text`'s entries on separator `sep`, in order; nil and the reason on the first refusal (an
+--- element twice, more than TL.TEXT_MAX Text pieces, or a piece parsePiece refuses). Empty pieces are
+--- skipped.
+local function parseEntries(kind, text, sep)
+  local raw = sep:find("^%s*$") and splitBlank(text, sep) or splitPlain(text, sep)
+  local out, seen, texts = {}, {}, 0
+  for _, piece in ipairs(raw) do
+    piece = trim(piece)
+    if piece ~= "" then
+      local e, why = parsePiece(kind, piece)
+      if not e then return nil, why end
+      if e.id and seen[e.id] then return nil, Lx("{%s} is in this slot twice"):format(e.id) end
+      if e.text then texts = texts + 1 end
+      if texts > TL.TEXT_MAX then return nil, Lx("More than %d Text pieces"):format(TL.TEXT_MAX) end
+      if e.id then seen[e.id] = true end
+      out[#out + 1] = e
+    end
+  end
+  return out
+end
+
+--- The first id of `list` that `ok(id)` accepts and `used` does not hold, marked used; or nil.
+local function claimId(list, used, ok)
+  for _, tid in ipairs(list) do
+    if not used[tid] and ok(tid) then
+      used[tid] = true
+      return tid
+    end
+  end
+  return nil
+end
+
+local function always() return true end
+
+--- Give the Text entries of `entries` their ids: one whose text slot `cur` already holds keeps that id (and
+--- so its color), the rest take the lowest free one.
+local function assignTextIds(entries, cur)
+  local used, held = {}, type(cur.tpl) == "table" and cur.tpl or NONE
+  for _, e in ipairs(entries) do
+    if e.text then
+      e.id = claimId(cur.elements, used, function(tid) return IS_TEXT[tid] and held[tid] == e.text end)
+    end
+  end
+  for _, e in ipairs(entries) do
+    if e.text and not e.id then e.id = claimId(TL.TEXT_IDS, used, always) end
+  end
+end
+
+local STYLE_KEYS = { "sep", "custom", "colorMode", "size", "font", "outline", "shadow" }
+
+local function copyColor(c)
+  if type(c) ~= "table" then return nil end
+  return { r = c.r, g = c.g, b = c.b, a = c.a }
+end
+
+--- A new slot table: slot `cur`'s style, `entries`' elements in order with their wording, and `cur`'s color
+--- override of each element still in it.
+local function slotFrom(cur, entries)
+  local s = { elements = {}, colors = {} }
+  for _, k in ipairs(STYLE_KEYS) do s[k] = cur[k] end
+  s.color = copyColor(cur.color)
+  local colors = type(cur.colors) == "table" and cur.colors or NONE
+  for _, e in ipairs(entries) do
+    s.elements[#s.elements + 1] = e.id
+    s.colors[e.id] = copyColor(colors[e.id])
+    local w = e.tpl or e.text
+    if w then
+      s.tpl = s.tpl or {}
+      s.tpl[e.id] = w
+    end
+  end
+  return s
+end
+
+--- Slot `cur`'s own entries (the no-change commit's copy).
+local function entriesOf(cur)
+  local out, held = {}, type(cur.tpl) == "table" and cur.tpl or NONE
+  for _, id in ipairs(cur.elements) do out[#out + 1] = { id = id, tpl = held[id] } end
+  return out
+end
+
+--- Typed slot string `text` for slot `slotKey` of layout `layout` (kind `kind`, normalized) read back (#52
+--- F86, F87): a NEW slot table (the layout is never written), its style the slot's, its elements and their
+--- per-slot wording the string's, a Text element for each piece with no element tag; or nil and the reason
+--- (localized) when the string is not one line, is longer than TL.SLOT_STRING_MAX characters, or a piece
+--- names two elements, an unknown tag, an element the type does not offer here, an element already in the
+--- slot, a fifth Text piece, or does not compile (ToastTemplate.Compile). The string TL.SlotString shows
+--- answers an equal copy of the slot, so a commit with no change changes nothing.
+function TL.ParseSlotString(kind, layout, slotKey, text)
+  local cur = slotAt(layout, slotKey)
+  if not cur then return nil, Lx("No such slot") end
+  if type(text) ~= "string" then return nil, Lx("Not text") end
+  if text == TL.SlotString(kind, layout, slotKey) then return slotFrom(cur, entriesOf(cur)) end
+  if chars(text) > TL.SLOT_STRING_MAX then return nil, Lx("Longer than %d characters"):format(TL.SLOT_STRING_MAX) end
+  if text:find("%c") then return nil, Lx("One line only") end
+  local entries, why = parseEntries(kind, text, TL.SepText(cur))
+  if not entries then return nil, why end
+  assignTextIds(entries, cur)
+  return slotFrom(cur, entries)
+end
+
+--- The first Text id slot `s` does not hold (#52 F87: the Add element list's "Text"), or nil when all four
+--- are in it.
+function TL.NextTextId(s)
+  local list = type(s) == "table" and type(s.elements) == "table" and s.elements or NONE
+  for _, id in ipairs(TL.TEXT_IDS) do
+    if not indexIn(list, id) then return id end
+  end
+  return nil
 end
 
 -- ── the overflow rule (F17) ──────────────────────────────────────────────────────────────────
