@@ -25,7 +25,7 @@ local function feed(over)
     font = "", fontSize = 13, fontSize2 = 11, fontColor = { r = 0.9, g = 0.89, b = 0.84, a = 1 },
     useClassColorFont = false, fontFlags = "@skin", fontShadow = true,
     fontFromSkin = true, fontColorFromSkin = true, fontShadowFromSkin = true,
-    width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 1,
+    width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 0,
     -- The toast icon's look (#43, F47): shown, today's 7% crop, opaque, the skin's edge; the edge's own
     -- style is the canonical border block on its `icon…` leaves, plus Use the quality color.
     iconShow = true, iconZoom = 0.07, iconAlpha = 1,
@@ -35,7 +35,7 @@ local function feed(over)
     colors = { xp = { r = 0.898, g = 0.549, b = 1, a = 1 }, xpFromSkin = true,
                rep = { r = 0.31, g = 0.55, b = 1, a = 1 }, repFromSkin = true,
                skill = { r = 0.478, g = 0.655, b = 1, a = 1 }, skillFromSkin = true },
-    enter = "right", exit = "fade", enterTime = 0.3, hold = 5, fade = 1, pulse = true, timerBar = true, smooth = true,
+    enter = "right", exit = "right", enterTime = 0.5, hold = 5, fade = 0.5, pulse = true, timerBar = true, smooth = true,
     -- The countdown bar's look (feedback round F25): the canonical bar block, then its shape and track.
     barTexture = "Ka0s Default", barAlpha = 1, barColor = { r = 1, g = 0.82, b = 0, a = 1 },
     useClassColorBar = false, barTextureFromSkin = true, barColorFromSkin = true,
