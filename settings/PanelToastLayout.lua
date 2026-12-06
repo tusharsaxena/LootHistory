@@ -562,6 +562,13 @@ local function labelOf(kind, id)
   return e and L[e.label] or id
 end
 
+--- Element `id`'s name as the Add element list writes it, "<Type> - <Name>" (#52 F88: the drag list, its
+--- tooltip, the drag ghost and the color rows).
+local function fullLabelOf(kind, id)
+  return L[KIND_LABEL[kind]] .. " - " .. labelOf(kind, id)
+end
+TLP._fullLabelOf = fullLabelOf   -- tests only
+
 --- Element `id`'s one-line description (F37), or nil.
 local function descOf(kind, id)
   local e = entryOf(kind, id)
@@ -596,7 +603,7 @@ local function buildRows(hf)
     -- not the row's mouse, so a hover here never takes a drag from the handle.
     rf:EnableMouse(true)
     rf:SetScript("OnEnter", function()
-      if r.id then NS.Compat.ShowTextTooltip(rf, labelOf(r.kind, r.id), descOf(r.kind, r.id)) end
+      if r.id then NS.Compat.ShowTextTooltip(rf, fullLabelOf(r.kind, r.id), descOf(r.kind, r.id)) end
     end)
     rf:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(rf) end)
     local x = CreateFrame("Button", nil, rf)
@@ -635,12 +642,12 @@ local function paintList(ctx, disabled)
     local id = s.elements[i]
     r.id, r.kind = id, kind
     if id then
-      r.label:SetText(labelOf(kind, id))
+      r.label:SetText(fullLabelOf(kind, id))
       paintText(r.label, disabled and "text.disabled" or "text.body")
       r.remove:SetEnabled(not disabled)
       r.remove.tex:SetVertexColor(NS.SkinPanelColor(disabled and "icon.dim" or "icon.hot"))
       r.frame:Show()
-      if list then list:AddRow(r.frame, { draggable = not disabled, ghostText = labelOf(kind, id) }) end
+      if list then list:AddRow(r.frame, { draggable = not disabled, ghostText = fullLabelOf(kind, id) }) end
     else
       r.frame:Hide()
     end
@@ -695,7 +702,7 @@ end
 
 --- Add element's list (F36, F37; #45 F55): every element of the type placed in no slot of its layout,
 --- leaving out a shared element that draws nothing on the type (TL.DrawsNothing), each named with its
---- type ("Item - AH price"), sorted by the element's name. The slot's own list keeps the bare names.
+--- type ("Item - AH price"), sorted by the element's name. The slot's list names them the same way (#52 F88).
 local function addValues(fid, kind)
   return function()
     local layout, out = TLP.Layout(fid, kind), {}
@@ -801,11 +808,11 @@ local function inspectorRows(fid, kind, slot)
       set = function(v) TLP.SetField("color", v) end }),
   }
   for _, id in ipairs(cur().elements) do
-    local name = labelOf(kind, id)
+    local name, full = labelOf(kind, id), fullLabelOf(kind, id)
     local element = { path = "colorMode", equals = "element" }
     local function override(s) return s.colors and s.colors[id] or nil end
     rows[#rows + 1] = bound("c:" .. id, function(s) return override(s) or naturalColor(fid, kind, id) end,
-      { type = "color", label = name .. " " .. L["color"], subgroup = "Color", startsLine = true, shownWhen = element,
+      { type = "color", label = full .. " " .. L["color"], subgroup = "Color", startsLine = true, shownWhen = element,
         disabledIf = function() return override(cur()) == nil end,
         tooltip = "The color " .. name:lower() .. " draws in on this slot. Needs Use the element's color off.",
         set = function(v) TLP.SetElementColor(id, v) end })

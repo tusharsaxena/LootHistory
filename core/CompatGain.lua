@@ -72,6 +72,17 @@ function Compat.ProfessionSkills(out)
   return out
 end
 
+--- Retail: the expansion a profession skill line belongs to (#52 F92's Expansion element), the
+--- `expansionName` of C_TradeSkillUI.GetProfessionInfoBySkillLineID(line), e.g. "Khaz Algar". Reads no
+--- UI state. nil when the API is absent, the line unknown, or the name empty or secret.
+function Compat.SkillExpansion(line)
+  local TS = C_TradeSkillUI
+  line = plainNumber(line)
+  if not (line and TS and type(TS.GetProfessionInfoBySkillLineID) == "function") then return nil end
+  local info = TS.GetProfessionInfoBySkillLineID(line)
+  return type(info) == "table" and plainText(info.expansionName) or nil
+end
+
 -- The profession line a Forever skill-list row counts under: its parent (the vanilla line) when that
 -- is a profession, else its own id when that is, else nil (a weapon skill, a language).
 local function professionKey(info, lines)

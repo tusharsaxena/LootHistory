@@ -63,20 +63,20 @@ wallet.leftOf = "main"
 D.LAYOUT_SEP = "dot"
 
 local SIMPLE_LAYOUTS = {
-  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgrade" } },
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgradeFull" } },
   GOLD = { tl = { "change" } },
   CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 local INTERMEDIATE_LAYOUTS = {
   ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-           r2l = { "price" }, r2r = { "upgrade" } },
+           r2l = { "price" }, r2r = { "upgradeFull" } },
   GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" } },
   APPEARANCE = { tl = { "name" }, r1l = { "look" } },
   XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 local EXPERT_LOOT = {
   ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags", "sessionTotal" }, r1r = { "source" },
-           r2l = { "itemType", "slot", "upgrade" }, r2r = { "price" } },
+           r2l = { "itemType", "slot", "upgradeFull" }, r2r = { "price" } },
   APPEARANCE = { tl = { "name" }, tr = { "change" }, r1l = { "look" }, r1r = { "source" }, r2l = { "itemType", "slot" } },
 }
 local EXPERT_PROGRESS = {

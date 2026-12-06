@@ -240,7 +240,7 @@ test("Layout tab: each slot has a hit frame on the part of the toast it draws; a
       end
       assertTrue(heading ~= nil, "the inspector names the slot")
       assertEqual(#ctx._tlList.rows, 1, "the source, the one element of that slot, in the list")
-      assertEqual(ctx._tlRows[1].label.__text, "Source")
+      assertEqual(ctx._tlRows[1].label.__text, "Item - Source", "named as Add element names it (#52 F88)")
       hit(ctx, "tr"):__fire("OnEnter")
       assertTrue(hit(ctx, "tr").washed, "the hovered slot washed")
       hit(ctx, "tr"):__fire("OnLeave")
@@ -414,7 +414,7 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     assertEqual(dd.list.price, "Item - Price (Prices pick)", "the type's name, a plain hyphen, the element's")
     assertEqual(dd.list.amount, "Item - Total")
     assertEqual(dd.list.change, nil, "Change sits in Row 1 right (#51 F82)")
-    assertEqual(table.concat(dd.order, ","), "bind,slot,itemType,price,sessionTotal,amount", "sorted by the element's name")
+    assertEqual(table.concat(dd.order, ","), "bind,slot,itemType,price,sessionTotal,amount,upgradeShort", "sorted by the element's name")
     for _, id in ipairs(dd.order) do
       assertTrue(dd.list[id]:find("\226\128\148", 1, true) == nil, id .. ": no location suffix")
     end
@@ -424,7 +424,7 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     settle(mark)
     assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
     local L = stored().ITEM
-    assertEqual(ids(L.slots.r2l.elements), "vendor,upgrade,price", "placed here")
+    assertEqual(ids(L.slots.r2l.elements), "vendor,upgradeFull,price", "placed here")
     assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
     assertEqual(#ctx._tlList.rows, 3, "the slot's own list shows it")
     widgets = redrawn(function() TLP.SelectSlot("r2r") end)
@@ -477,7 +477,7 @@ test("Layout tab: Add element's tooltip and the list rows' tooltips carry each e
     local ok, err = pcall(function() ctx._tlRows[1].frame:__fire("OnEnter") end)
     NS.Compat.ShowTextTooltip = real
     if not ok then error(err, 0) end
-    assertEqual(shown[1] and shown[1][1], "Name", "the row's element named")
+    assertEqual(shown[1] and shown[1][1], "Item - Name", "the row's element named, with its type (#52 F88)")
     assertTrue(shown[1][2]:find("quality color", 1, true) ~= nil, "and described: " .. tostring(shown[1][2]))
   end)
 end)
@@ -584,7 +584,7 @@ end)
 
 test("Layout tab: a per-element color override writes, renders, and its companion clears it (F20)", function()
   onLayout("main", K.ITEM, function(widgets)
-    local sw = control(widgets, "Name color")
+    local sw = control(widgets, "Item - Name color")
     sw.callbacks.OnValueConfirmed(sw, nil, 0, 1, 0, 1)
     assertEqual(slotOf("tl").colors.name.g, 1, "the override stored with the slot")
     local texts = NS.ToastContent.SlotTexts("main", NS.ToastSample.ForKind(K.ITEM))
@@ -627,7 +627,7 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
     TLP.SelectKind(K.CURRENCY); TLP.SelectSlot("r2l"); TLP.Add("weeklyCap")
     assertTrue(TLP.ResetKind("main", K.ITEM))
     assertEqual(stored().ITEM, nil, "nothing stored for the item: the default draws")
-    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor,upgrade", "today's item layout")
+    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor,upgradeFull", "today's item layout")
     assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
   end)
 end)
@@ -786,5 +786,29 @@ test("Layout tab: on a stand-down the Icon picker's openers gray and the browser
     TLP.StandUp()
     if not ok then error(err, 0) end
     assertFalse(h.choose.disabled, "live again after the stand-up")
+  end)
+end)
+
+-- ── #52 F88: elements named "<Type> - <Name>" everywhere the editor lists them ──────────────
+
+test("Layout tab: the drag list, its ghost and the color rows name elements as Add element does (#52 F88)", function()
+  -- red under: a bare name in the drag list, the drag ghost or a color row, or a name that differs from
+  -- the Add element list's.
+  assertEqual(TLP._fullLabelOf(K.ITEM, "upgradeFull"), "Item - Upgrade full")
+  assertEqual(TLP._fullLabelOf(K.SKILL, "name"), "Skill-up - Name")
+  onLayout("main", K.ITEM, function(_, ctx)
+    redrawn(function() TLP.SelectSlot("r2l") end)
+    assertEqual(ctx._tlRows[1].label.__text, "Item - Vendor price", "the drag list's first row")
+    assertEqual(ctx._tlRows[2].label.__text, "Item - Upgrade full", "and its second")
+    assertEqual(ctx._tlList.rows[2].ghostText, "Item - Upgrade full", "the drag ghost")
+    local rows = TLP._rows("main", K.ITEM, "r2l")
+    local labels = {}
+    for _, r in ipairs(rows) do if r.type == "color" and r.field ~= "color" then labels[#labels + 1] = r.label end end
+    assertEqual(table.concat(labels, ","), "Item - Vendor price color,Item - Upgrade full color", "the color rows")
+    local add
+    for _, r in ipairs(TLP._rows("main", K.ITEM, "r2l")) do if r.field == "add" then add = r end end
+    local names = {}
+    for _, v in ipairs(add.values()) do names[v.value] = v.text end
+    assertEqual(names.upgradeShort, "Item - Upgrade short", "the Add element list's own naming")
   end)
 end)

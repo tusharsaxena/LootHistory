@@ -76,17 +76,17 @@ local NOTHING_HEAD = NOTHING:match("^(.-) %%s")
 local COMMON_DESC = {
   [K.ITEM] = {
     change = "How many this toast is for (x20)",
-    amount = "How many you hold now, the containers Held by container counts together (132 held)",
+    amount = "How many you hold now, the containers Held by container counts together (Total: 132)",
     progress = NOTHING:format("an item", "an item has no next step"),
   },
   [K.GOLD] = {
     change = "The money this gain added (12g 34s 56c)",
-    amount = "The money you hold now, the warband's too while the ledger is on (1,234g held)",
+    amount = "The money you hold now, the warband's too while the ledger is on (Total: 1,234g)",
     progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
     change = "How many this toast is for (x40)",
-    amount = "How much of it you hold now (1,910 held)",
+    amount = "How much of it you hold now (Total: 1,910)",
     progress = "How much you hold, or earned this season, out of its cap; nothing with no cap (1,910 / 2,000)",
   },
   [K.REPUTATION] = {
@@ -117,7 +117,9 @@ local OWN = {
   [K.ITEM] = {
     { id = "name", label = "Name", desc = "The item's name, in its quality color (Sample upgrade)" },
     { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
-    { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
+    { id = "upgradeFull", label = "Upgrade full",
+      desc = "Item levels over what you wear in that slot, with the green arrow (+13 over equipped)" },
+    { id = "upgradeShort", label = "Upgrade short", desc = "Item levels over what you wear in that slot, the number alone (+13)" },
     { id = "price", label = "Price (Prices pick)",
       desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s · AH 48g)" },
     { id = "ah", label = "AH price", desc = "What this many fetch on the auction house, unless Prices is None (AH 48g)" },
@@ -128,27 +130,29 @@ local OWN = {
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
     { id = "bags", label = "Held by container",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
-    { id = "sessionTotal", label = "Session total", desc = "How many you looted this farm session, while one runs (x84 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "How many you looted this farm session, while one runs (Session: 84)" },
   },
   [K.GOLD] = {
-    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
+    -- #52 F93: on WoW Forever there is no warband bank, so it would repeat Total: Retail only.
+    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)",
+      feature = "warbandBank" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
-    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g 30s)" },
+    { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session: 456g)" },
+    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (Per hr: 78g 30s)" },
   },
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
     { id = "weeklyCap", label = "Weekly cap", desc = "What you earned this week out of its weekly cap (300 / 500 this week)" },
     { id = "remaining", label = "To go", desc = "How much more fits under its cap, warning near it; Capped at it, nothing with no cap (90 to cap)" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (+320 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (Session: 320)" },
   },
   [K.REPUTATION] = {
     { id = "standing", label = "Standing", desc = "The standing's name; first in Row 1 left it leads the title (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
     { id = "remaining", label = "To go", desc = "Reputation still needed for the next standing (7,750 to next)" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "Reputation gained this farm session, while one runs (+1,250 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "Reputation gained this farm session, while one runs (Session: 1,250)" },
     { id = "warband", label = "Warband", desc = "Says so on a reputation your whole warband shares (Warband)",
       feature = "warbandBank" },
   },
@@ -167,12 +171,21 @@ local OWN = {
     { id = "remaining", label = "To go", desc = "Experience still needed for the next level (36,800 to level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
     { id = "source", label = "Source", desc = "A kill or a quest, while Source tag is on (Kill, Quest)" },
-    { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (+182,000 this session)" },
-    { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (410,000 per hour)" },
+    { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (Session: 182,000)" },
+    { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (Per hr: 410,000)" },
+    { id = "xpCur", label = "XP at level", desc = "The experience you have into this level (61,200 XP)" },
+    { id = "xpMax", label = "XP for level", desc = "The experience this whole level takes (98,000 XP)" },
+    { id = "timeToLevel", label = "Time to level",
+      desc = "The time to the next level at this farm session's rate, while one runs (~1h 12m to level)" },
   },
   [K.SKILL] = {
     { id = "name", label = "Name", desc = "The profession's name, in the skill color (Sample profession)" },
     { id = "remaining", label = "To go", desc = "Skill points left before the cap; Capped at it (13 to cap)" },
+    -- #52 F92: the rank the trainable cap names (WoW Forever), and the skill line's expansion (Retail).
+    { id = "proficiency", label = "Proficiency", desc = "The rank your skill cap names (Journeyman)",
+      feature = "toastProficiency" },
+    { id = "expansion", label = "Expansion", desc = "The expansion this skill line belongs to (Khaz Algar)",
+      feature = "toastExpansion" },
   },
 }
 
@@ -192,7 +205,10 @@ local REMOVED = {
   [K.XP] = { amount = true },
   [K.SKILL] = { amount = true },
 }
-TL.RENAMES, TL.REMOVED = RENAMES, REMOVED   -- tests
+-- #52 F89: Item's Upgrade became Upgrade full and Upgrade short; a stored `upgrade` reads as Upgrade full
+-- (Normalize on read, and core/Database.lua's v24 step in place).
+local RENAMES_V24 = { [K.ITEM] = { upgrade = "upgradeFull" } }
+TL.RENAMES, TL.REMOVED, TL.RENAMES_V24 = RENAMES, REMOVED, RENAMES_V24   -- tests
 
 local LISTS, OFFERS, NOOPS, GATED = {}, {}, {}, {}
 for kind, own in pairs(OWN) do
@@ -249,7 +265,7 @@ function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id]
 -- Row 1 right, XP gains its title and To go, and skill gains Row 2 (Name no longer carries the rank).
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "vendor", "upgrade" }, r2r = { "ah" } },
+               r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
@@ -281,9 +297,23 @@ local function fromSpec(kind, d)
   return out
 end
 
---- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
+--- Drop from every slot of `out` the elements its kind does not offer on this client (#52 F93: money's
+--- Held by container on WoW Forever).
+local function keepOffered(out)
+  for _, slot in ipairs(TL.SLOTS) do
+    local s, list = out.slots[slot], {}
+    for _, id in ipairs(s.elements) do
+      if TL.Offers(out.kind, id) then list[#list + 1] = id end
+    end
+    s.elements = list
+  end
+  return out
+end
+
+--- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed, less any
+--- element this client does not offer.
 function TL.Default(kind)
-  local out = fromSpec(kind, DEFAULTS[kind] or NONE)
+  local out = keepOffered(fromSpec(kind, DEFAULTS[kind] or NONE))
   for slot, sep in pairs(DEFAULT_SEPS[kind] or NONE) do out.slots[slot].sep = sep end
   return out
 end
@@ -295,13 +325,10 @@ local PREFIX_IDS = { standing = true, level = true }
 --- word), except Row 1 left led by a Standing or Level prefix, which is not joined. Elements the kind
 --- does not offer on this client are left out (Warband on WoW Forever).
 function TL.Build(kind, d, sep)
-  local out = fromSpec(kind, d or NONE)
+  local out = keepOffered(fromSpec(kind, d or NONE))
   for _, slot in ipairs(TL.SLOTS) do
-    local s, list = out.slots[slot], {}
-    for _, id in ipairs(s.elements) do
-      if TL.Offers(kind, id) then list[#list + 1] = id end
-    end
-    s.elements = list
+    local s = out.slots[slot]
+    local list = s.elements
     local prefixed = slot == "tl" and PREFIX_IDS[list[1]]
     if #list > 1 and not prefixed and TL.SEPARATORS[sep] then s.sep = sep end
   end
@@ -350,12 +377,24 @@ local function size(v)
 end
 
 -- What stored element `id` of kind `kind` reads as on #51 F82's registry: its new id when renamed, nil
--- when removed, else itself.
-local function liveId(kind, id)
+-- when removed, else itself (the v23 step's rule).
+local function liveIdV23(kind, id)
   local gone = REMOVED[kind]
   if gone and gone[id] then return nil end
   local r = RENAMES[kind]
   return r and r[id] or id
+end
+
+-- The v24 step's rule (#52 F89): a stored Item `upgrade` is Upgrade full.
+local function liveIdV24(kind, id)
+  local r = RENAMES_V24[kind]
+  return r and r[id] or id
+end
+
+-- What a stored element reads as today: both steps' rules, in ladder order.
+local function liveId(kind, id)
+  local live = liveIdV23(kind, id)
+  return live and liveIdV24(kind, live)
 end
 
 -- A slot's elements: the type offers each, each once, in the stored order; a retired id renamed to its
@@ -511,10 +550,11 @@ end
 
 -- ── the v23 element review (#51 F82) ─────────────────────────────────────────────────────────
 
---- One stored slot table's elements for kind `kind`, in place: a retired id renamed to its survivor
---- (or removed when the survivor is already in the slot), a removed shared element taken out, a color
---- override moved with its element and a gone element's dropped. Answers whether it changed.
-local function reviewSlot(slot, kind)
+--- One stored slot table's elements for kind `kind`, in place, by the rule `rule(kind, id)` (a step's
+--- liveId): a retired id renamed to its survivor (or removed when the survivor is already in the slot),
+--- a removed shared element taken out, a color override moved with its element and a gone element's
+--- dropped. Answers whether it changed.
+local function reviewSlot(slot, kind, rule)
   local els = type(slot) == "table" and slot.elements
   if type(els) ~= "table" then return false end
   local colors = type(slot.colors) == "table" and slot.colors or nil
@@ -522,7 +562,7 @@ local function reviewSlot(slot, kind)
   for _, id in ipairs(els) do here[id] = true end
   for _, id in ipairs(els) do
     local live = id
-    if type(id) == "string" then live = liveId(kind, id) end
+    if type(id) == "string" then live = rule(kind, id) end
     if live == id then
       out[#out + 1] = id
     else
@@ -569,7 +609,7 @@ function TL.ReviewStoredLayout(raw, kind)
   if type(slots) ~= "table" then return 0 end
   local changed = false
   for _, slot in pairs(slots) do
-    if reviewSlot(slot, kind) then changed = true end
+    if reviewSlot(slot, kind, liveIdV23) then changed = true end
   end
   if kind == K.SKILL and keepSkillRank(slots) then changed = true end
   return changed and 1 or 0
@@ -582,6 +622,31 @@ function TL.MigrateStoredElements(f)
   if type(layouts) ~= "table" then return 0 end
   local n = 0
   for kind, raw in pairs(layouts) do n = n + TL.ReviewStoredLayout(raw, kind) end
+  return n
+end
+
+-- ── the v24 upgrade rename (#52 F89) ─────────────────────────────────────────────────────────
+
+--- core/Database.lua's v24 step on one STORED layout `raw` of kind `kind` (#52 F89): an Item layout's
+--- `upgrade` becomes `upgradeFull` in every slot (dropped where Upgrade full already sits), its color
+--- override with it. Edits `raw` in place; answers 1 when it changed anything, else 0. Idempotent.
+function TL.RenameStoredUpgrade(raw, kind)
+  local slots = RENAMES_V24[kind] and type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local changed = false
+  for _, slot in pairs(slots) do
+    if reviewSlot(slot, kind, liveIdV24) then changed = true end
+  end
+  return changed and 1 or 0
+end
+
+--- core/Database.lua's v24 step on one STORED feed table `f`: TL.RenameStoredUpgrade on each kind's
+--- stored layout. Answers the layouts changed.
+function TL.MigrateStoredUpgrade(f)
+  local layouts = type(f) == "table" and f.layouts
+  if type(layouts) ~= "table" then return 0 end
+  local n = 0
+  for kind, raw in pairs(layouts) do n = n + TL.RenameStoredUpgrade(raw, kind) end
   return n
 end
 

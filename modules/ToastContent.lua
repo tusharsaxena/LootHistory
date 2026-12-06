@@ -453,11 +453,6 @@ local function farmSession()
   return F and F.Active and F:Active() or nil
 end
 
-local function signed(v)
-  if v < 0 then return "-" .. fmtCount(-v) end
-  return "+" .. fmtCount(v)
-end
-
 -- The running farm session's tally of this gain's thing, per kind (#51 F82; FarmModel's APPLY tallies).
 -- NS.MSG.GAIN reaches the farm and the feeds in no fixed order, so the count-settle repaint
 -- (C.TOAST_COUNT_SETTLE) is what shows this gain in it.
@@ -472,12 +467,18 @@ local SESSION = {
   end,
   [K.XP] = function(s) return s.activity and s.activity.xp end,
 }
+-- A count with its sign only when it fell (a reputation lost this session).
+local function count(v)
+  if v < 0 then return "-" .. fmtCount(-v) end
+  return fmtCount(v)
+end
+-- #52 F90: one wording on every type, "Session: <how much>".
 local SESSION_TEXT = {
-  [K.GOLD] = function(v) return L("Session %s"):format(money(v)) end,
-  [K.ITEM] = function(v) return L("x%s this session"):format(fmtCount(v)) end,
-  [K.CURRENCY] = function(v) return L("%s this session"):format(signed(v)) end,
-  [K.REPUTATION] = function(v) return L("%s this session"):format(signed(v)) end,
-  [K.XP] = function(v) return L("%s this session"):format(signed(v)) end,
+  [K.GOLD] = function(v) return L("Session: %s"):format(money(v)) end,
+  [K.ITEM] = function(v) return L("Session: %s"):format(count(v)) end,
+  [K.CURRENCY] = function(v) return L("Session: %s"):format(count(v)) end,
+  [K.REPUTATION] = function(v) return L("Session: %s"):format(count(v)) end,
+  [K.XP] = function(v) return L("Session: %s"):format(count(v)) end,
 }
 
 --- The session's number for payload `p` (a sample's `sampleSession[i]`), or nil with no session.
@@ -567,13 +568,21 @@ function READ.vendor(p, cfg)
   return priced("Vendor", vendorTotal(p, tonumber(p.qty) or 1))
 end
 
-function READ.upgrade(p)
+-- #52 F89: Upgrade full and Upgrade short. The arrow is Blizzard's bags-greenarrow atlas (the owner's
+-- pick; it draws in its own green), the line height tall.
+TC.UPGRADE_ATLAS = "bags-greenarrow"
+local UPGRADE_ARROW = "|A:" .. TC.UPGRADE_ATLAS .. ":0:0|a"
+
+function READ.upgradeFull(p)
   local diff = p._diff
   if not diff then return nil end
-  local good = token("sem.good")
-  local icon = NS.IconMarkup("chevron-up", C.TIP_ICON_FALLBACK, 0, good and good.r, good and good.g,
-    good and good.b)
-  return icon .. " " .. L("+%s over equipped"):format(tostring(diff)), good
+  return UPGRADE_ARROW .. " " .. L("+%s over equipped"):format(tostring(diff)), token("sem.good")
+end
+
+function READ.upgradeShort(p)
+  local diff = p._diff
+  if not diff then return nil end
+  return "+" .. tostring(diff), token("sem.good")
 end
 
 -- New look when the visual is new to the collection, New source when it is another source of a look
@@ -588,20 +597,20 @@ local function sum(a, b, c)
 end
 
 -- Total, per kind: how much you hold now (a sample answers its own, F37). #51 F82: item, money and
--- currency only; reputation, XP and skill offer it as a draws-nothing.
+-- currency only; reputation, XP and skill offer it as a draws-nothing. #52 F90: "Total: <how much>".
 local AMOUNT = {
   [K.CURRENCY] = function(p)
     local q = p.sampleHeld
     if not p.sample then q = NS.Compat.CurrencyQuantity(p.id) end
-    return q and L("%s held"):format(fmtCount(q)) or nil
+    return q and L("Total: %s"):format(fmtCount(q)) or nil
   end,
   [K.ITEM] = function(p)
     local n = sum(heldItem(p))
-    return n > 0 and L("%s held"):format(fmtCount(n)) or nil
+    return n > 0 and L("Total: %s"):format(fmtCount(n)) or nil
   end,
   [K.GOLD] = function(p)
     local n = sum(heldGold(p))
-    return n > 0 and L("%s held"):format(money(n)) or nil
+    return n > 0 and L("Total: %s"):format(money(n)) or nil
   end,
 }
 
@@ -668,12 +677,14 @@ function READ.sessionTotal(p)
   return v and text(v) or nil
 end
 
+-- #52 F90: "Per hr: <rate>" on both.
 local RATE_TEXT = {
   [K.GOLD] = function(rate)
     local FM = NS.FarmModel
-    return FM and FM.RateCoins and FM.RateCoins(rate) or nil
+    local coins = FM and FM.RateCoins and FM.RateCoins(rate)
+    return coins and L("Per hr: %s"):format(coins) or nil
   end,
-  [K.XP] = function(rate) return L("%s per hour"):format(fmtCount(floor(rate + 0.5))) end,
+  [K.XP] = function(rate) return L("Per hr: %s"):format(fmtCount(floor(rate + 0.5))) end,
 }
 
 -- Money or experience per hour of the running farm session; nil under the minimum rate time.
@@ -727,6 +738,57 @@ function READ.rested(p)
   local v = p.sampleRested
   if not p.sample then v = NS.Compat.RestedXP() end
   return v and L("Rested %s"):format(fmtCount(v)) or nil
+end
+
+-- #52 F91: the experience into this level and the level's whole size.
+function READ.xpCur(p)
+  local cur = p.kind == K.XP and tonumber(p.cur)
+  return cur and L("%s XP"):format(fmtCount(cur)) or nil
+end
+
+function READ.xpMax(p)
+  local max = p.kind == K.XP and tonumber(p.max)
+  return (max and max > 0) and L("%s XP"):format(fmtCount(max)) or nil
+end
+
+--- `hours` as "~1h 12m" (whole minutes, at least one; no hours under one).
+local function aboutTime(hours)
+  local m = math.max(1, floor(hours * 60 + 0.5))
+  if m < 60 then return L("~%dm"):format(m) end
+  return L("~%dh %dm"):format(floor(m / 60), m % 60)
+end
+TC.AboutTime = aboutTime   -- tests
+
+-- Time to level (#52 F91): the experience still needed over the running farm session's experience per
+-- hour; nothing with no session, under the per-hour minimum time, on a level-up (a ding to the level
+-- cap is one; past it no gain sends) or with no rate yet.
+function READ.timeToLevel(p)
+  if p.kind ~= K.XP or p.levelUp then return nil end
+  local cur, max = tonumber(p.cur), tonumber(p.max)
+  if not (cur and max and max > cur) then return nil end
+  local rate = sessionValue(p, 2)
+  if not (rate and rate > 0) then return nil end
+  return L("%s to level"):format(aboutTime((max - cur) / rate))
+end
+
+-- #52 F92: the rank a WoW Forever skill's trainable cap names, and nothing for another cap.
+local PROFICIENCY = { [75] = "Apprentice", [150] = "Journeyman", [225] = "Expert", [300] = "Artisan" }
+TC.PROFICIENCY = PROFICIENCY   -- tests
+
+function READ.proficiency(p)
+  if p.kind ~= K.SKILL or not C.FEATURE.toastProficiency then return nil end
+  local cap = tonumber(p.sample and p.sampleRankCap or p.max)
+  local rank = cap and PROFICIENCY[cap]
+  return rank and L(rank) or nil
+end
+
+-- The skill line's expansion (#52 F92, Retail): the client's profession info for the line, read once
+-- per payload (a sample answers its own, F37); nothing when it cannot be read.
+function READ.expansion(p)
+  if p.kind ~= K.SKILL or not C.FEATURE.toastExpansion then return nil end
+  if p.sample then return p.sampleExpansion end
+  if p.expansion == nil then p.expansion = NS.Compat.SkillExpansion(p.id) or false end
+  return p.expansion or nil
 end
 
 TC.READ = READ   -- tests
@@ -864,10 +926,16 @@ end
 
 -- The upgrade and the highlight, before the slots: the highlight is the feed's, whatever the layout
 -- shows, and the upgrade element reads the diff kept on the payload.
--- #51 F82: the diff is computed while the Upgrade highlight is on or the layout places Upgrade.
+-- #51 F82: the diff is computed while the Upgrade highlight is on or the layout places Upgrade (#52 F89:
+-- Upgrade full or Upgrade short).
+local function placesUpgrade(layout)
+  local TL = NS.ToastLayout
+  return layout ~= nil and (TL.SlotOf(layout, "upgradeFull") ~= nil or TL.SlotOf(layout, "upgradeShort") ~= nil)
+end
+
 local function upgradeAndHighlight(spec, p, cfg, layout)
   local hl = type(cfg.hl) == "table" and cfg.hl or {}
-  local want = hl.upgrade or (layout ~= nil and NS.ToastLayout.SlotOf(layout, "upgrade") ~= nil)
+  local want = hl.upgrade or placesUpgrade(layout)
   local diff = want and upgradeOf(p) or nil
   p._diff = diff
   p.highlight = highlightOf(p, cfg, diff)

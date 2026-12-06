@@ -36,9 +36,14 @@ local L = NS.L
 --   barValue, barMax, accountWide          the reputation inside the standing, its size, a warband one
 --   cur, max, sampleRested                 experience into the level, the level's size, rested
 --   newLook                                an appearance new to the collection (New look)
+--   sampleRankCap, sampleExpansion         a skill's trainable cap for Proficiency (WoW Forever) and its
+--                                          expansion (Retail), #52 F92; the sample's own `max` stays the
+--                                          Progress it always showed
 --
 -- #51 F82: every element the review added draws on its sample (To go, Session total, Per hour, Equip
--- slot, Item type on an appearance, Warband, Source on experience).
+-- slot, Item type on an appearance, Warband, Source on experience). #52 F91-F92: XP at level, XP for
+-- level and Time to level read the XP sample's cur, max and session rate; Proficiency and Expansion the
+-- skill sample's own two values.
 --
 -- `sample` names it; `kind` routes it through each feed's kinds; `editor` marks the one the Layout tab
 -- previews for its kind (TS.ForKind). Ids are distinct per kind so every key is its own (ToastModel.Key).
@@ -58,7 +63,7 @@ local SAMPLES = {
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = 70, cur = 61200, max = 98000, sampleRested = 12000,
     source = "KILL", sampleSession = { 182000, 410000 } },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
-    max = 100 },
+    max = 100, sampleRankCap = 150, sampleExpansion = L["Khaz Algar"] },
   { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
     icon = ICON .. "INV_Sword_04", source = "KILL", extrasRead = true, ilvl = 639, sellUnit = 52000,
     sampleUpgrade = 13, sampleAH = 4800000, sampleCounts = { 1 }, sampleType = L["Plate"], sampleSlot = L["Chest"],

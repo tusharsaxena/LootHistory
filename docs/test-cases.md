@@ -801,7 +801,7 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (27)
+### test_toast_layout.lua (32)
 
 - ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
@@ -830,8 +830,13 @@ Total.
 - ToastLayout: Normalize reads a retired element as its survivor, and drops Total where it draws nothing (#51 F82)
 - ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
 - ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
+- ToastLayout: Item offers Upgrade full and Upgrade short, no Upgrade; a stored one reads as Upgrade full (#52 F89)
+- ToastLayout: the v24 step renames a stored Item Upgrade in place, idempotent (#52 F89)
+- ToastLayout: XP offers XP at level, XP for level and Time to level (#52 F91)
+- ToastLayout: Proficiency is WoW Forever's, Expansion Retail's, each a client gate (#52 F92)
+- ToastLayout: money's Held by container is Retail's alone; Forever's money default draws without it (#52 F93)
 
-### test_toast_content.lua (59)
+### test_toast_content.lua (66)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -892,6 +897,13 @@ Total.
 - ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)
 - ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)
 - ToastContent: Bind type keeps only a settled answer; an unsettled one is read again (#51 F82)
+- ToastContent: Upgrade full draws the green arrow and its words, Upgrade short the number (#52 F89)
+- ToastContent: either upgrade element placed computes the diff, the highlight off (#52 F89)
+- ToastContent: Total, Session total and Per hour read Total:, Session: and Per hr: on money (#52 F90)
+- ToastContent: XP at level and XP for level read the gain's experience into the level and its size (#52 F91)
+- ToastContent: Time to level is what is left over the farm session's XP per hour (#52 F91)
+- ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
+- ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
 ### test_farm_model.lua (36)
 
@@ -1072,7 +1084,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 23
+- Database: a fresh store at schemaVersion 0 walks every step to 24
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2066,7 +2078,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (30)
+### test_views.lua (31)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2098,6 +2110,7 @@ Total.
 - Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
 - Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
+- Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
 ### test_panel.lua (56)
 
@@ -3073,7 +3086,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (29)
+### test_panel_toast_layout.lua (30)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3104,6 +3117,7 @@ Total.
 - Layout tab: Reset layout clears the picked icon (#43 F46)
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
+- Layout tab: the drag list, its ghost and the color rows name elements as Add element does (#52 F88)
 
 ### test_panel_toast_presets.lua (19)
 
@@ -3611,8 +3625,8 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 27 |
-| test_toast_content.lua | 59 |
+| test_toast_layout.lua | 32 |
+| test_toast_content.lua | 66 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3648,7 +3662,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 30 |
+| test_views.lua | 31 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3688,7 +3702,7 @@ Total.
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 29 |
+| test_panel_toast_layout.lua | 30 |
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3715,4 +3729,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3172** |
+| **Total** | **3186** |
