@@ -205,6 +205,10 @@ local SUITES = {
   -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
   -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.
   "test_toast_presets",
+  -- The golden render (#52 F94): every type's default and every preset as before #52, apart from
+  -- the arrow, the relabels and Held by container on WoW Forever. After test_toast_presets; it swaps the
+  -- stored feeds and puts them back.
+  "test_toast_render",
   -- The first-run toast preset picker (#46 F62): the latch, the order before the skin picker, the
   -- combat hold, preview, Not now, Apply, the hides, the gear and the profile events. After
   -- test_toast_presets, with the addon brought up; every case puts the feeds back and the window down.

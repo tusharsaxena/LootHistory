@@ -3073,6 +3073,12 @@ Total.
 - Slash: an unknown preset prints the valid names; no name opens the picker, or names them
 - Slash: the toast help row names preset, and preset sits right after toast
 
+### test_toast_render.lua (3)
+
+- ToastPresets: every type's default and every preset draws as before #52 on every sample, apart from the arrow and the relabels (#52 F94)
+- ToastPresets: each difference the golden render allows is one #52 made, and each one is used (#52 F94)
+- ToastPresets: the golden render puts the profile's own feeds back (#52 F94)
+
 ### test_toast_preset_picker.lua (16)
 
 - Preset picker: due while presetPickerSeen is false and the addon stands up
@@ -3759,6 +3765,7 @@ Total.
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 18 |
+| test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
@@ -3789,4 +3796,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3238** |
+| **Total** | **3241** |
