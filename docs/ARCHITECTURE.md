@@ -76,7 +76,8 @@ before it is kept. Farm mode (#39) is the pure session model
 instanced content, built like the toast preset picker), `core/CompatFarm.lua` (its client reads), the companion panel and docked
 sessions list `modules/FarmPanel.lua`, the list widget and static table `modules/FarmList.lua`, the HUD
 `modules/FarmHud.lua` (the panel's zone, state badge, Gross / Net switch, boxes and chips), the Details window and
-summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` and test mode's
+summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` with its Insights
+view (#48: the pure `modules/FarmInsights.lua` and the pane `modules/FarmInsightsView.lua`) and test mode's
 sample `modules/FarmTestData.lua`, with its settings page in `settings/SchemaFarm.lua` and
 `settings/PanelFarm.lua`; the runtime account is [farm.md](farm.md). The holdings tooltip's own settings
 page (#34b) is `settings/SchemaTooltip.lua` and `settings/PanelTooltip.lua`, whose icon picker is reached
