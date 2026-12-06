@@ -193,6 +193,9 @@ local SUITES = {
   -- routes, the Rename and Delete popups, the test sample. After test_farm_details, with the addon
   -- brought up; every case closes the windows it opened.
   "test_farm_tab",
+  -- modules/FarmInsightsView.lua and the Farm tab's Sessions / Insights switch (#48). After
+  -- test_farm_tab, with the addon brought up; every case closes the windows it opened.
+  "test_farm_insights_view",
   -- modules/ToastFeed.lua (#38): the three LibKa0s-Feed-1.0 feeds, the GAIN routing, clicks, combat,
   -- unlock and drag. After test_dispatch, with the addon brought up (Toasts:Enable built the feeds);
   -- every case clears what it showed and leaves the addon up.
@@ -498,4 +501,7 @@ _G.LH_TEST = Kit.expose{
 -- 350 from #46 H2: tests/test_toast_presets.lua took the Retail run from just under 345 to 346. Not one
 -- case's leak: the suite's data and apply cases alone stay under 345, and so do its slash cases alone
 -- (bisected); together they tip it. The feeds and the gain feed are held during its cases.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 350 }
+-- 355 from #48 B2: the Farm tab's Insights pane, built once and kept for the session as the client
+-- keeps it (0.8 MB of frames on its first build; tests/test_farm_insights_view.lua adds 1.0 MB in
+-- all, measured 2026-12-07), took the Retail run from 349.0 to 350.0 over its start.
+Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 355 }

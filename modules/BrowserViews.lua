@@ -361,6 +361,16 @@ function B:SetCharSet(set)
   ApplyFilter()
 end
 
+-- The Zone filter set from code (the Farm tab's Insights By zone row, #48), the same way the dropdown
+-- sets it: `set` a { [zone] = true } selection set, nil or empty for every zone.
+function B:SetZoneSet(set)
+  local filter = setToFilter(set)
+  self.activeFilter.zone = filter
+  local dd = self._dd
+  if dd and dd.zone then dd.zone:SetSelected(filter or {}) end
+  ApplyFilter()
+end
+
 -- A pick the shown option list does not offer (the warband or an alt with no history rows, carried
 -- from Holdings to History) would filter to nothing under a raw-key label; it goes through SetCharSet.
 -- The current player stays: "Character: Current" is a preset even before they have a history row.

@@ -1,0 +1,327 @@
+local _, NS = ...
+-- luacheck: ignore 212/self
+NS.FarmInsightsView = NS.FarmInsightsView or {}
+local FV = NS.FarmInsightsView
+local FarmModel = NS.FarmModel        -- load-time upvalue: modules/FarmModel.lua loads above
+local FarmInsights = NS.FarmInsights  -- load-time upvalue: modules/FarmInsights.lua loads above
+local FarmList = NS.FarmList          -- load-time upvalue: modules/FarmList.lua loads above
+local L = NS.L
+
+-- modules/FarmInsightsView.lua — the Farm tab's Insights pane (#48, design
+-- docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md). The Farm tab's header band
+-- switches between Sessions (the list) and Insights (this pane); the switch is the tab's
+-- (modules/FarmTab.lua), which hands this file the frame to fill and calls Refresh while it shows.
+--
+-- Top to bottom: five headline tiles (sessions, time farmed, total value, value per hour, best per
+-- hour), the trend (value per hour per session in date order, a LibKa0s-Charts-1.0 strip, with the
+-- average drawn across it), By zone, Top items and Money (FarmList.Table, the farm windows' static
+-- table). The numbers are modules/FarmInsights.lua's, over the sessions the Farm tab's filter
+-- passes (Search, Character, Zone) at its Measure, on the HUD's Gross / Net (`settings.farm.hudBasis`,
+-- the switch on the tab's band while Insights shows). A By zone row's click puts its zone in the
+-- Zone filter; the best-per-hour tile's click opens that session's summary.
+--
+-- Built on the first Refresh that finds the pane shown, never at load and never in combat's way: the
+-- Farm tab refreshes it only while it is on screen. Without LibKa0s-Charts-1.0 the pane says so, as
+-- the Insights tab does.
+
+local PAD, GAP, TILE_GAP = 8, 14, 8
+local FALLBACK_W = 780
+local AVG_TOKEN = "sem.gold"
+FV.EMPTY = "No saved farm sessions match the filters."
+FV.TREND = "Value per hour by session"
+FV.ZONE_HINT = "Click to show this zone's sessions alone."
+
+-- The headline tiles, in row order; each caption is lower case, as the Insights tab's cards are.
+FV.TILES = {
+  { key = "sessions", label = "sessions" },
+  { key = "time", label = "time farmed" },
+  { key = "value", label = "total value" },
+  { key = "rate", label = "value per hour" },
+  { key = "best", label = "best per hour" },
+}
+
+local ZONE_COLUMNS = {
+  { label = "Zone", tip = "The zone and subzone the sessions spent the most time in, as the Zone column names it." },
+  { label = "Sessions", width = 60, align = "RIGHT", tip = "How many sessions farmed there." },
+  { label = "Time", width = 54, align = "RIGHT", tip = "Hours and minutes the clock ran there." },
+  { label = "Value", width = 110, align = "RIGHT", tip = "Everything the sessions there earned, at the measure." },
+  { label = "Value/h", width = 110, align = "RIGHT", tip = "The value over the time: the zone's own rate." },
+  { label = "Best/h", width = 110, align = "RIGHT", tip = "The best single session's rate there." },
+}
+local ITEM_COLUMNS = {
+  { label = "Item", tip = "The items that earned the most across the sessions listed. Hover one for its tooltip." },
+  { label = "Qty", width = 60, align = "RIGHT", tip = "How many you looted." },
+  { label = "Value", width = 110, align = "RIGHT",
+    tip = "The quantity at the measure's price (AH under Money), the vendor price standing in where there is no AH price." },
+}
+local MONEY_COLUMNS = {
+  { label = "Line", tip = "What the sessions listed earned and spent." },
+  { label = "Amount", width = 130, align = "RIGHT", tip = "Summed across the sessions." },
+}
+local MEASURE_WORD = { money = "Money", vendor = "Vendor", ah = "AH" }
+
+local function debug(fmt, ...)
+  if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
+end
+
+local function charts() return NS.Analytics and NS.Analytics._chartsLib end
+
+local function localized(cols)
+  local out = {}
+  for i, c in ipairs(cols) do
+    out[i] = { label = L[c.label], width = c.width, align = c.align, tip = c.tip and L[c.tip] }
+  end
+  return out
+end
+
+local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+
+local function placeName(place)
+  if place == nil or place == "" then return L["Unknown"] end
+  return place
+end
+
+-- ── the model ────────────────────────────────────────────────────────────────────────────────
+
+--- The pane's numbers now: the Farm tab's sessions (Farm:ActiveStore(), its filter, its Measure)
+--- on the HUD's basis.
+function FV.Model()
+  local FT = NS.FarmTab
+  local f = NS.Browser:CurrentFilter("Farm")
+  local entries = FarmInsights.Collect(NS.Farm:ActiveStore(), FT.StoreKind(), f, FT.Matches)
+  return FarmInsights.Build(entries, FT.Measure(), NS.FarmPanel.Basis())
+end
+
+-- ── the rows each table draws ────────────────────────────────────────────────────────────────
+
+--- A By zone row's click: the Zone filter holds that zone and subzone alone.
+function FV.PickZone(place)
+  if place == nil or place == "" then return false end
+  NS.Browser:SetZoneSet({ [place] = true })
+  debug("farm insights zone -> %s", place)
+  return true
+end
+
+--- By zone's rows: the place, sessions, time, value, value per hour and best per hour; a click filters.
+function FV.ZoneRows(zones)
+  local rows = {}
+  for i, z in ipairs(zones) do
+    local place = z.place
+    rows[i] = { placeName(place), FarmModel.Grouped(z.sessions), FarmModel.Short(z.sec),
+      FarmModel.GoldCoins(z.value), FarmModel.RateCoins(z.rate), FarmModel.RateCoins(z.best and z.best.rate),
+      tip = { "text", placeName(place), L[FV.ZONE_HINT] },
+      onClick = function() FV.PickZone(place) end }
+  end
+  return rows
+end
+
+--- Money's rows: looted money, the items at both prices, the costs, and the total gross and net at the measure.
+function FV.MoneyRows(m, measure)
+  local word = L[MEASURE_WORD[measure] or "AH"]
+  return {
+    { L["Money looted"], FarmModel.GoldCoins(m.money) },
+    { L["Items at vendor price"], FarmModel.GoldCoins(m.vendor) },
+    { L["Items at AH price"], FarmModel.GoldCoins(m.ah) },
+    { L["Costs"], FarmModel.GoldCoins(-m.costs) },
+    { L["Gross"] .. " (" .. word .. ")", FarmModel.GoldCoins(m.gross) },
+    { L["Net"] .. " (" .. word .. ")", FarmModel.GoldCoins(m.net) },
+  }
+end
+
+--- The tiles' figures, by key.
+function FV.TileText(t)
+  local best = t.best
+  return {
+    sessions = FarmModel.Grouped(t.sessions),
+    time = FarmModel.Short(t.sec),
+    value = FarmModel.GoldCoins(t.value),
+    rate = FarmModel.RateCoins(t.rate),
+    best = FarmModel.RateCoins(best and best.rate),
+  }
+end
+
+--- The best tile's hover: the session's name, zone, character and day.
+function FV.BestTip(best)
+  if not best then return nil end
+  local s = best.e.s
+  local place = FarmModel.Place(s)
+  local name = (s.name ~= "" and s.name) or placeName(place)
+  return ("%s:  %s  (%s, %s, %s)"):format(L["Best per hour"], name, placeName(place), charName(best.e.char),
+    FarmModel.DayLabel(s.startedAt))
+end
+
+--- The trend's columns: one per point, its hover the day, place and rate.
+function FV.TrendBuckets(points)
+  local out = {}
+  for i, p in ipairs(points) do
+    local s = p.e.s
+    out[i] = { count = p.rate, label = FarmModel.DayLabel(s.startedAt),
+      info = ("%s  %s:  %s/h"):format(FarmModel.DayLabel(s.startedAt), placeName(FarmModel.Place(s)),
+        FarmModel.RateCoins(p.rate)) }
+  end
+  return out
+end
+
+-- ── the build (once, lazily) ─────────────────────────────────────────────────────────────────
+
+local function buildTiles(self, ctx, content)
+  self.tiles = {}
+  for _, def in ipairs(FV.TILES) do self.tiles[def.key] = ctx:card(content, L[def.label]) end
+  -- The best tile opens its session's summary.
+  local bestFrame = self.tiles.best.frame
+  bestFrame:SetScript("OnMouseUp", function() FV:OpenBest() end)
+end
+
+local function buildCharts(self, content)
+  local ctx = NS.Analytics._newCharts(self, content)
+  self.charts = ctx
+  buildTiles(self, ctx, content)
+  self.trendHeader = ctx:sectionHeader(content, L[FV.TREND])
+  self.trendStrip = ctx:strip(content)
+  self.avgLine = self.trendStrip:CreateTexture(nil, "OVERLAY")
+  self.trendPool = ctx:Pool("farmTrend")
+  self.zoneTable = FarmList.Table(content, { title = L["By zone"], inset = PAD, columns = localized(ZONE_COLUMNS) })
+  self.itemTable = FarmList.Table(content, { title = L["Top items"], inset = PAD, columns = localized(ITEM_COLUMNS) })
+  self.moneyTable = FarmList.Table(content, { title = L["Money"], inset = PAD, columns = localized(MONEY_COLUMNS) })
+end
+
+local function buildEmpty(self, parent)
+  local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableLarge")
+  NS.Skin.Font(fs)
+  fs:SetText(L[FV.EMPTY])
+  fs:Hide()
+  self.emptyText = fs
+end
+
+--- Fill `pane` (the Farm tab's Insights frame) once: a scroll frame over the tiles, the trend and the tables.
+function FV:Attach(pane)
+  if self.pane then return end
+  self.pane = pane
+  if not charts() then
+    local line = pane:CreateFontString(nil, "OVERLAY", "GameFontDisableLarge")
+    NS.Skin.Font(line)
+    line:SetPoint("TOP", pane, "TOP", 0, -40)
+    line:SetText(NS.LIBKA0S_MISSING .. ", so the farm insights are unavailable.")
+    self.missing = line
+    return
+  end
+  local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
+  scroll:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -26, 4)
+  if scroll.ScrollBar then NS.Skin.ScrollBar(scroll.ScrollBar) end
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(1, 1)
+  scroll:SetScrollChild(content)
+  self.scroll, self.content = scroll, content
+  buildEmpty(self, content)
+  buildCharts(self, content)
+  scroll:SetScript("OnSizeChanged", function() if FV.model then FV:Layout() end end)
+  debug("farm insights built")
+end
+
+-- ── the layout ───────────────────────────────────────────────────────────────────────────────
+
+local function layoutTiles(self, model, y, w)
+  local n = #FV.TILES
+  local colW = math.floor((w - PAD * 2 - TILE_GAP * (n - 1)) / n)
+  local text = FV.TileText(model.tiles)
+  for i, def in ipairs(FV.TILES) do
+    local card = self.tiles[def.key]
+    card.frame:ClearAllPoints()
+    card.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", PAD + (i - 1) * (colW + TILE_GAP), y)
+    card.frame:SetSize(colW, charts().K.CARD_H)
+    card.frame:Show()
+    local tip = def.key == "best" and FV.BestTip(model.tiles.best) or nil
+    self.charts:setCard(card, text[def.key], tip, colW - 12)
+  end
+  return y - charts().K.CARD_H - GAP
+end
+
+-- The average across the strip, at its height on the columns' scale.
+local function placeAverage(self, avg, top, n, w)
+  local line, K = self.avgLine, charts().K
+  if not avg or n == 0 then line:Hide(); return end
+  local slot = charts().StripSlots(w - PAD * 2, n)
+  line:ClearAllPoints()
+  line:SetPoint("BOTTOMLEFT", self.trendStrip, "BOTTOMLEFT", 0, math.min(1, avg / top) * (K.DAYSTRIP_H - 2))
+  line:SetSize(slot * n, 1)
+  line:SetColorTexture(NS.SkinColor(AVG_TOKEN))
+  line:Show()
+end
+
+local function layoutTrend(self, trend, y, w)
+  local buckets = FV.TrendBuckets(trend.points)
+  local top = trend.average or 1
+  for _, b in ipairs(buckets) do if b.count > top then top = b.count end end
+  self.trendHeader:SetText(L[FV.TREND] .. (trend.average and ("  (" .. L["average"] .. " "
+    .. FarmModel.RateCoins(trend.average) .. "/h)") or ""))
+  y = self.charts:renderStrip(self.trendPool, self.trendHeader, self.trendStrip, buckets, y, w, PAD, top)
+  placeAverage(self, trend.average, top, #buckets, w)
+  return y
+end
+
+-- A static table at the charts' cursor (negative, down from the top); answers the cursor under it.
+local function placeTable(tbl, rows, y)
+  if #rows == 0 then tbl:Hide(); return y end
+  tbl:SetRows(rows)
+  return -tbl:Place(-y) - GAP
+end
+
+local function hideAll(self)
+  for _, card in pairs(self.tiles) do card.frame:Hide() end
+  self.trendHeader:Hide(); self.trendStrip:Hide()
+  self.zoneTable:Hide(); self.itemTable:Hide(); self.moneyTable:Hide()
+end
+
+local function showEmpty(self, y)
+  hideAll(self)
+  self.emptyText:ClearAllPoints()
+  self.emptyText:SetPoint("TOP", self.content, "TOP", 0, y - 30)
+  self.emptyText:SetTextColor(NS.SkinColor("text.disabled"))
+  self.emptyText:Show()
+  return y - 70
+end
+
+--- Position everything for the scroll frame's width off the last model.
+function FV:Layout()
+  if not (self.content and self.model) then return end
+  local w = self.scroll:GetWidth()
+  if not w or w <= 0 then w = FALLBACK_W end
+  self.content:SetWidth(w)
+  self.charts:ReleaseAll()
+  local model, y = self.model, -PAD
+  if model.count == 0 then
+    y = showEmpty(self, y)
+  else
+    self.emptyText:Hide()
+    y = layoutTiles(self, model, y, w)
+    y = layoutTrend(self, model.trend, y, w)
+    y = placeTable(self.zoneTable, FV.ZoneRows(model.zones), y)
+    y = placeTable(self.itemTable, NS.FarmDetails.TopRows(model.items), y)
+    y = placeTable(self.moneyTable, FV.MoneyRows(model.money, model.measure), y)
+  end
+  self.content:SetHeight(math.max(1, -y + PAD))
+end
+
+-- The quiet-steady-state gate for the recompute line (debug-logging-§9), as the Insights tab's.
+local SUMMARY_KEY = "FarmInsights.summary"
+
+--- Recompute and redraw (the Farm tab calls it while Insights shows); builds the pane on first use.
+function FV:Refresh()
+  if not (self.pane and self.content) then return end
+  self.model = FV.Model()
+  self:Layout()
+  if NS.State.debug and NS.DebugChanged then
+    local m = self.model
+    NS.DebugChanged(SUMMARY_KEY, "UI", "farm insights: %d sessions, %d zones, measure %s, %s",
+      m.count, #m.zones, m.measure, m.basis)
+  end
+end
+
+--- The best tile's click: the best session's summary.
+function FV:OpenBest()
+  local best = self.model and self.model.tiles.best
+  if not best then return false end
+  NS.FarmDetails:OpenSummary(best.e.ref)
+  return true
+end

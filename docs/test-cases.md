@@ -2994,6 +2994,18 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 
+### test_farm_insights_view.lua (9)
+
+- FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
+- FarmInsights view: the switch is part of the tab's saved view
+- FarmInsights view: tiles, tables and the trend over every character's sessions
+- FarmInsights view: the shared Character, Zone and Search filters narrow it
+- FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
+- FarmInsights view: no sessions to sum shows the empty line alone
+- FarmInsights view: a By zone row's click filters the tab to that zone and subzone
+- FarmInsights view: the best tile's click opens that session's summary
+- FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
+
 ### test_toast_feed.lua (57)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
@@ -3792,6 +3804,7 @@ Total.
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 37 |
 | test_farm_tab.lua | 41 |
+| test_farm_insights_view.lua | 9 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
@@ -3826,4 +3839,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3267** |
+| **Total** | **3276** |

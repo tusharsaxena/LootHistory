@@ -58,6 +58,27 @@ its own: a trend point's or a row's click opens the session's summary, which exi
   sessions are all that short sorts last with a dash for its rates.
 - *Trend average (B1).* The line across the trend is the headline value per hour (all the value over
   all the time), so the tile and the line always agree.
+- *Filters (B2).* The Farm tab has no Date filter (it honors Search, Character and Zone; Date is
+  grayed there), so Insights honors those three and no date. Adding Date to the Farm tab would be a
+  change to the Sessions list too; left for the owner's iteration.
+- *Gross / Net (B2).* "The panel's Gross / Net" is the HUD's row, `settings.farm.hudBasis`. Insights
+  reads it, and while Insights shows the tab's band carries the same switch (`FarmHud.Switch`) at its
+  right end, writing that row as the panel's and the docked list's switches do. The Sessions list keeps
+  its gross columns.
+- *Clicks (B2).* The library's strip columns take a hover but no click, so a trend column shows its day,
+  place and rate and opens nothing; the **best per hour** tile opens that session's summary instead,
+  and a By zone row's click sets the Zone filter (`B:SetZoneSet`, a new BrowserViews helper beside
+  `SetCharSet`; `FarmList.Table` rows gained an `onClick`).
+- *Layout (B2).* The trend is the Insights tab's strip (one column per session) with a `sem.gold` line
+  at the average, named with its value in the heading. By zone, Top items and Money are the farm
+  windows' static tables (`FarmList.Table`), Top items' rows the summary's own (`FarmDetails.TopRows`).
+- *Test mode (B2).* Test mode and the per-tab view rule open the Farm tab on its stock view, Sessions,
+  as they already reset the Measure; the player clicks Insights again to see the sample's.
+- *Leak budget (B2).* The Insights pane is about 1 MB of frames kept for the session, and the Retail
+  run sat 1 MB under the 350 MB leak budget, so the budget goes to 355 with the `testing-§15` register
+  row and `tests/run.lua`'s comment updated, flagged for the owner's re-check (the row's 340 MB trigger
+  was already passed at 350). The view suite's test-mode case reads the model rather than drawing the
+  sample, which keeps it to about 1 MB.
 
 **Constraints.** Ka0s WoW Addon Standard; CCN <= 15; no combat-path cost (built only while shown);
 both clients (Retail and WoW Forever) green; English strings through `NS.L` where the module does.
@@ -79,7 +100,7 @@ both clients (Retail and WoW Forever) green; English strings through `NS.L` wher
 |---|---|---|
 | P0 | | |
 | A1 | done | b537af89 |
-| B1 | | |
+| B1 | done | 430873e1 |
 | B2 | | |
 | B3 | | |
 | R1 | | |
