@@ -64,22 +64,34 @@ path being measured.
 `tests/perf.lua` scenario 1 sends a **dropped** loot line (below the quality gate, the common case
 in a raid) through the bracketed `OnChatMsgLoot` with capture off, and through the unbracketed body
 (`NS.Collector._lootLine`). It checks that the bracketed path allocates no more bytes per call
-than the bare body. Scenario 2 pins an in-combat `BAG_UPDATE` storm at zero bytes and zero scans. Scenario 6 sends a `FACTION_STANDING_CHANGED` whose standing did not move through the bracketed
+than the bare body, and pins both at zero with **nothing listening**: no toast feed and no farm
+session, so `GainFeed.on` is false for those two rows and restored after. Since the toasts (#38) a
+gated line still reaches `GainFeed`, because toasts show what capture leaves out; with a toast feed
+on, the line builds or merges a toast. That is real work the player asked for, recorded as
+`lootDroppedToasted` below rather than gated (#44, measured 2026-12-07). Scenario 2 pins an in-combat `BAG_UPDATE` storm at zero bytes and zero scans. Scenario 6 sends a `FACTION_STANDING_CHANGED` whose standing did not move through the bracketed
 `Reputation:OnStandingChanged`, which must allocate nothing either.
 
 | Scenario | Bytes/iter ceiling | Scans/iter | Measured 2026-10-31 |
 |---|---|---|---|
-| `lootDroppedBracketed` (1) | 0 | 0 | 0.0 |
-| `lootDroppedBare` (1) | 0 | 0 | 0.0 |
+| `lootDroppedBracketed` (1) | 0 | 0 | 0.0 (2026-12-07) |
+| `lootDroppedBare` (1) | 0 | 0 | 0.0 (2026-12-07) |
 | `combatBagUpdate` (2) | 0 | 0 | 0.0 |
 | `reconcileCleanBags` (3) | 124000 | 1 | 118120.0 |
 | `repUnchanged` (6) | 0 | 0 | 0.0 (2026-11-28) |
 
-Five scenarios are **recorded, not gated** (`RECORDED_ONLY`): the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so it carries no byte ceiling; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (about 224 bytes per gain on 2026-11-28), so it carries no ceiling either; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
+Six scenarios are **recorded, not gated** (`RECORDED_ONLY`). `lootDroppedToasted` (1b, #44) is
+scenario 1's dropped line with the default toast feeds on: about 17 KB per line on 2026-12-07, the
+toast row built or merged and repainted. The others are the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so it carries no byte ceiling; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (about 224 bytes per gain on 2026-11-28), so it carries no ceiling either; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
 
 The ceilings are pinned numbers in `tests/perf.lua`, with the reason beside them. Scenario 3 is the
 one that does real work: an unchanged pass over 216 occupied slots, behind the debounce and never
 in combat.
+
+A full collect before each scenario halves an oversized Lua stack, so the next deep call regrows it
+(1776 bytes, billed once to whichever scenario runs first). The runner pays that with one call under
+the stopped collector before the measured loop, at the same register base as the loop's call, so the
+first scenario reads 0.0 like the rest (#44, 2026-12-07; before, it read 0.9 B/iter, and the tooltip
+replay's 2.3 B/iter was the same artifact).
 
 The runner is **outside the green gate**: `lua tests/run.lua` does not run it. It asserts only
 deterministic quantities (bytes with the GC stopped, call counts), never time. Run it with
