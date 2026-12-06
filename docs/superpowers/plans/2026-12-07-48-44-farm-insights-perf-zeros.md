@@ -98,9 +98,9 @@ both clients (Retail and WoW Forever) green; English strings through `NS.L` wher
 
 | ID | Status | Commit |
 |---|---|---|
-| P0 | | |
+| P0 | done | f3950fef |
 | A1 | done | b537af89 |
 | B1 | done | 430873e1 |
 | B2 | done | e7e6e92b |
 | B3 | done | 1a248bb1 |
-| R1 | | |
+| R1 | done | 83d08a35 |
