@@ -2624,11 +2624,13 @@ without fading. Result:
 
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
-the item and currency with counts, money in coins, reputation as `+<amount> <faction>` (a loss in red)
-with the standing and its progress, the appearance on a card of its own with *Appearance collected* (never
-folded into the item's card), experience as `+N XP`
-with the percent through the level, the skill-up with its name, new rank and `+N`. Fail: a kind with
-no card, or reputation with no amount. Result:
+the item and currency with counts, money in coins, reputation with the standing and the faction's name
+on the title row and the change (`+<amount>`, a loss in red) at its right, its progress inside the
+standing on Row 2, the appearance on a card of its own with *New look* (or *New source* when you owned the
+look from another item; never folded into the item's card), experience with the level and `+N XP` and
+the percent through the level and what is left to go on Row 2, the skill-up with its name and `+N` on
+the title row and its rank of the cap on Row 2 (#51 F82). Fail: a kind with no card, or reputation with
+no amount. Result:
 
 **TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2, the appearance
 included (#43, F43: the Behavior tab has the Appearances kind and the New appearances highlight, and
@@ -2696,7 +2698,7 @@ part that stays after its switch goes off. Result:
 what you wear in its slot → a green arrow line `+N over equipped` and a glow. A mount, a legendary and
 (Retail) an uncollected look glow too. Pick a **Sound** for Upgrades → the next upgrade plays it once;
 turn **Upgrades** off → its **Sound** row stays, grayed. Loot an item that teaches a look → the item's
-card never says *Appearance collected*; the appearance has its own card, which glows only when the look
+card never says *New look* or *New source*; the appearance has its own card, which glows only when the look
 is new to your collection (#43, F42).
 Fail: an upgrade line for armor you cannot wear, a glow with the switch off, or a sound played twice for
 one card. Result:
@@ -4331,7 +4333,7 @@ Retail's (`appearances`) until probe P13 verifies the transmog events there.
 **FOREVER-23. An appearance toast, no History row, nothing at login (F43).** Client: WoW Forever.
 With the Loot feed's **Appearances** kind on, collect an appearance from a looted item →
 an appearance toast of its own, beside the item's card, never merged into it; the item's card has no
-*Appearance collected* line. History gains no Appearance row and the Type filter still offers none. Run
+*New look* or *New source* line. History gains no Appearance row and the Type filter still offers none. Run
 `/lh debug on`, then `/reload` and log out and in → no appearance toast and no `[Drop] appearance`
 line other than `reason=login` in the first seconds after login. Refund an appearance → no toast, and a
 `[Drop] appearance … reason=feature` line; a collect that toasts prints no `[Drop]` line. Log out and in, `/lh disable` inside the first 20 seconds,

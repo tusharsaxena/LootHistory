@@ -248,7 +248,7 @@ local WORLD_ANSWERS = {
   NumLootItems = "{1=2,n=1}", LootSourceGUID = '{1="Creature-0-3767-2552-11111-1234-0000ABCDEF",n=1}',
   Zone = '{1="Z",2="S",n=2}', PlayerMapID = "{1=77,n=1}", CanViewCharacterBank = "{1=false,n=1}",
   NumPurchasedBankTabs = "{n=1}",
-  FactionSnapshot = '{1="Stormwind",2="base",3=5,4=3500,8="Friendly",n=8}',
+  FactionSnapshot = '{1="Stormwind",10=6000,2="base",3=5,4=3500,8="Friendly",9=500,n=10}',
   ListFactions = '{1={1={id=72,label="Friendly",name="Stormwind",rank=5,repType="base",standing=3500}},n=1}',
   AppearanceSource = '{1=' .. World.ITEMS.trinket.id .. ',2="' .. World.Link(World.ITEMS.trinket) .. '",3="'
     .. World.ITEMS.trinket.name .. '",4=4,5=800001,n=6}',
@@ -290,6 +290,25 @@ test("SimWorld: every provider answers from the world while active and live when
   end)
   local after = answers()
   for _, key in ipairs(REQ_KEYS) do assertEqual(after[key], idle[key], key .. " answers live again once idle") end
+end)
+
+test("SimWorld: FactionSnapshot carries the bar inside the standing, so a simulated gain draws Progress (#51 F82)",
+  function()
+  -- red under: the shim answering 8 values (no barValue / barMax), or the absolute base standing as the bar.
+  withSession(function()
+    assertTrue(Sim:Start({ scenario = "lhworld", seed = 5 }))
+    local w = Host.world
+    w.factions, w.factionOrder = {}, {}
+    World.AddFaction(w, 72, "Stormwind", "base", 5, 3500)
+    World.AddFaction(w, 73, "Dornogal", "renown", 4, 1200, 2500)
+    World.AddFaction(w, 74, "Ironforge", "base", 8, 42500)
+    local bv, bm = select(9, NS.Compat.FactionSnapshot(72))
+    assertEqual(bv, 500, "a base standing inside its band"); assertEqual(bm, 6000, "the band's size")
+    bv, bm = select(9, NS.Compat.FactionSnapshot(73))
+    assertEqual(bv, 1200, "a renown level's earned reputation"); assertEqual(bm, 2500, "of its threshold")
+    bv, bm = select(9, NS.Compat.FactionSnapshot(74))
+    assertEqual(bv, nil, "no bar at the top band"); assertEqual(bm, nil)
+  end)
 end)
 
 test("SimWorld: the item, spell and currency reads and the three world rules have no provider", function()

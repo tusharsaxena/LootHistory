@@ -831,7 +831,7 @@ Total.
 - ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
 - ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
 
-### test_toast_content.lua (58)
+### test_toast_content.lua (59)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -891,6 +891,7 @@ Total.
 - ToastContent: Source draws nothing for reputation's and XP's fallback Other; XP shows its kill (#51 F82)
 - ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)
 - ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)
+- ToastContent: Bind type keeps only a settled answer; an unsettled one is read again (#51 F82)
 
 ### test_farm_model.lua (36)
 
@@ -3175,7 +3176,7 @@ Total.
 - Sim: a real PLAYER_XP_UPDATE, PLAYER_LEVEL_UP or SKILL_LINES_CHANGED stops it (world); CHAT_MSG_SKILL too
 - Sim: the real XP that stops a session is still sent, against the pre-session baseline
 
-### test_sim_world.lua (11)
+### test_sim_world.lua (12)
 
 - SimWorld: the fixture world is deterministic for a seed
 - SimWorld: a world never mirrors the player's real bags
@@ -3184,6 +3185,7 @@ Total.
 - SimWorld: the uncached fixture link falls back to the link's own name and color
 - SimWorld: the mutation helpers move stacks, money, mail and auctions
 - SimWorld: every provider answers from the world while active and live when idle
+- SimWorld: FactionSnapshot carries the bar inside the standing, so a simulated gain draws Progress (#51 F82)
 - SimWorld: the item, spell and currency reads and the three world rules have no provider
 - SimWorld: SetProvider twice for one key raises
 - SimWorld: a start seeds the session world from the fixture and the session seed
@@ -3610,7 +3612,7 @@ Total.
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 27 |
-| test_toast_content.lua | 58 |
+| test_toast_content.lua | 59 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3690,7 +3692,7 @@ Total.
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
-| test_sim_world.lua | 11 |
+| test_sim_world.lua | 12 |
 | test_sim_drivers.lua | 14 |
 | test_sim_e2e.lua | 17 |
 | test_sim_store.lua | 7 |
@@ -3713,4 +3715,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3170** |
+| **Total** | **3172** |

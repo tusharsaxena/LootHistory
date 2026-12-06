@@ -636,7 +636,9 @@ function READ.slot(p)
 end
 
 -- How the item binds: the recorded row's state when the gain was recorded, else the client's (a
--- tooltip scan), read once per toast: the answer is kept on the payload (#51 F82).
+-- tooltip scan), kept on the payload once settled (#51 F82). An unsettled answer (a "BOE" from the
+-- bind type before the tooltip reads) is shown but not kept: the next paint scans again, as
+-- Compat.ItemBindState's contract asks.
 function READ.bind(p)
   if p.kind ~= K.ITEM then return nil end
   if not p.bindRead then
@@ -645,7 +647,7 @@ function READ.bind(p)
       state = type(p.record) == "table" and p.record.bound or nil
       if not state then state, settled = NS.Compat.ItemBindState(p.id, p.link) end
     end
-    p.bindState, p.bindRead = state, (state ~= nil or settled) or nil
+    p.bindState, p.bindRead = state, settled or nil
   end
   return bindLabel(p.bindState)
 end

@@ -1298,3 +1298,22 @@ test("ToastContent: Bind type reads the recorded state first, the account words,
     assertEqual(R.bind(item({ record = { bound = "BOP" } })), "Soulbound")
   end)
 end)
+
+test("ToastContent: Bind type keeps only a settled answer; an unsettled one is read again (#51 F82)", function()
+  -- red under: an unsettled "BOE" (the bind type before the tooltip reads) cached for the toast's life,
+  -- so a warbound item reads "Binds when equipped" past the settle repaint.
+  local R = RD()
+  local scans = 0
+  quiet({ ItemBindState = function()
+    scans = scans + 1
+    if scans == 1 then return "BOE", false end
+    return "WARBAND", true
+  end }, function()
+    local p = item()
+    R.bind(p)
+    assertEqual(R.bind(p), C.ACCOUNT.bound, "the settled answer on the next paint")
+    assertEqual(scans, 2, "the scan ran again after the unsettled answer")
+    R.bind(p)
+    assertEqual(scans, 2, "and is kept once settled")
+  end)
+end)

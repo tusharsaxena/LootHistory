@@ -597,11 +597,29 @@ local function slotHasLoot(w, bag, slot)
   return (b and b[slot] and b[slot].hasLoot) == true
 end
 
+-- The reputation inside the faction's standing and the standing's size (Compat.FactionSnapshot's
+-- barValue / barMax, #51 F82): a renown level's earned reputation of its threshold; a base or
+-- friendship faction's absolute standing inside its band. Nil at the top band, as the client answers.
+local function factionBar(f)
+  if f.repType == "renown" then
+    if f.threshold and f.threshold > 0 then return f.standing, f.threshold end
+    return nil, nil
+  end
+  for i, b in ipairs(REP_BASE_BANDS) do
+    local nextBand = REP_BASE_BANDS[i + 1]
+    if nextBand and f.standing >= b[1] and f.standing < nextBand[1] then
+      return f.standing - b[1], nextBand[1] - b[1]
+    end
+  end
+  return nil, nil
+end
+
 -- Compat.FactionSnapshot's values for a world faction, or nothing.
 local function factionSnapshot(w, id)
   local f = w.factions[id]
   if not f then return nil end
-  return f.name, f.repType, f.rank, f.standing, f.threshold, f.paragon, f.accountWide, f.label
+  local barValue, barMax = factionBar(f)
+  return f.name, f.repType, f.rank, f.standing, f.threshold, f.paragon, f.accountWide, f.label, barValue, barMax
 end
 
 -- Compat.ListFactions' rows, in the world's walk order. The GUARDED fallback is never reached.

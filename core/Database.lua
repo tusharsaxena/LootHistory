@@ -540,7 +540,7 @@ local MIGRATIONS = {
   { to = 21, apply = function() return NS.Browser.SplitLockFrame(NS.db and NS.db.sv) end },
   -- v21 -> v22 (#51 F81): a stored layout's retired bottom row folds onto the end of Row 3, same side.
   { to = 22, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredRows) end },
-  -- v22 -> v23 (#51 F82): the element review's renames and removals (ToastLayout.ReviewStoredLayout).
+  -- v22 -> v23 (#51 F82): the element review's renames and removals (ToastLayout.MigrateStoredElements, which runs ReviewStoredLayout on each stored layout).
   { to = 23, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredElements) end },
 }
 
