@@ -18,7 +18,7 @@ The owner set every toast type's layout by hand in their **SmokeTest1** profile 
 
 | Type | Simple | Intermediate (SmokeTest1) | Advanced (= new profile) | Expert |
 |---|---|---|---|---|
-| Item | icon ilvl; R1 Name␣Upgrade short / Change; R2 Total held by container (bags) / Price | icon ilvl; R1 Name␣Upgrade short / Change; R2 Held by container / Source; R3 Vendor price / AH price | = Intermediate | icon ilvl; R1 Name␣Upgrade short / Change; R2 Held by container · Session total / Source; R3 Vendor price · Bind type / AH price |
+| Item | icon ilvl; R1 Name␣Upgrade short / Change; R2 Held by container / Price | icon ilvl; R1 Name␣Upgrade short / Change; R2 Held by container / Source; R3 Vendor price / AH price | = Intermediate | icon ilvl; R1 Name␣Upgrade short / Change; R2 Held by container · Session total / Source; R3 Vendor price · Bind type / AH price |
 | Money | R1 Change; R2 Total | R1 Change / Source; R2 Total | R1 Change / Source; R2 Total / Session total | R1 Change / Source; R2 Total / Held by container (Retail); R3 Session total / Per hour |
 | Currency | R1 Name / Change; R2 Progress | R1 Name / Change; R2 Progress / Source | R1 Name / Change; R2 Progress / Source; R3 To go | R1 Name / Change; R2 Progress / Source; R3 Weekly cap · Session total / To go |
 | Appearance | — | R1 Name; R2 Equip slot␣Item type "({value})" | R1 Name; R2 Equip slot␣(Item type) / Source; R3 New look | R1 Name / Source; R2 Equip slot␣(Item type) / New look |

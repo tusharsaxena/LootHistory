@@ -400,9 +400,11 @@ test("Presets tab: Stop preview puts a customized feed back exactly, layouts and
   local before = ser(TPr.Snapshot().feeds)
   onTab()
   pick("intermediate")
-  local item = NS.db.profile.settings.toasts.feeds.main.layouts[C.GainKind.ITEM]
-  assertEqual(item and table.concat(item.slots.r2l.elements, ","), "price",
-    "the preview writes the preset's own layouts (#51 F83)")
+  local layouts = NS.db.profile.settings.toasts.feeds.main.layouts
+  local money = layouts[C.GainKind.GOLD]
+  assertEqual(money and table.concat(money.slots.tr.elements, ","), "source",
+    "the preview writes the preset's own layouts (#51 F83, PL1)")
+  assertEqual(layouts[C.GainKind.ITEM], nil, "and the customized item layout gives way to the default")
   live("Button", "Stop preview"):__fire("OnClick")
   assertEqual(ser(TPr.Snapshot().feeds), before, "every row of every feed is back")
   assertTrue(NS.db.profile.settings.toasts.feeds.main.layouts[C.GainKind.ITEM] ~= nil, "the layout is back")
@@ -445,8 +447,8 @@ test("Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps 
       assertEqual(ser(got[fid]), ser(w), fid .. " is the preset's, every row")
     end
     assertEqual(TPr.Match(), "intermediate")
-    local item = NS.db.profile.settings.toasts.feeds.main.layouts[C.GainKind.ITEM]
-    assertEqual(item and table.concat(item.slots.r2l.elements, ","), "price", "the layouts are the preset's (#51 F83)")
+    local money = NS.db.profile.settings.toasts.feeds.main.layouts[C.GainKind.GOLD]
+    assertEqual(money and table.concat(money.slots.tr.elements, ","), "source", "the layouts are the preset's (#51 F83, PL1)")
     assertEqual(Tab.state.snap, nil, "no preview is left to restore")
   end)
   M.StaticPopup_Show = real

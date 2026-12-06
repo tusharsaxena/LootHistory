@@ -2624,13 +2624,15 @@ without fading. Result:
 
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
-the item and currency with counts, money in coins, reputation with the standing and the faction's name
-on the title row and the change (`+<amount>`, a loss in red) at its right, its progress inside the
-standing on Row 2, the appearance on a card of its own with *New look* (or *New source* when you owned the
-look from another item; never folded into the item's card), experience with the level and `+N XP` and
-the percent through the level and what is left to go on Row 2, the skill-up with its name and `+N` on
-the title row and its rank of the cap on Row 2 (#51 F82). Fail: a kind with no card, or reputation with
-no amount. Result:
+the item and currency with counts, money in coins, reputation with the faction's name on the title row
+and the change (`+<amount>`, a loss in red) at its right, its progress inside the standing on Row 2 and
+the standing and what is left to the next on Row 3, the appearance on a card of its own with its equip
+slot and *(type)* on Row 2 and *New look* (or *New source* when you owned the look from another item;
+never folded into the item's card) on Row 3, experience with *Experience* and `+N XP` and the percent
+through the level on Row 2 and what is left to go on Row 3, the skill-up with its name and `+N` on the
+title row, its rank of the cap and what is left to the cap on Row 2 and the expansion on Row 3 (#51 F82;
+PL1, the Advanced preset's layouts, a new profile's). Fail: a kind with no card, or reputation with no
+amount. Result:
 
 **TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2, the appearance
 included (#43, F43: the Behavior tab has the Appearances kind and the New appearances highlight, and
@@ -2810,15 +2812,16 @@ shows. The toast types are a list on the left inside the tab, under the strip: I
 Reputation, Appearance (both clients since #43, F43), XP, Skill-up, with the preview and the
 inspector to its right. On **Item** the preview is the toast itself, as the Loot feed draws it (its
 width, fill, border, fonts and the quality edge, with no countdown bar since #43's F49): the sample upgrade with its
-item level on the icon, its name and the count on Row 1, the bag counts and *Kill* on Row 2, the vendor
-price and then the upgrade left and the AH price right on Row 3 (#45 F54, #51 F81: three rows of a left
-and a right slot, no fourth). Change the feed's Style (a fill, a border, a
+item level on the icon, its name, *+13* and the count on Row 1, the bag counts and *Kill* on Row 2, the
+vendor price left and the AH price right on Row 3 (#45 F54, #51 F81: three rows of a left and a right
+slot, no fourth; PL1: Upgrade short beside the name). Change the feed's Style (a fill, a border, a
 font) and come back → the preview follows; switch the skin → it repaints in the new one. Hover a part
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 2 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
 **Add element** → only the Item elements placed in no slot, each named with its type and sorted by the
 element's name: *Item - Bind type*, *Item - Equip slot*, *Item - Item type*, *Item - Price (Prices pick)*,
-*Item - Session total*, *Item - Total* (#51 F82: no *Count*; Change sits in Row 1 right)
+*Item - Session total*, *Item - Total*, *Item - Upgrade full* (#51 F82: no *Count*; Change sits in Row 1
+right)
 (#45 F55: no *— in <slot>* suffix, no placed element such as Source or AH price, and no Progress, which
 draws nothing on an item); its tooltip opens *Elements already in a slot of this type are left out.* and
 lists every element with its description (Change, Total and Session total read apart). Pick **Item - Price (Prices pick)** →
@@ -2833,8 +2836,8 @@ Each element's own color, untick **Use the element's color** beside **Price colo
 only the price changes. Remove **Price** with its close mark → it leaves the slot and is offered in Add
 element again. Remove **Source** too, the slot's last element → the slot reads *This slot is empty. Add
 an element below.* and **Add element**, Separator, the Text and Color rows and *Copy and reset* are all
-still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers *Money - Total* (the money you hold, #51 F82) and no *Progress* or *Looted*. Pick **Money** → *Row 1 right* shows its name faintly where it
-would draw, and Row 3 is drawn with each half's name faint (#43, F49; no *Add row* box; no
+still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers *Money - Total* (the money you hold, #51 F82) and no *Progress* or *Looted*. Pick **Appearance** → *Row 1 right* shows its name faintly where it
+would draw; pick **Money** → Row 3 is drawn with each half's name faint (#43, F49; no *Add row* box; no
 *Top left*, *Top right* or fourth row anywhere, #51 F81); click *Row 3 left* → it is selected; add **Change** → the money toast grows a line with the coins and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
 preview and on that type's test-mode toast (Money's total, session total and per hour, the currency's weekly
@@ -2883,7 +2886,7 @@ icon. Result:
 Toasts, pick the Loot feed, open **Layout**, test mode up. On **Item** and **Currency** there is no Icon
 picker. Pick **Money** → an **Icon** row under the preview: the coin, **Choose icon…**, and **Default
 icon** grayed (the default in use); the glyph swatch, where shown, stays gray. The preview has no
-countdown bar though the feed draws one, and its Rows 2 and 3 show each empty half's name faintly.
+countdown bar though the feed draws one, and its Row 3 shows each empty half's name faintly.
 Click **Choose icon…** → the icon browser opens on Game icons; pick a sword, Choose → the picker, the
 preview and the test-mode money toast all draw the sword, and **Default icon** comes live. Click the
 picker's icon → the same browser opens; Cancel. Pick **XP** → its own default icon, the money pick not
@@ -2962,9 +2965,9 @@ element still offered, an ordinary faction with no progress, a farm element draw
 price under None, Warband offered on Forever, or a Lua error. Result:
 
 **TOAST-33. The element changes (#52, F88-F93).** Client: both. Settings > Toasts > Layout, the Item
-type, Row 3 left: the list reads *Item - Vendor price* and *Item - Upgrade full*, the drag ghost and the
-two color rows name them the same way. The preview's Upgrade full reads Blizzard's green bag arrow, then
-*+13 over equipped*; add **Upgrade short** → *+13* in green. Place either alone with the **Upgrade**
+type, Row 1 left: the list reads *Item - Name* and *Item - Upgrade short*, the drag ghost and the
+two color rows name them the same way; the preview's Upgrade short reads *+13* in green (PL1). On Row 3
+left add **Upgrade full** → Blizzard's green bag arrow, then *+13 over equipped*. Place either alone with the **Upgrade**
 highlight off and loot an upgrade → it still draws. Place **Total** → *Total: 1* on the sample; place
 **Session total** and **Per hour** on Money → *Session: <coins>* and *Per hr: <coins>*. On the XP type
 place **XP at level**, **XP for level** and **Time to level** → *61,200 XP*, *98,000 XP*, *~5m to level* on
@@ -2976,8 +2979,8 @@ profession a rank → the skill line's expansion (e.g. *Khaz Algar*), not blank;
 `/lh debug probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
 `expansion` is what the client names for the base line (blank there means the element read the tier
 name, #52 E1b; record which). On the Skill-up type's slot string type `{proficiency}` → refused as *Not
-saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container** and the default
-Money toast's Row 2 left reads it. Fail: a bare element name in the list, the old chevron, Upgrade short
+saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container**, and placed it reads
+the bag and warband money (the default Money toast places none, PL1). Fail: a bare element name in the list, the old chevron, Upgrade short
 with words, a relabel missing, Time to level with no session, an Upgrade lost by the update, Proficiency
 offered or Expansion missing or blank on Retail, or a Lua error. Result:
 
@@ -3005,8 +3008,8 @@ cursor, a format on the wrong element (Money as on a count, Numbers as on money)
 another feed, or a Lua error. Result:
 
 **TOAST-35. The slot string (#52, F86).** Client: both. Settings > Toasts > Layout, the Item type, Row 3
-left (the default, Vendor price and Upgrade full joined by the dot): the **Slot string** box between Add
-element and the separator reads `{vendor} · {upgradeFull}`. Change it to `Sell {vendor} · {upgradeFull}`
+left (the default holds Vendor price alone, PL1): add **Upgrade full** and pick the **Dot** separator →
+the **Slot string** box between Add element and the separator reads `{vendor} · {upgradeFull}`. Change it to `Sell {vendor} · {upgradeFull}`
 and press Enter → the list still holds the same two elements, the preview's Row 3 left reads *Sell*
 before the coins (not *Vendor*), and Vendor price in any other slot still says *Vendor*. Click Vendor
 price in the list → under the applies line the editor says *This slot has its own wording (Sell {vendor})
@@ -3182,34 +3185,39 @@ samples go (test mode as you had it) and the tab's status line reads *Pick a pre
 keeps Simple. Fail: a preview saved into a profile, both the picker and the tab previewing, a slash apply
 undone by leaving the tab, or a Lua error. Result:
 
-**PRESET-14. Each preset's own toast layouts (#51, F83).** Client: both. On a test profile `PresetL`,
-`/lh toast preset simple` and accept → `/lh toast test`: the item toast reads its name and *x1* on Row 1
-and its price and upgrade on Row 2, nothing on Row 3; money its coins alone; the currency its name, *x40*
-and its cap. `/lh toast preset intermediate` → the item toast adds its counts and source on Row 2 and the
-price and upgrade on Row 3; money adds its source and *Total:* line; the appearance *New look*; XP its
-level, *Experience*, the gain and the percent. `/lh toast preset advanced` → every toast is the default
-(Settings > Toasts > Layout → **Reset <type> layout** changes nothing on any type). `/lh toast preset
-expert` → the item's Row 2 left reads its counts and *Session: 1* only while a farm session runs,
-joined by a middle dot, and Row 3 its type, slot and upgrade with the price right; the appearance's Row 3
-its type and slot; reputation's Row 3 *7,750 to next* and, on Retail, *Warband* (on WoW Forever Row 3
-right is empty); XP's Row 3 rested and *Session: …*, *Per hr: …* right; the Wallet's money and currency
-toasts their *Session: …* totals (money's *Per hr: …* too), the currency's weekly cap and *to cap*. Each
-preset draws what it drew before #52 apart from the green bag arrow on the upgrade line, these relabels
-and, on WoW Forever, money's Row 2 left (Held by container) gone (#52 F94); no preset places a new #52
-element, a template or a format. Edit one layout and open the Presets
-tab → the dropdown still shows Expert. Delete `PresetL`. Fail: a preset drawing another's layouts, a
-Simple toast with a third row, Warband on WoW Forever, an Advanced layout stored, or a Lua error.
-Result:
+**PRESET-14. Each preset's own toast layouts (#51, F83; PL1, the owner's SmokeTest1).** Client: both. On
+a test profile `PresetL`, `/lh toast preset simple` and accept → `/lh toast test`: the item toast reads
+its name, *+13* and *x1* on Row 1 and its counts and price on Row 2, nothing on Row 3 and no source; money
+its coins and *Total:* below; the currency its name, *x40* and its cap. `/lh toast preset intermediate`
+(the owner's SmokeTest1 layouts) → the item toast's Row 2 its counts and *Kill*, Row 3 *Vendor …* left
+and *AH …* right; money its coins and *Kill* on Row 1 and *Total:* below; the currency adds *Kill*; the
+appearance reads *Chest (Plate)* on Row 2 and nothing else under its name; reputation its faction and
+*+250*, its progress and *Quest*, then *Honored* on Row 3; XP *Experience* and the gain, the percent and
+*Kill*, then *to level* and, while a farm session runs, the time to level; the skill-up its progress and
+*to cap*, then *Journeyman* on WoW Forever or *Khaz Algar* on Retail. `/lh toast preset advanced` → every
+toast is the default (Settings > Toasts > Layout → **Reset <type> layout** changes nothing on any type);
+over Intermediate, money adds *Session: …* (with a farm session), the currency *to cap*, the appearance
+its source and *New look* on Row 3, reputation *to next*. `/lh toast preset expert` → the item's Row 2
+left reads its counts and *Session: 1* only while a farm session runs, joined by a middle dot, and Row 3
+the vendor price and its bind type, the AH price right; the appearance its source on Row 1 and *New
+look* beside *Chest (Plate)*; reputation's Row 3 *Honored · Session: …* and *to next*, on Retail *·
+Warband* too (on WoW Forever no Warband); XP's Row 3 *to level · Rested …* and the time to level and
+*Per hr: …*; the Wallet's money its *Total:* and, on Retail alone, the bag and warband money beside it,
+then *Session: …* and *Per hr: …*; the currency its weekly cap and session total, *to cap* right. Edit one
+layout and open the Presets tab → the dropdown still shows Expert. Delete `PresetL`. Fail: a preset
+drawing another's layouts, a Simple toast with a third row or a source, Warband or money's Held by
+container on WoW Forever, the appearance's type without its brackets, an Advanced layout stored, or a
+Lua error. Result:
 
 **PRESET-13. A preset replaces each feed whole, layouts and look included (#50 F76).** Client: both. On
 a test profile `PresetH`, open Settings > Toasts and change Loot's setup: on Layout, empty two slots of
 the Item toast (the top right and the row 3 left, as in the owner's report); on General, set the gap to
 6; on Style, set a background color; on Countdown, set the height to 4. Click **Presets**, pick
-**Intermediate** → the samples show Loot with Intermediate's own Item layout (#51 F83, every slot of it filled), the default
+**Intermediate** → the samples show Loot with Intermediate's Item layout (the default since PL1, every slot of it filled), the default
 gap, color and bar. Press **Stop preview** → your emptied slots, gap, color and bar are back exactly. Pick
 **Intermediate** again, press **Apply preset…** → the confirm says the whole setup is replaced, look
 included; **Apply** → `[LH] Toast preset applied: Intermediate.` Click **Layout**, then close Settings,
-then `/reload` and reopen Settings > Toasts → Loot's Item layout is Intermediate's (no empty slot), the gap
+then `/reload` and reopen Settings > Toasts → Loot's Item layout is Intermediate's, the default (no empty slot), the gap
 is 1, the color and the bar are the defaults, Progress is off, and the Alerts row (Hide Blizzard alerts)
 is as you had it. `/lh toast test` → the toasts wear the default look. Delete `PresetH`. Fail: an emptied
 slot still empty after the apply, any customized value kept, a leave or a close putting the old setup
@@ -4440,9 +4448,10 @@ Held by container Retail's (`warbandBank`, F93), each a client gate (F92, F93).
 
 **FOREVER-24. Proficiency here, no Expansion, no money Held by container (#52).** Client: WoW Forever.
 Settings > Toasts > Layout, the Skill-up type: **Add element** offers **Proficiency** and no
-**Expansion**; place Proficiency → the sample reads *Journeyman*; raise a profession whose cap is 75, 150,
+**Expansion**; the default Skill-up toast's Row 3 left is Proficiency → the sample reads *Journeyman*; raise a profession whose cap is 75, 150,
 225 or 300 → *Apprentice*, *Journeyman*, *Expert* or *Artisan*. The Money type: no **Held by container**
-in Add element, and the default Money toast has no Row 2 left. On the Skill-up type's slot string type
+in Add element, and no default or preset Money toast draws it (the Wallet's Row 2 right is empty under
+Expert). On the Skill-up type's slot string type
 `{expansion}` → refused as *Not saved: {expansion} is not available on this client*. The Item type's
 preview with an upgrade: Upgrade full's arrow before *+13 over equipped* is Blizzard's green bag arrow
 when this client has the `bags-greenarrow` atlas, else the chevron glyph (#52 R1); record which, and that
@@ -4451,6 +4460,14 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result:
 
 ## Pending sign-off
+
+Amended by the preset layouts (PL1, the owner's SmokeTest1 profile,
+`docs/superpowers/specs/2026-12-06-preset-layouts-design.md`, 2026-12-06), awaiting the owner, on both
+clients: PRESET-14 rewritten (each preset's layouts by the table: Intermediate the owner's SmokeTest1,
+the appearance's *Chest (Plate)*, the skill-up's rank or expansion per client), PRESET-13, TOAST-2,
+TOAST-25, TOAST-28, TOAST-33 and TOAST-35 amended (a new profile's layouts are Advanced's: Upgrade short
+beside the item's name, Vendor price alone in Row 3 left, reputation's Standing on Row 3), FOREVER-24
+amended (Proficiency in the default skill-up's Row 3, no default money Held by container).
 
 Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-33 (the
 other client's element refused as not available here), TOAST-34 (an atlas typo refused, Escape after a

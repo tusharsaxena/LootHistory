@@ -167,13 +167,12 @@ test("ToastPresets: each preset carries its own layouts, only for kinds its feed
   end
   assertEqual(count.advanced, 0, "Advanced stores none")
   assertEqual(count.simple, 3, "Simple: item, money and currency")
-  assertEqual(count.intermediate, 4, "Intermediate: the kinds it changes from the default")
-  assertEqual(count.expert, 7, "Expert: every kind")
+  assertEqual(count.intermediate, 4, "Intermediate: the kinds it changes from the default (PL1)")
+  assertEqual(count.expert, 6, "Expert: every kind but the skill-up, Intermediate's and the default (PL1)")
 end)
 
-test("ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83)", function()
-  -- red under: Simple with a third row or a crowded slot, Expert without the new elements, or a busy
-  -- slot not joined by the dot (the prefix exempt).
+test("ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83, PL1)", function()
+  -- red under: Simple with a third row or a Source, or the presets out of order by how much they store.
   local function size(id)
     local n = 0
     eachLayout(id, function(_, _, _, layout)
@@ -183,24 +182,118 @@ test("ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#
   end
   eachLayout("simple", function(_, _, kind, layout)
     assertEqual(els(layout, "r2l") .. els(layout, "r2r"), "", "Simple " .. kind .. ": nothing in Row 3")
-    for _, slot in ipairs(NS.ToastLayout.SLOTS) do
-      assertTrue(#layout.slots[slot].elements <= 1, "Simple " .. kind .. " " .. slot .. ": one element a slot")
-    end
+    assertEqual(NS.ToastLayout.SlotOf(layout, "source"), nil, "Simple " .. kind .. ": no Source")
   end)
   assertTrue(size("simple") < size("intermediate") and size("intermediate") < size("expert"), "lean, moderate, rich")
-  local x = D.Fields("expert")
-  local item, rep, xp = x.main.layouts.ITEM, x.progress.layouts.REPUTATION, x.progress.layouts.XP
-  assertEqual(els(item, "r1l"), "bags,sessionTotal"); assertEqual(item.slots.r1l.sep, "dot")
-  assertEqual(els(item, "r2l"), "itemType,slot,upgradeFull"); assertEqual(els(item, "r2r"), "price")
-  assertEqual(els(rep, "tl"), "standing,name"); assertEqual(rep.slots.tl.sep, "space", "the prefix is not joined")
-  assertEqual(els(rep, "r2l"), "remaining,sessionTotal")
-  assertEqual(els(rep, "r2r"), C.FEATURE.warbandBank and "warband" or "", "Warband on Retail only")
-  assertEqual(els(xp, "r2r"), "perHour"); assertEqual(els(xp, "r2l"), "rested,sessionTotal")
-  assertEqual(els(x.progress.layouts.SKILL, "r1r"), "remaining")
-  assertEqual(els(x.extra.layouts.GOLD, "r2r"), "perHour")
-  assertEqual(els(x.extra.layouts.CURRENCY, "r2l"), "weeklyCap,sessionTotal")
-  assertEqual(els(x.extra.layouts.CURRENCY, "r2r"), "remaining")
-  assertEqual(els(x.main.layouts.APPEARANCE, "r2l"), "itemType,slot")
+end)
+
+-- ── the layouts table (PL1, docs/superpowers/specs/2026-12-06-preset-layouts-design.md) ─────────
+
+--- Every preset's layouts as the design's table has them ON THIS CLIENT, per feed and kind: a slot is
+--- its element ids, with `sep` (the space when absent) and `tpl` (none when absent). Intermediate is the
+--- owner's SmokeTest1 profile as stored (its money placeholder Text left out).
+local function wantLayouts()
+  local wb = C.FEATURE.warbandBank == true
+  local rank = C.FEATURE.toastProficiency and "proficiency" or "expansion"
+  local NAME_UP = { "name", "upgradeShort" }
+  local LOOK = { "slot", "itemType", tpl = { itemType = "({value})" } }
+  local ITEM = { icon = { "ilvl" }, tl = NAME_UP, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
+                 r2l = { "vendor" }, r2r = { "ah" } }
+  local XP = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" }, r2l = { "remaining" },
+               r2r = { "timeToLevel" } }
+  local SKILL = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" }, r2l = { rank } }
+  local CUR_I = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } }
+  local REP_I = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" }, r2l = { "standing" } }
+  local function plus(base, extra)
+    local out = {}
+    for k, v in pairs(base) do out[k] = v end
+    for k, v in pairs(extra) do out[k] = v end
+    return out
+  end
+  return {
+    simple = { main = {
+      ITEM = { icon = { "ilvl" }, tl = NAME_UP, tr = { "change" }, r1l = { "bags" }, r1r = { "price" } },
+      GOLD = { tl = { "change" }, r1l = { "amount" } },
+      CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } } } },
+    intermediate = { main = {
+      ITEM = ITEM, GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" } }, CURRENCY = CUR_I,
+      APPEARANCE = { tl = { "name" }, r1l = LOOK }, REPUTATION = REP_I, XP = XP, SKILL = SKILL } },
+    advanced = {
+      main = { ITEM = ITEM, GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" }, r1r = { "sessionTotal" } },
+               CURRENCY = plus(CUR_I, { r2l = { "remaining" } }),
+               APPEARANCE = { tl = { "name" }, r1l = LOOK, r1r = { "source" }, r2l = { "look" } } },
+      progress = { REPUTATION = plus(REP_I, { r2r = { "remaining" } }), XP = XP, SKILL = SKILL } },
+    expert = {
+      main = { ITEM = plus(ITEM, { r1l = { "bags", "sessionTotal", sep = "dot" }, r2l = { "vendor", "bind", sep = "dot" } }),
+               APPEARANCE = { tl = { "name" }, tr = { "source" }, r1l = LOOK, r1r = { "look" } } },
+      progress = {
+        REPUTATION = plus(REP_I, { r2l = { "standing", "sessionTotal", sep = "dot" },
+                                   r2r = wb and { "remaining", "warband", sep = "dot" } or { "remaining" } }),
+        XP = plus(XP, { r2l = { "remaining", "rested", sep = "dot" }, r2r = { "timeToLevel", "perHour", sep = "dot" } }),
+        SKILL = SKILL },
+      extra = {
+        GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" }, r1r = wb and { "bags" } or {},
+                 r2l = { "sessionTotal" }, r2r = { "perHour" } },
+        CURRENCY = plus(CUR_I, { r2l = { "weeklyCap", "sessionTotal", sep = "dot" }, r2r = { "remaining" } }) } },
+  }
+end
+
+--- What feed `f` draws for kind `kind`: its stored layout, read as the model reads it, or the default.
+local function drawn(f, kind)
+  return NS.ToastLayout.Normalize(f.layouts and f.layouts[kind], kind)
+end
+
+test("ToastPresets: each preset's layouts are the design's table on this client, Intermediate the owner's SmokeTest1 (PL1)", function()
+  -- red under: a preset slot off the table, a separator other than the owner's space or the dot, the
+  -- appearance's "(Plate)" wording missing, money's Held by container drawn on WoW Forever, Warband
+  -- on WoW Forever, the skill-up's Row 3 left not this client's rank (Proficiency on WoW Forever,
+  -- Expansion on Retail), or a shown kind the table does not name.
+  local back = {}
+  for leaf, kind in pairs(C.TOAST_KIND_KEYS) do back[kind] = leaf end
+  local want = wantLayouts()
+  for _, id in ipairs(TPr.Names()) do
+    local built = D.Fields(id)
+    for _, fid in ipairs(C.TOAST_FEEDS) do
+      local f, wf = built[fid], want[id][fid] or {}
+      for kind, leaf in pairs(back) do
+        local shows = f.enabled ~= false and f.kinds[leaf] == true
+        assertEqual(wf[kind] ~= nil, shows, id .. " " .. fid .. " " .. kind .. ": the table names what the feed shows")
+        if shows then
+          local L, w = drawn(f, kind), wf[kind]
+          for _, slot in ipairs(NS.ToastLayout.SLOTS) do
+            local tag = id .. " " .. fid .. " " .. kind .. " " .. slot
+            local ws = w[slot] or {}
+            assertEqual(els(L, slot), table.concat(ws, ","), tag)
+            assertEqual(L.slots[slot].sep, ws.sep or "space", tag .. ": separator")
+            assertEqual(ser(L.slots[slot].tpl), ser(ws.tpl), tag .. ": wording")
+          end
+        end
+      end
+    end
+  end
+end)
+
+test("ToastPresets: Advanced lists no layouts, and every kind it shows draws a new profile's (PL1)", function()
+  -- red under: modules/ToastLayout.lua's DEFAULTS and Advanced's column drifting apart.
+  local adv = D.Fields("advanced")
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    assertEqual(next(adv[fid].layouts or {}), nil, fid .. ": no layouts stored")
+  end
+  assertEqual(ser(drawn(adv.main, "APPEARANCE")), ser(NS.ToastLayout.Default("APPEARANCE")), "the appearance default")
+end)
+
+test("ToastPresets: the appearance's per-slot wording draws \"Chest (Plate)\" on the sample (PL1)", function()
+  -- red under: the slot's `tpl` dropped on the way from the preset spec to the store, or the wording
+  -- not reaching the drawn text.
+  withFeeds(function()
+    for _, id in ipairs({ "intermediate", "advanced", "expert" }) do
+      assertTrue(TPr.Apply(id), id .. " applies")
+      NS.ToastModel.Rebuild()
+      local texts = NS.ToastContent.SlotTexts("main", NS.ToastSample.ForKind("APPEARANCE"))
+      assertEqual(texts.r1l, NS.L["Chest"] .. " (" .. NS.L["Plate"] .. ")", id .. ": Row 2 left")
+    end
+  end)
+  NS.ToastModel.Rebuild()
 end)
 
 test("ToastPresets: every slot of every preset's layouts draws on its sample (#51 F82, F83)", function()

@@ -101,8 +101,10 @@ end)
 
 test("ToastLayout: SlotString writes each element as {id} inside its slot wording, Text as its text, joined by the separator (#52 F86)", function()
   -- red under: the slot line showing {value} instead of the element, or ignoring the separator.
-  assertEqual(TL().SlotString(K.ITEM, TL().Default(K.ITEM), "r2l"), "{vendor} \194\183 {upgradeFull}",
-    "the default's Row 3 left, dot-joined")
+  assertEqual(TL().SlotString(K.ITEM, TL().Default(K.ITEM), "tl"), "{name} {upgradeShort}",
+    "the default's Row 1 left, space-joined (PL1)")
+  assertEqual(TL().SlotString(K.APPEARANCE, TL().Default(K.APPEARANCE), "r1l"), "{slot} ({itemType})",
+    "the appearance default's Row 2 left, its Item type in its own wording (PL1)")
   local L = rowLayout(K.ITEM, { elements = { "amount", "source", "text1" }, sep = "pipe",
     tpl = { amount = "Total: {value}", text1 = "Loot" } })
   assertEqual(TL().SlotString(K.ITEM, L, "r1l"), "Total: {amount} | {source} | Loot")
