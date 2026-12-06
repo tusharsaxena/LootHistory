@@ -102,5 +102,5 @@ both clients (Retail and WoW Forever) green; English strings through `NS.L` wher
 | A1 | done | b537af89 |
 | B1 | done | 430873e1 |
 | B2 | done | e7e6e92b |
-| B3 | | |
+| B3 | done | 1a248bb1 |
 | R1 | | |
