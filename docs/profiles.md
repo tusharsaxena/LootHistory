@@ -10,9 +10,9 @@ changes, and how the old account-wide settings got into a profile. The stored sh
 
 | Scope | Where | What |
 |---|---|---|
-| **Profile** (`db.profile`) | `defaults/Profile.lua` | Every schema row under `settings.*` except `settings.retentionDays` and `settings.rollupRetentionDays` (the Master controls, Capture, AH price, Interface and Skin tabs; the skin, its exceptions, its font and texture and its Font outline follow the profile, applied first on every switch, copy or reset by `core/SkinSetup.lua`, and `settings.appearance.pickerSeen` is per profile, so a new or reset profile shows the first-run skin picker again), the AH price cascade (`settings.auction.priority`), the three id filter lists (`blacklist`, `whitelist`, `currencyBlacklist`), the saved views, one per browser tab (`savedViews[tab]`, schema v14; the Timeline's can also be created by it remembering its thing, as a copy of its stock view; see [schema.md](schema.md#state-outside-the-rows)) and the History window's geometry (`settings.window`) |
+| **Profile** (`db.profile`) | `defaults/Profile.lua` | Every schema row under `settings.*` except `settings.retentionDays` and `settings.rollupRetentionDays` (the Master controls, Capture, AH price, Interface and Skin tabs, and every row of the Tooltip, Toasts and Farm pages but `settings.farm.keep`; the skin, its exceptions, its font and texture and its Font outline follow the profile, applied first on every switch, copy or reset by `core/SkinSetup.lua`, and `settings.appearance.pickerSeen` is per profile, so a new or reset profile shows the first-run skin picker again, as `settings.toasts.presetPickerSeen` does the first-run toast preset picker), the AH price cascade (`settings.auction.priority`), the three id filter lists (`blacklist`, `whitelist`, `currencyBlacklist`), the saved views, one per browser tab (`savedViews[tab]`, schema v14; the Timeline's can also be created by it remembering its thing, as a copy of its stock view; see [schema.md](schema.md#state-outside-the-rows)) and the History window's geometry (`settings.window`) |
 | **Account-wide** (`db.global`) | `defaults/Global.lua` | The recorded loot history (`history`) and the warbound repair's bookkeeping beside it; **Keep history for** (`retentionDays`, the row `settings.retentionDays`), the setting that governs what the prune deletes from that history; the Timeline's daily rollup (`daily`, with its bookkeeping `rollupSeeded`) and **Keep Timeline history for** (`rollupRetentionDays`, the row `settings.rollupRetentionDays`), which governs it the same way; LibDBIcon's `minimap` table (whether the button is shown, and where); the saved farm sessions per character (`farm`, #39) and **Sessions kept per character** (`farmKeep`, the row `settings.farm.keep`, D18), the cap over them; the `schemaVersion` stamp |
-| **Session only** | `NS.State`, the modules | Test mode, the debug console window, the debug logging flag, each browser tab's live filter state and character scope (P11) |
+| **Session only** | `NS.State`, the modules | Test mode, Sim mode, the debug console window, the debug logging flag, each browser tab's live filter state and character scope (P11) |
 
 The split is the owner's decision D5 (2026-09-29): **settings only**. Loot is collected across every
 character on the account and every record carries the looter in its `char` column, so the browser
@@ -48,7 +48,12 @@ absent. `/lh profile` (below) switches from chat.
 
 AceDB fires `OnProfileChanged` on a switch, `OnProfileCopied` on a copy and `OnProfileReset` on a
 reset. `NS.BindLifecycle` (`core/LifecycleSetup.lua`) registers all three onto **`NS.OnProfileEvent`**
-(`core/LootHistory.lua`), which does the same four things for each, in this order:
+(`core/LootHistory.lua`). That handler first takes down the first-run skin and toast preset pickers
+and ends a Toasts Presets-tab preview (a reset or a copy drops their snapshots unwritten; a switch already restored them into the old
+profile at AceDB's `OnProfileShutdown`, which `NS.BindLifecycle` registers with `OnDatabaseShutdown`
+onto `NS.OnProfileShutdown`), applies the
+new profile's skin (`NS.ApplySkinChoice`) and ends a running simulation (`NS.SimStop("profile")`);
+then it does the same four things for each, in this order:
 
 1. **Migrations.** None to run: every `MIGRATIONS` step is account-wide and runs at load, before any
    profile is read, so a profile created later is born in today's shape (`savedvariables-§1`). This

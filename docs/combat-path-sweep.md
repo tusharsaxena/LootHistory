@@ -36,21 +36,30 @@ grep -rn 'SetScript("OnUpdate"' core modules settings defaults locales
 grep -rn "C_Timer\|NewTicker" core modules settings defaults locales
 ```
 
-**`OnUpdate` handlers: none. Repeating tickers: none.** The second grep returns zero lines, and
-`NewTicker` appears nowhere in the third's output.
+**`OnUpdate` handlers: two, both farm windows, both armed only on demand. Repeating tickers: none.**
+The second grep returns five lines: the farm panel's once-a-second repaint (`modules/FarmPanel.lua`,
+three lines: set while the panel shows and the session runs, cleared on pause, hide and stand-down;
+see [Farm session registrations](#farm-session-registrations-39)) and the Details window's one-frame
+relayout pulse (`modules/FarmDetails.lua`, `FD:QueueRelayout`, two lines: armed by a resize tick and
+cleared by its own first run, so an idle window carries none). `NewTicker` appears nowhere in the
+third's output.
 
-**Game events: fifteen registrations, fifteen rows.** The first grep returns **twenty-three** lines,
+**Game events: one row per registration.** The first grep returns **thirty-five** lines,
 and since the dispatch table (`core/Dispatch.lua`, LootHistory#37) most capture registrations are
 no longer a grep hit of their own: every capture event is a row of `NS.EVENT_ROWS`, declared at file
 load in its module, and registered by `NS.RegisterRows` in `core/Dispatch.lua` (one call for the unit row
-and one for every other row). The table therefore cites each row's declaration. Of the twenty-three
-lines, those two calls and two comment lines are `core/Dispatch.lua`'s; twelve are Core's per-event
+and one for every other row). The table therefore cites each row's declaration. Of the thirty-five
+lines, those two calls and three comment lines are `core/Dispatch.lua`'s; twelve are Core's per-event
 helper bodies in `core/CoreSetup.lua` (the degraded stub's `NS.SafeRegisterEvent` family and the live wrappers
 of the same names; see [ARCHITECTURE.md § Event subscriptions](ARCHITECTURE.md#event-subscriptions));
 `core/LifecycleSetup.lua`'s `registerEnterWorldStep` holds the guard and the call; `modules/Attribution.lua`
-carries the pattern names inside a comment; and the last three (two in `modules/Browser.lua`'s `B:Enable` and
-one in `settings/Slash.lua`'s `NS.OfferLedgerReset`) are registrations this table and the
-[timeline-ledger table](#timeline-ledger-registrations-phases-1-and-2) below cover.
+(two) and `modules/ToastBlizz.lua` (one) carry the pattern names inside a comment; `core/CompatGain.lua`'s
+`Compat.RestoreAlertEvents` holds the guard and the call that hand Blizzard's `AlertFrame` back the events
+the toasts took off it (no handler of ours); and the last eleven (two in `modules/Browser.lua`'s
+`B:Enable`, one each in `modules/BrowserTable.lua`, `core/SkinSetup.lua`, `settings/ToastPresetPicker.lua`,
+`modules/Sim.lua`, `modules/Probe.lua`, `modules/HoldingsTip.lua`, `modules/Farm.lua`,
+`modules/FarmOffer.lua` and `settings/Slash.lua`'s `NS.OfferLedgerReset`) are registrations this table
+and the sections below cover.
 
 | Event | Registered at | Work done per fire |
 |---|---|---|
@@ -70,6 +79,10 @@ one in `settings/Slash.lua`'s `NS.OfferLedgerReset`) are registrations this tabl
 | `UNIT_SPELLCAST_SUCCEEDED` | `modules/Attribution.lua` (row) | **Unit-filtered to `player`** through its own `RegisterUnitEvent` frame, precisely so the raid-wide firehose a bare registration would deliver never arrives. One spell-id lookup against the deconstruct table. |
 | `PLAYER_REGEN_DISABLED` | `modules/Browser.lua`, `B:Enable` | **On the combat edge, once a fight, never inside one.** `B:ApplyVisibility`: if the window is not shown it returns immediately; otherwise one `settings.visibility` read, no combat-state read at all (the handler passes the edge in), and at most one `Hide`. It only ever hides — a window the setting starts allowing again is still the player's to open. |
 | `PLAYER_REGEN_ENABLED` | `modules/Browser.lua`, `B:Enable` | The other edge of the same handler, same cost. |
+| `GLOBAL_MOUSE_DOWN` | `modules/BrowserTable.lua`, the row menu | Only while the History row's right-click menu shows (registered on show, unregistered on hide): one `IsMouseOver` test, and a click outside hides the menu. |
+| `PLAYER_REGEN_ENABLED` | `core/SkinSetup.lua` (`NS.MaybeShowSkinPicker`), `settings/ToastPresetPicker.lua` (`NS.MaybeShowToastPresetPicker`) | Only when the first-run skin picker or the toast preset picker comes due in combat: a one-shot on a private target that drops itself and asks again once out of combat. |
+| `GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`, `PLAYER_REGEN_DISABLED` | `modules/Sim.lua`, `registerWatch` | Only while a simulation runs, on its own target: one predicate read, and a real group, instance or combat stops the simulation. |
+| The probe's events | `modules/Probe.lua`, `P.Start` | Only between `/lh debug probe start` and `stop` (WoW Forever port, ruling R4): one record appended to the capped `db.global.probe` per fire. See [forever-probes.md](forever-probes.md). |
 
 **`C_Timer` calls: nine in the table below (as measured on 2026-11-06; the ledger's debounce and claim timers are in the timeline-ledger section), every one of them one-shot. No `C_Timer.NewTicker` anywhere.** Grep the
 three patterns and most of what comes back is prose and guards; the call sites are the table below.

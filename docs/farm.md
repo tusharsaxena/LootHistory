@@ -17,10 +17,10 @@ and test mode do with it.
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
-| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… with the sessions list's Delete confirm, #51, and Close). |
-| `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
+| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
+| `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 25 rows, General 10 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -329,8 +329,8 @@ cell, so an overlong value ellipsizes instead of widening it. The summary's HUD 
 no chip row and keeps its height.
 
 Under the HUD, two tables (`FarmList.Table`), each with a gold section heading and its rule, column
-headers and every second row striped: **Session** (Value / Total / Per hour: money looted, items at
-vendor value, items at AH value, costs) and **Activity** (Source / Count twice: the activity lines two
+headers and every second row striped: **Session** (Value / Total / Per hour: the rows **Money**, **Vendor**, **AH** and **Costs**, money looted,
+items at vendor value, items at AH value, costs) and **Activity** (Source / Count twice: the activity lines two
 to a row). The **Gold per hour** table is gone from every view (#50 F70): the HUD's boxes carry the
 per-hour figures, by the Gross / Net switch, and the panel is shorter by it. The Session summary and
 Session details windows never drew one.
@@ -397,9 +397,12 @@ AH value, the three best items by AH value, names in their quality color) and **
 (Source / Value / Share, the three largest sources in the History window's source hues, the shares
 summing to 100 over every source). A table with no rows is not drawn. The old meta line, headline,
 basis line and Money / Items / Costs lines are gone: the boxes carry the totals and Net carries the
-costs, and the Details window's Costs tab lists them. Under the last table the **Details** and
-**Close** buttons sit in a row of their own, centered as a pair on the window (6 px apart), above the
-footer rather than in it (#46 F65); the footer keeps its usual content. The meta lines cut rather
+costs, and the Details window's Costs tab lists them. Under the last table the **Details**, **Discard…** and
+**Close** buttons sit in a row of their own, Discard centered on the window and the other two 6 px
+either side of it, above the footer rather than in it (#46 F65). **Discard…** (#51, owner
+2026-12-06) asks first (`KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its
+own word, `FarmTab.AskDelete`), refuses on a test-mode sample, and the summary closes once its
+session is gone; the footer keeps its usual content. The meta lines cut rather
 than wrap and the window's height is the sum of what it places (the body, an 8 px gap, the button
 row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-31.
 
