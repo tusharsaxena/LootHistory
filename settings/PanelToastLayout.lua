@@ -23,11 +23,13 @@ local O = NS.Options
 --                      skill-up), the library's O.IconChooser under the preview, on the addon's one icon
 --                      browser (the Tooltip page's lease, TT.Lease), writing the type's `layout.icon`
 --                      (#43 F46); its clear puts the type's default (C.TOAST_KIND_ICON) back
---   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove), then the
---                      flow engine's controls over path-less rows bound to the slot: Add element
---                      (every element not in this slot, sorted by name, each tagged with the slots
---                      it sits in: an element may sit in several, round 2's F36), the separator and
---                      its custom text, the text style, the color mode and the swatches
+--   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove; a click on a
+--                      row selects it, #52 F88), the selected element's editor under the list
+--                      (settings/PanelToastElement.lua, TEE.Draw), then the flow engine's controls
+--                      over path-less rows bound to the slot: Add element (every element placed in
+--                      no slot of the type, sorted by name, then Text, #52 F87), the slot's editable
+--                      slot string (TEE.DrawSlotString, #52 F86), the separator and its custom text,
+--                      the text style, the color mode and the swatches
 --
 -- EVERY EDIT WRITES THE FEED'S WHOLE `layouts` TABLE through NS.Schema:Set, the edited type's
 -- layout normalized (ToastLayout.Normalize), so SETTINGS_CHANGED "toasts" repaints the live toasts.
@@ -65,6 +67,7 @@ local SLOT_LABEL = TLP.SLOT_LABEL
 local ROW_OF = { r1l = 1, r1r = 1, r2l = 2, r2r = 2 }   -- the Feed's line under the title
 
 local slotPick = {}    -- kind -> the selected slot
+local elemPick = {}    -- kind .. "|" .. slot -> the element selected in that slot's list (#52 F88)
 
 local function available(kind)
   return kind ~= K.APPEARANCE or C.FEATURE.toastAppearances == true
@@ -135,10 +138,34 @@ function TLP.SelectSlot(slot)
   return true
 end
 
---- Forget the editor's picks (tests only): the type, the slots and a queued redraw.
+--- The element selected in the shown slot's list (#52 F88: its element editor opens under the list), or
+--- nil. A pick the slot no longer holds (removed, or the slot string dropped it) reads as none.
+function TLP.Element()
+  local kind, slot = TLP.Kind(), TLP.Slot()
+  local id = elemPick[kind .. "|" .. slot]
+  if not id then return nil end
+  for _, e in ipairs(TLP.Layout(feed(), kind).slots[slot].elements) do
+    if e == id then return id end
+  end
+  return nil
+end
+
+--- Select element `id` of the shown slot (its editor opens), or close the editor with nil or with the id
+--- already selected (a second click). Redraws.
+function TLP.SelectElement(id)
+  local key = TLP.Kind() .. "|" .. TLP.Slot()
+  if id ~= nil and elemPick[key] == id then id = nil end
+  elemPick[key] = id
+  redraw()
+  return true
+end
+
+--- Forget the editor's picks (tests only): the type, the slots, the elements and a queued redraw.
 function TLP._reset()
   queued = false
   for k in pairs(slotPick) do slotPick[k] = nil end
+  for k in pairs(elemPick) do elemPick[k] = nil end
+  if NS.ToastElementEditor and NS.ToastElementEditor._reset then NS.ToastElementEditor._reset() end
   local ctx = ctxOf()
   if ctx and ctx.activeSubTab then ctx.activeSubTab.Layout = nil end
 end
@@ -165,6 +192,8 @@ local function write(fid, kind, layout)
   TLP.Repaint()
   return ok
 end
+TLP.WriteLayout = write     -- settings/PanelToastElement.lua's one write (#52 F88)
+TLP.RedrawSoon = function() redrawSoon() end
 
 -- ── Copy layout to... and Reset <type> layout (F20) ──────────────────────────────────────────
 
@@ -183,6 +212,14 @@ function TLP.CopyTargets() return COPY_TARGETS end
 --- slots their style. The picked icon (#43 F46) goes only to the same type on other feeds: another
 --- type's copy carries none, so it draws its own default. One Schema:Set per feed written. Answers
 --- whether anything was written.
+--- Whether Copy to `target` from feed `fid`'s `kind` writes feed `f`'s type `k` (never the source itself).
+local function copyWants(target, fid, kind, f, k)
+  if f == fid and k == kind then return false end
+  if target == "types" then return f == fid end
+  if target == "feeds" then return k == kind end
+  return target == "all"
+end
+
 function TLP.CopyTo(fid, kind, target)
   if target ~= "types" and target ~= "feeds" and target ~= "all" then return false end
   local src = TLP.Layout(fid, kind)
@@ -192,9 +229,7 @@ function TLP.CopyTo(fid, kind, target)
     if type(all) ~= "table" then all = {} end
     local touched = false
     for _, k in ipairs(KIND_ORDER) do
-      local mine = f == fid and k == kind
-      local want = (target == "types" and f == fid) or (target == "feeds" and k == kind) or target == "all"
-      if want and not mine and available(k) then
+      if copyWants(target, fid, kind, f, k) and available(k) then
         local copy = TL.Normalize(src, k)
         if k ~= kind then copy.icon = nil end
         all[k] = copy
@@ -211,6 +246,9 @@ end
 --- feed's `layouts` table. Answers whether the write went through.
 function TLP.ResetKind(fid, kind)
   slotPick[kind] = nil   -- the editor's pick for that type goes with its layout
+  for k in pairs(elemPick) do
+    if k:sub(1, #kind + 1) == kind .. "|" then elemPick[k] = nil end
+  end
   local all = NS.Util.DeepCopy(NS.Schema:Get(path(fid)))
   if type(all) ~= "table" then all = {} end
   all[kind] = nil
@@ -262,10 +300,22 @@ local function editSlot(edit)
   return write(fid, kind, layout)
 end
 
---- Add element `id` to the end of the selected slot; any other slot it sits in keeps it (F36). Redraws
---- next frame.
+--- Add element `id` to the end of the selected slot; any other slot it sits in keeps it (F36). "text"
+--- adds the slot's next free Text element (#52 F87) with the word "Text" as its wording (a Text element
+--- with none is dropped) and selects it, so its editor opens on it. Redraws next frame.
 function TLP.Add(id)
-  local ok = editSlot(function(layout) return TL.Place(layout, id, TLP.Slot()) end)
+  local text
+  local ok = editSlot(function(layout, s)
+    if id == "text" then
+      text = TL.NextTextId(s)
+      if not text or not TL.Place(layout, text, TLP.Slot()) then return false end
+      s.tpl = s.tpl or {}
+      s.tpl[text] = L["Text"]
+      return true
+    end
+    return TL.Place(layout, id, TLP.Slot())
+  end)
+  if ok and text then elemPick[TLP.Kind() .. "|" .. TLP.Slot()] = text end
   if ok then redrawSoon() end
   return ok
 end
@@ -557,10 +607,15 @@ local function entryOf(kind, id)
   return nil
 end
 
+local TEXT_LABEL = {}
+for i, id in ipairs(TL.TEXT_IDS) do TEXT_LABEL[id] = i end
+
 local function labelOf(kind, id)
+  if TEXT_LABEL[id] then return L["Text %d"]:format(TEXT_LABEL[id]) end   -- #52 F87
   local e = entryOf(kind, id)
   return e and L[e.label] or id
 end
+TLP.LabelOf = labelOf
 
 --- Element `id`'s name as the Add element list writes it, "<Type> - <Name>" (#52 F88: the drag list, its
 --- tooltip, the drag ghost and the color rows).
@@ -568,9 +623,14 @@ local function fullLabelOf(kind, id)
   return L[KIND_LABEL[kind]] .. " - " .. labelOf(kind, id)
 end
 TLP._fullLabelOf = fullLabelOf   -- tests only
+TLP.FullLabelOf = fullLabelOf
+
+--- Toast type `kind`'s name as the strip writes it ("Item").
+function TLP.KindName(kind) return L[KIND_LABEL[kind]] end
 
 --- Element `id`'s one-line description (F37), or nil.
 local function descOf(kind, id)
+  if TEXT_LABEL[id] then return L["Your own words and icons in this slot."] end
   local e = entryOf(kind, id)
   return e and L[e.desc] or nil
 end
@@ -599,6 +659,10 @@ local function buildRows(hf)
     fs:SetPoint("LEFT", rf, "LEFT", gutter + 4, 0)
     fs:SetJustifyH("LEFT")
     local r = { frame = rf, label = fs }
+    -- The selected element's wash (#52 F88), under the label.
+    r.wash = rf:CreateTexture(nil, "BACKGROUND")
+    r.wash:SetAllPoints(rf)
+    r.wash:Hide()
     -- The row's tooltip: the element's name and its description (F37). The drag reads the cursor,
     -- not the row's mouse, so a hover here never takes a drag from the handle.
     rf:EnableMouse(true)
@@ -606,6 +670,8 @@ local function buildRows(hf)
       if r.id then NS.Compat.ShowTextTooltip(rf, fullLabelOf(r.kind, r.id), descOf(r.kind, r.id)) end
     end)
     rf:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(rf) end)
+    -- A click on the row (not its handle, not its remove mark) opens the element's editor (#52 F88).
+    rf:SetScript("OnMouseUp", function() if r.id and not r.disabled then TLP.SelectElement(r.id) end end)
     local x = CreateFrame("Button", nil, rf)
     x:SetSize(14, 14)
     x:SetPoint("RIGHT", rf, "RIGHT", -6, 0)
@@ -631,6 +697,7 @@ local function paintList(ctx, disabled)
   if not rows then return end
   local kind = TLP.Kind()
   local s = TLP.Layout(feed(), kind).slots[TLP.Slot()]
+  local picked = TLP.Element()
   TLP.Cancel(ctx)
   local list = NS.MakeReorderList{
     stride = ROW_H,
@@ -640,7 +707,9 @@ local function paintList(ctx, disabled)
   ctx._tlList = list
   for i, r in ipairs(rows) do
     local id = s.elements[i]
-    r.id, r.kind = id, kind
+    r.id, r.kind, r.disabled = id, kind, disabled
+    r.selected = id ~= nil and id == picked or nil
+    r.wash:SetShown(r.selected == true and tint(r.wash, "list.sel"))
     if id then
       r.label:SetText(fullLabelOf(kind, id))
       paintText(r.label, disabled and "text.disabled" or "text.body")
@@ -703,7 +772,8 @@ end
 --- Add element's list (F36, F37; #45 F55): every element of the type placed in no slot of its layout,
 --- leaving out a shared element that draws nothing on the type (TL.DrawsNothing), each named with its
 --- type ("Item - AH price"), sorted by the element's name. The slot's list names them the same way (#52 F88).
-local function addValues(fid, kind)
+--- Last, "<Type> - Text" (#52 F87) while slot `slot` has a Text element free.
+local function addValues(fid, kind, slot)
   return function()
     local layout, out = TLP.Layout(fid, kind), {}
     local prefix = L[KIND_LABEL[kind]] .. " - "
@@ -713,6 +783,7 @@ local function addValues(fid, kind)
       end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
+    if slot and TL.NextTextId(layout.slots[slot]) then out[#out + 1] = { value = "text", text = prefix .. L["Text"] } end
     return out
   end
 end
@@ -721,7 +792,7 @@ end
 --- (F37; a dropdown entry carries no tooltip of its own).
 local function addTooltip(kind)
   local lines = { L["Put an element at the end of this slot. Elements already in a slot of this type "
-    .. "are left out."], "" }
+    .. "are left out. Text adds your own words, up to four per slot."], "" }
   local sorted = {}
   for _, e in ipairs(TL.ElementsFor(kind)) do sorted[#sorted + 1] = e end
   table.sort(sorted, function(a, b) return L[a.label]:lower() < L[b.label]:lower() end)
@@ -756,7 +827,7 @@ local function inspectorRows(fid, kind, slot)
     return spec
   end
   local rows = {
-    bound("add", function() return nil end, { type = "string", label = "Add element", values = addValues(fid, kind),
+    bound("add", function() return nil end, { type = "string", label = "Add element", values = addValues(fid, kind, slot),
       tooltip = addTooltip(kind),
       set = function(v) if v and v ~= "" then TLP.Add(v) end end }),
     bound("sep", GET.sep, { type = "string", label = "Separator", values = SEP_VALUES,
@@ -1050,7 +1121,13 @@ local function drawBody(ctx, disabled)
   drawIcon(ctx, TLP.Kind())
   O.Section(ctx, L[SLOT_LABEL[TLP.Slot()]] .. " " .. L["slot"])
   drawList(ctx, scroll, disabled)
-  O.RenderRows(ctx, inspectorRows(feed(), TLP.Kind(), TLP.Slot()))
+  local TEE = NS.ToastElementEditor
+  if TEE then TEE.Draw(ctx, scroll, feed(), TLP.Kind(), TLP.Slot(), TLP.Element()) end
+  -- Add element, then the slot's editable slot string above the separator (#52 F86, F88), then the rest.
+  local rows = inspectorRows(feed(), TLP.Kind(), TLP.Slot())
+  O.RenderRows(ctx, { table.remove(rows, 1) })
+  if TEE then TEE.DrawSlotString(ctx, scroll, feed(), TLP.Kind(), TLP.Slot()) end
+  O.RenderRows(ctx, rows)
   copyAndReset(ctx, feed(), TLP.Kind())
 end
 

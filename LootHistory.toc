@@ -351,6 +351,10 @@ settings\PanelToasts.lua
 # CONVENTIONAL: the Toasts page's Layout tab editor (F20); settings\PanelToasts.lua reaches it at
 # call time, and it reaches NS.ToastsPage, NS.Options and the toast modules at call time only.
 settings\PanelToastLayout.lua
+# CONVENTIONAL: the Layout tab's element editor and slot string (#52 F88); settings\PanelToastLayout.lua
+# reaches it at call time; NS.ToastLayoutPage is published by whichever of the two loads first, and
+# NS.ToastLayout and NS.ToastTemplate, bound at load, come from modules\ (above, by section order).
+settings\PanelToastElement.lua
 # LOAD-BEARING POSITION: the Toasts page's Presets tab (#47); binds NS.ToastsPage.PRESETS_TAB and
 # NS.ToastPresets at load, so settings\PanelToasts.lua (and modules\, by section order) must be above.
 # settings\PanelToasts.lua reaches its Draw and Leave at call time.

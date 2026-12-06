@@ -101,6 +101,22 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- element's id, %d = the cap) --
 --   "No such slot" / "{%s} is not offered on this toast type" / "Two elements in one piece: {%s} and {%s}"
 --   "{%s} is in this slot twice" / "More than %d Text pieces"
+-- and the Layout tab's element editor and slot string (#52 F86-F88; settings/PanelToastElement.lua,
+-- settings/PanelToastLayout.lua; %s = the type or the element, lower case, or a reason; %d = a number) --
+--   "Text" / "Text %d" / "Your own words and icons in this slot."   the Text elements in the lists
+--   "Click an element in the list to edit its wording." / "Element: %s"   the editor's hint and head
+--   "Applies to every %s toast slot that holds %s; type words in the slot string to change this slot only."
+--   "Your own words in this slot only. Edit them here or in the slot string."   a Text element's line
+--   "Preview:" / "OK" / "Not saved: %s" / "value"             the preview line (the last a stand-in value)
+--   "A Text element needs some text"                          a blank Text refused
+--   "where the element's value goes" / "the item levels gained over what you wear"   Insert value's lines
+--   "Coins (icons)" / "12g 34s 56c" / "Gold only (1,234g)" / "Short (1.2k g)"   Money as
+--   "Full (1,204,000)" / "Short (1.2M)"                       Numbers as
+--   "Insert icon\226\128\166" / "Opens the icon browser. Pick a glyph on its Glyphs tab to put it at the cursor."
+--   "Only a glyph goes in a template: pick one on the Glyphs tab."   a marker or game icon picked
+--   "Reset" / "Puts this element's template back to the shipped wording. Money as and Numbers as stay."
+--   "Each element is {id}; words around it change this slot only, other words become Text. Enter saves."
+--                                                             the slot string's note
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

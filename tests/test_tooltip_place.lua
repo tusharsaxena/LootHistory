@@ -245,6 +245,9 @@ local ALLOWED = {
   -- Not a placement: LibKa0s-Charts-1.0 still hands a host's `tip` its legacy anchor, and a strip
   -- column is the mark it names ANCHOR_TOP; the tooltip itself goes through ctx:PlaceTip.
   ["modules/AnalyticsCharts.lua"] = { ANCHOR_TOP = true },
+  -- Not a placement: the Layout tab's element editor reads an EditBox's TEXT cursor (where Insert value,
+  -- Insert atlas and Insert icon put their tag, #52 F88), never the mouse's, and anchors no tooltip by it.
+  ["settings/PanelToastElement.lua"] = { GetCursorPosition = true },
 }
 
 test("tooltip placement: no shipped file anchors a tooltip at a corner or the cursor", function()
@@ -262,7 +265,10 @@ test("tooltip placement: no shipped file anchors a tooltip at a corner or the cu
             hits[#hits + 1] = path .. ":" .. n .. " " .. anchor
           end
         end
-        if code:find("GetCursorPosition", 1, true) then hits[#hits + 1] = path .. ":" .. n .. " GetCursorPosition" end
+        local textCursor = ALLOWED[path] and ALLOWED[path].GetCursorPosition
+        if code:find("GetCursorPosition", 1, true) and not textCursor then
+          hits[#hits + 1] = path .. ":" .. n .. " GetCursorPosition"
+        end
       end
     end
   end
