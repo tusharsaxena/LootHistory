@@ -49,6 +49,16 @@ sessions already stored (`Farm:ActiveStore()`), so test mode and the simulator s
 data. No cross-character merge beyond what the Character filter picks. No per-session drill-down of
 its own: a trend point's or a row's click opens the session's summary, which exists.
 
+**Refinements made while building (B1-B3), recorded for the owner's iteration.**
+- *Money measure and Top items (B1).* Money prices no item, so under it Top items ranks at the AH
+  price (the vendor price where there is none, F8) rather than showing a list of zeros. Vendor ranks
+  at the vendor price, AH at the AH price.
+- *Short sessions (B1).* A session under `MIN_RATE_SEC` adds its value and time to the tiles, its
+  zone and the money, but has no rate: it is never the best, draws no trend point, and a zone whose
+  sessions are all that short sorts last with a dash for its rates.
+- *Trend average (B1).* The line across the trend is the headline value per hour (all the value over
+  all the time), so the tile and the line always agree.
+
 **Constraints.** Ka0s WoW Addon Standard; CCN <= 15; no combat-path cost (built only while shown);
 both clients (Retail and WoW Forever) green; English strings through `NS.L` where the module does.
 

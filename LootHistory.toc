@@ -261,6 +261,9 @@ modules\FarmDetails.lua
 # NS.Browser:RegisterTab at file load; all three must be above. Reaches NS.Farm, NS.FarmDetails and
 # NS.BrowserTable (the row menu) at call time only.
 modules\FarmTab.lua
+# LOAD-BEARING POSITION: the Farm tab's Insights model (#48), pure; binds NS.FarmModel as a file-scope
+# upvalue at load, so modules\FarmModel.lua must be above. Binds nothing else.
+modules\FarmInsights.lua
 # CONVENTIONAL: the farm test-mode sample (#39); read at call time by modules\TestData.lua's TD.Publish
 # and kept beside the farm files. Binds nothing at load.
 modules\FarmTestData.lua

@@ -996,6 +996,20 @@ Total.
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
 
+### test_farm_insights.lua (11)
+
+- FarmInsights Collect: the Farm tab's filter, oldest first, each with its reference
+- FarmInsights tiles: value per hour is the total over the time, not a mean of the rates
+- FarmInsights tiles: a session under a minute counts its value and time but has no rate
+- FarmInsights tiles: a tie for best goes to the earlier session
+- FarmInsights: no sessions is an empty model, nothing nil to index
+- FarmInsights trend: one point per session in date order, the average the total over the time
+- FarmInsights zones: by zone and subzone as the Farm tab lists them, best value per hour first
+- FarmInsights items: summed by id across sessions, at the measure's price, the most value first
+- FarmInsights items: the list keeps the top ten
+- FarmInsights money: the sums, and the total gross and net at the measure
+- FarmInsights: the test sample draws a full Insights view (/lh test)
+
 ### test_reconciler.lua (20)
 
 - Reconciler: BAG_UPDATE only marks dirty; BAG_UPDATE_DELAYED flushes
@@ -3709,6 +3723,7 @@ Total.
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
+| test_farm_insights.lua | 11 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3811,4 +3826,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3256** |
+| **Total** | **3267** |
