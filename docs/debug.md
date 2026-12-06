@@ -10,8 +10,8 @@ Loot History has two debug surfaces, and both write into the same window:
   line means.
 
 The console itself is the library's, and its contract lives in LibKa0s's
-[`docs/api/DebugLog/version-22.7.1.4-docs.md`](https://github.com/tusharsaxena/LibKa0s/blob/master/docs/api/DebugLog/version-22.7.1.4-docs.md)
-(DebugLog 22 with DebugLogDiagnostics 7, DebugLogGates 1 and DebugLogWindow 4 is the vendored set, from LibKa0s v1.91.0). This page covers only what Loot History
+[`docs/api/DebugLog/version-23.15.1.5-docs.md`](https://github.com/tusharsaxena/LibKa0s/blob/master/docs/api/DebugLog/version-23.15.1.5-docs.md)
+(DebugLog 23 with DebugLogDiagnostics 15, DebugLogGates 1 and DebugLogWindow 5 is the vendored set, from LibKa0s v1.126.0). This page covers only what Loot History
 adds on top.
 
 ## The console
@@ -89,14 +89,14 @@ at once.
 | `Rep` | `modules/Reputation.lua`, `repEvent` | a reputation row written: `<faction> <+\|-><amount> (<standing label>) src=<source>`. A change that grows the faction's last row (coalesced) writes no line |
 | `Gain` | `modules/GainFeed.lua`, `Send` | one line per gain sent to the toast feeds (#38): `<kind> <dir> x<qty> src=<source> origin=<chat\|diff\|event> rec=<true\|false> gated=<reason\|nil>` |
 | `Feed` | `modules/ToastContent.lua`, `TC.Content` (the toast feeds' `content` call, #38); LibKa0s-Feed-1.0 through each feed's `debug` sink | a secondary part of a toast row whose client read raised, which leaves that part empty: `content <kind> part=<line1\|price\|badge\|upgrade\|sub> failed: <error>`; and the library's own feed lines |
-| `Farm` | `modules/Farm.lua` (#39) | one line per farm session edge, never per gain (farm spec §11.4): `start #<id> in <zone>`, `pause #<id> (<reason>)`, `resume #<id>`, `finish #<id> (<reason>): <n> lines, value <copper>`, `discard #<id> (<reason>): nothing was gained`, `suspend #<id> (was running: <bool>)`, `restore #<id>: rule <1-3>`, `stale #<id>: last seen <n>s ago`, `trim: <n> saved session(s) over the cap of <keep>`, and the refusals `refused start: session #<id> is open` / `refused: no session is open` |
+| `Farm` | `modules/Farm.lua` (#39) | one line per farm session edge, never per gain (farm spec §11.4): `start #<id> in <zone>`, `pause #<id> (<reason>)`, `resume #<id>`, `finish #<id> (<reason>): <n> lines, value <copper>`, `discard #<id> (<reason>): nothing was gained`, `suspend #<id> (was running: <bool>)`, `restore #<id>: rule <1-3>`, `stale #<id>: last seen <n>s ago`, `trim: <n> saved session(s) over the cap of <keep>`, `rename #<id>`, `delete #<id>`, and the refusals `refused start: session #<id> is open` / `refused: no session is open`; the farm offer's `offer <what> (instance <id>…)` lines (`modules/FarmOffer.lua`) carry the same tag |
 | `Appearance` | `modules/Appearance.lua`, `appearanceEvent` (Retail) | an appearance row written: `<+\|-> <item name> src=<source> new=<true\|false>` |
 | `Money` | `Collector:OnChatMsgMoney` | a looted-gold `GOLD` row recorded (copper and source) |
 | `Attr` | `modules/Attribution.lua`; `modules/AttributionOut.lua` | a context stamp and its trigger; each consume, or `OTHER (INFERRED)` with no fresh context; encounter start and end; keystone start, completion, clear and re-arm; a hook's stamp `ignored: stood down`; for the ledger's loss side, an outbound stamp and its trigger (`stamp-out <reason> via <trigger>`, or `stamp-out <reason> ignored: stood down`) and an interaction frame opening or closing (`scope <name> open` or `closed`) |
 | `Open` | `Attribution:OnLootOpened` / `OnContainerItemUse` | one summary per loot window (never per slot); a lootable bag item `ignored: spell targeting`. A bag item with no loot logs nothing: a merchant sale is one `UseContainerItem` per item |
 | `Cast` | `Attribution:OnSpellSucceeded` | a deconstruct cast only, never the rest of the rotation |
 | `Mail` | `Attribution:StampMail` | a mail attachment taken, with the AH-or-mail verdict |
-| `UI` | `modules/Browser.lua`; `modules/Export.lua` | the window shown and hidden; a tab switch; an open refused (`stood down`, or `visibility=<mode>`); the window hidden by the visibility setting, on a combat edge or when the setting is written (an edge that changes nothing logs nothing); a CSV export, with the data set and the text's size |
+| `UI` | `modules/Browser.lua`; `modules/Export.lua`; `modules/FarmPanel.lua`; `modules/FarmDetails.lua` | the window shown and hidden; the farm panel hidden, minimized or expanded, and the farm details and summary windows shown, closed or refused; a tab switch; an open refused (`stood down`, or `visibility=<mode>`); the window hidden by the visibility setting, on a combat edge or when the setting is written (an edge that changes nothing logs nothing); a CSV export, with the data set and the text's size |
 | `Table` | `BrowserTable:Refresh` / `SetTestMode` | the render summary, **change-gated** through the console's `DebugChanged`: logged only when it differs from the last one logged, once again after each window open (`DebugForget`), and again after a Clear or a fresh `debug on`, which re-arm the console's gates. Test mode on (with the sample row count), off (with the reason, `combat started`), or refused with its reason |
 | `Insights` | `Analytics:Refresh` | the recompute summary, **change-gated** the same way (`DebugChanged`, forgotten on each open, re-armed by a Clear): the live refresh on every coalesced `RecordAdded` stays quiet while the numbers do not move |
 | `Filters` | `Filters:_notify` | each list edit, naming the act and id, with all three list sizes after it |
@@ -204,7 +204,7 @@ cut out of a longer trace by tag alone.
 |---|---|
 | (begin) | `==== Ka0s Loot History diagnostics begin ====` |
 | library header | The `[Init]` summary line (above); the client's version, build, date and interface from `GetBuildInfo()`; the locale; the logging flag; `InCombatLockdown` and `UnitAffectingCombat("player")`; the **running** LibKa0s minors, file by file, which under LibStub may come from another addon's vendored copy |
-| identity | Brand, version and folder; the stored and code schema versions; the active profile, `profile: '<name>' (settings per profile; history account-wide)`; `enabled`, `stoodDown` and `testMode` |
+| identity | Brand, version and folder; the stored and code schema versions; the active profile, `profile: '<name>' (settings per profile; history account-wide)`; `enabled`, `stoodDown`, `testMode` (every loaded test-mode part on) and `testParts` (the parts on now, or `none`) |
 | patterns | How many of the client globals the self-loot and self-currency patterns are built from are present, and which are missing; whether the roll-won global is present. Read by name, so no pattern set is built or cached by the report |
 | lifecycle | The Lifecycle holds, whether the addon is stood down, and whether the latch is `LibKa0s-Lifecycle-1.0` or the local fallback |
 | capture | Whether the Collector and Attribution are wired and how many events Attribution holds; while stood down, one line saying the loot, currency and context events are unregistered. Then the rejected events, the same list `/lh debug events` prints |
@@ -218,6 +218,7 @@ cut out of a longer trace by tag alone.
 | browser | Whether the History window is built, shown and locked; the table's sort, grouping, match count and test-record count; each tab's saved view keys (`saved views none` when no tab has one) |
 | launcher | Whether the launcher is present and whether the minimap button is hidden |
 | pools | The History row pool's free and active counts, and how many Insights chart pools exist |
+| farm | The farm session (#39): whether it is registered, whether this character has an open session and its state, the saved sessions here and the characters with any, the open log's length, the saved store's size estimate and whether a logout intent is pending; `farm: not loaded` without it |
 | sim | The simulator (LootHistory#37): whether a session is active, its scenario, step `k/n`, events and hooks fired; the session store's row and holder counts (`-` while none runs) and the last stop (reason, events, hooks, rows, or `none`); how many keys the answer seam wraps and the guarded keys. Read only: the report never starts or stops a simulation |
 | (end) | `==== Ka0s Loot History diagnostics end: N line(s) ====`, with `N` counting both markers |
 

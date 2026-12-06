@@ -72,6 +72,9 @@ never touches them at load, only when a price is gathered.
 sudo apt update
 sudo apt install -y lua5.1 luarocks git
 sudo luarocks install luacheck
+
+# python3 for the seed tool's cases (pytest optional: unittest runs the same cases)
+sudo apt install -y python3 python3-pytest
 ```
 
 `lua` must resolve to the 5.1 interpreter. On Ubuntu, `lua5.1` installs as `lua5.1`; if plain `lua`
@@ -105,6 +108,7 @@ luacheck --version
 lizard --version
 git --version
 bash --version           # 4.0+ <- the automated-test runner uses associative arrays
+python3 --version        # 3.8+ <- the seed tool and its cases
 ```
 
 ---

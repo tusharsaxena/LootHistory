@@ -43,7 +43,7 @@ touching code:
   test or release this addon.
 - Everything else — `scope.md`, `module-map.md`, `schema.md`, `profiles.md`,
   `message-bus.md`, `browser.md`, `farm.md`, `debug.md`, `disabled-state.md`, `settings-panel.md`, `slash-dispatch.md`, `compat-layer.md`,
-  `midnight-quirks.md`, `forever-quirks.md`, `forever-probes.md`, `performance.md`, `combat-path-sweep.md`, `smoke-tests.md`, `test-cases.md`,
+  `midnight-quirks.md`, `forever-quirks.md`, `forever-probes.md`, `validate-seeds.md`, `performance.md`, `combat-path-sweep.md`, `smoke-tests.md`, `test-cases.md`,
   `automated-tests/`, `perf-analysis/` — is listed in ARCHITECTURE.md's `## Documentation map`, which also records which conditional docs do not apply here.
 
 ## Green gate

@@ -29,11 +29,12 @@ widget, the slash `get`/`set`/`list`/`reset` verbs, and the Defaults/Reset-all r
    `skipRender` (not `panelSkip`). An unmapped field is **not an error** — it is a row that silently
    vanishes from a page, or a `set` that answers `ERR_TYPE`. `tooltip` deliberately did *not* move:
    the library reads `tooltip` first and its own `desc` second.
-4. `page` names the canvas SUBCATEGORY the row is edited on — there is exactly one, `"General"` —
-   and is what the descriptor's `rowsForPage` matches on; `group` names the **tab** within it
+4. `page` names the canvas SUBCATEGORY the row is edited on — `"General"` here, and `"Tooltip"`,
+   `"Toasts"` and `"Farm"` for the rows in `settings/SchemaTooltip.lua`, `settings/SchemaToasts.lua` and
+   `settings/SchemaFarm.lua` — and is what the descriptor's `rowsForPage` matches on; `group` names the **tab** within it
    (options-ui-§13) and `subgroup` a subsection heading *inside* a tab (options-ui-§7, and **not**
    suppressed by the strip). `settings/Panel.lua` partitions the page's rows by `group` in
-   declaration order, so a group's rows MUST be contiguous — and a **new group needs an entry in
+   declaration order, so a group's rows MUST be contiguous — and a **new General-page group needs an entry in
    `GENERAL_TABS`** in the matching position, or it renders nowhere (`tests/test_panel.lua` compares
    the two). Row order within a group drives the two-column pairing; `wide` forces a full-width row
    and `startsLine` flushes the pending line before one.
@@ -76,14 +77,15 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
 ### File preamble
 
 - Every source file begins with the two-value vararg header and hangs its exports off the shared
-  `NS` table (`NS.Compat`, `NS.Schema`, `NS.Collector`, …). There is no `_G[addonName]` and no
-  global `LootHistory` — nothing in `core/`, `modules/`, `settings/`, `defaults/`, or `locales/`
+  `NS` table (`NS.Compat`, `NS.Schema`, `NS.Collector`, …). The one global is the public API's,
+  `_G[addonName] = { API = NS.API }` (`modules/HoldingsAPI.lua`, `LootHistory.API.v1`), which carries
+  `API` only and never `NS` — nothing in `core/`, `modules/`, `settings/`, `defaults/`, or `locales/`
   reaches the addon through the global table.
 - **Which spelling of that header depends on whether the file reads the folder name.** These files
   do, and they name it: `local addonName, NS = ...` in `core/LootHistory.lua` (which hands it to
   `AceAddon:NewAddon(NS, addonName, …)`), `core/Namespace.lua`, `core/CoreSetup.lua`,
   `core/EnvSetup.lua`, `core/MediaSetup.lua`, `core/DebugLogSetup.lua`, `core/PerfSetup.lua`,
-  `core/LauncherSetup.lua`, `core/SkinSetup.lua`, `core/WidgetsSetup.lua`, `settings/OptionsSetup.lua`, `modules/AuctionPrice.lua`, `modules/Browser.lua` and `modules/Export.lua` — in every case because a vendored library or a third-party API cannot
+  `core/LauncherSetup.lua`, `core/SkinSetup.lua`, `core/WidgetsSetup.lua`, `core/FeedSetup.lua`, `settings/OptionsSetup.lua`, `settings/PanelTooltip.lua`, `modules/AuctionPrice.lua`, `modules/Browser.lua`, `modules/Export.lua`, `modules/FarmDetails.lua`, `modules/HoldingsAPI.lua` and `modules/HoldingsTip.lua` — in every case because a vendored library or a third-party API cannot
   infer which folder this addon was copied into. **Every other addon file writes `local _, NS = ...`**,
   because naming a local nothing reads is a warning the linter is right to raise. Three files
   (`core/ItemSetup.lua`, `core/PoolSetup.lua`, `core/WidgetsSetup.lua`) already spelled it that
@@ -127,7 +129,8 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
 ### Messaging: a closed bus, one target per receiver
 
 - Cross-module signaling uses `Ka0s_LootHistory_*` messages on `NS.bus` (the AceAddon object,
-  set in `core/LootHistory.lua`) — `RecordAdded`, `HistoryChanged`, `SettingsChanged`. Each message has
+  set in `core/LootHistory.lua`) — `RecordAdded`, `HistoryChanged`, `SettingsChanged`, `HoldingsChanged`,
+  `Gain` and `FarmChanged`. Each message has
   exactly one sender. Modules never reach into another module's tables; they listen for a message.
 - **Receivers register on their own target from `NS.NewBusTarget()`** (`core/LootHistory.lua`),
   never on the shared `NS.bus`/`NS.addon` as `self`. CallbackHandler keys callbacks by
@@ -213,8 +216,8 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   to respect it — `Browser.lua` (window shell), `BrowserViews.lua` (the per-tab view layer),
   `BrowserTable.lua` (the pooled table), and the Insights tab in three: `AnalyticsFormat.lua` (pure
   helpers), `Analytics.lua` (cards, refresh, layout) and `AnalyticsCharts.lua` (widget factories and
-  renderers) — the largest of them, `BrowserTable.lua`, sitting at 1135 lines and `Browser.lua` at 988
-  (2026-11-21).
+  renderers) — the largest of them, `BrowserTable.lua`, sitting at 1299 lines and `Browser.lua` at 1164
+  (2026-12-07).
 
 ### Media: the shared LibKa0s payload, then Blizzard defaults
 

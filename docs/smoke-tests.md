@@ -2618,9 +2618,10 @@ fails on any Lua error.
 
 **TOAST-1. A gain toasts at the slot, newest nearest it.** Client: both. Loot two different items a
 second or two apart → two cards at the bottom right, the newer one at the bottom and the older one
-moved up, each with its icon, its name in its quality color and `x<count>`. Each holds for about five
-seconds, then fades out. Fail: no card, the newer card above the older, or a card that vanishes
-without fading. Result:
+moved up, each with its icon, its name in its quality color and `x<count>`. Each slides in from the
+right, holds for about five seconds, then slides out to the right (the motion defaults, owner
+2026-12-07). Fail: no card, the newer card above the older, or a card that vanishes without sliding
+out. Result:
 
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
@@ -2715,11 +2716,11 @@ repaint at once. Fail: an override not drawn, a skin switch not repainting, or R
 Result:
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
-**Enter time (seconds)**, **Hold (seconds)** and **Fade time (seconds)** changed → each card enters,
+**Enter time (seconds)**, **Hold (seconds)** and **Exit time (seconds)** changed → each card enters,
 holds and fades as set; **Slide up** rises into place and **Slide down** drops into place, whichever
 way the feed grows (F14). Step **Exit** through None, Fade and the four slides with **Exit time (seconds)** changed → each card leaves as set (Slide up leaves upward, Slide to the right toward the right), a right-click dismiss leaves the same way, and None removes it at once with Exit time hidden (F31). With **Countdown** height 1 every card's bar is the same thickness, none thicker than another; height 2 (the default before #50) draws a bar twice as thick (F38, F39: the height is in UI units, snapped to whole pixels). On a fresh profile **Countdown timer bar** is already on → a bar runs down
-each card's hold, 1 px tall, and the cards stack 1 px apart (#50 F73, F74: **Height (px)** and **Gap
-between toasts (px)** both default to 1); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
+each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Gap
+between toasts (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
 they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
 

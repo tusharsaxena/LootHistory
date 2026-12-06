@@ -1,6 +1,6 @@
 # The browser window
 
-The standalone loot browser is a single non-secure window with two views — **History** (the table) and **Insights** (analytics). `modules/Browser.lua` owns the window shell; `modules/BrowserViews.lua` owns its per-tab view layer (what each tab honors on the shared bar, the saved and stock views, each tab's parked state, Save / Reset / Clear and the Export routing); `modules/BrowserTable.lua` owns the History table; `modules/Analytics.lua` owns the Insights tab. All three read the same dataset through `Database:ActiveHistory` (see [schema.md](schema.md)), so `/lh test` swaps synthetic data under both views at once.
+The standalone loot browser is a single non-secure window with five tabs — **History** (the table), **Insights** (analytics), and the [Timeline](#timeline-tab), [Holdings](#holdings-tab) and [Farm](#farm-tab) tabs below. `modules/Browser.lua` owns the window shell; `modules/BrowserViews.lua` owns its per-tab view layer (what each tab honors on the shared bar, the saved and stock views, each tab's parked state, Save / Reset / Clear and the Export routing); `modules/BrowserTable.lua` owns the History table; `modules/Analytics.lua` owns the Insights tab. All three read the same dataset through `Database:ActiveHistory` (see [schema.md](schema.md)), so `/lh test` swaps synthetic data under both views at once.
 
 ## The standalone window (standalone-windows)
 
@@ -303,8 +303,8 @@ Character on the Timeline and Holdings lists holders rather than loot characters
 it is on, a simulation's store during one, the saved store otherwise). The open session is never
 listed; it lives on the companion panel ([farm.md](farm.md)).
 
-**Columns** (`FT.COLUMNS`): Date · Character (class-colored) · Zone · Active · Total · Gross/h · and a
-star on each zone's best session per hour (`FarmModel.BestPerZone`, marked per listed entry because
+**Columns** (`FT.COLUMNS`): Date · Character (class-colored) · Zone (`Zone - Subzone`, `FarmModel.Place`, #51 F80) · Active · Total · Gross/h · and a
+star on each place's (zone and subzone) best session per hour (`FarmModel.BestPerZone`, marked per listed entry because
 session ids are unique only within a character). A header click sorts; an unknown saved column falls
 back to Date, newest first. The **Measure** button beside the title cycles Money, Vendor value and AH
 value for the Total and Gross/h columns; until the player cycles it, it reads AH value (the Farm

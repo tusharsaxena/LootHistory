@@ -55,14 +55,20 @@ db.profile = {
                                -- (no `locked`: the Lock frame row is lock all and stores nothing, #50 F67)
     qualityThreshold = 1,      -- record Common (white) and above
     excludeQuestItems = true,  -- drop Quest-class items at capture (opt-out)
+    excludeAmmo      = <client>,  -- ignore ammunition and thrown weapons: true on WoW Forever, false on Retail
     recordCurrency   = true,   -- record looted currency as Type=Currency rows (source-muted; ignores quality)
     recordReputation = true,   -- reputation gains and losses as Type=Reputation rows (source-muted; ignores quality)
     recordAppearances = true,  -- (Retail) collected/removed appearances as Type=Appearance rows
+    trackLedger      = true,   -- holdings + gains/losses/transfers (the timeline ledger); off = loot gains only
+    recordGold       = true,   -- gold gains/losses as ledger rows (holdings track gold regardless)
+    showTransfers    = true,   -- History's Direction filter includes transfers by default
     excludedSources  = {},     -- set of MUTED SourceType keys
                                -- (no retentionDays: it is account-wide, db.global.retentionDays)
     windowScale      = 1.0,    -- the History window's OWN scale; multiplied by settings.scale
     windowLocked     = false,  -- History's own lock: the History window and the export modal (#50 F67)
     rowHeight        = 18,     -- History-table row height, in pixels
+    timelineMaxLines = 8,      -- lines besides the Total on the Timeline (2-16)
+    sim              = { stepDelay = 1 },  -- seconds between a playing simulation's steps
     tooltip          = { enabled = true, containers = true, warband = true,  -- the holdings tooltip block (#34;
                          totalMin2 = true, modifier = "none",           --  the Tooltip page, #34b,
                          showHint = true, showTotal = true,             --  settings/SchemaTooltip.lua)
@@ -78,13 +84,14 @@ db.profile = {
       hideAlerts = false,      --   hide Blizzard's loot and money alert toasts (page-wide)
       presetPickerSeen = false, --  the first-run toast preset picker was closed (#46 F62; drawn by nothing)
       feeds = { main = {...}, progress = {...}, extra = {...} },  -- one table per feed, the same leaves
-    },                         --   in each; main ships enabled, the other two off (see The Toasts rows)
+    },                         --   in each; main and progress ship enabled, extra off (see The Toasts rows)
     farm             = {       -- the farm session (#39; the Farm page, settings/SchemaFarm.lua; see The Farm rows)
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,   -- the HUD's Gross / Net (F2)
       showPanelOnStart = true, hideZero = false,
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- the instance offer (D37)
       activity = {...},        --   the 14 activity lines' switches (currency and deaths ship off)
-      panel = {}, details = {},  -- the panel's and the Details window's geometry (named non-setting state)
+      panel = { minimized = false, locked = false }, details = {},  -- the panel's two rows, plus its and the
+                               --   Details window's geometry (named non-setting state)
     },
     window           = {},     -- persisted position/size (named non-setting state, see below)
     auction = {
@@ -331,7 +338,7 @@ The deep-copy (the library's, on every stored write) matters for the two table-v
 
 ### The rows
 
-A row's `page` is the canvas subcategory it is edited on, its `group` is the tab within that page (options-ui-§13), its optional `subgroup` is a subsection heading inside a tab (options-ui-§7), and its `path` is where the value is stored: four independent facts. The thirty-seven rows below are on the General page, and the sixth tab, Filters, holds none; the Tooltip page's rows are under [The Tooltip rows](#the-tooltip-rows), the Toasts page's under [The Toasts rows](#the-toasts-rows) and the Farm page's under [The Farm rows](#the-farm-rows). How the pages draw them is in [settings-panel.md](settings-panel.md).
+A row's `page` is the canvas subcategory it is edited on, its `group` is the tab within that page (options-ui-§13), its optional `subgroup` is a subsection heading inside a tab (options-ui-§7), and its `path` is where the value is stored: four independent facts. The thirty-seven rows below are on the General page, and the third tab, Filters, holds none; the Tooltip page's rows are under [The Tooltip rows](#the-tooltip-rows), the Toasts page's under [The Toasts rows](#the-toasts-rows) and the Farm page's under [The Farm rows](#the-farm-rows). How the pages draw them is in [settings-panel.md](settings-panel.md).
 
 | Path | Page > Tab | Widget | Default | Notes |
 |---|---|---|---|---|
@@ -443,7 +450,7 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 26 rows, General 11 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 27 rows, General 12 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
 and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
@@ -466,7 +473,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.activity.<line>` | Activity | CheckBox | on, but `currency` and `deaths` off | One per activity line (`mobs`, `items`, `nodes`, `fish`, `quests`, `questRewards`, `containers`, `quality`, `rep`, `xp`, `skill`, `looks`, `currency`, `deaths`): which lines the panel and the summary draw. A switch only hides a line; the session counts every kind regardless. `looks` (**New appearances**) is Retail only (`clients = C.FEATURE_CLIENTS.appearances`), so WoW Forever has 13. |
 | `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary's Activity table. |
 
-`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 11 with the skipRender
+`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 12 with the skipRender
 minimized row, Activity 15).
 
 ### State outside the rows
@@ -515,9 +522,9 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   buttons, and no reset reaches it either.
 - **`NS.db.profile.settings.farm.panel`**, the farm panel's `{ point, x, y }` (#39, farm
   spec §4.5); unset, the panel opens at `DEFAULT_POINT`, `LEFT` 40, 60 (#45 F58; it was `RIGHT` -40, 80), read live, so a never-moved panel takes it. `modules/FarmPanel.lua` is its only writer: the title bar's `OnDragStop` stores the
-  point. The table's fourth key, `minimized`, is not named state: a control (the header's minimize
-  mark and a title-bar double-click) chooses it, so it is the `settings.farm.panel.minimized` row,
-  written only through `Schema:Set`. A profile reset brings it back with the rest of the profile, and every profile event
+  point. The table's other two keys are not named state: a control chooses each, so `minimized` (the
+  header's minimize mark and a title-bar double-click) is the `settings.farm.panel.minimized` row and
+  `locked` the `settings.farm.panel.locked` row, both written only through `Schema:Set`. A profile reset brings it back with the rest of the profile, and every profile event
   re-reads it (`FP:AdoptProfile`, fanned out from `B:AdoptProfile`).
 - **`NS.db.profile.settings.farm.details`**, the farm Details window's `{ point, x, y, w, h }` (#39,
   farm spec §4.5). `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and
@@ -651,7 +658,8 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   at its first read.
 - **Writers.** `NS.Farm` (`modules/Farm.lua`) alone: start, the tallies, the edges, finish, the cap
   trim, and `Farm:Rename` / `Farm:Delete` (the Farm tab's and the sessions list's row menu, through
-  their popups). A simulation writes `NS.SimStores.farm` instead and never the saved store; test
+  their popups, and the Session summary's **Discard…** button, `FD:SummaryDiscard`, through
+  `KA0S_LOOTHISTORY_FARM_DISCARD`). A simulation writes `NS.SimStores.farm` instead and never the saved store; test
   mode's sample (`NS.State.testFarm`) is never written. `offerAnswered` alone is
   `NS.FarmOffer`'s (`modules/FarmOffer.lua`), always in the live store: an answer to the instance
   offer, or a session started inside an instance.
@@ -718,6 +726,10 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 -- { to = 18, apply = function(g) <pin the old toast feed defaults where a pre-existing profile stored none (F19)> return n end },
 -- { to = 19, apply = function()  <split a stored Item Price that spilled into Vendor price + AH price; store the old Item default on a non-Both feed with none (#45 F54)> return n end },
 -- { to = 20, apply = function(g) <mark the toast preset picker seen in every stored profile (#46 F62)> return n end },
+-- { to = 21, apply = function()  <a stored settings.locked = true -> windowLocked + farm.panel.locked; drop settings.locked (#50 F67)> return n end },
+-- { to = 22, apply = function()  <fold each stored toast layout's r3l/r3r onto r2l/r2r (#51 F81)> return n end },
+-- { to = 23, apply = function()  <rename retired toast element ids; drop Total from rep/XP/skill-up (#51 F82)> return n end },
+-- { to = 24, apply = function()  <a stored Item layout's upgrade -> upgradeFull (#52 F89)> return n end },
 ```
 
 Array order **is** run order, so a step always sees every earlier step's output and entries are appended, never reordered. The runner owns the version arithmetic that each step used to carry itself: it runs a step when `g.schemaVersion < m.to` (which is what makes the chain skip-forward and idempotent), writes `g.schemaVersion = m.to` **after** `apply` returns — so an error mid-chain can never advance the stamp past unapplied work — and emits the `[Migrate]` line from the row count `apply` returns.
