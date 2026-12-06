@@ -258,6 +258,10 @@ local DEFAULTS = {
   [K.SKILL] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 
+-- A default slot of two or more elements that is joined by a separator other than the space, so the
+-- default reads like the presets (TL.Build's D.LAYOUT_SEP): the item's Row 3 left, Vendor and Upgrade.
+local DEFAULT_SEPS = { [K.ITEM] = { r2l = "dot" } }
+
 -- The kinds whose icon is fixed (F46): only these keep a picked `layout.icon`. An item or a currency
 -- always draws its own.
 TL.ICON_KINDS = { [K.GOLD] = true, [K.REPUTATION] = true, [K.APPEARANCE] = true, [K.XP] = true, [K.SKILL] = true }
@@ -279,7 +283,9 @@ end
 
 --- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
 function TL.Default(kind)
-  return fromSpec(kind, DEFAULTS[kind] or NONE)
+  local out = fromSpec(kind, DEFAULTS[kind] or NONE)
+  for slot, sep in pairs(DEFAULT_SEPS[kind] or NONE) do out.slots[slot].sep = sep end
+  return out
 end
 
 local PREFIX_IDS = { standing = true, level = true }

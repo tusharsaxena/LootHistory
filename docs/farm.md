@@ -376,7 +376,10 @@ Subzone`, the zone alone with no subzone), Active, AH total, AH /h and the best-
 per zone and subzone. A session saved before #51 has no subzone, so it is its zone's own place: it
 takes no star from a subzoned session in the same zone, nor gives one. The footer's star hint reads
 "marks the best per hour in its zone and subzone", and the Farm tab's Zone column, its Zone filter
-(`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. Zone is the flexible
+(`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. A Farm-tab saved view whose Zone pick was saved before #51 holds a bare zone
+name, so it matches only that zone's sessions with no subzone (those saved before #51); sessions
+saved since file under `Zone - Subzone` and fall outside it until the view is saved again with the
+new pick. Zone is the flexible
 column, so it takes the spare width and
 cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
 the Details window's are. Every second row is striped. Two hint lines close the window (click for

@@ -82,7 +82,8 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
     for _, slot in ipairs(TL().SLOTS) do
       local s = a.slots[slot]
       assertTrue(s ~= nil, kind .. ": slot " .. slot)
-      assertEqual(s.sep, "space", kind .. "/" .. slot .. ": the space separator")
+      local sep = (kind == K.ITEM and slot == "r2l") and "dot" or "space"
+      assertEqual(s.sep, sep, kind .. "/" .. slot .. ": the space separator, Item Row 3 left's the dot")
       assertEqual(s.colorMode, "element", kind .. "/" .. slot .. ": each element's own color")
     end
   end
@@ -299,7 +300,7 @@ test("ToastLayout: Item no longer offers Appearance collected; a stored one is d
   assertFalse(TL().Place(TL().Default(K.ITEM), "look", "r1l"), "and the editor cannot place it")
 end)
 
-test("ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)", function()
+test("ToastLayout: the Appearance default puts New look in Row 2 left (F44, #51 F81)", function()
   local d = TL().Default(K.APPEARANCE)
   assertEqual(ids(d.slots.tl.elements), "name")
   assertEqual(ids(d.slots.r1l.elements), "look")

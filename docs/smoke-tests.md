@@ -3477,7 +3477,8 @@ zone for a shorter time, then finish → the docked **Farm sessions** list and H
 Details log shows no line for the subzone walk. Finish a second session in another subzone of that zone
 → each pair carries its own star. Open the docked list's zone filter and the Farm tab's **Zone**
 dropdown → both list the zone and subzone pairs, and picking one narrows the rows to it; a session saved
-before this build reads its zone alone and is its own entry, with its own star. The list's second
+before this build reads its zone alone and is its own entry, with its own star; a Farm-tab saved view
+whose Zone pick predates this build matches only those older sessions. The list's second
 hint line reads "marks the best per hour in its zone and subzone". Rename a session, then rename it
 empty → it reads `Isle of Dorn - Rambleshire` again. Farm a session mostly in open ground with no
 subzone text → the Zone column reads the zone alone. Fail: the subzone of another zone, the last subzone

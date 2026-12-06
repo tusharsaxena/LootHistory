@@ -818,7 +818,7 @@ Total.
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 - ToastLayout: normalize migrates sub to the first empty left slot under Row 1, else the end of Row 3 left (F44)
 - ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
-- ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)
+- ToastLayout: the Appearance default puts New look in Row 2 left (F44, #51 F81)
 - ToastLayout: Place and Remove refuse the retired sub slot (F44)
 - ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
 - ToastLayout: layout.icon is dropped for item and currency (F46)
