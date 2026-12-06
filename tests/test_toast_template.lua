@@ -138,6 +138,17 @@ test("ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52
   assertEqual(TT().Money(-123456, "gsc"), "-12g 34s 56c", "a loss keeps its sign")
 end)
 
+test("ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)", function()
+  -- red under: Short rounding 1g 50s up to 2 g, or 999g 90s reading 1000 g.
+  assertEqual(TT().Money(15000, "short"), "1 g", "1g 50s floors, as Gold only does")
+  assertEqual(TT().Money(19000, "short"), "1 g", "1g 90s floors")
+  assertEqual(TT().Money(125000, "short"), "12 g")
+  assertEqual(TT().Money(9999000, "short"), "999 g", "999g 90s floors, never 1000 g")
+  assertEqual(TT().Money(10000000, "short"), "1k g")
+  assertEqual(TT().Number(999.6, "short"), "1k", "a rounded thousand moves to k, never 1000")
+  assertEqual(TT().Number(999.4, "short"), "999")
+end)
+
 test("ToastTemplate: Numbers as reads full or short (#52 F85)", function()
   local fc = NS.Compat.FormatCount
   assertEqual(TT().Number(1204000, "full"), fc(1204000))

@@ -908,7 +908,7 @@ Total.
 - ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
 - ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
-### test_toast_template.lua (18)
+### test_toast_template.lua (19)
 
 - ToastTemplate: a template compiles to texts and the value token (#52 F84)
 - ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
@@ -918,6 +918,7 @@ Total.
 - ToastTemplate: {atlas:} and {icon:} draw the atlas and the catalog glyph the line height tall (#52 F84)
 - ToastTemplate: FromFormat turns a localized format into the template the editor shows (#52 F84)
 - ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)
+- ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)
 - ToastTemplate: Numbers as reads full or short (#52 F85)
 - ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
 - ToastLayout: each element's value token and value kind (#52 F84 F85)
@@ -3651,7 +3652,7 @@ Total.
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 32 |
 | test_toast_content.lua | 66 |
-| test_toast_template.lua | 18 |
+| test_toast_template.lua | 19 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3754,4 +3755,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3207** |
+| **Total** | **3208** |

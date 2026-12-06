@@ -150,12 +150,16 @@ end
 local UNITS = { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "k" } }
 
 --- A non-negative number short: 1.2k, 3.4M, 5.6B (one decimal, a .0 dropped), whole under a thousand.
+--- The thousand is checked against the rounded whole, so 999.6 reads 1k and never 1000.
 local function short(a)
+  local r = floor(a + 0.5)
+  if r < 1000 then return tostring(r) end
   for i = 1, #UNITS do
     local u = UNITS[i]
-    if a >= u[1] * 0.99995 then return (("%.1f"):format(a / u[1]):gsub("%.0$", "")) .. u[2] end
+    if i == #UNITS or a >= u[1] * 0.99995 then
+      return (("%.1f"):format(a / u[1]):gsub("%.0$", "")) .. u[2]
+    end
   end
-  return tostring(floor(a + 0.5))
 end
 
 --- Number `v` by format `how`: short (1.2M) or full (the client's grouping, 1,204,000; the default).
@@ -185,7 +189,7 @@ local MONEY = {
   end,
   short = function(c)
     if c < 10000 then return letters(c) end
-    return short(c / 10000) .. " g"
+    return short(floor(c / 10000)) .. " g"   -- whole gold, floored like Gold only
   end,
 }
 
