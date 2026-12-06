@@ -52,40 +52,48 @@ test("ToastLayout: every kind offers Change, Total and Progress, then its own el
   assertEqual(#TL().ElementsFor("NOPE"), 0, "an unknown kind offers nothing")
 end)
 
-test("ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27, #51 F82)", function()
+test("ToastLayout: the default layouts are the Advanced preset's, the owner's SmokeTest1 plus a figure (F19, F27, PL1)", function()
+  -- docs/superpowers/specs/2026-12-06-preset-layouts-design.md: a new profile's layouts are Advanced's.
+  -- red under: a default slot that is not the table's, or a separator other than the space.
   local d = TL().Default(K.ITEM)
   assertEqual(ids(d.slots.icon.elements), "ilvl")
-  assertEqual(ids(d.slots.tl.elements), "name"); assertEqual(ids(d.slots.tr.elements), "change", "the x20 chip (#51 F82)")
+  assertEqual(ids(d.slots.tl.elements), "name,upgradeShort", "the name and the bare upgrade, space-joined")
+  assertEqual(ids(d.slots.tr.elements), "change", "the x20 chip (#51 F82)")
   assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
-  -- #45 F54: the price split, vendor left and AH right (was Price alone, its AH half spilled right).
-  -- #51 F81: the former bottom row's Upgrade sits at the end of Row 3 left, as the migration puts it.
-  assertEqual(ids(d.slots.r2l.elements), "vendor,upgradeFull"); assertEqual(ids(d.slots.r2r.elements), "ah")
+  assertEqual(ids(d.slots.r2l.elements), "vendor"); assertEqual(ids(d.slots.r2r.elements), "ah")
   assertEqual(d.slots.r3l, nil, "no former bottom row (#51 F81)")
   assertEqual(d.slots.sub, nil, "no full-width line (F44)")
-  assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "progress", "Held / cap is Progress (#51 F82)")
-  assertEqual(ids(TL().Default(K.CURRENCY).slots.tr.elements), "change")
-  -- #52 F93: money's Held by container is Retail's alone; WoW Forever's money default draws without it.
-  assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), C.FEATURE.warbandBank and "bags" or "")
+  local cur = TL().Default(K.CURRENCY)
+  assertEqual(ids(cur.slots.r1l.elements), "progress", "Held / cap is Progress (#51 F82)")
+  assertEqual(ids(cur.slots.tr.elements), "change"); assertEqual(ids(cur.slots.r2l.elements), "remaining")
+  local money = TL().Default(K.GOLD)
+  assertEqual(ids(money.slots.tl.elements), "change", "the amount looted")
+  assertEqual(ids(money.slots.tr.elements), "source"); assertEqual(ids(money.slots.r1l.elements), "amount")
+  assertEqual(ids(money.slots.r1r.elements), "sessionTotal")
   local rep = TL().Default(K.REPUTATION)
-  assertEqual(ids(rep.slots.tl.elements), "standing,name", "the prefix, then the faction (#51 F82)")
+  assertEqual(ids(rep.slots.tl.elements), "name", "the faction alone; Standing has its own row")
   assertEqual(ids(rep.slots.tr.elements), "change", "the colored delta in Row 1 right")
   assertEqual(ids(rep.slots.r1l.elements), "progress"); assertEqual(ids(rep.slots.r1r.elements), "source")
+  assertEqual(ids(rep.slots.r2l.elements), "standing"); assertEqual(ids(rep.slots.r2r.elements), "remaining")
   local xp = TL().Default(K.XP)
-  assertEqual(ids(xp.slots.tl.elements), "level,name", "the prefix and the title")
-  assertEqual(ids(xp.slots.tr.elements), "change"); assertEqual(ids(xp.slots.r1r.elements), "remaining")
+  assertEqual(ids(xp.slots.tl.elements), "name", "the title")
+  assertEqual(ids(xp.slots.tr.elements), "change"); assertEqual(ids(xp.slots.r1r.elements), "source")
+  assertEqual(ids(xp.slots.r2l.elements), "remaining"); assertEqual(ids(xp.slots.r2r.elements), "timeToLevel")
   local sk = TL().Default(K.SKILL)
   assertEqual(ids(sk.slots.tl.elements), "name"); assertEqual(ids(sk.slots.tr.elements), "change")
   assertEqual(ids(sk.slots.r1l.elements), "progress", "the rank in Row 2, since Name no longer carries it")
-  assertEqual(ids(TL().Default(K.GOLD).slots.tl.elements), "change", "the amount looted")
-  assertEqual(ids(sk.slots.r1r.elements), "", "a skill-up shows no source")
+  assertEqual(ids(sk.slots.r1r.elements), "remaining")
+  assertEqual(ids(sk.slots.r2l.elements), C.FEATURE.toastProficiency and "proficiency" or "expansion",
+    "each client draws its own")
+  local ap = TL().Default(K.APPEARANCE)
+  assertEqual(ids(ap.slots.r1l.elements), "slot,itemType"); assertEqual(ap.slots.r1l.tpl.itemType, "({value})")
   for _, kind in ipairs(KINDS) do
     local a, b = TL().Default(kind), TL().Default(kind)
     assertTrue(a ~= b and a.slots ~= b.slots, kind .. ": a fresh copy each call")
     for _, slot in ipairs(TL().SLOTS) do
       local s = a.slots[slot]
       assertTrue(s ~= nil, kind .. ": slot " .. slot)
-      local sep = (kind == K.ITEM and slot == "r2l") and "dot" or "space"
-      assertEqual(s.sep, sep, kind .. "/" .. slot .. ": the space separator, Item Row 3 left's the dot")
+      assertEqual(s.sep, "space", kind .. "/" .. slot .. ": the space separator")
       assertEqual(s.colorMode, "element", kind .. "/" .. slot .. ": each element's own color")
     end
   end
@@ -95,9 +103,8 @@ test("ToastLayout: a row is on only while one of its slots holds an element (F27
   local d = TL().Default(K.ITEM)
   assertTrue(TL().RowOn(d, 1)); assertTrue(TL().RowOn(d, 2))
   assertFalse(TL().RowOn(d, 3), "no third row under Row 1 (#51 F81)")
-  local s = TL().Default(K.SKILL)
-  assertTrue(TL().RowOn(s, 1), "the skill's Progress (#51 F82)"); assertFalse(TL().RowOn(s, 2))
   local m = TL().Default(K.GOLD)
+  assertTrue(TL().RowOn(m, 1), "money's Total"); assertFalse(TL().RowOn(m, 2), "nothing in money's Row 3")
   m.slots.r1l.elements, m.slots.r1r.elements = {}, {}
   assertFalse(TL().RowOn(m, 1))
 end)
@@ -137,14 +144,14 @@ test("ToastLayout: an element may sit in several slots; Place adds, Remove takes
   assertEqual(ids(L.slots.r1r.elements), "ah,source")
   assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element placed in a second slot")
   assertEqual(ids(L.slots.r1r.elements), "ah,source", "it stays where it was")
-  assertEqual(ids(L.slots.r2l.elements), "vendor,source,upgradeFull")
+  assertEqual(ids(L.slots.r2l.elements), "vendor,source")
   assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
-  assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgradeFull", "never twice in one slot")
+  assertEqual(ids(L.slots.r2l.elements), "source,vendor", "never twice in one slot")
   assertEqual(TL().SlotOf(L, "source"), "r1r", "SlotOf answers the first slot in TL.SLOTS order")
   assertEqual(table.concat(TL().SlotsOf(L, "source"), ","), "r1r,r2l", "SlotsOf answers every slot")
   assertEqual(#TL().SlotsOf(L, "rested"), 0); assertEqual(TL().SlotOf(L, "rested"), nil)
   assertTrue(TL().Remove(L, "source", "r1r"), "out of one slot")
-  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgradeFull", "kept in the other")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor", "kept in the other")
   assertFalse(TL().Remove(L, "source", "r1r"), "removing it from a slot it is not in changes nothing")
   assertFalse(TL().Remove(L, "source"), "no slot named: nothing removed")
   assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
@@ -303,11 +310,12 @@ test("ToastLayout: Item no longer offers Appearance collected; a stored one is d
   assertFalse(TL().Place(TL().Default(K.ITEM), "look", "r1l"), "and the editor cannot place it")
 end)
 
-test("ToastLayout: the Appearance default puts New look in Row 2 left (F44, #51 F81)", function()
+test("ToastLayout: the Appearance default puts the Equip slot and (Item type) in Row 2, New look in Row 3 (F44, PL1)", function()
   local d = TL().Default(K.APPEARANCE)
   assertEqual(ids(d.slots.tl.elements), "name")
-  assertEqual(ids(d.slots.r1l.elements), "look")
+  assertEqual(ids(d.slots.r1l.elements), "slot,itemType"); assertEqual(d.slots.r1l.sep, "space")
   assertEqual(ids(d.slots.r1r.elements), "source")
+  assertEqual(ids(d.slots.r2l.elements), "look")
 end)
 
 test("ToastLayout: Place and Remove refuse the retired sub slot (F44)", function()
@@ -516,9 +524,35 @@ test("ToastLayout: Build joins a busy slot with the separator, never the Row 1 p
   assertEqual(L.slots.tr.sep, "space", "one element: no separator")
   assertEqual(L.slots.r2l.sep, "dot"); assertEqual(ids(L.slots.r2r.elements), "", "not offered: left out")
   for _, slot in ipairs(TL().SLOTS) do assertTrue(L.slots[slot] ~= nil, slot) end
-  assertTrue(TL().SamePlacement(TL().Build(K.ITEM, { icon = { "ilvl" }, tl = { "name" }, tr = { "change" },
-    r1l = { "bags" }, r1r = { "source" }, r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } }, "dot"), TL().Default(K.ITEM)))
+  assertTrue(TL().SamePlacement(TL().Build(K.ITEM, { icon = { "ilvl" }, tl = { "name", "upgradeShort" }, tr = { "change" },
+    r1l = { "bags" }, r1r = { "source" }, r2l = { "vendor" }, r2r = { "ah" } }, "dot"), TL().Default(K.ITEM)))
   assertFalse(TL().SamePlacement(L, TL().Default(K.REPUTATION)))
+end)
+
+test("ToastLayout: Build takes a slot spec's own separator and per-slot wording, validated as Normalize does (PL1)", function()
+  -- docs/superpowers/specs/2026-12-06-preset-layouts-design.md: a preset spec slot may carry `sep` and
+  -- `tpl`. red under: the spec's separator overridden by the preset's, a wording that does not compile
+  -- kept, a wording for an element not in the slot kept, a Text element with no words kept, or Build
+  -- answering what Normalize would change.
+  local L = TL().Build(K.APPEARANCE, {
+    r1l = { "slot", "itemType", sep = "space", tpl = { itemType = "({value})", slot = "no token", name = "{value}!" } },
+    r1r = { "look", "source", sep = "bogus" },
+    r2l = { "text1", "look", tpl = { text1 = "" } },
+    r2r = { "look", sep = "pipe" } }, "dot")
+  assertEqual(L.slots.r1l.sep, "space", "the spec's own separator wins over the preset's")
+  assertEqual(L.slots.r1l.tpl.itemType, "({value})", "a wording that compiles is kept")
+  assertEqual(L.slots.r1l.tpl.slot, nil, "one with no value token is dropped")
+  assertEqual(L.slots.r1l.tpl.name, nil, "one for an element not in the slot is dropped")
+  assertEqual(L.slots.r1r.sep, "dot", "an unknown separator word: the preset's")
+  assertEqual(ids(L.slots.r2l.elements), "look", "a Text element with no words leaves the slot")
+  assertEqual(L.slots.r2r.sep, "pipe", "a one-element slot keeps the separator its spec names")
+  local n = TL().Normalize(L, K.APPEARANCE)
+  for _, slot in ipairs(TL().SLOTS) do
+    assertEqual(ids(n.slots[slot].elements), ids(L.slots[slot].elements), slot .. ": Normalize keeps the elements")
+    assertEqual(n.slots[slot].sep, L.slots[slot].sep, slot .. ": and the separator")
+    assertEqual(n.slots[slot].tpl and n.slots[slot].tpl.itemType, L.slots[slot].tpl and L.slots[slot].tpl.itemType,
+      slot .. ": and the wording")
+  end
 end)
 
 -- ── #52: the element changes (docs/superpowers/specs/2026-12-06-52-feedback-round-8-design.md) ──
@@ -534,7 +568,7 @@ test("ToastLayout: Item offers Upgrade full and Upgrade short, no Upgrade; a sto
   assertEqual(ids(n.slots.r2l.elements), "upgradeFull,vendor", "renamed in place")
   assertEqual(n.slots.r2l.colors.upgradeFull.g, 1, "its color override with it")
   assertEqual(ids(n.slots.r1r.elements), "upgradeFull", "beside Upgrade full it goes")
-  assertEqual(ids(TL().Default(K.ITEM).slots.r2l.elements), "vendor,upgradeFull", "the default draws Upgrade full")
+  assertEqual(ids(TL().Default(K.ITEM).slots.tl.elements), "name,upgradeShort", "the default draws Upgrade short (PL1)")
 end)
 
 test("ToastLayout: the v24 step renames a stored Item Upgrade in place, idempotent (#52 F89)", function()
@@ -581,8 +615,8 @@ test("ToastLayout: money's Held by container is Retail's alone; Forever's money 
   assertEqual(TL().Offers(K.GOLD, "bags"), on, "money's Held by container on this client")
   assertTrue(TL().Offers(K.ITEM, "bags"), "an item's on both clients")
   local d = TL().Default(K.GOLD)
-  assertEqual(ids(d.slots.r1l.elements), on and "bags" or "", "the money default")
-  assertEqual(ids(d.slots.r1r.elements), "source", "the rest of it as before")
+  assertEqual(TL().SlotOf(d, "bags"), nil, "the money default places none on either client (PL1)")
+  assertEqual(ids(d.slots.r1l.elements), "amount", "it draws Total")
   local n = TL().Normalize({ slots = { r1l = { elements = { "bags", "amount" } } } }, K.GOLD)
   assertEqual(ids(n.slots.r1l.elements), on and "bags,amount" or "amount", "Normalize drops it on WoW Forever")
   assertEqual(ids(TL().Build(K.GOLD, { r1l = { "bags", "amount" } }, "dot").slots.r1l.elements),

@@ -804,11 +804,11 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (32)
+### test_toast_layout.lua (33)
 
 - ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
-- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27, #51 F82)
+- ToastLayout: the default layouts are the Advanced preset's, the owner's SmokeTest1 plus a figure (F19, F27, PL1)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
 - ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
 - ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
@@ -821,7 +821,7 @@ Total.
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
 - ToastLayout: normalize migrates sub to the first empty left slot under Row 1, else the end of Row 3 left (F44)
 - ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
-- ToastLayout: the Appearance default puts New look in Row 2 left (F44, #51 F81)
+- ToastLayout: the Appearance default puts the Equip slot and (Item type) in Row 2, New look in Row 3 (F44, PL1)
 - ToastLayout: Place and Remove refuse the retired sub slot (F44)
 - ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
 - ToastLayout: layout.icon is dropped for item and currency (F46)
@@ -833,6 +833,7 @@ Total.
 - ToastLayout: Normalize reads a retired element as its survivor, and drops Total where it draws nothing (#51 F82)
 - ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
 - ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
+- ToastLayout: Build takes a slot spec's own separator and per-slot wording, validated as Normalize does (PL1)
 - ToastLayout: Item offers Upgrade full and Upgrade short, no Upgrade; a stored one reads as Upgrade full (#52 F89)
 - ToastLayout: the v24 step renames a stored Item Upgrade in place, idempotent (#52 F89)
 - ToastLayout: XP offers XP at level, XP for level and Time to level (#52 F91)
@@ -2927,7 +2928,7 @@ Total.
 - FarmDetails: the summary's Details, Discard and Close sit centered in a row above the footer (#46 F65, #51)
 - FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow
 - FarmDetails: the manual Finish opens the summary; its Details button opens the record
-- FarmDetails: the summary's Discard asks the Delete confirm, and the summary closes on accept (#51)
+- FarmDetails: the summary's Discard asks its Discard confirm, and the summary closes on accept (#51)
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
@@ -3058,13 +3059,16 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (18)
+### test_toast_presets.lua (21)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
 - ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
 - ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)
 - ToastPresets: each preset carries its own layouts, only for kinds its feeds show, none a default (#51 F83)
-- ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83)
+- ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83, PL1)
+- ToastPresets: each preset's layouts are the design's table on this client, Intermediate the owner's SmokeTest1 (PL1)
+- ToastPresets: Advanced lists no layouts, and every kind it shows draws a new profile's (PL1)
+- ToastPresets: the appearance's per-slot wording draws "Chest (Plate)" on the sample (PL1)
 - ToastPresets: every slot of every preset's layouts draws on its sample (#51 F82, F83)
 - ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)
 - ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
@@ -3081,8 +3085,8 @@ Total.
 
 ### test_toast_render.lua (3)
 
-- ToastPresets: every type's default and every preset draws as before #52 on every sample, apart from the arrow and the relabels (#52 F94)
-- ToastPresets: each difference the golden render allows is one #52 made, and each one is used (#52 F94)
+- ToastPresets: every type's default and every preset draws as the golden render holds, on every sample (#52 F94, PL1)
+- ToastPresets: the golden render holds both clients, and each client's money draws Held by container only with a warband bank (#52 F93, PL1)
 - ToastPresets: the golden render puts the profile's own feeds back (#52 F94)
 
 ### test_toast_preset_picker.lua (16)
@@ -3700,7 +3704,7 @@ Total.
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 18 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 32 |
+| test_toast_layout.lua | 33 |
 | test_toast_content.lua | 66 |
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
@@ -3775,7 +3779,7 @@ Total.
 | test_farm_tab.lua | 41 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 18 |
+| test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
@@ -3807,4 +3811,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3252** |
+| **Total** | **3256** |

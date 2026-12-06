@@ -41,6 +41,29 @@ local function withMain(over, fn)
   if not ok then error(err, 0) end
 end
 
+-- The #51 F82 default layouts, before PL1 moved the defaults to the Advanced preset's (docs/superpowers/
+-- specs/2026-12-06-preset-layouts-design.md). The reader cases below that read a slot those layouts
+-- placed (the title prefix, the upgrade at the end of Row 3 left, New look in Row 2 left) lay them on the
+-- feed, so each still reads the element it was written for.
+local LEGACY = {
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
+           r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } },
+  GOLD = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
+  REPUTATION = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
+  APPEARANCE = { tl = { "name" }, r1l = { "look" }, r1r = { "source" } },
+  XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" } },
+}
+
+--- The #51 F82 layout of kind `kind`, built fresh.
+local function legacy(kind) return NS.ToastLayout.Build(kind, LEGACY[kind], "dot") end
+
+--- A feed's `layouts` holding the #51 F82 layout of each kind named.
+local function legacyLayouts(...)
+  local out = {}
+  for _, kind in ipairs({ ... }) do out[kind] = legacy(kind) end
+  return out
+end
+
 local function content(p)
   local spec = { lines = { {}, {}, {} } }
   local res = TC().Content("main", spec, p, M().Key(p))
@@ -107,7 +130,8 @@ test("ToastContent: reputation draws its delta, its standing as the prefix and i
   -- #51 F82: the default moves Change to Row 1 right, and Progress reads the bar inside the standing
   -- (barValue / barMax), never the absolute standing.
   quiet(nil, function()
-    withMain({ colors = { repFromSkin = false, rep = { r = 0.1, g = 0.2, b = 0.3, a = 1 } } }, function()
+    withMain({ colors = { repFromSkin = false, rep = { r = 0.1, g = 0.2, b = 0.3, a = 1 } },
+               layouts = legacyLayouts("REPUTATION") }, function()
       local spec = content({ kind = "REPUTATION", dir = "IN", id = 72, qty = 668, name = "Stormwind",
                              label = "Honored", standing = 21000, threshold = 42000, barValue = 9000,
                              barMax = 21000, source = "KILL" })
@@ -130,7 +154,7 @@ end)
 
 test("ToastContent: experience draws its level, the percent through it, and a level-up", function()
   quiet(nil, function()
-    withMain(nil, function()
+    withMain({ layouts = legacyLayouts("XP") }, function()
       -- #51 F82: the title row is the level and Experience, the gain in Row 1 right, To go in Row 2 right.
       local spec = content({ kind = "XP", dir = "IN", qty = 1500, level = 80, cur = 468, max = 1000 })
       assertEqual(spec.count, "+" .. NS.Compat.FormatCount(1500) .. " XP")
@@ -148,13 +172,13 @@ end)
 test("ToastContent: a skill-up draws its name, the new rank and the rise", function()
   quiet(nil, function()
     withMain(nil, function()
-      -- #51 F82: Name is the profession alone; the rank is Progress's, in Row 2.
+      -- #51 F82: Name is the profession alone; the rank is Progress's, in Row 2; PL1: To go beside it.
       local spec = content({ kind = "SKILL", dir = "IN", id = 185, qty = 5, name = "Cooking", old = 295, new = 300,
                              max = 525 })
       assertEqual(spec.title, "Cooking")
       assertTrue(spec.count:find("+5", 1, true) ~= nil, "the rise: " .. spec.count)
       assertEqual(spec.icon, C.TOAST_KIND_ICON.SKILL)
-      assertEqual(spec.lines[1].left, "300 / 525"); assertEqual(spec.lines[1].right, nil)
+      assertEqual(spec.lines[1].left, "300 / 525"); assertEqual(spec.lines[1].right, "225 to cap")
     end)
   end)
 end)
@@ -269,7 +293,7 @@ test("ToastContent: money reads the purse, and the warband's stored money where 
     with(NS.Holdings, { Get = function(_, holder)
       return holder == C.WARBAND_HOLDER and { money = 152000000 } or nil
     end }, function()
-      withMain(nil, function()
+      withMain({ layouts = legacyLayouts("GOLD") }, function()
         local spec = content({ kind = "GOLD", dir = "IN", qty = 12345, source = "KILL" })
         assertEqual(spec.title, NS.Compat.CoinMarkup(12345))
         -- #52 F93: WoW Forever's money default draws no Held by container (it would repeat Total).
@@ -281,7 +305,7 @@ test("ToastContent: money reads the purse, and the warband's stored money where 
         assertEqual(spec.lines[1].left, want)
         assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
       end)
-      withMain({ source = false }, function()
+      withMain({ source = false, layouts = legacyLayouts("GOLD") }, function()
         assertEqual(content({ kind = "GOLD", dir = "IN", qty = 1, source = "KILL" }).lines[1].right, nil,
           "the source switch off")
       end)
@@ -500,7 +524,7 @@ test("ToastContent: an upgrade draws its line and the upgrade highlight", functi
         if x == LINK then return "INVTYPE_CHEST", 4, 4 end
         return saved(x)
       end }, function()
-        withMain({ price = "none" }, function()
+        withMain({ price = "none", layouts = legacyLayouts("ITEM") }, function()
           local p = item({ quality = 3 })
           local spec = content(p)
           -- #51 F81: the upgrade sits at the end of Row 3 left (the Feed's line 2); no price here.
@@ -511,7 +535,7 @@ test("ToastContent: an upgrade draws its line and the upgrade highlight", functi
         end)
         local hl = NS.Util.DeepCopy(NS.db.profile.settings.toasts.feeds.main.hl)
         hl.upgrade = false
-        withMain({ price = "none", hl = hl }, function()
+        withMain({ price = "none", hl = hl, layouts = legacyLayouts("ITEM") }, function()
           local spec = content(item({ quality = 3 }))
           assertEqual(spec.lines[3].left, nil, "the upgrade switch off: no line")
           assertEqual(spec.highlight, nil)
@@ -558,7 +582,7 @@ end)
 
 test("ToastContent: an appearance says New look or New source on row 1; no toast draws a sub line (F42, F44, #51 F82)", function()
   quiet(nil, function()
-    withMain({ price = "none" }, function()
+    withMain({ price = "none", layouts = legacyLayouts("APPEARANCE") }, function()
       local spec = content({ kind = "APPEARANCE", dir = "IN", id = 1, qty = 1, name = "Cuffs", quality = 4,
                              source = "KILL" })
       assertEqual(spec.lines[1].left, "New source", "another source of a look already owned")
@@ -624,7 +648,7 @@ end)
 test("ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)", function()
   local boom = function() error("a sample reads nothing from the client") end
   quiet({ GetItemExtras = boom, ItemEquipInfo = boom, CurrencyCap = boom }, function()
-    withMain({ ilvl = true, hl = { upgrade = true } }, function()
+    withMain({ ilvl = true, hl = { upgrade = true }, layouts = legacyLayouts("ITEM") }, function()
       local up = item({ link = nil, quality = 4, extrasRead = true, ilvl = 639, sellUnit = 52000, sampleUpgrade = 13 })
       local spec = content(up)
       assertEqual(spec.badge, "639", "the sample's item level")
@@ -825,7 +849,7 @@ test("ToastContent: a stored layout is normalized on read and the defaults need 
     assertEqual(#L.slots.r1l.elements, 0, "a stored layout is the player's whole layout")
     assertTrue(M().LayoutOf("main", "ITEM") == L, "cached until the next Rebuild")
   end)
-  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.r2l.elements, ","), "vendor,upgradeFull", "the default again")
+  assertEqual(table.concat(M().LayoutOf("main", "ITEM").slots.tl.elements, ","), "name,upgradeShort", "the default again")
 end)
 
 test("ToastContent: a slot hands the row its style and, with two or more elements, its pieces (F17)", function()
@@ -903,7 +927,7 @@ test("ToastContent: SlotTexts answers each slot's text as Content draws it, for 
   -- red under: a preview that composes its own text (a second copy of the join), or a slot mapped
   -- to the wrong spec field.
   quiet(nil, function()
-    withMain({ price = "vendor", ilvl = true }, function()
+    withMain({ price = "vendor", ilvl = true, layouts = legacyLayouts("REPUTATION") }, function()
       local p = item({ link = nil, extrasRead = true, ilvl = 620, sellUnit = 500, qty = 2, source = "KILL" })
       local spec = content(p)
       local t = TC().SlotTexts("main", p)
@@ -1227,7 +1251,7 @@ test("ToastContent: Prices None hides all three prices; Upgrade draws when place
     assertTrue(RD().vendor(item({ extrasRead = true, sellUnit = 500 }), { price = "ah" }) ~= nil,
       "another pick reaches Price alone")
   end)
-  local L = NS.ToastLayout.Default("ITEM")
+  local L = legacy("ITEM")
   withMain({ hl = { upgrade = false }, layouts = { ITEM = L } }, function()
     local spec = content({ kind = "ITEM", id = 9, qty = 1, name = "S", quality = 4, sample = true, sampleUpgrade = 13 })
     assertTrue(spec.lines[2].left ~= nil and spec.lines[2].left:find("+13", 1, true) ~= nil,
@@ -1237,7 +1261,7 @@ test("ToastContent: Prices None hides all three prices; Upgrade draws when place
 end)
 
 test("ToastContent: Standing and Level draw plain outside the title prefix (#51 F82)", function()
-  local L = NS.ToastLayout.Default("REPUTATION")
+  local L = legacy("REPUTATION")
   L.slots.r2r.elements = { "standing" }
   withMain({ layouts = { REPUTATION = L } }, function()
     local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 5, name = "F", label = "Honored" })

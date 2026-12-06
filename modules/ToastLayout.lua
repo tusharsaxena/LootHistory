@@ -314,23 +314,31 @@ function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id]
 
 -- ── the default layouts (F19: today's toasts) ────────────────────────────────────────────────
 
--- #51 F82: each type's default redone for the three rows (the spec's Default layouts). Item, money,
--- currency and appearance draw what they drew before, the renames applied; reputation moves Change to
--- Row 1 right, XP gains its title and To go, and skill gains Row 2 (Name no longer carries the rank).
+-- The default layouts are the Advanced preset's (docs/superpowers/specs/2026-12-06-preset-layouts-design.md):
+-- the owner's SmokeTest1 layouts (the Intermediate preset) plus a figure or two, so a new profile draws
+-- what Advanced draws and Advanced lists no layouts of its own. A slot spec may carry its own separator
+-- (`sep`, a TL.SEPARATORS word) and its own wording (`tpl`, #52 F86), as TL.Build reads them: the item's
+-- Name and Upgrade short, and the appearance's Equip slot and Item type, keep the owner's space, and the
+-- Item type reads "(Plate)". Skill-up's Row 3 left lists Proficiency (WoW Forever) then Expansion
+-- (Retail): each client draws the one it offers.
 local DEFAULTS = {
-  [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } },
-  [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
-  [K.CURRENCY] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
-  [K.REPUTATION] = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
-  [K.APPEARANCE] = { tl = { "name" }, r1l = { "look" }, r1r = { "source" } },
-  [K.XP] = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" } },
-  [K.SKILL] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
+  [K.ITEM] = { icon = { "ilvl" }, tl = { "name", "upgradeShort", sep = "space" }, tr = { "change" },
+               r1l = { "bags" }, r1r = { "source" }, r2l = { "vendor" }, r2r = { "ah" } },
+  [K.GOLD] = { tl = { "change" }, tr = { "source" }, r1l = { "amount" }, r1r = { "sessionTotal" } },
+  [K.CURRENCY] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+                   r2l = { "remaining" } },
+  [K.REPUTATION] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+                     r2l = { "standing" }, r2r = { "remaining" } },
+  [K.APPEARANCE] = { tl = { "name" }, r1l = { "slot", "itemType", sep = "space", tpl = { itemType = "({value})" } },
+                     r1r = { "source" }, r2l = { "look" } },
+  [K.XP] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" }, r2l = { "remaining" },
+             r2r = { "timeToLevel" } },
+  [K.SKILL] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" },
+                r2l = { "proficiency", "expansion" } },
 }
-
--- A default slot of two or more elements that is joined by a separator other than the space, so the
--- default reads like the presets (TL.Build's D.LAYOUT_SEP): the item's Row 3 left, Vendor and Upgrade.
-local DEFAULT_SEPS = { [K.ITEM] = { r2l = "dot" } }
+-- The separator a default slot of two or more elements takes when its spec names none (the presets'
+-- D.LAYOUT_SEP).
+local DEFAULT_SEP = "dot"
 
 -- The kinds whose icon is fixed (F46): only these keep a picked `layout.icon`. An item or a currency
 -- always draws its own.
@@ -365,27 +373,43 @@ local function keepOffered(out)
 end
 
 --- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed, less any
---- element this client does not offer.
+--- element this client does not offer, each slot's own separator and wording applied (TL.Build).
 function TL.Default(kind)
-  local out = keepOffered(fromSpec(kind, DEFAULTS[kind] or NONE))
-  for slot, sep in pairs(DEFAULT_SEPS[kind] or NONE) do out.slots[slot].sep = sep end
-  return out
+  return TL.Build(kind, DEFAULTS[kind] or NONE, DEFAULT_SEP)
 end
 
 local PREFIX_IDS = { standing = true, level = true }
+local normSlotTpl   -- below, in the normalizing section
 
---- A fresh layout of kind `kind` from the slot -> elements spec `d` (the presets' layouts, #51 F83):
---- every slot present, each slot of two or more elements joined by separator `sep` (a TL.SEPARATORS
---- word), except Row 1 left led by a Standing or Level prefix, which is not joined. Elements the kind
---- does not offer on this client are left out (Warband on WoW Forever).
-function TL.Build(kind, d, sep)
-  local out = keepOffered(fromSpec(kind, d or NONE))
-  for _, slot in ipairs(TL.SLOTS) do
-    local s = out.slots[slot]
-    local list = s.elements
-    local prefixed = slot == "tl" and PREFIX_IDS[list[1]]
-    if #list > 1 and not prefixed and TL.SEPARATORS[sep] then s.sep = sep end
+--- Slot `s` (built from slot spec `raw`, slot `slot`) with its separator and wording: the spec's own
+--- `sep` when it names a TL.SEPARATORS word, else `sep` on a slot of two or more elements (Row 1 left
+--- led by a Standing or Level prefix is not joined); the spec's `tpl` kept as Normalize keeps a stored
+--- slot's (normSlotTpl: a wording that does not compile is dropped, a Text element with none leaves).
+local function specSlot(s, raw, slot, sep)
+  local list = s.elements
+  local own = type(raw) == "table" and raw.sep or nil
+  if own ~= nil and TL.SEPARATORS[own] then
+    s.sep = own
+  elseif #list > 1 and not (slot == "tl" and PREFIX_IDS[list[1]]) and TL.SEPARATORS[sep] then
+    s.sep = sep
   end
+  if type(raw) == "table" and raw.tpl ~= nil then
+    local from = {}
+    for _, id in ipairs(list) do from[id] = id end
+    normSlotTpl(s, raw, from)
+  end
+end
+
+--- A fresh layout of kind `kind` from the slot -> elements spec `d` (the presets' layouts, #51 F83, and
+--- the defaults): every slot present, each slot of two or more elements joined by separator `sep` (a
+--- TL.SEPARATORS word) unless its spec names its own (`sep`), and its spec's per-slot wording (`tpl`,
+--- { [id] = wording }) validated as Normalize validates a stored slot's. Elements the kind does not
+--- offer on this client are left out (Warband on WoW Forever, Proficiency on Retail, Expansion on WoW
+--- Forever).
+function TL.Build(kind, d, sep)
+  d = d or NONE
+  local out = keepOffered(fromSpec(kind, d))
+  for _, slot in ipairs(TL.SLOTS) do specSlot(out.slots[slot], d[slot], slot, sep) end
   return out
 end
 
@@ -482,7 +506,7 @@ end
 --- whose wording compiles (an element's with `{value}`, a Text element's with no value token and some
 --- text), its compiled segments put in `sink[id]` when a sink is given. A Text element with none is taken
 --- out of the slot (it would draw nothing). `from[id]` is the stored id each element came from.
-local function normSlotTpl(s, raw, from, sink)
+function normSlotTpl(s, raw, from, sink)
   local stored = type(raw.tpl) == "table" and raw.tpl or NONE
   local keep, TT = {}, NS.ToastTemplate
   for _, id in ipairs(s.elements) do
@@ -619,9 +643,10 @@ end
 --- `sink[id]` when a sink table is given (the toast model's cache, so a template compiles once per
 --- build); each slot's `tpl` cleaned (#52 F86, F87: a wording that does not compile is dropped, and a Text
 --- element with none leaves the slot), its compiled segments put in `slotSink[slot][id]` when a slot sink
---- is given. Nothing stored (not a table) answers the default. Never writes `raw`.
+--- is given. Nothing stored (not a table) answers the default, read through the same path so its
+--- per-slot wording (PL1: the appearance's "(Plate)") compiles into the slot sink too. Never writes `raw`.
 function TL.Normalize(raw, kind, sink, slotSink)
-  if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
+  if type(raw) ~= "table" or type(raw.slots) ~= "table" then raw = TL.Default(kind) end
   local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do
     local ss = slotSink and {} or nil

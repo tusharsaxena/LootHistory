@@ -266,13 +266,17 @@ test("Layout tab: an empty slot draws its name faintly where it would draw, all 
   -- does not use it, the Add row box back under the preview, or the old names (Top right, a third row
   -- under the title) drawn after #51 F81.
   withRows(function(log)
-    -- #51 F82: money's default leaves Row 1 right and Row 3 empty (every type's default fills Row 2 now).
-    onLayout("main", K.GOLD, function(_, ctx)
+    -- PL1: the appearance's default leaves Row 1 right empty, money's leaves Row 3 empty.
+    onLayout("main", K.APPEARANCE, function(_, ctx)
       local spec = lastSpec(log)
       assertTrue(spec.count ~= nil and spec.count:find("Row 1 right", 1, true) ~= nil, "the empty count slot named")
       assertEqual(spec.sub, nil, "no full-width line to name (F44)")
       assertTrue(spec.title:find("Row 1 left", 1, true) == nil, "a slot that draws keeps its own text")
       assertTrue(hit(ctx, "tr").empty, "marked empty")
+      assertEqual(stored().APPEARANCE, nil, "the appearance stores no layout")
+    end)
+    onLayout("main", K.GOLD, function(_, ctx)
+      local spec = lastSpec(log)
       assertEqual(stored().GOLD, nil, "money stores no layout: its default leaves Row 3 empty")
       assertTrue(spec.lines[1].right ~= nil and spec.lines[1].right:find("Row 2 right", 1, true) == nil,
         "Row 2 draws its own text")
@@ -414,7 +418,7 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     assertEqual(dd.list.price, "Item - Price (Prices pick)", "the type's name, a plain hyphen, the element's")
     assertEqual(dd.list.amount, "Item - Total")
     assertEqual(dd.list.change, nil, "Change sits in Row 1 right (#51 F82)")
-    assertEqual(table.concat(dd.order, ","), "bind,slot,itemType,price,sessionTotal,amount,upgradeShort,text",
+    assertEqual(table.concat(dd.order, ","), "bind,slot,itemType,price,sessionTotal,amount,upgradeFull,text",
       "sorted by the element's name, Text last (#52 F87)")
     for _, id in ipairs(dd.order) do
       assertTrue(dd.list[id]:find("\226\128\148", 1, true) == nil, id .. ": no location suffix")
@@ -425,19 +429,21 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     settle(mark)
     assertTrue(#AceGUI.__created > before, "the tab redrew on the next frame")
     local L = stored().ITEM
-    assertEqual(ids(L.slots.r2l.elements), "vendor,upgradeFull,price", "placed here")
-    assertEqual(ids(L.slots.tl.elements), "name", "the whole layout stored, the rest as it was")
-    assertEqual(#ctx._tlList.rows, 3, "the slot's own list shows it")
+    assertEqual(ids(L.slots.r2l.elements), "vendor,price", "placed here")
+    assertEqual(ids(L.slots.tl.elements), "name,upgradeShort", "the whole layout stored, the rest as it was")
+    assertEqual(#ctx._tlList.rows, 2, "the slot's own list shows it")
     widgets = redrawn(function() TLP.SelectSlot("r2r") end)
     dd = findByLabel(widgets, "Add element")
     assertEqual(dd.list.price, nil, "placed now: gone from every slot's list")
   end)
   onLayout("main", K.GOLD, function()
     local dd = findByLabel(redrawn(function() TLP.SelectSlot("r2l") end), "Add element")
-    assertEqual(dd.list.amount, "Money - Total", "Total draws the money held (#51 F82)")
+    assertEqual(dd.list.amount, nil, "Total sits in Row 2 left (PL1): not offered")
     assertEqual(dd.list.progress, nil, "Progress draws nothing on money: not offered")
     assertEqual(dd.list.name, nil, "Looted is Change (#51 F82)")
-    assertEqual(table.concat(dd.order, ","), "perHour,sessionTotal,amount,text")
+    assertEqual(dd.list.perHour, "Money - Per hour")
+    assertEqual(table.concat(dd.order, ","), NS.Constants.FEATURE.warbandBank and "bags,perHour,text" or "perHour,text",
+      "Held by container on Retail alone (#52 F93)")
   end)
 end)
 
@@ -486,26 +492,26 @@ end)
 test("Layout tab: the list's remove control and a drag write the whole layout, once (F20)", function()
   onLayout("main", K.ITEM, function(_, ctx)
     local mark = #mocks.__timers
-    TLP.Add("change")   -- the title's left slot: name, change
-    assertEqual(ids(stored().ITEM.slots.tl.elements), "name,change")
+    TLP.Add("change")   -- the title's left slot: name, upgradeShort, change
+    assertEqual(ids(stored().ITEM.slots.tl.elements), "name,upgradeShort,change")
     settle(mark)       -- the redraw Add queued for the next frame
-    assertEqual(#ctx._tlList.rows, 2)
+    assertEqual(#ctx._tlList.rows, 3)
     local sends, real = 0, NS.bus.SendMessage
     NS.bus.SendMessage = function(self, msg, reason, ...)
       if msg == NS.MSG.SETTINGS_CHANGED and reason == "toasts" then sends = sends + 1 end
       return real(self, msg, reason, ...)
     end
     local ok, err = pcall(function()
-      redrawn(function() ctx._tlList.onMove(2, 1) end)
-      assertEqual(ids(stored().ITEM.slots.tl.elements), "change,name", "the drag's order")
+      redrawn(function() ctx._tlList.onMove(3, 1) end)
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "change,name,upgradeShort", "the drag's order")
       assertEqual(sends, 1, "one write, one SETTINGS_CHANGED")
       redrawn(function() ctx._tlRows[1].remove:__fire("OnClick") end)
-      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the change removed from this slot")
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "name,upgradeShort", "the change removed from this slot")
       assertEqual(ids(stored().ITEM.slots.tr.elements), "change", "and kept in the other it sits in (F36)")
     end)
     NS.bus.SendMessage = real
     if not ok then error(err, 0) end
-    assertEqual(#ctx._tlList.rows, 1, "the list follows")
+    assertEqual(#ctx._tlList.rows, 2, "the list follows")
   end)
 end)
 
@@ -628,8 +634,8 @@ test("Layout tab: Reset type layout puts the shown type back to its default and 
     TLP.SelectKind(K.CURRENCY); TLP.SelectSlot("r2l"); TLP.Add("weeklyCap")
     assertTrue(TLP.ResetKind("main", K.ITEM))
     assertEqual(stored().ITEM, nil, "nothing stored for the item: the default draws")
-    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor,upgradeFull", "today's item layout")
-    assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "weeklyCap", "another type untouched")
+    assertEqual(ids(TLP.Layout("main", K.ITEM).slots.r2l.elements), "vendor", "today's item layout")
+    assertEqual(ids(TLP.Layout("main", K.CURRENCY).slots.r2l.elements), "remaining,weeklyCap", "another type untouched")
   end)
 end)
 
@@ -798,19 +804,19 @@ test("Layout tab: the drag list, its ghost and the color rows name elements as A
   assertEqual(TLP._fullLabelOf(K.ITEM, "upgradeFull"), "Item - Upgrade full")
   assertEqual(TLP._fullLabelOf(K.SKILL, "name"), "Skill-up - Name")
   onLayout("main", K.ITEM, function(_, ctx)
-    redrawn(function() TLP.SelectSlot("r2l") end)
-    assertEqual(ctx._tlRows[1].label.__text, "Item - Vendor price", "the drag list's first row")
-    assertEqual(ctx._tlRows[2].label.__text, "Item - Upgrade full", "and its second")
-    assertEqual(ctx._tlList.rows[2].ghostText, "Item - Upgrade full", "the drag ghost")
-    local rows = TLP._rows("main", K.ITEM, "r2l")
+    redrawn(function() TLP.SelectSlot("tl") end)
+    assertEqual(ctx._tlRows[1].label.__text, "Item - Name", "the drag list's first row")
+    assertEqual(ctx._tlRows[2].label.__text, "Item - Upgrade short", "and its second")
+    assertEqual(ctx._tlList.rows[2].ghostText, "Item - Upgrade short", "the drag ghost")
+    local rows = TLP._rows("main", K.ITEM, "tl")
     local labels = {}
     for _, r in ipairs(rows) do if r.type == "color" and r.field ~= "color" then labels[#labels + 1] = r.label end end
-    assertEqual(table.concat(labels, ","), "Item - Vendor price color,Item - Upgrade full color", "the color rows")
+    assertEqual(table.concat(labels, ","), "Item - Name color,Item - Upgrade short color", "the color rows")
     local add
-    for _, r in ipairs(TLP._rows("main", K.ITEM, "r2l")) do if r.field == "add" then add = r end end
+    for _, r in ipairs(TLP._rows("main", K.ITEM, "tl")) do if r.field == "add" then add = r end end
     local names = {}
     for _, v in ipairs(add.values()) do names[v.value] = v.text end
-    assertEqual(names.upgradeShort, "Item - Upgrade short", "the Add element list's own naming")
+    assertEqual(names.upgradeFull, "Item - Upgrade full", "the Add element list's own naming")
   end)
 end)
 
@@ -1027,8 +1033,8 @@ test("Layout tab: Escape in the Template and Slot string boxes writes nothing an
       slotBox.editbox.__focus = true
       slotBox:SetText("{name} {ilvl}")
       assertEqual(writes(function() slotBox.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual(ids(slotOf("tl").elements), "name", "nothing saved")
-      assertEqual(slotBox.text, "{name}", "the stored string back in the box")
+      assertEqual(ids(slotOf("tl").elements), "name,upgradeShort", "nothing saved")
+      assertEqual(slotBox.text, "{name} {upgradeShort}", "the stored string back in the box")
     end)
     onLayout("main", K.GOLD, function(_, ctx)
       local widgets = redrawn(function() TLP.SelectElement("change") end)
@@ -1082,9 +1088,10 @@ test("Layout tab: the slot string commits once, refuses with the reason, and fol
   -- list not following a commit, or the string not following a drag or a separator change.
   onLayout("main", K.ITEM, function(widgets, ctx)
     local box = control(widgets, "Slot string")
-    assertEqual(box.text, "{name}", "the title's left slot, canonical")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{name}") end), 0, "no change, no write")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "  {name}  ") end), 0,
+    assertEqual(box.text, "{name} {upgradeShort}", "the title's left slot, canonical")
+    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{name} {upgradeShort}") end), 0,
+      "no change, no write")
+    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "  {name} {upgradeShort}  ") end), 0,
       "a string that reads as the same slot writes nothing")
     local sep = control(widgets, "Separator")
     sep.callbacks.OnValueChanged(sep, nil, "pipe")
@@ -1131,10 +1138,10 @@ test("Layout tab: Add element offers Text; its editor edits the slot's own words
     dd.callbacks.OnValueChanged(dd, nil, "text")
     widgets = switched(mark)
     local s = slotOf("tl")
-    assertEqual(ids(s.elements), "name,text1")
+    assertEqual(ids(s.elements), "name,upgradeShort,text1")
     assertEqual(s.tpl.text1, "Text", "a new Text starts with a word")
     assertEqual(TLP.Element(), "text1", "and its editor opens")
-    assertEqual(ctx._tlRows[2].label.__text, "Item - Text 1")
+    assertEqual(ctx._tlRows[3].label.__text, "Item - Text 1")
     local box = control(widgets, "Text")
     assertEqual(box.text, "Text")
     assertEqual(findByLabel(widgets, "Insert value"), nil, "a Text has no value")
@@ -1147,7 +1154,7 @@ test("Layout tab: Add element offers Text; its editor edits the slot's own words
     assertTrue(ctx._tePreview.text:find("needs some text", 1, true) ~= nil, ctx._tePreview.text)
     for _ = 2, TL.TEXT_MAX do assertTrue(TLP.Add("text")) end
     settle(mark)
-    assertEqual(#slotOf("tl").elements, 1 + TL.TEXT_MAX)
+    assertEqual(#slotOf("tl").elements, 2 + TL.TEXT_MAX)
     local add
     for _, r in ipairs(TLP._rows("main", K.ITEM, "tl")) do if r.field == "add" then add = r end end
     for _, v in ipairs(add.values()) do assertTrue(v.value ~= "text", "no fifth Text offered") end
@@ -1174,7 +1181,7 @@ test("Layout tab: Escape after a refused commit drops the draft and shows the st
       assertEqual(box.text, "{name} {bogus}", "the refused draft in the box")
       box.editbox.__focus = true
       assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual(box.text, "{name}", "the stored string back")
+      assertEqual(box.text, "{name} {upgradeShort}", "the stored string back")
       assertTrue(ctx._teSlotNote.text:find("Not saved", 1, true) == nil, "and no reason left: " .. ctx._teSlotNote.text)
     end)
   end)
@@ -1187,7 +1194,7 @@ test("Layout tab: the element editor names the slot's own wording only when the 
     local widgets = redrawn(function() TLP.SelectElement("vendor") end)
     assertEqual(labelWith(widgets, "This slot has its own wording"), nil, "no line without a slot wording")
     assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "vendor"), nil)
-    assertTrue(TEE.CommitSlotString("main", K.ITEM, "r2l", "Sell {vendor} \194\183 {upgradeFull}"))
+    assertTrue(TEE.CommitSlotString("main", K.ITEM, "r2l", "Sell {vendor} {upgradeFull}"))
     redrawn(function() TLP.SelectElement("vendor") end)   -- closed,
     widgets = redrawn(function() TLP.SelectElement("vendor") end)   -- and opened on the new slot
     assertTrue(labelWith(widgets, "This slot has its own wording (Sell {vendor}) from the slot string") ~= nil,
@@ -1198,7 +1205,7 @@ test("Layout tab: the element editor names the slot's own wording only when the 
     assertTrue(use ~= nil, "the button beside the line")
     assertEqual(writes(function() assertTrue(TEE.UseTemplateHere("main", K.ITEM, "r2l", "vendor")) end), 1, "one write")
     assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "vendor"), nil, "the slot's wording gone")
-    assertEqual(TEE.SlotText("main", K.ITEM, "r2l"), "{vendor} \194\183 {upgradeFull}", "the slot string follows")
+    assertEqual(TEE.SlotText("main", K.ITEM, "r2l"), "{vendor} {upgradeFull}", "the slot string follows")
     assertEqual(writes(function() assertFalse(TEE.UseTemplateHere("main", K.ITEM, "r2l", "vendor")) end), 0,
       "nothing to drop, nothing written")
   end)
@@ -1213,7 +1220,7 @@ test("Layout tab: the slot string's note changes with the separator (#52 F86)", 
     local sep = control(widgets, "Separator")
     sep.callbacks.OnValueChanged(sep, nil, "pipe")
     assertTrue(ctx._teSlotNote.text:find("other words become Text", 1, true) ~= nil, "pipe: " .. ctx._teSlotNote.text)
-    assertTrue(TEE.SlotHint("main", K.ITEM, "r2l"):find("other words become Text", 1, true) ~= nil, "the dot")
+    assertTrue(TEE.SlotHint("main", K.ITEM, "tl"):find("other words become Text", 1, true) ~= nil, "the pipe, stored")
   end)
 end)
 
@@ -1244,7 +1251,7 @@ test("Layout tab: an atlas this client lacks is refused in the Template and Slot
     local box = control(widgets, "Slot string")
     assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:no-such} {name}") end), 0)
     assertTrue(ctx._teSlotNote.text:find("No atlas named no-such on this client", 1, true) ~= nil, ctx._teSlotNote.text)
-    assertEqual(ids(slotOf("tl").elements), "name", "nothing saved")
+    assertEqual(ids(slotOf("tl").elements), "name,upgradeShort", "nothing saved")
     assertTrue(NS.ToastLayout.ParseSlotString(K.ITEM, NS.ToastLayout.Default(K.ITEM), "tl", "{atlas:no-such} {name}") ~= nil,
       "the parse itself stays pure (a stored layout is portable)")
   end)

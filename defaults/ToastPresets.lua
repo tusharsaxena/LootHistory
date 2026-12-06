@@ -55,47 +55,51 @@ wallet.leftOf = "main"
 -- A feed's `layouts` names, per kind it shows (keyed by GainKind, as `settings.toasts.feeds.<fid>.layouts`
 -- stores them), the elements in each slot; a kind left at its default (modules/ToastLayout.lua's
 -- DEFAULTS) is not listed and stores none. D.Fields builds each through NS.ToastLayout.Build with the
--- dot separator, so a slot of two or more elements reads "a · b" (Row 1 left's Standing or Level prefix
--- is not joined), and an element this client lacks (Warband on WoW Forever) is left out. Simple is lean,
--- nothing in Row 3; Intermediate moderate; Advanced lists none, so it stays a new profile; Expert the
--- richest, with the elements #51 F82 added. `layouts` is not a D.FIELDS key: the match never reads it,
--- so a layout edited after an apply still names the preset.
+-- dot separator, so a slot of two or more elements reads "a · b", unless the slot spec names its own
+-- separator (`sep`) or carries its own wording (`tpl`, { [id] = wording }, #52 F86), and an element
+-- this client lacks is left out (Warband and money's Held by container on WoW Forever, Proficiency on
+-- Retail, Expansion on WoW Forever). `layouts` is not a D.FIELDS key: the match never reads it, so a
+-- layout edited after an apply still names the preset.
 --
--- #52 F94 (docs/superpowers/specs/2026-12-06-52-feedback-round-8-design.md): the specs name #52's ids
--- (`upgradeFull` for #51's `upgrade`, F89) and store no template, slot wording or format (`fmt`, `slot.tpl`
--- stay nil, so each element draws its shipped default). Each preset draws what it drew before #52 apart
--- from F89's arrow, F90's relabels and F93 (money's Held by container is not drawn on WoW Forever):
--- tests/test_toast_render.lua pins every sample against the pre-#52 render. The new elements (Upgrade
--- short, XP at level, XP for level, Time to level, Proficiency, Expansion, Text) and the money and
--- number formats are left to the player, since placing one would change a preset's look.
+-- The layouts follow the owner's SmokeTest1 profile (docs/superpowers/specs/2026-12-06-preset-layouts-
+-- design.md, which amends #51 F83 and #52 F94's "no new element, no wording"): Intermediate IS
+-- SmokeTest1 (its money Row 2 right placeholder Text left out); Simple is Intermediate less Row 3 and
+-- less Source; Advanced is Intermediate plus a figure or two, and is the new profile's DEFAULTS, so it
+-- lists none; Expert is the richest. The item's Name and Upgrade short and the appearance's Equip slot
+-- and Item type keep the owner's space, and the appearance's Item type reads "(Plate)". A kind whose
+-- preset layout equals the default (Intermediate's item, XP and skill-up; Expert's skill-up) is not
+-- listed. tests/test_toast_presets.lua pins each preset's layouts on both clients, and
+-- tests/test_toast_render.lua the render.
 D.LAYOUT_SEP = "dot"
 
+local NAME_UPGRADE = { "name", "upgradeShort", sep = "space" }
+local LOOK_TYPE = { "slot", "itemType", sep = "space", tpl = { itemType = "({value})" } }
+
 local SIMPLE_LAYOUTS = {
-  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgradeFull" } },
-  GOLD = { tl = { "change" } },
+  ITEM = { icon = { "ilvl" }, tl = NAME_UPGRADE, tr = { "change" }, r1l = { "bags" }, r1r = { "price" } },
+  GOLD = { tl = { "change" }, r1l = { "amount" } },
   CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 local INTERMEDIATE_LAYOUTS = {
-  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-           r2l = { "price" }, r2r = { "upgradeFull" } },
   GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" } },
-  APPEARANCE = { tl = { "name" }, r1l = { "look" } },
-  XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" } },
+  CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
+  APPEARANCE = { tl = { "name" }, r1l = LOOK_TYPE },
+  REPUTATION = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" }, r2l = { "standing" } },
 }
 local EXPERT_LOOT = {
-  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags", "sessionTotal" }, r1r = { "source" },
-           r2l = { "itemType", "slot", "upgradeFull" }, r2r = { "price" } },
-  APPEARANCE = { tl = { "name" }, tr = { "change" }, r1l = { "look" }, r1r = { "source" }, r2l = { "itemType", "slot" } },
+  ITEM = { icon = { "ilvl" }, tl = NAME_UPGRADE, tr = { "change" }, r1l = { "bags", "sessionTotal" }, r1r = { "source" },
+           r2l = { "vendor", "bind" }, r2r = { "ah" } },
+  APPEARANCE = { tl = { "name" }, tr = { "source" }, r1l = LOOK_TYPE, r1r = { "look" } },
 }
 local EXPERT_PROGRESS = {
-  REPUTATION = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
-                 r2l = { "remaining", "sessionTotal" }, r2r = { "warband" } },
-  XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" },
-         r2l = { "rested", "sessionTotal" }, r2r = { "perHour" } },
-  SKILL = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" } },
+  REPUTATION = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+                 r2l = { "standing", "sessionTotal" }, r2r = { "remaining", "warband" } },
+  XP = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+         r2l = { "remaining", "rested" }, r2r = { "timeToLevel", "perHour" } },
 }
 local EXPERT_WALLET = {
-  GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "bags" }, r2l = { "sessionTotal" }, r2r = { "perHour" } },
+  GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" }, r1r = { "bags" }, r2l = { "sessionTotal" },
+           r2r = { "perHour" } },
   CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
                r2l = { "weeklyCap", "sessionTotal" }, r2r = { "remaining" } },
 }
