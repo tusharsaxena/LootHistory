@@ -27,6 +27,12 @@ local C = NS.Constants
 local function wipe(t) for k in pairs(t) do t[k] = nil end end
 
 local layoutCache = {}   -- fid -> { [kind] = the normalized layout }, dropped on Rebuild
+-- fid -> { [kind] = { [id] = compiled template } }: each layout's own templates (#52 F84), compiled once
+-- when its layout is cached and dropped with it, so a paint never parses one.
+local templateCache = {}
+-- fid -> { [kind] = { [slot] = { [id] = compiled wording } } }: each slot's own wording (#52 F86, F87), built
+-- and dropped with the layout cache.
+local slotTemplateCache = {}
 
 local function feedSettings(fid)
   local s = NS.db and NS.db.profile and NS.db.profile.settings
@@ -130,11 +136,14 @@ end
 function M.Rebuild()
   for _, c in pairs(cfgCache) do c.fresh = nil end
   for fid in pairs(layoutCache) do layoutCache[fid] = nil end
+  for fid in pairs(templateCache) do templateCache[fid] = nil end
+  for fid in pairs(slotTemplateCache) do slotTemplateCache[fid] = nil end
 end
 
 --- Feed `fid`'s layout for toast type `kind` (feedback round F16-F19), normalized from what the profile
 --- stores (NS.ToastLayout.Normalize; nothing stored: the default, today's toast). Cached per feed and
---- kind until the next Rebuild (every SETTINGS_CHANGED `toasts` / `profile`). Read-only.
+--- kind until the next Rebuild (every SETTINGS_CHANGED `toasts` / `profile`). Read-only. The layout's
+--- own templates compile here, once per build (#52 F84; M.TemplatesOf).
 function M.LayoutOf(fid, kind)
   local byKind = layoutCache[fid]
   if not byKind then byKind = {}; layoutCache[fid] = byKind end
@@ -142,10 +151,39 @@ function M.LayoutOf(fid, kind)
   if not L then
     local f = feedSettings(fid)
     local stored = f and type(f.layouts) == "table" and f.layouts[kind] or nil
-    L = NS.ToastLayout.Normalize(stored, kind)
+    local tpls, stpls = {}, {}
+    L = NS.ToastLayout.Normalize(stored, kind, tpls, stpls)
     byKind[kind] = L
+    local t = templateCache[fid]
+    if not t then t = {}; templateCache[fid] = t end
+    t[kind] = tpls
+    local st = slotTemplateCache[fid]
+    if not st then st = {}; slotTemplateCache[fid] = st end
+    st[kind] = stpls
   end
   return L
+end
+
+--- Feed `fid`'s compiled templates for toast type `kind` (#52 F84): { [id] = segments } for each element
+--- whose template the layout sets (ToastTemplate.Compile); an element missing here draws its default.
+--- Built with M.LayoutOf's cache and dropped with it on Rebuild. Read-only.
+function M.TemplatesOf(fid, kind)
+  local t = templateCache[fid]
+  local tpls = t and t[kind]
+  if tpls then return tpls end
+  M.LayoutOf(fid, kind)
+  return templateCache[fid][kind]
+end
+
+--- Feed `fid`'s compiled per-slot wording for toast type `kind` (#52 F86, F87): { [slot] = { [id] =
+--- segments } } for each element or Text element its slot words (a slot with none is absent). Built with
+--- M.LayoutOf's cache and dropped with it on Rebuild. Read-only.
+function M.SlotTemplatesOf(fid, kind)
+  local t = slotTemplateCache[fid]
+  local stpls = t and t[kind]
+  if stpls then return stpls end
+  M.LayoutOf(fid, kind)
+  return slotTemplateCache[fid][kind]
 end
 
 -- ── The descriptor getters (§7.1) ────────────────────────────────────────────────────────────

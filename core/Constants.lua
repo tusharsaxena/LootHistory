@@ -30,11 +30,18 @@ local C = NS.Constants
 -- client without `appearances` the rows send gains only, never a History row, and drop events until
 -- NS.State.loginSettled (after a stand-down and stand-up, until the module's own 20 s settle time),
 -- until probe P13 verifies the events there.
+-- `toastProficiency` is the skill-up toast's Proficiency element (#52 F92): the rank a WoW Forever
+-- skill's trainable cap names (75 Apprentice to 300 Artisan); Retail's caps name no rank. Its Layout
+-- entry and reader (modules/ToastLayout.lua, modules/ToastContent.lua).
+-- `toastExpansion` is the skill-up toast's Expansion element (#52 F92): the skill line's expansion,
+-- from Retail's profession info (Compat.SkillExpansion); WoW Forever has one tier per profession.
 C.FEATURE_CLIENTS = {
   warbandBank = { "retail" },
   mythicPlus = { "retail" },
   appearances = { "retail" },
   toastAppearances = { "retail", "forever" },
+  toastProficiency = { "forever" },
+  toastExpansion = { "retail" },
 }
 C.FEATURE = {}
 for name, clients in pairs(C.FEATURE_CLIENTS) do C.FEATURE[name] = NS.Compat.ForClient(clients) end

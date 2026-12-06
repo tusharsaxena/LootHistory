@@ -81,13 +81,52 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --                                                             the grayed glyph swatch
 -- and the toast samples (modules/ToastSample.lua, test mode and the Test act) --
 --   "Sample currency", "Sample faction", "Honored", "Sample appearance",
---   "Sample profession", "Sample upgrade", "Plate", "Chest"  the samples' names and values
+--   "Sample profession", "Sample upgrade", "Plate", "Chest", "Khaz Algar"   the samples' names and values
 -- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
 --   "New look" / "New source"                                  an appearance's New look element
 --   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)
 --   "Capped"                                                   To go at a currency's or a skill's cap
---   "x%s this session" / "%s this session"                     Session total (an item; currency, rep, XP)
---   "%s per hour"                                              experience's Per hour
+--   "Total: %s"                                                Total (item, money, currency; #52 F90)
+--   "Session: %s"                                              Session total, every type (#52 F90)
+--   "Per hr: %s"                                               Per hour, money and experience (#52 F90)
+--   "+%s over equipped"                                        Upgrade full, after its arrow (#52 F89)
+--   "%s XP"                                                    XP at level, XP for level (#52 F91)
+--   "%s to level" / "~%dm" / "~%dh %dm"                        Time to level (#52 F91)
+--   "Apprentice" / "Journeyman" / "Expert" / "Artisan"         Proficiency, WoW Forever (#52 F92)
+-- and the toast element templates' reasons a template is refused (modules/ToastTemplate.lua, #52 F84;
+-- %s = the tag, icon or atlas named, %d = the cap) --
+--   "Not text" / "Longer than %d characters" / "One line only" / "A { with no }"
+--   "Unknown tag {%s}" / "Missing {%s}" / "No icon named %s" / "Not an atlas name: %s"
+--   "No atlas named %s on this client"                        the editor's refusal of an atlas the client lacks
+-- and the slot string's reasons a typed slot is refused (modules/ToastLayout.lua, #52 F86, F87; %s = an
+-- element's id, %d = the cap) --
+--   "No such slot" / "{%s} is not offered on this toast type" / "Two elements in one piece: {%s} and {%s}"
+--   "{%s} is not available on this client"                    an element the type offers on the other client
+--   "{%s} is in this slot twice" / "More than %d Text pieces"
+-- and the Layout tab's element editor and slot string (#52 F86-F88; settings/PanelToastElement.lua,
+-- settings/PanelToastLayout.lua; %s = the type or the element, lower case, or a reason; %d = a number) --
+--   "Text" / "Text %d" / "Your own words and icons in this slot."   the Text elements in the lists
+--   "Click an element in the list to edit its wording." / "Element: %s"   the editor's hint and head
+--   "Applies to every %s toast slot that holds %s; type words in the slot string to change this slot only."
+--   "Your own words in this slot only. Edit them here or in the slot string."   a Text element's line
+--   "Preview:" / "OK" / "Not saved: %s" / "value"             the preview line (the last a stand-in value)
+--   "A Text element needs some text"                          a blank Text refused
+--   "where the element's value goes" / "the item levels gained over what you wear"   Insert value's lines
+--   "Coins (icons)" / "12g 34s 56c" / "Gold only (1,234g)" / "Short (1.2k g)"   Money as
+--   "Full (1,204,000)" / "Short (1.2M)"                       Numbers as
+--   "Insert icon\226\128\166" / "Opens the icon browser. Pick a glyph on its Glyphs tab to put it at the cursor."
+--   "Only a glyph goes in a template: pick one on the Glyphs tab."   a marker or game icon picked
+--   "Reset" / "Puts this element's template back to the shipped wording. Money as and Numbers as stay."
+--   "Each element is {id}; words around it change this slot only, other words become Text. Enter saves."
+--                                                             the slot string's note
+--   "Each element is {id}; with the Space separator, words go with the element beside them. Pick another
+--    separator, or use Add element > Text, to add your own Text. Enter saves."
+--                                                             the note on a blank separator
+--   "This slot has its own wording (%s) from the slot string, which wins here; the template applies to the
+--    type's other slots."                                     the editor's line when the slot words the element
+--   "Use the template here" / "Drops this slot's own wording, ..." the button under that line, and its tip
+--   "Saved. This client has no atlas named %s, so that icon is left out here."   the preview's soft line for a
+--                                                             stored template naming an atlas this client lacks
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

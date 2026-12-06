@@ -655,7 +655,7 @@ local function fillSkills(w, out)
   for line, s in pairs(w.skills) do
     local e = out[line]
     if not e then e = {}; out[line] = e end
-    e.name, e.rank, e.max = s.name, s.rank, s.max
+    e.name, e.rank, e.max, e.tier = s.name, s.rank, s.max, s.tier
   end
   return out
 end

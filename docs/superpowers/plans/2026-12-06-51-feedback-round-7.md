@@ -51,4 +51,4 @@
 | T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | done | `T2-51: The element review: one element per datum, To go, Session total, Per hour, Equip slot and Warband; defaults redone for three rows; each preset its own layouts (schema v23)` |
 | T2b | T2 review fixes | done | `T2b-51: Review fixes: the bind state kept only once settled, the sim's faction bar, the T2 docs` |
 | R1 | Whole-branch review, fixes, docs ripple, badge, push, report | done | `R1-51: Review fixes: schema.md says v23, the README follows F77, F80 and F83, the Item default joins Vendor and Upgrade with the dot, a pre-#51 saved zone pick documented` |
-| R2 | After the owner's go-ahead: merge, close #51, delete the branch | todo | |
+| R2 | After the owner's go-ahead: merge, close #51, delete the branch | done | merged 2026-12-06 on the owner's go-ahead |

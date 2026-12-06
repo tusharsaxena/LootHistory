@@ -76,7 +76,7 @@ local SUITES = {
   "test_ledger",
   "test_ledgerformat",
   "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_attribution", "test_attribution_out",
-  "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_farm_model", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
+  "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_toast_template", "test_toast_slot_string", "test_farm_model", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
   "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable", "test_export", "test_debuglog",
   -- Frame layering (frame-layering, item 030): the LAYERS table and where each own frame sits.
   -- Builds its own layer-recording instance, so its slot is free.
@@ -205,6 +205,10 @@ local SUITES = {
   -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
   -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.
   "test_toast_presets",
+  -- The golden render (#52 F94): every type's default and every preset as before #52, apart from
+  -- the arrow, the relabels and Held by container on WoW Forever. After test_toast_presets; it swaps the
+  -- stored feeds and puts them back.
+  "test_toast_render",
   -- The first-run toast preset picker (#46 F62): the latch, the order before the skin picker, the
   -- combat hold, preview, Not now, Apply, the hides, the gear and the profile events. After
   -- test_toast_presets, with the addon brought up; every case puts the feeds back and the window down.

@@ -60,7 +60,8 @@ owner's facade every surface paints through) and applies the profile's choice ri
 exists and first on every profile event. The loot toasts (#38) are `modules/GainFeed.lua` (the
 pre-gate gain feed, the one sender of `Ka0s_LootHistory_Gain`), `modules/Progress.lua` (the experience
 and skill-up observer), `core/CompatGain.lua` (their client reads), the pure `modules/ToastModel.lua`
-(config, filter, keys, merge) and `modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
+(config, filter, keys, merge), `modules/ToastTemplate.lua` (the element templates and formats, #52) and
+`modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
 three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `modules/ToastSample.lua`
 (the sample toasts) and `modules/ToastBlizz.lua` (Blizzard alert hiding), with their settings page in
 `settings/SchemaToasts.lua` and `settings/PanelToasts.lua`. The toast presets (#46) are the data
@@ -144,7 +145,9 @@ flag is ruled as data (`tools/seeds/<flavor>_rulings.json`), and each run is a f
 | Farm mode's New appearances line (#39, `appearances`): the Activity row `settings.farm.activity.looks`, the panel's and summary's line and the Details window's Activity line; a session's `looks` tally stays 0 on WoW Forever | `retail` | `settings/SchemaFarm.lua` (row `clients`), `modules/FarmModel.lua` (`M.ACTIVITY`'s `feature`) |
 | The `GATHERING` source (#39, ruling F1): a GameObject loot window inside a Herb Gathering (2366) or Mining (2575) cast's `C.GATHERING_TTL`, matched by the seeds' localized names on each client (the `localization-§4` register row), which farm mode counts as a node | `both` | `modules/Attribution.lua` (`GATHERING_SEEDS`, `IsGatheringSpell`, `GatheringArmed`), `core/Constants.lua` (the source tables, `C.GATHERING_TTL`) |
 | The toast feeds' appearances (#38, #43 F43, `toastAppearances`): the Appearances kind and the New appearances highlight and sound rows on each feed, the Layout tab's Appearance entry, the sample appearance toast, the gain feed's APPEARANCE kind for the toasts (the farm's stays on `appearances`), and the two `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` event rows. An appearance is a toast of its own, never folded into its item's (F42). The New appearances highlight's item glow (an uncollected look on a looted item, `Compat.IsUncollectedLook`) stays on `appearances`, so on WoW Forever the highlight glows the appearance toast only and its tooltip says so (`APPEARANCE_TIP`). On WoW Forever, where `appearances` is absent, the rows send the toasts a gain only, never a History row, a removal is nothing, and every event is dropped until `NS.State.loginSettled` (or, after a stand-down and stand-up, the module's own 20 s settle time, which no stand-down cancels) (probe P13 has not verified the events or ruled out a login burst there) | `both` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `settings/SchemaToasts.lua` (row `clients`), `settings/PanelToastLayout.lua` (`available`), `modules/ToastModel.lua` (the config's kind set, which `modules/ToastSample.lua` reads too), `modules/GainFeed.lua` (`Recompute`), `modules/Appearance.lua` (`ROWS`, the WoW Forever guards) |
-| The toast counts' warband-bank part and the gold toast's warband money (`warbandBank`) | `retail` | `modules/ToastContent.lua` (the counts line) |
+| The toast counts' warband-bank part and the gold toast's warband money (`warbandBank`); the money toast's Held by container element, which on WoW Forever would repeat Total (#52 F93: not listed, not placed, left out of the money default and dropped by `Normalize`) | `retail` | `modules/ToastContent.lua` (the counts line), `modules/ToastLayout.lua` (the element's `feature`, `keepOffered`) |
+| The skill-up toast's Proficiency element (`toastProficiency`, #52 F92): the rank a trainable cap names, 75 Apprentice, 150 Journeyman, 225 Expert, 300 Artisan | `forever` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/ToastLayout.lua` (the element's `feature`), `modules/ToastContent.lua` (`READ.proficiency`) |
+| The skill-up toast's Expansion element (`toastExpansion`, #52 F92): the skill line's expansion from `C_TradeSkillUI.GetProfessionInfoBySkillLineID`'s `expansionName` | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/ToastLayout.lua` (the element's `feature`), `modules/ToastContent.lua` (`READ.expansion`), `core/CompatGain.lua` (`SkillExpansion`) |
 | Skill-up toasts: the professions `GetProfessions` names, read with `GetProfessionInfo` (no UI state), on every `SKILL_LINES_CHANGED` and `CHAT_MSG_SKILL` | `retail` | `core/CompatGain.lua` (`ProfessionSkills`), `modules/Progress.lua` (the scan) |
 | Skill-up toasts: the `C_SkillInfo` walk, GUARDED under the simulator, out of combat only (a scan in combat waits for `PLAYER_REGEN_ENABLED`), kept to the vanilla profession lines in `C.PROFESSION_SKILL_LINES` with each pair folded onto its parent line (T14), so weapon skills never toast | `forever` | `core/CompatGain.lua` (`ListSkillLines`), `core/Constants.lua` (`C.PROFESSION_SKILL_LINES`), `modules/Progress.lua` |
 | The toast upgrade line: armor matches the class's armor type (`C.CLASS_ARMOR`), and a ranged weapon is compared with the main-hand slot (16) | `retail` | `modules/ToastContent.lua` (`TC.Upgrade`), `core/Constants.lua` (`C.CLASS_ARMOR`, `C.EQUIP_LOC_SLOTS`) |
@@ -1034,6 +1037,13 @@ and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` she
   interface files and other addons' Forever code. Each has a safe default and a probe
   (`/lh debug probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
   becomes a follow-up item (ruling R3), and in-client smoke on both clients is the owner's.
+- **The skill-up toast's Expansion source is unverified in game (#52 E1b).** A skill-up carries the
+  base profession line (`GetProfessionInfo`'s seventh return, 186 for Mining), and
+  `C_TradeSkillUI.GetProfessionInfoBySkillLineID` may name no `expansionName` for a base line (only an
+  expansion's child line). `Compat.SkillExpansion` then reads the expansion off the tier name
+  (`GetProfessionInfo`'s eleventh return, "Khaz Algar Mining" less " Mining"), which works where the
+  locale puts the expansion first and draws nothing where it does not. The probe records both per line
+  (`start.skills.professions[].tier` / `.expansion`); TOAST-33 checks it on Retail.
 - **Full source coverage.** Every `SourceType` member has a live capture path. Deconstruct abilities
   stamp their own `DISENCHANT`/`MILLING`/`PROSPECTING` source (player `UNIT_SPELLCAST_SUCCEEDED` by
   spell id); `AH` is stamped from Auction-House mail; `BONUS_ROLL`/`CRAFT`/`REFUND` are attributed

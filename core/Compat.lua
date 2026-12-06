@@ -1089,3 +1089,11 @@ function Compat.LatestCurrencyTransfer()
   end
   return { currencyID = t.currencyType, quantity = t.quantityTransferred, toKey = to }
 end
+
+-- Whether the client resolves atlas `name` (C_Texture.GetAtlasInfo answers its info). The Layout tab's
+-- atlas list offers only these (#52 F88), so a name one client lacks is never listed there.
+function Compat.AtlasExists(name)
+  local tex = C_Texture
+  if type(name) ~= "string" or not (tex and tex.GetAtlasInfo) then return false end
+  return tex.GetAtlasInfo(name) ~= nil
+end

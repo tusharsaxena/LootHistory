@@ -51,8 +51,10 @@ local CLASSIFIED = {
   PlayerXP = "wrapped", ProfessionSkills = "wrapped", CurrencyCap = "wrapped", ItemEquipInfo = "wrapped",
   ItemLevelOf = "wrapped", EquippedLink = "wrapped", IsMountItem = "wrapped", IsUncollectedLook = "wrapped",
   CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped", IconResolves = "wrapped",
+  -- #52 F88's atlas list: whether the client resolves an atlas, a client read like IconResolves
+  AtlasExists = "wrapped",
   -- the toast layouts' element reads (feedback round F18): client reads, wrapped like their neighbors
-  CurrencyWeekly = "wrapped", RestedXP = "wrapped", ItemTypeName = "wrapped",
+  CurrencyWeekly = "wrapped", RestedXP = "wrapped", ItemTypeName = "wrapped", SkillExpansion = "wrapped",
   -- #51 F82's Equip slot: the client's INVTYPE_* words, a client read wrapped like ItemTypeName
   EquipSlotName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped

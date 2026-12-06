@@ -739,7 +739,7 @@ Total.
 - GainFeed SetFarm: Disable drops the farm set and a following SetFarm restores it
 - GainFeed: Disable drops wants, the farm set, the claims and the listener; ResetState the claims
 
-### test_progress.lua (15)
+### test_progress.lua (18)
 
 - Progress XPDelta: same level, one level up, two levels (short), level down, unseeded, zero
 - Progress XP: the first read seeds; a gain sends XP with qty, level and the read
@@ -750,10 +750,13 @@ Total.
 - Progress XP: a secret read keeps the baseline and the regen edge reseeds it
 - Progress XP: the source is the quest's with its detail, a kill's in combat, else OTHER
 - Progress skills: the first scan only seeds; a rise sends SKILL with old, new and max
+- Progress skills: a rise carries the tier name for the Expansion element (#52 F92)
 - Progress skills: on WoW Forever the walk waits out combat and runs on the regen edge
 - CompatGain PlayerXP: plain reads, a secret answers nil, capped by IsXPUserDisabled or the max level
 - CompatGain ListSkillLines: keeps profession lines, dedupes a pair on the parent, restores headers
 - CompatGain ProfessionSkills: each profession by its skill line, nil without the API
+- CompatGain: SkillExpansion reads expansionName and answers nil when absent, empty or secret (#52 F92)
+- CompatGain: SkillExpansion falls back to the tier name's prefix when the line names none (#52 E1b)
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
@@ -801,7 +804,7 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (27)
+### test_toast_layout.lua (32)
 
 - ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
@@ -830,8 +833,13 @@ Total.
 - ToastLayout: Normalize reads a retired element as its survivor, and drops Total where it draws nothing (#51 F82)
 - ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
 - ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
+- ToastLayout: Item offers Upgrade full and Upgrade short, no Upgrade; a stored one reads as Upgrade full (#52 F89)
+- ToastLayout: the v24 step renames a stored Item Upgrade in place, idempotent (#52 F89)
+- ToastLayout: XP offers XP at level, XP for level and Time to level (#52 F91)
+- ToastLayout: Proficiency is WoW Forever's, Expansion Retail's, each a client gate (#52 F92)
+- ToastLayout: money's Held by container is Retail's alone; Forever's money default draws without it (#52 F93)
 
-### test_toast_content.lua (59)
+### test_toast_content.lua (66)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -892,6 +900,61 @@ Total.
 - ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)
 - ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)
 - ToastContent: Bind type keeps only a settled answer; an unsettled one is read again (#51 F82)
+- ToastContent: Upgrade full draws the green arrow and its words, Upgrade short the number (#52 F89)
+- ToastContent: either upgrade element placed computes the diff, the highlight off (#52 F89)
+- ToastContent: Total, Session total and Per hour read Total:, Session: and Per hr: on money (#52 F90)
+- ToastContent: XP at level and XP for level read the gain's experience into the level and its size (#52 F91)
+- ToastContent: Time to level is what is left over the farm session's XP per hour (#52 F91)
+- ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
+- ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
+
+### test_toast_template.lua (20)
+
+- ToastTemplate: a template compiles to texts and the value token (#52 F84)
+- ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
+- ToastTemplate: an unknown tag, a lost token or an open brace does not compile, with the reason (#52 F84)
+- ToastTemplate: a template is at most 64 characters, counted as characters (#52 F84)
+- ToastTemplate: a typed bar is escaped, so a template never injects an escape (#52 F84)
+- ToastTemplate: {atlas:} and {icon:} draw the atlas and the catalog glyph the line height tall (#52 F84)
+- ToastTemplate: FromFormat turns a localized format into the template the editor shows (#52 F84)
+- ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)
+- ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)
+- ToastTemplate: Numbers as reads full or short (#52 F85)
+- ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
+- ToastLayout: each element's value token and value kind (#52 F84 F85)
+- ToastContent: every element's default template compiles on every type that offers it (#52 F84)
+- ToastContent: Upgrade full's default falls back to the chevron glyph on a client without its atlas (#52 F89)
+- ToastContent: the default templates draw what the readers drew before (#52 F84)
+- ToastContent: a layout's template words its element on the toast (#52 F84)
+- ToastContent: a nil value hides its worded piece whole, and overflow drops it whole (#52 F84)
+- ToastContent: Money as and Numbers as reach the toast (#52 F85)
+- ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
+- ToastModel: a stored template that does not compile draws the element's default (#52 F84)
+
+### test_toast_slot_string.lua (22)
+
+- ToastTemplate: a Text element's template has no value token, and {value} is unknown in it (#52 F87)
+- ToastLayout: every type offers the four Text elements, unlisted, and NextTextId takes the next free one (#52 F87)
+- ToastLayout: SlotString writes each element as {id} inside its slot wording, Text as its text, joined by the separator (#52 F86)
+- ToastLayout: a separator change re-joins the slot string (#52 F86)
+- ToastLayout: ParseSlotString splits on the separator into elements, their wording and Text pieces (#52 F86 F87)
+- ToastLayout: on the space separator the words before a tag lead its piece, the last tag's follow it (#52 F86)
+- ToastLayout: on the space separator an edit to one piece leaves the untouched pieces as they were (#52 F86)
+- ToastLayout: on the space separator a gap is cut at its first separator, not only right after the tag (#52 F86)
+- ToastLayout: a custom separator never cuts inside a {...} token (#52 F86)
+- ToastLayout: a slot string keeps a Text holding the separator whole on another edit (#52 F86)
+- ToastLayout: a wording holding the new separator survives the separator re-join (#52 F86)
+- ToastLayout: ParseSlotString refuses a bad slot string with the reason, saving nothing (#52 F86 F87)
+- ToastLayout: an element the type offers only on the other client is refused as not available here (#52 F86)
+- ToastLayout: a commit with no change answers an equal slot, never the same table (#52 F86)
+- ToastLayout: drag, string, commit and list stay in step (#52 F86)
+- ToastLayout: a Text piece whose text is unchanged keeps its id and color (#52 F87)
+- ToastLayout: Normalize keeps a slot's wording only for its own elements that compile, and drops an empty Text (#52 F86 F87)
+- ToastLayout: Remove takes an element's slot wording with it, and the retired rows move no Text (#52 F86 F87)
+- ToastContent: a slot's wording wins over the type template in that slot only (#52 F86)
+- ToastContent: a worded piece hides with its nil value, a Text draws, and overflow drops either whole (#52 F86 F87)
+- ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
+- ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
 ### test_farm_model.lua (36)
 
@@ -1072,7 +1135,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 23
+- Database: a fresh store at schemaVersion 0 walks every step to 24
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2066,7 +2129,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (30)
+### test_views.lua (31)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2098,6 +2161,7 @@ Total.
 - Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
 - Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
+- Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
 ### test_panel.lua (56)
 
@@ -3015,6 +3079,12 @@ Total.
 - Slash: an unknown preset prints the valid names; no name opens the picker, or names them
 - Slash: the toast help row names preset, and preset sits right after toast
 
+### test_toast_render.lua (3)
+
+- ToastPresets: every type's default and every preset draws as before #52 on every sample, apart from the arrow and the relabels (#52 F94)
+- ToastPresets: each difference the golden render allows is one #52 made, and each one is used (#52 F94)
+- ToastPresets: the golden render puts the profile's own feeds back (#52 F94)
+
 ### test_toast_preset_picker.lua (16)
 
 - Preset picker: due while presetPickerSeen is false and the addon stands up
@@ -3074,7 +3144,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (29)
+### test_panel_toast_layout.lua (47)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3105,6 +3175,24 @@ Total.
 - Layout tab: Reset layout clears the picked icon (#43 F46)
 - Layout tab: Copy layout carries the icon to the same type only (#43 F46, H2 review)
 - Layout tab: on a stand-down the Icon picker's openers gray and the browser refuses (#43 F46)
+- Layout tab: the drag list, its ghost and the color rows name elements as Add element does (#52 F88)
+- Layout tab: a click on an element in the list opens its editor under the list (#52 F88)
+- Layout tab: a template commits once, a bad one is refused and kept in the box, Reset clears it (#52 F84, F88)
+- Layout tab: Money as and Numbers as write the element's format, the default stored as none (#52 F85, F88)
+- Layout tab: Insert value, Insert atlas and Insert icon put their tag at the cursor (#52 F88)
+- Layout tab: an insert into a box never clicked goes at the end (#52 F88)
+- Layout tab: Escape in the Template and Slot string boxes writes nothing and puts the stored text back (#52 F88)
+- Layout tab: a box losing focus while it is released commits without refreshing the page (#52 F88)
+- Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a character (#52 F88)
+- Layout tab: the slot string commits once, refuses with the reason, and follows drags and the separator (#52 F86)
+- Layout tab: the slot string commits when its box loses focus (#52 F86)
+- Layout tab: Add element offers Text; its editor edits the slot's own words (#52 F87, F88)
+- Layout tab: Escape after a refused commit drops the draft and shows the stored text (#52 F88)
+- Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)
+- Layout tab: the slot string's note changes with the separator (#52 F86)
+- Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)
+- Layout tab: the applies line keeps an acronym's capitals (#52 F88)
+- Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
 ### test_panel_toast_presets.lua (19)
 
@@ -3610,10 +3698,12 @@ Total.
 | test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
-| test_progress.lua | 15 |
+| test_progress.lua | 18 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 27 |
-| test_toast_content.lua | 59 |
+| test_toast_layout.lua | 32 |
+| test_toast_content.lua | 66 |
+| test_toast_template.lua | 20 |
+| test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3649,7 +3739,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 30 |
+| test_views.lua | 31 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3686,10 +3776,11 @@ Total.
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 18 |
+| test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 29 |
+| test_panel_toast_layout.lua | 47 |
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3716,4 +3807,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3173** |
+| **Total** | **3252** |

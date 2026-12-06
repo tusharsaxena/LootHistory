@@ -60,23 +60,31 @@ wallet.leftOf = "main"
 -- nothing in Row 3; Intermediate moderate; Advanced lists none, so it stays a new profile; Expert the
 -- richest, with the elements #51 F82 added. `layouts` is not a D.FIELDS key: the match never reads it,
 -- so a layout edited after an apply still names the preset.
+--
+-- #52 F94 (docs/superpowers/specs/2026-12-06-52-feedback-round-8-design.md): the specs name #52's ids
+-- (`upgradeFull` for #51's `upgrade`, F89) and store no template, slot wording or format (`fmt`, `slot.tpl`
+-- stay nil, so each element draws its shipped default). Each preset draws what it drew before #52 apart
+-- from F89's arrow, F90's relabels and F93 (money's Held by container is not drawn on WoW Forever):
+-- tests/test_toast_render.lua pins every sample against the pre-#52 render. The new elements (Upgrade
+-- short, XP at level, XP for level, Time to level, Proficiency, Expansion, Text) and the money and
+-- number formats are left to the player, since placing one would change a preset's look.
 D.LAYOUT_SEP = "dot"
 
 local SIMPLE_LAYOUTS = {
-  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgrade" } },
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgradeFull" } },
   GOLD = { tl = { "change" } },
   CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 local INTERMEDIATE_LAYOUTS = {
   ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-           r2l = { "price" }, r2r = { "upgrade" } },
+           r2l = { "price" }, r2r = { "upgradeFull" } },
   GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" } },
   APPEARANCE = { tl = { "name" }, r1l = { "look" } },
   XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" } },
 }
 local EXPERT_LOOT = {
   ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags", "sessionTotal" }, r1r = { "source" },
-           r2l = { "itemType", "slot", "upgrade" }, r2r = { "price" } },
+           r2l = { "itemType", "slot", "upgradeFull" }, r2r = { "price" } },
   APPEARANCE = { tl = { "name" }, tr = { "change" }, r1l = { "look" }, r1r = { "source" }, r2l = { "itemType", "slot" } },
 }
 local EXPERT_PROGRESS = {

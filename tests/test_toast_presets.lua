@@ -191,7 +191,7 @@ test("ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#
   local x = D.Fields("expert")
   local item, rep, xp = x.main.layouts.ITEM, x.progress.layouts.REPUTATION, x.progress.layouts.XP
   assertEqual(els(item, "r1l"), "bags,sessionTotal"); assertEqual(item.slots.r1l.sep, "dot")
-  assertEqual(els(item, "r2l"), "itemType,slot,upgrade"); assertEqual(els(item, "r2r"), "price")
+  assertEqual(els(item, "r2l"), "itemType,slot,upgradeFull"); assertEqual(els(item, "r2r"), "price")
   assertEqual(els(rep, "tl"), "standing,name"); assertEqual(rep.slots.tl.sep, "space", "the prefix is not joined")
   assertEqual(els(rep, "r2l"), "remaining,sessionTotal")
   assertEqual(els(rep, "r2r"), C.FEATURE.warbandBank and "warband" or "", "Warband on Retail only")

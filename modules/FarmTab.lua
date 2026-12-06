@@ -171,12 +171,14 @@ function FT.AskRename(ref)
   return true
 end
 
---- The Delete confirm on saved session `ref` (refused, with a line, on a test-mode sample row).
-function FT.AskDelete(ref)
+--- The Delete confirm on saved session `ref` (refused, with a line, on a test-mode sample row). `discard`
+--- asks in the summary's word instead (#51, owner 2026-12-06: the button and its confirm say the same).
+function FT.AskDelete(ref, discard)
   if refuseTest(ref) then return false end
   local s = NS.FarmDetails.Resolve(ref)
   if not (s and type(StaticPopup_Show) == "function") then return false end
-  StaticPopup_Show("KA0S_LOOTHISTORY_FARM_DELETE", s.name, FarmModel.DayLabel(s.startedAt), { ref = ref })
+  local which = discard and "KA0S_LOOTHISTORY_FARM_DISCARD" or "KA0S_LOOTHISTORY_FARM_DELETE"
+  StaticPopup_Show(which, s.name, FarmModel.DayLabel(s.startedAt), { ref = ref })
   return true
 end
 
@@ -263,6 +265,15 @@ if type(StaticPopupDialogs) == "table" then
     text = "Delete the farm session \"%s\" from %s? This cannot be undone.",
     button1 = YES or "Yes",
     button2 = NO or "No",
+    OnAccept = function(_, data) if data then NS.Farm:Delete(data.ref) end end,
+    timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
+    preferredIndex = 3,
+  }
+  -- The summary's Discard asks the same thing in its own word (#51).
+  StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_DISCARD"] = {
+    text = "Discard the farm session \"%s\" from %s? This cannot be undone.",
+    button1 = L["Discard"],
+    button2 = L["Cancel"],
     OnAccept = function(_, data) if data then NS.Farm:Delete(data.ref) end end,
     timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
     preferredIndex = 3,

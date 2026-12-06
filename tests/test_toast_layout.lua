@@ -10,6 +10,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 
 local function TL() return NS.ToastLayout end
 local K = NS.Constants.GainKind
+local C = NS.Constants
 local KINDS = { K.ITEM, K.GOLD, K.CURRENCY, K.REPUTATION, K.APPEARANCE, K.XP, K.SKILL }
 
 local function ids(list) return table.concat(list or {}, ",") end
@@ -35,7 +36,7 @@ test("ToastLayout: every kind offers Change, Total and Progress, then its own el
   end
   local item = {}
   for _, e in ipairs(TL().ElementsFor(K.ITEM)) do item[e.id] = true end
-  for _, id in ipairs({ "name", "ilvl", "upgrade", "ah", "vendor", "source", "itemType", "bind", "bags" }) do
+  for _, id in ipairs({ "name", "ilvl", "upgradeFull", "upgradeShort", "ah", "vendor", "source", "itemType", "bind", "bags" }) do
     assertTrue(item[id], "an item offers " .. id)
   end
   local function offers(kind, id)
@@ -58,12 +59,13 @@ test("ToastLayout: the default layouts put today's parts where today's toasts dr
   assertEqual(ids(d.slots.r1l.elements), "bags"); assertEqual(ids(d.slots.r1r.elements), "source")
   -- #45 F54: the price split, vendor left and AH right (was Price alone, its AH half spilled right).
   -- #51 F81: the former bottom row's Upgrade sits at the end of Row 3 left, as the migration puts it.
-  assertEqual(ids(d.slots.r2l.elements), "vendor,upgrade"); assertEqual(ids(d.slots.r2r.elements), "ah")
+  assertEqual(ids(d.slots.r2l.elements), "vendor,upgradeFull"); assertEqual(ids(d.slots.r2r.elements), "ah")
   assertEqual(d.slots.r3l, nil, "no former bottom row (#51 F81)")
   assertEqual(d.slots.sub, nil, "no full-width line (F44)")
   assertEqual(ids(TL().Default(K.CURRENCY).slots.r1l.elements), "progress", "Held / cap is Progress (#51 F82)")
   assertEqual(ids(TL().Default(K.CURRENCY).slots.tr.elements), "change")
-  assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), "bags")
+  -- #52 F93: money's Held by container is Retail's alone; WoW Forever's money default draws without it.
+  assertEqual(ids(TL().Default(K.GOLD).slots.r1l.elements), C.FEATURE.warbandBank and "bags" or "")
   local rep = TL().Default(K.REPUTATION)
   assertEqual(ids(rep.slots.tl.elements), "standing,name", "the prefix, then the faction (#51 F82)")
   assertEqual(ids(rep.slots.tr.elements), "change", "the colored delta in Row 1 right")
@@ -135,14 +137,14 @@ test("ToastLayout: an element may sit in several slots; Place adds, Remove takes
   assertEqual(ids(L.slots.r1r.elements), "ah,source")
   assertTrue(TL().Place(L, "source", "r2l", 2), "a placed element placed in a second slot")
   assertEqual(ids(L.slots.r1r.elements), "ah,source", "it stays where it was")
-  assertEqual(ids(L.slots.r2l.elements), "vendor,source,upgrade")
+  assertEqual(ids(L.slots.r2l.elements), "vendor,source,upgradeFull")
   assertTrue(TL().Place(L, "source", "r2l", 1), "a reorder inside its slot")
-  assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgrade", "never twice in one slot")
+  assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgradeFull", "never twice in one slot")
   assertEqual(TL().SlotOf(L, "source"), "r1r", "SlotOf answers the first slot in TL.SLOTS order")
   assertEqual(table.concat(TL().SlotsOf(L, "source"), ","), "r1r,r2l", "SlotsOf answers every slot")
   assertEqual(#TL().SlotsOf(L, "rested"), 0); assertEqual(TL().SlotOf(L, "rested"), nil)
   assertTrue(TL().Remove(L, "source", "r1r"), "out of one slot")
-  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgrade", "kept in the other")
+  assertEqual(ids(L.slots.r1r.elements), "ah"); assertEqual(ids(L.slots.r2l.elements), "source,vendor,upgradeFull", "kept in the other")
   assertFalse(TL().Remove(L, "source", "r1r"), "removing it from a slot it is not in changes nothing")
   assertFalse(TL().Remove(L, "source"), "no slot named: nothing removed")
   assertFalse(TL().Place(L, "rested", "tl", 1), "an XP element is not an item's")
@@ -168,7 +170,7 @@ test("ToastLayout: every element has a name and a one-line description with an e
   end
   assertTrue(desc(K.ITEM, "change"):find("x20", 1, true) ~= nil, "Change on an item: the x20 chip (#51 F82)")
   assertTrue(desc(K.REPUTATION, "change"):find("+250", 1, true) ~= nil, "Change: what this gain added")
-  assertTrue(desc(K.CURRENCY, "amount"):find("held", 1, true) ~= nil, "Total: how much you hold")
+  assertTrue(desc(K.CURRENCY, "amount"):find("Total: 1,910", 1, true) ~= nil, "Total: how much you hold (#52 F90)")
   assertTrue(desc(K.ITEM, "bags"):find("container", 1, true) ~= nil, "Held by container: by container")
 end)
 
@@ -181,7 +183,8 @@ test("ToastLayout: one naming scheme on every type (#45 F56)", function()
     assertEqual(label(kind, "change"), "Change", kind); assertEqual(label(kind, "amount"), "Total", kind)
     assertEqual(label(kind, "progress"), "Progress", kind)
   end
-  assertEqual(label(K.ITEM, "bags"), "Held by container"); assertEqual(label(K.GOLD, "bags"), "Held by container")
+  assertEqual(label(K.ITEM, "bags"), "Held by container")
+  assertEqual(label(K.GOLD, "bags"), C.FEATURE.warbandBank and "Held by container" or nil, "Retail's alone (#52 F93)")
   assertEqual(label(K.REPUTATION, "standing"), "Standing")
   assertEqual(label(K.XP, "name"), "Title"); assertEqual(label(K.APPEARANCE, "look"), "New look")
   assertEqual(label(K.ITEM, "price"), "Price (Prices pick)")
@@ -285,7 +288,7 @@ test("ToastLayout: normalize migrates sub to the first empty left slot under Row
   local full = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, r2l = { elements = { "price" } },
                                           r3l = { elements = { "upgrade", "ah" } },
                                           sub = { elements = { "vendor", "ah" } } } }, K.ITEM)
-  assertEqual(ids(full.slots.r2l.elements), "price,upgrade,ah,vendor", "every left full: the end of Row 3 left, once each")
+  assertEqual(ids(full.slots.r2l.elements), "price,upgradeFull,ah,vendor", "every left full: the end of Row 3 left, once each")
   local first = TL().Normalize({ slots = { sub = { elements = { "look" } } } }, K.APPEARANCE)
   assertEqual(ids(first.slots.r1l.elements), "look", "an empty row 1 left takes it first")
   local none = TL().Normalize({ slots = { r1l = { elements = { "bags" } }, sub = { elements = {} } } }, K.ITEM)
@@ -296,7 +299,7 @@ test("ToastLayout: Item no longer offers Appearance collected; a stored one is d
   assertFalse(TL().Offers(K.ITEM, "look"), "an item does not offer look")
   assertTrue(TL().Offers(K.APPEARANCE, "look"), "an appearance still does")
   local n = TL().Normalize({ slots = { r2l = { elements = { "look", "upgrade" } } } }, K.ITEM)
-  assertEqual(ids(n.slots.r2l.elements), "upgrade")
+  assertEqual(ids(n.slots.r2l.elements), "upgradeFull", "a stored Upgrade reads as Upgrade full (#52 F89)")
   assertFalse(TL().Place(TL().Default(K.ITEM), "look", "r1l"), "and the editor cannot place it")
 end)
 
@@ -353,9 +356,9 @@ test("ToastLayout: normalize folds the former bottom row onto the end of Row 3, 
   local n = TL().Normalize(raw, K.ITEM)
   assertEqual(ids(n.slots.tl.elements), "name", "Row 1 is untouched")
   assertEqual(ids(n.slots.r1l.elements), "bags", "Row 2 is untouched")
-  assertEqual(ids(n.slots.r2l.elements), "vendor,upgrade", "old Row 3 left at the end of new Row 3 left, once")
+  assertEqual(ids(n.slots.r2l.elements), "vendor,upgradeFull", "old Row 3 left at the end of new Row 3 left, once")
   assertEqual(ids(n.slots.r2r.elements), "ah,bind", "old Row 3 right at the end of new Row 3 right, once")
-  assertEqual(n.slots.r2l.colors.upgrade.r, 1, "a moved element keeps its color override")
+  assertEqual(n.slots.r2l.colors.upgradeFull.r, 1, "a moved element keeps its color override (renamed, #52 F89)")
   assertEqual(n.slots.r2l.sep, "pipe", "new Row 3 keeps its own style")
   assertEqual(n.slots.r2l.size, nil)
   assertEqual(n.slots.r3l, nil, "no former bottom row after normalize"); assertEqual(n.slots.r3r, nil)
@@ -363,7 +366,7 @@ test("ToastLayout: normalize folds the former bottom row onto the end of Row 3, 
   local only = TL().Normalize({ slots = { r3r = { elements = { "source" } } } }, K.CURRENCY)
   assertEqual(ids(only.slots.r2r.elements), "source", "an empty Row 3 takes the old row whole")
   local again = TL().Normalize(n, K.ITEM)
-  assertEqual(ids(again.slots.r2l.elements), "vendor,upgrade", "normalizing again changes nothing")
+  assertEqual(ids(again.slots.r2l.elements), "vendor,upgradeFull", "normalizing again changes nothing")
 end)
 
 test("ToastLayout: FoldStoredRows moves a stored layout's former bottom row in place, idempotent (#51 F81)", function()
@@ -514,6 +517,74 @@ test("ToastLayout: Build joins a busy slot with the separator, never the Row 1 p
   assertEqual(L.slots.r2l.sep, "dot"); assertEqual(ids(L.slots.r2r.elements), "", "not offered: left out")
   for _, slot in ipairs(TL().SLOTS) do assertTrue(L.slots[slot] ~= nil, slot) end
   assertTrue(TL().SamePlacement(TL().Build(K.ITEM, { icon = { "ilvl" }, tl = { "name" }, tr = { "change" },
-    r1l = { "bags" }, r1r = { "source" }, r2l = { "vendor", "upgrade" }, r2r = { "ah" } }, "dot"), TL().Default(K.ITEM)))
+    r1l = { "bags" }, r1r = { "source" }, r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } }, "dot"), TL().Default(K.ITEM)))
   assertFalse(TL().SamePlacement(L, TL().Default(K.REPUTATION)))
+end)
+
+-- ── #52: the element changes (docs/superpowers/specs/2026-12-06-52-feedback-round-8-design.md) ──
+
+test("ToastLayout: Item offers Upgrade full and Upgrade short, no Upgrade; a stored one reads as Upgrade full (#52 F89)", function()
+  -- red under: the retired id still offered, or a stored `upgrade` dropped instead of renamed (its color
+  -- override with it).
+  assertTrue(TL().Offers(K.ITEM, "upgradeFull") and TL().Offers(K.ITEM, "upgradeShort"), "both offered")
+  assertFalse(TL().Offers(K.ITEM, "upgrade"), "the retired id is not")
+  local green = { r = 0, g = 1, b = 0, a = 1 }
+  local n = TL().Normalize({ slots = { r2l = { elements = { "upgrade", "vendor" }, colors = { upgrade = green } },
+                                       r1r = { elements = { "upgradeFull", "upgrade" } } } }, K.ITEM)
+  assertEqual(ids(n.slots.r2l.elements), "upgradeFull,vendor", "renamed in place")
+  assertEqual(n.slots.r2l.colors.upgradeFull.g, 1, "its color override with it")
+  assertEqual(ids(n.slots.r1r.elements), "upgradeFull", "beside Upgrade full it goes")
+  assertEqual(ids(TL().Default(K.ITEM).slots.r2l.elements), "vendor,upgradeFull", "the default draws Upgrade full")
+end)
+
+test("ToastLayout: the v24 step renames a stored Item Upgrade in place, idempotent (#52 F89)", function()
+  local blue = { r = 0, g = 0, b = 1, a = 1 }
+  local raw = { kind = "ITEM", slots = { r2l = { elements = { "vendor", "upgrade" }, colors = { upgrade = blue } },
+                                         tl = { elements = { "upgradeFull", "upgrade" } } } }
+  assertEqual(TL().RenameStoredUpgrade(raw, K.ITEM), 1, "one layout changed")
+  assertEqual(ids(raw.slots.r2l.elements), "vendor,upgradeFull")
+  assertEqual(raw.slots.r2l.colors.upgradeFull.b, 1); assertEqual(raw.slots.r2l.colors.upgrade, nil)
+  assertEqual(ids(raw.slots.tl.elements), "upgradeFull", "never twice in one slot")
+  assertEqual(TL().RenameStoredUpgrade(raw, K.ITEM), 0, "a second run changes nothing")
+  local other = { slots = { tl = { elements = { "upgrade" } } } }
+  assertEqual(TL().RenameStoredUpgrade(other, K.GOLD), 0, "another kind is not touched")
+  assertEqual(ids(other.slots.tl.elements), "upgrade")
+  local f = { layouts = { ITEM = { slots = { r1l = { elements = { "upgrade" } } } }, GOLD = other } }
+  assertEqual(TL().MigrateStoredUpgrade(f), 1, "only the Item layout counts")
+  assertEqual(TL().MigrateStoredUpgrade(f), 0); assertEqual(TL().MigrateStoredUpgrade(nil), 0)
+end)
+
+test("ToastLayout: XP offers XP at level, XP for level and Time to level (#52 F91)", function()
+  for _, id in ipairs({ "xpCur", "xpMax", "timeToLevel" }) do assertTrue(TL().Offers(K.XP, id), "XP offers " .. id) end
+  assertFalse(TL().Offers(K.ITEM, "xpCur"), "experience only")
+end)
+
+test("ToastLayout: Proficiency is WoW Forever's, Expansion Retail's, each a client gate (#52 F92)", function()
+  -- red under: either element listed or placeable on the other client, or kept there by Normalize.
+  local function listed(kind, id)
+    for _, e in ipairs(TL().ElementsFor(kind)) do if e.id == id then return true end end
+    return false
+  end
+  local forever, retail = C.FEATURE.toastProficiency == true, C.FEATURE.toastExpansion == true
+  assertTrue(forever ~= retail, "one client each")
+  assertEqual(listed(K.SKILL, "proficiency"), forever); assertEqual(TL().Offers(K.SKILL, "proficiency"), forever)
+  assertEqual(listed(K.SKILL, "expansion"), retail); assertEqual(TL().Offers(K.SKILL, "expansion"), retail)
+  local n = TL().Normalize({ slots = { r1l = { elements = { "progress", "proficiency", "expansion" } } } }, K.SKILL)
+  assertEqual(ids(n.slots.r1l.elements), forever and "progress,proficiency" or "progress,expansion",
+    "Normalize keeps this client's alone")
+  assertEqual(TL().Place(TL().Default(K.SKILL), "proficiency", "r1r"), forever, "placeable on its client alone")
+end)
+
+test("ToastLayout: money's Held by container is Retail's alone; Forever's money default draws without it (#52 F93)", function()
+  -- red under: money's Held by container listed, placeable or kept on WoW Forever, or the item's gated too.
+  local on = C.FEATURE.warbandBank == true
+  assertEqual(TL().Offers(K.GOLD, "bags"), on, "money's Held by container on this client")
+  assertTrue(TL().Offers(K.ITEM, "bags"), "an item's on both clients")
+  local d = TL().Default(K.GOLD)
+  assertEqual(ids(d.slots.r1l.elements), on and "bags" or "", "the money default")
+  assertEqual(ids(d.slots.r1r.elements), "source", "the rest of it as before")
+  local n = TL().Normalize({ slots = { r1l = { elements = { "bags", "amount" } } } }, K.GOLD)
+  assertEqual(ids(n.slots.r1l.elements), on and "bags,amount" or "amount", "Normalize drops it on WoW Forever")
+  assertEqual(ids(TL().Build(K.GOLD, { r1l = { "bags", "amount" } }, "dot").slots.r1l.elements),
+    on and "bags,amount" or "amount", "and a preset's Build")
 end)

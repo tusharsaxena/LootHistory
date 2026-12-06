@@ -359,7 +359,7 @@ end
 -- slot, so each stored profile's stored Item layouts on a feed whose Prices is Both (unset: the
 -- default, Both) are split where they drew that way; a feed on another Prices pick with no stored Item
 -- layout gets the old default stored, so it keeps its one price (F54+). NS.ToastLayout.MigrateStoredPrice
--- does both; v22 and v23 run on the same walk. `perFeed(f)` answers its rows; the sum is the count.
+-- does both; v22, v23 and v24 run on the same walk. `perFeed(f)` answers its rows; the sum is the count.
 local function feedsOf(prof)
   local toasts = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.toasts
   return type(toasts) == "table" and type(toasts.feeds) == "table" and toasts.feeds or nil
@@ -524,16 +524,12 @@ local MIGRATIONS = {
 
   -- v15 -> v16 (IS-LH-01): Item sources is removed; `settings.itemSources` leaves every profile.
   { to = 16, apply = function() return dropItemSourcesSetting() end },
-
   -- v16 -> v17 (F2, F3): the headline's basis moves to `settings.farm.hudBasis`; Headline value goes.
   { to = 17, apply = function() return retireFarmHeadline() end },
-
   -- v17 -> v18 (F19): existing profiles keep their feeds under the new Loot and Progress defaults.
   { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
-
   -- v18 -> v19 (#45 F54): a spilled Item Price under Both splits; a non-Both feed keeps the old one (F54+).
   { to = 19, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredPrice) end },
-
   -- v19 -> v20 (#46 F62): every stored profile marks the preset picker seen (NS.ToastPresets.MarkSeen).
   { to = 20, apply = function(g) return NS.ToastPresets.MarkSeen(g) end },
   -- v20 -> v21 (#50 F67): a stored Lock frame becomes History's and the farm's own locks (B.SplitLockFrame).
@@ -542,6 +538,8 @@ local MIGRATIONS = {
   { to = 22, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredRows) end },
   -- v22 -> v23 (#51 F82): the element review's renames and removals (ToastLayout.MigrateStoredElements, which runs ReviewStoredLayout on each stored layout).
   { to = 23, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredElements) end },
+  -- v23 -> v24 (#52 F89): a stored Item `upgrade` becomes `upgradeFull`, its color override with it.
+  { to = 24, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredUpgrade) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

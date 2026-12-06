@@ -195,10 +195,11 @@ return function()
   -- ── inline markup ──────────────────────────────────────────────────────────
   -- GetAtlasInfo knows only the atlases this client would actually ship, so an unknown atlas takes
   -- the addon's fallback branch here exactly as it would in game — that branching is the point (the
-  -- class icon and the Insights star both depend on it).
+  -- class icon and the Insights star both depend on it). bags-greenarrow is Upgrade full's default arrow
+  -- (#52 F89), drawn on both clients; its fallback is pinned with Compat.AtlasExists stubbed false.
   M.__atlases = { ["classicon-mage"] = true, ["classicon-warrior"] = true,
                   ["classicon-rogue"] = true, ["classicon-priest"] = true,
-                  ["PetJournal-FavoritesIcon"] = true }
+                  ["PetJournal-FavoritesIcon"] = true, ["bags-greenarrow"] = true }
   M.C_Texture = { GetAtlasInfo = function(a) return M.__atlases[a] and { width = 14, height = 14 } or nil end }
   M.CreateAtlasMarkup = function(a, w, h) return ("|A:%s:%d:%d|a"):format(a, w or 0, h or 0) end
   M.CreateTextureMarkup = function(file, _, _, w, h) return ("|T%s:%d:%d|t"):format(file, w or 0, h or 0) end

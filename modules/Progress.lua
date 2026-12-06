@@ -126,6 +126,7 @@ end
 local function sendSkill(line, e, p)
   local g = GainFeed:Begin("SKILL")
   g.id, g.name, g.old, g.new, g.max, g.qty = line, e.name, p.rank, e.rank, e.max, e.rank - p.rank
+  g.tier = e.tier   -- Retail's tier name, for the Expansion element (#52 F92)
   g.source, g.confidence = C.SourceType.OTHER, C.Confidence.INFERRED
   GainFeed:SendEvent(g, "skillScan")
 end

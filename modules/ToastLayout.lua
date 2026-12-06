@@ -33,6 +33,18 @@ local C = NS.Constants
 -- slots holds an element. The overflow rule is Compose's: drop elements from the end, then let the
 -- row ellipsize the first.
 --
+-- A layout also carries `fmt` (#52 F84, F85): { [id] = { tpl, money, num } }, sparse, each element's
+-- template on this toast type and its money and number formats (modules/ToastTemplate.lua); Normalize
+-- drops what does not compile or does not apply.
+--
+-- A slot also carries `tpl` (#52 F86, F87): { [id] = wording }, sparse, its PER-SLOT WORDING. An element's
+-- is a template with `{value}` (whatever its value token), which wins over the type template in this slot
+-- only and goes with the element when it leaves the slot. A TEXT ELEMENT (`text1`..`text4`, TL.TEXT_IDS,
+-- on every type, up to four per slot) is the slot's own words and icons: its wording is a template with no
+-- value token, and a Text element with none is dropped. The SLOT STRING is the slot's pieces joined by its
+-- separator, each an element written `{<id>}` inside its wording, or a Text element's text: TL.SlotString
+-- writes it, TL.ParseSlotString reads a typed one back into a slot table.
+--
 -- The element READERS (what an element draws for a payload) are modules/ToastContent.lua's; this
 -- file names the elements and owns the layout's shape. Binds NS.Constants at load only.
 
@@ -76,17 +88,17 @@ local NOTHING_HEAD = NOTHING:match("^(.-) %%s")
 local COMMON_DESC = {
   [K.ITEM] = {
     change = "How many this toast is for (x20)",
-    amount = "How many you hold now, the containers Held by container counts together (132 held)",
+    amount = "How many you hold now, the containers Held by container counts together (Total: 132)",
     progress = NOTHING:format("an item", "an item has no next step"),
   },
   [K.GOLD] = {
     change = "The money this gain added (12g 34s 56c)",
-    amount = "The money you hold now, the warband's too while the ledger is on (1,234g held)",
+    amount = "The money you hold now, the warband's too while the ledger is on (Total: 1,234g)",
     progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
     change = "How many this toast is for (x40)",
-    amount = "How much of it you hold now (1,910 held)",
+    amount = "How much of it you hold now (Total: 1,910)",
     progress = "How much you hold, or earned this season, out of its cap; nothing with no cap (1,910 / 2,000)",
   },
   [K.REPUTATION] = {
@@ -117,7 +129,9 @@ local OWN = {
   [K.ITEM] = {
     { id = "name", label = "Name", desc = "The item's name, in its quality color (Sample upgrade)" },
     { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
-    { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
+    { id = "upgradeFull", label = "Upgrade full",
+      desc = "Item levels over what you wear in that slot, with the green arrow (+13 over equipped)" },
+    { id = "upgradeShort", label = "Upgrade short", desc = "Item levels over what you wear in that slot, the number alone (+13)" },
     { id = "price", label = "Price (Prices pick)",
       desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s · AH 48g)" },
     { id = "ah", label = "AH price", desc = "What this many fetch on the auction house, unless Prices is None (AH 48g)" },
@@ -128,27 +142,29 @@ local OWN = {
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
     { id = "bags", label = "Held by container",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
-    { id = "sessionTotal", label = "Session total", desc = "How many you looted this farm session, while one runs (x84 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "How many you looted this farm session, while one runs (Session: 84)" },
   },
   [K.GOLD] = {
-    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
+    -- #52 F93: on WoW Forever there is no warband bank, so it would repeat Total: Retail only.
+    { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)",
+      feature = "warbandBank" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
-    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (78g 30s)" },
+    { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session: 456g)" },
+    { id = "perHour", label = "Per hour", desc = "Money per hour this farm session, while one runs (Per hr: 78g 30s)" },
   },
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
     { id = "weeklyCap", label = "Weekly cap", desc = "What you earned this week out of its weekly cap (300 / 500 this week)" },
     { id = "remaining", label = "To go", desc = "How much more fits under its cap, warning near it; Capped at it, nothing with no cap (90 to cap)" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (+320 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (Session: 320)" },
   },
   [K.REPUTATION] = {
     { id = "standing", label = "Standing", desc = "The standing's name; first in Row 1 left it leads the title (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
     { id = "remaining", label = "To go", desc = "Reputation still needed for the next standing (7,750 to next)" },
     SOURCE,
-    { id = "sessionTotal", label = "Session total", desc = "Reputation gained this farm session, while one runs (+1,250 this session)" },
+    { id = "sessionTotal", label = "Session total", desc = "Reputation gained this farm session, while one runs (Session: 1,250)" },
     { id = "warband", label = "Warband", desc = "Says so on a reputation your whole warband shares (Warband)",
       feature = "warbandBank" },
   },
@@ -167,12 +183,21 @@ local OWN = {
     { id = "remaining", label = "To go", desc = "Experience still needed for the next level (36,800 to level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
     { id = "source", label = "Source", desc = "A kill or a quest, while Source tag is on (Kill, Quest)" },
-    { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (+182,000 this session)" },
-    { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (410,000 per hour)" },
+    { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (Session: 182,000)" },
+    { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (Per hr: 410,000)" },
+    { id = "xpCur", label = "XP at level", desc = "The experience you have into this level (61,200 XP)" },
+    { id = "xpMax", label = "XP for level", desc = "The experience this whole level takes (98,000 XP)" },
+    { id = "timeToLevel", label = "Time to level",
+      desc = "The time to the next level at this farm session's rate, while one runs (~1h 12m to level)" },
   },
   [K.SKILL] = {
     { id = "name", label = "Name", desc = "The profession's name, in the skill color (Sample profession)" },
     { id = "remaining", label = "To go", desc = "Skill points left before the cap; Capped at it (13 to cap)" },
+    -- #52 F92: the rank the trainable cap names (WoW Forever), and the skill line's expansion (Retail).
+    { id = "proficiency", label = "Proficiency", desc = "The rank your skill cap names (Journeyman)",
+      feature = "toastProficiency" },
+    { id = "expansion", label = "Expansion", desc = "The expansion this skill line belongs to (Khaz Algar)",
+      feature = "toastExpansion" },
   },
 }
 
@@ -192,9 +217,50 @@ local REMOVED = {
   [K.XP] = { amount = true },
   [K.SKILL] = { amount = true },
 }
-TL.RENAMES, TL.REMOVED = RENAMES, REMOVED   -- tests
+-- #52 F89: Item's Upgrade became Upgrade full and Upgrade short; a stored `upgrade` reads as Upgrade full
+-- (Normalize on read, and core/Database.lua's v24 step in place).
+local RENAMES_V24 = { [K.ITEM] = { upgrade = "upgradeFull" } }
+TL.RENAMES, TL.REMOVED, TL.RENAMES_V24 = RENAMES, REMOVED, RENAMES_V24   -- tests
+
+-- #52 F84: each element's one value token, the tag its template must keep: {diff} on the two upgrade
+-- elements, {value} on every other.
+local DIFF_IDS = { upgradeFull = true, upgradeShort = true }
+
+--- The value token element `id`'s template must keep: "diff" or "value".
+function TL.ValueToken(id) return DIFF_IDS[id] and "diff" or "value" end
+
+-- #52 F85: what an element's value is, per kind, for the editor's Money as / Numbers as: "money" on the
+-- money-valued elements, "count" on the count-valued ones; nil takes no format.
+local VALUE_KIND = {
+  [K.GOLD] = { change = "money", amount = "money", bags = "money", sessionTotal = "money", perHour = "money" },
+  [K.ITEM] = { price = "money", ah = "money", vendor = "money",
+               change = "count", amount = "count", bags = "count", sessionTotal = "count" },
+  [K.CURRENCY] = { change = "count", amount = "count", progress = "count", sessionTotal = "count",
+                   weeklyCap = "count", remaining = "count" },
+  [K.REPUTATION] = { change = "count", progress = "count", sessionTotal = "count", remaining = "count" },
+  [K.APPEARANCE] = { change = "count" },
+  [K.XP] = { change = "count", sessionTotal = "count", perHour = "count", remaining = "count", rested = "count",
+             xpCur = "count", xpMax = "count" },
+  [K.SKILL] = { change = "count", progress = "count", remaining = "count" },
+}
+
+--- What element `id`'s value is on kind `kind`: "money", "count" or nil (no format applies).
+function TL.ValueKind(kind, id)
+  local t = VALUE_KIND[kind]
+  return t and t[id] or nil
+end
+
+-- #52 F87: the Text elements, the slot's own words, offered on every type, each id once per slot.
+TL.TEXT_IDS = { "text1", "text2", "text3", "text4" }
+TL.TEXT_MAX = #TL.TEXT_IDS
+local IS_TEXT = {}
+for _, id in ipairs(TL.TEXT_IDS) do IS_TEXT[id] = true end
+
+--- Whether `id` is a Text element's (#52 F87).
+function TL.IsText(id) return IS_TEXT[id] == true end
 
 local LISTS, OFFERS, NOOPS, GATED = {}, {}, {}, {}
+local KNOWN = {}   -- every element id of any kind, gated or not (the slot string's unknown-tag check)
 for kind, own in pairs(OWN) do
   local list, offers, noops = {}, {}, {}
   for _, e in ipairs(COMMON) do
@@ -209,6 +275,7 @@ for kind, own in pairs(OWN) do
     offers[e.id] = e.feature or true
     if e.feature then GATED[kind] = true end
   end
+  for _, e in ipairs(list) do KNOWN[e.id] = true end
   LISTS[kind], OFFERS[kind] = list, offers
 end
 local NONE = {}
@@ -233,10 +300,13 @@ function TL.ElementsFor(kind)
   return out
 end
 
---- Whether kind `kind` offers element `id` on this client.
+--- Whether kind `kind` offers element `id` on this client. Every kind offers the Text elements (#52 F87);
+--- TL.ElementsFor does not list them (the editor's Add element offers one "Text").
 function TL.Offers(kind, id)
   local offers = OFFERS[kind]
-  return offers ~= nil and offers[id] ~= nil and gateOpen(offers[id])
+  if offers == nil then return false end
+  if IS_TEXT[id] then return true end
+  return offers[id] ~= nil and gateOpen(offers[id])
 end
 
 --- Whether shared element `id` draws nothing on kind `kind` (its description says so; #45 F55).
@@ -249,7 +319,7 @@ function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id]
 -- Row 1 right, XP gains its title and To go, and skill gains Row 2 (Name no longer carries the rank).
 local DEFAULTS = {
   [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "vendor", "upgrade" }, r2r = { "ah" } },
+               r2l = { "vendor", "upgradeFull" }, r2r = { "ah" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
   [K.CURRENCY] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
   [K.REPUTATION] = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
@@ -281,9 +351,23 @@ local function fromSpec(kind, d)
   return out
 end
 
---- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
+--- Drop from every slot of `out` the elements its kind does not offer on this client (#52 F93: money's
+--- Held by container on WoW Forever).
+local function keepOffered(out)
+  for _, slot in ipairs(TL.SLOTS) do
+    local s, list = out.slots[slot], {}
+    for _, id in ipairs(s.elements) do
+      if TL.Offers(out.kind, id) then list[#list + 1] = id end
+    end
+    s.elements = list
+  end
+  return out
+end
+
+--- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed, less any
+--- element this client does not offer.
 function TL.Default(kind)
-  local out = fromSpec(kind, DEFAULTS[kind] or NONE)
+  local out = keepOffered(fromSpec(kind, DEFAULTS[kind] or NONE))
   for slot, sep in pairs(DEFAULT_SEPS[kind] or NONE) do out.slots[slot].sep = sep end
   return out
 end
@@ -295,13 +379,10 @@ local PREFIX_IDS = { standing = true, level = true }
 --- word), except Row 1 left led by a Standing or Level prefix, which is not joined. Elements the kind
 --- does not offer on this client are left out (Warband on WoW Forever).
 function TL.Build(kind, d, sep)
-  local out = fromSpec(kind, d or NONE)
+  local out = keepOffered(fromSpec(kind, d or NONE))
   for _, slot in ipairs(TL.SLOTS) do
-    local s, list = out.slots[slot], {}
-    for _, id in ipairs(s.elements) do
-      if TL.Offers(kind, id) then list[#list + 1] = id end
-    end
-    s.elements = list
+    local s = out.slots[slot]
+    local list = s.elements
     local prefixed = slot == "tl" and PREFIX_IDS[list[1]]
     if #list > 1 and not prefixed and TL.SEPARATORS[sep] then s.sep = sep end
   end
@@ -350,12 +431,24 @@ local function size(v)
 end
 
 -- What stored element `id` of kind `kind` reads as on #51 F82's registry: its new id when renamed, nil
--- when removed, else itself.
-local function liveId(kind, id)
+-- when removed, else itself (the v23 step's rule).
+local function liveIdV23(kind, id)
   local gone = REMOVED[kind]
   if gone and gone[id] then return nil end
   local r = RENAMES[kind]
   return r and r[id] or id
+end
+
+-- The v24 step's rule (#52 F89): a stored Item `upgrade` is Upgrade full.
+local function liveIdV24(kind, id)
+  local r = RENAMES_V24[kind]
+  return r and r[id] or id
+end
+
+-- What a stored element reads as today: both steps' rules, in ladder order.
+local function liveId(kind, id)
+  local live = liveIdV23(kind, id)
+  return live and liveIdV24(kind, live)
 end
 
 -- A slot's elements: the type offers each, each once, in the stored order; a retired id renamed to its
@@ -385,11 +478,33 @@ local function normSep(s, raw)
   end
 end
 
-local function normSlot(raw, kind)
+--- Slot `s`'s per-slot wording (#52 F86, F87) from stored slot `raw`: an entry for each of its elements
+--- whose wording compiles (an element's with `{value}`, a Text element's with no value token and some
+--- text), its compiled segments put in `sink[id]` when a sink is given. A Text element with none is taken
+--- out of the slot (it would draw nothing). `from[id]` is the stored id each element came from.
+local function normSlotTpl(s, raw, from, sink)
+  local stored = type(raw.tpl) == "table" and raw.tpl or NONE
+  local keep, TT = {}, NS.ToastTemplate
+  for _, id in ipairs(s.elements) do
+    local w, text = stored[from[id]], IS_TEXT[id]
+    local c = type(w) == "string" and TT.Compile(w, not text and "value") or nil
+    if c and text and not TT.Text(c) then c = nil end
+    if c then
+      s.tpl = s.tpl or {}
+      s.tpl[id] = w
+      if sink then sink[id] = c end
+    end
+    if c or not text then keep[#keep + 1] = id end
+  end
+  s.elements = keep
+end
+
+local function normSlot(raw, kind, sink)
   local s = newSlot()
   if type(raw) ~= "table" then return s end
   local from = {}
   normElements(s, raw.elements, kind, from)
+  normSlotTpl(s, raw, from, sink)
   normSep(s, raw)
   if COLOR_MODES[raw.colorMode] then s.colorMode = raw.colorMode end
   s.color = color(raw.color)
@@ -423,12 +538,13 @@ local function migrateSub(out, rawSub, kind)
 end
 
 --- Append the element ids `ids` to slot table `dst`, each once (one already there stays where it is),
---- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped.
+--- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped, and so are
+--- Text elements (#52 F87: their words stay with the slot they were typed in).
 local function appendMoved(dst, ids, colors)
   if type(dst.elements) ~= "table" then dst.elements = {} end
   local list = dst.elements
   for _, id in ipairs(ids) do
-    if type(id) == "string" and not indexIn(list, id) then
+    if type(id) == "string" and not IS_TEXT[id] and not indexIn(list, id) then
       list[#list + 1] = id
       local c = type(colors) == "table" and colors[id] or nil
       if c ~= nil then
@@ -458,18 +574,64 @@ local function iconOf(v)
   return nil
 end
 
+--- One element's stored `fmt` entry (#52 F84, F85), clean: a template that compiles for its value
+--- token (its compiled segments put in `sink[id]` when a sink is given), a money format on a money-valued
+--- element and a number format on a count-valued one, each a known word other than the default. Answers
+--- nil when nothing is left.
+local function normFmtEntry(raw, kind, id, sink)
+  if type(raw) ~= "table" then return nil end
+  local e, TT = {}, NS.ToastTemplate
+  if type(raw.tpl) == "string" then
+    local c = TT.Compile(raw.tpl, TL.ValueToken(id))
+    if c then
+      e.tpl = raw.tpl
+      if sink then sink[id] = c end
+    end
+  end
+  local vk = TL.ValueKind(kind, id)
+  if vk == "money" and TT.MONEY_OK[raw.money] and raw.money ~= "coins" then e.money = raw.money end
+  if vk == "count" and TT.NUMBER_OK[raw.num] and raw.num ~= "full" then e.num = raw.num end
+  return next(e) ~= nil and e or nil
+end
+
+--- A stored layout's `fmt` (#52 F84: { [id] = { tpl, money, num } }, sparse), clean: only elements the
+--- kind offers on this client, each entry by normFmtEntry. Nil when nothing is left.
+local function normFmt(raw, kind, sink)
+  if type(raw) ~= "table" then return nil end
+  local out
+  for id, f in pairs(raw) do
+    local e = type(id) == "string" and not IS_TEXT[id] and TL.Offers(kind, id) and normFmtEntry(f, kind, id, sink)
+      or nil
+    if e then
+      out = out or {}
+      out[id] = e
+    end
+  end
+  return out
+end
+
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
 --- element the kind offers kept once per slot (an element may sit in several slots, F36), the
 --- separator, color mode and style validated; the retired bottom row's elements folded onto the end of
 --- Row 3 (#51 F81), then a stored `sub` slot's elements moved into a row's left slot (F44); `icon` kept
---- only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default. Never writes `raw`.
-function TL.Normalize(raw, kind)
+--- only for TL.ICON_KINDS (F46); `fmt` cleaned (#52 F84, F85: a template that does not compile is
+--- dropped, so its element draws its default), each kept template's compiled segments put in
+--- `sink[id]` when a sink table is given (the toast model's cache, so a template compiles once per
+--- build); each slot's `tpl` cleaned (#52 F86, F87: a wording that does not compile is dropped, and a Text
+--- element with none leaves the slot), its compiled segments put in `slotSink[slot][id]` when a slot sink
+--- is given. Nothing stored (not a table) answers the default. Never writes `raw`.
+function TL.Normalize(raw, kind, sink, slotSink)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
-  for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
+  for _, slot in ipairs(TL.SLOTS) do
+    local ss = slotSink and {} or nil
+    out.slots[slot] = normSlot(raw.slots[slot], kind, ss)
+    if ss and next(ss) ~= nil then slotSink[slot] = ss end
+  end
   foldRetiredRow(out, raw.slots, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
+  out.fmt = normFmt(raw.fmt, kind, sink)
   return out
 end
 
@@ -511,10 +673,11 @@ end
 
 -- ── the v23 element review (#51 F82) ─────────────────────────────────────────────────────────
 
---- One stored slot table's elements for kind `kind`, in place: a retired id renamed to its survivor
---- (or removed when the survivor is already in the slot), a removed shared element taken out, a color
---- override moved with its element and a gone element's dropped. Answers whether it changed.
-local function reviewSlot(slot, kind)
+--- One stored slot table's elements for kind `kind`, in place, by the rule `rule(kind, id)` (a step's
+--- liveId): a retired id renamed to its survivor (or removed when the survivor is already in the slot),
+--- a removed shared element taken out, a color override moved with its element and a gone element's
+--- dropped. Answers whether it changed.
+local function reviewSlot(slot, kind, rule)
   local els = type(slot) == "table" and slot.elements
   if type(els) ~= "table" then return false end
   local colors = type(slot.colors) == "table" and slot.colors or nil
@@ -522,7 +685,7 @@ local function reviewSlot(slot, kind)
   for _, id in ipairs(els) do here[id] = true end
   for _, id in ipairs(els) do
     local live = id
-    if type(id) == "string" then live = liveId(kind, id) end
+    if type(id) == "string" then live = rule(kind, id) end
     if live == id then
       out[#out + 1] = id
     else
@@ -569,7 +732,7 @@ function TL.ReviewStoredLayout(raw, kind)
   if type(slots) ~= "table" then return 0 end
   local changed = false
   for _, slot in pairs(slots) do
-    if reviewSlot(slot, kind) then changed = true end
+    if reviewSlot(slot, kind, liveIdV23) then changed = true end
   end
   if kind == K.SKILL and keepSkillRank(slots) then changed = true end
   return changed and 1 or 0
@@ -582,6 +745,31 @@ function TL.MigrateStoredElements(f)
   if type(layouts) ~= "table" then return 0 end
   local n = 0
   for kind, raw in pairs(layouts) do n = n + TL.ReviewStoredLayout(raw, kind) end
+  return n
+end
+
+-- ── the v24 upgrade rename (#52 F89) ─────────────────────────────────────────────────────────
+
+--- core/Database.lua's v24 step on one STORED layout `raw` of kind `kind` (#52 F89): an Item layout's
+--- `upgrade` becomes `upgradeFull` in every slot (dropped where Upgrade full already sits), its color
+--- override with it. Edits `raw` in place; answers 1 when it changed anything, else 0. Idempotent.
+function TL.RenameStoredUpgrade(raw, kind)
+  local slots = RENAMES_V24[kind] and type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local changed = false
+  for _, slot in pairs(slots) do
+    if reviewSlot(slot, kind, liveIdV24) then changed = true end
+  end
+  return changed and 1 or 0
+end
+
+--- core/Database.lua's v24 step on one STORED feed table `f`: TL.RenameStoredUpgrade on each kind's
+--- stored layout. Answers the layouts changed.
+function TL.MigrateStoredUpgrade(f)
+  local layouts = type(f) == "table" and f.layouts
+  if type(layouts) ~= "table" then return 0 end
+  local n = 0
+  for kind, raw in pairs(layouts) do n = n + TL.RenameStoredUpgrade(raw, kind) end
   return n
 end
 
@@ -681,13 +869,17 @@ function TL.SlotOf(layout, id)
 end
 
 --- Take element `id` out of slot `slot` alone (it stays in any other slot it sits in, F36); its color
---- override in that slot goes with it. Answers whether it was there.
+--- override and its per-slot wording (#52 F86) in that slot go with it. Answers whether it was there.
 function TL.Remove(layout, id, slot)
   local s = IS_SLOT[slot] and layout.slots[slot]
   local at = s and indexIn(s.elements, id)
   if not at then return false end
   table.remove(s.elements, at)
   if s.colors then s.colors[id] = nil end
+  if type(s.tpl) == "table" then
+    s.tpl[id] = nil
+    if next(s.tpl) == nil then s.tpl = nil end
+  end
   return true
 end
 
@@ -705,6 +897,336 @@ function TL.Place(layout, id, slot, index)
   index = math.max(1, math.min(tonumber(index) or (#list + 1), #list + 1))
   table.insert(list, index, id)
   return true
+end
+
+-- ── the slot string and Text elements (#52 F86, F87) ─────────────────────────────────────────
+--
+-- The slot string is what the editor's slot line shows and takes: the slot's pieces joined by its
+-- separator. A piece is one element written `{<id>}` with any words and icons around it (its per-slot
+-- wording, stored with `{value}`), or a piece of plain text and icons (a Text element). On any separator
+-- a piece the slot already shows, set off by the separator and untouched (an element with wording, or a
+-- Text's text), stays whole, so one that holds the separator survives an edit elsewhere (#52 R1). The rest
+-- is split on the separator, never inside a `{...}` token; a blank one (the space, or a custom one of
+-- spaces or nothing) cannot tell the words of two pieces apart, so there the rest is
+-- cut between two element tags at the first separator after the left one: the words before the first tag
+-- lead the first piece, the gap's words after that separator lead the next, and the words after the last
+-- tag end the last. A run of words with no element tag is one Text piece.
+
+local function Lx(s) return NS.L[s] end
+
+TL.SLOT_STRING_MAX = 256   -- characters of a slot string
+
+local function chars(s)
+  local _, n = s:gsub("[^\128-\191]", "")
+  return n
+end
+
+local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+
+--- Element `id`'s piece of slot `s`: its per-slot wording with `{value}` written as `{<id>}`, else
+--- `{<id>}`; a Text element's own text.
+local function canonicalPiece(s, id)
+  local w = type(s.tpl) == "table" and s.tpl[id] or nil
+  if IS_TEXT[id] then return type(w) == "string" and w or "" end
+  if type(w) ~= "string" then return "{" .. id .. "}" end
+  return (w:gsub("{value}", "{" .. id .. "}"))
+end
+
+local function slotAt(layout, slotKey)
+  local s = IS_SLOT[slotKey] and type(layout) == "table" and type(layout.slots) == "table" and layout.slots[slotKey]
+  return type(s) == "table" and s or nil
+end
+
+--- Slot `slotKey`'s slot string on layout `layout` of kind `kind` (#52 F86), canonical: each element the
+--- kind offers as its piece (canonicalPiece), joined by the slot's separator. "" for no slot.
+function TL.SlotString(kind, layout, slotKey)
+  local s = slotAt(layout, slotKey)
+  if not s then return "" end
+  local out = {}
+  for _, id in ipairs(type(s.elements) == "table" and s.elements or NONE) do
+    if TL.Offers(kind, id) then out[#out + 1] = canonicalPiece(s, id) end
+  end
+  return table.concat(out, TL.SepText(s))
+end
+
+--- The `{tag}` spans of `text` that name no global token (no `:`): { { from, to, tag }, ... }. Stops at a
+--- `{` with no `}` (compiling the piece reports it).
+local function elementTags(text)
+  local out, pos = {}, 1
+  while true do
+    local a = text:find("{", pos, true)
+    local b = a and text:find("}", a + 1, true)
+    if not b then return out end
+    local tag = text:sub(a + 1, b - 1)
+    if not tag:find(":", 1, true) then out[#out + 1] = { a, b, tag } end
+    pos = b + 1
+  end
+end
+
+--- Does span [a, b] overlap none of `spans` ({ { from, to }, ... })?
+local function clear(spans, a, b)
+  for _, sp in ipairs(spans) do
+    if a <= sp[2] and b >= sp[1] then return false end
+  end
+  return true
+end
+
+--- Is span [a, b] of `text` set off by separator `sep` (or an end of the string) on both sides?
+local function setOff(text, a, b, sep)
+  local n = #sep
+  return (a == 1 or (a > n and text:sub(a - n, a - 1) == sep)) and (b == #text or text:sub(b + 1, b + n) == sep)
+end
+
+--- The first span of `text` holding `piece`, set off by `sep` and overlapping none of `spans`; or nil.
+local function findPiece(text, piece, sep, spans)
+  local pos = 1
+  while true do
+    local a, b = text:find(piece, pos, true)
+    if not a then return nil end
+    if setOff(text, a, b, sep) and clear(spans, a, b) then return a, b end
+    pos = a + 1
+  end
+end
+
+--- The spans of `text` (in order) that hold, untouched, a piece slot `cur` already shows (#52 F86): each
+--- element's with wording first (a bare `{id}` is not one: typed words may lead it), then each Text's.
+local function heldSpans(kind, text, sep, cur)
+  local spans = {}
+  for pass = 1, 2 do
+    for _, id in ipairs(type(cur.elements) == "table" and cur.elements or NONE) do
+      local p = TL.Offers(kind, id) and canonicalPiece(cur, id) or ""
+      if (IS_TEXT[id] or false) == (pass == 2) and p ~= "" and p ~= "{" .. id .. "}" then
+        local a, b = findPiece(text, p, sep, spans)
+        if a then spans[#spans + 1] = { a, b } end
+      end
+    end
+  end
+  table.sort(spans, function(x, y) return x[1] < y[1] end)
+  return spans
+end
+
+--- `text`'s element tags with each run of one element's tags (it may repeat) as one: { { from, to, id } }.
+local function tagRuns(text)
+  local runs = {}
+  for _, t in ipairs(elementTags(text)) do
+    local last = runs[#runs]
+    if last and last[3] == t[3] then last[2] = t[2] else runs[#runs + 1] = { t[1], t[2], t[3] } end
+  end
+  return runs
+end
+
+--- `text`, holding no piece the slot shows, cut into pieces appended to `out`: between two element runs at
+--- the first occurrence of blank separator `sep` after the left one (none: one piece, refused later).
+local function splitFree(text, sep, out)
+  local runs, start = tagRuns(text), 1
+  for k = 2, #runs do
+    local from = runs[k - 1][2] + 1
+    local at = text:sub(from, runs[k][1] - 1):find(sep, 1, true)
+    if at then
+      out[#out + 1] = text:sub(start, from + at - 2)
+      start = from + at - 1 + #sep
+    end
+  end
+  out[#out + 1] = text:sub(start)
+end
+
+--- The `{...}` spans of `text`, global tokens included: { { from, to }, ... }. Stops at a `{` with no `}`.
+local function braceSpans(text)
+  local out, pos = {}, 1
+  while true do
+    local a = text:find("{", pos, true)
+    local b = a and text:find("}", a + 1, true)
+    if not b then return out end
+    out[#out + 1] = { a, b }
+    pos = b + 1
+  end
+end
+
+--- `text` cut into pieces appended to `out` on each occurrence of separator `sep` (plain text, not a
+--- pattern) outside a `{...}` token, so a custom "-" leaves `{atlas:bags-greenarrow}` whole.
+local function splitPlain(text, sep, pieces)
+  local spans, start, pos = braceSpans(text), 1, 1
+  while true do
+    local a, b = text:find(sep, pos, true)
+    if not a then break end
+    if clear(spans, a, b) then
+      pieces[#pieces + 1] = text:sub(start, a - 1)
+      start = b + 1
+      pos = b + 1
+    else
+      pos = a + 1
+    end
+  end
+  pieces[#pieces + 1] = text:sub(start)
+end
+
+--- `text` cut into pieces on separator `sep` for slot `cur`: each piece the slot already shows, untouched,
+--- kept whole (heldSpans), so a wording or a Text that holds the separator survives an edit elsewhere in
+--- the string (#52 R1); the words between them cut by `freeSplit(text, sep, out)` (splitFree on a blank
+--- separator, splitPlain on any other).
+local function splitHeld(kind, text, sep, cur, freeSplit)
+  local pieces, pos = {}, 1
+  for _, sp in ipairs(heldSpans(kind, text, sep, cur)) do
+    freeSplit(text:sub(pos, sp[1] - 1), sep, pieces)
+    pieces[#pieces + 1] = text:sub(sp[1], sp[2])
+    pos = sp[2] + 1
+  end
+  freeSplit(text:sub(pos), sep, pieces)
+  return pieces
+end
+
+--- Why element tag `{tag}` cannot stand in a slot of kind `kind`, or nil when it can: an element the type
+--- offers only on the other client (its feature gate closed here) says so (#52 R1).
+local function tagRefusal(kind, tag)
+  if IS_TEXT[tag] or not KNOWN[tag] then return Lx("Unknown tag {%s}"):format(tag) end
+  if TL.Offers(kind, tag) then return nil end
+  local gate = (OFFERS[kind] or NONE)[tag]
+  if gate ~= nil and not gateOpen(gate) then return Lx("{%s} is not available on this client"):format(tag) end
+  return Lx("{%s} is not offered on this toast type"):format(tag)
+end
+
+--- The one element piece `piece` names (its id; the same tag may repeat), false for none (a Text piece), or
+--- nil and the reason.
+local function pieceElement(kind, piece)
+  local found
+  for _, t in ipairs(elementTags(piece)) do
+    local why = tagRefusal(kind, t[3])
+    if why then return nil, why end
+    if found and found ~= t[3] then
+      return nil, Lx("Two elements in one piece: {%s} and {%s}"):format(found, t[3])
+    end
+    found = t[3]
+  end
+  return found or false
+end
+
+--- One trimmed, non-empty piece as an entry: { id, tpl } for an element (no tpl when it is the bare tag),
+--- { text } for a Text piece; nil and the reason when it does not compile.
+local function parsePiece(kind, piece)
+  local id, why = pieceElement(kind, piece)
+  if id == nil then return nil, why end
+  local TT = NS.ToastTemplate
+  if id == false then
+    local c, err = TT.Compile(piece, false)
+    if not c then return nil, err end
+    return { text = piece }
+  end
+  local w = piece:gsub("{" .. id .. "}", "{value}")
+  if w == "{value}" then return { id = id } end
+  local c, err = TT.Compile(w, "value")
+  if not c then return nil, err end
+  return { id = id, tpl = w }
+end
+
+--- Slot string `text`'s entries for slot `cur` on its separator `sep`, in order; nil and the reason on the first refusal (an
+--- element twice, more than TL.TEXT_MAX Text pieces, or a piece parsePiece refuses). Empty pieces are
+--- skipped.
+local function parseEntries(kind, text, sep, cur)
+  local raw = splitHeld(kind, text, sep, cur, sep:find("^%s*$") and splitFree or splitPlain)
+  local out, seen, texts = {}, {}, 0
+  for _, piece in ipairs(raw) do
+    piece = trim(piece)
+    if piece ~= "" then
+      local e, why = parsePiece(kind, piece)
+      if not e then return nil, why end
+      if e.id and seen[e.id] then return nil, Lx("{%s} is in this slot twice"):format(e.id) end
+      if e.text then texts = texts + 1 end
+      if texts > TL.TEXT_MAX then return nil, Lx("More than %d Text pieces"):format(TL.TEXT_MAX) end
+      if e.id then seen[e.id] = true end
+      out[#out + 1] = e
+    end
+  end
+  return out
+end
+
+--- The first id of `list` that `ok(id)` accepts and `used` does not hold, marked used; or nil.
+local function claimId(list, used, ok)
+  for _, tid in ipairs(list) do
+    if not used[tid] and ok(tid) then
+      used[tid] = true
+      return tid
+    end
+  end
+  return nil
+end
+
+local function always() return true end
+
+--- Give the Text entries of `entries` their ids: one whose text slot `cur` already holds keeps that id (and
+--- so its color), the rest take the lowest free one.
+local function assignTextIds(entries, cur)
+  local used, held = {}, type(cur.tpl) == "table" and cur.tpl or NONE
+  for _, e in ipairs(entries) do
+    if e.text then
+      e.id = claimId(cur.elements, used, function(tid) return IS_TEXT[tid] and held[tid] == e.text end)
+    end
+  end
+  for _, e in ipairs(entries) do
+    if e.text and not e.id then e.id = claimId(TL.TEXT_IDS, used, always) end
+  end
+end
+
+local STYLE_KEYS = { "sep", "custom", "colorMode", "size", "font", "outline", "shadow" }
+
+local function copyColor(c)
+  if type(c) ~= "table" then return nil end
+  return { r = c.r, g = c.g, b = c.b, a = c.a }
+end
+
+--- A new slot table: slot `cur`'s style, `entries`' elements in order with their wording, and `cur`'s color
+--- override of each element still in it.
+local function slotFrom(cur, entries)
+  local s = { elements = {}, colors = {} }
+  for _, k in ipairs(STYLE_KEYS) do s[k] = cur[k] end
+  s.color = copyColor(cur.color)
+  local colors = type(cur.colors) == "table" and cur.colors or NONE
+  for _, e in ipairs(entries) do
+    s.elements[#s.elements + 1] = e.id
+    s.colors[e.id] = copyColor(colors[e.id])
+    local w = e.tpl or e.text
+    if w then
+      s.tpl = s.tpl or {}
+      s.tpl[e.id] = w
+    end
+  end
+  return s
+end
+
+--- Slot `cur`'s own entries (the no-change commit's copy).
+local function entriesOf(cur)
+  local out, held = {}, type(cur.tpl) == "table" and cur.tpl or NONE
+  for _, id in ipairs(cur.elements) do out[#out + 1] = { id = id, tpl = held[id] } end
+  return out
+end
+
+--- Typed slot string `text` for slot `slotKey` of layout `layout` (kind `kind`, normalized) read back (#52
+--- F86, F87): a NEW slot table (the layout is never written), its style the slot's, its elements and their
+--- per-slot wording the string's, a Text element for each piece with no element tag; or nil and the reason
+--- (localized) when the string is not one line, is longer than TL.SLOT_STRING_MAX characters, or a piece
+--- names two elements, an unknown tag, an element the type does not offer here, an element already in the
+--- slot, a fifth Text piece, or does not compile (ToastTemplate.Compile). The string TL.SlotString shows
+--- answers an equal copy of the slot, so a commit with no change changes nothing.
+function TL.ParseSlotString(kind, layout, slotKey, text)
+  local cur = slotAt(layout, slotKey)
+  if not cur then return nil, Lx("No such slot") end
+  if type(text) ~= "string" then return nil, Lx("Not text") end
+  if text == TL.SlotString(kind, layout, slotKey) then return slotFrom(cur, entriesOf(cur)) end
+  if chars(text) > TL.SLOT_STRING_MAX then return nil, Lx("Longer than %d characters"):format(TL.SLOT_STRING_MAX) end
+  if text:find("%c") then return nil, Lx("One line only") end
+  local entries, why = parseEntries(kind, text, TL.SepText(cur), cur)
+  if not entries then return nil, why end
+  assignTextIds(entries, cur)
+  return slotFrom(cur, entries)
+end
+
+--- The first Text id slot `s` does not hold (#52 F87: the Add element list's "Text"), or nil when all four
+--- are in it.
+function TL.NextTextId(s)
+  local list = type(s) == "table" and type(s.elements) == "table" and s.elements or NONE
+  for _, id in ipairs(TL.TEXT_IDS) do
+    if not indexIn(list, id) then return id end
+  end
+  return nil
 end
 
 -- ── the overflow rule (F17) ──────────────────────────────────────────────────────────────────
