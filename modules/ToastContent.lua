@@ -683,11 +683,13 @@ function READ.perHour(p)
   return rate and text(rate) or nil
 end
 
--- To go (#51 F82), per kind: what is left before the cap, the next standing or the next level.
+-- To go (#51 F82), per kind: what is left before the cap, the next standing or the next level. A
+-- currency or a skill at its cap says Capped (owner, 2026-12-06), the currency's in the cap's color.
 local REMAINING = {
   [K.CURRENCY] = function(p)
     local have, max = capNumbers(p)
-    if not (have and max > have) then return nil end
+    if not have then return nil end
+    if have >= max then return L("Capped"), capColor(have, max) end
     return L("%s to cap"):format(fmtCount(max - have)), capColor(have, max)
   end,
   [K.REPUTATION] = function(p)
@@ -702,7 +704,8 @@ local REMAINING = {
   end,
   [K.SKILL] = function(p)
     local new, max = tonumber(p.new), tonumber(p.max)
-    if not (new and max and max > new) then return nil end
+    if not (new and max and max > 0) then return nil end
+    if new >= max then return L("Capped") end
     return L("%s to cap"):format(fmtCount(max - new))
   end,
 }

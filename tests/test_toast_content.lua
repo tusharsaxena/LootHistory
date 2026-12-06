@@ -1124,7 +1124,7 @@ local function withSession(s, elapsed, fn)
 end
 
 test("ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)", function()
-  -- red under: To go with no cap, past the cap, on a level-up, or off the sample's numbers.
+  -- red under: To go with no cap, not Capped at the cap, on a level-up, or off the sample's numbers.
   local R = RD()
   local fc = NS.Compat.FormatCount
   quiet({ CurrencyCap = function() return 1910, 2000 end }, function()
@@ -1135,14 +1135,15 @@ test("ToastContent: To go reads what is left before the cap, the next standing o
     assertEqual(R.remaining({ kind = K51.CURRENCY, id = 1 }), nil, "no cap, nothing to go")
   end)
   quiet({ CurrencyCap = function() return 2000, 2000 end }, function()
-    assertEqual(R.remaining({ kind = K51.CURRENCY, id = 1 }), nil, "at the cap, nothing to go")
+    local t, c = R.remaining({ kind = K51.CURRENCY, id = 1 })
+    assertEqual(t, "Capped", "at the cap, Capped (owner, 2026-12-06)"); sameColor(c, "sem.bad", "in the cap's color")
   end)
   assertEqual(R.remaining({ kind = K51.REPUTATION, barValue = 4250, barMax = 12000 }), fc(7750) .. " to next")
   assertEqual(R.remaining({ kind = K51.REPUTATION, standing = 4250, threshold = 12000 }), nil, "no bar, nothing")
   assertEqual(R.remaining({ kind = K51.XP, cur = 61200, max = 98000 }), fc(36800) .. " to level")
   assertEqual(R.remaining({ kind = K51.XP, cur = 10, max = 98000, levelUp = true }), nil, "a level-up")
   assertEqual(R.remaining({ kind = K51.SKILL, new = 87, max = 100 }), "13 to cap")
-  assertEqual(R.remaining({ kind = K51.SKILL, new = 100, max = 100 }), nil, "at the cap")
+  assertEqual(R.remaining({ kind = K51.SKILL, new = 100, max = 100 }), "Capped", "at the cap")
   assertEqual(R.remaining({ kind = K51.ITEM }), nil, "an item has none")
 end)
 

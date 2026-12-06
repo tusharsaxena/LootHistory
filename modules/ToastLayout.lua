@@ -8,10 +8,10 @@ local C = NS.Constants
 -- toast type's (`kind`), on one feed, and says which ELEMENTS draw in which SLOT:
 --
 --   icon          the overlay on the icon (today: an item's level)
---   tl, tr        Row 1 Left and Row 1 Right, the title row (today: the name, with a reputation's
+--   tl, tr        Row 1 left and Row 1 right, the title row (today: the name, with a reputation's
 --                 standing or an XP gain's level before it, and the count)
---   r1l, r1r      Row 2 Left and Row 2 Right (today: the counts, cap or progress, and the source)
---   r2l, r2r      Row 3 Left and Row 3 Right (today: an item's prices and its upgrade)
+--   r1l, r1r      Row 2 left and Row 2 right (today: the counts, cap or progress, and the source)
+--   r2l, r2r      Row 3 left and Row 3 right (today: an item's prices and its upgrade)
 --
 -- #51 F81 (docs/superpowers/specs/2026-12-06-51-feedback-round-7-design.md): the layout is three rows
 -- of a left and a right slot. The keys kept their stored names (the title row is still `tl`/`tr`, and
@@ -139,7 +139,7 @@ local OWN = {
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
     { id = "weeklyCap", label = "Weekly cap", desc = "What you earned this week out of its weekly cap (300 / 500 this week)" },
-    { id = "remaining", label = "To go", desc = "How much more fits under its cap, warning near it; nothing with no cap (90 to cap)" },
+    { id = "remaining", label = "To go", desc = "How much more fits under its cap, warning near it; Capped at it, nothing with no cap (90 to cap)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (+320 this session)" },
   },
@@ -172,7 +172,7 @@ local OWN = {
   },
   [K.SKILL] = {
     { id = "name", label = "Name", desc = "The profession's name, in the skill color (Sample profession)" },
-    { id = "remaining", label = "To go", desc = "Skill points left before the cap (13 to cap)" },
+    { id = "remaining", label = "To go", desc = "Skill points left before the cap; Capped at it (13 to cap)" },
   },
 }
 

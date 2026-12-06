@@ -98,7 +98,7 @@ Rejected for items: **Appearance not collected** (one reviewer, Retail only; the
 | Held / cap (`cap`) | **Drop**, renamed to Progress | The same reader as Progress (`READ.cap` and `READ.progress` both call `capLine`). All three reviewers. Progress survives because it is the shared name and a COMMON element cannot be dropped per kind. | |
 | Weekly cap | Keep | | Both |
 | Source | Keep | | Both |
-| **To go** (`remaining`) | **Add** | "90 to cap", in the same warn/bad colors at the same thresholds; nothing with no cap. Data: `Compat.CurrencyCap` max less have, as `capLine` computes. Sample: derived from `sampleCap`. All three reviewers. | Both |
+| **To go** (`remaining`) | **Add** | "90 to cap", in the same warn/bad colors at the same thresholds; "Capped" at the cap (owner, 2026-12-06); nothing with no cap. Data: `Compat.CurrencyCap` max less have, as `capLine` computes. Sample: derived from `sampleCap`. All three reviewers. | Both |
 | **Session total** | **Add** | "+320 this session". Data: `s.currencies[p.id].qty`. Sample: `sampleSession = { 320 }`. | Both |
 
 Rejected: **Warband transferable** (one reviewer, Retail only, little to act on), **currency category** (a header name).
@@ -171,7 +171,7 @@ The sample drops `sampleSourceItem`, sets `newLook = true` and gains `sampleType
 | Progress | Keep, absorbs Skill cap | "87 / 100". | Both |
 | Total | **Drop** (draws nothing) | "skill 87" was the third place the rank showed. Two reviewers. | |
 | Skill cap (`skillCap`) | **Drop**, renamed to Progress | Progress's right half. Two reviewers. | |
-| **To go** (`remaining`) | **Add** | "13 to cap": `p.max - p.new`; nothing at the cap. Two reviewers. | Both |
+| **To go** (`remaining`) | **Add** | "13 to cap": `p.max - p.new`; "Capped" at the cap (owner, 2026-12-06). Two reviewers. | Both |
 
 Source stays out of skill: `sendSkill` always stamps OTHER. Rejected: **From and to** (one reviewer; Progress and Change cover it).
 

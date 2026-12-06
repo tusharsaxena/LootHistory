@@ -85,6 +85,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
 --   "New look" / "New source"                                  an appearance's New look element
 --   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)
+--   "Capped"                                                   To go at a currency's or a skill's cap
 --   "x%s this session" / "%s this session"                     Session total (an item; currency, rep, XP)
 --   "%s per hour"                                              experience's Per hour
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
