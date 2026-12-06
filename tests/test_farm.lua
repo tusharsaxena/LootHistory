@@ -114,7 +114,7 @@ test("Farm: with no session nothing is registered; Start registers all of it, Fi
     local s = F:Start()
     assertTrue(s ~= nil and F:Active() == s, "Start opened a session in the store")
     assertTrue(NS.db.global.farm[me()].active == s, "in this character's entry")
-    assertEqual(farmRows(), "PLAYER_DEAD,PLAYER_FLAGS_CHANGED,ZONE_CHANGED_NEW_AREA")
+    assertEqual(farmRows(), "PLAYER_DEAD,PLAYER_FLAGS_CHANGED,ZONE_CHANGED,ZONE_CHANGED_INDOORS,ZONE_CHANGED_NEW_AREA")
     assertTrue(F._live == true and F._hook ~= nil, "live, with the write hook")
     assertTrue(NS.GainFeed._farm == NS.Constants.FARM.GAIN_KINDS, "SetFarm(C.FARM.GAIN_KINDS)")
     assertTrue(F._tick ~= nil, "the idle ticker is armed")
@@ -543,6 +543,19 @@ test("Farm: the zone and death rows bank zones and count deaths; manual pauses s
     end)
     assertEqual(s.zone, "Ringing Deeps")
     assertEqual(s.zoneSec[s.zoneOrder[1]], 100, "the old zone banked")
+    clock.t = T0 + 160
+    with(M, { GetZoneText = function() return "Ringing Deeps" end,
+              GetSubZoneText = function() return "Gundargaz" end }, function()
+      assertTrue(NS.DeliverAll("ZONE_CHANGED") > 0, "a subzone move is a row of its own (#51 F80)")
+    end)
+    assertEqual(s.subzone, "Gundargaz")
+    assertEqual(s.subSec["Ringing Deeps"][""], 60, "the stretch before it had no subzone text")
+    clock.t = T0 + 190
+    with(M, { GetZoneText = function() return "Ringing Deeps" end,
+              GetSubZoneText = function() return "Opportunity Point" end }, function()
+      assertTrue(NS.DeliverAll("ZONE_CHANGED_INDOORS") > 0, "and so is an indoor move")
+    end)
+    assertEqual(s.subSec["Ringing Deeps"].Gundargaz, 30)
     F:PauseVerb()
     NS.DeliverAll("PLAYER_DEAD")
     assertEqual(s.activity.deaths, 1, "a death is not a gain")

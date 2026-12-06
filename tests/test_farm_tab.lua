@@ -178,17 +178,17 @@ test("FarmTab: rows filter by Character, Zone and Search (name or zone); the ope
   end)
 end)
 
-test("FarmTab: the test sample reproduces the mockup's rows, one star per zone", function()
+test("FarmTab: the test sample reproduces the mockup's rows, one star per zone and subzone", function()
   -- red under: a sample whose numbers drift from mockups.html's Saved sessions rows.
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn|1:12|1,466g|1,221g 66s 66c|*")
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn - Rambleshire|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps|0:48|792g|990g|*")
-    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn|2:05|1,750g|840g|")
+    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps - Gundargaz|0:48|792g|990g|*")
+    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn - Rambleshire|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
       zones[e.s.primaryZone] = (zones[e.s.primaryZone] or 0) + 1
@@ -197,7 +197,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone",
       assertTrue(e.s.endedAt ~= nil and e.s.runningSince == nil, "finished")
     end
     assertEqual(zones["Isle of Dorn"], 3); assertEqual(zones["Ringing Deeps"], 2); assertEqual(zones.Hallowfall, 1)
-    assertEqual(stars, 3, "one best session per zone")
+    assertEqual(stars, 4, "one best session per zone and subzone (#51 F80): Freywold Village has its own")
     assertTrue(cell(rows[1], "star"):find(NS.Icon("star"), 1, true) ~= nil, "the star is the catalog's mark")
   end)
 end)
@@ -322,6 +322,44 @@ test("FarmTab: click opens the summary, double-click Details, right-click the me
   end)
 end)
 
+test("FarmTab: zone and subzone pairs: the Zone column, the filters, the star and the empty rename (#51 F80)", function()
+  -- red under: the column, the Zone options, the docked filter or the star keyed on the zone alone,
+  -- or a pre-#51 session (no subzone) starred against a subzoned one in its zone.
+  world(function()
+    local store = F:LiveStore()
+    local function sub(s, name) s.primarySubzone = name; s.name = FM.Place(s); return s end
+    put(store, sub(finished(me(), 1, T0 - 3 * 86400, "Isle of Dorn", 3600, 500), "Rambleshire"))
+    put(store, sub(finished(me(), 2, T0 - 2 * 86400, "Isle of Dorn", 3600, 300), "Rambleshire"))
+    put(store, sub(finished(me(), 3, T0 - 86400, "Isle of Dorn", 3600, 100), "Freywold Village"))
+    local ref = put(store, finished(me(), 4, T0 - 4 * 86400, "Isle of Dorn", 3600, 900))   -- pre-#51
+    assertEqual(values(B._options.zone("farm")),
+      "all,Isle of Dorn,Isle of Dorn - Freywold Village,Isle of Dorn - Rambleshire")
+    local rows = FT.Rows(store, "live", {}, "ah")
+    table.sort(rows, function(a, b) return a.s.id < b.s.id end)
+    assertEqual(cell(rows[1], "zone"), "Isle of Dorn - Rambleshire")
+    assertEqual(cell(rows[4], "zone"), "Isle of Dorn", "no subzone: the zone alone")
+    local starred = {}
+    for _, e in ipairs(rows) do if e.best then starred[#starred + 1] = e.s.id end end
+    assertEqual(table.concat(starred, ","), "1,3,4", "one star per pair; 900g pre-#51 takes none from 500g")
+    assertEqual(#FT.Rows(store, "live", { zone = { ["Isle of Dorn - Rambleshire"] = true } }, "ah"), 2)
+    assertEqual(#FT.Rows(store, "live", { zone = { ["Isle of Dorn"] = true } }, "ah"), 1, "the pair of its own")
+    assertEqual(#FT.Rows(store, "live", { text = "freywold" }, "ah"), 1, "Search reads the subzone")
+    assertEqual(table.concat(NS.FarmPanel.SessionZones(), ","),
+      "Isle of Dorn,Isle of Dorn - Freywold Village,Isle of Dorn - Rambleshire")
+    NS.FarmPanel.sessionsZone = "Isle of Dorn - Rambleshire"
+    assertEqual(#NS.FarmPanel.SessionEntries(), 2, "the docked filter narrows to the pair")
+    NS.FarmPanel.sessionsZone = nil
+    assertTrue(NS.FarmPanel.SESSIONS_HINT[2]:find("its zone and subzone", 1, true) ~= nil, "the footer's wording")
+    local _, _, lines = FT.RowTip(rows[1])
+    assertEqual(lines[1].text, "Isle of Dorn - Rambleshire", "the tooltip's Zone line")
+    local rRef = { store = "live", char = me(), id = 1 }
+    F:Rename(rRef, "")
+    assertEqual(FD.Resolve(rRef).name, "Isle of Dorn - Rambleshire", "an empty rename restores the place")
+    F:Rename(ref, "")
+    assertEqual(FD.Resolve(ref).name, "Isle of Dorn")
+  end)
+end)
+
 test("FarmTab: Rename asks with the name, renames, and an empty answer restores the zone", function()
   world(function()
     local ref = put(F:LiveStore(), finished(me(), 1, T0 - 86400, "Isle of Dorn", 3600, 100))
@@ -418,16 +456,20 @@ end)
 
 -- ── test mode ────────────────────────────────────────────────────────────────────────────────
 
-test("FarmTab: TD.Publish publishes the farm sample and clears it, and says so on the bus", function()
+test("FarmTab: the farm part publishes the farm sample and clears it, and says so on the bus (F77)", function()
+  -- red under: the sample still riding on the history part's TD.Publish (#51 F77 moved it).
   world(function()
+    NS.TestData.Publish({})
+    assertEqual(NS.State.testFarm, nil, "the history part's publish leaves the farm lists real")
+    NS.TestData.Publish(nil)
     local sent = {}
     local ev = NS.NewBusTarget()
     ev:RegisterMessage(NS.MSG.FARM_CHANGED, function(_, reason) sent[#sent + 1] = reason end)
-    NS.TestData.Publish({})
+    chat(function() FP:SetTestMode(true) end)
     assertTrue(NS.State.testFarm ~= nil, "published")
     assertTrue(F:ActiveStore() == NS.State.testFarm, "the lists read it")
     assertTrue(F:Store() ~= NS.State.testFarm, "no writer does")
-    NS.TestData.Publish(nil)
+    chat(function() FP:SetTestMode(false) end)
     assertEqual(NS.State.testFarm, nil, "cleared")
     ev:UnregisterAllMessages()
     assertEqual(table.concat(sent, ","), "store,store")
@@ -440,7 +482,7 @@ test("FarmTab: test mode publishes the sample, and combat start ends it and clea
   -- stays on the Farm tab or the sessions list in a fight.
   world(function()
     chat(function()
-      assertTrue(NS.BrowserTable:SetTestMode(true))
+      assertTrue(NS.BrowserTable:SetAllTestMode(true))
       assertTrue(NS.State.testFarm ~= nil, "test mode publishes the farm sample")
       assertEqual(FT.StoreKind(), "test")
       NS.BrowserTable:EndTestModeForCombat()
@@ -448,7 +490,7 @@ test("FarmTab: test mode publishes the sample, and combat start ends it and clea
     assertEqual(NS.State.testFarm, nil, "combat start cleared the farm sample")
     assertEqual(FT.StoreKind(), "live")
   end)
-  if NS.BrowserTable.testMode then NS.BrowserTable:SetTestMode(false) end
+  NS.BrowserTable:SetAllTestMode(false)
 end)
 
 test("FarmPanel: test mode's sample never reaches the panel, which shows the live session", function()
@@ -517,6 +559,233 @@ test("FarmPanel: a live session started over the test sample keeps its panel whe
     assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn")
   end)
   NS.BrowserTable:SetAllTestMode(false)
+end)
+
+-- ── test mode's farm windows (#51, F77) ──────────────────────────────────────────────────────
+
+--- A plain copy of db.global.farm, to prove test mode writes nothing to the saved sessions.
+local function snapshot(t)
+  if type(t) ~= "table" then return t end
+  local out = {}
+  for k, v in pairs(t) do out[k] = snapshot(v) end
+  return out
+end
+
+local function same(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+
+local function stars(entries)
+  local n = 0
+  for _, e in ipairs(entries) do if e.best then n = n + 1 end end
+  return n
+end
+
+test("FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77, F80)", function()
+  -- red under: a sample with no subzone, one day, one zone, or no best session.
+  local store = NS.FarmTestData.Build(T0)
+  local days, zones, subzones, n = {}, {}, {}, 0
+  for _, mine in pairs(store) do
+    for _, s in ipairs(mine.sessions) do
+      n = n + 1
+      assertTrue(type(s.primarySubzone) == "string" and s.primarySubzone ~= "", "session " .. n .. " has a subzone")
+      assertEqual(NS.FarmModel.PrimarySubzone(s, s.primaryZone), s.primarySubzone, "its subzone seconds agree")
+      assertEqual(s.name, NS.FarmModel.Place(s), "named for its zone and subzone")
+      days[FM.DayLabel(s.startedAt)] = true
+      zones[s.primaryZone] = true
+      subzones[s.primaryZone .. "/" .. s.primarySubzone] = true
+    end
+  end
+  local function count(t) local c = 0 for _ in pairs(t) do c = c + 1 end return c end
+  assertEqual(n, #NS.FarmTestData.SESSIONS)
+  assertTrue(count(days) >= 5, "several days")
+  assertTrue(count(zones) >= 3, "several zones")
+  assertTrue(count(subzones) > count(zones), "more than one subzone in a zone")
+  assertTrue(stars(FT.Rows(store, "test", {}, "ah")) >= 1, "a star")
+  local running = NS.FarmTestData.Running(T0)
+  assertTrue(type(running.subzone) == "string" and running.subzone ~= "", "the running sample stands in one")
+  assertEqual(running.primarySubzone, nil, "an open session has no primary subzone yet")
+end)
+
+test("FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)", function()
+  -- red under: the farm sample published by the history part only, a docked list that reads this
+  -- character's key (no sample session is under it), a window left on a sample after the part ends,
+  -- or a sample written to the saved store.
+  world(function()
+    seed()
+    local before = snapshot(NS.db.global.farm)
+    B:Show(); B:SelectTab("Farm")
+    assertEqual(#FT.list.data, 2, "the real sessions first, this character's")
+    chat(function() NS.Slash:OnSlash("farm test") end)
+    assertFalse(NS.BrowserTable.testMode == true, "the history part stays off")
+    assertTrue(FP:IsShown(), "the panel opens")
+    assertEqual(FP:Window().view, "full", "on the running sample")
+    assertTrue(FP:SessionsShown(), "the docked list opens with it")
+    M.__fireTimers()
+    local list = FP:SessionsWindow().list
+    assertEqual(#list.data, #NS.FarmTestData.SESSIONS, "the docked list holds the sample sessions")
+    assertTrue(stars(list.data) >= 1, "with a star")
+    assertEqual(list.data[1].ref.store, "test")
+    assertTrue(FP:SessionsWindow().testStrip:IsShown(), "marked Test")
+    assertEqual(#FT.list.data, #NS.FarmTestData.SESSIONS, "the Farm tab holds them too, every character's")
+    -- A row opens the summary and Details on a sample session, each marked Test.
+    local e = list.data[1]
+    FT.RowClick(e, "LeftButton")
+    FT.RowDoubleClick(e)
+    assertTrue(FD:SummaryWindow():IsShown(), "the summary on a sample session")
+    assertTrue(FD:SummaryWindow().testStrip:IsShown(), "its Test strip")
+    assertTrue(FD:IsShown(), "Details on a sample session")
+    assertTrue(FD:DetailsWindow().testStrip:IsShown(), "its Test strip")
+    assertTrue(same(NS.db.global.farm, before), "nothing written to the saved sessions")
+    chat(function() NS.Slash:OnSlash("farm test") end)
+    M.__fireTimers()
+    assertFalse(FP:IsShown(), "the panel test mode opened closes")
+    assertFalse(FP:SessionsShown(), "and the docked list")
+    assertFalse(FD:SummaryWindow():IsShown(), "the summary on a sample closes")
+    assertFalse(FD:IsShown(), "and Details")
+    assertEqual(FT.StoreKind(), "live")
+    assertEqual(#FT.list.data, 2, "the Farm tab reads the real sessions again, scoped to Current")
+    assertTrue(B:GetWindow():IsShown(), "the History window the player opened stays")
+    assertTrue(same(NS.db.global.farm, before), "nothing left in the saved sessions")
+  end)
+end)
+
+test("FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)", function()
+  -- red under: the Farm tab listing sample sessions unmarked, a mark on the other tabs, or an end
+  -- that stops the history part (off already) and leaves the sample.
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm")
+    local strip = B:GetWindow().testStrip
+    assertFalse(strip:IsShown(), "no mark on real sessions")
+    chat(function() FP:SetTestMode(true) end)
+    assertTrue(strip:IsShown(), "the Farm tab's sample is marked Test")
+    B:SelectTab("History")
+    assertFalse(strip:IsShown(), "the History tab shows no sample of the farm part")
+    B:SelectTab("Farm")
+    assertTrue(strip:IsShown(), "and the mark comes back with the tab")
+    chat(function() strip.onEnd() end)
+    assertEqual(NS.State.testFarm, nil, "the end stops the farm part")
+    assertFalse(FP.TestModeOn())
+    assertFalse(NS.BrowserTable.testMode == true, "the history part stays off")
+    assertFalse(strip:IsShown(), "and the mark goes")
+    assertEqual(#FT.list.data, 2, "the real sessions again")
+  end)
+end)
+
+test("FarmPanel: the docked list's Test strip end stops the farm part (F77 review)", function()
+  -- red under: the strip built with no end, which falls back to the history part's and leaves the sample.
+  world(function()
+    seed()
+    chat(function() FP:SetTestMode(true) end)
+    local strip = FP:SessionsWindow().testStrip
+    assertTrue(strip:IsShown(), "marked Test")
+    chat(function() strip.onEnd() end)
+    assertEqual(NS.State.testFarm, nil, "the sample is gone")
+    assertFalse(FP.TestModeOn(), "the farm part is off")
+    assertFalse(FP:SessionsShown(), "the list test mode opened closes")
+  end)
+end)
+
+test("FarmPanel: the summary's and Details' Test strip ends stop the farm part (F77 review)", function()
+  -- red under: either window's strip built with no end, which ends the history part instead.
+  world(function()
+    seed()
+    for _, which in ipairs({ "SummaryWindow", "DetailsWindow" }) do
+      chat(function() FP:SetTestMode(true) end)
+      M.__fireTimers()
+      local e = FP:SessionsWindow().list.data[1]
+      FT.RowClick(e, "LeftButton")
+      FT.RowDoubleClick(e)
+      local w = FD[which](FD)
+      assertTrue(w:IsShown() and w.testStrip:IsShown(), which .. " on a sample session, marked Test")
+      chat(function() w.testStrip.onEnd() end)
+      assertEqual(NS.State.testFarm, nil, which .. ": the sample is gone")
+      assertFalse(FP.TestModeOn(), which .. ": the farm part is off")
+      assertFalse(w:IsShown(), which .. ": the window on a sample closes")
+    end
+  end)
+end)
+
+test("FarmPanel: windows the player opened stay open through farm test mode and read the real sessions after (F77)", function()
+  -- Review focus 1. red under: test mode closing a panel, list or summary the player opened.
+  world(function()
+    local ref = put(F:LiveStore(), finished(me(), 1, T0 - 86400, "Isle of Dorn", 3600, 100))
+    FP:Show(); FP:ShowSessions()
+    FD:OpenSummary(ref)
+    chat(function() FP:SetTestMode(true) end)
+    assertEqual(#FP:SessionsWindow().list.data, #NS.FarmTestData.SESSIONS, "the sample while on")
+    chat(function() FP:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the player's panel stays")
+    assertTrue(FP:SessionsShown(), "the player's list stays")
+    assertTrue(FD:SummaryWindow():IsShown(), "the player's summary of a real session stays")
+    local data = FP:SessionsWindow().list.data
+    assertEqual(#data, 1, "the real session again")
+    assertEqual(data[1].ref.store, "live")
+    assertEqual(NS.State.testFarm, nil, "the sample is gone")
+  end)
+end)
+
+test("FarmPanel: a live session started in farm test mode takes the panel; ending the part keeps it (F77)", function()
+  -- Review focus 2. red under: the sample drawn over the live session, or the end closing its panel.
+  world(function()
+    chat(function() FP:SetTestMode(true) end)
+    local s = F:Start()
+    s.zone = "Isle of Dorn"
+    FP:Refresh()
+    assertEqual(FP:Window().hud.zone:GetText(), "Isle of Dorn", "the live session")
+    assertFalse(FP:Window().testStrip:IsShown(), "no Test strip over it")
+    chat(function() FP:SetTestMode(false) end)
+    assertTrue(FP:IsShown(), "the panel on a live session stays")
+    assertFalse(FP:SessionsShown(), "the list test mode opened closes")
+    assertEqual(F:Active(), s)
+    -- A live session already open with the panel closed: the part fills the lists, opens nothing.
+    FP:Hide()
+    chat(function() FP:SetTestMode(true) end)
+    assertFalse(FP:IsShown(), "the live session's panel is not opened by test mode")
+    assertEqual(FT.StoreKind(), "test", "the lists read the sample")
+    chat(function() FP:SetTestMode(false) end)
+  end)
+end)
+
+test("TestMode: /lh test reopens the farm panel closed while the farm part stayed on (F77, the #50 K2 cause)", function()
+  -- Since #50 K2 the parts are independent: the History strip's end stops History alone, and the
+  -- farm panel's close mark (or Escape) hides it with the farm part still on. The master act then
+  -- skipped the part as already on, so `/lh test` showed no farm window. red under: that skip.
+  world(function()
+    with(NS.Compat, { PlayerInCombat = function() return false end }, function()
+      chat(function() assertTrue(NS.BrowserTable:SetAllTestMode(true)) end)
+      FP:Hide()
+      B:Hide()
+      chat(function() NS.BrowserTable:SetTestMode(false) end)
+      assertTrue(FP.TestModeOn(), "the farm part is still on")
+      chat(function() NS.Slash:OnSlash("test") end)
+      assertTrue(NS.BrowserTable.AllTestOn(), "every part on")
+      assertTrue(FP:IsShown(), "the farm panel is back")
+      assertTrue(FP:SessionsShown(), "with its list")
+      assertTrue(B:GetWindow():IsShown(), "the History window too")
+      -- An already-on history part's window comes back the same way.
+      B:Hide()
+      chat(function() NS.Toasts:SetTestMode(false) end)
+      chat(function() NS.Slash:OnSlash("test") end)
+      assertTrue(B:GetWindow():IsShown(), "the History window is back")
+      chat(function() NS.BrowserTable:SetAllTestMode(false) end)
+    end)
+  end)
+  NS.BrowserTable:SetAllTestMode(false)
+end)
+
+test("FarmPanel: /lh farm test says what it did (F77)", function()
+  -- red under: a silent toggle, which reads as nothing happening when the panel was closed.
+  world(function()
+    local out = chat(function() NS.Slash:OnSlash("farm test") end)
+    assertEqual(out[#out], "farm test on")
+    out = chat(function() NS.Slash:OnSlash("farm test") end)
+    assertEqual(out[#out], "farm test off")
+  end)
 end)
 
 -- ── the sessions list ────────────────────────────────────────────────────────────────────────

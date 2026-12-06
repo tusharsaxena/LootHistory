@@ -9,14 +9,16 @@ local C = NS.Constants
 -- clock the caller read, so tests/test_farm_model.lua drives each rule with plain tables. The runtime
 -- (modules/Farm.lua, M4.1b) owns the store, the events, the deferrals and the messages.
 --
---   M.New(now, id, char, classFile, zone)       a fresh open session (§4.2), running from `now`
+--   M.New(now, id, char, classFile, zone, subzone)   a fresh open session (§4.2), running from `now`
 --   M.Elapsed / PausedSec / Bank / BankZone / Pause / Resume / IdleAt / SetZone      the clock (§5.2)
---   M.PrimaryZone / Close                       Finish's pure half (§5.4)
+--   M.PrimaryZone / PrimarySubzone / Close      Finish's pure half (§5.4; the subzone #51 F80)
+--   M.Place                                     a session's "Zone - Subzone" (the lists' Zone, #51 F80)
+--   M.Subzone                                   a subzone text read against its zone (one equal to it is none)
 --   M.Pack / Unpack / Log / TrimLog / TrimCap   the packed log and the two caps (§4.3)
 --   M.Totals / Value / PerHour                  the sums and the rates (§5.3, F8)
 --   M.ApplyGain / SetPrices / ApplyCost / ApplyCurrencyCost      the tallies (§5.5, §5.6, F4)
 --   M.NoteMob / MobSet                          the corpse ring (§5.7)
---   M.BestPerZone                               the sessions list's star (§5.9)
+--   M.BestPerZone                               the sessions list's star (§5.9), per zone and subzone
 --   M.OFFER_KINDS / OfferKind                   the instance offer's decision (D37)
 --   M.ACTIVITY / ActivityValue / ActivityLines  the activity tally's lines, in display order (§6)
 --   M.Clock / Short / Grouped / Signed / RateText / CopperText / DayLabel        display formatters
@@ -39,18 +41,43 @@ local function newActivity()
            quality = {}, rep = {}, xp = 0, skill = {}, looks = 0, currency = 0, deaths = 0 }
 end
 
---- A fresh open session, running from `now` in `zone` ("" when unknown). `zoneOrder` keeps the zones
---- in the order first seen, which PrimaryZone's tie rule reads.
-function M.New(now, id, char, classFile, zone)
+-- The place stretches since the clock last started (#51 F80), open-only: each entry opens a stretch
+-- in its zone and subzone at `t`, and the next one closes it. Only the idle back-bank reads it, to
+-- take the seconds past the last gain back from the subzones they were banked to. Bounded: past
+-- TRAIL_MAX the oldest goes (its stretch is then left whole by a back-bank).
+local TRAIL_MAX = 64
+
+local function markStretch(s, at)
+  local trail = s.subTrail
+  if not trail then trail = {}; s.subTrail = trail end
+  if #trail >= TRAIL_MAX then table.remove(trail, 1) end
+  trail[#trail + 1] = { t = at, z = s.zone, sb = s.subzone }
+end
+
+--- A subzone text read against its `zone`: the client answers some cities and instances with the
+--- zone's own name, which is no subzone (""), so the spot does not sit apart from the zone's own
+--- time as "Dornogal - Dornogal". nil (not read) stays nil.
+function M.Subzone(zone, subzone)
+  if subzone ~= nil and subzone == zone then return "" end
+  return subzone
+end
+
+--- A fresh open session, running from `now` in `zone` ("" when unknown) and `subzone` ("" with no
+--- subzone text, nil when not read; one equal to the zone is none, M.Subzone). `zoneOrder` keeps the
+--- zones in the order first seen, which PrimaryZone's tie rule reads; `subSec` keeps the seconds per
+--- zone and subzone (#51 F80).
+function M.New(now, id, char, classFile, zone, subzone)
   zone = zone or ""
+  subzone = M.Subzone(zone, subzone)
   local s = {
     v = M.VERSION, id = id, name = "", char = char, classFile = classFile,
     startedAt = now, activeSec = 0, runningSince = now, lastSeen = now,
-    zone = zone, zoneSince = now, zoneSec = {}, zoneOrder = {},
+    zone = zone, zoneSince = now, zoneSec = {}, zoneOrder = {}, subzone = subzone, subSec = {},
     items = {}, money = {}, currencies = {}, costs = {}, costCurrencies = {},
     activity = newActivity(), log = {}, logDropped = 0, mobRing = {}, mobPos = 0,
   }
   if zone ~= "" then s.zoneSec[zone], s.zoneOrder[1] = 0, zone end
+  markStretch(s, now)
   return s
 end
 
@@ -66,11 +93,23 @@ function M.PausedSec(s)
   return max(0, ((s.endedAt or s.startedAt) - s.startedAt) - s.activeSec)
 end
 
---- Bank the current zone's running seconds up to `at`, and restart its stretch there.
+-- Bank `sec` to `zone`'s `sub`; a subzone never read (nil, an open session saved before #51) banks none.
+local function bankSub(s, zone, sub, sec)
+  if sub == nil then return end
+  local all = s.subSec
+  if not all then all = {}; s.subSec = all end
+  local by = all[zone]
+  if not by then by = {}; all[zone] = by end
+  by[sub] = (by[sub] or 0) + sec
+end
+
+--- Bank the current zone's (and subzone's) running seconds up to `at`, and restart its stretch there.
 function M.BankZone(s, at)
   if s.runningSince and s.zone ~= "" then
     local from = max(s.zoneSince or s.runningSince, s.runningSince)
-    s.zoneSec[s.zone] = (s.zoneSec[s.zone] or 0) + max(0, at - from)
+    local sec = max(0, at - from)
+    s.zoneSec[s.zone] = (s.zoneSec[s.zone] or 0) + sec
+    bankSub(s, s.zone, s.subzone, sec)
   end
   s.zoneSince = at
 end
@@ -78,9 +117,11 @@ end
 -- Take back `over` seconds banked past `at` from the zone stretches that ended last, newest first.
 -- The stretches are read from the `z` lines (each opens its zone's stretch, the next one closes it);
 -- the start zone, before the first `z`, takes what is left. Each take is bounded by the stretch's
--- span past `at` and by the zone's seconds, so no zone goes below 0.
-local function takeBack(s, at, over)
-  local to
+-- span past `at` and by the zone's seconds, so no zone goes below 0. `since` is where the newest
+-- stretch was last banked to (a subzone move banks the zone too, #51 F80); with none since its `z`
+-- line, it is that line's own time and the take is 0.
+local function takeBack(s, at, over, since)
+  local to = since
   for i = #s.log, 1, -1 do
     if over <= 0 then return end
     local t, k, zone = M.Unpack(s.log[i])
@@ -101,23 +142,40 @@ local function takeBack(s, at, over)
 end
 
 -- After a back-bank to `at` from before the current zone's stretch began (the idle rule banking back
--- to a gain made in an earlier zone): the earlier zones already hold the seconds past `at`, so the
--- sum of zoneSec is clamped back to activeSec.
-local function unbankZones(s, at)
+-- to a gain made in an earlier zone or subzone): the earlier zones already hold the seconds past `at`,
+-- so the sum of zoneSec is clamped back to activeSec.
+local function unbankZones(s, at, since)
   local over = -s.activeSec
   for _, sec in pairs(s.zoneSec) do over = over + sec end
-  if over > 0 then takeBack(s, at, over) end
+  if over > 0 then takeBack(s, at, over, since) end
+end
+
+-- The same back-bank for the subzones (#51 F80): each stretch on the trail that ended past `at` gives
+-- back its seconds past `at`, newest first, never below 0. The newest stretch banked nothing.
+local function unbankSubs(s, at)
+  local trail = s.subTrail or {}
+  for i = #trail - 1, 1, -1 do
+    local e, to = trail[i], trail[i + 1].t
+    if to <= at then return end
+    local by = e.sb and s.subSec and s.subSec[e.z]
+    local have = by and by[e.sb]
+    if have then by[e.sb] = have - min(have, to - max(e.t, at)) end
+  end
 end
 
 --- Stop the clock at `at` (never before it started), banking the stretch. A paused session is left.
 function M.Bank(s, at)
   if not s.runningSince then return end
   at = max(at, s.runningSince)
-  local crossed = s.zoneSince ~= nil and at < s.zoneSince
+  local since = s.zoneSince
+  local crossed = since ~= nil and at < since
   M.BankZone(s, at)
   s.activeSec = s.activeSec + (at - s.runningSince)
   s.runningSince = nil
-  if crossed then unbankZones(s, at) end
+  if crossed then
+    unbankZones(s, at, since)
+    unbankSubs(s, at)
+  end
 end
 
 --- Pause for `reason` ("manual"|"idle"|"afk"|"standDown"), the clock banked at `at`; logs `p`.
@@ -130,6 +188,8 @@ end
 --- Start the clock again at `now`; logs `u`.
 function M.Resume(s, now)
   s.runningSince, s.zoneSince, s.pauseReason = now, now, nil
+  s.subTrail = nil
+  markStretch(s, now)
   M.Log(s, now, "u")
 end
 
@@ -143,18 +203,28 @@ function M.IdleAt(s, now, idleMinutes)
   return last
 end
 
---- Enter `zone` at `now`: the old zone banked, the new one remembered and logged (`z`). An empty or
---- unchanged zone changes nothing. Answers whether it changed.
-function M.SetZone(s, zone, now)
-  if not zone or zone == "" or zone == s.zone then return false end
+--- Enter `zone` and `subzone` at `now`: the old place banked, the new one remembered; a new zone is
+--- logged (`z`), a subzone move is not (#51 F80). An empty zone, or an unchanged zone and subzone,
+--- changes nothing. A nil `subzone` keeps the current one in the same zone; one equal to the zone is
+--- none (M.Subzone). Answers whether the zone changed.
+function M.SetZone(s, zone, now, subzone)
+  if not zone or zone == "" then return false end
+  subzone = M.Subzone(zone, subzone)
+  local moved = zone ~= s.zone
+  if subzone == nil and not moved then subzone = s.subzone end
+  if not moved and subzone == s.subzone then return false end
   M.BankZone(s, now)
-  s.zone = zone
-  if s.zoneSec[zone] == nil then
-    s.zoneSec[zone] = 0
-    s.zoneOrder[#s.zoneOrder + 1] = zone
+  s.subzone = subzone
+  if moved then
+    s.zone = zone
+    if s.zoneSec[zone] == nil then
+      s.zoneSec[zone] = 0
+      s.zoneOrder[#s.zoneOrder + 1] = zone
+    end
+    M.Log(s, now, "z", zone)
   end
-  M.Log(s, now, "z", zone)
-  return true
+  markStretch(s, now)
+  return moved
 end
 
 --- The zone with the most active seconds; a tie goes to the zone seen first. nil with none.
@@ -167,13 +237,37 @@ function M.PrimaryZone(s)
   return best
 end
 
+--- `zone`'s subzone with the most active seconds (#51 F80); a tie goes to the name first in byte
+--- order. Time with no subzone text ("") is a candidate of its own, and when it wins (or the zone has
+--- no subzone seconds) the answer is nil: the session is the zone's alone.
+function M.PrimarySubzone(s, zone)
+  local by = zone and s.subSec and s.subSec[zone]
+  local best, bestSec
+  for sub, sec in pairs(by or {}) do
+    if not bestSec or sec > bestSec or (sec == bestSec and sub < best) then best, bestSec = sub, sec end
+  end
+  if best == "" then return nil end
+  return best
+end
+
+--- A session's place (#51 F80): "Zone - Subzone", or the zone alone with no subzone (a session saved
+--- before #51 has none, and a subzone equal to the zone is none); "" with no zone. The lists' Zone
+--- column, their zone filters and the star's grouping all read it.
+function M.Place(s)
+  local zone, sub = s.primaryZone or "", s.primarySubzone
+  if zone ~= "" and sub and sub ~= "" and sub ~= zone then return zone .. " - " .. sub end
+  return zone
+end
+
 -- The fields a finished session no longer carries (§5.4).
-local OPEN_ONLY = { "runningSince", "pauseReason", "resumeOnLoad", "wasRunning", "mobRing", "mobPos", "lastSeen" }
+local OPEN_ONLY = { "runningSince", "pauseReason", "resumeOnLoad", "wasRunning", "mobRing", "mobPos", "lastSeen",
+  "subTrail" }
 
 --- Finish's pure half at `at`: the clock banked, then false when the log is empty (F6: the caller
 --- discards it). Otherwise the end stamps, the primary zone (else the current zone, else
---- `fallbackZone`, else "Unknown"), the name unless renamed, the totals snapshot, the log trimmed to
---- LOG_CAP and the open-only fields cleared; answers true.
+--- `fallbackZone`, else "Unknown") and its primary subzone (#51 F80), the name (its Place) unless
+--- renamed, the totals snapshot, the log trimmed to LOG_CAP and the open-only fields cleared; answers
+--- true.
 function M.Close(s, reason, at, fallbackZone)
   M.Bank(s, at)
   if #s.log == 0 then return false end
@@ -181,7 +275,8 @@ function M.Close(s, reason, at, fallbackZone)
   local zone = M.PrimaryZone(s)
   if not zone and s.zone ~= "" then zone = s.zone end
   s.primaryZone = zone or fallbackZone or "Unknown"
-  if s.name == "" then s.name = s.primaryZone end
+  s.primarySubzone = M.PrimarySubzone(s, s.primaryZone)
+  if s.name == "" then s.name = M.Place(s) end
   s.totals = M.Totals(s)
   M.TrimLog(s, true)
   for _, k in ipairs(OPEN_ONLY) do s[k] = nil end
@@ -490,7 +585,7 @@ function M.MobSet(s, out)
   return out
 end
 
--- ── best per zone (§5.9) ─────────────────────────────────────────────────────────────────────
+-- ── best per zone and subzone (§5.9, #51 F80) ─────────────────────────────────────────────────────────────────────
 
 local function rateOf(s, measure, basis)
   if (s.activeSec or 0) < F().MIN_RATE_SEC then return nil end
@@ -504,13 +599,14 @@ local function beats(s, rate, best)
   return s.startedAt < best.s.startedAt
 end
 
---- The ids of each zone's best session at `measure` (per hour on `basis`, gross when nil, eligible
---- from MIN_RATE_SEC active seconds; a tie to the earlier session), as a set.
+--- The ids of each place's best session (zone and subzone, M.Place, #51 F80: a session with no
+--- subzone is its zone's own place) at `measure` (per hour on `basis`, gross when nil, eligible from
+--- MIN_RATE_SEC active seconds; a tie to the earlier session), as a set.
 function M.BestPerZone(sessions, measure, basis)
   local best = {}
   for _, s in ipairs(sessions) do
-    local rate, zone = rateOf(s, measure, basis), s.primaryZone
-    if rate and zone and beats(s, rate, best[zone]) then best[zone] = { s = s, rate = rate } end
+    local rate, place = rateOf(s, measure, basis), s.primaryZone and M.Place(s)
+    if rate and place and beats(s, rate, best[place]) then best[place] = { s = s, rate = rate } end
   end
   local ids = {}
   for _, b in pairs(best) do ids[b.s.id] = true end

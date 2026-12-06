@@ -168,7 +168,7 @@ function M.LayoutFor(fid)
   t.grow = f.grow == "down" and "DOWN" or "UP"
   t.shown, t.width, t.rowHeight, t.iconSize = shownOf(fid, f.shown), f.width, f.rowHeight, f.iconSize
   t.padding, t.gap, t.align, t.iconSide = f.padding, f.gap, f.align, f.iconSide
-  -- The Top right slot draws at the toast's corner, the title fitted before it (#43, F45), always.
+  -- The Row 1 right slot (`tr`) draws at the toast's corner, the title fitted before it (#43, F45), always.
   t.countEdge = true
   return t
 end
@@ -356,7 +356,7 @@ end
 
 -- The fields a later gain of the same key moves forward (the newest read wins). `levelUp` is not one:
 -- a level gained inside the merge window stays gained (it is ORed below, as newLook is).
-local MOVING = { "standing", "threshold", "rank", "label", "level", "cur", "max", "new" }
+local MOVING = { "standing", "threshold", "rank", "label", "level", "cur", "max", "new", "barValue", "barMax" }
 -- An appearance burst shows the latest look.
 local LATEST_LOOK = { "id", "itemID", "link", "name", "quality", "icon" }
 

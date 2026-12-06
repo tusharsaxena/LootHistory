@@ -8,10 +8,16 @@ local C = NS.Constants
 -- toast type's (`kind`), on one feed, and says which ELEMENTS draw in which SLOT:
 --
 --   icon          the overlay on the icon (today: an item's level)
---   tl, tr        the title row's left and right (today: the name, with a reputation's standing or
---                 an XP gain's level before it, and the count)
---   r1l .. r3r    three bottom rows of a left and a right slot (F27): today row 1 is the counts,
---                 cap or progress and the source, row 2 an item's price, row 3 its upgrade
+--   tl, tr        Row 1 left and Row 1 right, the title row (today: the name, with a reputation's
+--                 standing or an XP gain's level before it, and the count)
+--   r1l, r1r      Row 2 left and Row 2 right (today: the counts, cap or progress, and the source)
+--   r2l, r2r      Row 3 left and Row 3 right (today: an item's prices and its upgrade)
+--
+-- #51 F81 (docs/superpowers/specs/2026-12-06-51-feedback-round-7-design.md): the layout is three rows
+-- of a left and a right slot. The keys kept their stored names (the title row is still `tl`/`tr`, and
+-- `r1*`/`r2*` are the editor's Rows 2 and 3), so no stored key changes meaning; the former bottom row
+-- (`r3l`, `r3r`) is retired, and its elements fold onto the end of Row 3 on the same side: on read
+-- (Normalize) and once, in place, on core/Database.lua's v22 step (MigrateStoredRows).
 --
 -- Round 3 (#43, docs/superpowers/specs/2026-12-03-43-toast-feedback-design.md) retired the full-width
 -- line (`sub`, F44): Normalize moves a stored layout's sub elements into a bottom row's left slot.
@@ -32,10 +38,13 @@ local C = NS.Constants
 
 local K = C.GainKind
 
-TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r", "r3l", "r3r" }
+TL.SLOTS = { "icon", "tl", "tr", "r1l", "r1r", "r2l", "r2r" }
 local IS_SLOT = {}
 for _, s in ipairs(TL.SLOTS) do IS_SLOT[s] = true end
-TL.ROW_SLOTS = { { "r1l", "r1r" }, { "r2l", "r2r" }, { "r3l", "r3r" } }
+-- The rows under Row 1 (the title pair): Row 2 and Row 3, each { left, right }.
+TL.ROW_SLOTS = { { "r1l", "r1r" }, { "r2l", "r2r" } }
+-- The retired bottom row's slots and where their elements go (#51 F81): the end of Row 3, same side.
+local RETIRED_ROW = { { "r3l", "r2l" }, { "r3r", "r2r" } }
 
 -- The separators, by stored word (F17), and the custom one's stored text beside it.
 TL.SEPARATORS = { space = " ", pipe = " | ", dot = " \194\183 ", slash = " / ", dash = " \226\128\147 ",
@@ -62,62 +71,66 @@ local COMMON = { { id = "change", label = "Change" }, { id = "amount", label = "
                  { id = "progress", label = "Progress" } }
 local NOTHING = "Draws nothing on %s toast (%s)"
 local NOTHING_HEAD = NOTHING:match("^(.-) %%s")
+-- #51 F82 (the spec's Element review): Total means "how much you hold", so it draws on item, money and
+-- currency only; on reputation, XP and skill it repeated Progress's left number and draws nothing.
 local COMMON_DESC = {
   [K.ITEM] = {
-    change = "How many this gain added (+1, +20)",
-    amount = "How many you hold now, every container together (132 held)",
+    change = "How many this toast is for (x20)",
+    amount = "How many you hold now, the containers Held by container counts together (132 held)",
     progress = NOTHING:format("an item", "an item has no next step"),
   },
   [K.GOLD] = {
     change = "The money this gain added (12g 34s 56c)",
-    amount = NOTHING:format("a money", "Held by container shows what you hold"),
+    amount = "The money you hold now, the warband's too while the ledger is on (1,234g held)",
     progress = NOTHING:format("a money", "money has no next step"),
   },
   [K.CURRENCY] = {
-    change = "How much this gain added (+40)",
+    change = "How many this toast is for (x40)",
     amount = "How much of it you hold now (1,910 held)",
-    progress = "How much you hold out of its cap (1,910 / 2,000)",
+    progress = "How much you hold, or earned this season, out of its cap; nothing with no cap (1,910 / 2,000)",
   },
   [K.REPUTATION] = {
     change = "How much reputation this gain added or took (+250, -75)",
-    amount = "Your standing and reputation now (Honored 4,250)",
-    progress = "Reputation toward the next standing (4,250 / 12,000)",
+    amount = NOTHING:format("a reputation", "Standing and Progress show it"),
+    progress = "Reputation inside the standing, toward the next; the paragon bar while paragon is on (4,250 / 12,000)",
   },
   [K.APPEARANCE] = {
-    change = "How many appearances this toast is for (+1)",
+    change = "How many appearances this toast is for; a burst inside the merge window sums (+3)",
     amount = NOTHING:format("an appearance", "an appearance is collected or not"),
     progress = NOTHING:format("an appearance", "an appearance has no next step"),
   },
   [K.XP] = {
     change = "The experience this gain added (+1,500 XP)",
-    amount = "Your experience into this level now (61,200 XP)",
+    amount = NOTHING:format("an experience", "Progress shows how far into the level"),
     progress = "How far into this level you are (62.4% of level, or Level 71 on a level-up)",
   },
   [K.SKILL] = {
     change = "How many skill points this gain added (+1)",
-    amount = "Your skill now (skill 87)",
+    amount = NOTHING:format("a skill-up", "Progress shows your skill"),
     progress = "Your skill out of its cap (87 / 100)",
   },
 }
 local SOURCE = { id = "source", label = "Source", desc = "Where it came from, while Source tag is on (Kill, Mail, Quest)" }
+-- #51 F82's shared new elements: To go, Session total, Per hour, Equip slot and Item type, one name on
+-- every type. The farm-aware ones draw only while a farm session runs.
 local OWN = {
   [K.ITEM] = {
     { id = "name", label = "Name", desc = "The item's name, in its quality color (Sample upgrade)" },
-    { id = "count", label = "Count", desc = "How many this toast is for (x20)" },
     { id = "ilvl", label = "Item level", desc = "The item's level, while Item level badge is on (639)" },
     { id = "upgrade", label = "Upgrade", desc = "Item levels over what you wear in that slot (+13 over equipped)" },
-    { id = "price", label = "Price",
+    { id = "price", label = "Price (Prices pick)",
       desc = "The value by the feed's Prices pick: vendor, AH, the higher or both (Vendor 5g 20s · AH 48g)" },
-    { id = "ah", label = "AH price", desc = "What this many fetch on the auction house (AH 48g)" },
-    { id = "vendor", label = "Vendor price", desc = "What a vendor pays for this many (Vendor 5g 20s)" },
+    { id = "ah", label = "AH price", desc = "What this many fetch on the auction house, unless Prices is None (AH 48g)" },
+    { id = "vendor", label = "Vendor price", desc = "What a vendor pays for this many, unless Prices is None (Vendor 5g 20s)" },
     SOURCE,
-    { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloth, Trade Goods)" },
+    { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloth, Herb)" },
+    { id = "slot", label = "Equip slot", desc = "Where the gear goes; nothing for an item you cannot wear (Chest, One-Hand)" },
     { id = "bind", label = "Bind type", desc = "How the item binds (Binds when equipped, Soulbound, Warbound)" },
     { id = "bags", label = "Held by container",
       desc = "How many you hold, by container, while Counts is on (bags 12, bank 120)" },
+    { id = "sessionTotal", label = "Session total", desc = "How many you looted this farm session, while one runs (x84 this session)" },
   },
   [K.GOLD] = {
-    { id = "name", label = "Looted", desc = "The money looted, in coins (12g 34s 56c)" },
     { id = "bags", label = "Held by container", desc = "The money you hold, by container, while Counts is on (bags 1,234g)" },
     SOURCE,
     { id = "sessionTotal", label = "Session total", desc = "Money looted this farm session, while one runs (Session 456g)" },
@@ -125,35 +138,63 @@ local OWN = {
   },
   [K.CURRENCY] = {
     { id = "name", label = "Name", desc = "The currency's name, in its quality color (Valorstones)" },
-    { id = "count", label = "Count", desc = "How many this toast is for (x40)" },
-    { id = "cap", label = "Held / cap", desc = "How much you hold out of its cap, warning near it (1,910 / 2,000)" },
     { id = "weeklyCap", label = "Weekly cap", desc = "What you earned this week out of its weekly cap (300 / 500 this week)" },
+    { id = "remaining", label = "To go", desc = "How much more fits under its cap, warning near it; Capped at it, nothing with no cap (90 to cap)" },
     SOURCE,
+    { id = "sessionTotal", label = "Session total", desc = "How much you gained this farm session, while one runs (+320 this session)" },
   },
   [K.REPUTATION] = {
-    { id = "standing", label = "Standing", desc = "The standing's name, before the title in Top left (Honored)" },
+    { id = "standing", label = "Standing", desc = "The standing's name; first in Row 1 left it leads the title (Honored)" },
     { id = "name", label = "Faction", desc = "The faction's name, in the reputation color (Sample faction)" },
+    { id = "remaining", label = "To go", desc = "Reputation still needed for the next standing (7,750 to next)" },
     SOURCE,
+    { id = "sessionTotal", label = "Session total", desc = "Reputation gained this farm session, while one runs (+1,250 this session)" },
+    { id = "warband", label = "Warband", desc = "Says so on a reputation your whole warband shares (Warband)",
+      feature = "warbandBank" },
   },
   [K.APPEARANCE] = {
     { id = "name", label = "Name", desc = "The appearance's name, in its quality color (Sample appearance)" },
-    SOURCE,
-    { id = "look", label = "Appearance collected", desc = "Says a new look was collected (Appearance collected)" },
-    { id = "sourceItem", label = "Source item", desc = "The item the appearance came from (Sample source item)" },
+    { id = "source", label = "Source",
+      desc = "Where it came from, a best guess, while Source tag is on (Kill, Quest)" },
+    { id = "look", label = "New look",
+      desc = "New look when the look is new to your collection, New source when you owned it from another item (New look)" },
+    { id = "itemType", label = "Item type", desc = "The item's type (Plate, Cloak)" },
+    { id = "slot", label = "Equip slot", desc = "Where the item goes (Chest, Back)" },
   },
   [K.XP] = {
-    { id = "level", label = "Level", desc = "Your level, before the title in Top left (70)" },
+    { id = "level", label = "Level", desc = "Your level; first in Row 1 left it leads the title (70)" },
     { id = "name", label = "Title", desc = "The word Experience, in the XP color (Experience)" },
-    { id = "percent", label = "Percent of level", desc = "How far into your level you are now (62.4% of level)" },
+    { id = "remaining", label = "To go", desc = "Experience still needed for the next level (36,800 to level)" },
     { id = "rested", label = "Rested", desc = "Your rested experience (Rested 12,000)" },
+    { id = "source", label = "Source", desc = "A kill or a quest, while Source tag is on (Kill, Quest)" },
+    { id = "sessionTotal", label = "Session total", desc = "Experience gained this farm session, while one runs (+182,000 this session)" },
+    { id = "perHour", label = "Per hour", desc = "Experience per hour this farm session, while one runs (410,000 per hour)" },
   },
   [K.SKILL] = {
-    { id = "name", label = "Name", desc = "The profession's name and your skill now (Sample profession 87)" },
-    { id = "skillCap", label = "Skill cap", desc = "The highest your skill goes today (cap 100)" },
+    { id = "name", label = "Name", desc = "The profession's name, in the skill color (Sample profession)" },
+    { id = "remaining", label = "To go", desc = "Skill points left before the cap; Capped at it (13 to cap)" },
   },
 }
 
-local LISTS, OFFERS, NOOPS = {}, {}, {}
+-- #51 F82: one element per datum. A retired id is renamed to the one that draws the same thing, per
+-- kind (Normalize on read, and core/Database.lua's v23 step in place); one already in that slot wins.
+local RENAMES = {
+  [K.ITEM] = { count = "change" },
+  [K.CURRENCY] = { count = "change", cap = "progress" },
+  [K.GOLD] = { name = "change" },
+  [K.APPEARANCE] = { sourceItem = "name" },
+  [K.SKILL] = { skillCap = "progress" },
+  [K.XP] = { percent = "progress" },
+}
+-- The shared elements #51 F82 turned into draws-nothing on a kind: removed from a stored layout.
+local REMOVED = {
+  [K.REPUTATION] = { amount = true },
+  [K.XP] = { amount = true },
+  [K.SKILL] = { amount = true },
+}
+TL.RENAMES, TL.REMOVED = RENAMES, REMOVED   -- tests
+
+local LISTS, OFFERS, NOOPS, GATED = {}, {}, {}, {}
 for kind, own in pairs(OWN) do
   local list, offers, noops = {}, {}, {}
   for _, e in ipairs(COMMON) do
@@ -163,32 +204,63 @@ for kind, own in pairs(OWN) do
     if desc:sub(1, #NOTHING_HEAD) == NOTHING_HEAD then noops[e.id] = true end
   end
   NOOPS[kind] = noops
-  for _, e in ipairs(own) do list[#list + 1] = e; offers[e.id] = true end
+  for _, e in ipairs(own) do
+    list[#list + 1] = e
+    offers[e.id] = e.feature or true
+    if e.feature then GATED[kind] = true end
+  end
   LISTS[kind], OFFERS[kind] = list, offers
 end
 local NONE = {}
 
---- The elements kind `kind` offers, in the editor's order: { { id, label, desc }, ... }. Read-only.
-function TL.ElementsFor(kind) return LISTS[kind] or NONE end
+-- An element's feature gate (#51 F82): an OWN entry's optional `feature` names a C.FEATURE key, read at
+-- call time (clients-§3/§4, never ClientKey); an element whose feature is off is neither listed, nor
+-- placeable, nor kept by Normalize.
+local function gateOpen(feature)
+  return feature == true or (type(feature) == "string" and C.FEATURE[feature] == true)
+end
 
---- Whether kind `kind` offers element `id`.
-function TL.Offers(kind, id) return OFFERS[kind] ~= nil and OFFERS[kind][id] == true end
+--- The elements kind `kind` offers on this client, in the editor's order: { { id, label, desc }, ... }.
+--- Read-only.
+function TL.ElementsFor(kind)
+  local list = LISTS[kind]
+  if not list then return NONE end
+  if not GATED[kind] then return list end
+  local out = {}
+  for _, e in ipairs(list) do
+    if gateOpen(e.feature or true) then out[#out + 1] = e end
+  end
+  return out
+end
+
+--- Whether kind `kind` offers element `id` on this client.
+function TL.Offers(kind, id)
+  local offers = OFFERS[kind]
+  return offers ~= nil and offers[id] ~= nil and gateOpen(offers[id])
+end
 
 --- Whether shared element `id` draws nothing on kind `kind` (its description says so; #45 F55).
 function TL.DrawsNothing(kind, id) return NOOPS[kind] ~= nil and NOOPS[kind][id] == true end
 
 -- ── the default layouts (F19: today's toasts) ────────────────────────────────────────────────
 
+-- #51 F82: each type's default redone for the three rows (the spec's Default layouts). Item, money,
+-- currency and appearance draw what they drew before, the renames applied; reputation moves Change to
+-- Row 1 right, XP gains its title and To go, and skill gains Row 2 (Name no longer carries the rank).
 local DEFAULTS = {
-  [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-               r2l = { "vendor" }, r2r = { "ah" }, r3l = { "upgrade" } },
+  [K.ITEM] = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
+               r2l = { "vendor", "upgrade" }, r2r = { "ah" } },
   [K.GOLD] = { tl = { "change" }, r1l = { "bags" }, r1r = { "source" } },
-  [K.CURRENCY] = { tl = { "name" }, tr = { "count" }, r1l = { "cap" }, r1r = { "source" } },
-  [K.REPUTATION] = { tl = { "standing", "change", "name" }, r1l = { "progress" }, r1r = { "source" } },
+  [K.CURRENCY] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
+  [K.REPUTATION] = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" } },
   [K.APPEARANCE] = { tl = { "name" }, r1l = { "look" }, r1r = { "source" } },
-  [K.XP] = { tl = { "level", "change" }, r1l = { "progress" } },
-  [K.SKILL] = { tl = { "name", "change" } },
+  [K.XP] = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" } },
+  [K.SKILL] = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
 }
+
+-- A default slot of two or more elements that is joined by a separator other than the space, so the
+-- default reads like the presets (TL.Build's D.LAYOUT_SEP): the item's Row 3 left, Vendor and Upgrade.
+local DEFAULT_SEPS = { [K.ITEM] = { r2l = "dot" } }
 
 -- The kinds whose icon is fixed (F46): only these keep a picked `layout.icon`. An item or a currency
 -- always draws its own.
@@ -211,10 +283,40 @@ end
 
 --- A fresh copy of kind `kind`'s default layout: every slot present, today's elements placed.
 function TL.Default(kind)
-  return fromSpec(kind, DEFAULTS[kind] or NONE)
+  local out = fromSpec(kind, DEFAULTS[kind] or NONE)
+  for slot, sep in pairs(DEFAULT_SEPS[kind] or NONE) do out.slots[slot].sep = sep end
+  return out
 end
 
---- Whether bottom row `n` (1..3) is on: one of its two slots holds an element.
+local PREFIX_IDS = { standing = true, level = true }
+
+--- A fresh layout of kind `kind` from the slot -> elements spec `d` (the presets' layouts, #51 F83):
+--- every slot present, each slot of two or more elements joined by separator `sep` (a TL.SEPARATORS
+--- word), except Row 1 left led by a Standing or Level prefix, which is not joined. Elements the kind
+--- does not offer on this client are left out (Warband on WoW Forever).
+function TL.Build(kind, d, sep)
+  local out = fromSpec(kind, d or NONE)
+  for _, slot in ipairs(TL.SLOTS) do
+    local s, list = out.slots[slot], {}
+    for _, id in ipairs(s.elements) do
+      if TL.Offers(kind, id) then list[#list + 1] = id end
+    end
+    s.elements = list
+    local prefixed = slot == "tl" and PREFIX_IDS[list[1]]
+    if #list > 1 and not prefixed and TL.SEPARATORS[sep] then s.sep = sep end
+  end
+  return out
+end
+
+--- Whether layouts `a` and `b` place the same elements in the same slots (style not compared).
+function TL.SamePlacement(a, b)
+  for _, slot in ipairs(TL.SLOTS) do
+    if table.concat(a.slots[slot].elements, ",") ~= table.concat(b.slots[slot].elements, ",") then return false end
+  end
+  return true
+end
+
+--- Whether row `n` under Row 1 (1: Row 2, 2: Row 3; TL.ROW_SLOTS) is on: one of its two slots holds an element.
 function TL.RowOn(layout, n)
   local pair = TL.ROW_SLOTS[n]
   if not (pair and type(layout) == "table" and type(layout.slots) == "table") then return false end
@@ -247,14 +349,30 @@ local function size(v)
   return math.max(TL.SIZE_MIN, math.min(TL.SIZE_MAX, math.floor(v + 0.5)))
 end
 
--- A slot's elements: the type offers each, each once, in the stored order.
-local function normElements(s, list, kind)
+-- What stored element `id` of kind `kind` reads as on #51 F82's registry: its new id when renamed, nil
+-- when removed, else itself.
+local function liveId(kind, id)
+  local gone = REMOVED[kind]
+  if gone and gone[id] then return nil end
+  local r = RENAMES[kind]
+  return r and r[id] or id
+end
+
+-- A slot's elements: the type offers each, each once, in the stored order; a retired id renamed to its
+-- survivor (#51 F82), or dropped when the survivor is already in the slot. `from[id]` records the stored
+-- id each kept element came from, for its color override.
+local function normElements(s, list, kind, from)
   if type(list) ~= "table" then return end
-  local placed = {}
+  local here, placed = {}, {}
   for _, id in ipairs(list) do
-    if type(id) == "string" and TL.Offers(kind, id) and not placed[id] then
-      placed[id] = true
-      s.elements[#s.elements + 1] = id
+    if type(id) == "string" then here[id] = true end
+  end
+  for _, id in ipairs(list) do
+    local live = type(id) == "string" and liveId(kind, id) or nil
+    if live and not (live ~= id and here[live]) and not placed[live] and TL.Offers(kind, live) then
+      placed[live] = true
+      s.elements[#s.elements + 1] = live
+      from[live] = id
     end
   end
 end
@@ -270,12 +388,13 @@ end
 local function normSlot(raw, kind)
   local s = newSlot()
   if type(raw) ~= "table" then return s end
-  normElements(s, raw.elements, kind)
+  local from = {}
+  normElements(s, raw.elements, kind, from)
   normSep(s, raw)
   if COLOR_MODES[raw.colorMode] then s.colorMode = raw.colorMode end
   s.color = color(raw.color)
   if type(raw.colors) == "table" then
-    for _, id in ipairs(s.elements) do s.colors[id] = color(raw.colors[id]) end
+    for _, id in ipairs(s.elements) do s.colors[id] = color(raw.colors[from[id]]) end
   end
   s.size = size(raw.size)
   if type(raw.font) == "string" and raw.font ~= "" then s.font = raw.font end
@@ -284,22 +403,51 @@ local function normSlot(raw, kind)
   return s
 end
 
--- The bottom rows' left slots, in the order the retired `sub` slot's elements look for an empty one.
-local SUB_TARGETS = { "r1l", "r2l", "r3l" }
+-- The left slots under Row 1, in the order the retired `sub` slot's elements look for an empty one.
+local SUB_TARGETS = { "r1l", "r2l" }
 
---- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty bottom-left
---- slot (row 1, 2, then 3), else the end of Row 3 left, each element once in its new slot. Only the
---- elements move; the old slot's style is dropped.
+--- Move the retired full-width slot's elements (F44) onto `out`: the end of the first empty left slot
+--- under Row 1 (Row 2, then Row 3), else the end of Row 3 left, each element once in its new slot. Only
+--- the elements move; the old slot's style is dropped.
 local function migrateSub(out, rawSub, kind)
   local moved = normSlot(rawSub, kind).elements
   if #moved == 0 then return end
-  local target = "r3l"
+  local target = "r2l"
   for _, slot in ipairs(SUB_TARGETS) do
     if #out.slots[slot].elements == 0 then target = slot; break end
   end
   local list = out.slots[target].elements
   for _, id in ipairs(moved) do
     if not indexIn(list, id) then list[#list + 1] = id end
+  end
+end
+
+--- Append the element ids `ids` to slot table `dst`, each once (one already there stays where it is),
+--- each moved one's color override from `colors` with it (#51 F81). Non-string ids are skipped.
+local function appendMoved(dst, ids, colors)
+  if type(dst.elements) ~= "table" then dst.elements = {} end
+  local list = dst.elements
+  for _, id in ipairs(ids) do
+    if type(id) == "string" and not indexIn(list, id) then
+      list[#list + 1] = id
+      local c = type(colors) == "table" and colors[id] or nil
+      if c ~= nil then
+        if type(dst.colors) ~= "table" then dst.colors = {} end
+        dst.colors[id] = c
+      end
+    end
+  end
+end
+
+--- Fold a stored layout's retired bottom row (#51 F81) onto `out`, normalized: each side's elements go
+--- to the end of Row 3 on that side, once each, their color overrides with them; the old slots' style
+--- is dropped.
+local function foldRetiredRow(out, rawSlots, kind)
+  for _, pair in ipairs(RETIRED_ROW) do
+    if rawSlots[pair[1]] ~= nil then
+      local moved = normSlot(rawSlots[pair[1]], kind)
+      appendMoved(out.slots[pair[2]], moved.elements, moved.colors)
+    end
   end
 end
 
@@ -312,19 +460,136 @@ end
 
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
 --- element the kind offers kept once per slot (an element may sit in several slots, F36), the
---- separator, color mode and style validated; a stored `sub` slot's elements moved into a bottom row
---- (F44); `icon` kept only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default.
---- Never writes `raw`.
+--- separator, color mode and style validated; the retired bottom row's elements folded onto the end of
+--- Row 3 (#51 F81), then a stored `sub` slot's elements moved into a row's left slot (F44); `icon` kept
+--- only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default. Never writes `raw`.
 function TL.Normalize(raw, kind)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
+  foldRetiredRow(out, raw.slots, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
   return out
 end
 
+-- ── the v22 row fold (#51 F81) ───────────────────────────────────────────────────────────────
+
+--- core/Database.lua's v22 step on one STORED layout `raw` (#51 F81): the retired bottom row's elements
+--- go to the end of Row 3 on the same side, once each (an element already there stays put), their color
+--- overrides with them, and the old `r3l` / `r3r` keys are removed, whatever they held. No slot is made
+--- for nothing. Edits `raw` in place; answers 1 when it removed an old key, else 0. Idempotent.
+function TL.FoldStoredRows(raw)
+  local slots = type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local changed = 0
+  for _, pair in ipairs(RETIRED_ROW) do
+    local src = slots[pair[1]]
+    if src ~= nil then
+      local ids = type(src) == "table" and type(src.elements) == "table" and src.elements or NONE
+      if #ids > 0 then
+        local dst = slots[pair[2]]
+        if type(dst) ~= "table" then dst = {}; slots[pair[2]] = dst end
+        appendMoved(dst, ids, src.colors)
+      end
+      slots[pair[1]] = nil
+      changed = 1
+    end
+  end
+  return changed
+end
+
+--- core/Database.lua's v22 step on one STORED feed table `f`: TL.FoldStoredRows on each kind's stored
+--- layout. Answers the layouts changed.
+function TL.MigrateStoredRows(f)
+  local layouts = type(f) == "table" and f.layouts
+  if type(layouts) ~= "table" then return 0 end
+  local n = 0
+  for _, raw in pairs(layouts) do n = n + TL.FoldStoredRows(raw) end
+  return n
+end
+
+-- ── the v23 element review (#51 F82) ─────────────────────────────────────────────────────────
+
+--- One stored slot table's elements for kind `kind`, in place: a retired id renamed to its survivor
+--- (or removed when the survivor is already in the slot), a removed shared element taken out, a color
+--- override moved with its element and a gone element's dropped. Answers whether it changed.
+local function reviewSlot(slot, kind)
+  local els = type(slot) == "table" and slot.elements
+  if type(els) ~= "table" then return false end
+  local colors = type(slot.colors) == "table" and slot.colors or nil
+  local here, out, changed = {}, {}, false
+  for _, id in ipairs(els) do here[id] = true end
+  for _, id in ipairs(els) do
+    local live = id
+    if type(id) == "string" then live = liveId(kind, id) end
+    if live == id then
+      out[#out + 1] = id
+    else
+      changed = true
+      if live ~= nil and not here[live] then
+        out[#out + 1], here[live] = live, true
+        if colors and colors[live] == nil then colors[live] = colors[id] end
+      end
+      if colors then colors[id] = nil end
+    end
+  end
+  if changed then slot.elements = out end
+  return changed
+end
+
+local function heldAnywhere(slots, id)
+  for _, s in pairs(slots) do
+    if type(s) == "table" and type(s.elements) == "table" and indexIn(s.elements, id) then return true end
+  end
+  return false
+end
+
+--- A stored skill layout that holds Name and no Progress anywhere gets Progress right after Name (in
+--- the first slot, TL.SLOTS order, holding it): Name no longer carries the rank (#51 F82).
+local function keepSkillRank(slots)
+  if heldAnywhere(slots, "progress") then return false end
+  for _, name in ipairs(TL.SLOTS) do
+    local s = slots[name]
+    local at = type(s) == "table" and type(s.elements) == "table" and indexIn(s.elements, "name")
+    if at then
+      table.insert(s.elements, at + 1, "progress")
+      return true
+    end
+  end
+  return false
+end
+
+--- core/Database.lua's v23 step on one STORED layout `raw` of kind `kind` (#51 F82): every slot's
+--- retired ids renamed or removed (reviewSlot), then the skill rank rule. Edits `raw` in place; answers
+--- 1 when it changed anything, else 0. Idempotent. Never consults the client: a Retail-only element
+--- stays stored, and Normalize leaves it out on a client without the feature.
+function TL.ReviewStoredLayout(raw, kind)
+  local slots = type(raw) == "table" and raw.slots
+  if type(slots) ~= "table" then return 0 end
+  local changed = false
+  for _, slot in pairs(slots) do
+    if reviewSlot(slot, kind) then changed = true end
+  end
+  if kind == K.SKILL and keepSkillRank(slots) then changed = true end
+  return changed and 1 or 0
+end
+
+--- core/Database.lua's v23 step on one STORED feed table `f`: TL.ReviewStoredLayout on each kind's
+--- stored layout (keyed by its kind). Answers the layouts changed.
+function TL.MigrateStoredElements(f)
+  local layouts = type(f) == "table" and f.layouts
+  if type(layouts) ~= "table" then return 0 end
+  local n = 0
+  for kind, raw in pairs(layouts) do n = n + TL.ReviewStoredLayout(raw, kind) end
+  return n
+end
+
 -- ── the v19 price split (#45 F54) ────────────────────────────────────────────────────────────
+
+-- The rows the v19 step split, as they stood before #51 F81 retired the bottom row: v19 runs on the
+-- ladder before v22 folds that row, so it still splits a Price stored there.
+local V19_ROWS = { { "r1l", "r1r" }, { "r2l", "r2r" }, { "r3l", "r3r" } }
 
 local function isEmptySlot(s)
   return type(s) ~= "table" or type(s.elements) ~= "table" or #s.elements == 0
@@ -350,7 +615,7 @@ function TL.SplitStoredPrice(raw)
   local slots = type(raw) == "table" and raw.slots
   if type(slots) ~= "table" then return 0 end
   local n = 0
-  for _, pair in ipairs(TL.ROW_SLOTS) do
+  for _, pair in ipairs(V19_ROWS) do
     local left, right = slots[pair[1]], slots[pair[2]]
     local at = not isEmptySlot(left) and indexIn(left.elements, "price")
     if at and isEmptySlot(right) then
@@ -364,9 +629,10 @@ function TL.SplitStoredPrice(raw)
 end
 
 -- The Item default before #45 (F54), when one Price element drew both prices: what a feed with no
--- stored Item layout drew.
+-- stored Item layout drew, in #51 F81's three rows (its bottom row's Upgrade at the end of Row 3 left, as
+-- v22 would have folded it).
 local PRE_SPLIT_ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "count" }, r1l = { "bags" }, r1r = { "source" },
-                         r2l = { "price" }, r3l = { "upgrade" } }
+                         r2l = { "price", "upgrade" } }
 
 --- core/Database.lua's v19 step on one STORED feed table `f` (#45 F54, and F54+ of 2026-12-04): under
 --- Prices: Both (unset reads Both) a stored Item layout is split (TL.SplitStoredPrice); on any other

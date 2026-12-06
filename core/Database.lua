@@ -359,19 +359,19 @@ end
 -- slot, so each stored profile's stored Item layouts on a feed whose Prices is Both (unset: the
 -- default, Both) are split where they drew that way; a feed on another Prices pick with no stored Item
 -- layout gets the old default stored, so it keeps its one price (F54+). NS.ToastLayout.MigrateStoredPrice
--- does both. The row count is the rows split plus the layouts stored. Idempotent.
+-- does both; v22 and v23 run on the same walk. `perFeed(f)` answers its rows; the sum is the count.
 local function feedsOf(prof)
   local toasts = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.toasts
   return type(toasts) == "table" and type(toasts.feeds) == "table" and toasts.feeds or nil
 end
 
-local function splitStoredItemPrice()
+local function eachStoredFeed(perFeed)
   local sv = NS.db and NS.db.sv
   local profiles = type(sv) == "table" and sv.profiles
   if type(profiles) ~= "table" then return 0 end
   local n = 0
   for _, prof in pairs(profiles) do
-    for _, f in pairs(feedsOf(prof) or {}) do n = n + NS.ToastLayout.MigrateStoredPrice(f) end
+    for _, f in pairs(feedsOf(prof) or {}) do n = n + perFeed(f) end
   end
   return n
 end
@@ -518,9 +518,8 @@ local MIGRATIONS = {
   -- `savedView` becomes one copy per tab under `savedViews`, and the old key goes. Idempotent.
   { to = 14, apply = function() return splitSavedViewPerTab() end },
 
-  -- v14 -> v15 (R3-FRIZ): LibKa0s v1.85.0 deleted Ka0s Friz Quadrata TT (R3-L7) and WoW Default draws
-  -- Ka0s Ubuntu in its place (R3-L6). A stored skin Font override naming the deleted face moves to its
-  -- successor in every stored profile; Blizzard's own "Friz Quadrata TT" stays. Idempotent.
+  -- v14 -> v15 (R3-FRIZ): a stored skin Font naming the deleted Ka0s Friz Quadrata TT (R3-L7) moves to
+  -- Ka0s Ubuntu, WoW Default's face (R3-L6), in every profile; Blizzard's own Friz stays. Idempotent.
   { to = 15, apply = function() return retireFontsInProfiles() end },
 
   -- v15 -> v16 (IS-LH-01): Item sources is removed; `settings.itemSources` leaves every profile.
@@ -532,16 +531,17 @@ local MIGRATIONS = {
   -- v17 -> v18 (F19): existing profiles keep their feeds under the new Loot and Progress defaults.
   { to = 18, apply = function(g) return keepFeedsUnderNewDefaults(g) end },
 
-  -- v18 -> v19 (#45 F54): a stored Item layout's Price under Prices: Both splits into Vendor price and
-  -- AH price where it spilled; a non-Both feed with no stored Item layout keeps the old one (F54+).
-  { to = 19, apply = function() return splitStoredItemPrice() end },
+  -- v18 -> v19 (#45 F54): a spilled Item Price under Both splits; a non-Both feed keeps the old one (F54+).
+  { to = 19, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredPrice) end },
 
-  -- v19 -> v20 (#46 F62): every stored profile marks the first-run toast preset picker seen, so an
-  -- upgrade never shows it; a fresh install's blank profile keeps false (NS.ToastPresets.MarkSeen).
+  -- v19 -> v20 (#46 F62): every stored profile marks the preset picker seen (NS.ToastPresets.MarkSeen).
   { to = 20, apply = function(g) return NS.ToastPresets.MarkSeen(g) end },
-
   -- v20 -> v21 (#50 F67): a stored Lock frame becomes History's and the farm's own locks (B.SplitLockFrame).
   { to = 21, apply = function() return NS.Browser.SplitLockFrame(NS.db and NS.db.sv) end },
+  -- v21 -> v22 (#51 F81): a stored layout's retired bottom row folds onto the end of Row 3, same side.
+  { to = 22, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredRows) end },
+  -- v22 -> v23 (#51 F82): the element review's renames and removals (ToastLayout.MigrateStoredElements, which runs ReviewStoredLayout on each stored layout).
+  { to = 23, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredElements) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

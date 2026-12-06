@@ -89,8 +89,8 @@ local function readRenown(id)
 end
 local READERS = { base = readBase, guild = readBase, friendship = readFriendship, renown = readRenown }
 
--- The paragon bar's cumulative value while paragon is active for this character, else nil; a
--- secret answer reads as "not paragon" (false), which the caller turns into all nil.
+-- The paragon bar's cumulative value and its threshold while paragon is active for this character,
+-- else nil; a secret value reads as "not paragon" (false), which the caller turns into all nil.
 local function paragonValue(id)
   local R = C_Reputation
   local is = R and (R.IsFactionParagonForCurrentPlayer or R.IsFactionParagon)
@@ -98,9 +98,37 @@ local function paragonValue(id)
   local active = is(id)
   if isSecretValue(active) then return false end
   if active ~= true then return nil end
-  local value = R.GetFactionParagonInfo(id)
+  local value, threshold = R.GetFactionParagonInfo(id)
   if isSecretValue(value) then return false end
-  return plainNumber(value)
+  return plainNumber(value), plainNumber(threshold)
+end
+
+-- ── the bar inside the standing (#51 F82) ─────────────────────────────────────────────────────
+--
+-- What the toast's Progress and To go read: the reputation inside the current standing and the
+-- standing's size. Each answers nil, nil when a field is missing, secret (plainNumber) or the size is
+-- not positive (the top of a ladder), so the element draws nothing.
+
+local function inside(cur, lo, hi)
+  cur, lo, hi = plainNumber(cur), plainNumber(lo), plainNumber(hi)
+  if not (cur and lo and hi and hi > lo) then return nil, nil end
+  return cur - lo, hi - lo
+end
+
+local BARS = {
+  base = function(id)
+    local d = factionData(id)
+    if not d then return nil, nil end
+    return inside(d.currentStanding, d.currentReactionThreshold, d.nextReactionThreshold)
+  end,
+  friendship = function(_, fr) return inside(fr.standing, fr.reactionThreshold, fr.nextThreshold) end,
+  renown = function(_, _, standing, threshold) return inside(standing, 0, threshold) end,
+}
+BARS.guild = BARS.base
+
+local function barOf(repType, id, fr, standing, threshold, paragon, paragonMax)
+  if paragon and paragonMax and paragonMax > 0 then return paragon % paragonMax, paragonMax end
+  return BARS[repType](id, fr, standing, threshold)
 end
 
 -- The standing's words: the reaction's FACTION_STANDING_LABEL<n> (gendered through GetText where the
@@ -126,9 +154,12 @@ local function accountWide(id)
 end
 
 --- One faction's standing now, as values (never a table, so the hot path allocates nothing):
---- name, repType, rank, standing, threshold, paragon, accountWide, label. All nil when the faction
---- is unreadable or any numeric answer is secret. `standing` is absolute (base, guild, friendship)
---- or the renown level's earned reputation; `paragon` is the cumulative paragon value, or nil.
+--- name, repType, rank, standing, threshold, paragon, accountWide, label, barValue, barMax. All nil
+--- when the faction is unreadable or any numeric answer is secret. `standing` is absolute (base, guild,
+--- friendship) or the renown level's earned reputation; `paragon` is the cumulative paragon value, or
+--- nil. `barValue` / `barMax` (#51 F82) are the reputation inside the current standing and the
+--- standing's size (the paragon bar while paragon is active), nil where the client answers no
+--- thresholds; `threshold` and `standing` keep their meaning (Rep.Delta reads them).
 function Compat.FactionSnapshot(factionID)
   if plainNumber(factionID) == nil then return nil end
   local repType, fr = factionKind(factionID)
@@ -136,11 +167,12 @@ function Compat.FactionSnapshot(factionID)
   if isSecretValue(rank) or isSecretValue(standing) or isSecretValue(threshold) then return nil end
   name, standing = plainText(name), plainNumber(standing)
   if not (name and standing) then return nil end
-  local paragon = paragonValue(factionID)
+  local paragon, paragonMax = paragonValue(factionID)
   if paragon == false then return nil end
   rank, threshold = plainNumber(rank), plainNumber(threshold)
   local label = paragon and (plainText(PARAGON) or "Paragon") or standingLabel(repType, rank, text)
-  return name, repType, rank, standing, threshold, paragon, accountWide(factionID), label
+  local barValue, barMax = barOf(repType, factionID, fr, standing, threshold, paragon, paragonMax)
+  return name, repType, rank, standing, threshold, paragon, accountWide(factionID), label, barValue, barMax
 end
 
 -- One ListFactions row from the snapshot, or nothing for an unreadable faction.

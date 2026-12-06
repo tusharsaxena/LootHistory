@@ -375,7 +375,8 @@ test("slash-commands-§7 step 3: an open farm session holds its rows, lifecycle 
     local targets = { [F.__ev] = true, [F.__unitFrame] = true }
     assertEqual(table.concat(liveOn(targets), ", "), table.concat({
       "event:LOGOUT_CANCEL:nil", "event:PLAYER_CAMPING:nil", "event:PLAYER_DEAD:nil", "event:PLAYER_LOGOUT:nil",
-      "event:PLAYER_QUITING:nil", "event:ZONE_CHANGED_NEW_AREA:nil", "message:Ka0s_LootHistory_Gain:nil",
+      "event:PLAYER_QUITING:nil", "event:ZONE_CHANGED:nil", "event:ZONE_CHANGED_INDOORS:nil",
+      "event:ZONE_CHANGED_NEW_AREA:nil", "message:Ka0s_LootHistory_Gain:nil",
       "unit:PLAYER_FLAGS_CHANGED:player" }, ", "), "an open session's registrations")
     local function armed(handle)
       for _, x in ipairs(M.__timers()) do if handle and x == handle.timer then return true end end
@@ -408,7 +409,7 @@ test("slash-commands-§7 step 3: an open farm session holds its rows, lifecycle 
     assertEqual(s.pauseReason, nil, "the stand-up resumed the standDown pause")
     assertTrue(s.runningSince ~= nil, "and the clock runs again")
     assertTrue(NS.GainFeed._farm ~= nil, "the stand-up handed the gain feed the farm set again")
-    assertEqual(#liveOn(targets), 8, "the registrations are back")
+    assertEqual(#liveOn(targets), 10, "the registrations are back")
     assertTrue(armed(F._price), "the stand-up re-armed the pending price pass")
   end)
   for i = #h, n + 1, -1 do h[i] = nil end

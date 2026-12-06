@@ -116,8 +116,11 @@ test("ToastPresets: each preset's fields are the spec's table, laid on each feed
         d.enabled = false
         assertEqual(ser(f), ser(d), id .. " " .. fid .. ": an off feed is its defaults, turned off")
       end
+      -- #51 F83: each preset's own layouts are its; tests below pin them.
       for k, v in pairs(PD[fid]) do
-        if not preset[k] then assertEqual(ser(f[k]), ser(v), id .. " " .. fid .. " " .. k .. " is the default") end
+        if not preset[k] and k ~= "layouts" then
+          assertEqual(ser(f[k]), ser(v), id .. " " .. fid .. " " .. k .. " is the default")
+        end
       end
       for k in pairs(f) do assertTrue(PD[fid][k] ~= nil, id .. " " .. fid .. " carries only feed fields: " .. k) end
     end
@@ -132,6 +135,94 @@ test("ToastPresets: Advanced IS a new profile's feeds, every field of all three 
   local got = D.Fields("advanced")
   for _, fid in ipairs(C.TOAST_FEEDS) do assertEqual(ser(got[fid]), ser(PD[fid]), fid) end
   assertEqual(TPr.Match(PD), "advanced", "the shipped feeds match Advanced")
+end)
+
+-- ── each preset's own layouts (#51 F83) ──────────────────────────────────────────────────────
+
+local function els(layout, slot) return table.concat(layout.slots[slot].elements, ",") end
+
+--- Every kind a built feed stores a layout for, and the layout, as { [GainKind] = layout } per fid.
+local function eachLayout(id, fn)
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local f = D.Fields(id)[fid]
+    for kind, layout in pairs(f.layouts or {}) do fn(fid, f, kind, layout) end
+  end
+end
+
+test("ToastPresets: each preset carries its own layouts, only for kinds its feeds show, none a default (#51 F83)", function()
+  -- red under: a preset on the defaults, a layout for a kind its feed does not show, a stored copy of a
+  -- default (a kind left at its default stores none), or Advanced storing any (it is a new profile).
+  local TL, back = NS.ToastLayout, {}
+  for leaf, kind in pairs(C.TOAST_KIND_KEYS) do back[kind] = leaf end
+  local count = {}
+  for _, id in ipairs(TPr.Names()) do
+    count[id] = 0
+    eachLayout(id, function(fid, f, kind, layout)
+      count[id] = count[id] + 1
+      assertTrue(f.kinds[back[kind]] == true, id .. " " .. fid .. ": a layout only for a kind it shows: " .. kind)
+      assertEqual(layout.kind, kind, id .. " " .. kind .. ": stamped")
+      assertTrue(not TL.SamePlacement(layout, TL.Default(kind)), id .. " " .. fid .. " " .. kind .. ": not the default")
+      assertTrue(TL.SamePlacement(TL.Normalize(layout, kind), layout), id .. " " .. kind .. ": every element offered")
+    end)
+  end
+  assertEqual(count.advanced, 0, "Advanced stores none")
+  assertEqual(count.simple, 3, "Simple: item, money and currency")
+  assertEqual(count.intermediate, 4, "Intermediate: the kinds it changes from the default")
+  assertEqual(count.expert, 7, "Expert: every kind")
+end)
+
+test("ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83)", function()
+  -- red under: Simple with a third row or a crowded slot, Expert without the new elements, or a busy
+  -- slot not joined by the dot (the prefix exempt).
+  local function size(id)
+    local n = 0
+    eachLayout(id, function(_, _, _, layout)
+      for _, slot in ipairs(NS.ToastLayout.SLOTS) do n = n + #layout.slots[slot].elements end
+    end)
+    return n
+  end
+  eachLayout("simple", function(_, _, kind, layout)
+    assertEqual(els(layout, "r2l") .. els(layout, "r2r"), "", "Simple " .. kind .. ": nothing in Row 3")
+    for _, slot in ipairs(NS.ToastLayout.SLOTS) do
+      assertTrue(#layout.slots[slot].elements <= 1, "Simple " .. kind .. " " .. slot .. ": one element a slot")
+    end
+  end)
+  assertTrue(size("simple") < size("intermediate") and size("intermediate") < size("expert"), "lean, moderate, rich")
+  local x = D.Fields("expert")
+  local item, rep, xp = x.main.layouts.ITEM, x.progress.layouts.REPUTATION, x.progress.layouts.XP
+  assertEqual(els(item, "r1l"), "bags,sessionTotal"); assertEqual(item.slots.r1l.sep, "dot")
+  assertEqual(els(item, "r2l"), "itemType,slot,upgrade"); assertEqual(els(item, "r2r"), "price")
+  assertEqual(els(rep, "tl"), "standing,name"); assertEqual(rep.slots.tl.sep, "space", "the prefix is not joined")
+  assertEqual(els(rep, "r2l"), "remaining,sessionTotal")
+  assertEqual(els(rep, "r2r"), C.FEATURE.warbandBank and "warband" or "", "Warband on Retail only")
+  assertEqual(els(xp, "r2r"), "perHour"); assertEqual(els(xp, "r2l"), "rested,sessionTotal")
+  assertEqual(els(x.progress.layouts.SKILL, "r1r"), "remaining")
+  assertEqual(els(x.extra.layouts.GOLD, "r2r"), "perHour")
+  assertEqual(els(x.extra.layouts.CURRENCY, "r2l"), "weeklyCap,sessionTotal")
+  assertEqual(els(x.extra.layouts.CURRENCY, "r2r"), "remaining")
+  assertEqual(els(x.main.layouts.APPEARANCE, "r2l"), "itemType,slot")
+end)
+
+test("ToastPresets: every slot of every preset's layouts draws on its sample (#51 F82, F83)", function()
+  -- Review Focus 5's other half: a preset layout draws with no error, and every element the presets
+  -- place has something to say on the sample (round 2's F37). red under: a slot left blank in the
+  -- preview, or a read that raises.
+  withFeeds(function()
+    for _, id in ipairs(TPr.Names()) do
+      assertTrue(TPr.Apply(id), id .. " applies")
+      NS.ToastModel.Rebuild()
+      eachLayout(id, function(fid, _, kind, layout)
+        local texts = NS.ToastContent.SlotTexts(fid, NS.ToastSample.ForKind(kind))
+        assertTrue(texts ~= nil, id .. " " .. kind .. ": drawn")
+        for _, slot in ipairs(NS.ToastLayout.SLOTS) do
+          if #layout.slots[slot].elements > 0 then
+            assertTrue(texts[slot] ~= nil and texts[slot] ~= "", id .. " " .. fid .. " " .. kind .. " " .. slot .. " draws")
+          end
+        end
+      end)
+    end
+  end)
+  NS.ToastModel.Rebuild()
 end)
 
 test("ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)", function()
@@ -206,7 +297,8 @@ test("ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTING
     assertEqual(f.extra.hold, PD.extra.hold, "a motion leaf is reset")
     assertEqual(f.extra.barHeight, PD.extra.barHeight, "a countdown leaf is reset")
     assertEqual(f.progress.hl.mount, true, "a highlight is reset")
-    assertEqual(next(f.main.layouts), nil, "a stored layout is reset: every type draws its default")
+    assertEqual(f.main.layouts.GOLD, nil, "a stored layout is reset: the preset's own replace it (#51 F83)")
+    assertTrue(f.main.layouts.ITEM ~= nil and f.main.layouts.APPEARANCE ~= nil, "Expert's Loot layouts")
     assertEqual(NS.Schema:Get("settings.toasts.hideAlerts"), not alerts, "the page-wide row is untouched")
     assertEqual(TPr.Match(), "expert")
     assertEqual(NS.SchemaToasts.dropping, nil, "the drop flag is always cleared")

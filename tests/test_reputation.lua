@@ -498,3 +498,21 @@ test("Reputation SyncCapture: the row follows Record reputation OR the gain feed
   if not ok then error(err, 0) end
   assertEqual(table.concat(log, ","), "on,true,true,off,false,on,true")
 end)
+
+test("Reputation gain feed: the gain carries the bar inside the standing, standing and threshold unchanged (#51 F82)", function()
+  -- The toast's Progress and To go read barValue / barMax. red under: the snapshot's bar not riding on
+  -- the gain, or `standing` / `threshold` repurposed for it (Rep.Delta reads a non-nil old threshold as
+  -- renown).
+  withCapture(function(h)
+    h.factions[72].lo, h.factions[72].hi = 3000, 9000
+    withGains(function(sent)
+      gain(h, 72, 250)
+      local g = sent[1]
+      assertEqual(g.barValue, 250, "inside the standing"); assertEqual(g.barMax, 6000, "the standing's size")
+      assertEqual(g.standing, 3250, "the standing stays absolute"); assertEqual(g.threshold, nil)
+      h.factions[72].lo, h.factions[72].hi = nil, nil
+      gain(h, 72, 10)
+      assertEqual(sent[2].barValue, nil, "no thresholds, no bar")
+    end)
+  end)
+end)

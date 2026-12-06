@@ -34,11 +34,12 @@ local L = NS.L
 -- list below), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
 -- Details window shows, and a second press hides it.
 --
--- THE STATE COLOR (F6): the stopwatch before the panel's title, the HUD's badge and the History
--- window's title-bar stopwatch (tinted, #45 F50) all draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN):
--- not started, running, paused, an idle or AFK auto-pause, finished (the summary showing).
--- FP:PaintStateMarks repaints the two stopwatches; it runs on every FARM_CHANGED and SETTINGS_CHANGED,
--- the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
+-- THE STATE COLOR (F6): the HUD's badge and the History window's title-bar stopwatch (tinted, #45 F50)
+-- draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN): not started, running, paused, an idle
+-- or AFK auto-pause, finished (the summary showing). The stopwatch before the panel's own title keeps
+-- one color in every state, the header icons' `icon.tint` (lock, gear, close; #51 F78): the status chip
+-- carries the state there. FP:PaintStateMarks repaints both stopwatches; it runs on every FARM_CHANGED
+-- and SETTINGS_CHANGED, the summary's show and hide, and a skin switch (NS.Skin.OnLooksChanged).
 --
 -- THE SESSIONS LIST (`LootHistoryFarmSessions`, §7.2) is the panel's COMPANION: only its Sessions
 -- button opens it, so its header is close alone (B:MakeTitleMarks' companion form). It is docked to
@@ -91,6 +92,13 @@ local function tint(fs, token)
   if r then fs:SetTextColor(r, g, b) end
 end
 
+--- The title stopwatch in the header icons' one color (#51 F78): the skin's `icon.tint`, the token
+--- the library's header marks rest in; a facade that answers none leaves the art's own white.
+local function paintTitleIcon(icon)
+  local r, g, b = NS.SkinColor("icon.tint")
+  if r then icon:SetVertexColor(r, g, b) end
+end
+
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
 
 --- F30, #50 F67: the farm's own lock alone (`settings.farm.panel.locked`), over the farm panel, its
@@ -114,8 +122,9 @@ function FP:ToggleLock()
 end
 
 -- F13: test mode's running sample (FarmTestData.Running), shown only while no live session is open
--- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the panel.
-local testSample, openedByTest = nil, false
+-- and never written anywhere; `openedByTest` remembers that test mode, not the player, opened the
+-- panel, and `sessionsByTest` the same of the docked sessions list (#51, F77).
+local testSample, openedByTest, sessionsByTest = nil, false, false
 
 --- The session the panel draws: the live (or simulated) one, else test mode's sample. The second
 --- answer says it is the sample.
@@ -171,9 +180,9 @@ end
 
 -- The Session table's rows' hovers (F23): what each line counts.
 local SESSION_TIPS = {
-  ["Money looted"] = "Coin looted from mobs, containers and quests.",
-  ["Items, vendor"] = "Every item looted, at what a vendor pays.",
-  ["Items, AH"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
+  ["Money"] = "Coin looted from mobs, containers and quests.",
+  ["Vendor"] = "Every item looted, at what a vendor pays.",
+  ["AH"] = "Every item looted, at its AH price. The vendor price stands in where there is none.",
   ["Costs"] = "Repairs, vendor buys and other gold spent, from History's loss rows. Net takes them off.",
 }
 
@@ -187,8 +196,7 @@ function FP.SessionRows(n)
     return { { L[label], "text.muted" }, FarmModel.Coins(copper),
       FarmModel.RateCoins(FarmModel.PerHour(copper, e)), tip = rowTip(label) }
   end
-  local rows = { line("Money looted", t.money), line("Items, vendor", t.vendor),
-    line("Items, AH", t.ah) }
+  local rows = { line("Money", t.money), line("Vendor", t.vendor), line("AH", t.ah) }
   if costsTracked() then
     local c = t.costs or 0
     local rate = FarmModel.PerHour(c, e)
@@ -314,13 +322,13 @@ local function titleBar(f)
   title:SetText(L["Farm session"])
   f.title = title
   -- The farm mark before the title (owner, 2026-11-28): the same stopwatch as the History window's
-  -- farm mark, in the clock's state color (F6, FP:PaintStateMarks).
+  -- farm mark, in the header icons' one color (#51 F78, FP:PaintStateMarks), never the state's.
   local icon = bar:CreateTexture(nil, "OVERLAY")
   icon:SetSize(14, 14)
   icon:SetPoint("RIGHT", title, "LEFT", -4, 0)
   icon:SetTexture(NS.Icon("ph:timer"))
-  icon:SetVertexColor(FarmHud.StateColor("none"))
   f.titleIcon = icon
+  paintTitleIcon(icon)
   -- The mode badge beside the title: the simulation's word, shown while one runs and its strip is
   -- not drawn (minimized, or a degraded install with no strip) -- preview-mode's header-word rule.
   local mark = NS.Browser.SIM_MARK
@@ -347,12 +355,13 @@ end
 
 -- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for
 -- full g/s/c values (#46 F64) inside the fixed 320 px panel: every money column holds 12,345g 67s 89c,
--- signed (a Costs row). Session's two leave its labels 62 px, so they stay short ("Items, vendor",
--- R7; the row hovers say the rest). The Gold per hour table went in #50 F70: the HUD's boxes carry
+-- signed (a Costs row). Session's two are as narrow as that allows, and its labels are one word
+-- ("Vendor", #51 owner 2026-12-06: "Items, vendor" was cut off; the row hovers say the rest). The Gold per hour table went in #50 F70: the HUD's boxes carry
 -- the per-hour figures, by the Gross / Net switch.
+local MONEY_W = 113   -- the narrowest pair that still holds -12,345g 67s 89c (the fit test)
 local SESSION_COLUMNS = { { label = "Value", tip = "What the session earned, line by line." },
-  { label = "Total", width = 113, align = "RIGHT", tip = "The session so far." },
-  { label = "Per hour", width = 113, align = "RIGHT", tip = "The total " .. PER_HOUR } }
+  { label = "Total", width = MONEY_W, align = "RIGHT", tip = "The session so far." },
+  { label = "Per hour", width = MONEY_W, align = "RIGHT", tip = "The total " .. PER_HOUR } }
 local ACTIVITY_TIPS = { source = "What the session counted. Settings > Farm picks the lines.",
   count = "How many this session." }
 local ACTIVITY_COLUMNS = { { label = "Source", tip = ACTIVITY_TIPS.source },
@@ -608,15 +617,14 @@ function FP.State()
   return FarmHud.StateOf(NS.Farm and session(), summary ~= nil and summary:IsShown())
 end
 
---- Paint both stopwatches in the state color: the panel's title mark tinted, and the History
---- window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
+--- Paint both stopwatches: the panel's title mark in the header icons' `icon.tint` (#51 F78, no state
+--- tint; the status chip carries the state), and the History window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
 --- through its own SetTint (WidgetsHeader minor 4, #45 F50), which the library repaints on hover-out
 --- and on every skin switch; any badge goes. A WidgetsHeader 3 mark (no SetTint) is badged in the
 --- token instead (HB-LH), and a WidgetsHeader 2 mark keeps its rest tint.
 function FP:PaintStateMarks()
   local state = FP.State()
-  local r, g, b = FarmHud.StateColor(state)
-  if frame and frame.titleIcon then frame.titleIcon:SetVertexColor(r, g, b) end
+  if frame and frame.titleIcon then paintTitleIcon(frame.titleIcon) end
   local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
   local mark = w and w.farmButton
   local token = FarmHud.STATE_TOKEN[state] or false
@@ -757,7 +765,12 @@ function FP:ToggleTestSample()
     NS.Print(why)
     return false
   end
-  self:SetTestMode(not testSample)
+  local on = not testSample
+  self:SetTestMode(on)
+  -- Said in chat, as the other parts' verbs say theirs (#51, F77): a toggle that turned the part off
+  -- while its panel was closed used to read as nothing happening.
+  NS.Format("farm test %s", on and "on" or "off")
+  return true
 end
 
 --- Whether test mode's farm part is on (#50, F68): the running sample is held.
@@ -768,23 +781,61 @@ local function repaintTestAll()
   if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
 end
 
---- Test mode's farm part (F13; #50 F68: on its own, or through BrowserTable:SetAllTestMode): on, the
---- panel shows a running sample under the Test strip while no live session is open, opening it if
---- needed; off, the sample goes, and a panel test mode opened closes. A live session is always drawn
---- instead of the sample. The settings panel repaints, so the Test mode box re-reads every part.
+-- The farm part's sample sessions (#51, F77): published to NS.State.testFarm, which the session lists
+-- and the summary and Details windows read (Farm:ActiveStore, the "test" references), or cleared.
+-- FARM_CHANGED("store") says so on the bus; the docked list and the summary and Details windows are
+-- repainted at once rather than on their coalesced repaint, so one on a sample session closes the
+-- moment the sample goes; the History window's Farm tab reopens on its opening state.
+local function repaintFarmWindows()
+  if FP:SessionsShown() then FP:RefreshSessions() end
+  local FD = NS.FarmDetails
+  if not FD then return end
+  if FD:IsShown() then FD:Refresh() end
+  local summary = FD:SummaryWindow()
+  if summary and summary:IsShown() then FD:RefreshSummary() end
+end
+
+local function publishSample(now)
+  local FTD = NS.FarmTestData
+  testSample = now and FTD and FTD.Running(now) or nil
+  NS.State.testFarm = now and FTD and FTD.Build(now) or nil
+  if NS.Browser and NS.Browser.OnFarmSampleChanged then NS.Browser:OnFarmSampleChanged() end
+  NS.Farm:Changed("store")
+  repaintFarmWindows()
+end
+
+--- Bring the farm part's windows up (its start, and the master act on a part already on, #51 F77):
+--- the panel on the running sample, opened if needed, and the docked sessions list beside it. A live
+--- session is drawn instead of the sample and keeps the panel as the player left it.
+function FP:RevealTest()
+  if not testSample then return end
+  if NS.Farm:Active() then return self:Refresh() end
+  if not self:IsShown() then
+    self:Show()
+    openedByTest = self:IsShown()
+  end
+  if self:IsShown() and not self:SessionsShown() then
+    self:ShowSessions()
+    sessionsByTest = self:SessionsShown()
+  end
+  return self:Refresh()
+end
+
+--- Test mode's farm part (F13; #50 F68: on its own, or through BrowserTable:SetAllTestMode; #51 F77):
+--- on, the panel shows a running sample under the Test strip while no live session is open, opening
+--- it and its sessions list if needed, and every session list reads the sample sessions; off, both
+--- samples go, the list test mode opened closes, and so does a panel test mode opened that draws no
+--- live session. The settings panel repaints, so the Test mode box re-reads every part.
 function FP:SetTestMode(on)
   if on then
-    testSample = NS.FarmTestData and NS.FarmTestData.Running(time()) or nil
+    publishSample(time())
     repaintTestAll()
-    if NS.Farm:Active() then return self:Refresh() end
-    if not self:IsShown() then
-      self:Show()
-      openedByTest = self:IsShown()
-    end
-    return self:Refresh()
+    return self:RevealTest()
   end
-  testSample = nil
+  publishSample(nil)
   repaintTestAll()
+  if sessionsByTest then self:HideSessions() end
+  sessionsByTest = false
   -- Closed only when test mode opened it and it still draws no session of the player's own.
   local close = openedByTest and not NS.Farm:Active()
   openedByTest = false
@@ -858,7 +909,7 @@ local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
 local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it
 local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
 FP.SESSIONS_HINT = { "Click a row for its summary; double-click for its full record.",
-  "Right-click to rename or delete. %s marks the best per hour in its zone." }
+  "Right-click to rename or delete. %s marks the best per hour in its zone and subzone." }
 
 FP.sessionsZone = nil   -- the zone filter's pick, nil for All zones
 
@@ -970,7 +1021,9 @@ local function ensureSessions()
   f:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, 0)
   sessionsBar(f)
   f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:LayoutSessions() end)
-  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end)
+  -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
+  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end,
+    function() FP:SetTestMode(false) end)
   sessionsTools(f)
   f.host = CreateFrame("Frame", nil, f)
   f:HookScript("OnHide", function() debug("farm sessions hidden") end)
@@ -991,29 +1044,39 @@ local function ensureSessions()
   return f
 end
 
+-- The sessions the list shows, each as { s, char }: this character's saved sessions in
+-- Farm:ActiveStore(), or in test mode every sample session, whose characters are the History
+-- sample's and never this one (#51, F77).
 local function mySessions()
-  local mine = NS.Farm:ActiveStore()[NS.Util.PlayerKey()]
-  return mine and mine.sessions or {}
+  local store, out = NS.Farm:ActiveStore(), {}
+  local test = NS.FarmTab.StoreKind() == "test"
+  for char, mine in pairs(store) do
+    if test or char == NS.Util.PlayerKey() then
+      for _, s in ipairs(mine.sessions or {}) do out[#out + 1] = { s = s, char = char } end
+    end
+  end
+  return out
 end
 
---- The zone filter's choices: the primary zones of this character's saved sessions in
---- Farm:ActiveStore(), sorted, each once.
+--- The zone filter's choices: the places (zone and subzone, FarmModel.Place, #51 F80) of the sessions
+--- the list shows, sorted, each once.
 function FP.SessionZones()
   local seen, out = {}, {}
-  for _, s in ipairs(mySessions()) do
-    local z = s.primaryZone or ""
+  for _, e in ipairs(mySessions()) do
+    local z = FarmModel.Place(e.s)
     if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
   end
   table.sort(out)
   return out
 end
 
---- This character's saved sessions in Farm:ActiveStore() in the zone filter's zone (every zone
+--- This character's saved sessions in Farm:ActiveStore() (every sample session in test mode, F77)
+--- in the zone filter's zone (every zone
 --- when none is picked), as list entries at AH value (F3) on the HUD's basis (F2), each zone's best
 --- starred. A pick no session has any more is dropped first.
 function FP.SessionEntries()
   local FT = NS.FarmTab
-  local kind, char = FT.StoreKind(), NS.Util.PlayerKey()
+  local kind = FT.StoreKind()
   local zone = FP.sessionsZone
   if zone then
     local found = false
@@ -1022,8 +1085,8 @@ function FP.SessionEntries()
   end
   local basis = FP.Basis()
   local out = {}
-  for _, s in ipairs(mySessions()) do
-    if not zone or s.primaryZone == zone then out[#out + 1] = FT.Entry(s, kind, char, "ah", basis) end
+  for _, m in ipairs(mySessions()) do
+    if not zone or FarmModel.Place(m.s) == zone then out[#out + 1] = FT.Entry(m.s, kind, m.char, "ah", basis) end
   end
   return FT.MarkBest(out, "ah", basis)
 end
@@ -1095,7 +1158,7 @@ end
 
 --- Stand-down: the bus target goes (the panel itself goes in the Hide step).
 function FP:Disable()
-  openedByTest = false   -- the stand-down hid the panel: test mode no longer owns it
+  openedByTest, sessionsByTest = false, false   -- the stand-down hid the panel: test mode no longer owns it
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev = nil

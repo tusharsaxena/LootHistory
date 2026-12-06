@@ -61,15 +61,16 @@ function FT.Entry(s, kind, char, measure, basis)
     rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, basis = basis or "gross" }
 end
 
---- Mark each zone's best entry (FarmModel.BestPerZone over the sessions listed, at `measure` on
---- `basis`, gross when nil). A
+--- Mark each place's best entry (zone and subzone, #51 F80: FarmModel.BestPerZone over the sessions
+--- listed, at `measure` on `basis`, gross when nil). A
 --- session id is unique only within its character, and the tab lists every character, so the model
 --- reads a proxy per entry whose id is the entry's index.
 function FT.MarkBest(entries, measure, basis)
   local proxies = {}
   for i, e in ipairs(entries) do
     local s = e.s
-    proxies[i] = { id = i, primaryZone = s.primaryZone, activeSec = s.activeSec, totals = s.totals,
+    proxies[i] = { id = i, primaryZone = s.primaryZone, primarySubzone = s.primarySubzone,
+      activeSec = s.activeSec, totals = s.totals,
       startedAt = s.startedAt, items = s.items, money = s.money, costs = s.costs }
   end
   local best = FarmModel.BestPerZone(proxies, measure, basis)
@@ -79,14 +80,15 @@ end
 
 local function lower(v) return tostring(v or ""):lower() end
 
---- Whether saved session `s` of `char` passes the tab's filter: Search on name or zone, Character,
---- Zone (the session's primary zone).
+--- Whether saved session `s` of `char` passes the tab's filter: Search on name or place, Character,
+--- Zone (the session's zone and subzone, FarmModel.Place, #51 F80).
 function FT.Matches(s, char, f)
+  local place = FarmModel.Place(s)
   if f.char and not f.char[char] then return false end
-  if f.zone and not f.zone[s.primaryZone or ""] then return false end
+  if f.zone and not f.zone[place] then return false end
   local text = f.text and lower(f.text)
   if text and text ~= "" then
-    return lower(s.name):find(text, 1, true) ~= nil or lower(s.primaryZone):find(text, 1, true) ~= nil
+    return lower(s.name):find(text, 1, true) ~= nil or lower(place):find(text, 1, true) ~= nil
   end
   return true
 end
@@ -121,8 +123,8 @@ FT.COLUMNS = {
   char = { key = "char", label = "Character", align = "LEFT", text = function(e) return charName(e.ref.char) end,
     color = function(e) return NS.Compat.ClassColor(e.s.classFile) end, defaultAsc = true,
     tip = "The character who farmed it." },
-  zone = { key = "zone", label = "Zone", align = "LEFT", text = function(e) return e.s.primaryZone or "" end,
-    defaultAsc = true, tip = "The zone the session spent the most time in." },
+  zone = { key = "zone", label = "Zone", align = "LEFT", text = function(e) return FarmModel.Place(e.s) end,
+    defaultAsc = true, tip = "The zone the session spent the most time in, and its subzone with the most time there." },
   active = { key = "active", label = "Active", align = "RIGHT", text = function(e) return FarmModel.Short(e.s.activeSec) end,
     sort = function(e) return e.s.activeSec or 0 end,
     tip = "Hours and minutes the clock ran. Paused time is not counted." },
@@ -132,7 +134,7 @@ FT.COLUMNS = {
   rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateCoins(e.rate) end,
     sort = function(e) return e.rate or -1 end, tip = "The total per active hour." },
   star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end,
-    tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone." },
+    tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone and subzone." },
 }
 
 --- Copies of the columns `keys` names, each with its width (nil: the flexible one), label and tip.
@@ -210,14 +212,15 @@ local function clockOf(epoch) return epoch and date("%H:%M", epoch) or "" end
 --- each list's own (the sessions list's foot, the Farm tab's header band), so the tooltip leaves it out.
 function FT.RowTip(e)
   local s = e.s
-  local title = (s.name ~= "" and s.name) or s.primaryZone or L["Unknown"]
+  local place = FarmModel.Place(s)
+  local title = (s.name ~= "" and s.name) or (place ~= "" and place) or L["Unknown"]
   local t = s.totals or FarmModel.Totals(s)
   local active, basis = s.activeSec or 0, e.basis or "gross"
   local function rate(measure) return FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(t, measure, basis), active)) end
   local r, g, b = NS.Compat.ClassColor(s.classFile)
   local word = L[basis == "net" and "Net" or "Gross"]
   return "lines", title, {
-    { label = L["Zone"], text = s.primaryZone or "" },
+    { label = L["Zone"], text = place },
     { label = L["Character"], text = charName(e.ref.char), valueColor = r and { r, g, b } or nil },
     { label = L["Date"], text = FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt) },
     { label = L["Time"], text = clockOf(s.startedAt) .. " " .. L["to"] .. " " .. clockOf(s.endedAt or s.startedAt) },
@@ -235,7 +238,7 @@ if type(StaticPopupDialogs) == "table" then
   -- Rename (an edit box, 48 characters): an empty answer restores the zone's name. The session
   -- reference arrives as the popup's data, never through a module-level variable.
   StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_RENAME"] = {
-    text = "Rename the farm session \"%s\". Leave it empty to use its zone's name.",
+    text = "Rename the farm session \"%s\". Leave it empty to use its zone and subzone.",
     button1 = L["Rename"],
     button2 = L["Cancel"],
     hasEditBox = true,
@@ -375,7 +378,7 @@ function FT.Suggest(text)
   local seen, items = {}, {}
   for _, mine in pairs(NS.Farm:ActiveStore()) do
     for _, s in ipairs(mine.sessions or {}) do
-      for _, name in ipairs({ s.name or "", s.primaryZone or "" }) do
+      for _, name in ipairs({ s.name or "", s.primaryZone or "", FarmModel.Place(s) }) do
         if name ~= "" and not seen[name] and lower(name):find(t, 1, true) then
           seen[name] = true
           items[#items + 1] = { text = name, value = name }

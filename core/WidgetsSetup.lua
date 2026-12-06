@@ -334,7 +334,10 @@ function NS.MakeTestStrip(parent, text, kind, dock)
   if type(dock) == "table" and dock.titleBar then
     opts.dock, opts.titleBar, opts.window, opts.onOffset = "title", dock.titleBar, dock.window, dock.onOffset
   end
-  return W.TestStrip(parent, opts)
+  local strip = W.TestStrip(parent, opts)
+  -- The end the right-click menu runs, kept on the strip so a caller (and the suite) can reach it.
+  if strip then strip.onEnd = opts.onEnd end
+  return strip
 end
 
 -- What a footer measures with no library: Widgets minor 27's published figures, so a degraded

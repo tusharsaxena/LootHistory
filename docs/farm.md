@@ -17,7 +17,7 @@ and test mode do with it.
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
-| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
+| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… with the sessions list's Delete confirm, #51, and Close). |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 25 rows, General 10 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
@@ -40,15 +40,16 @@ in `defaults/Global.lua`), so no migration was owed for it. The full field list 
 
 `Farm:LiveStore()` is `db.global.farm`. `Farm:Store()` is where writes go: the simulator's
 `NS.SimStores.farm` while a simulation runs, else the live store. `Farm:ActiveStore()` is what the
-lists read: test mode's `NS.State.testFarm` while test mode is on, else `Store()`. `Farm:Active()` is
+lists read: test mode's `NS.State.testFarm` while its farm part is on, else `Store()`. `Farm:Active()` is
 read-only (`Store()[me].active`); only `Farm:Mine()` creates a character's entry, so a read never
 writes saved data.
 
 **Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
 the farm session holds no registration at all: no row, event, message, hook or timer, and
 `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
-follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the three event
-rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA` and `PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
+follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the five event
+rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80) and
+`PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
 `PLAYER_QUITING`, `LOGOUT_CANCEL`) straight on `Farm.__ev`, the `Ka0s_LootHistory_Gain` receiver, the
 `Database:OnWrite` cost hook, `GainFeed:SetFarm(C.FARM.GAIN_KINDS)` and the idle ticker. The
@@ -81,7 +82,18 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
   and leave the `standDown` pause alone.
 - **A back-bank across a zone change** (the idle rule banking back to a gain made in an earlier zone)
   takes the idle span back from the zone stretches that already banked it, newest first (read from the
-  `z` log lines), so the zones' seconds never sum past `activeSec`.
+  `z` log lines), so the zones' seconds never sum past `activeSec`. The subzones' seconds are taken
+  back the same way from the open session's stretch trail (`subTrail`, below).
+- **Subzones (#51 F80).** Beside `zoneSec` the session banks seconds per zone and subzone
+  (`subSec[zone][subzone]`; `""` is time with no subzone text), read through `Compat.Zone`'s second
+  answer on both clients. Some cities and instances answer with the zone's own name, which
+  `FarmModel.Subzone` reads as no subzone (`""`), and `Place` drops a saved one equal to its zone, so
+  the spot never files apart as "Dornogal - Dornogal". A subzone move (`ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, or a zone move that
+  also changes it) banks the stretch it closes and starts the next; it is not logged, so the Details
+  log keeps its zone lines only, and it does not repaint. The open session keeps a trail of its place
+  stretches since the clock last started (`subTrail`, at most 64, dropped at finish), which only the
+  idle back-bank reads. An open session saved before #51 has no subzone until the first read, and
+  banks none before it.
 - Rates are per active hour and read `—` under `C.FARM.MIN_RATE_SEC` (60 s).
 
 ## The instance offer (D37)
@@ -142,7 +154,10 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
 stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`), sets `primaryZone` (the zone with
-the most time, a tie to the first seen), names the session after it, snapshots `totals`, trims the
+the most time, a tie to the first seen) and `primarySubzone` (the subzone with the most time **within
+the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
+F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
+renamed session keeps its name), snapshots `totals`, trims the
 log to `LOG_CAP` and drops the runtime fields. The session goes onto the saved list and the list is
 trimmed to `farmKeep`. **A session with an empty log is discarded** (F6) and the chat says
 `farm session discarded: nothing was gained.`; any log line, a pause line included, keeps it. Only
@@ -229,7 +244,8 @@ while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
 
 These stamp `lastSeen` but never `lastGainAt`, so they do not hold off the idle pause. **Zones** and
 **deaths** come from the session's own rows: a zone change banks the time spent in the old zone and
-logs the new one; a death is counted even on a manual pause, since it is not a gain.
+logs the new one, and a subzone move banks the old subzone's time without a log line (#51 F80); a death
+is counted even on a manual pause, since it is not a gain.
 
 **Costs** (D19) come from a `Database:OnWrite` hook over the rows History writes: this character's
 `OUT` gold under `REPAIR`, `BUY` or `AH_POST_FEE`, and currency spent under `BUY`. The hook adds the
@@ -253,8 +269,8 @@ the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
 520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
 320 px wide, so its tables were rebalanced (the transposed **Gold per hour** table this round built
-went in #50 F70); Session's Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
-labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
+went in #50 F70); Session's Total and Per hour are 113 px each, the narrowest that holds the same value signed (a Costs row), and leave its
+labels 62 px, so they read one word each, **Money, Vendor, AH, Costs** (R7; #51, owner 2026-12-06, after "Items, vendor" was cut off in game; each row's hover
 says what it counts). A HUD box holds a full rate with its `/h`.
 
 **The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower
@@ -282,6 +298,14 @@ fits its columns on every bind, so a tab built at one size and shown at another 
 resize relays only the shown tab). The header band, the rows and the columns share one width, the
 table's less the scroll bar's 24 px gutter, as on the History window's table. The sessions list and
 History's Farm tab draw the same list widget, so they take the stripes and the fit too. Smoke FARM-30.
+
+**The row hover** (#51 F79): every row of the list widget (`FarmList`) carries the History table's
+row highlight, a `list.hover` texture on the client's `HIGHLIGHT` layer, so a row lights while the
+pointer is over it and goes dark when it leaves. It is recolored at each bind, as the stripe is, so a
+skin switch reaches a pooled row on the next one. The sessions list (docked and on the Farm tab) keeps
+no selected row, so no selected look competes with it; the Details window's log lists draw the same
+widget and light the same way. The static tables of the panel and the summary are not hovered. Smoke
+FARM-38.
 
 ## The panel (feedback round 2026-11-29, F1-F6)
 
@@ -328,23 +352,35 @@ that window (the summary stays).
 `lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white),
 running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
 (orange), finished `text.muted` (while the summary shows and no session is open). Each defaults to
-its role's Ka0s Default value; every other skin draws the role's own. The badge and the stopwatch
-before the panel's title draw it as a tint. The History window's title-bar farm mark is a header
+its role's Ka0s Default value; every other skin draws the role's own. The badge draws it as a tint.
+The stopwatch before the panel's title does not (#51 F78): it keeps one color in every state, the
+skin's `icon.tint`, the token the panel's other header icons (minimize, lock, gear, close) rest in, and
+the status chip carries the state. The History window's title-bar farm mark is a header
 mark tinted in the state's token (`SetTint`, WidgetsHeader minor 4, #45 F50): the bare stopwatch in
-the state color, as the panel's own title mark, which the library lights in the hover color under the
+the state color, which the library lights in the hover color under the
 pointer and repaints on hover-out and on a skin switch. On a WidgetsHeader 3 library (no `SetTint`)
 it falls back to the badge (`SetBadge`, HB-LH): a filled square in the state color. `FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the
-summary's show and hide, and on a skin switch. Smoke FARM-26 to FARM-29.
+summary's show and hide, and on a skin switch (the panel's in `icon.tint`, the History mark in the
+state's token). Smoke FARM-26 to FARM-29 and FARM-38.
 
 ## The sessions list and the summary (F9)
 
 **The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
-row: the zone filter on the left, a library dropdown listing **All zones** and then every primary
-zone this character's saved sessions have (`FP.SessionZones`, sorted), and a Gross / Net switch on
+row: the zone filter on the left, a library dropdown listing **All zones** and then every place
+(zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
+(`FP.SessionZones`, sorted), and a Gross / Net switch on
 the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
 pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
-whose zone has no session left reads as All zones again. The columns are Date, Zone, Active, AH
-total, AH /h and the best-per-zone star; Zone is the flexible column, so it takes the spare width and
+whose zone has no session left reads as All zones again. The columns are Date, Zone (`Zone -
+Subzone`, the zone alone with no subzone), Active, AH total, AH /h and the best-per-hour star, one
+per zone and subzone. A session saved before #51 has no subzone, so it is its zone's own place: it
+takes no star from a subzoned session in the same zone, nor gives one. The footer's star hint reads
+"marks the best per hour in its zone and subzone", and the Farm tab's Zone column, its Zone filter
+(`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. A Farm-tab saved view whose Zone pick was saved before #51 holds a bare zone
+name, so it matches only that zone's sessions with no subzone (those saved before #51); sessions
+saved since file under `Zone - Subzone` and fall outside it until the view is saved again with the
+new pick. Zone is the flexible
+column, so it takes the spare width and
 cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
 the Details window's are. Every second row is striped. Two hint lines close the window (click for
 the summary, double-click for the record, right-click to rename or delete, the star). On an install
@@ -352,7 +388,7 @@ without the library's dropdown the filter is not drawn and the list shows every 
 
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
-`chips = false`): the session's primary zone, the **Finished** badge in `text.muted`, the Gross / Net
+`chips = false`): the session's place (`FarmModel.Place`), the **Finished** badge in `text.muted`, the Gross / Net
 switch, then two meta lines (the date, the start and end times, active and paused time; the
 character in its class color and the zones by time spent), then the Vendor value and Auction value
 boxes. Under it three static tables with gold headings, column headers and striped rows:
@@ -403,7 +439,7 @@ inside a free-text field becomes `/`. Thirteen kinds round-trip through `FarmMod
 passes `LOG_CAP + LOG_BATCH` (2,100), counting them in `logDropped`, and Finish trims it to exactly
 `LOG_CAP` (2,000). Totals never come from the log, so a trim changes no total.
 
-`Farm.EstimateBytes(s)` is `256 + 60·log lines + 90·items + 40·(currencies + costs + zones)`, about
+`Farm.EstimateBytes(s)` is `256 + 60·log lines + 90·items + 40·(currencies + costs + zones + subzones)`, about
 110 KB for a full log, and a one-hour session writes a few hundred lines. `Farm:StorageStats()` sums it
 over every character's sessions, open ones included, and the General page's storage readout prints
 `Farm sessions: N (~X)` under the history line.
@@ -420,22 +456,38 @@ stop; each swap calls `Farm:OnStoreSwapped()` (Reconcile, then `FARM_CHANGED("st
 simulation `Store()` is the session store, so a live open session is never written and its idle
 ticker is down; `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
 and loot windows and is dropped unsaved at the stop. The panel shows it with the cyan Sim mode strip
-(the minimized panel wears the title badge instead). Farm's three event rows are absorbed by the
+(the minimized panel wears the title badge instead). Farm's five event rows are absorbed by the
 simulator's filter, so the simulated world's deliveries reach it through `NS.DeliverAll`.
 `tests/test_sim_store.lua` pins the saved `db.global.farm` byte-identical across every scenario, and a
 sim session tallying exactly the gains the feed sent.
 
-**Test mode** publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six finished sessions over
-the History sample's characters, in Isle of Dorn three times, the Ringing Deeps twice and Hallowfall
-once, each with 40 log lines, built from a fixed seed so two builds for one time are equal. The Farm
-tab and the sessions list read it through `ActiveStore()`; nothing writes it, so Rename and Delete
-refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never reads it:
-it reads `Store()` and always shows the live (or simulated) session. With none open, test mode gives
-the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running, under
-the amber Test strip, with no action row (its verbs would act on no session), stored nowhere. Test
-mode opens the panel for it if it was shut, and closes it again when test mode ends; a panel the
-player had open stays. Test mode ends at combat start,
-which clears the sample with it.
+**Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
+which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
+samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six
+finished sessions over the History sample's characters, over six days, in Isle of Dorn three times,
+the Ringing Deeps twice and Hallowfall once, each filed under a subzone (`subSec` and
+`primarySubzone`, named for its place, #51 F80; Isle of Dorn two of them, so four stars) and carrying
+40 log lines, built from a fixed seed so two builds for one time are equal. The
+Farm tab, the panel's docked sessions list and the Session summary and Details windows read it
+through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
+test mode, since none belongs to the player's character, and the Farm tab reopens over every character
+(`B:OnFarmSampleChanged`, the per-tab views' preview rule). Nothing writes the sample, so Rename and
+Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never
+reads it: it reads `Store()` and always shows the live (or simulated) session. With none open, the part
+gives the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running,
+under the amber Test strip, with no action row (its verbs would act on no session), stored nowhere.
+
+The part's start (`FP:RevealTest`) opens the panel on the sample if it was shut, and the docked list
+beside it if that was shut; a live session open keeps the panel as the player left it. Its end clears
+both samples, repaints the lists and the two reading windows at once (a summary or Details window on a
+sample session closes, as one on a deleted session does), closes the list test mode opened, and closes
+the panel test mode opened unless it now draws a live session. A window the player opened stays and
+reads the real sessions again. The master act's start brings back the windows of a part already on
+(`TEST_PARTS[i].reveal`): since #50 K2 a part outlives its closed window (the History strip's end
+stops History alone, and the panel's close mark leaves the farm part on), so `/lh test` after that
+used to skip the farm part and show no farm window. Test mode ends at combat start, which clears the
+samples with it.
 
 ## Where to look next
 

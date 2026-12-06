@@ -17,8 +17,8 @@ local O = NS.Options
 --                      feed's layout and style, an empty slot's name drawn faintly where it would draw,
 --                      and a hit frame over each slot's part of the row (its Regions rect): a click
 --                      selects the slot, the selected one outlined. No countdown bar, and all three
---                      bottom rows always, an empty one's slots named faintly and clickable (#43 F49;
---                      the live toast still hides an empty row)
+--                      rows always, an empty one's slots named faintly and clickable (#43 F49, #51
+--                      F81; the live toast still hides an empty Row 2 or 3)
 --   the ICON PICKER     for a fixed-icon type (TL.ICON_KINDS: money, reputation, appearance, XP,
 --                      skill-up), the library's O.IconChooser under the preview, on the addon's one icon
 --                      browser (the Tooltip page's lease, TT.Lease), writing the type's `layout.icon`
@@ -55,12 +55,14 @@ local KIND_LABEL = {
   [K.APPEARANCE] = "Appearance", [K.XP] = "XP", [K.SKILL] = "Skill-up",
 }
 
+-- #51 F81: three rows of a left and a right slot. The keys are the stored ones (ToastLayout.lua's
+-- header): the title pair is Row 1, `r1*` Row 2 and `r2*` Row 3.
 TLP.SLOT_LABEL = {
-  icon = "Icon", tl = "Top left", tr = "Top right", r1l = "Row 1 left", r1r = "Row 1 right",
-  r2l = "Row 2 left", r2r = "Row 2 right", r3l = "Row 3 left", r3r = "Row 3 right",
+  icon = "Icon", tl = "Row 1 left", tr = "Row 1 right", r1l = "Row 2 left", r1r = "Row 2 right",
+  r2l = "Row 3 left", r2r = "Row 3 right",
 }
 local SLOT_LABEL = TLP.SLOT_LABEL
-local ROW_OF = { r1l = 1, r1r = 1, r2l = 2, r2r = 2, r3l = 3, r3r = 3 }
+local ROW_OF = { r1l = 1, r1r = 1, r2l = 2, r2r = 2 }   -- the Feed's line under the title
 
 local slotPick = {}    -- kind -> the selected slot
 
@@ -316,7 +318,7 @@ end
 -- The selected type's sample drawn as the feed draws it: TC.PreviewSpec (TC.Content's own row spec) painted
 -- through the Feed's row outside any feed (NS.PreviewRow, Feed.PreviewRow), in the picked feed's layout and
 -- style getters (ToastModel.LayoutFor / StyleFor, the descriptor's), with no countdown bar (#43 F49). Every
--- slot is drawn, all three bottom rows included (F49): an empty one gets its name, faint, as its text, so
+-- slot is drawn, all three rows included (F49, #51 F81): an empty one gets its name, faint, as its text, so
 -- it has a place to click and a rect of its own. Over each slot's part (the row's Regions) lies a hit frame: a click
 -- selects the slot, a hover washes it (`list.hover`), the selected one is washed (`list.sel`) and outlined
 -- (`list.selOutline`, else `input.focus` on a skin that draws no outline).

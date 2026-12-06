@@ -341,7 +341,7 @@ Total.
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
-### test_compat_progress.lua (13)
+### test_compat_progress.lua (16)
 
 - Compat progress: FactionSnapshot reads a base faction's absolute standing and its label
 - Compat progress: FactionSnapshot genders the label through GetText where the client has it
@@ -356,6 +356,9 @@ Total.
 - Compat progress: AppearanceSource reads the source's item, link, name, quality, visual and subtype
 - Compat progress: AppearanceSource guards a secret name or link
 - Compat progress: IsNewLook is true only when no other source of the visual is collected
+- Compat progress: FactionSnapshot answers the bar inside the standing for every faction kind (#51 F82)
+- Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
+- Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
 ### test_compat_farm.lua (8)
 
@@ -657,7 +660,7 @@ Total.
 - Collector: a money line dropped by recordGold off spends its loot-window line
 - Collector: a secret chat payload is dropped with [Drop] reason=secret on each line, never raised
 
-### test_reputation.lua (29)
+### test_reputation.lua (30)
 
 - Reputation Delta: a base gain and a base loss are the absolute difference
 - Reputation Delta: a loss across a rank boundary is negative and the right size
@@ -688,6 +691,7 @@ Total.
 - Reputation rows: the row menu offers no Blacklist item and no Show in Timeline
 - Reputation gain feed: a gain sends REPUTATION with its row; a loss with the ledger off or a muted source still sends, gated
 - Reputation SyncCapture: the row follows Record reputation OR the gain feed
+- Reputation gain feed: the gain carries the bar inside the standing, standing and threshold unchanged (#51 F82)
 
 ### test_appearance.lua (23)
 
@@ -797,11 +801,11 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (20)
+### test_toast_layout.lua (27)
 
-- ToastLayout: the slots are the title pair, three bottom rows of two and the icon, no full-width line (F16, F27, F44)
+- ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
-- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
+- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27, #51 F82)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
 - ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
 - ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
@@ -812,15 +816,22 @@ Total.
 - ToastLayout: a slot's per-element colors are validated and kept for its own elements only (F20)
 - ToastLayout: an element's color is its slot's own, kept on a reorder, dropped on remove (F20, F36)
 - ToastLayout: the color mode is each element's, one slot color, or the class color (options-ui-§17)
-- ToastLayout: normalize migrates sub to the first empty bottom-left slot, else the end of Row 3 left (F44)
+- ToastLayout: normalize migrates sub to the first empty left slot under Row 1, else the end of Row 3 left (F44)
 - ToastLayout: Item no longer offers Appearance collected; a stored one is dropped (F42)
-- ToastLayout: the Appearance default puts Appearance collected in Row 1 left (F44)
+- ToastLayout: the Appearance default puts New look in Row 2 left (F44, #51 F81)
 - ToastLayout: Place and Remove refuse the retired sub slot (F44)
 - ToastLayout: layout.icon is kept for the fixed-icon kinds (F46)
 - ToastLayout: layout.icon is dropped for item and currency (F46)
 - ToastLayout: layout.icon of a bad type is dropped (F46)
+- ToastLayout: normalize folds the former bottom row onto the end of Row 3, same side, once each (#51 F81)
+- ToastLayout: FoldStoredRows moves a stored layout's former bottom row in place, idempotent (#51 F81)
+- ToastLayout: the review's dropped elements leave each type's list, its new ones join (#51 F82)
+- ToastLayout: Warband is offered on reputation only while the warband feature is on (#51 F82)
+- ToastLayout: Normalize reads a retired element as its survivor, and drops Total where it draws nothing (#51 F82)
+- ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
+- ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
 
-### test_toast_content.lua (49)
+### test_toast_content.lua (59)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -833,7 +844,7 @@ Total.
 - ToastContent: with the ledger off, an item's counts are the client's live ones
 - ToastContent: money reads the purse, and the warband's stored money where there is one
 - ToastContent: a currency's cap turns warn at 70% and bad at 90%
-- ToastContent: a cap on total earned reads earned; no cap reads the quantity
+- ToastContent: a cap on total earned reads earned; no cap draws no progress (#51 F82)
 - ToastContent: the five price modes, with and without an AH price
 - ToastContent: the default item layout draws Vendor price left and AH price right (#45 F54)
 - ToastContent: prices are cached on the payload, and a recorded gain reuses its row's price
@@ -842,7 +853,7 @@ Total.
 - ToastContent: Upgrade refuses Poor over better and Common over above-Common
 - ToastContent: an upgrade draws its line and the upgrade highlight
 - ToastContent: the highlight is the first switched-on one of mount, legendary, upgrade, appearance
-- ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)
+- ToastContent: an appearance says New look or New source on row 1; no toast draws a sub line (F42, F44, #51 F82)
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
@@ -871,8 +882,18 @@ Total.
 - ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
+- ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)
+- ToastContent: Session total and Per hour read the running farm session's tally, per kind (#51 F82)
+- ToastContent: Change draws the x20 chip on items and currencies; Total draws money held (#51 F82)
+- ToastContent: an item's Total reads Held by container's source and sums what it draws (#51 F82)
+- ToastContent: Prices None hides all three prices; Upgrade draws when placed, highlight off (#51 F82)
+- ToastContent: Standing and Level draw plain outside the title prefix (#51 F82)
+- ToastContent: Source draws nothing for reputation's and XP's fallback Other; XP shows its kill (#51 F82)
+- ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)
+- ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)
+- ToastContent: Bind type keeps only a settled answer; an unsettled one is read again (#51 F82)
 
-### test_farm_model.lua (30)
+### test_farm_model.lua (36)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -883,6 +904,12 @@ Total.
 - FarmModel zones: a back-bank across several zone changes trims each stretch, newest first
 - FarmModel PrimaryZone: the most active seconds, a tie to the zone seen first
 - FarmModel Close: an empty log is discarded (F6); otherwise stamped, named, totaled, trimmed
+- FarmModel subzones: banked per zone and subzone; a subzone move is no zone change and no log line
+- FarmModel subzones: Close files the session under its most-time subzone within its primary zone
+- FarmModel subzones: no subzone text wins as none; a pre-#51 session reads its zone alone
+- FarmModel subzones: a subzone equal to its zone is none, so the spot reads as the zone alone
+- FarmModel subzones: an idle back-bank takes the idle span back from the subzones left last
+- FarmModel BestPerZone: one star per zone and subzone; a pre-#51 session is a pair of its own
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
 - FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exactly 2000 at Finish
 - FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all
@@ -1045,7 +1072,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 21
+- Database: a fresh store at schemaVersion 0 walks every step to 23
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2039,7 +2066,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (28)
+### test_views.lua (30)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2069,6 +2096,8 @@ Total.
 - Migrate v18->v19: a non-Both feed's Item entry with no slots table gets the old default (F54+, R7)
 - Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
 - Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
+- Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
+- Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 
 ### test_panel.lua (56)
 
@@ -2672,7 +2701,7 @@ Total.
 
 - Dispatch: every capture registration comes from NS.EVENT_ROWS and the (target, event) set equals the pre-refactor snapshot
 - Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts
-- Dispatch: the farm session's three rows register on its own targets while a session is open, and go at finish
+- Dispatch: the farm session's five rows register on its own targets while a session is open, and go at finish
 - Dispatch: registered follows Enable/Disable, including trackLedger off
 - Dispatch: DeliverAll calls exactly the registered rows in order and isolates a raising row
 - Dispatch: a real event goes through NS.Deliver, and RealEventFilter answering true consumes it
@@ -2755,7 +2784,7 @@ Total.
 - FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
 
-### test_farm_panel.lua (43)
+### test_farm_panel.lua (44)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -2769,7 +2798,7 @@ Total.
 - FarmPanel: no view draws a Gold per hour table (#50 F70)
 - FarmPanel: a pause keeps the panel's size and minimized state; only the hint line comes and goes (#50 F72)
 - FarmPanel: with no session the panel says so and offers Start
-- FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
+- FarmPanel: the badge and the History mark draw the clock's state; the title stopwatch keeps icon.tint (F6, #51 F78)
 - FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badge (F50)
 - FarmPanel: each state's color on Ka0s Default, and another skin's palette (HB-LH pin)
 - FarmPanel: Details is a toggle, drawn pressed while the Details window shows (F5)
@@ -2796,12 +2825,13 @@ Total.
 - FarmList: a fixed-order list ignores the header
 - FarmList: a 2000-row list binds only the visible slice onto pooled rows
 - FarmList: the empty line, and the row click routes
+- FarmList: a row highlights on hover in list.hover, the History table's, and follows the skin (#51 F79)
 - FarmList: a header with a tip explains itself, a row shows its descriptor, a leave hides only its own (F23)
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
-### test_farm_details.lua (36)
+### test_farm_details.lua (37)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2830,9 +2860,10 @@ Total.
 - FarmDetails: the summary's Top items and By source read in g/s/c and fit a full value (#46 F64)
 - FarmDetails: the summary's Activity follows the panel's hideZero
 - FarmDetails: nothing in the summary draws past its frame (F9)
-- FarmDetails: the summary's Details and Close sit centered in a row above the footer (#46 F65)
+- FarmDetails: the summary's Details, Discard and Close sit centered in a row above the footer (#46 F65, #51)
 - FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow
 - FarmDetails: the manual Finish opens the summary; its Details button opens the record
+- FarmDetails: the summary's Discard asks the Delete confirm, and the summary closes on accept (#51)
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
@@ -2840,30 +2871,40 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (31)
+### test_farm_tab.lua (41)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
 - FarmTab: honors Search, Character and Zone; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
 - FarmTab: rows filter by Character, Zone and Search (name or zone); the open session is not listed
-- FarmTab: the test sample reproduces the mockup's rows, one star per zone
+- FarmTab: the test sample reproduces the mockup's rows, one star per zone and subzone
 - FarmTab: the sample is deterministic
 - FarmTab: the Total and Gross/h columns follow the measure
 - FarmTab: the tab lists the sessions newest first under its header band
 - FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscaled (#46 F64)
 - FarmTab: the Measure cycle is part of the tab's saved view
 - FarmTab: click opens the summary, double-click Details, right-click the menu
+- FarmTab: zone and subzone pairs: the Zone column, the filters, the star and the empty rename (#51 F80)
 - FarmTab: Rename asks with the name, renames, and an empty answer restores the zone
 - FarmTab: Delete confirms with the name and date, and deletes
 - FarmTab: a test-mode sample row refuses Rename and Delete with the line
 - FarmTab: a simulation's row edits the simulation's store; a live reference is refused there
 - FarmTab: SessionName trims, cuts on a character boundary and falls back
-- FarmTab: TD.Publish publishes the farm sample and clears it, and says so on the bus
+- FarmTab: the farm part publishes the farm sample and clears it, and says so on the bus (F77)
 - FarmTab: test mode publishes the sample, and combat start ends it and clears the sample
 - FarmPanel: test mode's sample never reaches the panel, which shows the live session
 - FarmPanel: test mode opens the panel on a running sample marked Test; ending it closes it (F13)
 - FarmPanel: a live session started over the test sample keeps its panel when test mode ends (review of F13)
+- FarmTestData: several days, zones and subzones, a star, each session a subzone string (F77, F80)
+- FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm tab, the summary and Details; off restores (F77)
+- FarmPanel: the History window's Test strip marks the farm sample on the Farm tab alone and its end stops the farm part (F77 review)
+- FarmPanel: the docked list's Test strip end stops the farm part (F77 review)
+- FarmPanel: the summary's and Details' Test strip ends stop the farm part (F77 review)
+- FarmPanel: windows the player opened stay open through farm test mode and read the real sessions after (F77)
+- FarmPanel: a live session started in farm test mode takes the panel; ending the part keeps it (F77)
+- TestMode: /lh test reopens the farm panel closed while the farm part stayed on (F77, the #50 K2 cause)
+- FarmPanel: /lh farm test says what it did (F77)
 - FarmPanel sessions: a companion with close alone, docked, and one tooltip group with the panel
 - FarmPanel sessions: this character's saved sessions, newest first, at AH value (F3)
 - FarmPanel sessions: the totals, rates and star follow the HUD's Gross / Net (F2)
@@ -2953,11 +2994,14 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (15)
+### test_toast_presets.lua (18)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
 - ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
 - ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)
+- ToastPresets: each preset carries its own layouts, only for kinds its feeds show, none a default (#51 F83)
+- ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83)
+- ToastPresets: every slot of every preset's layouts draws on its sample (#51 F82, F83)
 - ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)
 - ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
 - ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)
@@ -3036,7 +3080,7 @@ Total.
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
 - Layout tab: the preview paints the feed's own toast row with the type's sample (F34)
 - Layout tab: each slot has a hit frame on the part of the toast it draws; a click selects it (F34)
-- Layout tab: an empty slot draws its name faintly where it would draw, all three bottom rows always (F34, #43 F49)
+- Layout tab: an empty slot draws its name faintly where it would draw, all three rows always (F34, #43 F49, #51 F81)
 - Layout tab: the preview draws no countdown bar while the feed shows one (#43 F49)
 - Layout tab: no Add row box under the preview (#43 F49)
 - Layout tab: the preview row is released when the page hides and on a stand-down (F34)
@@ -3133,7 +3177,7 @@ Total.
 - Sim: a real PLAYER_XP_UPDATE, PLAYER_LEVEL_UP or SKILL_LINES_CHANGED stops it (world); CHAT_MSG_SKILL too
 - Sim: the real XP that stops a session is still sent, against the pre-session baseline
 
-### test_sim_world.lua (11)
+### test_sim_world.lua (12)
 
 - SimWorld: the fixture world is deterministic for a seed
 - SimWorld: a world never mirrors the player's real bags
@@ -3142,6 +3186,7 @@ Total.
 - SimWorld: the uncached fixture link falls back to the link's own name and color
 - SimWorld: the mutation helpers move stacks, money, mail and auctions
 - SimWorld: every provider answers from the world while active and live when idle
+- SimWorld: FactionSnapshot carries the bar inside the standing, so a simulated gain draws Progress (#51 F82)
 - SimWorld: the item, spell and currency reads and the three world rules have no provider
 - SimWorld: SetProvider twice for one key raises
 - SimWorld: a start seeds the session world from the fixture and the session seed
@@ -3550,7 +3595,7 @@ Total.
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 14 |
-| test_compat_progress.lua | 13 |
+| test_compat_progress.lua | 16 |
 | test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
@@ -3562,14 +3607,14 @@ Total.
 | test_filters.lua | 19 |
 | test_auctionprice.lua | 27 |
 | test_collector.lua | 53 |
-| test_reputation.lua | 29 |
+| test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 20 |
-| test_toast_content.lua | 49 |
-| test_farm_model.lua | 30 |
+| test_toast_layout.lua | 27 |
+| test_toast_content.lua | 59 |
+| test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3604,7 +3649,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 28 |
+| test_views.lua | 30 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3635,12 +3680,12 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
-| test_farm_panel.lua | 43 |
-| test_farm_details.lua | 36 |
-| test_farm_tab.lua | 31 |
+| test_farm_panel.lua | 44 |
+| test_farm_details.lua | 37 |
+| test_farm_tab.lua | 41 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 15 |
+| test_toast_presets.lua | 18 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
@@ -3648,7 +3693,7 @@ Total.
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
-| test_sim_world.lua | 11 |
+| test_sim_world.lua | 12 |
 | test_sim_drivers.lua | 14 |
 | test_sim_e2e.lua | 17 |
 | test_sim_store.lua | 7 |
@@ -3671,4 +3716,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3128** |
+| **Total** | **3173** |

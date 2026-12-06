@@ -192,8 +192,8 @@ test("FarmPanel: the running view draws the HUD and the two tables (gross, the m
       assertEqual(f.hud.boxes.ah.label:GetText(), "Auction value")
       assertEqual(f.sessionTable.heading:GetText(), "Session")
       assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
-      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor|38g 12s|54g 09s 22c"
-        .. "\nItems, AH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
+      assertEqual(rows(f.sessionTable), "Money|152g 40s|216g 25s 54c\nVendor|38g 12s|54g 09s 22c"
+        .. "\nAH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
       assertEqual(f.goldTable, nil, "no Gold per hour table: the boxes carry the rates (#50 F70)")
       assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
       local tbl = f.sessionTable
@@ -327,7 +327,7 @@ test("FarmPanel: the paused view is the full view, dimmed, its hint one line (#5
       assertTrue(f.sessionTable:IsShown(), "the Session table while paused")
       assertTrue(f.activityTable:IsShown(), "the Activity table while paused")
       assertEqual(f.goldTable, nil, "no Gold per hour table while paused (#50 F70)")
-      assertEqual(rows(f.sessionTable):match("^[^\n]*"), "Money looted|152g 40s|216g 25s 54c", "its numbers")
+      assertEqual(rows(f.sessionTable):match("^[^\n]*"), "Money|152g 40s|216g 25s 54c", "its numbers")
       s.pauseReason = "manual"
       FP:Refresh()
       assertEqual(f.note:GetText(), "The clock is stopped. Resume starts it again.")
@@ -454,10 +454,11 @@ end)
 
 -- ── the state color (F6) ─────────────────────────────────────────────────────────────────────
 
-test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)", function()
+test("FarmPanel: the badge and the History mark draw the clock's state; the title stopwatch keeps icon.tint (F6, #51 F78)", function()
   -- red under: a state drawn in the wrong token, the History window's mark left untinted or tinted in
-  -- another state's token (#45 F50: its rest tint, WidgetsHeader minor 4), the mark still badged, or the
-  -- finished color missing while the summary shows.
+  -- another state's token (#45 F50: its rest tint, WidgetsHeader minor 4), the mark still badged, the
+  -- finished color missing while the summary shows, or the panel's title stopwatch tinted by the
+  -- state again (#51 F78: one color, the other header icons' icon.tint, in every state).
   world(function()
     FP:Show()
     local f = win()
@@ -477,22 +478,26 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     FP:PaintStateMarks()
     local function marks() return painted.title end
     assertEqual(FP.State(), "none")
-    assertEqual(marks(), tokenColor("text.highlight"), "not started: white")
+    -- Read live: on WoW Forever the opening skin is not Ka0s Default, and the hover-and-switch step
+    -- below lands on Ka0s Default, so the token's value moves within the case.
+    local function ICON() return tokenColor("icon.tint") end
+    assertEqual(marks(), ICON(), "not started: the header icons' color")
     local s = mockSession()
     FP:Refresh()
     assertEqual(FP.State(), "running")
-    assertEqual(marks(), tokenColor("sem.good"), "running: green")
+    assertEqual(marks(), ICON(), "running: still the header icons' color (F78)")
     assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.good"), "the badge too")
     assertEqual(history(), TOK.running, "the History window's mark, tinted in the running token")
     assertEqual(TOK.running, "lh.farm.running", "an owner token")
     assertTrue(not mark:GetBadge(), "no badge: the bare stopwatch, tinted (F50)")
     assertTrue(mark.badge == nil or not mark.badge:IsShown(), "no badge square drawn")
     FM.Pause(s, "manual", clock.t); FP:Refresh()
-    assertEqual(marks(), tokenColor("sem.statusWarn"), "paused: yellow")
+    assertEqual(marks(), ICON(), "paused: one color")
+    assertEqual(colorOf(f.hud.badge.fs:GetTextColor()), tokenColor("sem.statusWarn"), "the badge keeps the status")
     s.pauseReason = "afk"; FP:Refresh()
-    assertEqual(marks(), tokenColor("sem.warn"), "AFK: orange")
+    assertEqual(marks(), ICON(), "AFK: one color")
     s.pauseReason = "idle"; FP:Refresh()
-    assertEqual(FP.State(), "auto"); assertEqual(marks(), tokenColor("sem.warn"), "idle: orange")
+    assertEqual(FP.State(), "auto"); assertEqual(marks(), ICON(), "idle: one color")
     assertEqual(history(), TOK.auto, "the History window's mark follows the state")
     -- The tint lives on the mark: a hover and a skin switch keep it (the library's own paint).
     mark:__fire("OnEnter"); mark:__fire("OnLeave")
@@ -505,11 +510,17 @@ test("FarmPanel: the stopwatches and the badge draw the clock's state color (F6)
     with(NS.FarmDetails, { SummaryWindow = function() return { IsShown = function() return true end } end }, function()
       FP:PaintStateMarks()
       assertEqual(FP.State(), "finished", "no open session, the summary showing")
-      assertEqual(marks(), tokenColor("text.muted"), "finished: muted")
+      assertEqual(marks(), ICON(), "finished: one color")
       assertEqual(history(), TOK.finished)
     end)
     FP:PaintStateMarks()
-    assertEqual(marks(), tokenColor("text.highlight"), "the summary closed: not started again")
+    assertEqual(marks(), ICON(), "the summary closed: one color")
+    -- A skin switch repaints it in the new skin's icon.tint (the paint runs on NS.Skin.OnLooksChanged).
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local obsidian = tokenColor("icon.tint")
+    local got = marks()
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    assertEqual(got, obsidian, "the title stopwatch follows the skin's icon.tint")
     assertEqual(history(), TOK.none, "not started: the tint in the none token")
     assertTrue(not mark:GetBadge(), "still no badge")
     rawset(f.titleIcon, "SetVertexColor", nil)
@@ -926,7 +937,8 @@ end)
 test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)", function()
   -- red under: a rate rounded to whole gold, the old 80 / 70 px money columns, the three-column Gold
   -- per hour grid (no room for g/s/c at 320 px), a box too narrow for its rate, or Session's money
-  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most).
+  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most), or a
+  -- Session label cut off (#51: "Items, vendor" ellipsized in game).
   world(function()
     local s = mockSession()
     s.activeSec = 3600   -- one hour: every rate is its total
@@ -935,8 +947,8 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
       FP:Refresh()
       local f, tw = win(), T.textWidth
       assertEqual(f:GetWidth(), 320, "the panel stays 320 px")
-      assertEqual(rows(f.sessionTable), "Money looted|12,345g 67s 89c|12,345g 67s 89c"
-        .. "\nItems, vendor|0c|0c\nItems, AH|8,765g 43s 21c|8,765g 43s 21c"
+      assertEqual(rows(f.sessionTable), "Money|12,345g 67s 89c|12,345g 67s 89c"
+        .. "\nVendor|0c|0c\nAH|8,765g 43s 21c|8,765g 43s 21c"
         .. "\nCosts|-12,345g 67s 89c|-12,345g 67s 89c")
       for i = 1, f.sessionTable.shown do
         local cells = f.sessionTable.rows[i].cells
@@ -944,6 +956,7 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
           local text = cells[c]:GetText()
           assertTrue(tw(text) <= cells[c]:GetWidth(), ("Session row %d col %d: %q (%d px) fits %d px")
             :format(i, c, T.coinLetters(text), tw(text), cells[c]:GetWidth()))
+          if c == 1 then assertTrue(tw(text) <= 0.8 * cells[c]:GetWidth(), "the label fits with room to spare") end
         end
       end
       local rate = NS.FarmModel.RateCoins(-T.FULL_MONEY) .. " /h"
@@ -1040,6 +1053,38 @@ test("FarmList: the empty line, and the row click routes", function()
   assertEqual(table.concat(got, ","), "a:LeftButton,a:RightButton,dbl:a")
 end)
 
+local installPaint = dofile("tests/_kit/mock_paint.lua")
+local function rgba(c)
+  if type(c) ~= "table" then return tostring(c) end
+  return ("%.3f,%.3f,%.3f,%.3f"):format(c[1], c[2], c[3], c[4] or 1)
+end
+local function tokenRGBA(name) return rgba({ NS.SkinColor(name) }) end
+
+test("FarmList: a row highlights on hover in list.hover, the History table's, and follows the skin (#51 F79)", function()
+  -- red under: a sessions-list row with no hover highlight, one drawn on another layer than the
+  -- client's HIGHLIGHT (so it would not come and go with the pointer), a color other than the History
+  -- table's list.hover, or a pooled row left in the old skin's hover after a switch and a rebind.
+  local restore = installPaint(M)
+  local ok, err = pcall(function()
+    local list = newList({ tip = function(e) return "text", e.name, "body" end })
+    list:SetData({ { name = "a", n = 1 }, { name = "b", n = 2 } })
+    for i, row in ipairs(list.pool.active) do
+      local hl = rawget(row, "hl")
+      assertTrue(hl ~= nil and hl ~= row, "row " .. i .. ": a hover texture of its own")
+      assertEqual((hl:GetDrawLayer()), "HIGHLIGHT", "row " .. i .. ": on the HIGHLIGHT layer")
+      assertEqual(rgba(rawget(hl, "__color")), tokenRGBA("list.hover"), "row " .. i .. ": list.hover")
+    end
+    NS.ApplySkinChoice("ka0s", "obsidian")
+    local want = tokenRGBA("list.hover")
+    list:Bind()
+    local got = rgba(rawget(list.pool.active[1].hl, "__color"))
+    NS.ApplySkinChoice("ka0s", "ka0s")
+    assertEqual(got, want, "a rebind repaints the hover in the new skin")
+  end)
+  restore()
+  if not ok then error(err, 0) end
+end)
+
 -- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
 
 local tips = dofile("tests/farm_tips.lua")(M)
@@ -1121,7 +1166,7 @@ test("FarmPanel: the tables' headers and rows explain themselves (F23)", functio
       assertTrue(has(hover(f.sessionTable:HeaderHit(3)), "AddLine(Per hour) AddLine(The total per active hour."))
       local got = hover(f.sessionTable:Row(4))
       assertTrue(has(got, "AddLine(Costs)") and has(got, "Net takes them off."), got)
-      assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money looted)"))
+      assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money)"))
       assertTrue(has(hover(f.activityTable:HeaderHit(2)), "AddLine(Count)"))
       tipSpy.assertBody(tipSpy(function() f.sessionTable:Row(2):__fire("OnEnter") end), f.sessionTable:Row(2),
         "a panel table row")

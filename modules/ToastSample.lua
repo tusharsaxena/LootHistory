@@ -27,11 +27,18 @@ local L = NS.L
 --   sampleUpgrade                          the item levels over what is worn
 --   sampleAH                               the AH unit price, without the AH addon (READ.ah, READ.price)
 --   sampleCounts                           { bags, bank, tabs }: an item's counts, or money's coins
---   sampleType, sampleBind                 an item's type name and bind state (a BIND_LABEL key)
---   sampleSession                          { total, perHour }: money's farm session, in copper
+--   sampleType, sampleSlot, sampleBind     an item's or appearance's type and equip slot names, an
+--                                          item's bind state (a ToastContent bind state)
+--   sampleSession                          { total, perHour }: the farm session's tally of the thing
+--                                          (money in copper; an item's or currency's count; the
+--                                          reputation's delta; experience, and its rate per hour)
 --   sampleCap, sampleHeld, sampleWeekly    a currency's { have, max }, held, { earned, max } this week
+--   barValue, barMax, accountWide          the reputation inside the standing, its size, a warband one
 --   cur, max, sampleRested                 experience into the level, the level's size, rested
---   sampleSourceItem                       an appearance's source item's name
+--   newLook                                an appearance new to the collection (New look)
+--
+-- #51 F82: every element the review added draws on its sample (To go, Session total, Per hour, Equip
+-- slot, Item type on an appearance, Warband, Source on experience).
 --
 -- `sample` names it; `kind` routes it through each feed's kinds; `editor` marks the one the Layout tab
 -- previews for its kind (TS.ForKind). Ids are distinct per kind so every key is its own (ToastModel.Key).
@@ -42,18 +49,20 @@ local SAMPLES = {
     sampleCounts = { 12345678, nil, 50000000 }, sampleSession = { 4567800, 783000 } },
   { sample = "currency", kind = K.CURRENCY, dir = "IN", id = 900005, qty = 40, name = L["Sample currency"],
     quality = 1, icon = ICON .. "INV_Misc_Coin_17", source = "KILL", sampleCap = { 1910, 2000 },
-    sampleHeld = 1910, sampleWeekly = { 300, 500 } },
+    sampleHeld = 1910, sampleWeekly = { 300, 500 }, sampleSession = { 320 } },
   { sample = "repGain", kind = K.REPUTATION, dir = "IN", id = 900007, qty = 250, name = L["Sample faction"],
-    label = L["Honored"], standing = 4250, threshold = 12000, source = "QUEST" },
+    label = L["Honored"], standing = 4250, threshold = 12000, barValue = 4250, barMax = 12000, accountWide = true,
+    source = "QUEST", sampleSession = { 1250 } },
   { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
-    quality = 4, source = "KILL", sampleSourceItem = L["Sample source item"] },
-  { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = 70, cur = 61200, max = 98000, sampleRested = 12000 },
+    quality = 4, source = "KILL", newLook = true, sampleType = L["Plate"], sampleSlot = L["Chest"] },
+  { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = 70, cur = 61200, max = 98000, sampleRested = 12000,
+    source = "KILL", sampleSession = { 182000, 410000 } },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
     max = 100 },
   { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
     icon = ICON .. "INV_Sword_04", source = "KILL", extrasRead = true, ilvl = 639, sellUnit = 52000,
-    sampleUpgrade = 13, sampleAH = 4800000, sampleCounts = { 1 }, sampleType = L["Plate"], sampleBind = "BOE",
-    editor = true },
+    sampleUpgrade = 13, sampleAH = 4800000, sampleCounts = { 1 }, sampleType = L["Plate"], sampleSlot = L["Chest"],
+    sampleBind = "BOE", sampleSession = { 84 }, editor = true },
 }
 
 local built = {}       -- index -> its { key, payload } pair, made once

@@ -2,14 +2,18 @@ local _, NS = ...
 NS.FarmTestData = NS.FarmTestData or {}
 local FTD = NS.FarmTestData
 
--- modules/FarmTestData.lua — test mode's farm half (#39, farm spec §12.3): `FTD.Build(now)` answers a
--- session-only store in db.global.farm's shape, six finished sessions over the History sample's
--- characters (BrowserTable.TestSample.charKey), which modules/TestData.lua's TD.Publish puts in
--- NS.State.testFarm. The Farm tab and the sessions list read it through Farm:ActiveStore(); no write
--- path ever sees it (Farm:Rename and Farm:Delete refuse a test row), and the panel never shows it.
+-- modules/FarmTestData.lua — test mode's farm part (#39, farm spec §12.3; #51 F77): `FTD.Build(now)`
+-- answers a session-only store in db.global.farm's shape, six finished sessions over the History
+-- sample's characters (BrowserTable.TestSample.charKey), which the farm part (FarmPanel:SetTestMode)
+-- puts in NS.State.testFarm. The Farm tab, the panel's docked sessions list, the Session summary and
+-- the Details window read it through Farm:ActiveStore() and their "test" references; no write path
+-- ever sees it (Farm:Rename and Farm:Delete refuse a test row), and the panel draws FTD.Running.
 --
 -- The sessions: Isle of Dorn three times, the Ringing Deeps twice and Hallowfall once, each zone with
--- one best session (FarmModel.BestPerZone at AH, gross). The three newest reproduce the mockup's
+-- one best session per zone and subzone (FarmModel.BestPerZone at AH, gross), over six days. Each
+-- files under a subzone (#51 F80: `subSec` per zone and subzone, `primarySubzone`, named for its
+-- FarmModel.Place), Isle of Dorn two of them, so the zone and subzone pairs outnumber the zones. The
+-- three newest reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
 -- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
 --
@@ -22,17 +26,21 @@ local LOG_LINES = 40
 local ITEMS_PER = 4
 local SOURCES = { "KILL", "GATHERING", "CONTAINER", "KILL" }
 
--- class, days back, start hour and minute, zone (then a second zone and its seconds), active and
--- paused seconds, the AH gross total in whole gold.
+-- class, days back, start hour and minute, zone and its subzone (then a second zone and its seconds),
+-- active and paused seconds, the AH gross total in whole gold.
 FTD.SESSIONS = {
-  { cls = "MAGE", days = 0, hour = 19, min = 2, zone = "Isle of Dorn", zone2 = "Ringing Deeps", sec2 = 1320,
-    active = 4320, paused = 1020, gold = 1466 },
-  { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = "Ringing Deeps", active = 2880, paused = 300, gold = 792 },
-  { cls = "MAGE", days = 3, hour = 18, min = 40, zone = "Isle of Dorn", active = 7500, paused = 600, gold = 1750 },
-  { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = "Isle of Dorn", active = 3600, paused = 0, gold = 700 },
-  { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = "Ringing Deeps", active = 3000, paused = 240, gold = 600 },
-  { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = "Hallowfall", zone2 = "Isle of Dorn", sec2 = 600,
-    active = 5400, paused = 900, gold = 1100 },
+  { cls = "MAGE", days = 0, hour = 19, min = 2, zone = "Isle of Dorn", sub = "Rambleshire",
+    zone2 = "Ringing Deeps", sec2 = 1320, active = 4320, paused = 1020, gold = 1466 },
+  { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = "Ringing Deeps", sub = "Gundargaz",
+    active = 2880, paused = 300, gold = 792 },
+  { cls = "MAGE", days = 3, hour = 18, min = 40, zone = "Isle of Dorn", sub = "Rambleshire",
+    active = 7500, paused = 600, gold = 1750 },
+  { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = "Isle of Dorn", sub = "Freywold Village",
+    active = 3600, paused = 0, gold = 700 },
+  { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = "Ringing Deeps", sub = "Gundargaz",
+    active = 3000, paused = 240, gold = 600 },
+  { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = "Hallowfall", sub = "Mereldar",
+    zone2 = "Isle of Dorn", sec2 = 600, active = 5400, paused = 900, gold = 1100 },
 }
 
 local function sample() return NS.BrowserTable.TestSample end
@@ -97,11 +105,17 @@ local function fillLog(rng, s, spec, picks)
   end
 end
 
+-- Seconds with no subzone text in the primary zone: less than its subzone's, so the subzone wins.
+local NO_SUB_SEC = 240
+
 local function zoneTime(s, spec)
   local second = spec.zone2 and spec.sec2 or 0
-  s.zoneSec, s.zoneOrder = { [spec.zone] = spec.active - second }, { spec.zone }
+  local first = spec.active - second
+  s.zoneSec, s.zoneOrder = { [spec.zone] = first }, { spec.zone }
+  s.subSec = { [spec.zone] = { [spec.sub] = first - NO_SUB_SEC, [""] = NO_SUB_SEC } }
   if spec.zone2 then
     s.zoneSec[spec.zone2], s.zoneOrder[2] = second, spec.zone2
+    s.subSec[spec.zone2] = { [""] = second }
   end
 end
 
@@ -123,10 +137,11 @@ local function session(rng, now, spec, id)
   activity(rng, s)
   s.activeSec = spec.active
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"
-  s.primaryZone, s.name = spec.zone, spec.zone
-  s.zone = spec.zone2 or spec.zone
+  s.primaryZone, s.primarySubzone = spec.zone, spec.sub
+  s.name = FM.Place(s)
+  s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or spec.sub
   s.totals = FM.Totals(s)
-  s.runningSince, s.mobRing, s.mobPos, s.lastSeen = nil, nil, nil, nil
+  s.runningSince, s.mobRing, s.mobPos, s.lastSeen, s.subTrail = nil, nil, nil, nil, nil
   return s
 end
 
@@ -137,8 +152,8 @@ function FTD.Running(now)
   local s = session(sample().rng(SEED), now, spec, 1)
   s.startedAt = now - spec.active - spec.paused
   s.activeSec, s.runningSince, s.lastSeen = spec.active, now, now
-  s.endedAt, s.endReason, s.name, s.primaryZone = nil, nil, "", nil
-  s.zone, s.zoneSince = spec.zone, now
+  s.endedAt, s.endReason, s.name, s.primaryZone, s.primarySubzone = nil, nil, "", nil, nil
+  s.zone, s.subzone, s.zoneSince = spec.zone, spec.sub, now
   s.mobRing, s.mobPos = {}, 0
   s.totals = nil
   return s

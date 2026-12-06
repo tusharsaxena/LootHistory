@@ -14,8 +14,9 @@
 -- WHAT IS MODELED, after Retail 12.x's documentation:
 --   * A faction is { name, reaction, standing (absolute), kind = "base" | "guild" | "friendship" |
 --     "renown", level / earned / threshold (renown), friendRank / friendText (friendship), paragon
---     (cumulative, while active), accountWide }. GetFactionDataByID answers { factionID, name,
---     reaction, currentStanding }; IsMajorFaction, GetGuildFactionData, GetFriendshipReputation(+Ranks),
+--     (cumulative, while active), accountWide, lo / hi (the standing's reaction thresholds, base,
+--     guild and friendship) }. GetFactionDataByID answers { factionID, name, reaction,
+--     currentStanding, currentReactionThreshold, nextReactionThreshold }; IsMajorFaction, GetGuildFactionData, GetFriendshipReputation(+Ranks),
 --     GetMajorFactionRenownInfo / GetMajorFactionData, IsFactionParagonForCurrentPlayer,
 --     GetFactionParagonInfo and IsAccountWideReputation answer from it.
 --   * The Reputation LIST (`h.list`): entries { id, header, collapsed, withRep, depth }. A collapsed
@@ -57,7 +58,8 @@ local function reputation(h)
   function R.GetFactionDataByID(id)
     local f = h.factions[id]
     if not f then return nil end
-    return { factionID = id, name = f.name, reaction = f.reaction, currentStanding = f.standing }
+    return { factionID = id, name = f.name, reaction = f.reaction, currentStanding = f.standing,
+             currentReactionThreshold = f.lo, nextReactionThreshold = f.hi }
   end
   function R.IsMajorFaction(id) local f = h.factions[id]; return f ~= nil and f.kind == "renown" end
   function R.GetGuildFactionData()
@@ -113,7 +115,8 @@ local function gossip(h, base)
   function G.GetFriendshipReputation(id)
     local f = h.factions[id]
     if not (f and f.kind == "friendship") then return { friendshipFactionID = 0 } end
-    return { friendshipFactionID = id, name = f.name, standing = f.standing, reaction = f.friendText }
+    return { friendshipFactionID = id, name = f.name, standing = f.standing, reaction = f.friendText,
+             reactionThreshold = f.lo, nextThreshold = f.hi }
   end
   function G.GetFriendshipReputationRanks(id)
     local f = h.factions[id]
