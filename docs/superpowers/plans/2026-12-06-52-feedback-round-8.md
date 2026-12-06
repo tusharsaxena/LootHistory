@@ -41,7 +41,7 @@
 | E3 | Slot string and Text elements: `slot.tpl`, parse and canonical form, refusals, per-slot wording wins (F86, F87) | done | `E3-52: Slot string and Text elements: per-slot wording in slot.tpl, text1..text4, SlotString and ParseSlotString with their refusals, the slot's wording wins and hides with its element`; `E3b-52: Review fixes: a blank separator keeps untouched pieces whole and cuts a gap at its first separator, a custom one never cuts inside a {...} token` |
 | E4 | Editor: element editor, Insert value / Insert icon (Atlas list), formats, Reset, preview and errors, the editable slot string row (F88) | done | `E4-52: Editor: the element editor (Template, live preview, Insert value, Insert atlas, Insert icon, Money as and Numbers as, Reset), the editable slot string, Text in Add element`; `E4b-52: Review fixes: inserts land at the cursor the box last had, Escape discards the typed text, a box released mid-edit commits without refreshing the page` |
 | E5 | Presets adapted, golden tests, docs ripple, smokes (F94) | done | `E5-52: Presets on the new ids and drawn as before, the golden render against the pre-#52 code on both clients, the docs and smokes for templates, the slot string and Text` |
-| R1 | Whole-branch review, fixes, badge, push, report | todo | |
+| R1 | Whole-branch review, fixes, badge, push, report | done | `R1-52: Review fixes: held pieces kept whole on every separator, typed pipes stay escaped, Upgrade full's arrow falls back, atlas typos refused, Escape drops a refused draft, the slot's own wording and the Space note shown, not available on this client, CCN` |
 | R2 | After the owner's go-ahead: merge (after #51), close #52, delete the branch | todo | |
 
 ## Tasks

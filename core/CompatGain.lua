@@ -247,25 +247,34 @@ function Compat.ItemIcon(itemID)
   return (type(icon) == "number" or type(icon) == "string") and icon or nil
 end
 
---- Whether `v` is an icon the client can draw (#43, F46): a non-empty texture path or a positive whole
---- file id, which a hidden probe texture's SetTexture does not refuse. SetTexture answers false for a
---- file it cannot load (a file id a patch removed); a client that answers nothing, or a probe that
---- cannot be made, reads as drawable, so only the client's own refusal drops a pick. The probe is made
---- once, on the first ask (`Compat.__iconProbe`, a test's seam), and each value is asked once: the
---- answer is kept per value for the probe that gave it (a toast repaint asks again on the hot path).
 local resolved, resolvedBy = {}, nil
-function Compat.IconResolves(v)
-  if type(v) == "number" then
-    if not (v > 0 and v < math.huge and v == math.floor(v)) then return false end
-  elseif type(v) ~= "string" or v == "" then
-    return false
-  end
+
+--- Whether `v` has an icon's shape: a positive whole file id or a non-empty path.
+local function isIconShape(v)
+  if type(v) == "number" then return v > 0 and v < math.huge and v == math.floor(v) end
+  return type(v) == "string" and v ~= ""
+end
+
+--- The probe texture, made on the first ask (nil when no frame can be made).
+local function iconProbe()
   local probe = Compat.__iconProbe
   if not probe and type(CreateFrame) == "function" then
     local ok, f = pcall(CreateFrame, "Frame")
     if ok and f and f.CreateTexture then probe = f:CreateTexture(); f:Hide() end
     Compat.__iconProbe = probe
   end
+  return probe
+end
+
+--- Whether `v` is an icon the client can draw (#43, F46): a non-empty texture path or a positive whole
+--- file id, which a hidden probe texture's SetTexture does not refuse. SetTexture answers false for a
+--- file it cannot load (a file id a patch removed); a client that answers nothing, or a probe that
+--- cannot be made, reads as drawable, so only the client's own refusal drops a pick. The probe is made
+--- once, on the first ask (`Compat.__iconProbe`, a test's seam), and each value is asked once: the
+--- answer is kept per value for the probe that gave it (a toast repaint asks again on the hot path).
+function Compat.IconResolves(v)
+  if not isIconShape(v) then return false end
+  local probe = iconProbe()
   if not probe then return true end
   if resolvedBy ~= probe then resolved, resolvedBy = {}, probe end
   local known = resolved[v]

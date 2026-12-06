@@ -908,7 +908,7 @@ Total.
 - ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
 - ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
-### test_toast_template.lua (19)
+### test_toast_template.lua (20)
 
 - ToastTemplate: a template compiles to texts and the value token (#52 F84)
 - ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
@@ -923,6 +923,7 @@ Total.
 - ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
 - ToastLayout: each element's value token and value kind (#52 F84 F85)
 - ToastContent: every element's default template compiles on every type that offers it (#52 F84)
+- ToastContent: Upgrade full's default falls back to the chevron glyph on a client without its atlas (#52 F89)
 - ToastContent: the default templates draw what the readers drew before (#52 F84)
 - ToastContent: a layout's template words its element on the toast (#52 F84)
 - ToastContent: a nil value hides its worded piece whole, and overflow drops it whole (#52 F84)
@@ -930,7 +931,7 @@ Total.
 - ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
 - ToastModel: a stored template that does not compile draws the element's default (#52 F84)
 
-### test_toast_slot_string.lua (18)
+### test_toast_slot_string.lua (22)
 
 - ToastTemplate: a Text element's template has no value token, and {value} is unknown in it (#52 F87)
 - ToastLayout: every type offers the four Text elements, unlisted, and NextTextId takes the next free one (#52 F87)
@@ -941,7 +942,10 @@ Total.
 - ToastLayout: on the space separator an edit to one piece leaves the untouched pieces as they were (#52 F86)
 - ToastLayout: on the space separator a gap is cut at its first separator, not only right after the tag (#52 F86)
 - ToastLayout: a custom separator never cuts inside a {...} token (#52 F86)
+- ToastLayout: a slot string keeps a Text holding the separator whole on another edit (#52 F86)
+- ToastLayout: a wording holding the new separator survives the separator re-join (#52 F86)
 - ToastLayout: ParseSlotString refuses a bad slot string with the reason, saving nothing (#52 F86 F87)
+- ToastLayout: an element the type offers only on the other client is refused as not available here (#52 F86)
 - ToastLayout: a commit with no change answers an equal slot, never the same table (#52 F86)
 - ToastLayout: drag, string, commit and list stay in step (#52 F86)
 - ToastLayout: a Text piece whose text is unchanged keeps its id and color (#52 F87)
@@ -949,6 +953,7 @@ Total.
 - ToastLayout: Remove takes an element's slot wording with it, and the retired rows move no Text (#52 F86 F87)
 - ToastContent: a slot's wording wins over the type template in that slot only (#52 F86)
 - ToastContent: a worded piece hides with its nil value, a Text draws, and overflow drops either whole (#52 F86 F87)
+- ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
 ### test_farm_model.lua (36)
@@ -3138,7 +3143,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (42)
+### test_panel_toast_layout.lua (47)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3181,6 +3186,11 @@ Total.
 - Layout tab: the slot string commits once, refuses with the reason, and follows drags and the separator (#52 F86)
 - Layout tab: the slot string commits when its box loses focus (#52 F86)
 - Layout tab: Add element offers Text; its editor edits the slot's own words (#52 F87, F88)
+- Layout tab: Escape after a refused commit drops the draft and shows the stored text (#52 F88)
+- Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)
+- Layout tab: the slot string's note changes with the separator (#52 F86)
+- Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)
+- Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
 ### test_panel_toast_presets.lua (19)
@@ -3691,8 +3701,8 @@ Total.
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 32 |
 | test_toast_content.lua | 66 |
-| test_toast_template.lua | 19 |
-| test_toast_slot_string.lua | 18 |
+| test_toast_template.lua | 20 |
+| test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3769,7 +3779,7 @@ Total.
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 42 |
+| test_panel_toast_layout.lua | 47 |
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3796,4 +3806,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3241** |
+| **Total** | **3251** |

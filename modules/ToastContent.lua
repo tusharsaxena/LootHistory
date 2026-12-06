@@ -597,7 +597,8 @@ end
 
 -- #52 F89: Upgrade full and Upgrade short, both the diff ({diff}). Upgrade full's arrow is Blizzard's
 -- bags-greenarrow atlas (the owner's pick; it draws in its own green), its default template's
--- {atlas:bags-greenarrow}, the line height tall.
+-- {atlas:bags-greenarrow}, the line height tall. A client that lacks the atlas (Compat.AtlasExists) gets
+-- the pre-#52 chevron glyph there instead (#52 R1), so the default never loses its arrow.
 TC.UPGRADE_ATLAS = "bags-greenarrow"
 
 function VALUE.upgradeFull(p)
@@ -839,7 +840,10 @@ local DEFAULT_TPL = {
   progress = function(kind) return kind == K.XP and fromL("%.1f%% of level", nil, "%%%.1f") or nil end,
   ah = function() return L("AH") .. " {value}" end,
   vendor = function() return L("Vendor") .. " {value}" end,
-  upgradeFull = function() return "{atlas:" .. TC.UPGRADE_ATLAS .. "} " .. fromL("+%s over equipped", "diff") end,
+  upgradeFull = function()
+    local arrow = NS.Compat.AtlasExists(TC.UPGRADE_ATLAS) and ("{atlas:" .. TC.UPGRADE_ATLAS .. "}") or "{icon:chevron-up}"
+    return arrow .. " " .. fromL("+%s over equipped", "diff")
+  end,
   upgradeShort = function() return "+{diff}" end,
   weeklyCap = function() return fromL("%s / %s this week", nil, "%%s / %%s") end,
   sessionTotal = function() return fromL("Session: %s") end,
@@ -895,7 +899,9 @@ for id in pairs(VALUE) do
   end
 end
 
-TC.READ, TC.VALUE = READ, VALUE   -- tests
+-- READ for the tests and the Layout tab's natural color (settings/PanelToastLayout.lua), VALUE for the
+-- element editor's preview (settings/PanelToastElement.lua).
+TC.READ, TC.VALUE = READ, VALUE
 
 -- ── the slots (F16, F17, F27) ────────────────────────────────────────────────────────────────
 
@@ -928,11 +934,13 @@ local function slotColor(name, s)
   return fill(slotColors[name], c.r, c.g, c.b, c.a)
 end
 
-local function stripColors(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+--- `t` with its color codes taken out. An escaped pipe (`||`, how a template writes a typed `|`) is
+--- shielded first, so a typed `||r` or `||cff...` never becomes a live escape (#52 F84, R1).
+local function stripColors(t)
+  t = t:gsub("||", "\001"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return (t:gsub("\001", "||"))
+end
 
---- Slot `name` of layout `slot` for payload `p`: its joined text, its color, the title row's prefix
---- (a standing or level leading the title slot). `fmt` is the layout's formats and templates, `tpls`
---- its compiled templates (#52 F84).
 --- One piece's text in the element color mode, and the slot's color and plain-before flag after it.
 --- The first colored piece is the slot's color only while every piece before it carries its own inline
 --- codes (today's reputation title); after a plain piece it is drawn inline instead, so it never tints
@@ -973,6 +981,9 @@ local function slotPiece(id, p, cfg, fmt, tpls, stpl)
   return text, color, true
 end
 
+--- Slot `name` of layout `slot` for payload `p`: its joined text, its color, the title row's prefix
+--- (a standing or level leading the title slot). `fmt` is the layout's formats and templates, `tpls`
+--- its compiled templates (#52 F84), `stpl` the slot's compiled wording (#52 F86).
 local function renderSlot(name, s, p, cfg, fmt, tpls, stpl)
   local n, base, prefix = 0, nil, nil
   local plainBefore = false   -- a piece with no color of its own came first: it keeps the row's color

@@ -202,6 +202,40 @@ test("ToastLayout: a custom separator never cuts inside a {...} token (#52 F86)"
   assertEqual(s.tpl.source, nil)
 end)
 
+test("ToastLayout: a slot string keeps a Text holding the separator whole on another edit (#52 F86)", function()
+  -- red under: custom "-" tearing an untouched Text "Per-hr" into "Per" and "hr" when "-{change}" is appended.
+  local L = rowLayout(K.ITEM, { elements = { "name", "text1" }, sep = "custom", custom = "-", tpl = { text1 = "Per-hr" } })
+  local text = TL().SlotString(K.ITEM, L, "r1l")
+  assertEqual(text, "{name}-Per-hr")
+  local s, why = parse(K.ITEM, L, text .. "-{change}")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "name,text1,change"); assertEqual(s.tpl.text1, "Per-hr")
+  local dot = rowLayout(K.ITEM, { elements = { "name", "text1" }, sep = "dot", tpl = { text1 = "a \194\183 b" } })
+  s, why = parse(K.ITEM, dot, TL().SlotString(K.ITEM, dot, "r1l") .. " \194\183 {change}")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "name,text1,change", "the dot separator too")
+  assertEqual(s.tpl.text1, "a \194\183 b")
+  s = parse(K.ITEM, L, "{name}-Per-hour-{change}")
+  assertEqual(ids(s.elements), "name,text1,text2,change", "an edited Text is split on the separator again")
+end)
+
+test("ToastLayout: a wording holding the new separator survives the separator re-join (#52 F86)", function()
+  -- red under: "{value}, held" typed on Space, the separator then Comma, and ", {change}" appended losing the
+  -- wording and turning "held" into a Text.
+  local L = rowLayout(K.ITEM, { elements = {}, sep = "space" })
+  local s = parse(K.ITEM, L, "{amount}, held")
+  assertEqual(s.tpl.amount, "{value}, held")
+  L.slots.r1l = s
+  L.slots.r1l.sep = "comma"
+  local text = TL().SlotString(K.ITEM, L, "r1l")
+  assertEqual(text, "{amount}, held", "the re-joined string")
+  local why
+  s, why = parse(K.ITEM, L, text .. ", {change}")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "amount,change")
+  assertEqual(s.tpl.amount, "{value}, held", "the wording stays whole"); assertEqual(s.tpl.change, nil)
+end)
+
 test("ToastLayout: ParseSlotString refuses a bad slot string with the reason, saving nothing (#52 F86 F87)", function()
   -- red under: a string that half-saves, or one that stores an element twice or a tag it cannot draw.
   local L = rowLayout(K.ITEM, { elements = { "name" }, sep = "pipe" })
@@ -210,8 +244,6 @@ test("ToastLayout: ParseSlotString refuses a bad slot string with the reason, sa
   refused(K.ITEM, L, "Total: {value}", "Unknown tag {value}")
   refused(K.ITEM, L, "{text1}", "Unknown tag {text1}")
   refused(K.ITEM, L, "{look}", "{look} is not offered on this toast type")
-  local gated = C.FEATURE.toastProficiency and "expansion" or "proficiency"
-  refused(K.SKILL, rowLayout(K.SKILL, {}), "{" .. gated .. "}", "{" .. gated .. "} is not offered")
   refused(K.ITEM, L, "{amount} | x{amount}", "{amount} is in this slot twice")
   refused(K.ITEM, L, "a | b | c | d | e", "More than 4 Text pieces")
   refused(K.ITEM, L, ("x"):rep(60) .. " {amount}", "Longer than 64 characters")
@@ -223,6 +255,17 @@ test("ToastLayout: ParseSlotString refuses a bad slot string with the reason, sa
   assertEqual(ids(four.elements), "text1,text2,text3,text4", "four Text pieces fit")
   assertEqual(ids(parse(K.ITEM, L, "{amount} / {amount}").elements), "amount", "one element's tag may repeat")
   assertEqual(parse(K.ITEM, L, "{amount} / {amount}").tpl.amount, "{value} / {value}")
+end)
+
+test("ToastLayout: an element the type offers only on the other client is refused as not available here (#52 F86)", function()
+  -- red under: "{expansion} is not offered on this toast type" on WoW Forever (Skill-up offers it on Retail),
+  -- or "{proficiency}" so on Retail.
+  local gated = C.FEATURE.toastProficiency and "expansion" or "proficiency"
+  local open = gated == "expansion" and "proficiency" or "expansion"
+  local L = rowLayout(K.SKILL, {})
+  refused(K.SKILL, L, "{" .. gated .. "}", "{" .. gated .. "} is not available on this client")
+  assertEqual(ids(parse(K.SKILL, L, "{" .. open .. "}").elements), open, "this client's one is placed")
+  refused(K.ITEM, rowLayout(K.ITEM, {}), "{" .. gated .. "}", "{" .. gated .. "} is not offered on this toast type")
 end)
 
 test("ToastLayout: a commit with no change answers an equal slot, never the same table (#52 F86)", function()
@@ -334,6 +377,21 @@ test("ToastContent: a worded piece hides with its nil value, a Text draws, and o
     assertEqual(#spec.lines[1].leftParts, 2)
     p.sampleSession = { 84 }
     assertEqual(content(p).lines[1].left, "Loot | Session: 84 | x3")
+  end)
+end)
+
+test("ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)", function()
+  -- red under: stripColors eating the second half of an escaped "||" before "r" or "cff...", which leaves a
+  -- live |c color code (or a stray single pipe) drawn from typed text.
+  local L = TL().Default(K.ITEM)
+  for _, s in ipairs(TL().SLOTS) do L.slots[s].elements = {} end
+  L.slots.r1l = { elements = { "text1", "text2" }, sep = "space", colorMode = "slot",
+                  tpl = { text1 = "|rcffff0000Hi", text2 = "||cffff0000Yo|r" } }
+  L.slots.r1r = { elements = { "text1" }, colorMode = "class", tpl = { text1 = "a|r" } }
+  withMain({ layouts = { [K.ITEM] = L } }, function()
+    local spec = content(itemSample())
+    assertEqual(spec.lines[1].left, "||rcffff0000Hi ||||cffff0000Yo||r", "every typed pipe stays escaped")
+    assertEqual(spec.lines[1].right, "a||r", "the class mode too")
   end)
 end)
 

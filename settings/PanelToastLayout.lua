@@ -207,11 +207,6 @@ local copyTarget = "types"   -- the Copy to pick: session state, like the type p
 --- The Copy to targets, in order: { { value, text }, ... }. Read-only.
 function TLP.CopyTargets() return COPY_TARGETS end
 
---- Copy feed `fid`'s `kind` layout to `target` ("types", "feeds" or "all"). Each target type gets a
---- normalized copy, so an element it does not offer is dropped and the rest keep their slots and the
---- slots their style. The picked icon (#43 F46) goes only to the same type on other feeds: another
---- type's copy carries none, so it draws its own default. One Schema:Set per feed written. Answers
---- whether anything was written.
 --- Whether Copy to `target` from feed `fid`'s `kind` writes feed `f`'s type `k` (never the source itself).
 local function copyWants(target, fid, kind, f, k)
   if f == fid and k == kind then return false end
@@ -220,6 +215,11 @@ local function copyWants(target, fid, kind, f, k)
   return target == "all"
 end
 
+--- Copy feed `fid`'s `kind` layout to `target` ("types", "feeds" or "all"). Each target type gets a
+--- normalized copy, so an element it does not offer is dropped and the rest keep their slots and the
+--- slots their style. The picked icon (#43 F46) goes only to the same type on other feeds: another
+--- type's copy carries none, so it draws its own default. One Schema:Set per feed written. Answers
+--- whether anything was written.
 function TLP.CopyTo(fid, kind, target)
   if target ~= "types" and target ~= "feeds" and target ~= "all" then return false end
   local src = TLP.Layout(fid, kind)

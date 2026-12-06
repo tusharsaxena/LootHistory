@@ -121,12 +121,28 @@ local function targetOf(fid, kind, slot, id)
     get = function() return TEE.Template(fid, kind, id) end }
 end
 
---- Why `text` cannot be target `t`'s, or nil: it does not compile, or a Text element's is blank.
+--- The first `{atlas:<name>}` of `text` this client does not resolve (NS.Compat.AtlasExists), or nil. The
+--- editor refuses it (#52 R1); ToastTemplate.Compile stays pure, so a stored layout naming an atlas one
+--- client lacks is never dropped by Normalize.
+local function missingAtlas(text)
+  for name in text:gmatch("{atlas:([^}]*)}") do
+    if not NS.Compat.AtlasExists(name) then return name end
+  end
+  return nil
+end
+
+local function atlasRefusal(text)
+  local name = missingAtlas(text)
+  return name and L["No atlas named %s on this client"]:format(name) or nil
+end
+
+--- Why `text` cannot be target `t`'s, or nil: it does not compile, names an atlas this client lacks, or a
+--- Text element's is blank.
 local function refusal(t, text)
   if t.token == false and not text:find("%S") then return L["A Text element needs some text"] end
   local c, why = TPL.Compile(text, t.token)
   if not c then return why end
-  return nil
+  return atlasRefusal(text)
 end
 
 --- Commit `text` as element `id`'s box (feed `fid`, type `kind`, slot `slot`): one write when it differs
@@ -386,11 +402,31 @@ local function insertRows(ctx, id)
   return rows
 end
 
+--- `s` with its first letter in lower case when it starts a capitalized word ("Held by container",
+--- "Item"), as it is (an acronym: "XP at level", "AH price") otherwise.
+local function lowerFirst(s)
+  if s:find("^%u%l") then return s:sub(1, 1):lower() .. s:sub(2) end
+  return s
+end
+
 --- The line under the element's name: where its template applies.
 local function appliesLine(kind, id)
   if TL.IsText(id) then return L["Your own words in this slot only. Edit them here or in the slot string."] end
   return L["Applies to every %s toast slot that holds %s; type words in the slot string to change this slot only."]
-    :format(TLP.KindName(kind):lower(), TLP.LabelOf(kind, id):lower())
+    :format(lowerFirst(TLP.KindName(kind)), lowerFirst(TLP.LabelOf(kind, id)))
+end
+TEE.AppliesLine = appliesLine   -- tests only
+
+--- The line saying slot `slot`'s own wording of element `id` wins over the template there (#52 R1), or nil
+--- when the slot has none (a Text element's wording is its box).
+function TEE.OwnWordingLine(fid, kind, slot, id)
+  if TL.IsText(id) then return nil end
+  local s = TLP.Layout(fid, kind).slots[slot]
+  local w = s and type(s.tpl) == "table" and s.tpl[id]
+  if type(w) ~= "string" then return nil end
+  local shown = w:gsub("{value}", "{" .. id .. "}"):gsub("|", "||")
+  return L["This slot has its own wording (%s) from the slot string, which wins here; the template applies to the type's other slots."]
+    :format(shown)
 end
 
 local function boxRow(fid, kind, slot, id)
@@ -402,6 +438,7 @@ local function boxRow(fid, kind, slot, id)
       or ("This element's wording on every toast of this type: {" .. t.token .. "} is where its value goes, "
         .. "{icon:name} and {atlas:name} draw an icon. " .. TPL.MAX .. " characters at most. Enter saves; "
         .. "a template that cannot be read is refused and the last good one stays."),
+    key = t.key,
     get = function()
       local cur = t.get()
       local d = draft(t.key, cur)
@@ -426,6 +463,7 @@ local function drawBox(ctx, scroll, st)
       if refresh then O.RefreshPanel(ctx) end
     end,
     restore = function()
+      drafts[row.key] = nil   -- a refused draft too: Escape goes back to the stored text
       w:SetText(row.get())
       paintPreview(ctx)
     end,
@@ -468,6 +506,8 @@ function TEE.Draw(ctx, scroll, fid, kind, slot, id)
   ctx._teState = st
   O.TextRow(ctx, L["Element: %s"]:format(TLP.FullLabelOf(kind, id)), { fontObject = "GameFontNormal" })
   O.TextRow(ctx, appliesLine(kind, id), SMALL)
+  local own = TEE.OwnWordingLine(fid, kind, slot, id)
+  if own then O.TextRow(ctx, own, SMALL) end
   O.AddSpacer(scroll, O.ROW_VSPACER)
   drawBox(ctx, scroll, st)
   local rows = insertRows(ctx, id)
@@ -500,6 +540,14 @@ end
 
 local function slotKey(fid, kind, slot) return table.concat({ "slot", fid, kind, slot }, "|") end
 
+--- TL.ParseSlotString, and an atlas this client lacks refused as the Template box refuses it.
+local function parseSlot(kind, layout, slot, text)
+  local s, why = TL.ParseSlotString(kind, layout, slot, text)
+  if s then why = atlasRefusal(text) end
+  if why then return nil, why end
+  return s
+end
+
 --- Commit typed slot string `text` for slot `slot`: one write when it reads (ParseSlotString) into a slot
 --- that differs from the stored one; nothing for the shown string or an equal one; refused (nothing
 --- written, kept as the draft) when it does not read. Answers whether it stands, the reason when refused,
@@ -512,7 +560,7 @@ function TEE.CommitSlotString(fid, kind, slot, text)
     drafts[key] = nil
     return true, nil, false
   end
-  local s, why = TL.ParseSlotString(kind, layout, slot, text)
+  local s, why = parseSlot(kind, layout, slot, text)
   if not s then
     drafts[key] = { base = cur, text = text, why = why }
     return false, why, false
@@ -529,14 +577,23 @@ local function slotNote(ctx, fid, kind, slot, typed)
   if not label then return end
   local why
   if typed ~= nil and typed ~= TEE.SlotText(fid, kind, slot) then
-    local _, err = TL.ParseSlotString(kind, TLP.Layout(fid, kind), slot, typed)
+    local _, err = parseSlot(kind, TLP.Layout(fid, kind), slot, typed)
     why = err
   elseif typed == nil then
     local d = draft(slotKey(fid, kind, slot), TEE.SlotText(fid, kind, slot))
     why = d and d.why
   end
-  label:SetText(why and bad(L["Not saved: %s"]:format(why))
-    or L["Each element is {id}; words around it change this slot only, other words become Text. Enter saves."])
+  label:SetText(why and bad(L["Not saved: %s"]:format(why)) or TEE.SlotHint(fid, kind, slot))
+end
+
+--- The slot string's how-to line: on a blank separator (the Space, or a custom one of spaces or nothing)
+--- typed words go with the element beside them and never become a Text (TL.ParseSlotString), so it says
+--- how to add one there (#52 R1).
+function TEE.SlotHint(fid, kind, slot)
+  if TL.SepText(TLP.Layout(fid, kind).slots[slot]):find("^%s*$") then
+    return L["Each element is {id}; with the Space separator, words go with the element beside them. Pick another separator, or use Add element > Text, to add your own Text. Enter saves."]
+  end
+  return L["Each element is {id}; words around it change this slot only, other words become Text. Enter saves."]
 end
 
 --- Commit the slot string box's text and follow it: a write redraws the tab next frame (the list
@@ -571,6 +628,7 @@ function TEE.DrawSlotString(ctx, scroll, fid, kind, slot)
     wireBox(w, {
       commit = function(text, refresh) commitSlot(ctx, fid, kind, slot, text, refresh) end,
       restore = function()
+        drafts[key] = nil   -- a refused draft too: Escape goes back to the stored string
         w:SetText(row.get())
         slotNote(ctx, fid, kind, slot)
       end,

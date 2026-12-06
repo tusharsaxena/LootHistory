@@ -2975,7 +2975,8 @@ type's **Add element** offers **Expansion** and no **Proficiency**; place Expans
 profession a rank → the skill line's expansion (e.g. *Khaz Algar*), not blank; then run
 `/lh debug probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
 `expansion` is what the client names for the base line (blank there means the element read the tier
-name, #52 E1b; record which). Money's **Add element** still offers **Held by container** and the default
+name, #52 E1b; record which). On the Skill-up type's slot string type `{proficiency}` → refused as *Not
+saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container** and the default
 Money toast's Row 2 left reads it. Fail: a bare element name in the list, the old chevron, Upgrade short
 with words, a relabel missing, Time to level with no session, an Upgrade lost by the update, Proficiency
 offered or Expansion missing or blank on Retail, or a Lua error. Result:
@@ -2994,8 +2995,10 @@ press Enter → the preview toast's Row 3 left reads the arrow, the glyph and *B
 (on the sample *6,234g 56s 78c*, *6,234g*, *6.2k g* on Retail); back to *Coins (icons)*. On the XP type,
 place **XP at level** and select it → **Numbers as** *Short* → *61.2k XP*; back to *Full*. Refusals, each
 red as *Not saved: <reason>* under the box while the toast keeps its last good wording: delete `{value}`
-and press Enter; type `{nope}`; type more than 64 characters. Press Escape on a refused draft → the stored
-template comes back. Type `a|b {value}` and Enter → a plain bar draws, no escape takes effect. **Reset** →
+and press Enter; type `{nope}`; type more than 64 characters; type `{atlas:bags-grenarrow} {value}` (a typo)
+→ *No atlas named bags-grenarrow on this client*. Press Escape on a refused draft → the stored template
+comes back (not the refused text). On the XP type, select **XP at level** → the line reads *Applies to every
+XP toast slot that holds XP at level; ...*, the acronyms kept. Type `a|b {value}` and Enter → a plain bar draws, no escape takes effect. **Reset** →
 `Total: {value}` again, Money as kept. `/reload` → every saved template and format is still drawn.
 Fail: a write per keystroke, a refused template saved or the toast going blank, an insert away from the
 cursor, a format on the wrong element (Money as on a count, Numbers as on money), the template changing
@@ -3005,11 +3008,17 @@ another feed, or a Lua error. Result:
 left (the default, Vendor price and Upgrade full joined by the dot): the **Slot string** box between Add
 element and the separator reads `{vendor} · {upgradeFull}`. Change it to `Sell {vendor} · {upgradeFull}`
 and press Enter → the list still holds the same two elements, the preview's Row 3 left reads *Sell*
-before the coins (not *Vendor*), and Vendor price in any other slot still says *Vendor*. Press Enter again
+before the coins (not *Vendor*), and Vendor price in any other slot still says *Vendor*. Click Vendor
+price in the list → under the applies line the editor says *This slot has its own wording (Sell {vendor})
+from the slot string, which wins here; ...*. On a slot left on the Space separator, the note under the
+box says words go with the element beside them and to pick another separator or Add element > Text for a
+Text. Press Enter again
 on the unchanged string → nothing redraws. Add ` · Nice` at the end and press Enter → the list gains
 *Item - Text 1* with its own color row, and the preview ends *· Nice*. Drag Upgrade full above Vendor
 price in the list → the string follows (`{upgradeFull} · Sell {vendor} · Nice`). Switch the separator to
-the pipe → the string re-joins with ` | `, the words kept. Refusals, each red as *Not saved: <reason>*
+the pipe → the string re-joins with ` | `, the words kept. Set the separator to Custom `-`, add a Text
+`Per-hr` through Add element > Text, then append `-{ah}` to the string and press Enter → the list holds
+*Item - Text 1* whole (`Per-hr`, not split into two Texts) and AH price after it. Refusals, each red as *Not saved: <reason>*
 with nothing saved and the list unchanged: `{vendor}{ah}` in one piece, `{bogus}`, `{vendor}` twice,
 `{proficiency}` (an element Item does not offer), and a fifth Text piece. Remove Vendor price with its
 close mark, then add it back → the string shows bare `{vendor}`: its words went with it. Fail: a commit
@@ -3020,7 +3029,9 @@ slot, or a Lua error. Result:
 Client: both. With no farm session, on the Item type set Row 2 left's slot string to
 `{bags} · Farm: {sessionTotal}` and loot an item → Row 2 left draws the counts alone, no *Farm:* and no
 dangling dot. `/lh farm start` and loot one more → *Farm: 1* joins it; `/lh farm finish`. On the Money
-type add three Text pieces to Row 3 right through its slot string (`One · Two · Three`) → three
+type, Row 3 right, set **Separator** to **Dot** first (on the Space separator typed words go with an
+element and a run of words is one Text), then add three Text pieces through its slot string
+(`One · Two · Three`) → three
 *Money - Text N* rows, each with its own color; a fourth is taken, a fifth refused. Set the Loot feed's
 width to its smallest on General and `/lh toast test` → a crowded slot drops or shortens whole pieces
 from its end, worded ones included, never splitting *Farm:* from its value. Then reset the Item and Money
@@ -4427,11 +4438,22 @@ Held by container Retail's (`warbandBank`, F93), each a client gate (F92, F93).
 Settings > Toasts > Layout, the Skill-up type: **Add element** offers **Proficiency** and no
 **Expansion**; place Proficiency → the sample reads *Journeyman*; raise a profession whose cap is 75, 150,
 225 or 300 → *Apprentice*, *Journeyman*, *Expert* or *Artisan*. The Money type: no **Held by container**
-in Add element, and the default Money toast has no Row 2 left. (Retail's half, Expansion and money's
-Held by container offered there, is in TOAST-33.) Fail: Expansion offered, Proficiency missing, money's
-Held by container on WoW Forever, or a Lua error. Result:
+in Add element, and the default Money toast has no Row 2 left. On the Skill-up type's slot string type
+`{expansion}` → refused as *Not saved: {expansion} is not available on this client*. The Item type's
+preview with an upgrade: Upgrade full's arrow before *+13 over equipped* is Blizzard's green bag arrow
+when this client has the `bags-greenarrow` atlas, else the chevron glyph (#52 R1); record which, and that
+**Insert atlas** lists `bags-greenarrow` exactly when the arrow is the atlas. (Retail's half, Expansion and
+money's Held by container offered there, is in TOAST-33.) Fail: Expansion offered, Proficiency missing,
+money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result:
 
 ## Pending sign-off
+
+Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-33 (the
+other client's element refused as not available here), TOAST-34 (an atlas typo refused, Escape after a
+refused commit brings the stored template back, the applies line keeps XP and AH in capitals), TOAST-35
+(the slot's own wording named in the editor, the Space separator's note, a Text holding a custom separator
+kept whole), TOAST-36 (Dot picked before the three Text pieces) and FOREVER-24 (`{expansion}` refused as
+not available, Upgrade full's arrow on WoW Forever: the atlas or the chevron fallback).
 
 Added by feedback round 8's presets, golden render and docs (#52, F84-F88, F94, E5, 2026-12-06), awaiting
 the owner, on both clients: TOAST-34, new (the element editor: Template, Insert atlas, Insert icon,

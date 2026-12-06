@@ -97,9 +97,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- %s = the tag, icon or atlas named, %d = the cap) --
 --   "Not text" / "Longer than %d characters" / "One line only" / "A { with no }"
 --   "Unknown tag {%s}" / "Missing {%s}" / "No icon named %s" / "Not an atlas name: %s"
+--   "No atlas named %s on this client"                        the editor's refusal of an atlas the client lacks
 -- and the slot string's reasons a typed slot is refused (modules/ToastLayout.lua, #52 F86, F87; %s = an
 -- element's id, %d = the cap) --
 --   "No such slot" / "{%s} is not offered on this toast type" / "Two elements in one piece: {%s} and {%s}"
+--   "{%s} is not available on this client"                    an element the type offers on the other client
 --   "{%s} is in this slot twice" / "More than %d Text pieces"
 -- and the Layout tab's element editor and slot string (#52 F86-F88; settings/PanelToastElement.lua,
 -- settings/PanelToastLayout.lua; %s = the type or the element, lower case, or a reason; %d = a number) --
@@ -117,6 +119,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Reset" / "Puts this element's template back to the shipped wording. Money as and Numbers as stay."
 --   "Each element is {id}; words around it change this slot only, other words become Text. Enter saves."
 --                                                             the slot string's note
+--   "Each element is {id}; with the Space separator, words go with the element beside them. Pick another
+--    separator, or use Add element > Text, to add your own Text. Enter saves."
+--                                                             the note on a blank separator
+--   "This slot has its own wording (%s) from the slot string, which wins here; the template applies to the
+--    type's other slots."                                     the editor's line when the slot words the element
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

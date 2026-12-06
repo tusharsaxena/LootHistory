@@ -950,6 +950,7 @@ test("Layout tab: Insert value, Insert atlas and Insert icon put their tag at th
   -- red under: a tag at the end rather than the cursor, an atlas offered that the client lacks, a game
   -- icon written as a glyph, or the browser opened on another tab than Glyphs.
   local atlases = mocks.__atlases
+  local had = atlases["bags-greenarrow"]
   atlases["bags-greenarrow"] = true
   local ok, err = pcall(withInputs, function()
     onLayout("main", K.GOLD, function(_, ctx)
@@ -999,7 +1000,7 @@ test("Layout tab: Insert value, Insert atlas and Insert icon put their tag at th
       assertTrue(ctx._tePreview.text:find("Only a glyph", 1, true) ~= nil, "and says why")
     end)
   end)
-  atlases["bags-greenarrow"] = nil
+  atlases["bags-greenarrow"] = had
   if not ok then error(err, 0) end
 end)
 
@@ -1151,6 +1152,93 @@ test("Layout tab: Add element offers Text; its editor edits the slot's own words
     for _, r in ipairs(TLP._rows("main", K.ITEM, "tl")) do if r.field == "add" then add = r end end
     for _, v in ipairs(add.values()) do assertTrue(v.value ~= "text", "no fifth Text offered") end
   end)
+end)
+
+test("Layout tab: Escape after a refused commit drops the draft and shows the stored text (#52 F88)", function()
+  -- red under: Escape reading the refused draft back into the box (row.get answers the draft while the
+  -- stored value has not moved), so the refused text comes straight back.
+  withInputs(function()
+    onLayout("main", K.GOLD, function(_, ctx)
+      local widgets = redrawn(function() TLP.SelectElement("change") end)
+      local box = control(widgets, "Template")
+      box.callbacks.OnEnterPressed(box, nil, "Held {nope}")
+      assertEqual(box.text, "Held {nope}", "the refused draft in the box")
+      box.editbox.__focus = true
+      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
+      assertEqual(box.text, "{value}", "the stored template back, not the refused text")
+      assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview follows: " .. ctx._tePreview.text)
+    end)
+    onLayout("main", K.ITEM, function(widgets, ctx)
+      local box = control(widgets, "Slot string")
+      box.callbacks.OnEnterPressed(box, nil, "{name} {bogus}")
+      assertEqual(box.text, "{name} {bogus}", "the refused draft in the box")
+      box.editbox.__focus = true
+      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
+      assertEqual(box.text, "{name}", "the stored string back")
+      assertTrue(ctx._teSlotNote.text:find("Not saved", 1, true) == nil, "and no reason left: " .. ctx._teSlotNote.text)
+    end)
+  end)
+end)
+
+test("Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)", function()
+  -- red under: the editor showing only the type template while this slot's own words win over it.
+  onLayout("main", K.ITEM, function()
+    redrawn(function() TLP.SelectSlot("r2l") end)
+    local widgets = redrawn(function() TLP.SelectElement("vendor") end)
+    assertEqual(labelWith(widgets, "This slot has its own wording"), nil, "no line without a slot wording")
+    assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "vendor"), nil)
+    assertTrue(TEE.CommitSlotString("main", K.ITEM, "r2l", "Sell {vendor} \194\183 {upgradeFull}"))
+    redrawn(function() TLP.SelectElement("vendor") end)   -- closed,
+    widgets = redrawn(function() TLP.SelectElement("vendor") end)   -- and opened on the new slot
+    assertTrue(labelWith(widgets, "This slot has its own wording (Sell {vendor}) from the slot string") ~= nil,
+      "the slot's own wording named")
+    assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "upgradeFull"), nil, "only for the worded element")
+  end)
+end)
+
+test("Layout tab: the slot string's note changes with the separator (#52 F86)", function()
+  -- red under: the note promising "other words become Text" on the Space separator, where words go with
+  -- the element beside them.
+  onLayout("main", K.ITEM, function(widgets, ctx)
+    assertTrue(ctx._teSlotNote.text:find("with the Space separator", 1, true) ~= nil, "blank: " .. ctx._teSlotNote.text)
+    assertTrue(TEE.SlotHint("main", K.ITEM, "tl"):find("Add element > Text", 1, true) ~= nil)
+    local sep = control(widgets, "Separator")
+    sep.callbacks.OnValueChanged(sep, nil, "pipe")
+    assertTrue(ctx._teSlotNote.text:find("other words become Text", 1, true) ~= nil, "pipe: " .. ctx._teSlotNote.text)
+    assertTrue(TEE.SlotHint("main", K.ITEM, "r2l"):find("other words become Text", 1, true) ~= nil, "the dot")
+  end)
+end)
+
+test("Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)", function()
+  -- red under: a typo such as {atlas:bags-grenarrow} previewing OK and saved, drawing nothing in game.
+  onLayout("main", K.GOLD, function(_, ctx)
+    local widgets = redrawn(function() TLP.SelectElement("change") end)
+    local box = control(widgets, "Template")
+    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:bags-grenarrow} {value}") end), 0)
+    assertEqual((stored().GOLD or {}).fmt, nil, "nothing saved")
+    assertTrue(ctx._tePreview.text:find("No atlas named bags-grenarrow on this client", 1, true) ~= nil,
+      ctx._tePreview.text)
+    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:bags-greenarrow} {value}") end), 1,
+      "an atlas the client has is saved")
+  end)
+  onLayout("main", K.ITEM, function(widgets, ctx)
+    local box = control(widgets, "Slot string")
+    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:no-such} {name}") end), 0)
+    assertTrue(ctx._teSlotNote.text:find("No atlas named no-such on this client", 1, true) ~= nil, ctx._teSlotNote.text)
+    assertEqual(ids(slotOf("tl").elements), "name", "nothing saved")
+    assertTrue(NS.ToastLayout.ParseSlotString(K.ITEM, NS.ToastLayout.Default(K.ITEM), "tl", "{atlas:no-such} {name}") ~= nil,
+      "the parse itself stays pure (a stored layout is portable)")
+  end)
+end)
+
+test("Layout tab: the applies line keeps an acronym's capitals (#52 F88)", function()
+  -- red under: "every xp toast slot that holds xp at level", "holds ah price".
+  assertTrue(TEE.AppliesLine(K.XP, "xpCur"):find("every XP toast slot that holds XP at level;", 1, true) ~= nil,
+    TEE.AppliesLine(K.XP, "xpCur"))
+  assertTrue(TEE.AppliesLine(K.ITEM, "ah"):find("every item toast slot that holds AH price;", 1, true) ~= nil,
+    TEE.AppliesLine(K.ITEM, "ah"))
+  assertTrue(TEE.AppliesLine(K.GOLD, "amount"):find("every money toast slot that holds total;", 1, true) ~= nil,
+    TEE.AppliesLine(K.GOLD, "amount"))
 end)
 
 test("Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)", function()

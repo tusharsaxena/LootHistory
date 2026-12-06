@@ -903,10 +903,11 @@ end
 --
 -- The slot string is what the editor's slot line shows and takes: the slot's pieces joined by its
 -- separator. A piece is one element written `{<id>}` with any words and icons around it (its per-slot
--- wording, stored with `{value}`), or a piece of plain text and icons (a Text element). Parsing splits on
--- the separator, never inside a `{...}` token; a blank one (the space, or a custom one of spaces or
--- nothing) cannot tell the words of two pieces apart, so there a piece the slot already shows, set off by
--- the separator and untouched (an element with wording, or a Text's text), stays whole, and the rest is
+-- wording, stored with `{value}`), or a piece of plain text and icons (a Text element). On any separator
+-- a piece the slot already shows, set off by the separator and untouched (an element with wording, or a
+-- Text's text), stays whole, so one that holds the separator survives an edit elsewhere (#52 R1). The rest
+-- is split on the separator, never inside a `{...}` token; a blank one (the space, or a custom one of
+-- spaces or nothing) cannot tell the words of two pieces apart, so there the rest is
 -- cut between two element tags at the first separator after the left one: the words before the first tag
 -- lead the first piece, the gap's words after that separator lead the next, and the words after the last
 -- tag end the last. A run of words with no element tag is one Text piece.
@@ -1029,19 +1030,6 @@ local function splitFree(text, sep, out)
   out[#out + 1] = text:sub(start)
 end
 
---- `text` cut into pieces on blank separator `sep` for slot `cur`: each piece the slot already shows,
---- untouched, kept whole (heldSpans), the words between them cut by splitFree.
-local function splitBlank(kind, text, sep, cur)
-  local pieces, pos = {}, 1
-  for _, sp in ipairs(heldSpans(kind, text, sep, cur)) do
-    splitFree(text:sub(pos, sp[1] - 1), sep, pieces)
-    pieces[#pieces + 1] = text:sub(sp[1], sp[2])
-    pos = sp[2] + 1
-  end
-  splitFree(text:sub(pos), sep, pieces)
-  return pieces
-end
-
 --- The `{...}` spans of `text`, global tokens included: { { from, to }, ... }. Stops at a `{` with no `}`.
 local function braceSpans(text)
   local out, pos = {}, 1
@@ -1054,10 +1042,10 @@ local function braceSpans(text)
   end
 end
 
---- `text` cut into pieces on each occurrence of separator `sep` (plain text, not a pattern) outside a
---- `{...}` token, so a custom "-" leaves `{atlas:bags-greenarrow}` whole.
-local function splitPlain(text, sep)
-  local spans, pieces, start, pos = braceSpans(text), {}, 1, 1
+--- `text` cut into pieces appended to `out` on each occurrence of separator `sep` (plain text, not a
+--- pattern) outside a `{...}` token, so a custom "-" leaves `{atlas:bags-greenarrow}` whole.
+local function splitPlain(text, sep, pieces)
+  local spans, start, pos = braceSpans(text), 1, 1
   while true do
     local a, b = text:find(sep, pos, true)
     if not a then break end
@@ -1070,14 +1058,31 @@ local function splitPlain(text, sep)
     end
   end
   pieces[#pieces + 1] = text:sub(start)
+end
+
+--- `text` cut into pieces on separator `sep` for slot `cur`: each piece the slot already shows, untouched,
+--- kept whole (heldSpans), so a wording or a Text that holds the separator survives an edit elsewhere in
+--- the string (#52 R1); the words between them cut by `freeSplit(text, sep, out)` (splitFree on a blank
+--- separator, splitPlain on any other).
+local function splitHeld(kind, text, sep, cur, freeSplit)
+  local pieces, pos = {}, 1
+  for _, sp in ipairs(heldSpans(kind, text, sep, cur)) do
+    freeSplit(text:sub(pos, sp[1] - 1), sep, pieces)
+    pieces[#pieces + 1] = text:sub(sp[1], sp[2])
+    pos = sp[2] + 1
+  end
+  freeSplit(text:sub(pos), sep, pieces)
   return pieces
 end
 
---- Why element tag `{tag}` cannot stand in a slot of kind `kind`, or nil when it can.
+--- Why element tag `{tag}` cannot stand in a slot of kind `kind`, or nil when it can: an element the type
+--- offers only on the other client (its feature gate closed here) says so (#52 R1).
 local function tagRefusal(kind, tag)
   if IS_TEXT[tag] or not KNOWN[tag] then return Lx("Unknown tag {%s}"):format(tag) end
-  if not TL.Offers(kind, tag) then return Lx("{%s} is not offered on this toast type"):format(tag) end
-  return nil
+  if TL.Offers(kind, tag) then return nil end
+  local gate = (OFFERS[kind] or NONE)[tag]
+  if gate ~= nil and not gateOpen(gate) then return Lx("{%s} is not available on this client"):format(tag) end
+  return Lx("{%s} is not offered on this toast type"):format(tag)
 end
 
 --- The one element piece `piece` names (its id; the same tag may repeat), false for none (a Text piece), or
@@ -1117,7 +1122,7 @@ end
 --- element twice, more than TL.TEXT_MAX Text pieces, or a piece parsePiece refuses). Empty pieces are
 --- skipped.
 local function parseEntries(kind, text, sep, cur)
-  local raw = sep:find("^%s*$") and splitBlank(kind, text, sep, cur) or splitPlain(text, sep)
+  local raw = splitHeld(kind, text, sep, cur, sep:find("^%s*$") and splitFree or splitPlain)
   local out, seen, texts = {}, {}, 0
   for _, piece in ipairs(raw) do
     piece = trim(piece)

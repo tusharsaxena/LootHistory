@@ -229,6 +229,19 @@ test("ToastContent: every element's default template compiles on every type that
   assertEqual(TC().DefaultTemplate(K.ITEM, "name"), "{value}")
 end)
 
+test("ToastContent: Upgrade full's default falls back to the chevron glyph on a client without its atlas (#52 F89)", function()
+  -- red under: {atlas:bags-greenarrow} shipped unchecked, which draws nothing on a client that lacks it.
+  local real = NS.Compat.AtlasExists
+  NS.Compat.AtlasExists = function() return false end
+  local ok, got = pcall(TC().DefaultTemplate, K.ITEM, "upgradeFull")
+  NS.Compat.AtlasExists = real
+  assertTrue(ok, tostring(got))
+  assertEqual(got, "{icon:chevron-up} +{diff} over equipped", "the pre-#52 glyph")
+  assertTrue(TT().Valid(got, "diff"), "and it compiles")
+  assertEqual(TC().DefaultTemplate(K.ITEM, "upgradeFull"), "{atlas:bags-greenarrow} +{diff} over equipped",
+    "the atlas where the client has it")
+end)
+
 test("ToastContent: the default templates draw what the readers drew before (#52 F84)", function()
   -- red under: a reader split into value and template that changes a default's bytes.
   local R, fc = TC().READ, NS.Compat.FormatCount
