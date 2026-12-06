@@ -25,7 +25,7 @@ GainFeed.FIELDS = {
   "kind", "dir", "id", "qty", "link", "name", "quality", "icon", "classID",
   "source", "sourceDetail", "confidence", "origin", "recorded", "record", "gated", "sim",
   "label", "rank", "standing", "threshold", "repType", "accountWide", "barValue", "barMax",
-  "itemID", "newLook", "level", "levelUp", "cur", "max", "old", "new",
+  "itemID", "newLook", "level", "levelUp", "cur", "max", "old", "new", "tier",
 }
 local FIELDS = GainFeed.FIELDS
 

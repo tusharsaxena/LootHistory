@@ -2970,9 +2970,15 @@ highlight off and loot an upgrade → it still draws. Place **Total** → *Total
 place **XP at level**, **XP for level** and **Time to level** → *61,200 XP*, *98,000 XP*, *~5m to level* on
 the sample; live, Time to level draws only while a farm session has run long enough for a rate, and
 never on a level-up. On a build before #52 with **Upgrade** placed, update and log in → it reads
-**Upgrade full**, its color kept. Fail: a bare element name in the list, the old chevron, Upgrade short
-with words, a relabel missing, Time to level with no session, an Upgrade lost by the update, or a Lua
-error. Result:
+**Upgrade full**, its color kept. On **Retail** alone (WoW Forever's half is FOREVER-24): the Skill-up
+type's **Add element** offers **Expansion** and no **Proficiency**; place Expansion and raise a
+profession a rank → the skill line's expansion (e.g. *Khaz Algar*), not blank; then run
+`/lh debug probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
+`expansion` is what the client names for the base line (blank there means the element read the tier
+name, #52 E1b; record which). Money's **Add element** still offers **Held by container** and the default
+Money toast's Row 2 left reads it. Fail: a bare element name in the list, the old chevron, Upgrade short
+with words, a relabel missing, Time to level with no session, an Upgrade lost by the update, Proficiency
+offered or Expansion missing or blank on Retail, or a Lua error. Result:
 
 ## Toast presets
 
@@ -4369,17 +4375,17 @@ Held by container Retail's (`warbandBank`, F93), each a client gate (F92, F93).
 Settings > Toasts > Layout, the Skill-up type: **Add element** offers **Proficiency** and no
 **Expansion**; place Proficiency → the sample reads *Journeyman*; raise a profession whose cap is 75, 150,
 225 or 300 → *Apprentice*, *Journeyman*, *Expert* or *Artisan*. The Money type: no **Held by container**
-in Add element, and the default Money toast has no Row 2 left. On **Retail** the reverse: Expansion
-offered and Proficiency not; place Expansion and raise a profession → the skill line's expansion (e.g.
-*Khaz Algar*), and Money's default Row 2 left reads Held by container. Fail: either element on the
-other client, money's Held by container on WoW Forever, or a Lua error. Result:
+in Add element, and the default Money toast has no Row 2 left. (Retail's half, Expansion and money's
+Held by container offered there, is in TOAST-33.) Fail: Expansion offered, Proficiency missing, money's
+Held by container on WoW Forever, or a Lua error. Result:
 
 ## Pending sign-off
 
 Added by feedback round 8's element changes (#52, F88-F93, E1, 2026-12-06), awaiting the owner, on both
 clients: TOAST-33, new (Upgrade full and short, the arrow, the relabels, the XP elements, the v24
-rename, the drag list's "<Type> - <Name>"), and FOREVER-24, new (Proficiency on WoW Forever, Expansion
-on Retail, money's Held by container Retail's alone).
+rename, the drag list's "<Type> - <Name>", and on Retail the Expansion element and the probe's
+`tier` / `expansion` per profession line, E1b), and FOREVER-24, new (Proficiency on WoW Forever, no
+Expansion, no money Held by container).
 
 Added by feedback round 7's element review and preset layouts (#51, F82, F83, T2, 2026-12-06), awaiting
 the owner, on both clients: TOAST-32, new (each type's elements after the review; a layout holding a

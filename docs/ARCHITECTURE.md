@@ -1036,6 +1036,13 @@ and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` she
   interface files and other addons' Forever code. Each has a safe default and a probe
   (`/lh debug probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
   becomes a follow-up item (ruling R3), and in-client smoke on both clients is the owner's.
+- **The skill-up toast's Expansion source is unverified in game (#52 E1b).** A skill-up carries the
+  base profession line (`GetProfessionInfo`'s seventh return, 186 for Mining), and
+  `C_TradeSkillUI.GetProfessionInfoBySkillLineID` may name no `expansionName` for a base line (only an
+  expansion's child line). `Compat.SkillExpansion` then reads the expansion off the tier name
+  (`GetProfessionInfo`'s eleventh return, "Khaz Algar Mining" less " Mining"), which works where the
+  locale puts the expansion first and draws nothing where it does not. The probe records both per line
+  (`start.skills.professions[].tier` / `.expansion`); TOAST-33 checks it on Retail.
 - **Full source coverage.** Every `SourceType` member has a live capture path. Deconstruct abilities
   stamp their own `DISENCHANT`/`MILLING`/`PROSPECTING` source (player `UNIT_SPELLCAST_SUCCEEDED` by
   spell id); `AH` is stamped from Auction-House mail; `BONUS_ROLL`/`CRAFT`/`REFUND` are attributed

@@ -739,7 +739,7 @@ Total.
 - GainFeed SetFarm: Disable drops the farm set and a following SetFarm restores it
 - GainFeed: Disable drops wants, the farm set, the claims and the listener; ResetState the claims
 
-### test_progress.lua (15)
+### test_progress.lua (18)
 
 - Progress XPDelta: same level, one level up, two levels (short), level down, unseeded, zero
 - Progress XP: the first read seeds; a gain sends XP with qty, level and the read
@@ -750,10 +750,13 @@ Total.
 - Progress XP: a secret read keeps the baseline and the regen edge reseeds it
 - Progress XP: the source is the quest's with its detail, a kill's in combat, else OTHER
 - Progress skills: the first scan only seeds; a rise sends SKILL with old, new and max
+- Progress skills: a rise carries the tier name for the Expansion element (#52 F92)
 - Progress skills: on WoW Forever the walk waits out combat and runs on the regen edge
 - CompatGain PlayerXP: plain reads, a secret answers nil, capped by IsXPUserDisabled or the max level
 - CompatGain ListSkillLines: keeps profession lines, dedupes a pair on the parent, restores headers
 - CompatGain ProfessionSkills: each profession by its skill line, nil without the API
+- CompatGain: SkillExpansion reads expansionName and answers nil when absent, empty or secret (#52 F92)
+- CompatGain: SkillExpansion falls back to the tier name's prefix when the line names none (#52 E1b)
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
@@ -3623,7 +3626,7 @@ Total.
 | test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
-| test_progress.lua | 15 |
+| test_progress.lua | 18 |
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 32 |
 | test_toast_content.lua | 66 |
@@ -3729,4 +3732,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3186** |
+| **Total** | **3189** |

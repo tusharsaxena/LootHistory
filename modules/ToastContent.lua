@@ -782,12 +782,13 @@ function READ.proficiency(p)
   return rank and L(rank) or nil
 end
 
--- The skill line's expansion (#52 F92, Retail): the client's profession info for the line, read once
--- per payload (a sample answers its own, F37); nothing when it cannot be read.
+-- The skill line's expansion (#52 F92, Retail): the client's profession info for the line, else the
+-- tier name's prefix (#52 E1b), read once per payload (a sample answers its own, F37); nothing when it
+-- cannot be read.
 function READ.expansion(p)
   if p.kind ~= K.SKILL or not C.FEATURE.toastExpansion then return nil end
   if p.sample then return p.sampleExpansion end
-  if p.expansion == nil then p.expansion = NS.Compat.SkillExpansion(p.id) or false end
+  if p.expansion == nil then p.expansion = NS.Compat.SkillExpansion(p.id, p.tier, p.name) or false end
   return p.expansion or nil
 end
 

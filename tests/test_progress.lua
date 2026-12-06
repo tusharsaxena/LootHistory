@@ -65,7 +65,7 @@ local function withProgress(fn)
     for line, s in pairs(state.skills) do
       local e = out[line]
       if not e then e = {}; out[line] = e end
-      e.name, e.rank, e.max = s.name, s.rank, s.max
+      e.name, e.rank, e.max, e.tier = s.name, s.rank, s.max, s.tier
     end
     return out
   end
@@ -218,6 +218,17 @@ test("Progress skills: the first scan only seeds; a rise sends SKILL with old, n
   end)
 end)
 
+test("Progress skills: a rise carries the tier name for the Expansion element (#52 F92)", function()
+  -- red under: a payload without the tier (the base line alone may name no expansion, #52 E1b).
+  withProgress(function(state, sent)
+    state.skills = { [186] = { name = "Mining", rank = 10, max = 300, tier = "Khaz Algar Mining" } }
+    P()._scan()
+    state.skills[186].rank = 11
+    P()._scan()
+    assertEqual(#sent, 1); assertEqual(sent[1].tier, "Khaz Algar Mining")
+  end)
+end)
+
 test("Progress skills: on WoW Forever the walk waits out combat and runs on the regen edge", function()
   withProgress(function(state, sent)
     state.forever = true
@@ -280,13 +291,54 @@ end)
 
 test("CompatGain ProfessionSkills: each profession by its skill line, nil without the API", function()
   local C = NS.Compat
-  local info = { [3] = { "Mining", 1, 120, 150, 0, 0, 186 }, [7] = { "Cooking", 1, 40, 75, 0, 0, 185 } }
+  local info = { [3] = { "Mining", 1, 120, 150, 0, 0, 186, 0, 0, 0, "Khaz Algar Mining" },
+                [7] = { "Cooking", 1, 40, 75, 0, 0, 185 } }
   with(M, { GetProfessions = function() return 3, nil, nil, 7 end,
             GetProfessionInfo = function(i) return unpack(info[i]) end }, function()
     local out = C.ProfessionSkills({})
     assertEqual(out[186].rank, 120); assertEqual(out[186].name, "Mining"); assertEqual(out[185].max, 75)
+    assertEqual(out[186].tier, "Khaz Algar Mining", "the eleventh return, the tier name (#52 F92)")
+    assertEqual(out[185].tier, nil)
   end)
   with(M, { GetProfessions = NIL }, function() assertEqual(C.ProfessionSkills({}), nil) end)
+end)
+
+test("CompatGain: SkillExpansion reads expansionName and answers nil when absent, empty or secret (#52 F92)", function()
+  local C = NS.Compat
+  local answer
+  local TS = { GetProfessionInfoBySkillLineID = function(line) return line == 2872 and answer or nil end }
+  with(M, { C_TradeSkillUI = NIL }, function() assertEqual(C.SkillExpansion(2872), nil, "the API absent") end)
+  with(M, { C_TradeSkillUI = TS }, function()
+    assertEqual(C.SkillExpansion(2872), nil, "no info")
+    answer = "not a table"; assertEqual(C.SkillExpansion(2872), nil, "a non-table info")
+    answer = { expansionName = "" }; assertEqual(C.SkillExpansion(2872), nil, "an empty name")
+    answer = { expansionName = { secret = true } }; assertEqual(C.SkillExpansion(2872), nil, "a non-string name")
+    answer = { expansionName = "Khaz Algar" }
+    assertEqual(C.SkillExpansion(2872), "Khaz Algar")
+    assertEqual(C.SkillExpansion("x"), nil, "a non-number line")
+  end)
+  with(C, { IsSecret = function(v) return v == "Hidden" end }, function()
+    with(M, { C_TradeSkillUI = TS }, function()
+      answer = { expansionName = "Hidden" }
+      assertEqual(C.SkillExpansion(2872), nil, "a secret name")
+    end)
+  end)
+end)
+
+test("CompatGain: SkillExpansion falls back to the tier name's prefix when the line names none (#52 E1b)", function()
+  -- red under: the base profession line answering no expansion leaves the element blank.
+  local C = NS.Compat
+  local TS = { GetProfessionInfoBySkillLineID = function() return { expansionName = "" } end }
+  with(M, { C_TradeSkillUI = TS }, function()
+    assertEqual(C.SkillExpansion(186, "Khaz Algar Mining", "Mining"), "Khaz Algar")
+    assertEqual(C.SkillExpansion(186, "Mining", "Mining"), nil, "the bare name carries none")
+    assertEqual(C.SkillExpansion(186, "Bergbau von Khaz Algar", "Bergbau"), nil, "another word order: nil")
+    assertEqual(C.SkillExpansion(186, "Khaz AlgarMining", "Mining"), nil, "no word break")
+    assertEqual(C.SkillExpansion(186, nil, "Mining"), nil)
+  end)
+  with(M, { C_TradeSkillUI = NIL }, function()
+    assertEqual(C.SkillExpansion(186, "Dragon Isles Mining", "Mining"), "Dragon Isles", "the API absent")
+  end)
 end)
 
 test("CompatGain: alert suppression records and restores exactly the registered events, in order", function()

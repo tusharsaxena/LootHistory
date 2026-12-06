@@ -274,7 +274,10 @@ end
 
 -- The toast feeds' client reads (#38, toast spec §12): whether AlertFrame is there and which of the
 -- alert events toast hiding takes it has registered (FOREVER-T1), and the skill lines the skill-up
--- observer reads, Retail's GetProfessionInfo lines and Forever's skill list (FOREVER-T3).
+-- observer reads, Retail's GetProfessionInfo lines and Forever's skill list (FOREVER-T3). Each Retail
+-- line also records its tier name and what GetProfessionInfoBySkillLineID names as its expansion
+-- (`expansion`, the client's own answer alone, #52 E1b), so a smoke shows whether the base line
+-- names one.
 local function alertFacts()
   local registered = Compat.AlertEventsRegistered(NS.Constants.BLIZZ_ALERT_EVENTS, {})
   return { present = registered ~= nil, registered = registered }
@@ -282,15 +285,16 @@ end
 
 local function skillFacts()
   local out = {}
-  local function copyLines(lines)
+  local function copyLines(lines, expansion)
     if type(lines) ~= "table" then return nil end
     local rows = {}
     for line, e in pairs(lines) do
-      rows[#rows + 1] = { line = plain(line), name = plain(e.name), rank = plain(e.rank), max = plain(e.max) }
+      rows[#rows + 1] = { line = plain(line), name = plain(e.name), rank = plain(e.rank), max = plain(e.max),
+                          tier = plain(e.tier), expansion = expansion and plain(Compat.SkillExpansion(line)) or nil }
     end
     return rows
   end
-  out.professions = copyLines(Compat.ProfessionSkills({}))
+  out.professions = copyLines(Compat.ProfessionSkills({}), true)
   out.skillLines = copyLines(Compat.ListSkillLines({}))
   return out
 end

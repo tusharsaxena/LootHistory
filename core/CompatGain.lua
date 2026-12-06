@@ -49,38 +49,56 @@ end
 -- ── Profession skills ────────────────────────────────────────────────────────────────────────
 
 -- Write one profession's entry into `out`, making the entry only the first time it is seen.
-local function putSkill(out, line, name, rank, max)
+-- `tier` is Retail's current tier name (GetProfessionInfo's eleventh return, "Khaz Algar Mining").
+local function putSkill(out, line, name, rank, max, tier)
   local e = out[line]
   if not e then e = {}; out[line] = e end
-  e.name, e.rank, e.max = name, rank, max
+  e.name, e.rank, e.max, e.tier = name, rank, max, tier
 end
 
 --- Retail: the professions GetProfessions() names, each read with GetProfessionInfo(i), whose
---- seventh return is the skill line. No UI state is touched. Fills and answers `out` =
---- { [skillLine] = { name, rank, max } }; nil when the reads are absent.
+--- seventh return is the (base) skill line and eleventh the current tier's name. No UI state is
+--- touched. Fills and answers `out` = { [skillLine] = { name, rank, max, tier } }; nil when the reads
+--- are absent.
 function Compat.ProfessionSkills(out)
   if not (type(GetProfessions) == "function" and type(GetProfessionInfo) == "function") then return nil end
   local list = { GetProfessions() }
   for i = 1, 6 do
     local index = plainNumber(list[i])
     if index then
-      local name, _, rank, max, _, _, line = GetProfessionInfo(index)
+      local name, _, rank, max, _, _, line, _, _, _, tier = GetProfessionInfo(index)
       name, rank, max, line = plainText(name), plainNumber(rank), plainNumber(max), plainNumber(line)
-      if name and rank and line then putSkill(out, line, name, rank, max) end
+      if name and rank and line then putSkill(out, line, name, rank, max, plainText(tier)) end
     end
   end
   return out
 end
 
---- Retail: the expansion a profession skill line belongs to (#52 F92's Expansion element), the
---- `expansionName` of C_TradeSkillUI.GetProfessionInfoBySkillLineID(line), e.g. "Khaz Algar". Reads no
---- UI state. nil when the API is absent, the line unknown, or the name empty or secret.
-function Compat.SkillExpansion(line)
+-- The expansion a tier name carries before its profession's name ("Khaz Algar Mining" less
+-- " Mining"); nil when the tier is the bare name or does not end with it (a locale that words it
+-- the other way round).
+local function tierPrefix(tier, name)
+  if not (tier and name) then return nil end
+  local cut = #tier - #name
+  if cut < 2 or tier:sub(cut + 1) ~= name or tier:sub(cut, cut) ~= " " then return nil end
+  local prefix = tier:sub(1, cut - 1):match("^%s*(.-)%s*$")
+  return prefix ~= "" and prefix or nil
+end
+
+--- Retail: the expansion a profession skill line belongs to (#52 F92's Expansion element), e.g.
+--- "Khaz Algar". First the `expansionName` of C_TradeSkillUI.GetProfessionInfoBySkillLineID(line);
+--- the line a skill-up carries is the base profession line, which may name no expansion (#52 E1b,
+--- unverified in game), so then the tier name before the profession's (`tier`, `name`, from
+--- ProfessionSkills). Reads no UI state. nil when neither answers (the name empty or secret).
+function Compat.SkillExpansion(line, tier, name)
   local TS = C_TradeSkillUI
   line = plainNumber(line)
-  if not (line and TS and type(TS.GetProfessionInfoBySkillLineID) == "function") then return nil end
-  local info = TS.GetProfessionInfoBySkillLineID(line)
-  return type(info) == "table" and plainText(info.expansionName) or nil
+  if line and TS and type(TS.GetProfessionInfoBySkillLineID) == "function" then
+    local info = TS.GetProfessionInfoBySkillLineID(line)
+    local got = type(info) == "table" and plainText(info.expansionName) or nil
+    if got then return got end
+  end
+  return tierPrefix(plainText(tier), plainText(name))
 end
 
 -- The profession line a Forever skill-list row counts under: its parent (the vanilla line) when that

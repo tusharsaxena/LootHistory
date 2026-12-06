@@ -1417,9 +1417,16 @@ test("ToastContent: Expansion reads the skill line's expansion on Retail alone, 
   -- red under: a read on WoW Forever, a read on every paint, or a sample that asks the client.
   local R = RD()
   local reads = 0
-  quiet({ SkillExpansion = function(line) reads = reads + 1; return line == 171 and "Khaz Algar" or nil end }, function()
-    local p = { kind = K51.SKILL, id = 171, new = 1, max = 100 }
+  local asked
+  quiet({ SkillExpansion = function(line, tier, name)
+    reads = reads + 1; asked = tostring(tier) .. "|" .. tostring(name)
+    return line == 171 and "Khaz Algar" or nil
+  end }, function()
+    local p = { kind = K51.SKILL, id = 171, new = 1, max = 100, name = "Mining", tier = "Khaz Algar Mining" }
     assertEqual(R.expansion(p), C.FEATURE.toastExpansion and "Khaz Algar" or nil, "the client's name on this client")
+    if C.FEATURE.toastExpansion then
+      assertEqual(asked, "Khaz Algar Mining|Mining", "the tier and the name go with the line (#52 E1b)")
+    end
     R.expansion(p)
     assertEqual(reads, C.FEATURE.toastExpansion and 1 or 0, "read once per toast, never on WoW Forever")
     local q = { kind = K51.SKILL, id = 9, new = 1, max = 100 }
