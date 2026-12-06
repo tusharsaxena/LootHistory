@@ -124,6 +124,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --                                                             the note on a blank separator
 --   "This slot has its own wording (%s) from the slot string, which wins here; the template applies to the
 --    type's other slots."                                     the editor's line when the slot words the element
+--   "Use the template here" / "Drops this slot's own wording, ..." the button under that line, and its tip
+--   "Saved. This client has no atlas named %s, so that icon is left out here."   the preview's soft line for a
+--                                                             stored template naming an atlas this client lacks
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

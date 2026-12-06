@@ -852,7 +852,7 @@ test("FarmDetails: the manual Finish opens the summary; its Details button opens
   end)
 end)
 
-test("FarmDetails: the summary's Discard asks the Delete confirm, and the summary closes on accept (#51)", function()
+test("FarmDetails: the summary's Discard asks its Discard confirm, and the summary closes on accept (#51)", function()
   -- red under: Discard deleting without asking, asking about another session, or the summary left open
   -- on a session that is gone.
   world(function()
@@ -863,10 +863,11 @@ test("FarmDetails: the summary's Discard asks the Delete confirm, and the summar
       sw().buttons.discard:__fire("OnClick", "LeftButton")
     end)
     assertEqual(#shown, 1, "one confirm")
-    assertEqual(shown[1][1], "KA0S_LOOTHISTORY_FARM_DELETE")
+    assertEqual(shown[1][1], "KA0S_LOOTHISTORY_FARM_DISCARD", "the button's word, not Delete")
+    assertTrue(M.StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_DISCARD"].text:find("^Discard the farm session") ~= nil)
     assertTrue(FD.Resolve(ref) ~= nil, "nothing deleted before the confirm")
     assertEqual(shown[1][4].ref.id, sw().ref.id, "the summary's own session")
-    M.StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_DELETE"].OnAccept(nil, shown[1][4])
+    M.StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_DISCARD"].OnAccept(nil, shown[1][4])
     M.__fireTimers()
     assertEqual(FD.Resolve(ref), nil, "gone")
     assertFalse(sw():IsShown(), "the summary closed with its session")

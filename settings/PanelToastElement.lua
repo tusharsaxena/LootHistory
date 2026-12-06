@@ -225,9 +225,16 @@ end
 function TEE.PreviewLine(fid, kind, slot, id, text)
   local t = targetOf(fid, kind, slot, id)
   local why = refusal(t, text)
-  if why then return bad(L["Not saved: %s"]:format(why)) end
+  local gone = why and text == t.get() and TPL.Compile(text, t.token) and missingAtlas(text)
+  if why and not gone then return bad(L["Not saved: %s"]:format(why)) end
   local c = TPL.Compile(text, t.token)
   local drawn = t.token == false and (TPL.Text(c) or "") or (TPL.Fill(c, sampleValue(fid, kind, id)) or "")
+  -- A stored template naming an atlas this client lacks is kept (another client may have it): a soft
+  -- note, not a refusal (owner, 2026-12-06).
+  if gone then
+    return L["Preview:"] .. " " .. drawn .. "|r   "
+      .. L["Saved. This client has no atlas named %s, so that icon is left out here."]:format(gone)
+  end
   return L["Preview:"] .. " " .. drawn .. "|r   " .. good(L["OK"])
 end
 
@@ -429,6 +436,18 @@ function TEE.OwnWordingLine(fid, kind, slot, id)
     :format(shown)
 end
 
+--- Drop slot `slot`'s own wording of element `id`, so the type template draws there again (#52, owner
+--- 2026-12-06: the "Use the template here" button). One write; answers whether it wrote.
+function TEE.UseTemplateHere(fid, kind, slot, id)
+  local layout = TLP.Layout(fid, kind)
+  local s = layout.slots[slot]
+  if not (s and type(s.tpl) == "table" and s.tpl[id] ~= nil) or TL.IsText(id) then return false end
+  s.tpl[id] = nil
+  if next(s.tpl) == nil then s.tpl = nil end
+  drafts[table.concat({ "slot", fid, kind, slot }, "|")] = nil   -- the slot string's draft (slotKey)
+  return TLP.WriteLayout(fid, kind, layout) and true or false
+end
+
 local function boxRow(fid, kind, slot, id)
   local t = targetOf(fid, kind, slot, id)
   local text = TL.IsText(id)
@@ -507,7 +526,15 @@ function TEE.Draw(ctx, scroll, fid, kind, slot, id)
   O.TextRow(ctx, L["Element: %s"]:format(TLP.FullLabelOf(kind, id)), { fontObject = "GameFontNormal" })
   O.TextRow(ctx, appliesLine(kind, id), SMALL)
   local own = TEE.OwnWordingLine(fid, kind, slot, id)
-  if own then O.TextRow(ctx, own, SMALL) end
+  if own then
+    O.TextRow(ctx, own, SMALL)
+    O.InlineButtonPair(ctx, { text = L["Use the template here"],
+      tooltip = L["Drops this slot's own wording, so the element reads as its template says, as in the type's other slots."],
+      onClick = function()
+        TEE.UseTemplateHere(fid, kind, slot, id)
+        O.RefreshPanel(ctx)
+      end }, nil)
+  end
   O.AddSpacer(scroll, O.ROW_VSPACER)
   drawBox(ctx, scroll, st)
   local rows = insertRows(ctx, id)

@@ -3010,7 +3010,9 @@ element and the separator reads `{vendor} · {upgradeFull}`. Change it to `Sell 
 and press Enter → the list still holds the same two elements, the preview's Row 3 left reads *Sell*
 before the coins (not *Vendor*), and Vendor price in any other slot still says *Vendor*. Click Vendor
 price in the list → under the applies line the editor says *This slot has its own wording (Sell {vendor})
-from the slot string, which wins here; ...*. On a slot left on the Space separator, the note under the
+from the slot string, which wins here; ...*, with **Use the template here** under it; click it → the
+preview's Row 3 left reads *Vendor* again and the slot string drops *Sell* (owner, 2026-12-06). Undo it by
+typing *Sell* back. On a slot left on the Space separator, the note under the
 box says words go with the element beside them and to pick another separator or Add element > Text for a
 Text. Press Enter again
 on the unchanged string → nothing redraws. Add ` · Nice` at the end and press Enter → the list gains
@@ -3451,7 +3453,7 @@ class color and the zones, then the Vendor value and Auction value boxes. Under 
 Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
 the Details, Discard… and Close buttons centered in their own row under the last table, above the
 footer and not inside it (#46 F65; Discard… in the danger color, #51); all three click. Discard… asks
-the Delete confirm with the session's name and date: Cancel keeps it, Accept deletes it and the summary
+*Discard the farm session …?* with the session's name and date (the button's word, #51): Cancel keeps it, Accept deletes it and the summary
 closes. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
 frame, a button inside the footer or off center, a Discard that deletes without asking, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
@@ -4497,7 +4499,7 @@ header icons' color).
 
 Added by the owner's follow-ups on #51 (2026-12-06), awaiting the owner, on both clients: FARM-26 amended
 (the Session table's labels one word each, Money, Vendor, AH and Costs, none cut off) and FARM-31 amended
-(the summary's Discard… between Details and Close, asking the Delete confirm).
+(the summary's Discard… between Details and Close, asking its own Discard confirm).
 
 Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
 clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and

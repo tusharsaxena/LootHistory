@@ -1193,6 +1193,14 @@ test("Layout tab: the element editor names the slot's own wording only when the 
     assertTrue(labelWith(widgets, "This slot has its own wording (Sell {vendor}) from the slot string") ~= nil,
       "the slot's own wording named")
     assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "upgradeFull"), nil, "only for the worded element")
+    -- Use the template here (owner, 2026-12-06): one write drops the slot's own wording.
+    local use = control(widgets, "Use the template here")
+    assertTrue(use ~= nil, "the button beside the line")
+    assertEqual(writes(function() assertTrue(TEE.UseTemplateHere("main", K.ITEM, "r2l", "vendor")) end), 1, "one write")
+    assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "vendor"), nil, "the slot's wording gone")
+    assertEqual(TEE.SlotText("main", K.ITEM, "r2l"), "{vendor} \194\183 {upgradeFull}", "the slot string follows")
+    assertEqual(writes(function() assertFalse(TEE.UseTemplateHere("main", K.ITEM, "r2l", "vendor")) end), 0,
+      "nothing to drop, nothing written")
   end)
 end)
 
@@ -1220,6 +1228,17 @@ test("Layout tab: an atlas this client lacks is refused in the Template and Slot
       ctx._tePreview.text)
     assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:bags-greenarrow} {value}") end), 1,
       "an atlas the client has is saved")
+    -- A stored template naming an atlas this client lacks (saved on the other client) reads softly,
+    -- not as a refusal (owner, 2026-12-06).
+    local layout = NS.ToastLayout.Normalize(stored().GOLD, K.GOLD)
+    layout.fmt = layout.fmt or {}
+    layout.fmt.change = { tpl = "{atlas:other-client-only} {value}" }
+    TLP.WriteLayout("main", K.GOLD, layout)
+    local line = TEE.PreviewLine("main", K.GOLD, "tl", "change", "{atlas:other-client-only} {value}")
+    assertTrue(line:find("Not saved", 1, true) == nil, line)
+    assertTrue(line:find("Saved. This client has no atlas named other-client-only", 1, true) ~= nil, line)
+    assertTrue(TEE.PreviewLine("main", K.GOLD, "tl", "change", "{atlas:other-client-only}  {value}")
+      :find("Not saved", 1, true) ~= nil, "a typed new one is still refused")
   end)
   onLayout("main", K.ITEM, function(widgets, ctx)
     local box = control(widgets, "Slot string")

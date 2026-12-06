@@ -1023,7 +1023,7 @@ local function buildSummaryBody(f)
   f.footer = NS.MakeFooter(f)
   -- The window's own children, not the footer's (#46 F65): FD:LayoutSummary sets them in a row
   -- between the last table and the footer, centered. Discard (#51, owner 2026-12-06) sits between
-  -- Details and Close and asks first: it is the sessions list's Delete confirm (FarmTab.AskDelete,
+  -- Details and Close and asks first: the sessions list's Delete confirm in its own word (FarmTab.AskDelete,
   -- refused on a test-mode sample), and the summary closes once its session is gone.
   f.buttons = {
     details = NS.Browser.MakeFlatButton(f, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
@@ -1115,10 +1115,10 @@ function FD:OpenSummary(ref)
 end
 
 --- The summary's Details button: the same session's full record.
---- The summary's Discard button: the Delete confirm on its session (#51, owner 2026-12-06).
+--- The summary's Discard button: the Discard confirm on its session (#51, owner 2026-12-06).
 function FD:SummaryDiscard()
   if summary and summary.ref and NS.FarmTab and NS.FarmTab.AskDelete then
-    return NS.FarmTab.AskDelete(summary.ref)
+    return NS.FarmTab.AskDelete(summary.ref, true)
   end
   return false
 end
