@@ -3132,7 +3132,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (39)
+### test_panel_toast_layout.lua (42)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3168,6 +3168,9 @@ Total.
 - Layout tab: a template commits once, a bad one is refused and kept in the box, Reset clears it (#52 F84, F88)
 - Layout tab: Money as and Numbers as write the element's format, the default stored as none (#52 F85, F88)
 - Layout tab: Insert value, Insert atlas and Insert icon put their tag at the cursor (#52 F88)
+- Layout tab: an insert into a box never clicked goes at the end (#52 F88)
+- Layout tab: Escape in the Template and Slot string boxes writes nothing and puts the stored text back (#52 F88)
+- Layout tab: a box losing focus while it is released commits without refreshing the page (#52 F88)
 - Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a character (#52 F88)
 - Layout tab: the slot string commits once, refuses with the reason, and follows drags and the separator (#52 F86)
 - Layout tab: the slot string commits when its box loses focus (#52 F86)
@@ -3759,7 +3762,7 @@ Total.
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
-| test_panel_toast_layout.lua | 39 |
+| test_panel_toast_layout.lua | 42 |
 | test_panel_toast_presets.lua | 19 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -3786,4 +3789,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3235** |
+| **Total** | **3238** |

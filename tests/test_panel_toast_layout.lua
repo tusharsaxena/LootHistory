@@ -826,8 +826,9 @@ local function labelWith(widgets, needle)
   return nil
 end
 
---- Run `fn` with every AceGUI EditBox given an input frame whose cursor a test sets (`__cursor`), as the
---- client's has; the registry's own entry is put back after.
+--- Run `fn` with every AceGUI EditBox given an input frame as the client's behaves: a cursor a test
+--- sets (`__cursor`), a focus (`__focus`), SetText putting the cursor back to 0 as AceGUI's does, and
+--- AceGUI's own Escape, which clears the focus. The registry's own entry is put back after.
 local function withInputs(fn)
   local reg = AceGUI.WidgetRegistry
   local prev = reg.EditBox
@@ -837,6 +838,19 @@ local function withInputs(fn)
     box.__cursor = 0
     box.GetCursorPosition = function(self) return self.__cursor end
     box.SetCursorPosition = function(self, n) self.__cursor = n end
+    box.HasFocus = function(self) return self.__focus == true end
+    box:SetScript("OnEscapePressed", function(self)
+      if self.__focus then
+        self.__focus = false
+        self:__fire("OnEditFocusLost")
+      end
+    end)
+    local set = w.SetText
+    function w:SetText(v)
+      set(self, v)
+      box.__cursor = 0
+      return self
+    end
     w.editbox = box
     return w
   end
@@ -941,36 +955,116 @@ test("Layout tab: Insert value, Insert atlas and Insert icon put their tag at th
     onLayout("main", K.GOLD, function(_, ctx)
       local widgets = redrawn(function() TLP.SelectElement("change") end)
       local box = control(widgets, "Template")
+      local eb = box.editbox
+      -- the player types "Held " with the cursor at 5, then clicks the dropdown (the box loses focus;
+      -- the refused draft's refresh puts the client's cursor back to 0)
+      eb.__focus = true
       box:SetText("Held ")
-      box.editbox.__cursor = 5
+      eb.__cursor = 5
+      eb:__fire("OnCursorChanged")
+      eb.__focus = false
+      eb:__fire("OnEditFocusLost")
+      assertEqual(eb.__cursor, 0, "the client's SetText moved the live cursor")
       local iv = control(widgets, "Insert value")
       assertEqual(iv.order[1], "{value}", "the element's one value token")
       iv.callbacks.OnValueChanged(iv, nil, "{value}")
       assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}", "put at the cursor and committed")
-      assertEqual(box.editbox.__cursor, 12, "the cursor after the tag")
+      assertEqual(ctx._teCursor, 12, "the cursor after the tag")
       local ia = control(widgets, "Insert atlas")
       assertEqual(table.concat(ia.order, ","), "bags-greenarrow", "only the atlases the client resolves")
-      box.editbox.__cursor = 0
       ia.callbacks.OnValueChanged(ia, nil, "bags-greenarrow")
-      assertEqual(stored().GOLD.fmt.change.tpl, "{atlas:bags-greenarrow}Held {value}")
+      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}{atlas:bags-greenarrow}", "the next insert after the last")
+      -- a click at the front of the box moves where the next one goes
+      eb.__focus, eb.__cursor = true, 0
+      eb:__fire("OnCursorChanged")
+      eb.__focus = false
+      eb:__fire("OnEditFocusLost")
+      iv.callbacks.OnValueChanged(iv, nil, "{value}")
+      assertEqual(stored().GOLD.fmt.change.tpl, "{value}Held {value}{atlas:bags-greenarrow}",
+        "at the front, where the player clicked")
       local b = TT.Browser()
       control(widgets, "Insert icon\226\128\166").callbacks.OnClick()
       assertTrue(b:IsOpen(), "Insert icon opens the icon browser")
       assertEqual(b:State().tab, "glyphs", "on its Glyphs tab")
-      box.editbox.__cursor = #"{atlas:bags-greenarrow}"
       b:Select(NS.Icon("close"))
       assertTrue(b:Choose())
-      assertEqual(stored().GOLD.fmt.change.tpl, "{atlas:bags-greenarrow}{icon:close}Held {value}", "the glyph at the cursor")
+      assertEqual(stored().GOLD.fmt.change.tpl, "{value}{icon:close}Held {value}{atlas:bags-greenarrow}",
+        "the glyph after the last insert")
+      local tpl = stored().GOLD.fmt.change.tpl
       assertTrue(TEE._pickGlyph(ctx))
       b:SetTab("game")
       b:Select(133784)
       b:Choose()
-      assertEqual(stored().GOLD.fmt.change.tpl, "{atlas:bags-greenarrow}{icon:close}Held {value}", "a game icon goes in as nothing")
+      assertEqual(stored().GOLD.fmt.change.tpl, tpl, "a game icon goes in as nothing")
       assertTrue(ctx._tePreview.text:find("Only a glyph", 1, true) ~= nil, "and says why")
     end)
   end)
   atlases["bags-greenarrow"] = nil
   if not ok then error(err, 0) end
+end)
+
+test("Layout tab: an insert into a box never clicked goes at the end (#52 F88)", function()
+  -- red under: the live cursor (0 in a box never focused) read instead of the one the box last had.
+  withInputs(function()
+    onLayout("main", K.GOLD, function()
+      local widgets = redrawn(function() TLP.SelectElement("change") end)
+      control(widgets, "Template").callbacks.OnEnterPressed(control(widgets, "Template"), nil, "Held {value}")
+      redrawn(function() TLP.SelectElement("change") end)   -- closed,
+      widgets = redrawn(function() TLP.SelectElement("change") end)   -- and opened again: a new box
+      local iv = control(widgets, "Insert value")
+      iv.callbacks.OnValueChanged(iv, nil, "{value}")
+      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}{value}", "at the end")
+    end)
+  end)
+end)
+
+test("Layout tab: Escape in the Template and Slot string boxes writes nothing and puts the stored text back (#52 F88)", function()
+  -- red under: AceGUI's Escape (it clears the focus) committing the typed text through the focus-lost save.
+  withInputs(function()
+    onLayout("main", K.ITEM, function(widgets)
+      local slotBox = control(widgets, "Slot string")
+      slotBox.editbox.__focus = true
+      slotBox:SetText("{name} {ilvl}")
+      assertEqual(writes(function() slotBox.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
+      assertEqual(ids(slotOf("tl").elements), "name", "nothing saved")
+      assertEqual(slotBox.text, "{name}", "the stored string back in the box")
+    end)
+    onLayout("main", K.GOLD, function(_, ctx)
+      local widgets = redrawn(function() TLP.SelectElement("change") end)
+      local box = control(widgets, "Template")
+      box.editbox.__focus = true
+      box:SetText("Bags {value}")
+      box.callbacks.OnTextChanged(box, nil, "Bags {value}")
+      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
+      assertEqual((stored().GOLD or {}).fmt, nil, "nothing saved")
+      assertEqual(box.text, "{value}", "the stored template back in the box")
+      assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview follows it")
+      box.editbox.__focus = true
+      box:SetText("Bags {value}")
+      assertEqual(writes(function() box.editbox:__fire("OnEditFocusLost") end), 1, "a later focus loss still saves")
+    end)
+  end)
+end)
+
+test("Layout tab: a box losing focus while it is released commits without refreshing the page (#52 F88)", function()
+  -- red under: the page's refreshers run from inside AceGUI:Release (it hides the frame, dropping the focus).
+  withInputs(function()
+    onLayout("main", K.GOLD, function(_, ctx)
+      local widgets = redrawn(function() TLP.SelectElement("change") end)
+      local box = control(widgets, "Template")
+      local ran = 0
+      ctx.refreshers[#ctx.refreshers + 1] = function() ran = ran + 1 end
+      box:SetText("Held {value}")
+      box.frame:Hide()
+      assertEqual(writes(function() box.editbox:__fire("OnEditFocusLost") end), 1, "the typed text is saved")
+      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}")
+      assertEqual(ran, 0, "no page refresh mid-release")
+      box.frame:Show()
+      box:SetText("Bags {value}")
+      box.editbox:__fire("OnEditFocusLost")
+      assertTrue(ran > 0, "on show, the page refreshes as before")
+    end)
+  end)
 end)
 
 test("Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a character (#52 F88)", function()

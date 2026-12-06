@@ -24,7 +24,7 @@ local O = NS.Options
 -- change. The dropdown draws each atlas inline in its own entry.
 --
 -- COMMITS. A box commits on Enter and when it loses focus, never per keystroke (the preview and the
--- note follow the typing without writing). A commit equal to what is stored writes nothing; one that
+-- note follow the typing without writing); Escape writes nothing and puts the stored value back. A commit equal to what is stored writes nothing; one that
 -- does not compile or parse writes nothing either and is kept as the box's DRAFT, shown with its reason,
 -- until the stored value moves (another edit, a profile switch) or a good commit replaces it. Every
 -- write is one TLP.WriteLayout, the feed's whole `layouts` table through NS.Schema:Set. A slot string
@@ -56,9 +56,8 @@ function TEE._reset()
   for k in pairs(drafts) do drafts[k] = nil end
 end
 
-local function escape(token, fallback) return NS.SkinEscape and NS.SkinEscape(token) or fallback end
-local function bad(s) return escape("sem.danger", "|cffff5555") .. s .. "|r" end
-local function good(s) return escape("sem.good", "|cff59cc73") .. s .. "|r" end
+local function bad(s) return (NS.SkinEscape("sem.danger") or "") .. s .. "|r" end
+local function good(s) return (NS.SkinEscape("sem.good") or "") .. s .. "|r" end
 
 -- ── the vetted atlases ───────────────────────────────────────────────────────────────────────
 
@@ -227,31 +226,69 @@ end
 
 -- ── the boxes ────────────────────────────────────────────────────────────────────────────────
 
---- Commit the box of AceGUI EditBox `w` through `fn(text)` when it loses focus too (its input frame's
---- OnEditFocusLost; nothing without one). The script goes when the widget is released.
-local function commitOnFocusLost(w, fn)
+--- Whether AceGUI widget `w` is still on show: false while AceGUI:Release tears it down (it hides the
+--- frame first, which drops the focus, before the OnRelease that ends the box's scripts).
+local function onShow(w)
+  local f = w.frame
+  return not (f and f.IsShown) or f:IsShown() == true
+end
+
+--- The input frame's cursor, through `cursor(pos)`, when the box has one and a `cursor` is asked for.
+local function noteCursor(box, cursor)
+  if cursor and box.GetCursorPosition then cursor(tonumber(box:GetCursorPosition())) end
+end
+
+--- Wire the input frame of AceGUI EditBox `w` (nothing without one), its scripts ending when the
+--- widget is released:
+---   commit(text, refresh)  when the box loses focus; `refresh` is false while the widget is being
+---                          released (the redraw in progress shows the stored value; #52 E4b).
+---   restore()              on Escape: nothing is written, the box shows the stored value again.
+---                          AceGUI's own Escape clears the focus, so the focus-lost commit stands down.
+---   cursor(pos)            when the cursor moves while the box has focus, and as it loses focus.
+local function wireBox(w, opts)
   local box = w and w.editbox
   if not (box and box.SetScript) then return end
-  local live = true
-  box:SetScript("OnEditFocusLost", function() if live then fn(w:GetText()) end end)
+  local live, escaping = true, false
+  local prevEsc = box.GetScript and box:GetScript("OnEscapePressed")
+  box:SetScript("OnEditFocusLost", function()
+    if not live then return end
+    noteCursor(box, opts.cursor)
+    if not escaping then opts.commit(w:GetText(), onShow(w)) end
+  end)
+  box:SetScript("OnEscapePressed", function(...)
+    escaping = true
+    if prevEsc then prevEsc(...) end
+    escaping = false
+    if live and opts.restore then opts.restore() end
+  end)
+  if opts.cursor then
+    box:SetScript("OnCursorChanged", function()
+      if live and box.HasFocus and box:HasFocus() then noteCursor(box, opts.cursor) end
+    end)
+  end
   NS.SkinOnRelease(w, function()
     live = false
     box:SetScript("OnEditFocusLost", nil)
+    box:SetScript("OnEscapePressed", prevEsc)
+    if opts.cursor then box:SetScript("OnCursorChanged", nil) end
   end)
 end
 
---- Put `token` at the template box's cursor and commit the result (refused: kept as the draft).
+--- Put `token` at the template box's cursor and commit the result (refused: kept as the draft). The
+--- cursor is the one the box last had in focus (ctx._teCursor): the client's SetText, which every panel
+--- refresh runs, puts the live one back to 0, and a button click takes the focus first. None yet (a box
+--- never clicked): the end. The cursor then sits after the token, for the next insert.
 local function insert(ctx, token)
   local w, st = ctx._teBox, ctx._teState
   if not (w and st) then return false end
-  local box = w.editbox
-  local pos = box and box.GetCursorPosition and tonumber(box:GetCursorPosition()) or nil
-  local text, at = TEE.InsertAt(w:GetText(), pos, token)
+  local text, at = TEE.InsertAt(w:GetText(), ctx._teCursor, token)
   ctx._teNote = nil
   local ok = TEE.Commit(st.fid, st.kind, st.slot, st.id, text)
   w:SetText(text)
-  if box and box.SetCursorPosition then box:SetCursorPosition(at) end
   O.RefreshPanel(ctx)
+  ctx._teCursor = at
+  local box = w.editbox
+  if box and box.SetCursorPosition then box:SetCursorPosition(at) end
   return ok
 end
 TEE._insert = insert   -- tests only
@@ -374,7 +411,8 @@ local function boxRow(fid, kind, slot, id)
 end
 
 local function drawBox(ctx, scroll, st)
-  local w = O.RenderField(ctx, boxRow(st.fid, st.kind, st.slot, st.id), scroll)
+  local row = boxRow(st.fid, st.kind, st.slot, st.id)
+  local w = O.RenderField(ctx, row, scroll)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   ctx._teBox = w
   if not w then return end
@@ -382,10 +420,17 @@ local function drawBox(ctx, scroll, st)
     ctx._teNote = nil
     paintPreview(ctx, text)
   end)
-  commitOnFocusLost(w, function(text)
-    TEE.Commit(st.fid, st.kind, st.slot, st.id, text)
-    O.RefreshPanel(ctx)
-  end)
+  wireBox(w, {
+    commit = function(text, refresh)
+      TEE.Commit(st.fid, st.kind, st.slot, st.id, text)
+      if refresh then O.RefreshPanel(ctx) end
+    end,
+    restore = function()
+      w:SetText(row.get())
+      paintPreview(ctx)
+    end,
+    cursor = function(pos) if ctx._teBox == w then ctx._teCursor = pos end end,
+  })
   ctx._tePreview = O.TextRow(ctx, "", SMALL)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   ctx.refreshers[#ctx.refreshers + 1] = function() paintPreview(ctx) end
@@ -411,7 +456,7 @@ end
 --- The element editor for element `id` of slot `slot` (feed `fid`, type `kind`), under the slot's list; a
 --- hint to click one while none is selected in a slot that holds any.
 function TEE.Draw(ctx, scroll, fid, kind, slot, id)
-  ctx._teBox, ctx._teState, ctx._tePreview, ctx._teNote = nil, nil, nil, nil
+  ctx._teBox, ctx._teState, ctx._tePreview, ctx._teNote, ctx._teCursor = nil, nil, nil, nil, nil
   if not id then
     if #TLP.Layout(fid, kind).slots[slot].elements > 0 then
       O.TextRow(ctx, L["Click an element in the list to edit its wording."], SMALL)
@@ -495,16 +540,17 @@ local function slotNote(ctx, fid, kind, slot, typed)
 end
 
 --- Commit the slot string box's text and follow it: a write redraws the tab next frame (the list
---- follows), anything else refreshes in place (the box shows the draft or the stored string again).
-local function commitSlot(ctx, fid, kind, slot, text)
+--- follows), anything else refreshes in place (the box shows the draft or the stored string again),
+--- unless `refresh` is false (the box is being released: the redraw in progress shows it).
+local function commitSlot(ctx, fid, kind, slot, text, refresh)
   local _, _, wrote = TEE.CommitSlotString(fid, kind, slot, text)
-  if wrote then TLP.RedrawSoon() else O.RefreshPanel(ctx) end
+  if wrote then TLP.RedrawSoon() elseif refresh ~= false then O.RefreshPanel(ctx) end
 end
 
 --- The slot's editable slot string and its note, between Add element and the separator.
 function TEE.DrawSlotString(ctx, scroll, fid, kind, slot)
   local key = slotKey(fid, kind, slot)
-  local w = O.RenderField(ctx, { field = "slotString", type = "string", dialogControl = "EditBox",
+  local row = { field = "slotString", type = "string", dialogControl = "EditBox",
     label = "Slot string",
     tooltip = "This slot as one line: each element as {id} with any words of this slot around it, joined by "
       .. "the separator; a piece with no {id} is your own Text. Enter or leaving the box saves it; a line "
@@ -514,14 +560,21 @@ function TEE.DrawSlotString(ctx, scroll, fid, kind, slot)
       local d = draft(key, cur)
       return d and d.text or cur
     end,
-    set = function(v) commitSlot(ctx, fid, kind, slot, v) end }, scroll)
+    set = function(v) commitSlot(ctx, fid, kind, slot, v) end }
+  local w = O.RenderField(ctx, row, scroll)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   ctx._teSlotBox = w
   ctx._teSlotNote = O.TextRow(ctx, "", SMALL)
   O.AddSpacer(scroll, O.ROW_VSPACER)
   if w then
     w:SetCallback("OnTextChanged", function(_, _, text) slotNote(ctx, fid, kind, slot, text) end)
-    commitOnFocusLost(w, function(text) commitSlot(ctx, fid, kind, slot, text) end)
+    wireBox(w, {
+      commit = function(text, refresh) commitSlot(ctx, fid, kind, slot, text, refresh) end,
+      restore = function()
+        w:SetText(row.get())
+        slotNote(ctx, fid, kind, slot)
+      end,
+    })
   end
   ctx.refreshers[#ctx.refreshers + 1] = function() slotNote(ctx, fid, kind, slot) end
   slotNote(ctx, fid, kind, slot)
