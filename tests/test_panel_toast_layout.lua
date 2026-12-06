@@ -266,29 +266,30 @@ test("Layout tab: an empty slot draws its name faintly where it would draw, all 
   -- does not use it, the Add row box back under the preview, or the old names (Top right, a third row
   -- under the title) drawn after #51 F81.
   withRows(function(log)
-    onLayout("main", K.SKILL, function(_, ctx)
+    -- #51 F82: money's default leaves Row 1 right and Row 3 empty (every type's default fills Row 2 now).
+    onLayout("main", K.GOLD, function(_, ctx)
       local spec = lastSpec(log)
       assertTrue(spec.count ~= nil and spec.count:find("Row 1 right", 1, true) ~= nil, "the empty count slot named")
       assertEqual(spec.sub, nil, "no full-width line to name (F44)")
       assertTrue(spec.title:find("Row 1 left", 1, true) == nil, "a slot that draws keeps its own text")
       assertTrue(hit(ctx, "tr").empty, "marked empty")
-      assertEqual(stored().SKILL, nil, "the skill-up stores no layout: its default leaves Rows 2 and 3 empty")
-      for n = 1, 2 do
-        local line, row = spec.lines[n], n + 1
-        assertTrue(line.left ~= nil and line.left:find("Row " .. row .. " left", 1, true) ~= nil, "row " .. row .. " left named")
-        assertTrue(line.right ~= nil and line.right:find("Row " .. row .. " right", 1, true) ~= nil, "row " .. row .. " right named")
-      end
+      assertEqual(stored().GOLD, nil, "money stores no layout: its default leaves Row 3 empty")
+      assertTrue(spec.lines[1].right ~= nil and spec.lines[1].right:find("Row 2 right", 1, true) == nil,
+        "Row 2 draws its own text")
+      local line = spec.lines[2]
+      assertTrue(line.left ~= nil and line.left:find("Row 3 left", 1, true) ~= nil, "row 3 left named")
+      assertTrue(line.right ~= nil and line.right:find("Row 3 right", 1, true) ~= nil, "row 3 right named")
       assertEqual(spec.lines[3].left, nil, "no former bottom row drawn"); assertEqual(spec.lines[3].right, nil)
-      for _, slot in ipairs({ "r1l", "r1r", "r2l", "r2r" }) do
+      for _, slot in ipairs({ "r2l", "r2r" }) do
         assertTrue(hit(ctx, slot):IsShown(), slot .. ": an empty row's slot is clickable")
         assertTrue(hit(ctx, slot).empty, slot .. ": marked empty")
       end
       redrawn(function() hit(ctx, "r2r"):__fire("OnClick") end)
       assertEqual(TLP.Slot(), "r2r", "an empty row's slot selects")
-      assertEqual(stored().SKILL, nil, "selecting stores nothing until an element goes in")
+      assertEqual(stored().GOLD, nil, "selecting stores nothing until an element goes in")
       assertTrue(TLP.Add("change"))
-      assertEqual(ids(stored().SKILL.slots.r2r.elements), "change", "the element lands in the row")
-      assertEqual(ids(stored().SKILL.slots.tl.elements), "name,change", "and stays in the title too (F36)")
+      assertEqual(ids(stored().GOLD.slots.r2r.elements), "change", "the element lands in the row")
+      assertEqual(ids(stored().GOLD.slots.tl.elements), "change", "and stays in the title too (F36)")
     end)
   end)
 end)
@@ -410,9 +411,10 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
     assertEqual(dd.list.vendor, nil, "Vendor price sits in this slot: not offered")
     assertEqual(dd.list.source, nil, "Source sits in another slot: not offered either")
     assertEqual(dd.list.progress, nil, "Progress draws nothing on an item: not offered")
-    assertEqual(dd.list.price, "Item - Price", "the type's name, a plain hyphen, the element's")
+    assertEqual(dd.list.price, "Item - Price (Prices pick)", "the type's name, a plain hyphen, the element's")
     assertEqual(dd.list.amount, "Item - Total")
-    assertEqual(table.concat(dd.order, ","), "bind,change,itemType,price,amount", "sorted by the element's name")
+    assertEqual(dd.list.change, nil, "Change sits in Row 1 right (#51 F82)")
+    assertEqual(table.concat(dd.order, ","), "bind,slot,itemType,price,sessionTotal,amount", "sorted by the element's name")
     for _, id in ipairs(dd.order) do
       assertTrue(dd.list[id]:find("\226\128\148", 1, true) == nil, id .. ": no location suffix")
     end
@@ -431,10 +433,10 @@ test("Layout tab: Add element lists the type's unplaced elements as \"<type> - <
   end)
   onLayout("main", K.GOLD, function()
     local dd = findByLabel(redrawn(function() TLP.SelectSlot("r2l") end), "Add element")
-    assertEqual(dd.list.amount, nil, "Total draws nothing on money: not offered")
-    assertEqual(dd.list.progress, nil, "nor Progress")
-    assertEqual(dd.list.name, "Money - Looted")
-    assertEqual(table.concat(dd.order, ","), "name,perHour,sessionTotal")
+    assertEqual(dd.list.amount, "Money - Total", "Total draws the money held (#51 F82)")
+    assertEqual(dd.list.progress, nil, "Progress draws nothing on money: not offered")
+    assertEqual(dd.list.name, nil, "Looted is Change (#51 F82)")
+    assertEqual(table.concat(dd.order, ","), "perHour,sessionTotal,amount")
   end)
 end)
 
@@ -466,7 +468,7 @@ test("Layout tab: Add element's tooltip and the list rows' tooltips carry each e
   onLayout("main", K.ITEM, function(_, ctx)
     local rows = TLP._rows("main", K.ITEM, "tl")
     assertEqual(rows[1].field, "add")
-    assertTrue(rows[1].tooltip:find("Count: How many this toast is for (x20)", 1, true) ~= nil,
+    assertTrue(rows[1].tooltip:find("Equip slot: Where the gear goes", 1, true) ~= nil,
       "each element named with its description: " .. rows[1].tooltip)
     assertTrue(rows[1].tooltip:find("names the slots", 1, true) == nil, "no slot names in the list any more (F55)")
     assertTrue(rows[1].tooltip:find("already in a slot of this type are left out", 1, true) ~= nil, rows[1].tooltip)
@@ -483,8 +485,8 @@ end)
 test("Layout tab: the list's remove control and a drag write the whole layout, once (F20)", function()
   onLayout("main", K.ITEM, function(_, ctx)
     local mark = #mocks.__timers
-    TLP.Add("count")   -- the title's left slot: name, count
-    assertEqual(ids(stored().ITEM.slots.tl.elements), "name,count")
+    TLP.Add("change")   -- the title's left slot: name, change
+    assertEqual(ids(stored().ITEM.slots.tl.elements), "name,change")
     settle(mark)       -- the redraw Add queued for the next frame
     assertEqual(#ctx._tlList.rows, 2)
     local sends, real = 0, NS.bus.SendMessage
@@ -494,11 +496,11 @@ test("Layout tab: the list's remove control and a drag write the whole layout, o
     end
     local ok, err = pcall(function()
       redrawn(function() ctx._tlList.onMove(2, 1) end)
-      assertEqual(ids(stored().ITEM.slots.tl.elements), "count,name", "the drag's order")
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "change,name", "the drag's order")
       assertEqual(sends, 1, "one write, one SETTINGS_CHANGED")
       redrawn(function() ctx._tlRows[1].remove:__fire("OnClick") end)
-      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the count removed from this slot")
-      assertEqual(ids(stored().ITEM.slots.tr.elements), "count", "and kept in the other it sits in (F36)")
+      assertEqual(ids(stored().ITEM.slots.tl.elements), "name", "the change removed from this slot")
+      assertEqual(ids(stored().ITEM.slots.tr.elements), "change", "and kept in the other it sits in (F36)")
     end)
     NS.bus.SendMessage = real
     if not ok then error(err, 0) end

@@ -80,8 +80,13 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Icon color" / "A toast draws its icon in the icon's own colors, so a glyph takes no color here."
 --                                                             the grayed glyph swatch
 -- and the toast samples (modules/ToastSample.lua, test mode and the Test act) --
---   "Sample currency", "Sample faction", "Honored", "Sample appearance", "Sample source item",
---   "Sample profession", "Sample upgrade", "Plate"           the samples' names and values
+--   "Sample currency", "Sample faction", "Honored", "Sample appearance",
+--   "Sample profession", "Sample upgrade", "Plate", "Chest"  the samples' names and values
+-- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
+--   "New look" / "New source"                                  an appearance's New look element
+--   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)
+--   "x%s this session" / "%s this session"                     Session total (an item; currency, rep, XP)
+--   "%s per hour"                                              experience's Per hour
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

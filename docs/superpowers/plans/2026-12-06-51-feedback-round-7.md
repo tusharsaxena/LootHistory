@@ -48,6 +48,6 @@
 | T1 | Three slot rows, names, the migration (F81) | done | `T1-51: Toast layouts have three rows of a left and a right slot; the old bottom row folds onto the end of Row 3 (schema v22)` |
 | T1b | T1 review fixes | done | `T1b-51: Review fixes: schema.md says v22, the Feed line map and the Row 1 right comment follow the new rows` |
 | T2a | Element review appendix in the spec (F82, F83) | done | `T2a-51: Element review appendix` |
-| T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | todo | |
+| T2 | Element review (appendix), element changes, defaults, preset layouts (F82, F83) | done | `T2-51: The element review: one element per datum, To go, Session total, Per hour, Equip slot and Warband; defaults redone for three rows; each preset its own layouts (schema v23)` |
 | R1 | Whole-branch review, fixes, docs ripple, badge, push, report | todo | |
 | R2 | After the owner's go-ahead: merge, close #51, delete the branch | todo | |

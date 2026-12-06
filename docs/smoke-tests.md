@@ -52,9 +52,9 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 31 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57) and three slot rows with the old bottom row migrated (TOAST-31, #51 F81) |
+| TOAST-1 to 32 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) and each type's elements after the review (TOAST-32, #51 F82) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| PRESET-1 to 13 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76) |
+| PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
 | FARM-1 to 39 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
@@ -2815,11 +2815,12 @@ font) and come back → the preview follows; switch the skin → it repaints in 
 of the toast → it washes; click the source → it is outlined and the inspector reads *Row 2 right slot*
 with **Source** in the list. Hover **Source** in the list → its name and a one-line description. Open
 **Add element** → only the Item elements placed in no slot, each named with its type and sorted by the
-element's name: *Item - Bind type*, *Item - Change*, *Item - Item type*, *Item - Price*, *Item - Total*
+element's name: *Item - Bind type*, *Item - Equip slot*, *Item - Item type*, *Item - Price (Prices pick)*,
+*Item - Session total*, *Item - Total* (#51 F82: no *Count*; Change sits in Row 1 right)
 (#45 F55: no *— in <slot>* suffix, no placed element such as Source or AH price, and no Progress, which
 draws nothing on an item); its tooltip opens *Elements already in a slot of this type are left out.* and
-lists every element with its description (Change, Total and Count read apart). Pick **Item - Price** →
-it joins the slot's list under its bare name *Price*, the preview and the live item toast show it beside
+lists every element with its description (Change, Total and Session total read apart). Pick **Item - Price (Prices pick)** →
+it joins the slot's list under its bare name *Price (Prices pick)*, the preview and the live item toast show it beside
 the source, and it is gone from Add element on every slot. Set
 **Separator** to Pipe → the two join with ` | `; pick **Custom text**, type `~` and press Enter → they
 join with `~`. Drag **Price** above **Source** by its handle → the toast's order follows. Tick **Own
@@ -2830,12 +2831,14 @@ Each element's own color, untick **Use the element's color** beside **Price colo
 only the price changes. Remove **Price** with its close mark → it leaves the slot and is offered in Add
 element again. Remove **Source** too, the slot's last element → the slot reads *This slot is empty. Add
 an element below.* and **Add element**, Separator, the Text and Color rows and *Copy and reset* are all
-still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers no *Total* or *Progress*, and names *Money - Looted*. Pick **Skill-up** → *Row 1 right* shows its name faintly where it
-would draw, and Rows 2 and 3 are drawn with each half's name faint (#43, F49; no *Add row* box; no
-*Top left*, *Top right* or fourth row anywhere, #51 F81); click *Row 2 left* → it is selected; add **Change** → the skill-up toast grows a line with the rise and
+still drawn under it (#50 F75); add **Source** back from Add element → it returns. On **Money** Add element offers *Money - Total* (the money you hold, #51 F82) and no *Progress* or *Looted*. Pick **Money** → *Row 1 right* shows its name faintly where it
+would draw, and Row 3 is drawn with each half's name faint (#43, F49; no *Add row* box; no
+*Top left*, *Top right* or fourth row anywhere, #51 F81); click *Row 3 left* → it is selected; add **Change** → the money toast grows a line with the coins and
 the title keeps it too, while the live toast still draws no empty row. Walk every type and place each of its elements once → each one draws on the
-preview and on that type's test-mode toast (Money's session total and per hour, the currency's weekly
-cap, the reputation's *Honored*, XP's rested, the skill's cap, the appearance's source item). Switch
+preview and on that type's test-mode toast (Money's total, session total and per hour, the currency's weekly
+cap, to go and session total, the reputation's *Honored*, to go, session total and, on Retail, *Warband*, XP's rested,
+source, to go, session total and per hour, the skill's to go, the appearance's *New look*, item type and equip
+slot, the item's equip slot and session total; #51 F82). Switch
 the banner to Progress → the editor shows that feed's layouts in its own style, the Loot feed's edits
 untouched. Open another settings page and come back → the preview is drawn again. Press the page's
 **Defaults** → every type's toast is today's again. Then pick **Copy to** *This type on every other
@@ -2933,6 +2936,28 @@ left lists Source then Bind type, Row 3 right lists AH price once, and the test-
 them so. Switch to the second profile → XP's Row 3 left lists Rested. `/reload` → nothing moves again.
 Fail: an element lost, one listed twice in a slot, one on the other side, a fourth row drawn, a move on
 the second login, or a Lua error. Result:
+
+**TOAST-32. Each type's elements after the review; a layout holding a dropped one (#51, F82).** Client:
+both. On a build before #51, on the Loot feed: put **Count** in Item's *Row 2 left* beside **Held by
+container**, **Held / cap** in Currency's *Row 2 left*, **Looted** in Money's *Row 1 right*, **Source
+item** in Appearance's *Row 2 left*, on the Progress feed **Total** and **Percent of level** in XP's *Row
+2 left*, **Total** in Reputation's *Row 2 left* and leave Skill-up on its default. Update to this build
+and log in → Settings > Toasts > Layout: Item's Row 2 left lists *Change* and *Held by container*;
+Currency's lists *Progress*; Money's Row 1 right lists *Change*; Appearance's Row 2 left lists *Name*;
+XP's lists *Progress* alone; Reputation's has no *Total*; Skill-up's Row 1 shows the profession's name
+and *Change*, and Row 2 left lists *Progress* (*87 / 100* on the sample). Each type's **Add element**
+offers no Count, Held / cap, Looted, Source item, Percent of level or Skill cap anywhere, and no Total on
+reputation, XP or skill-up. Live: loot a stack → the item's chip reads *x20*; gain reputation with an
+ordinary (non-renown) faction → Progress reads the reputation inside the standing (*4,250 / 12,000*),
+never the absolute standing; place **To go** on it → *7,750 to next*. Gain experience out of combat with
+**Source** placed → no *Other*; kill a mob → *Kill*. Start a farm session, place **Session total** and
+**Per hour** on XP and loot or kill → they draw after the first toast's settle; finish the session → they
+draw nothing. Set the Loot feed's **Prices** to None → no price, vendor price or AH price draws. Turn the
+**Upgrade** highlight off with Upgrade placed and loot an upgrade → the *+N over equipped* still draws, no
+glow. On **WoW Forever** a warbound item's **Bind type** reads the account words (*Account Bound*), and
+Reputation's Add element offers no **Warband**. Fail: an element lost or doubled by the update, a dropped
+element still offered, an ordinary faction with no progress, a farm element drawing with no session, a
+price under None, Warband offered on Forever, or a Lua error. Result:
 
 ## Toast presets
 
@@ -3074,15 +3099,31 @@ samples go (test mode as you had it) and the tab's status line reads *Pick a pre
 keeps Simple. Fail: a preview saved into a profile, both the picker and the tab previewing, a slash apply
 undone by leaving the tab, or a Lua error. Result:
 
+**PRESET-14. Each preset's own toast layouts (#51, F83).** Client: both. On a test profile `PresetL`,
+`/lh toast preset simple` and accept → `/lh toast test`: the item toast reads its name and *x1* on Row 1
+and its price and upgrade on Row 2, nothing on Row 3; money its coins alone; the currency its name, *x40*
+and its cap. `/lh toast preset intermediate` → the item toast adds its counts and source on Row 2 and the
+price and upgrade on Row 3; money adds its source and *held* total; the appearance *New look*; XP its
+level, *Experience*, the gain and the percent. `/lh toast preset advanced` → every toast is the default
+(Settings > Toasts > Layout → **Reset <type> layout** changes nothing on any type). `/lh toast preset
+expert` → the item's Row 2 left reads its counts and *x1 this session* only while a farm session runs,
+joined by a middle dot, and Row 3 its type, slot and upgrade with the price right; the appearance's Row 3
+its type and slot; reputation's Row 3 *7,750 to next* and, on Retail, *Warband* (on WoW Forever Row 3
+right is empty); XP's Row 3 rested and the session total, the rate right; the Wallet's money and currency
+toasts their session totals, the currency's weekly cap and *to cap*. Edit one layout and open the Presets
+tab → the dropdown still shows Expert. Delete `PresetL`. Fail: a preset drawing another's layouts, a
+Simple toast with a third row, Warband on WoW Forever, an Advanced layout stored, or a Lua error.
+Result:
+
 **PRESET-13. A preset replaces each feed whole, layouts and look included (#50 F76).** Client: both. On
 a test profile `PresetH`, open Settings > Toasts and change Loot's setup: on Layout, empty two slots of
 the Item toast (the top right and the row 3 left, as in the owner's report); on General, set the gap to
 6; on Style, set a background color; on Countdown, set the height to 4. Click **Presets**, pick
-**Intermediate** → the samples show Loot with the default Item layout (both slots filled), the default
+**Intermediate** → the samples show Loot with Intermediate's own Item layout (#51 F83, every slot of it filled), the default
 gap, color and bar. Press **Stop preview** → your emptied slots, gap, color and bar are back exactly. Pick
 **Intermediate** again, press **Apply preset…** → the confirm says the whole setup is replaced, look
 included; **Apply** → `[LH] Toast preset applied: Intermediate.` Click **Layout**, then close Settings,
-then `/reload` and reopen Settings > Toasts → Loot's Item layout is the default (no empty slot), the gap
+then `/reload` and reopen Settings > Toasts → Loot's Item layout is Intermediate's (no empty slot), the gap
 is 1, the color and the bar are the defaults, Progress is off, and the Alerts row (Hide Blizzard alerts)
 is as you had it. `/lh toast test` → the toasts wear the default look. Delete `PresetH`. Fail: an emptied
 slot still empty after the apply, any customized value kept, a leave or a close putting the old setup
@@ -4304,6 +4345,13 @@ tooltip promising an item glow, a farm New appearances line, or a Lua error.
 Result:
 
 ## Pending sign-off
+
+Added by feedback round 7's element review and preset layouts (#51, F82, F83, T2, 2026-12-06), awaiting
+the owner, on both clients: TOAST-32, new (each type's elements after the review; a layout holding a
+dropped element; To go, Session total, Per hour, Source on XP, the bar inside an ordinary faction's
+standing, Prices None, Upgrade with its highlight off, Forever's bind words and no Warband), PRESET-14,
+new (each preset's own layouts), TOAST-25 amended (Add element's lists, Money's Total, the empty-row walk
+on Money, the new elements on the samples) and PRESET-13 amended (Intermediate writes its own layouts).
 
 Added by feedback round 7's slot rows (#51, F81, T1, 2026-12-06), awaiting the owner, on both clients:
 TOAST-25 amended (three rows of a left and a right slot named Row 1 to Row 3, no fourth row; the item's

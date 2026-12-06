@@ -185,6 +185,17 @@ function Compat.ItemEquipInfo(linkOrID)
   return plainText(equipLoc), plainNumber(classID), plainNumber(subclassID)
 end
 
+-- The equip locations that name no place the gear goes.
+local NO_SLOT = { INVTYPE_NON_EQUIP_IGNORE = true, INVTYPE_NON_EQUIP = true }
+
+--- The client's words for equip location `equipLoc` (its INVTYPE_* global string: "Chest",
+--- "One-Hand"), or nil for none, a non-equip location or a missing string (#51 F82's Equip slot).
+function Compat.EquipSlotName(equipLoc)
+  if type(equipLoc) ~= "string" or equipLoc == "" or NO_SLOT[equipLoc] then return nil end
+  if equipLoc:sub(1, 8) ~= "INVTYPE_" then return nil end
+  return plainText(_G[equipLoc])
+end
+
 --- The effective item level of a link: C_Item.GetDetailedItemLevelInfo, else the global of that name.
 function Compat.ItemLevelOf(link)
   if not link then return nil end

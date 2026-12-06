@@ -359,7 +359,7 @@ end
 -- slot, so each stored profile's stored Item layouts on a feed whose Prices is Both (unset: the
 -- default, Both) are split where they drew that way; a feed on another Prices pick with no stored Item
 -- layout gets the old default stored, so it keeps its one price (F54+). NS.ToastLayout.MigrateStoredPrice
--- does both; v22 runs MigrateStoredRows the same way. `perFeed(f)` answers its rows; the sum is the count.
+-- does both; v22 and v23 run on the same walk. `perFeed(f)` answers its rows; the sum is the count.
 local function feedsOf(prof)
   local toasts = type(prof) == "table" and type(prof.settings) == "table" and prof.settings.toasts
   return type(toasts) == "table" and type(toasts.feeds) == "table" and toasts.feeds or nil
@@ -536,12 +536,12 @@ local MIGRATIONS = {
 
   -- v19 -> v20 (#46 F62): every stored profile marks the preset picker seen (NS.ToastPresets.MarkSeen).
   { to = 20, apply = function(g) return NS.ToastPresets.MarkSeen(g) end },
-
   -- v20 -> v21 (#50 F67): a stored Lock frame becomes History's and the farm's own locks (B.SplitLockFrame).
   { to = 21, apply = function() return NS.Browser.SplitLockFrame(NS.db and NS.db.sv) end },
-
   -- v21 -> v22 (#51 F81): a stored layout's retired bottom row folds onto the end of Row 3, same side.
   { to = 22, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredRows) end },
+  -- v22 -> v23 (#51 F82): the element review's renames and removals (ToastLayout.ReviewStoredLayout).
+  { to = 23, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredElements) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

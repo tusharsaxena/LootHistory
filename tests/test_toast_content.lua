@@ -104,20 +104,26 @@ test("ToastContent: an item's badge is its level, read once and only while the f
 end)
 
 test("ToastContent: reputation draws its delta, its standing as the prefix and its progress", function()
+  -- #51 F82: the default moves Change to Row 1 right, and Progress reads the bar inside the standing
+  -- (barValue / barMax), never the absolute standing.
   quiet(nil, function()
     withMain({ colors = { repFromSkin = false, rep = { r = 0.1, g = 0.2, b = 0.3, a = 1 } } }, function()
       local spec = content({ kind = "REPUTATION", dir = "IN", id = 72, qty = 668, name = "Stormwind",
-                             label = "Honored", standing = 21000, threshold = 42000, source = "KILL" })
-      assertTrue(spec.title:find("+" .. NS.Compat.FormatCount(668), 1, true) ~= nil, spec.title)
-      assertTrue(spec.title:find("Stormwind", 1, true) ~= nil)
+                             label = "Honored", standing = 21000, threshold = 42000, barValue = 9000,
+                             barMax = 21000, source = "KILL" })
+      assertTrue(spec.count:find("+" .. NS.Compat.FormatCount(668), 1, true) ~= nil, spec.count)
+      assertEqual(spec.title, "Stormwind")
       assertEqual(spec.titleColor.r, 0.1, "the stored swatch while its FromSkin companion is off")
       assertEqual(spec.prefix, "\226\128\185Honored\226\128\186")
-      assertEqual(spec.lines[1].left, NS.Compat.FormatCount(21000) .. " / " .. NS.Compat.FormatCount(42000))
+      assertEqual(spec.lines[1].left, NS.Compat.FormatCount(9000) .. " / " .. NS.Compat.FormatCount(21000))
       assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
       assertEqual(spec.tint, nil, "reputation carries no quality")
       local loss = content({ kind = "REPUTATION", dir = "OUT", id = 72, qty = 50, name = "Stormwind" })
-      assertTrue(loss.title:find("-50", 1, true) ~= nil, "a loss reads negative: " .. loss.title)
-      assertEqual(loss.lines[1].left, nil, "no standing read, no progress")
+      assertTrue(loss.count:find("-50", 1, true) ~= nil, "a loss reads negative: " .. loss.count)
+      assertEqual(loss.lines[1].left, nil, "no bar read, no progress")
+      local abs = content({ kind = "REPUTATION", dir = "IN", id = 72, qty = 5, name = "Stormwind", standing = 21000,
+                            threshold = 42000 })
+      assertEqual(abs.lines[1].left, nil, "the absolute standing alone draws no progress")
     end)
   end)
 end)
@@ -125,13 +131,16 @@ end)
 test("ToastContent: experience draws its level, the percent through it, and a level-up", function()
   quiet(nil, function()
     withMain(nil, function()
+      -- #51 F82: the title row is the level and Experience, the gain in Row 1 right, To go in Row 2 right.
       local spec = content({ kind = "XP", dir = "IN", qty = 1500, level = 80, cur = 468, max = 1000 })
-      assertEqual(spec.title, "+" .. NS.Compat.FormatCount(1500) .. " XP")
+      assertEqual(spec.count, "+" .. NS.Compat.FormatCount(1500) .. " XP")
+      assertEqual(spec.title, "Experience")
       assertEqual(spec.prefix, "\226\128\18580\226\128\186")
       assertEqual(spec.lines[1].left, "46.8% of level")
-      assertEqual(spec.lines[1].right, nil, "experience carries no source tag")
+      assertEqual(spec.lines[1].right, "532 to level")
       spec = content({ kind = "XP", dir = "IN", qty = 1500, level = 81, levelUp = true, cur = 10, max = 1000 })
       assertEqual(spec.lines[1].left, "Level 81")
+      assertEqual(spec.lines[1].right, nil, "nothing to go on a level-up")
     end)
   end)
 end)
@@ -139,12 +148,13 @@ end)
 test("ToastContent: a skill-up draws its name, the new rank and the rise", function()
   quiet(nil, function()
     withMain(nil, function()
-      local spec = content({ kind = "SKILL", dir = "IN", id = 185, qty = 5, name = "Cooking", old = 295, new = 300 })
-      assertTrue(spec.title:find("Cooking", 1, true) ~= nil, spec.title)
-      assertTrue(spec.title:find(" 300 ", 1, true) ~= nil, "the new rank: " .. spec.title)
-      assertTrue(spec.title:find("+5", 1, true) ~= nil, "the rise: " .. spec.title)
+      -- #51 F82: Name is the profession alone; the rank is Progress's, in Row 2.
+      local spec = content({ kind = "SKILL", dir = "IN", id = 185, qty = 5, name = "Cooking", old = 295, new = 300,
+                             max = 525 })
+      assertEqual(spec.title, "Cooking")
+      assertTrue(spec.count:find("+5", 1, true) ~= nil, "the rise: " .. spec.count)
       assertEqual(spec.icon, C.TOAST_KIND_ICON.SKILL)
-      assertEqual(spec.lines[1].left, nil); assertEqual(spec.lines[1].right, nil)
+      assertEqual(spec.lines[1].left, "300 / 525"); assertEqual(spec.lines[1].right, nil)
     end)
   end)
 end)
@@ -206,24 +216,13 @@ test("ToastContent: each kind's title draws its owner token while FromSkin, its 
       withMain(nil, function()
         local want = skinRGB(C.TOAST_TOKENS[cs.key])
         local spec = content(cs.g)
-        if cs.key == "skill" then
-          local hex = ("|cff%02x%02x%02x"):format(math.floor(want[1] * 255 + 0.5), math.floor(want[2] * 255 + 0.5),
-            math.floor(want[3] * 255 + 0.5))
-          assertTrue(spec.title:find(hex, 1, true) ~= nil, "skill: the name in the token, inline: " .. spec.title)
-        else
-          assertTrue(near(spec.titleColor.r, want[1]) and near(spec.titleColor.g, want[2]), cs.key .. ": the token")
-        end
+        assertTrue(near(spec.titleColor.r, want[1]) and near(spec.titleColor.g, want[2]), cs.key .. ": the token")
       end)
       local colors = { xpFromSkin = true, repFromSkin = true, skillFromSkin = true }
       colors[cs.key .. "FromSkin"] = false
       colors[cs.key] = { r = 0.125, g = 0.25, b = 0.375, a = 1 }
       withMain({ colors = colors }, function()
-        local spec = content(cs.g)
-        if cs.key == "skill" then
-          assertTrue(spec.title:find("|cff204060", 1, true) ~= nil, "skill: the swatch, inline: " .. spec.title)
-        else
-          assertEqual(spec.titleColor.r, 0.125, cs.key .. ": the swatch")
-        end
+        assertEqual(content(cs.g).titleColor.r, 0.125, cs.key .. ": the swatch")
       end)
     end
   end)
@@ -310,7 +309,7 @@ test("ToastContent: a currency's cap turns warn at 70% and bad at 90%", function
     end)
 end)
 
-test("ToastContent: a cap on total earned reads earned; no cap reads the quantity", function()
+test("ToastContent: a cap on total earned reads earned; no cap draws no progress (#51 F82)", function()
   local cap
   quiet({ CurrencyCap = function() return cap() end }, function()
     withMain(nil, function()
@@ -319,7 +318,7 @@ test("ToastContent: a cap on total earned reads earned; no cap reads the quantit
       assertEqual(content(p).lines[1].left, NS.Compat.FormatCount(1500) .. " / " .. NS.Compat.FormatCount(2000))
       cap = function() return 1205, nil, nil, false end
       local l = content(p).lines[1]
-      assertEqual(l.left, NS.Compat.FormatCount(1205)); assertEqual(l.leftColor, nil)
+      assertEqual(l.left, nil, "no cap: Progress draws nothing (Total shows the quantity)")
     end)
   end)
 end)
@@ -555,12 +554,14 @@ end)
 
 -- ── Appearance collected and a raising read ──────────────────────────────────────────────────
 
-test("ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)", function()
+test("ToastContent: an appearance says New look or New source on row 1; no toast draws a sub line (F42, F44, #51 F82)", function()
   quiet(nil, function()
     withMain({ price = "none" }, function()
       local spec = content({ kind = "APPEARANCE", dir = "IN", id = 1, qty = 1, name = "Cuffs", quality = 4,
                              source = "KILL" })
-      assertEqual(spec.lines[1].left, "Appearance collected")
+      assertEqual(spec.lines[1].left, "New source", "another source of a look already owned")
+      assertEqual(content({ kind = "APPEARANCE", dir = "IN", id = 1, qty = 1, name = "Cuffs", newLook = true })
+        .lines[1].left, "New look")
       assertEqual(spec.sub, nil, "the full-width line is gone")
       assertEqual(spec.icon, C.TOAST_KIND_ICON.APPEARANCE)
       assertEqual(spec.lines[1].right, C.SourceLabel.KILL)
@@ -604,7 +605,7 @@ test("ToastContent: HoverTip picks what each kind's hover shows", function()
   what, a = HT({ kind = "CURRENCY", link = "|Hcurrency:1792|h[Honor]|h" })
   assertEqual(what, "item"); assertEqual(a, "|Hcurrency:1792|h[Honor]|h", "a link without an id")
   local b
-  what, a, b = HT({ kind = "REPUTATION", name = "The Assembly", label = "Friendly", standing = 1200, threshold = 3000 })
+  what, a, b = HT({ kind = "REPUTATION", name = "The Assembly", label = "Friendly", barValue = 1200, barMax = 3000 })
   assertEqual(what, "text"); assertEqual(a, "The Assembly")
   assertEqual(b, "Friendly  " .. NS.Compat.FormatCount(1200) .. " / " .. NS.Compat.FormatCount(3000))
   b = select(3, HT({ kind = "REPUTATION", name = "The Assembly", label = "Friendly" }))
@@ -646,7 +647,7 @@ local function sampleOnly(fn)
   for _, k in ipairs({ "GetItemExtras", "ItemEquipInfo", "LiveItemCounts", "GetMoney", "CurrencyCap",
                        "CurrencyQuantity", "CurrencyWeekly", "PlayerXP", "RestedXP", "ItemTypeName",
                        "ItemBindState", "IsMountItem", "IsUncollectedLook", "EquippedLink", "ItemIcon",
-                       "CurrencyIcon" }) do
+                       "CurrencyIcon", "EquipSlotName" }) do
     stubs[k] = boom
   end
   local trap = setmetatable({}, { __index = function() return boom end })
@@ -774,6 +775,7 @@ end)
 test("ToastContent: one slot color draws the whole slot in it, inline colors dropped (F17)", function()
   quiet(nil, function()
     local rep = NS.ToastLayout.Default("REPUTATION")
+    rep.slots.tl.elements = { "standing", "change", "name" }   -- the inline-colored delta in the slot
     rep.slots.tl.colorMode = "slot"
     rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 1 }
     withMain({ layouts = { REPUTATION = rep } }, function()
@@ -874,6 +876,7 @@ test("ToastContent: the class color mode draws the slot in the player's class, t
   quiet({ ClassColor = function() return 0.25, 0.5, 0.75 end, PlayerClassFile = function() return "MAGE" end },
     function()
       local rep = NS.ToastLayout.Default("REPUTATION")
+      rep.slots.tl.elements = { "standing", "change", "name" }
       rep.slots.tl.colorMode = "class"
       rep.slots.tl.color = { r = 1, g = 0, b = 0, a = 0.5 }
       withMain({ layouts = { REPUTATION = rep } }, function()
@@ -1105,4 +1108,193 @@ test("ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
   for _, e in ipairs(NS.ToastLayout.ElementsFor(K.GOLD)) do if e.id == "perHour" then desc = e.desc end end
   assertTrue(desc:find("(" .. T.coinLetters(per(sample(783000))) .. ")", 1, true) ~= nil,
     "the Per hour example reads what the toast draws: " .. desc)
+end)
+
+-- ── #51 F82: the element review ──────────────────────────────────────────────────────────────
+
+local RD = function() return TC().READ end
+local K51 = C.GainKind
+
+--- Run `fn` with a running farm session `s` (NS.Farm:Active answers it) and FarmModel's elapsed time
+--- pinned to `elapsed` seconds.
+local function withSession(s, elapsed, fn)
+  with(NS, { Farm = { Active = function() return s end } }, function()
+    with(NS.FarmModel, { Elapsed = function() return elapsed end }, fn)
+  end)
+end
+
+test("ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)", function()
+  -- red under: To go with no cap, past the cap, on a level-up, or off the sample's numbers.
+  local R = RD()
+  local fc = NS.Compat.FormatCount
+  quiet({ CurrencyCap = function() return 1910, 2000 end }, function()
+    local t, c = R.remaining({ kind = K51.CURRENCY, id = 1 })
+    assertEqual(t, "90 to cap"); sameColor(c, "sem.bad", "90%+ of the cap: the cap's warning color")
+  end)
+  quiet({ CurrencyCap = function() return 50, nil end }, function()
+    assertEqual(R.remaining({ kind = K51.CURRENCY, id = 1 }), nil, "no cap, nothing to go")
+  end)
+  quiet({ CurrencyCap = function() return 2000, 2000 end }, function()
+    assertEqual(R.remaining({ kind = K51.CURRENCY, id = 1 }), nil, "at the cap, nothing to go")
+  end)
+  assertEqual(R.remaining({ kind = K51.REPUTATION, barValue = 4250, barMax = 12000 }), fc(7750) .. " to next")
+  assertEqual(R.remaining({ kind = K51.REPUTATION, standing = 4250, threshold = 12000 }), nil, "no bar, nothing")
+  assertEqual(R.remaining({ kind = K51.XP, cur = 61200, max = 98000 }), fc(36800) .. " to level")
+  assertEqual(R.remaining({ kind = K51.XP, cur = 10, max = 98000, levelUp = true }), nil, "a level-up")
+  assertEqual(R.remaining({ kind = K51.SKILL, new = 87, max = 100 }), "13 to cap")
+  assertEqual(R.remaining({ kind = K51.SKILL, new = 100, max = 100 }), nil, "at the cap")
+  assertEqual(R.remaining({ kind = K51.ITEM }), nil, "an item has none")
+end)
+
+test("ToastContent: Session total and Per hour read the running farm session's tally, per kind (#51 F82)", function()
+  -- red under: a farm-aware element that draws with no session, reads another thing's tally, or a
+  -- rate drawn before the minimum rate time.
+  local R = RD()
+  local fc = NS.Compat.FormatCount
+  local s = { items = { [7] = { qty = 84 } }, currencies = { [3] = { qty = 320 } }, money = { KILL = 4567800 },
+              costs = {}, activity = { rep = { [72] = { delta = -75 } }, xp = 182000 } }
+  withSession(s, 1800, function()
+    assertEqual(R.sessionTotal({ kind = K51.ITEM, id = 7 }), "x84 this session")
+    assertEqual(R.sessionTotal({ kind = K51.ITEM, id = 8 }), nil, "another item's tally is not this one's")
+    assertEqual(R.sessionTotal({ kind = K51.CURRENCY, id = 3 }), "+320 this session")
+    assertEqual(R.sessionTotal({ kind = K51.REPUTATION, id = 72 }), "-75 this session", "signed")
+    assertEqual(R.sessionTotal({ kind = K51.XP }), "+" .. fc(182000) .. " this session")
+    assertTrue(R.sessionTotal({ kind = K51.GOLD }) ~= nil, "money's, as before")
+    assertEqual(R.sessionTotal({ kind = K51.SKILL }), nil, "a skill-up has none")
+    assertEqual(R.perHour({ kind = K51.XP }), fc(364000) .. " per hour", "182,000 in half an hour")
+    assertEqual(R.perHour({ kind = K51.ITEM, id = 7 }), nil, "money and experience only")
+  end)
+  withSession(s, 5, function()
+    assertEqual(R.perHour({ kind = K51.XP }), nil, "under the minimum rate time")
+  end)
+  withSession(nil, 1800, function()
+    assertEqual(R.sessionTotal({ kind = K51.ITEM, id = 7 }), nil, "no session, nothing")
+    assertEqual(R.perHour({ kind = K51.XP }), nil)
+  end)
+  assertEqual(R.sessionTotal({ kind = K51.XP, sample = true, sampleSession = { 182000, 410000 } }),
+    "+" .. fc(182000) .. " this session", "a sample's own")
+  assertEqual(R.perHour({ kind = K51.XP, sample = true, sampleSession = { 182000, 410000 } }), fc(410000) .. " per hour")
+end)
+
+test("ToastContent: Change draws the x20 chip on items and currencies; Total draws money held (#51 F82)", function()
+  local R = RD()
+  assertEqual(R.change({ kind = K51.ITEM, qty = 20 }, {}), "x20", "Count's number, under Change's name")
+  assertEqual(R.change({ kind = K51.CURRENCY, qty = 40 }, {}), "x40")
+  assertEqual(R.change({ kind = K51.APPEARANCE, qty = 3 }, {}), "+3", "an appearance burst sums")
+  assertEqual(R.count, nil, "no Count reader"); assertEqual(R.cap, nil); assertEqual(R.percent, nil)
+  assertEqual(R.skillCap, nil); assertEqual(R.sourceItem, nil)
+  quiet({ GetMoney = function() return 10000 end }, function()
+    with(NS.db.profile.settings, { trackLedger = false }, function()
+      assertEqual(R.amount({ kind = K51.GOLD, qty = 1 }), NS.Compat.CoinMarkup(10000) .. " held", "the money in the bags")
+    end)
+  end)
+  local t = R.amount({ kind = K51.GOLD, sample = true, sampleCounts = { 100, nil, 50 } })
+  local want = C.FEATURE.warbandBank and 150 or 100
+  assertTrue(t ~= nil and t:find(NS.Compat.CoinMarkup(want), 1, true) ~= nil, "a sample sums its own: " .. tostring(t))
+  assertEqual(R.amount({ kind = K51.REPUTATION, label = "Honored", standing = 1 }), nil, "Total leaves reputation")
+  assertEqual(R.amount({ kind = K51.XP, cur = 1 }), nil); assertEqual(R.amount({ kind = K51.SKILL, new = 1 }), nil)
+end)
+
+test("ToastContent: an item's Total reads Held by container's source and sums what it draws (#51 F82)", function()
+  -- red under: Total reading the live counts while the ledger is on (the two disagreeing), counting the
+  -- worn copies Held by container leaves out, or gated by Counts.
+  local R = RD()
+  quiet({ LiveItemCounts = function() return 2, 3, 4, 9 end }, function()
+    with(NS.db.profile.settings, { trackLedger = false }, function()
+      local want = C.FEATURE.warbandBank and 9 or 5
+      assertEqual(R.amount({ kind = K51.ITEM, id = 7 }), want .. " held", "bags, bank and tabs, never the worn")
+    end)
+  end)
+  with(NS.db.profile.settings, { trackLedger = true }, function()
+    local rows = { { isMe = true, containers = { [C.Container.BAGS] = 6, [C.Container.BANK] = 1 } } }
+    with(NS, { HoldingsTally = { Item = function() return nil, rows, 1 end } }, function()
+      quiet({ LiveItemCounts = function() error("the ledger's tally is the source") end }, function()
+        assertEqual(R.amount({ kind = K51.ITEM, id = 7 }), "7 held", "the ledger's tally while the ledger is on")
+        assertTrue(R.bags({ kind = K51.ITEM, id = 7 }, { counts = true }) ~= nil, "the same source as Held by container")
+      end)
+    end)
+  end)
+end)
+
+test("ToastContent: Prices None hides all three prices; Upgrade draws when placed, highlight off (#51 F82)", function()
+  quiet({ ItemEquipInfo = function() return "INVTYPE_CHEST", 4, 4 end }, function()
+    local p = item({ extrasRead = true, sellUnit = 500, sampleAH = nil })
+    assertEqual(RD().vendor(p, { price = "none" }), nil, "Vendor price under None")
+    assertEqual(RD().ah(p, { price = "none" }), nil, "AH price under None")
+    assertTrue(RD().vendor(item({ extrasRead = true, sellUnit = 500 }), { price = "ah" }) ~= nil,
+      "another pick reaches Price alone")
+  end)
+  local L = NS.ToastLayout.Default("ITEM")
+  withMain({ hl = { upgrade = false }, layouts = { ITEM = L } }, function()
+    local spec = content({ kind = "ITEM", id = 9, qty = 1, name = "S", quality = 4, sample = true, sampleUpgrade = 13 })
+    assertTrue(spec.lines[2].left ~= nil and spec.lines[2].left:find("+13", 1, true) ~= nil,
+      "placed, the Upgrade highlight off: still drawn: " .. tostring(spec.lines[2].left))
+    assertEqual(spec.highlight, nil, "and no highlight")
+  end)
+end)
+
+test("ToastContent: Standing and Level draw plain outside the title prefix (#51 F82)", function()
+  local L = NS.ToastLayout.Default("REPUTATION")
+  L.slots.r2r.elements = { "standing" }
+  withMain({ layouts = { REPUTATION = L } }, function()
+    local spec = content({ kind = "REPUTATION", dir = "IN", id = 1, qty = 5, name = "F", label = "Honored" })
+    assertEqual(spec.lines[2].right, "Honored", "no brackets away from the title")
+    assertEqual(spec.prefix, "\226\128\185Honored\226\128\186", "the title's prefix keeps them")
+  end)
+end)
+
+test("ToastContent: Source draws nothing for reputation's and XP's fallback Other; XP shows its kill (#51 F82)", function()
+  local R = RD()
+  assertEqual(R.source({ kind = K51.REPUTATION, source = "OTHER" }, { source = true }), nil)
+  assertEqual(R.source({ kind = K51.XP, source = "OTHER" }, { source = true }), nil)
+  assertEqual(R.source({ kind = K51.XP, source = "KILL" }, { source = true }), C.SourceLabel.KILL)
+  assertEqual(R.source({ kind = K51.ITEM, source = "OTHER" }, { source = true }), C.SourceLabel.OTHER, "an item's stays")
+  assertEqual(R.source({ kind = K51.SKILL, source = "OTHER" }, { source = true }), nil, "a skill-up has none")
+end)
+
+test("ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)", function()
+  local R = RD()
+  local F = C.FEATURE
+  local saved = F.warbandBank
+  F.warbandBank = true
+  local ok, err = pcall(function()
+    assertEqual(R.warband({ kind = K51.REPUTATION, accountWide = true }), C.ACCOUNT.holder)
+    assertEqual(R.warband({ kind = K51.REPUTATION }), nil, "a character's own reputation")
+    F.warbandBank = false
+    assertEqual(R.warband({ kind = K51.REPUTATION, accountWide = true }), nil, "no warband on this client")
+  end)
+  F.warbandBank = saved
+  if not ok then error(err, 0) end
+  assertEqual(R.look({ kind = K51.APPEARANCE, newLook = true }), "New look")
+  assertEqual(R.look({ kind = K51.APPEARANCE }), "New source")
+  local asked = {}
+  quiet({ ItemEquipInfo = function(ref) asked[#asked + 1] = ref; return "INVTYPE_CLOAK" end,
+          EquipSlotName = function(loc) return loc == "INVTYPE_CLOAK" and "Back" or nil end,
+          ItemTypeName = function(ref) return ref == 555 and "Cloth" or nil end }, function()
+    assertEqual(R.slot({ kind = K51.APPEARANCE, itemID = 555 }), "Back")
+    assertEqual(asked[1], 555, "an appearance asks by its item id")
+    assertEqual(R.itemType({ kind = K51.APPEARANCE, itemID = 555 }), "Cloth")
+    assertEqual(R.slot({ kind = K51.ITEM, id = 7, link = LINK }), "Back")
+    assertEqual(asked[2], LINK, "an item by its link")
+    assertEqual(R.slot({ kind = K51.CURRENCY, id = 3 }), nil, "a currency is no gear")
+  end)
+  quiet({ ItemEquipInfo = function() return nil end }, function()
+    assertEqual(R.slot({ kind = K51.ITEM, id = 7 }), nil, "nothing for an item you cannot wear")
+  end)
+end)
+
+test("ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)", function()
+  -- red under: Forever's account words missed (clients-§5), the tooltip scan run on every paint, or
+  -- the recorded row's state ignored.
+  local R = RD()
+  local scans = 0
+  quiet({ ItemBindState = function() scans = scans + 1; return "WARBAND", true end }, function()
+    local p = item()
+    assertEqual(R.bind(p), C.ACCOUNT.bound, "the client's account word")
+    R.bind(p); R.bind(p)
+    assertEqual(scans, 1, "the scan runs once per toast")
+    assertEqual(R.bind(item({ record = { bound = "WARBAND_UE" } })), C.ACCOUNT.boundUE, "the recorded state first")
+    assertEqual(scans, 1, "and no scan for it")
+    assertEqual(R.bind(item({ record = { bound = "BOP" } })), "Soulbound")
+  end)
 end)

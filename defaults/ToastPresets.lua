@@ -50,22 +50,72 @@ local PROGRESS_KINDS = { "reputation", "xp", "skill" }
 local wallet = on({ slot = "BOTTOMRIGHT", y = 180, grow = "up" }, { "money", "currency" }, 0, 3)
 wallet.leftOf = "main"
 
+-- ── each preset's own toast layouts (#51 F83) ────────────────────────────────────────────────
+--
+-- A feed's `layouts` names, per kind it shows (keyed by GainKind, as `settings.toasts.feeds.<fid>.layouts`
+-- stores them), the elements in each slot; a kind left at its default (modules/ToastLayout.lua's
+-- DEFAULTS) is not listed and stores none. D.Fields builds each through NS.ToastLayout.Build with the
+-- dot separator, so a slot of two or more elements reads "a · b" (Row 1 left's Standing or Level prefix
+-- is not joined), and an element this client lacks (Warband on WoW Forever) is left out. Simple is lean,
+-- nothing in Row 3; Intermediate moderate; Advanced lists none, so it stays a new profile; Expert the
+-- richest, with the elements #51 F82 added. `layouts` is not a D.FIELDS key: the match never reads it,
+-- so a layout edited after an apply still names the preset.
+D.LAYOUT_SEP = "dot"
+
+local SIMPLE_LAYOUTS = {
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "price" }, r1r = { "upgrade" } },
+  GOLD = { tl = { "change" } },
+  CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" } },
+}
+local INTERMEDIATE_LAYOUTS = {
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags" }, r1r = { "source" },
+           r2l = { "price" }, r2r = { "upgrade" } },
+  GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "amount" } },
+  APPEARANCE = { tl = { "name" }, r1l = { "look" } },
+  XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" } },
+}
+local EXPERT_LOOT = {
+  ITEM = { icon = { "ilvl" }, tl = { "name" }, tr = { "change" }, r1l = { "bags", "sessionTotal" }, r1r = { "source" },
+           r2l = { "itemType", "slot", "upgrade" }, r2r = { "price" } },
+  APPEARANCE = { tl = { "name" }, tr = { "change" }, r1l = { "look" }, r1r = { "source" }, r2l = { "itemType", "slot" } },
+}
+local EXPERT_PROGRESS = {
+  REPUTATION = { tl = { "standing", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+                 r2l = { "remaining", "sessionTotal" }, r2r = { "warband" } },
+  XP = { tl = { "level", "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" },
+         r2l = { "rested", "sessionTotal" }, r2r = { "perHour" } },
+  SKILL = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "remaining" } },
+}
+local EXPERT_WALLET = {
+  GOLD = { tl = { "change" }, tr = { "source" }, r1l = { "bags" }, r2l = { "sessionTotal" }, r2r = { "perHour" } },
+  CURRENCY = { tl = { "name" }, tr = { "change" }, r1l = { "progress" }, r1r = { "source" },
+               r2l = { "weeklyCap", "sessionTotal" }, r2r = { "remaining" } },
+}
+
+--- `feed` (an `on` table) with its layouts spec `layouts`. Answers `feed`.
+local function withLayouts(feed, layouts)
+  feed.layouts = layouts
+  return feed
+end
+withLayouts(wallet, EXPERT_WALLET)
+
 -- In the picker's order. `feeds` is how many feeds the preset turns on.
 D.PRESETS = {
   { id = "simple", label = "Simple", feeds = 1,
     description = "One feed: items, money and currencies, Common and better.",
-    set = { main = on(LOOT_SPOT, { "item", "money", "currency" }, 1, 4), progress = OFF, extra = OFF } },
+    set = { main = withLayouts(on(LOOT_SPOT, { "item", "money", "currency" }, 1, 4), SIMPLE_LAYOUTS),
+            progress = OFF, extra = OFF } },
   { id = "intermediate", label = "Intermediate", feeds = 1,
     description = "One feed that shows every kind of gain.",
-    set = { main = on(LOOT_SPOT, ALL, 0, 6), progress = OFF, extra = OFF } },
+    set = { main = withLayouts(on(LOOT_SPOT, ALL, 0, 6), INTERMEDIATE_LAYOUTS), progress = OFF, extra = OFF } },
   { id = "advanced", label = "Advanced", feeds = 2,
     description = "Two feeds: Loot, and Progress for reputation, experience and skill-ups. A new profile's setup.",
     set = { main = on(LOOT_SPOT, { "item", "money", "currency", "appearance" }, 0, 5),
             progress = on(PROGRESS_SPOT, PROGRESS_KINDS, 0, 5), extra = OFF } },
   { id = "expert", label = "Expert", feeds = 3,
     description = "Three feeds: Loot, Progress, and a Wallet feed (the third feed) for money and currencies.",
-    set = { main = on(LOOT_SPOT, { "item", "appearance" }, 0, 5),
-            progress = on(PROGRESS_SPOT, PROGRESS_KINDS, 0, 5), extra = wallet } },
+    set = { main = withLayouts(on(LOOT_SPOT, { "item", "appearance" }, 0, 5), EXPERT_LOOT),
+            progress = withLayouts(on(PROGRESS_SPOT, PROGRESS_KINDS, 0, 5), EXPERT_PROGRESS), extra = wallet } },
 }
 
 --- The preset `name` names (its id or its label, in any case), or nil.
@@ -101,10 +151,18 @@ local function leftOfX(out, of)
   return math.max(-max, math.min(max, x))
 end
 
+--- Layouts spec `spec` ({ [GainKind] = slot -> elements }) as a stored `layouts` table: each built by
+--- NS.ToastLayout.Build (read at call time; this file loads above every module) with D.LAYOUT_SEP.
+local function buildLayouts(spec)
+  local out, TL = {}, NS.ToastLayout
+  for kind, d in pairs(spec) do out[kind] = TL.Build(kind, d, D.LAYOUT_SEP) end
+  return out
+end
+
 --- The builder: every feed preset `name` writes, WHOLE. Each feed is its own defaults
---- (defaults/Profile.lua) with the preset's D.FIELDS laid on top; an off feed is its defaults with
---- `enabled = false`. Answers `{ [fid] = <a whole feed table> }`, fresh tables every call, or nil for
---- an unknown name.
+--- (defaults/Profile.lua) with the preset's D.FIELDS laid on top, and its own layouts where it lists
+--- them (#51 F83); an off feed is its defaults with `enabled = false`. Answers `{ [fid] = <a whole feed
+--- table> }`, fresh tables every call, or nil for an unknown name.
 function D.Fields(name)
   local p = D.Find(name)
   if not p then return nil end
@@ -114,6 +172,7 @@ function D.Fields(name)
     for _, field in ipairs(D.FIELDS) do
       if spec[field] ~= nil then f[field] = copy(spec[field]) end
     end
+    if spec.layouts then f.layouts = buildLayouts(spec.layouts) end
     out[fid] = f
   end
   for fid, spec in pairs(p.set) do

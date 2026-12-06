@@ -159,6 +159,10 @@ local function writeChange(factionID, d, dir, name, repType, rank, standing, acc
   return record
 end
 
+-- The bar inside the standing of the snapshot repEvent is handling (#51 F82: Compat.FactionSnapshot's
+-- barValue / barMax), for the gain's toast; values, so the hot path allocates nothing.
+local barValue, barMax
+
 -- The reputation gain (toast spec §5.4): every real change, a gain or a loss, whatever the record
 -- path decided (`record` the row written, `gated` the drop reason). The rep source rule is the row's.
 local function feedRep(factionID, d, dir, name, repType, rank, standing, threshold, accountWide, label, source,
@@ -168,6 +172,7 @@ local function feedRep(factionID, d, dir, name, repType, rank, standing, thresho
   g.label, g.rank, g.standing, g.threshold, g.repType, g.accountWide = label, rank, standing, threshold, repType,
     accountWide == true
   g.source, g.sourceDetail, g.confidence, g.record, g.gated = source, detail, confidence, record, gated
+  g.barValue, g.barMax = barValue, barMax
   GainFeed:SendEvent(g, "repEvent")
 end
 
@@ -176,8 +181,10 @@ end
 local function repEvent(_, factionID)
   if NS.Compat.IsSecret(factionID) then return traceDrop(nil, "secret") end
   if type(factionID) ~= "number" then return traceDrop(nil, "no-id") end
-  local name, repType, rank, standing, threshold, paragon, accountWide, label = NS.Compat.FactionSnapshot(factionID)
+  local name, repType, rank, standing, threshold, paragon, accountWide, label, bv, bm =
+    NS.Compat.FactionSnapshot(factionID)
   if not name then return traceDrop(factionID, "unreadable") end
+  barValue, barMax = bv, bm
   local d, why = Rep.Delta(baseline[factionID], repType, rank, standing, threshold, paragon)
   remember(factionID, repType, rank, standing, threshold, paragon)
   if d == nil then return traceDrop(factionID, why) end

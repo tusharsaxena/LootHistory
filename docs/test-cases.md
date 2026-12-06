@@ -341,7 +341,7 @@ Total.
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
-### test_compat_progress.lua (13)
+### test_compat_progress.lua (16)
 
 - Compat progress: FactionSnapshot reads a base faction's absolute standing and its label
 - Compat progress: FactionSnapshot genders the label through GetText where the client has it
@@ -356,6 +356,9 @@ Total.
 - Compat progress: AppearanceSource reads the source's item, link, name, quality, visual and subtype
 - Compat progress: AppearanceSource guards a secret name or link
 - Compat progress: IsNewLook is true only when no other source of the visual is collected
+- Compat progress: FactionSnapshot answers the bar inside the standing for every faction kind (#51 F82)
+- Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
+- Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
 ### test_compat_farm.lua (8)
 
@@ -657,7 +660,7 @@ Total.
 - Collector: a money line dropped by recordGold off spends its loot-window line
 - Collector: a secret chat payload is dropped with [Drop] reason=secret on each line, never raised
 
-### test_reputation.lua (29)
+### test_reputation.lua (30)
 
 - Reputation Delta: a base gain and a base loss are the absolute difference
 - Reputation Delta: a loss across a rank boundary is negative and the right size
@@ -688,6 +691,7 @@ Total.
 - Reputation rows: the row menu offers no Blacklist item and no Show in Timeline
 - Reputation gain feed: a gain sends REPUTATION with its row; a loss with the ledger off or a muted source still sends, gated
 - Reputation SyncCapture: the row follows Record reputation OR the gain feed
+- Reputation gain feed: the gain carries the bar inside the standing, standing and threshold unchanged (#51 F82)
 
 ### test_appearance.lua (23)
 
@@ -797,11 +801,11 @@ Total.
 - ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
 - ToastModel: style maps icon leaves (F47)
 
-### test_toast_layout.lua (22)
+### test_toast_layout.lua (27)
 
 - ToastLayout: the slots are the icon and three rows of a left and a right slot, no bottom row (F16, F44, #51 F81)
 - ToastLayout: every kind offers Change, Total and Progress, then its own elements (F18)
-- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27)
+- ToastLayout: the default layouts put today's parts where today's toasts draw them (F19, F27, #51 F82)
 - ToastLayout: a row is on only while one of its slots holds an element (F27)
 - ToastLayout: Normalize keeps an element once per slot, in as many slots as it sits, and clamps the style (F17, F36)
 - ToastLayout: an element may sit in several slots; Place adds, Remove takes it out of one slot (F36)
@@ -821,8 +825,13 @@ Total.
 - ToastLayout: layout.icon of a bad type is dropped (F46)
 - ToastLayout: normalize folds the former bottom row onto the end of Row 3, same side, once each (#51 F81)
 - ToastLayout: FoldStoredRows moves a stored layout's former bottom row in place, idempotent (#51 F81)
+- ToastLayout: the review's dropped elements leave each type's list, its new ones join (#51 F82)
+- ToastLayout: Warband is offered on reputation only while the warband feature is on (#51 F82)
+- ToastLayout: Normalize reads a retired element as its survivor, and drops Total where it draws nothing (#51 F82)
+- ToastLayout: ReviewStoredLayout renames in place, keeps the skill's rank, and is idempotent (#51 F82)
+- ToastLayout: Build joins a busy slot with the separator, never the Row 1 prefix (#51 F83)
 
-### test_toast_content.lua (49)
+### test_toast_content.lua (58)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -835,7 +844,7 @@ Total.
 - ToastContent: with the ledger off, an item's counts are the client's live ones
 - ToastContent: money reads the purse, and the warband's stored money where there is one
 - ToastContent: a currency's cap turns warn at 70% and bad at 90%
-- ToastContent: a cap on total earned reads earned; no cap reads the quantity
+- ToastContent: a cap on total earned reads earned; no cap draws no progress (#51 F82)
 - ToastContent: the five price modes, with and without an AH price
 - ToastContent: the default item layout draws Vendor price left and AH price right (#45 F54)
 - ToastContent: prices are cached on the payload, and a recorded gain reuses its row's price
@@ -844,7 +853,7 @@ Total.
 - ToastContent: Upgrade refuses Poor over better and Common over above-Common
 - ToastContent: an upgrade draws its line and the upgrade highlight
 - ToastContent: the highlight is the first switched-on one of mount, legendary, upgrade, appearance
-- ToastContent: an appearance says Appearance collected on row 1; no toast draws a sub line (F42, F44)
+- ToastContent: an appearance says New look or New source on row 1; no toast draws a sub line (F42, F44, #51 F82)
 - ToastContent: a raising client read leaves its line empty and never raises
 - ToastContent: HoverTip picks what each kind's hover shows
 - ToastContent: a sample carries its own upgrade and cap, and no client read overrides them (F13)
@@ -873,6 +882,15 @@ Total.
 - ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
+- ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)
+- ToastContent: Session total and Per hour read the running farm session's tally, per kind (#51 F82)
+- ToastContent: Change draws the x20 chip on items and currencies; Total draws money held (#51 F82)
+- ToastContent: an item's Total reads Held by container's source and sums what it draws (#51 F82)
+- ToastContent: Prices None hides all three prices; Upgrade draws when placed, highlight off (#51 F82)
+- ToastContent: Standing and Level draw plain outside the title prefix (#51 F82)
+- ToastContent: Source draws nothing for reputation's and XP's fallback Other; XP shows its kill (#51 F82)
+- ToastContent: Warband, New look, Equip slot and an appearance's Item type (#51 F82)
+- ToastContent: Bind type reads the recorded state first, the account words, once per toast (#51 F82)
 
 ### test_farm_model.lua (36)
 
@@ -1053,7 +1071,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 22
+- Database: a fresh store at schemaVersion 0 walks every step to 23
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -2047,7 +2065,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_views.lua (29)
+### test_views.lua (30)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2078,6 +2096,7 @@ Total.
 - Migrate v19->v20: every stored profile marks the toast preset picker seen; a new one does not (F62)
 - Migrate v20->v21: a stored Lock frame locks History and the farm, and the master value goes (F67)
 - Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
+- Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 
 ### test_panel.lua (56)
 
@@ -2973,11 +2992,14 @@ Total.
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
 - Toasts: the sim strip wins over the test strip while a session runs
 
-### test_toast_presets.lua (15)
+### test_toast_presets.lua (18)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
 - ToastPresets: each preset's fields are the spec's table, laid on each feed's own defaults (#50 F76)
 - ToastPresets: Advanced IS a new profile's feeds, every field of all three (#50 F76)
+- ToastPresets: each preset carries its own layouts, only for kinds its feeds show, none a default (#51 F83)
+- ToastPresets: Simple is lean, Intermediate moderate, Expert the richest (#51 F83)
+- ToastPresets: every slot of every preset's layouts draws on its sample (#51 F82, F83)
 - ToastPresets: Expert's Wallet sits left of Loot, from Loot's x and its width after the reset (#50 F76)
 - ToastPresets: every per-feed default is reached by a row of its feed, so a reset reaches it all (#50 F76)
 - ToastPresets: Apply resets every feed whole in ONE SetMany and ONE SETTINGS_CHANGED (#50 F76)
@@ -3570,7 +3592,7 @@ Total.
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 14 |
-| test_compat_progress.lua | 13 |
+| test_compat_progress.lua | 16 |
 | test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
@@ -3582,13 +3604,13 @@ Total.
 | test_filters.lua | 19 |
 | test_auctionprice.lua | 27 |
 | test_collector.lua | 53 |
-| test_reputation.lua | 29 |
+| test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 15 |
 | test_toast_model.lua | 41 |
-| test_toast_layout.lua | 22 |
-| test_toast_content.lua | 49 |
+| test_toast_layout.lua | 27 |
+| test_toast_content.lua | 58 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3624,7 +3646,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_views.lua | 29 |
+| test_views.lua | 30 |
 | test_panel.lua | 56 |
 | test_panel_filters.lua | 22 |
 | test_panel_auction.lua | 3 |
@@ -3660,7 +3682,7 @@ Total.
 | test_farm_tab.lua | 41 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
-| test_toast_presets.lua | 15 |
+| test_toast_presets.lua | 18 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
@@ -3691,4 +3713,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3148** |
+| **Total** | **3170** |

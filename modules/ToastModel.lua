@@ -356,7 +356,7 @@ end
 
 -- The fields a later gain of the same key moves forward (the newest read wins). `levelUp` is not one:
 -- a level gained inside the merge window stays gained (it is ORed below, as newLook is).
-local MOVING = { "standing", "threshold", "rank", "label", "level", "cur", "max", "new" }
+local MOVING = { "standing", "threshold", "rank", "label", "level", "cur", "max", "new", "barValue", "barMax" }
 -- An appearance burst shows the latest look.
 local LATEST_LOOK = { "id", "itemID", "link", "name", "quality", "icon" }
 

@@ -421,10 +421,11 @@ test("ToastContent: money, experience and reputation take the kind art and their
   assertEqual(spec.count, nil, "money carries no count chip")
   spec = content({ kind = "XP", qty = 1500 })
   assertEqual(spec.icon, C.TOAST_KIND_ICON.XP)
-  assertEqual(spec.title, "+" .. NS.Compat.FormatCount(1500) .. " XP")
+  assertEqual(spec.title, "Experience", "the title (#51 F82)")
+  assertEqual(spec.count, "+" .. NS.Compat.FormatCount(1500) .. " XP", "the gain in Row 1 right")
   spec = content({ kind = "REPUTATION", id = 72, qty = 250, name = "Stormwind" })
   assertEqual(spec.icon, C.TOAST_KIND_ICON.REPUTATION)
-  assertTrue(spec.title:find("Stormwind", 1, true) ~= nil, "the faction's name, after its delta (§7.4)")
+  assertEqual(spec.title, "Stormwind", "the faction's name; its delta in Row 1 right (#51 F82)")
   assertEqual(spec.tint, nil, "reputation carries no quality")
 end)
 
