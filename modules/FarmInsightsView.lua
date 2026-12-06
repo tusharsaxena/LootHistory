@@ -27,6 +27,7 @@ local L = NS.L
 local PAD, GAP, TILE_GAP = 8, 14, 8
 local FALLBACK_W = 780
 local AVG_TOKEN = "sem.gold"
+local AVG_LEVEL = 5   -- the average line's frame, this far above the trend strip (its columns sit at +1)
 FV.EMPTY = "No saved farm sessions match the filters."
 FV.TREND = "Value per hour by session"
 FV.ZONE_HINT = "Click to show this zone's sessions alone."
@@ -178,7 +179,13 @@ local function buildCharts(self, content)
   buildTiles(self, ctx, content)
   self.trendHeader = ctx:sectionHeader(content, L[FV.TREND])
   self.trendStrip = ctx:strip(content)
-  self.avgLine = self.trendStrip:CreateTexture(nil, "OVERLAY")
+  -- The average sits on a frame above the strip's columns: each column is a child frame of the strip,
+  -- and a child frame draws over its parent's textures whatever their layer.
+  local avgHost = CreateFrame("Frame", nil, self.trendStrip)
+  avgHost:SetAllPoints(self.trendStrip)
+  avgHost:SetFrameLevel((tonumber(self.trendStrip:GetFrameLevel()) or 0) + AVG_LEVEL)
+  self.avgHost = avgHost
+  self.avgLine = avgHost:CreateTexture(nil, "OVERLAY")
   self.trendPool = ctx:Pool("farmTrend")
   self.zoneTable = FarmList.Table(content, { title = L["By zone"], inset = PAD, columns = localized(ZONE_COLUMNS) })
   self.itemTable = FarmList.Table(content, { title = L["Top items"], inset = PAD, columns = localized(ITEM_COLUMNS) })
@@ -237,13 +244,31 @@ local function layoutTiles(self, model, y, w)
   return y - charts().K.CARD_H - GAP
 end
 
+--- The trend's scale: the tallest of the columns and the average, 1 when none is above zero
+--- (LibKa0s-Charts-1.0's strip rule, so the line and the columns share one scale).
+function FV.TrendTop(buckets, average)
+  local top = average or 0
+  for _, b in ipairs(buckets) do if b.count > top then top = b.count end end
+  if top <= 0 then top = 1 end
+  return top
+end
+
+--- The average line's height as a share of the strip (0..1), or nil when there is none to draw: no
+--- average, no column, or an average at or below zero (Net with costs above the earnings), which has
+--- no height on a strip that draws from zero up.
+function FV.AverageShare(avg, top, n)
+  if not avg or n == 0 or avg <= 0 then return nil end
+  return math.min(1, avg / top)
+end
+
 -- The average across the strip, at its height on the columns' scale.
 local function placeAverage(self, avg, top, n, w)
   local line, K = self.avgLine, charts().K
-  if not avg or n == 0 then line:Hide(); return end
+  local share = FV.AverageShare(avg, top, n)
+  if not share then line:Hide(); return end
   local slot = charts().StripSlots(w - PAD * 2, n)
   line:ClearAllPoints()
-  line:SetPoint("BOTTOMLEFT", self.trendStrip, "BOTTOMLEFT", 0, math.min(1, avg / top) * (K.DAYSTRIP_H - 2))
+  line:SetPoint("BOTTOMLEFT", self.trendStrip, "BOTTOMLEFT", 0, share * (K.DAYSTRIP_H - 2))
   line:SetSize(slot * n, 1)
   line:SetColorTexture(NS.SkinColor(AVG_TOKEN))
   line:Show()
@@ -251,8 +276,7 @@ end
 
 local function layoutTrend(self, trend, y, w)
   local buckets = FV.TrendBuckets(trend.points)
-  local top = trend.average or 1
-  for _, b in ipairs(buckets) do if b.count > top then top = b.count end end
+  local top = FV.TrendTop(buckets, trend.average)
   self.trendHeader:SetText(L[FV.TREND] .. (trend.average and ("  (" .. L["average"] .. " "
     .. FarmModel.RateCoins(trend.average) .. "/h)") or ""))
   y = self.charts:renderStrip(self.trendPool, self.trendHeader, self.trendStrip, buckets, y, w, PAD, top)

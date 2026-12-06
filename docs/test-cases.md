@@ -996,7 +996,7 @@ Total.
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
 
-### test_farm_insights.lua (11)
+### test_farm_insights.lua (13)
 
 - FarmInsights Collect: the Farm tab's filter, oldest first, each with its reference
 - FarmInsights tiles: value per hour is the total over the time, not a mean of the rates
@@ -1005,7 +1005,9 @@ Total.
 - FarmInsights: no sessions is an empty model, nothing nil to index
 - FarmInsights trend: one point per session in date order, the average the total over the time
 - FarmInsights zones: by zone and subzone as the Farm tab lists them, best value per hour first
+- FarmInsights zones: short sessions that add up past a minute still give no rate
 - FarmInsights items: summed by id across sessions, at the measure's price, the most value first
+- FarmInsights items: a tally with no link reads its id, and a later session's link names it
 - FarmInsights items: the list keeps the top ten
 - FarmInsights money: the sums, and the total gross and net at the measure
 - FarmInsights: the test sample draws a full Insights view (/lh test)
@@ -2994,13 +2996,16 @@ Total.
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 
-### test_farm_insights_view.lua (9)
+### test_farm_insights_view.lua (12)
 
 - FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
 - FarmInsights view: the switch is part of the tab's saved view
 - FarmInsights view: tiles, tables and the trend over every character's sessions
 - FarmInsights view: the shared Character, Zone and Search filters narrow it
 - FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
+- FarmInsights view: the trend's scale and its average line's height
+- FarmInsights view: on Net with the costs above the earnings the average line hides
+- FarmInsights view: the average line draws above the trend's columns
 - FarmInsights view: no sessions to sum shows the empty line alone
 - FarmInsights view: a By zone row's click filters the tab to that zone and subzone
 - FarmInsights view: the best tile's click opens that session's summary
@@ -3735,7 +3740,7 @@ Total.
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
-| test_farm_insights.lua | 11 |
+| test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
 | test_escrow.lua | 21 |
@@ -3804,7 +3809,7 @@ Total.
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 37 |
 | test_farm_tab.lua | 41 |
-| test_farm_insights_view.lua | 9 |
+| test_farm_insights_view.lua | 12 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
@@ -3839,4 +3844,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3276** |
+| **Total** | **3281** |

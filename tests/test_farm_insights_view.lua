@@ -195,6 +195,63 @@ test("FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
   end)
 end)
 
+test("FarmInsights view: the trend's scale and its average line's height", function()
+  -- red under: the scale taken from a negative average, or a line drawn for an average at or below zero.
+  local function b(...)
+    local out = {}
+    for i, c in ipairs({ ... }) do out[i] = { count = c } end
+    return out
+  end
+  assertEqual(FV.TrendTop(b(100, 300), 200), 300, "the tallest column")
+  assertEqual(FV.TrendTop(b(100), 200), 200, "the average when it is taller")
+  assertEqual(FV.TrendTop(b(-50, -20), -35), 1, "nothing above zero reads 1, as the strip does")
+  assertEqual(FV.AverageShare(150, 300, 2), 0.5)
+  assertEqual(FV.AverageShare(-35, 1, 2), nil, "a loss has no height")
+  assertEqual(FV.AverageShare(0, 1, 2), nil)
+  assertEqual(FV.AverageShare(nil, 1, 2), nil)
+  assertEqual(FV.AverageShare(100, 300, 0), nil, "no column")
+end)
+
+test("FarmInsights view: on Net with the costs above the earnings the average line hides", function()
+  -- red under: a line placed off a negative scale (near the top, or below the strip over its labels).
+  world(function()
+    local store = F:LiveStore()
+    for i, gold in ipairs({ 1, 2, 120 }) do
+      local s = finished(me(), i, T0 - (4 - i) * 86400, "Isle of Dorn", 3600, gold)
+      s.items, s.costs = {}, { REPAIR = 100 * 10000 }
+      s.totals = FM.Totals(s)
+      put(store, s)
+    end
+    open()
+    FT:SetView("insights")
+    FT:CycleMeasure()   -- Money
+    FP:SetBasis("net")
+    M.__fireTimers()
+    FT:Refresh()
+    assertEqual(FV.model.basis, "net")
+    assertTrue(FV.model.trend.average < 0, "a loss overall")
+    assertTrue(FV.trendStrip:IsShown(), "the trend still draws")
+    assertFalse(FV.avgLine:IsShown(), "no line for a negative average")
+    FP:SetBasis("gross")
+    M.__fireTimers()
+    FT:Refresh()
+    assertTrue(FV.avgLine:IsShown(), "gross earns, so the line is back")
+  end)
+end)
+
+test("FarmInsights view: the average line draws above the trend's columns", function()
+  -- red under: the line a texture on the strip itself, under its child-frame columns.
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    -- (The mock's CreateTexture answers the frame it is called on, so the line is its host here.)
+    assertTrue(FV.avgHost ~= nil and FV.avgLine ~= FV.trendStrip, "not a texture of the strip's own")
+    assertTrue(rawget(FV.avgHost, "__parent") == FV.trendStrip, "a child frame of the strip")
+    assertTrue(FV.avgLine:IsShown())
+  end)
+end)
+
 test("FarmInsights view: no sessions to sum shows the empty line alone", function()
   world(function()
     open()

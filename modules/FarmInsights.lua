@@ -57,6 +57,13 @@ local function rateOf(value, sec)
   return FarmModel.PerHour(value, sec or 0)
 end
 
+-- A sum's rate (value over time) only where one of its sessions has a rate of its own: several
+-- sessions each under MIN_RATE_SEC never add up to a rate, so their zone (or the headline) reads a
+-- dash, as its best does.
+local function sumRate(best, value, sec)
+  return best and rateOf(value, sec) or nil
+end
+
 -- Whether a rate beats the best so far: higher, a tie to the earlier session (FarmModel.BestPerZone's rule).
 local function beats(rate, s, best)
   if not best then return true end
@@ -116,7 +123,7 @@ local function zonesOf(rows)
     z.sessions, z.sec, z.value = z.sessions + 1, z.sec + r.sec, z.value + r.value
     if r.rate and beats(r.rate, r.e.s, z.best) then z.best = { e = r.e, rate = r.rate } end
   end
-  for _, z in ipairs(list) do z.rate = rateOf(z.value, z.sec) end
+  for _, z in ipairs(list) do z.rate = sumRate(z.best, z.value, z.sec) end
   table.sort(list, byRate)
   return list
 end
@@ -127,10 +134,14 @@ local function linkName(link) return type(link) == "string" and link:match("%[(.
 local function addItem(byId, list, id, it, measure)
   local row = byId[id]
   if not row then
-    row = { id = id, link = it.link, name = linkName(it.link), q = it.q, qty = 0, value = 0, sessions = 0 }
+    row = { id = id, q = it.q, qty = 0, value = 0, sessions = 0 }
     byId[id] = row
     list[#list + 1] = row
   end
+  -- The first session with a link names the row; without one it reads "item <id>", as FarmDetails does.
+  if not row.link and it.link then row.link, row.name = it.link, linkName(it.link) end
+  row.q = row.q or it.q
+  row.name = row.name or ("item " .. tostring(id))
   local qty = it.qty or 0
   row.qty, row.sessions = row.qty + qty, row.sessions + 1
   row.value = row.value + qty * FI.UnitPrice(it, measure)
@@ -155,7 +166,7 @@ end
 
 --- What the Insights pane draws for `entries` (FI.Collect's) at `measure` on `basis`:
 ---   count    the sessions summed
----   tiles    { sessions, sec, value, rate (value over sec; nil under MIN_RATE_SEC), best = { e, rate } | nil }
+---   tiles    { sessions, sec, value, rate (value over sec; nil when no session has a rate), best = { e, rate } | nil }
 ---   trend    { points = { { e, rate, value, sec } } in date order (sessions with a rate), average = tiles.rate }
 ---   zones    { { place, sessions, sec, value, rate, best = { e, rate } | nil } }, best value per hour first
 ---   items    the TOP_ITEMS items with the most value: { id, link, name, q, qty, value, sessions }
@@ -164,7 +175,7 @@ function FI.Build(entries, measure, basis)
   measure, basis = measure or "ah", basis == "net" and "net" or "gross"
   local sum, sec, best, rows = measureEntries(entries or {}, measure, basis)
   local value = FarmModel.Value(sum, measure, basis)
-  local rate = rateOf(value, sec)
+  local rate = sumRate(best, value, sec)
   sum.gross, sum.net = FarmModel.Value(sum, measure, "gross"), FarmModel.Value(sum, measure, "net")
   return {
     count = #rows, measure = measure, basis = basis,

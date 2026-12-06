@@ -430,7 +430,10 @@ farm windows open a session by; `FI.Build(entries, measure, basis)` answers what
 | Money | Looted money, the items at vendor and at AH price, the costs, and the total gross and net at the measure. |
 
 A session under `MIN_RATE_SEC` adds its value and time to the sums but has no rate: it is never the
-best and draws no trend point. No new capture, no saved data and no schema step: Insights reads the
+best and draws no trend point. A sum's rate needs one session with a rate of its own, so a zone whose
+sessions are all that short reads a dash for its rates and sorts last however much time they add up
+to, and so does the headline when every session listed is. The trend's average line shows only above
+zero (on Net, costs above the earnings give it no height on the strip), on a frame over the columns. No new capture, no saved data and no schema step: Insights reads the
 sessions `Farm:ActiveStore()` holds, so test mode's sample and a simulation's store show in it too.
 
 `modules/FarmInsightsView.lua` draws it in a scroll frame: the five tiles and the trend through the

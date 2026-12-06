@@ -134,6 +134,26 @@ test("FarmInsights zones: by zone and subzone as the Farm tab lists them, best v
   assertEqual(m.zones[4].rate, nil); assertEqual(m.zones[4].best, nil)
 end)
 
+test("FarmInsights zones: short sessions that add up past a minute still give no rate", function()
+  -- red under: a zone rate read off the summed time (three 30 s sessions, 150g over 90 s, would be
+  -- 6,000g/h and sort first, with a dash for its best).
+  local m = FI().Build(entries(
+    session(1, "A-R", T0, "Hallowfall", 30, 50),
+    session(2, "A-R", T0 + 100, "Hallowfall", 30, 50),
+    session(3, "A-R", T0 + 200, "Hallowfall", 30, 50),
+    session(4, "A-R", T0 + 300, "Isle of Dorn", 3600, 10)), "money")
+  assertEqual(m.zones[1].place, "Isle of Dorn", "the zone with a rate first")
+  local hf = m.zones[2]
+  assertEqual(hf.place, "Hallowfall"); assertEqual(hf.sessions, 3); assertEqual(hf.sec, 90)
+  assertEqual(hf.value, 150 * G); assertEqual(hf.rate, nil); assertEqual(hf.best, nil)
+  assertEqual(m.tiles.rate, 160 * G * 3600 / 3690, "the headline has a rate: one session has one")
+  local alone = FI().Build(entries(session(1, "A-R", T0, "Hallowfall", 30, 50),
+    session(2, "A-R", T0 + 100, "Hallowfall", 30, 50), session(3, "A-R", T0 + 200, "Hallowfall", 30, 50)), "money")
+  assertEqual(alone.tiles.sec, 90)
+  assertEqual(alone.tiles.rate, nil, "no headline rate where no session has one")
+  assertEqual(alone.tiles.best, nil); assertEqual(#alone.trend.points, 0); assertEqual(alone.trend.average, nil)
+end)
+
 -- ── the items ────────────────────────────────────────────────────────────────────────────────
 
 local function withItems(s, items) s.items = items; s.totals = FM().Totals(s); return s end
@@ -157,6 +177,22 @@ test("FarmInsights items: summed by id across sessions, at the measure's price, 
   assertEqual(vendor[1].name .. ":" .. vendor[1].value, "Ore:2000", "Vendor ranks at the vendor price")
   local money = FI().Build(entries(a, b), "money").items
   assertEqual(money[1].name, "Apple", "Money prices no item, so the list ranks at AH")
+end)
+
+test("FarmInsights items: a tally with no link reads its id, and a later session's link names it", function()
+  -- red under: a blank name in Top items (no link, or a link without brackets).
+  local a = withItems(session(1, "A-R", T0, "Isle of Dorn", 3600, 0), {
+    [7] = { qty = 4, vu = 100 },
+    [8] = { link = "no brackets", qty = 1, vu = 10 },
+  })
+  local b = withItems(session(2, "A-R", T0 + 4000, "Isle of Dorn", 3600, 0), {
+    [7] = { link = "|Hitem:7|h[Apple]|h", q = 1, qty = 1, vu = 100 } })
+  local items = FI().Build(entries(a, b), "vendor").items
+  assertEqual(items[1].name .. ":" .. tostring(items[1].link) .. ":" .. tostring(items[1].q),
+    "Apple:|Hitem:7|h[Apple]|h:1", "the later session's link and quality")
+  assertEqual(items[2].name, "item 8")
+  local only = FI().Build(entries(a), "vendor").items
+  assertEqual(only[1].name, "item 7"); assertEqual(only[1].link, nil)
 end)
 
 test("FarmInsights items: the list keeps the top ten", function()
