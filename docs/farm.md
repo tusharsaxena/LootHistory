@@ -269,8 +269,8 @@ the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
 520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
 320 px wide, so its tables were rebalanced (the transposed **Gold per hour** table this round built
-went in #50 F70); Session's Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
-labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
+went in #50 F70); Session's Total and Per hour are 113 px each, the narrowest that holds the same value signed (a Costs row), and leave its
+labels 62 px, so they read one word each, **Money, Vendor, AH, Costs** (R7; #51, owner 2026-12-06, after "Items, vendor" was cut off in game; each row's hover
 says what it counts). A HUD box holds a full rate with its `/h`.
 
 **The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower

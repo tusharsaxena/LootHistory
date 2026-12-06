@@ -3308,11 +3308,11 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
 value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips in two
-rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money looted plus Items,
-vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
+rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money plus Vendor; the Auction value box its Money plus AH; the Session table's labels
+(Money, Vendor, AH, Costs) are whole, none ending in an ellipsis (#51). Under the HUD, **Session**
 (Value / Total / Per hour) and **Activity** (Source / Count, two pairs a row) each have a gold heading
 with a rule, column headers and every second row shaded; there is no **Gold per hour** table (#50 F70). At the panel's width nothing is cut off or overlaps (a long zone name ends in an
-ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
+ellipsis before the badge). Fail: a box without the money looted, a Session label cut off, a table without headers, or text
 drawn over another. Result:
 
 **FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click

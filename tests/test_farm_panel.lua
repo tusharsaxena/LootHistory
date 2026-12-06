@@ -192,8 +192,8 @@ test("FarmPanel: the running view draws the HUD and the two tables (gross, the m
       assertEqual(f.hud.boxes.ah.label:GetText(), "Auction value")
       assertEqual(f.sessionTable.heading:GetText(), "Session")
       assertEqual(f.sessionTable:HeaderText(), "Value|Total|Per hour")
-      assertEqual(rows(f.sessionTable), "Money looted|152g 40s|216g 25s 54c\nItems, vendor|38g 12s|54g 09s 22c"
-        .. "\nItems, AH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
+      assertEqual(rows(f.sessionTable), "Money|152g 40s|216g 25s 54c\nVendor|38g 12s|54g 09s 22c"
+        .. "\nAH|611g 05s|867g 07s 92c\nCosts|-14g 20s|-20g 14s 97c")
       assertEqual(f.goldTable, nil, "no Gold per hour table: the boxes carry the rates (#50 F70)")
       assertEqual(f.activityTable:HeaderText(), "Source|Count|Source|Count")
       local tbl = f.sessionTable
@@ -327,7 +327,7 @@ test("FarmPanel: the paused view is the full view, dimmed, its hint one line (#5
       assertTrue(f.sessionTable:IsShown(), "the Session table while paused")
       assertTrue(f.activityTable:IsShown(), "the Activity table while paused")
       assertEqual(f.goldTable, nil, "no Gold per hour table while paused (#50 F70)")
-      assertEqual(rows(f.sessionTable):match("^[^\n]*"), "Money looted|152g 40s|216g 25s 54c", "its numbers")
+      assertEqual(rows(f.sessionTable):match("^[^\n]*"), "Money|152g 40s|216g 25s 54c", "its numbers")
       s.pauseReason = "manual"
       FP:Refresh()
       assertEqual(f.note:GetText(), "The clock is stopped. Resume starts it again.")
@@ -937,7 +937,8 @@ end)
 test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 px panel (#46 F64)", function()
   -- red under: a rate rounded to whole gold, the old 80 / 70 px money columns, the three-column Gold
   -- per hour grid (no room for g/s/c at 320 px), a box too narrow for its rate, or Session's money
-  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most).
+  -- columns short of a full signed value (R7: the 102 px pair held 9,999g 99s 99c at most), or a
+  -- Session label cut off (#51: "Items, vendor" ellipsized in game).
   world(function()
     local s = mockSession()
     s.activeSec = 3600   -- one hour: every rate is its total
@@ -946,8 +947,8 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
       FP:Refresh()
       local f, tw = win(), T.textWidth
       assertEqual(f:GetWidth(), 320, "the panel stays 320 px")
-      assertEqual(rows(f.sessionTable), "Money looted|12,345g 67s 89c|12,345g 67s 89c"
-        .. "\nItems, vendor|0c|0c\nItems, AH|8,765g 43s 21c|8,765g 43s 21c"
+      assertEqual(rows(f.sessionTable), "Money|12,345g 67s 89c|12,345g 67s 89c"
+        .. "\nVendor|0c|0c\nAH|8,765g 43s 21c|8,765g 43s 21c"
         .. "\nCosts|-12,345g 67s 89c|-12,345g 67s 89c")
       for i = 1, f.sessionTable.shown do
         local cells = f.sessionTable.rows[i].cells
@@ -955,6 +956,7 @@ test("FarmPanel: large money reads in full g/s/c and fits its column in the 320 
           local text = cells[c]:GetText()
           assertTrue(tw(text) <= cells[c]:GetWidth(), ("Session row %d col %d: %q (%d px) fits %d px")
             :format(i, c, T.coinLetters(text), tw(text), cells[c]:GetWidth()))
+          if c == 1 then assertTrue(tw(text) <= 0.8 * cells[c]:GetWidth(), "the label fits with room to spare") end
         end
       end
       local rate = NS.FarmModel.RateCoins(-T.FULL_MONEY) .. " /h"
@@ -1164,7 +1166,7 @@ test("FarmPanel: the tables' headers and rows explain themselves (F23)", functio
       assertTrue(has(hover(f.sessionTable:HeaderHit(3)), "AddLine(Per hour) AddLine(The total per active hour."))
       local got = hover(f.sessionTable:Row(4))
       assertTrue(has(got, "AddLine(Costs)") and has(got, "Net takes them off."), got)
-      assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money looted)"))
+      assertTrue(has(hover(f.sessionTable:Row(1)), "AddLine(Money)"))
       assertTrue(has(hover(f.activityTable:HeaderHit(2)), "AddLine(Count)"))
       tipSpy.assertBody(tipSpy(function() f.sessionTable:Row(2):__fire("OnEnter") end), f.sessionTable:Row(2),
         "a panel table row")
