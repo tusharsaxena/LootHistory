@@ -859,8 +859,8 @@ function FD:DetailsWindow() return details end
 -- frame.
 
 local SUMMARY_GAP = 4      -- between the HUD and each table
-local SUMMARY_ROW_GAP = 8  -- above and below the Details / Close row (#46 F65)
-local SUMMARY_BTN_GAP = 6  -- between Details and Close
+local SUMMARY_ROW_GAP = 8  -- above and below the Details / Discard / Close row (#46 F65)
+local SUMMARY_BTN_GAP = 6  -- between the row's buttons
 -- The money columns fit a full g/s/c value, 12,345g 67s 89c, in the 380 px window (#46 F64).
 local SUMMARY_TOP = { { label = "Item", tip = "The session's three most valuable items. Hover one for its tooltip." },
   { label = "Qty", width = 44, align = "RIGHT", tip = "How many you looted." },
@@ -1022,21 +1022,27 @@ local function buildSummaryBody(f)
   f.sourceTable = FarmList.Table(f, { title = L["By source"], columns = localized(SUMMARY_SOURCES) })
   f.footer = NS.MakeFooter(f)
   -- The window's own children, not the footer's (#46 F65): FD:LayoutSummary sets them in a row
-  -- between the last table and the footer, centered as a pair.
+  -- between the last table and the footer, centered. Discard (#51, owner 2026-12-06) sits between
+  -- Details and Close and asks first: it is the sessions list's Delete confirm (FarmTab.AskDelete,
+  -- refused on a test-mode sample), and the summary closes once its session is gone.
   f.buttons = {
     details = NS.Browser.MakeFlatButton(f, L["Details"], BTN_W, BTN_H, function() FD:SummaryDetails() end),
+    discard = NS.Browser.MakeFlatButton(f, NS.BrowserTable.DangerLabel(L["Discard\226\128\166"]), BTN_W, BTN_H,
+      function() FD:SummaryDiscard() end),
     close = NS.Browser.MakeFlatButton(f, L["Close"], BTN_W, BTN_H, function() FD:HideSummary() end),
   }
 end
 
--- Details and Close as a pair centered on the window, their tops at `top` (#46 F65): Details ends
--- SUMMARY_BTN_GAP / 2 left of the center, Close starts as far right of it.
+-- Details, Discard and Close in a row centered on the window, their tops at `top` (#46 F65): Discard
+-- centered, Details SUMMARY_BTN_GAP left of it and Close as far right.
 local function placeSummaryButtons(f, top)
-  local half = SUMMARY_BTN_GAP / 2
+  local edge = BTN_W / 2 + SUMMARY_BTN_GAP
   f.buttons.details:ClearAllPoints()
-  f.buttons.details:SetPoint("TOPRIGHT", f, "TOP", -half, -top)
+  f.buttons.details:SetPoint("TOPRIGHT", f, "TOP", -edge, -top)
+  f.buttons.discard:ClearAllPoints()
+  f.buttons.discard:SetPoint("TOP", f, "TOP", 0, -top)
   f.buttons.close:ClearAllPoints()
-  f.buttons.close:SetPoint("TOPLEFT", f, "TOP", half, -top)
+  f.buttons.close:SetPoint("TOPLEFT", f, "TOP", edge, -top)
 end
 
 local function ensureSummary()
@@ -1109,6 +1115,14 @@ function FD:OpenSummary(ref)
 end
 
 --- The summary's Details button: the same session's full record.
+--- The summary's Discard button: the Delete confirm on its session (#51, owner 2026-12-06).
+function FD:SummaryDiscard()
+  if summary and summary.ref and NS.FarmTab and NS.FarmTab.AskDelete then
+    return NS.FarmTab.AskDelete(summary.ref)
+  end
+  return false
+end
+
 function FD:SummaryDetails()
   if summary and summary.ref then self:Open(summary.ref) end
 end

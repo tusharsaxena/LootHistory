@@ -2831,7 +2831,7 @@ Total.
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
-### test_farm_details.lua (36)
+### test_farm_details.lua (37)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2860,9 +2860,10 @@ Total.
 - FarmDetails: the summary's Top items and By source read in g/s/c and fit a full value (#46 F64)
 - FarmDetails: the summary's Activity follows the panel's hideZero
 - FarmDetails: nothing in the summary draws past its frame (F9)
-- FarmDetails: the summary's Details and Close sit centered in a row above the footer (#46 F65)
+- FarmDetails: the summary's Details, Discard and Close sit centered in a row above the footer (#46 F65, #51)
 - FarmDetails: the summary's Gross / Net switch writes the HUD's row and both boxes follow
 - FarmDetails: the manual Finish opens the summary; its Details button opens the record
+- FarmDetails: the summary's Discard asks the Delete confirm, and the summary closes on accept (#51)
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
@@ -3680,7 +3681,7 @@ Total.
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
-| test_farm_details.lua | 36 |
+| test_farm_details.lua | 37 |
 | test_farm_tab.lua | 41 |
 | test_toast_feed.lua | 57 |
 | test_toast_test.lua | 16 |
@@ -3715,4 +3716,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3172** |
+| **Total** | **3173** |

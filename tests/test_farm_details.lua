@@ -776,25 +776,31 @@ local function buttonBox(f, b)
   assertTrue(p.relativeTo == f, "anchored on the window, not the footer")
   assertEqual(p.relativePoint, "TOP")
   local ax, w = f:GetWidth() / 2 + (p.x or 0), b:GetWidth()
-  local left = (p.point == "TOPRIGHT") and ax - w or ax
+  local left = (p.point == "TOPRIGHT") and ax - w or (p.point == "TOP") and ax - w / 2 or ax
   return left, left + w, -(p.y or 0)
 end
 
-test("FarmDetails: the summary's Details and Close sit centered in a row above the footer (#46 F65)", function()
-  -- red under: the buttons parented to the footer and anchored at its left edge, the height without the row.
+test("FarmDetails: the summary's Details, Discard and Close sit centered in a row above the footer (#46 F65, #51)", function()
+  -- red under: the buttons parented to the footer and anchored at its left edge, the height without the row,
+  -- or no Discard between Details and Close (#51, owner 2026-12-06).
   world(function()
     local function check(what)
       local f = sw()
-      local det, cls = f.buttons.details, f.buttons.close
+      local det, dis, cls = f.buttons.details, f.buttons.discard, f.buttons.close
       assertTrue(rawget(det, "__parent") == f, what .. ": Details is the window's child")
+      assertTrue(rawget(dis, "__parent") == f, what .. ": Discard is the window's child")
       assertTrue(rawget(cls, "__parent") == f, what .. ": Close is the window's child")
       assertTrue(rawget(det, "__parent") ~= f.footer and rawget(cls, "__parent") ~= f.footer, what .. ": not the footer's")
       local dl, dr, dtop = buttonBox(f, det)
+      local xl, xr, xtop = buttonBox(f, dis)
       local cl, cr, ctop = buttonBox(f, cls)
       local mid = f:GetWidth() / 2
-      assertEqual(cl - dr, 6, what .. ": a 6 px gap between them")
-      assertEqual(mid - dl, cr - mid, what .. ": the pair is centered on the window")
+      assertEqual(xl - dr, 6, what .. ": a 6 px gap after Details")
+      assertEqual(cl - xr, 6, what .. ": a 6 px gap before Close")
+      assertEqual(mid - xl, xr - mid, what .. ": Discard is centered on the window")
+      assertEqual(mid - dl, cr - mid, what .. ": the row is centered on the window")
       assertEqual(dtop, ctop, what .. ": one row")
+      assertEqual(dtop, xtop, what .. ": one row")
       local footerTop = f:GetHeight() - NS.FooterHeight()
       assertTrue(dtop > f.bodyBottom, what .. ": the row starts under the last table")
       assertTrue(dtop + det:GetHeight() <= footerTop, what .. ": the row ends above the footer")
@@ -843,6 +849,27 @@ test("FarmDetails: the manual Finish opens the summary; its Details button opens
     assertEqual(dw().ref.id, s.id)
     sw().buttons.close:__fire("OnClick", "LeftButton")
     assertFalse(sw():IsShown())
+  end)
+end)
+
+test("FarmDetails: the summary's Discard asks the Delete confirm, and the summary closes on accept (#51)", function()
+  -- red under: Discard deleting without asking, asking about another session, or the summary left open
+  -- on a session that is gone.
+  world(function()
+    local ref = save(mockFinished())
+    FD:OpenSummary(ref)
+    local shown = {}
+    with(M, { StaticPopup_Show = function(which, a, b, data) shown[#shown + 1] = { which, a, b, data } end }, function()
+      sw().buttons.discard:__fire("OnClick", "LeftButton")
+    end)
+    assertEqual(#shown, 1, "one confirm")
+    assertEqual(shown[1][1], "KA0S_LOOTHISTORY_FARM_DELETE")
+    assertTrue(FD.Resolve(ref) ~= nil, "nothing deleted before the confirm")
+    assertEqual(shown[1][4].ref.id, sw().ref.id, "the summary's own session")
+    M.StaticPopupDialogs["KA0S_LOOTHISTORY_FARM_DELETE"].OnAccept(nil, shown[1][4])
+    M.__fireTimers()
+    assertEqual(FD.Resolve(ref), nil, "gone")
+    assertFalse(sw():IsShown(), "the summary closed with its session")
   end)
 end)
 

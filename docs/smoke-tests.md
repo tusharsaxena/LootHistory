@@ -3367,10 +3367,12 @@ with it. Two hint lines close the window. Click a row → the summary opens: the
 class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
 **Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
 Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
-the Details and Close buttons centered as a pair in their own row under the last table, above the
-footer and not inside it (#46 F65); both click. Finish a session with only coin looted → the
+the Details, Discard… and Close buttons centered in their own row under the last table, above the
+footer and not inside it (#46 F65; Discard… in the danger color, #51); all three click. Discard… asks
+the Delete confirm with the session's name and date: Cancel keeps it, Accept deletes it and the summary
+closes. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
-frame, a button inside the footer or off center, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+frame, a button inside the footer or off center, a Discard that deletes without asking, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
 that does not move the HUD's. Result:
 
 **FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
@@ -4372,6 +4374,10 @@ state; a sessions-list row, docked and on the Farm tab, lit on hover in the Hist
 FARM-28 amended (the state colors are the History mark's and the badge's, not the panel's stopwatch),
 and FARM-33 amended (the History mark no longer matched against the panel's stopwatch, which keeps the
 header icons' color).
+
+Added by the owner's follow-ups on #51 (2026-12-06), awaiting the owner, on both clients: FARM-26 amended
+(the Session table's labels one word each, Money, Vendor, AH and Costs, none cut off) and FARM-31 amended
+(the summary's Discard… between Details and Close, asking the Delete confirm).
 
 Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
 clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and
