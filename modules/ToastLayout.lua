@@ -904,10 +904,12 @@ end
 -- The slot string is what the editor's slot line shows and takes: the slot's pieces joined by its
 -- separator. A piece is one element written `{<id>}` with any words and icons around it (its per-slot
 -- wording, stored with `{value}`), or a piece of plain text and icons (a Text element). Parsing splits on
--- the separator; a blank one (the space, or a custom one of spaces or nothing) cannot tell the words of
--- two pieces apart, so there a piece starts at each element tag that follows the separator: the words
--- before the first tag lead the first piece, the words between two tags lead the second, and the words
--- after the last tag end the last. A blank slot's string with no element tag is one Text piece.
+-- the separator, never inside a `{...}` token; a blank one (the space, or a custom one of spaces or
+-- nothing) cannot tell the words of two pieces apart, so there a piece the slot already shows, set off by
+-- the separator and untouched (an element with wording, or a Text's text), stays whole, and the rest is
+-- cut between two element tags at the first separator after the left one: the words before the first tag
+-- lead the first piece, the gap's words after that separator lead the next, and the words after the last
+-- tag end the last. A run of words with no element tag is one Text piece.
 
 local function Lx(s) return NS.L[s] end
 
@@ -960,33 +962,115 @@ local function elementTags(text)
   end
 end
 
---- `text` cut into pieces on blank separator `sep`: a new piece at each element tag the separator comes
---- before (the separator itself dropped); the words between two tags lead the later piece.
-local function splitBlank(text, sep)
-  local tags, pieces, start = elementTags(text), {}, 1
-  for k = 2, #tags do
-    local from = tags[k - 1][2] + 1
-    if text:sub(from, tags[k][1] - 1):sub(1, #sep) == sep then
-      pieces[#pieces + 1] = text:sub(start, from - 1)
-      start = from + #sep
+--- Does span [a, b] overlap none of `spans` ({ { from, to }, ... })?
+local function clear(spans, a, b)
+  for _, sp in ipairs(spans) do
+    if a <= sp[2] and b >= sp[1] then return false end
+  end
+  return true
+end
+
+--- Is span [a, b] of `text` set off by separator `sep` (or an end of the string) on both sides?
+local function setOff(text, a, b, sep)
+  local n = #sep
+  return (a == 1 or (a > n and text:sub(a - n, a - 1) == sep)) and (b == #text or text:sub(b + 1, b + n) == sep)
+end
+
+--- The first span of `text` holding `piece`, set off by `sep` and overlapping none of `spans`; or nil.
+local function findPiece(text, piece, sep, spans)
+  local pos = 1
+  while true do
+    local a, b = text:find(piece, pos, true)
+    if not a then return nil end
+    if setOff(text, a, b, sep) and clear(spans, a, b) then return a, b end
+    pos = a + 1
+  end
+end
+
+--- The spans of `text` (in order) that hold, untouched, a piece slot `cur` already shows (#52 F86): each
+--- element's with wording first (a bare `{id}` is not one: typed words may lead it), then each Text's.
+local function heldSpans(kind, text, sep, cur)
+  local spans = {}
+  for pass = 1, 2 do
+    for _, id in ipairs(type(cur.elements) == "table" and cur.elements or NONE) do
+      local p = TL.Offers(kind, id) and canonicalPiece(cur, id) or ""
+      if (IS_TEXT[id] or false) == (pass == 2) and p ~= "" and p ~= "{" .. id .. "}" then
+        local a, b = findPiece(text, p, sep, spans)
+        if a then spans[#spans + 1] = { a, b } end
+      end
+    end
+  end
+  table.sort(spans, function(x, y) return x[1] < y[1] end)
+  return spans
+end
+
+--- `text`'s element tags with each run of one element's tags (it may repeat) as one: { { from, to, id } }.
+local function tagRuns(text)
+  local runs = {}
+  for _, t in ipairs(elementTags(text)) do
+    local last = runs[#runs]
+    if last and last[3] == t[3] then last[2] = t[2] else runs[#runs + 1] = { t[1], t[2], t[3] } end
+  end
+  return runs
+end
+
+--- `text`, holding no piece the slot shows, cut into pieces appended to `out`: between two element runs at
+--- the first occurrence of blank separator `sep` after the left one (none: one piece, refused later).
+local function splitFree(text, sep, out)
+  local runs, start = tagRuns(text), 1
+  for k = 2, #runs do
+    local from = runs[k - 1][2] + 1
+    local at = text:sub(from, runs[k][1] - 1):find(sep, 1, true)
+    if at then
+      out[#out + 1] = text:sub(start, from + at - 2)
+      start = from + at - 1 + #sep
+    end
+  end
+  out[#out + 1] = text:sub(start)
+end
+
+--- `text` cut into pieces on blank separator `sep` for slot `cur`: each piece the slot already shows,
+--- untouched, kept whole (heldSpans), the words between them cut by splitFree.
+local function splitBlank(kind, text, sep, cur)
+  local pieces, pos = {}, 1
+  for _, sp in ipairs(heldSpans(kind, text, sep, cur)) do
+    splitFree(text:sub(pos, sp[1] - 1), sep, pieces)
+    pieces[#pieces + 1] = text:sub(sp[1], sp[2])
+    pos = sp[2] + 1
+  end
+  splitFree(text:sub(pos), sep, pieces)
+  return pieces
+end
+
+--- The `{...}` spans of `text`, global tokens included: { { from, to }, ... }. Stops at a `{` with no `}`.
+local function braceSpans(text)
+  local out, pos = {}, 1
+  while true do
+    local a = text:find("{", pos, true)
+    local b = a and text:find("}", a + 1, true)
+    if not b then return out end
+    out[#out + 1] = { a, b }
+    pos = b + 1
+  end
+end
+
+--- `text` cut into pieces on each occurrence of separator `sep` (plain text, not a pattern) outside a
+--- `{...}` token, so a custom "-" leaves `{atlas:bags-greenarrow}` whole.
+local function splitPlain(text, sep)
+  local spans, pieces, start, pos = braceSpans(text), {}, 1, 1
+  while true do
+    local a, b = text:find(sep, pos, true)
+    if not a then break end
+    if clear(spans, a, b) then
+      pieces[#pieces + 1] = text:sub(start, a - 1)
+      start = b + 1
+      pos = b + 1
+    else
+      pos = a + 1
     end
   end
   pieces[#pieces + 1] = text:sub(start)
   return pieces
-end
-
---- `text` cut into pieces on each occurrence of separator `sep` (plain text, not a pattern).
-local function splitPlain(text, sep)
-  local pieces, pos = {}, 1
-  while true do
-    local a, b = text:find(sep, pos, true)
-    if not a then
-      pieces[#pieces + 1] = text:sub(pos)
-      return pieces
-    end
-    pieces[#pieces + 1] = text:sub(pos, a - 1)
-    pos = b + 1
-  end
 end
 
 --- Why element tag `{tag}` cannot stand in a slot of kind `kind`, or nil when it can.
@@ -1029,11 +1113,11 @@ local function parsePiece(kind, piece)
   return { id = id, tpl = w }
 end
 
---- Slot string `text`'s entries on separator `sep`, in order; nil and the reason on the first refusal (an
+--- Slot string `text`'s entries for slot `cur` on its separator `sep`, in order; nil and the reason on the first refusal (an
 --- element twice, more than TL.TEXT_MAX Text pieces, or a piece parsePiece refuses). Empty pieces are
 --- skipped.
-local function parseEntries(kind, text, sep)
-  local raw = sep:find("^%s*$") and splitBlank(text, sep) or splitPlain(text, sep)
+local function parseEntries(kind, text, sep, cur)
+  local raw = sep:find("^%s*$") and splitBlank(kind, text, sep, cur) or splitPlain(text, sep)
   local out, seen, texts = {}, {}, 0
   for _, piece in ipairs(raw) do
     piece = trim(piece)
@@ -1124,7 +1208,7 @@ function TL.ParseSlotString(kind, layout, slotKey, text)
   if text == TL.SlotString(kind, layout, slotKey) then return slotFrom(cur, entriesOf(cur)) end
   if chars(text) > TL.SLOT_STRING_MAX then return nil, Lx("Longer than %d characters"):format(TL.SLOT_STRING_MAX) end
   if text:find("%c") then return nil, Lx("One line only") end
-  local entries, why = parseEntries(kind, text, TL.SepText(cur))
+  local entries, why = parseEntries(kind, text, TL.SepText(cur), cur)
   if not entries then return nil, why end
   assignTextIds(entries, cur)
   return slotFrom(cur, entries)

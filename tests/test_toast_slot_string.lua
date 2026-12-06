@@ -156,6 +156,52 @@ test("ToastLayout: on the space separator the words before a tag lead its piece,
   assertEqual(s.tpl.xpMax, "/{value}")
 end)
 
+test("ToastLayout: on the space separator an edit to one piece leaves the untouched pieces as they were (#52 F86)", function()
+  -- red under: the words after a worded element moving to the next one, or a Text merging into its neighbor.
+  local green = { r = 0, g = 1, b = 0, a = 1 }
+  local L = rowLayout(K.ITEM, { elements = { "text2", "amount", "source" }, sep = "space",
+    tpl = { text2 = "Loot:", amount = "{value} held" }, colors = { text2 = green } })
+  local s, why = parse(K.ITEM, L, "Loot: {amount} held {source}!")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "text2,amount,source", "the Text keeps its id")
+  assertEqual(s.tpl.text2, "Loot:"); assertEqual(s.colors.text2.g, 1, "and its color")
+  assertEqual(s.tpl.amount, "{value} held", "the untouched wording stays with its element")
+  assertEqual(s.tpl.source, "{value}!", "the edit lands on the piece it was typed in")
+  s = parse(K.ITEM, L, "Loot: {amount} held {source} now")
+  assertEqual(ids(s.elements), "text2,amount,source"); assertEqual(s.tpl.source, "{value} now")
+  local mid = rowLayout(K.ITEM, { elements = { "amount", "text1", "source" }, sep = "space", tpl = { text1 = "Loot" },
+    colors = { text1 = green } })
+  s = parse(K.ITEM, mid, "{amount} Loot {source} more")
+  assertEqual(ids(s.elements), "amount,text1,source", "a Text between two elements stays a Text")
+  assertEqual(s.tpl.amount, nil); assertEqual(s.tpl.text1, "Loot"); assertEqual(s.colors.text1.g, 1)
+  assertEqual(s.tpl.source, "{value} more")
+  s = parse(K.ITEM, mid, "Total: {amount} Loot {source}")
+  assertEqual(ids(s.elements), "amount,text1,source"); assertEqual(s.tpl.amount, "Total: {value}",
+    "words typed before a bare element lead it")
+end)
+
+test("ToastLayout: on the space separator a gap is cut at its first separator, not only right after the tag (#52 F86)", function()
+  -- red under: "Total: {sessionTotal}, Now: {xpCur}" refused as two elements in one piece.
+  local L = rowLayout(K.XP, { elements = {} })
+  local s, why = parse(K.XP, L, "Total: {sessionTotal}, Now: {xpCur}")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "sessionTotal,xpCur")
+  assertEqual(s.tpl.sessionTotal, "Total: {value},"); assertEqual(s.tpl.xpCur, "Now: {value}")
+  s = parse(K.XP, L, "{xpCur} / {xpCur}")
+  assertEqual(ids(s.elements), "xpCur", "one element's repeated tag stays one piece")
+  assertEqual(s.tpl.xpCur, "{value} / {value}")
+end)
+
+test("ToastLayout: a custom separator never cuts inside a {...} token (#52 F86)", function()
+  -- red under: custom "-" splitting {atlas:bags-greenarrow} and refusing "A { with no }".
+  local L = rowLayout(K.ITEM, { elements = { "source" }, sep = "custom", custom = "-" })
+  local s, why = parse(K.ITEM, L, "{atlas:bags-greenarrow} +{upgradeFull}-{source}")
+  assertTrue(s ~= nil, tostring(why))
+  assertEqual(ids(s.elements), "upgradeFull,source")
+  assertEqual(s.tpl.upgradeFull, "{atlas:bags-greenarrow} +{value}", "the atlas kept whole")
+  assertEqual(s.tpl.source, nil)
+end)
+
 test("ToastLayout: ParseSlotString refuses a bad slot string with the reason, saving nothing (#52 F86 F87)", function()
   -- red under: a string that half-saves, or one that stores an element twice or a tag it cannot draw.
   local L = rowLayout(K.ITEM, { elements = { "name" }, sep = "pipe" })

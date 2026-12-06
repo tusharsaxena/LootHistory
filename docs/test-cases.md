@@ -930,7 +930,7 @@ Total.
 - ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
 - ToastModel: a stored template that does not compile draws the element's default (#52 F84)
 
-### test_toast_slot_string.lua (15)
+### test_toast_slot_string.lua (18)
 
 - ToastTemplate: a Text element's template has no value token, and {value} is unknown in it (#52 F87)
 - ToastLayout: every type offers the four Text elements, unlisted, and NextTextId takes the next free one (#52 F87)
@@ -938,6 +938,9 @@ Total.
 - ToastLayout: a separator change re-joins the slot string (#52 F86)
 - ToastLayout: ParseSlotString splits on the separator into elements, their wording and Text pieces (#52 F86 F87)
 - ToastLayout: on the space separator the words before a tag lead its piece, the last tag's follow it (#52 F86)
+- ToastLayout: on the space separator an edit to one piece leaves the untouched pieces as they were (#52 F86)
+- ToastLayout: on the space separator a gap is cut at its first separator, not only right after the tag (#52 F86)
+- ToastLayout: a custom separator never cuts inside a {...} token (#52 F86)
 - ToastLayout: ParseSlotString refuses a bad slot string with the reason, saving nothing (#52 F86 F87)
 - ToastLayout: a commit with no change answers an equal slot, never the same table (#52 F86)
 - ToastLayout: drag, string, commit and list stay in step (#52 F86)
@@ -3671,7 +3674,7 @@ Total.
 | test_toast_layout.lua | 32 |
 | test_toast_content.lua | 66 |
 | test_toast_template.lua | 19 |
-| test_toast_slot_string.lua | 15 |
+| test_toast_slot_string.lua | 18 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3774,4 +3777,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3223** |
+| **Total** | **3226** |
