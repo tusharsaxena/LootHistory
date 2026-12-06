@@ -17,7 +17,7 @@ and test mode do with it.
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
-| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish. |
+| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… with the sessions list's Delete confirm, #51, and Close). |
 | `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename and delete popups. |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 25 rows, General 10 (the instance offer's five among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
@@ -269,8 +269,8 @@ the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
 520 so Zone keeps room for a full zone name), the summary's AH value and Value (110). The panel stays
 320 px wide, so its tables were rebalanced (the transposed **Gold per hour** table this round built
-went in #50 F70); Session's Total and Per hour are 113 px each, which hold the same value signed (a Costs row), and leave its
-labels 62 px, so they read **Money looted, Items, vendor, Items, AH, Costs** (R7; each row's hover
+went in #50 F70); Session's Total and Per hour are 113 px each, the narrowest that holds the same value signed (a Costs row), and leave its
+labels 62 px, so they read one word each, **Money, Vendor, AH, Costs** (R7; #51, owner 2026-12-06, after "Items, vendor" was cut off in game; each row's hover
 says what it counts). A HUD box holds a full rate with its `/h`.
 
 **The Details window's size** (#46 F66): it opens **920 px** wide (420 high) and resizes no narrower

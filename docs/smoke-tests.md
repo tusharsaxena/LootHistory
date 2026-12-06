@@ -3390,11 +3390,11 @@ form in a window or toast, a blank or green-box icon, or icons in a chat line. R
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
 value** and **Auction value**, each the total large and `<rate> /h` under it, then four chips in two
-rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money looted plus Items,
-vendor; the Auction value box its Money looted plus Items, AH. Under the HUD, **Session**
+rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals the Session table's Money plus Vendor; the Auction value box its Money plus AH; the Session table's labels
+(Money, Vendor, AH, Costs) are whole, none ending in an ellipsis (#51). Under the HUD, **Session**
 (Value / Total / Per hour) and **Activity** (Source / Count, two pairs a row) each have a gold heading
 with a rule, column headers and every second row shaded; there is no **Gold per hour** table (#50 F70). At the panel's width nothing is cut off or overlaps (a long zone name ends in an
-ellipsis before the badge). Fail: a box without the money looted, a table without headers, or text
+ellipsis before the badge). Fail: a box without the money looted, a Session label cut off, a table without headers, or text
 drawn over another. Result:
 
 **FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
@@ -3449,10 +3449,12 @@ with it. Two hint lines close the window. Click a row → the summary opens: the
 class color and the zones, then the Vendor value and Auction value boxes. Under them **Activity**,
 **Top items** (Item / Qty / AH value, names in their quality color) and **By source** (Source /
 Value / Share, in the source colors), each with a gold heading, column headers and shaded rows, and
-the Details and Close buttons centered as a pair in their own row under the last table, above the
-footer and not inside it (#46 F65); both click. Finish a session with only coin looted → the
+the Details, Discard… and Close buttons centered in their own row under the last table, above the
+footer and not inside it (#46 F65; Discard… in the danger color, #51); all three click. Discard… asks
+the Delete confirm with the session's name and date: Cancel keeps it, Accept deletes it and the summary
+closes. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
-frame, a button inside the footer or off center, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
+frame, a button inside the footer or off center, a Discard that deletes without asking, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
 that does not move the HUD's. Result:
 
 **FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
@@ -4492,6 +4494,10 @@ state; a sessions-list row, docked and on the Farm tab, lit on hover in the Hist
 FARM-28 amended (the state colors are the History mark's and the badge's, not the panel's stopwatch),
 and FARM-33 amended (the History mark no longer matched against the panel's stopwatch, which keeps the
 header icons' color).
+
+Added by the owner's follow-ups on #51 (2026-12-06), awaiting the owner, on both clients: FARM-26 amended
+(the Session table's labels one word each, Money, Vendor, AH and Costs, none cut off) and FARM-31 amended
+(the summary's Discard… between Details and Close, asking the Delete confirm).
 
 Added by feedback round 6's whole-branch review (#50, R1, 2026-12-05), awaiting the owner, on both
 clients: HIST-50 amended (the padlock runs `/lh history lock` and prints `settings.windowLocked`, and
