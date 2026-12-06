@@ -269,6 +269,8 @@ modules\TestData.lua
 modules\ToastModel.lua
 # CONVENTIONAL: the toast layout model (feedback round F16-F18, F27); binds NS.Constants at load only.
 modules\ToastLayout.lua
+# CONVENTIONAL: the toast element templates and formats (#52 F84, F85), pure; binds nothing at load.
+modules\ToastTemplate.lua
 # CONVENTIONAL: the toast row content (#38); binds NS.Constants at load only, every other read at
 # call time.
 modules\ToastContent.lua

@@ -93,6 +93,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "%s XP"                                                    XP at level, XP for level (#52 F91)
 --   "%s to level" / "~%dm" / "~%dh %dm"                        Time to level (#52 F91)
 --   "Apprentice" / "Journeyman" / "Expert" / "Artisan"         Proficiency, WoW Forever (#52 F92)
+-- and the toast element templates' reasons a template is refused (modules/ToastTemplate.lua, #52 F84;
+-- %s = the tag, icon or atlas named, %d = the cap) --
+--   "Not text" / "Longer than %d characters" / "One line only" / "A { with no }"
+--   "Unknown tag {%s}" / "Missing {%s}" / "No icon named %s" / "Not an atlas name: %s"
 -- and the farm session's instance offer window (D37, modules/FarmOffer.lua's FO.SHAPES; %s = the instance) --
 --   "You entered %s. Start a farm session?"                               the offer, no session open
 --   "Start session" / "Not now"                                           ...and its two buttons

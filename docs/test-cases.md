@@ -908,6 +908,27 @@ Total.
 - ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
 - ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
+### test_toast_template.lua (18)
+
+- ToastTemplate: a template compiles to texts and the value token (#52 F84)
+- ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
+- ToastTemplate: an unknown tag, a lost token or an open brace does not compile, with the reason (#52 F84)
+- ToastTemplate: a template is at most 64 characters, counted as characters (#52 F84)
+- ToastTemplate: a typed bar is escaped, so a template never injects an escape (#52 F84)
+- ToastTemplate: {atlas:} and {icon:} draw the atlas and the catalog glyph the line height tall (#52 F84)
+- ToastTemplate: FromFormat turns a localized format into the template the editor shows (#52 F84)
+- ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)
+- ToastTemplate: Numbers as reads full or short (#52 F85)
+- ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
+- ToastLayout: each element's value token and value kind (#52 F84 F85)
+- ToastContent: every element's default template compiles on every type that offers it (#52 F84)
+- ToastContent: the default templates draw what the readers drew before (#52 F84)
+- ToastContent: a layout's template words its element on the toast (#52 F84)
+- ToastContent: a nil value hides its worded piece whole, and overflow drops it whole (#52 F84)
+- ToastContent: Money as and Numbers as reach the toast (#52 F85)
+- ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
+- ToastModel: a stored template that does not compile draws the element's default (#52 F84)
+
 ### test_farm_model.lua (36)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
@@ -3630,6 +3651,7 @@ Total.
 | test_toast_model.lua | 41 |
 | test_toast_layout.lua | 32 |
 | test_toast_content.lua | 66 |
+| test_toast_template.lua | 18 |
 | test_farm_model.lua | 36 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3732,4 +3754,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3189** |
+| **Total** | **3207** |

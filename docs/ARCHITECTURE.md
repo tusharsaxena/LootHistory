@@ -60,7 +60,8 @@ owner's facade every surface paints through) and applies the profile's choice ri
 exists and first on every profile event. The loot toasts (#38) are `modules/GainFeed.lua` (the
 pre-gate gain feed, the one sender of `Ka0s_LootHistory_Gain`), `modules/Progress.lua` (the experience
 and skill-up observer), `core/CompatGain.lua` (their client reads), the pure `modules/ToastModel.lua`
-(config, filter, keys, merge) and `modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
+(config, filter, keys, merge), `modules/ToastTemplate.lua` (the element templates and formats, #52) and
+`modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
 three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `modules/ToastSample.lua`
 (the sample toasts) and `modules/ToastBlizz.lua` (Blizzard alert hiding), with their settings page in
 `settings/SchemaToasts.lua` and `settings/PanelToasts.lua`. The toast presets (#46) are the data

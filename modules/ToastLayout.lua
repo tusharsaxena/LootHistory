@@ -33,6 +33,10 @@ local C = NS.Constants
 -- slots holds an element. The overflow rule is Compose's: drop elements from the end, then let the
 -- row ellipsize the first.
 --
+-- A layout also carries `fmt` (#52 F84, F85): { [id] = { tpl, money, num } }, sparse, each element's
+-- template on this toast type and its money and number formats (modules/ToastTemplate.lua); Normalize
+-- drops what does not compile or does not apply.
+--
 -- The element READERS (what an element draws for a payload) are modules/ToastContent.lua's; this
 -- file names the elements and owns the layout's shape. Binds NS.Constants at load only.
 
@@ -209,6 +213,34 @@ local REMOVED = {
 -- (Normalize on read, and core/Database.lua's v24 step in place).
 local RENAMES_V24 = { [K.ITEM] = { upgrade = "upgradeFull" } }
 TL.RENAMES, TL.REMOVED, TL.RENAMES_V24 = RENAMES, REMOVED, RENAMES_V24   -- tests
+
+-- #52 F84: each element's one value token, the tag its template must keep: {diff} on the two upgrade
+-- elements, {value} on every other.
+local DIFF_IDS = { upgradeFull = true, upgradeShort = true }
+
+--- The value token element `id`'s template must keep: "diff" or "value".
+function TL.ValueToken(id) return DIFF_IDS[id] and "diff" or "value" end
+
+-- #52 F85: what an element's value is, per kind, for the editor's Money as / Numbers as: "money" on the
+-- money-valued elements, "count" on the count-valued ones; nil takes no format.
+local VALUE_KIND = {
+  [K.GOLD] = { change = "money", amount = "money", bags = "money", sessionTotal = "money", perHour = "money" },
+  [K.ITEM] = { price = "money", ah = "money", vendor = "money",
+               change = "count", amount = "count", bags = "count", sessionTotal = "count" },
+  [K.CURRENCY] = { change = "count", amount = "count", progress = "count", sessionTotal = "count",
+                   weeklyCap = "count", remaining = "count" },
+  [K.REPUTATION] = { change = "count", progress = "count", sessionTotal = "count", remaining = "count" },
+  [K.APPEARANCE] = { change = "count" },
+  [K.XP] = { change = "count", sessionTotal = "count", perHour = "count", remaining = "count", rested = "count",
+             xpCur = "count", xpMax = "count" },
+  [K.SKILL] = { change = "count", progress = "count", remaining = "count" },
+}
+
+--- What element `id`'s value is on kind `kind`: "money", "count" or nil (no format applies).
+function TL.ValueKind(kind, id)
+  local t = VALUE_KIND[kind]
+  return t and t[id] or nil
+end
 
 local LISTS, OFFERS, NOOPS, GATED = {}, {}, {}, {}
 for kind, own in pairs(OWN) do
@@ -497,18 +529,57 @@ local function iconOf(v)
   return nil
 end
 
+--- One element's stored `fmt` entry (#52 F84, F85), clean: a template that compiles for its value
+--- token (its compiled segments put in `sink[id]` when a sink is given), a money format on a money-valued
+--- element and a number format on a count-valued one, each a known word other than the default. Answers
+--- nil when nothing is left.
+local function normFmtEntry(raw, kind, id, sink)
+  if type(raw) ~= "table" then return nil end
+  local e, TT = {}, NS.ToastTemplate
+  if type(raw.tpl) == "string" then
+    local c = TT.Compile(raw.tpl, TL.ValueToken(id))
+    if c then
+      e.tpl = raw.tpl
+      if sink then sink[id] = c end
+    end
+  end
+  local vk = TL.ValueKind(kind, id)
+  if vk == "money" and TT.MONEY_OK[raw.money] and raw.money ~= "coins" then e.money = raw.money end
+  if vk == "count" and TT.NUMBER_OK[raw.num] and raw.num ~= "full" then e.num = raw.num end
+  return next(e) ~= nil and e or nil
+end
+
+--- A stored layout's `fmt` (#52 F84: { [id] = { tpl, money, num } }, sparse), clean: only elements the
+--- kind offers on this client, each entry by normFmtEntry. Nil when nothing is left.
+local function normFmt(raw, kind, sink)
+  if type(raw) ~= "table" then return nil end
+  local out
+  for id, f in pairs(raw) do
+    local e = type(id) == "string" and TL.Offers(kind, id) and normFmtEntry(f, kind, id, sink) or nil
+    if e then
+      out = out or {}
+      out[id] = e
+    end
+  end
+  return out
+end
+
 --- A clean copy of stored layout `raw` for kind `kind`: every slot present in TL.SLOTS order, each
 --- element the kind offers kept once per slot (an element may sit in several slots, F36), the
 --- separator, color mode and style validated; the retired bottom row's elements folded onto the end of
 --- Row 3 (#51 F81), then a stored `sub` slot's elements moved into a row's left slot (F44); `icon` kept
---- only for TL.ICON_KINDS (F46). Nothing stored (not a table) answers the default. Never writes `raw`.
-function TL.Normalize(raw, kind)
+--- only for TL.ICON_KINDS (F46); `fmt` cleaned (#52 F84, F85: a template that does not compile is
+--- dropped, so its element draws its default), each kept template's compiled segments put in
+--- `sink[id]` when a sink table is given (the toast model's cache, so a template compiles once per
+--- build). Nothing stored (not a table) answers the default. Never writes `raw`.
+function TL.Normalize(raw, kind, sink)
   if type(raw) ~= "table" or type(raw.slots) ~= "table" then return TL.Default(kind) end
   local out = { kind = kind, slots = {} }
   for _, slot in ipairs(TL.SLOTS) do out.slots[slot] = normSlot(raw.slots[slot], kind) end
   foldRetiredRow(out, raw.slots, kind)
   if raw.slots.sub ~= nil then migrateSub(out, raw.slots.sub, kind) end
   if TL.ICON_KINDS[kind] then out.icon = iconOf(raw.icon) end
+  out.fmt = normFmt(raw.fmt, kind, sink)
   return out
 end
 
