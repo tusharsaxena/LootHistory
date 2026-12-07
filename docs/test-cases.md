@@ -3442,7 +3442,7 @@ Total.
 - Client shape: the README opens on the dual-client WoW badge and the supported-clients sentence
 - Client shape: the CLAUDE.md gate and DEPENDENCIES.md name both suite runs
 - Client shape: docs/forever-quirks.md carries the vendored Forever catalog, then its own section
-- Client shape: the ARCHITECTURE per-client table names every declared feature and source
+- Client shape: the module-map per-client table names every declared feature and source
 - Client shape: each declared feature's answer is the running client's
 - Client shape: a declared feature's event rows exist where it is declared and are absent elsewhere
 - Client shape: docs/smoke-tests.md names each check's client and carries the WoW Forever theme
