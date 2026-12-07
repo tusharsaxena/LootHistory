@@ -110,5 +110,5 @@ Farm insights' pane (about 1 MB kept for the session) took the Retail run past t
 | B2 | done | e7e6e92b |
 | B3 | done | 1a248bb1 |
 | R1 | done | 83d08a35 |
-| L1 | | |
+| L1 | done | 9ef9c4c4 |
 | R2 | | |
