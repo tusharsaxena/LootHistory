@@ -55,7 +55,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 36 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 39 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80) |
+| FARM-1 to 41 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -3580,6 +3580,34 @@ subzone text → the Zone column reads the zone alone. Fail: the subzone of anot
 rather than the one with the most time, one star for the whole zone, a pre-#51 session starred against a
 subzoned one, a subzone line in the Details log, or a Lua error. Result:
 
+**FARM-40. The Farm tab's Insights view (#48).** Client: both. With three or more saved sessions in
+two or more zones (or `/lh farm test`), open History → **Farm** → it opens on **Sessions**, the list as
+before, with **Sessions** pressed in the header band. Click **Insights** → the list gives way to five
+tiles (sessions, time farmed, total value, value per hour, best per hour), a column per session under
+**Value per hour by session** in date order with a gold line across it at the average (named in the
+heading), then the **By zone**, **Top items** and **Money** tables; a **Gross / Net** switch shows at the
+band's right end and the hint reads "Click a zone to list its sessions alone. Click the best tile for
+its summary." Check the value per hour tile against the tiles beside it: total value over time farmed,
+not the average of the sessions' rates. Hover a trend column → its day, place and rate. Hover the best
+tile → the session's name, place, character and day; click it → that session's summary opens. Hover a
+Top items row → the item's tooltip. Click a **By zone** row → the Zone filter reads that zone and
+subzone and every number narrows to it. Fail: the pane drawing before Insights is clicked, a rate that
+is the mean of the sessions' rates, a By zone row that does not filter, or a Lua error. Result:
+
+**FARM-41. Insights follows the tab's filters, Measure, Gross / Net and saved view (#48).** Client: both.
+On History → **Farm** → **Insights**: pick a character in **Character** → the tiles and tables count
+that character's sessions alone; type a zone in Search → the same. Cycle **Measure** → the total value,
+the rates and the Money table's Gross and Net rows change, and under Money the Top items still rank by
+AH value. Click **Net** on the band → the totals and rates drop by the costs, and the farm panel's own
+Gross / Net switch shows Net too (the same setting). Clear the filters until no session matches → the
+pane reads "No saved farm sessions match the filters." alone. Click **Save**, close the window,
+`/reload`, reopen History → **Farm** → it opens on Insights; **Reset** → it opens on Sessions. Leave
+the tab open in Insights and finish a farm session → the new session shows in the numbers within a
+moment. Turn on `/lh farm test` → the tab opens on Sessions over every character; click **Insights**
+→ the six sample sessions fill every tile, the trend and the four zone and subzone rows. Fail: a
+filter, the Measure or Gross / Net the numbers ignore, a saved view that forgets Insights, a sample with
+empty tables, or a Lua error. Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -4461,6 +4489,13 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result:
 
 ## Pending sign-off
+
+Added by the farm insights (#48, `docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md`,
+2026-12-07), awaiting the owner, on both clients: FARM-40, new (the Farm tab's Sessions / Insights switch,
+the tiles with value per hour as total over time, the trend and its average, By zone's click filtering,
+the best tile opening its summary, Top items' item tooltips), and FARM-41, new (Insights following the
+Character, Zone and Search filters, the Measure and the HUD's Gross / Net, the empty line, the saved view,
+a finished session showing while it is open, and the test sample).
 
 Amended by the preset layouts (PL1, the owner's SmokeTest1 profile,
 `docs/superpowers/specs/2026-12-06-preset-layouts-design.md`, 2026-12-06), awaiting the owner, on both

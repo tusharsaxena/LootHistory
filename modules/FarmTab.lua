@@ -13,8 +13,11 @@ local L = NS.L
 --   the tab     every character's saved sessions in Farm:ActiveStore() (the test sample in test mode,
 --               the simulation's store while one runs), filtered by Search (name or zone), Character
 --               and Zone; Date, Character, Zone, Active, Total, Gross/h and the best-per-zone star.
---               A header band names it, cycles the Measure (part of the tab's saved view) and says
---               what a click does. The open session is not listed: it is on the panel.
+--               A header band names it, switches Sessions / Insights (#48), cycles the Measure (both
+--               part of the tab's saved view) and says what a click does. The open session is not
+--               listed: it is on the panel. Insights is modules/FarmInsightsView.lua's pane, built
+--               the first time it shows, over the same filter and Measure, on the HUD's Gross / Net
+--               (the switch the band shows while Insights is up).
 --   the rows    FT.Entry, the column builders, the click routes (summary, Details, the menu) and
 --               the Rename and Delete popups, read at call time by the panel's sessions list
 --               (modules/FarmPanel.lua) too.
@@ -28,11 +31,17 @@ local BAR_H, GAP = 22, 4
 local COALESCE = 0.25
 local MEASURES = { "money", "vendor", "ah" }
 local MEASURE_WORD = { money = "Money", vendor = "Vendor", ah = "AH" }
+local VIEWS = { "sessions", "insights" }
+local VIEW_WORD = { sessions = "Sessions", insights = "Insights" }
+local VIEW_TIP = { sessions = "The saved sessions, one row each.",
+  insights = "How farming went across the sessions listed: rates, zones, items and money." }
+local VIEW_W = 66
 local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
 FT.HINT = "Click a row for its summary. Double-click for its full record. Right-click to rename or delete."
+FT.INSIGHTS_HINT = "Click a zone to list its sessions alone. Click the best tile for its summary."
 
-FT.sortKey, FT.sortAsc, FT.measure = "date", false, nil
+FT.sortKey, FT.sortAsc, FT.measure, FT.view = "date", false, nil, nil
 
 local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
@@ -51,6 +60,11 @@ end
 --- Headline value setting it used to follow).
 function FT.Measure()
   return FT.measure or "ah"
+end
+
+--- The view the Farm tab shows: "sessions" (the list) or "insights" (#48).
+function FT.View()
+  return FT.view == "insights" and "insights" or "sessions"
 end
 
 --- One list entry for saved session `s` of character `char` in store `kind`, at `measure` on `basis`
@@ -301,6 +315,38 @@ function FT:CycleMeasure()
   self:Refresh()
 end
 
+--- The Sessions / Insights switch's click (#48): the view, then a repaint.
+function FT:SetView(v)
+  v = v == "insights" and "insights" or nil
+  if FT.view == v then return end
+  FT.view = v
+  debug("farm tab view -> %s", FT.View())
+  self:Refresh()
+end
+
+local function buildViewSwitch(self, bar)
+  self.viewSeg = {}
+  local prev
+  for _, v in ipairs(VIEWS) do
+    local b = NS.Browser.MakeFlatButton(bar, L[VIEW_WORD[v]], VIEW_W, 18, function() FT:SetView(v) end,
+      { tooltip = L[VIEW_TIP[v]] })
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 0, 0) else b:SetPoint("LEFT", self.title, "RIGHT", 10, 0) end
+    self.viewSeg[v], prev = b, b
+  end
+  return prev
+end
+
+-- The Gross / Net switch at the band's right end, shown while Insights is up: the HUD's row, as the
+-- panel's docked list's switch writes it (F9).
+local function buildBasisSwitch(self, bar)
+  local FH = NS.FarmHud
+  local host = CreateFrame("Frame", nil, bar)
+  host:SetSize(2 * FH.SEG_W, FH.SEG_H)
+  host:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+  self.basisHost = host
+  self.basisSeg = FH.Switch(host, function(v) NS.FarmPanel:SetBasis(v) end, 0)
+end
+
 local function buildHeader(self, pane)
   local bar = CreateFrame("Frame", nil, pane)
   bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
@@ -312,9 +358,11 @@ local function buildHeader(self, pane)
   self.title:SetText(L["Saved sessions"])
   self.title:SetTextColor(NS.SkinColor("text.heading"))
   -- A toolbar button on the tab's header band: CHROME, its tooltip centered above it (AD-92-LH).
+  local switch = buildViewSwitch(self, bar)
   self.measureBtn = NS.Browser.MakeFlatButton(bar, measureLabel(), 96, 18, function() FT:CycleMeasure() end,
-    { tooltip = L["Which value the Total and Gross/h columns show."] })
-  self.measureBtn:SetPoint("LEFT", self.title, "RIGHT", 10, 0)
+    { tooltip = L["Which value the Total and Gross/h columns and the Insights view show."] })
+  self.measureBtn:SetPoint("LEFT", switch, "RIGHT", 10, 0)
+  buildBasisSwitch(self, bar)
   self.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   NS.Skin.Font(self.hint)
   self.hint:SetPoint("LEFT", self.measureBtn, "RIGHT", 10, 0)
@@ -334,6 +382,12 @@ function FT:Attach(pane)
   host:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -GAP)
   host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
   self.host = host
+  -- The Insights pane's frame, filled by modules/FarmInsightsView.lua the first time it shows.
+  local insights = CreateFrame("Frame", nil, pane)
+  insights:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -GAP)
+  insights:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
+  insights:Hide()
+  self.insights = insights
   self.list = FarmList.New(host, {
     columns = FT.Columns(TAB_KEYS, TAB_WIDTHS),
     sortKey = FT.sortKey, sortAsc = FT.sortAsc,
@@ -345,11 +399,32 @@ function FT:Attach(pane)
   self:Refresh()
 end
 
---- Repaint the tab from the shared filter, the store the lists read and the measure.
+-- The band and the panes for the view: the switch pressed, the Gross / Net switch and the hint, and
+-- which pane shows.
+local function paintView(self)
+  local view = FT.View()
+  local insights = view == "insights"
+  for v, b in pairs(self.viewSeg) do NS.FarmHud.SetPressed(b, v == view) end
+  self.basisHost:SetShown(insights)
+  if insights then NS.FarmHud.PaintSwitch(self.basisSeg, NS.FarmPanel.Basis()) end
+  self.hint:SetPoint("RIGHT", insights and self.basisHost or self.bar, insights and "LEFT" or "RIGHT", -4, 0)
+  self.hint:SetText(L[insights and FT.INSIGHTS_HINT or FT.HINT])
+  self.host:SetShown(not insights)
+  self.insights:SetShown(insights)
+end
+
+--- Repaint the tab from the shared filter, the store the lists read and the measure: the list, or
+--- the Insights pane (built here, the first time it shows).
 function FT:Refresh()
   if not self.list then return end
   local measure = self.Measure()
   self.measureBtn.text:SetText(measureLabel())
+  paintView(self)
+  if FT.View() == "insights" then
+    NS.FarmInsightsView:Attach(self.insights)
+    NS.FarmInsightsView:Refresh()
+    return
+  end
   local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), NS.Browser:CurrentFilter("Farm"), measure)
   local list = self.list
   list.sortKey, list.sortAsc = FT.sortKey, FT.sortAsc
@@ -366,10 +441,11 @@ end
 
 -- ── the tab's view (P11), suggestions and lifecycle ──────────────────────────────────────────
 
--- The sort and the measure ride in the Farm view, so Save, Reset and Clear reach them. A stored
--- column this tab does not have (a view migrated from History's) reads as Date, newest first.
+-- The sort, the measure and the view (#48) ride in the Farm view, so Save, Reset and Clear reach
+-- them. A stored column this tab does not have (a view migrated from History's) reads as Date,
+-- newest first; a stored view other than Insights reads as Sessions.
 local function captureView(v)
-  v.sortKey, v.sortAsc, v.farmMeasure = FT.sortKey, FT.sortAsc, FT.measure
+  v.sortKey, v.sortAsc, v.farmMeasure, v.farmView = FT.sortKey, FT.sortAsc, FT.measure, FT.view
 end
 
 local function applyView(view)
@@ -379,6 +455,7 @@ local function applyView(view)
     FT.sortKey, FT.sortAsc = "date", false
   end
   FT.measure = MEASURE_WORD[view.farmMeasure or ""] and view.farmMeasure or nil
+  FT.view = view.farmView == "insights" and "insights" or nil
 end
 FT._captureView, FT._applyView = captureView, applyView
 

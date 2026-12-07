@@ -358,7 +358,8 @@ function List:Visible() return self.visible end
 --   tbl:SetRows(rows)        the rows to draw (an array of cell arrays; a cell is text, { text, token },
 --                            or { text, rgb = { r, g, b } } for a hue no token names: an item's
 --                            quality, a source's color), each column's `token` when a cell names none;
---                            a row's `tip` field, { kind, a, b }, is its hover (FL.ShowTip, F23)
+--                            a row's `tip` field, { kind, a, b }, is its hover (FL.ShowTip, F23), and
+--                            its `onClick` field, fn(button), its click (the Insights By zone row, #48)
 --   tbl:Place(y)             anchor it `y` px under the parent's top and show it; answers the y under it
 --   tbl:Hide()               hide it and every row
 --
@@ -458,6 +459,7 @@ local function tableRow(self, i)
     if t then return t[1], t[2], t[3] end
     return nil
   end)
+  row:SetScript("OnMouseUp", function(r, button) if r.onClick then r.onClick(button) end end)
   self.rows[i] = row
   return row
 end
@@ -475,7 +477,7 @@ function Table:SetRows(rows)
   self.shown = #rows
   for i, cells in ipairs(rows) do
     local row = tableRow(self, i)
-    row.tip = cells.tip
+    row.tip, row.onClick = cells.tip, cells.onClick
     for c, col in ipairs(self.spec.columns) do paintCell(row.cells[c], cells[c] or "", col) end
     -- Every second row striped; the others' stripe drawn clear, so the texture is never hidden.
     local r, g, b, a = NS.SkinColor("list.stripe")

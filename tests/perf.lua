@@ -7,9 +7,10 @@
 -- Exit code is non-zero on a failed check. `--out` writes the scenarios as the JSON record the
 -- vendored runner keeps in its bundle; the table below is what its `perf` suite counts.
 --
--- CEILINGS (measured 2026-10-31, Lua 5.1.5). Each is a pinned number, never derived from the run
--- that checks it. The three zeros are the claims themselves: a dropped line and a combat BAG_UPDATE
--- allocate nothing. reconcileCleanBags is real work: 118120 bytes for one pass over 216 occupied
+-- CEILINGS (measured 2026-10-31, Lua 5.1.5; the dropped-line zeros re-measured 2026-12-07, #44). Each
+-- is a pinned number, never derived from the run that checks it. The three zeros are the claims
+-- themselves: a dropped line with nothing listening (no toast feed, no farm session) and a combat
+-- BAG_UPDATE allocate nothing. reconcileCleanBags is real work: 118120 bytes for one pass over 216 occupied
 -- slots with nothing changed (about 547 per slot, the snapshot the diff reads), behind the debounce
 -- and never in combat, so its ceiling is that work plus 5%. Raise one only by re-measuring and saying
 -- why beside it; a rise is the finding.
@@ -26,8 +27,11 @@ local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBa
 -- farmGain (#39, farm spec §11.2) is recorded the same way: each tallied gain appends one packed log
 -- line, a string by design, so its bytes are the log's growth and not a leak; the suite pins the
 -- tally rules (tests/test_farm_model.lua) and the bucket's nesting (tests/test_perf.lua).
+-- lootDroppedToasted (#44, measured 2026-12-07) is scenario 1's dropped line with the toast feeds on:
+-- the gated line still reaches the toasts, which build or merge a row (about 17 KB per line), work the
+-- player asked for. Recorded beside the zeros so a rise is seen, never gated.
 local RECORDED_ONLY = { tallyItemCold = true, tallyItemWarm = true, tooltipBlockReplay = true,
-                        toastMerge200 = true, farmGain = true }
+                        toastMerge200 = true, farmGain = true, lootDroppedToasted = true }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -85,12 +89,16 @@ local function measure(name, n, fn)
   collectgarbage("collect"); collectgarbage("collect")
   collectgarbage("stop")
   -- A full collect halves an oversized Lua stack, so the next deep call regrows it: 1776 bytes billed
-  -- once, to whichever scenario ran first (0.9 B/iter here). One call under the stopped collector
-  -- pays that outside the measured loop.
-  fn()
+  -- once, to whichever scenario ran first (0.9 B/iter at 2000 iterations). One loop(1, fn) under the
+  -- stopped collector pays that outside the measured loop. `before` and `t0` are declared first so
+  -- that call sits at the same register base as the measured one: declared after it, they raised the
+  -- measured call's base past what the single call had grown, and the regrowth landed inside the
+  -- loop anyway (measured 2026-12-07).
+  local before, t0
+  loop(1, fn)
   scans = 0
-  local before = collectgarbage("count")
-  local t0 = os.clock()
+  before = collectgarbage("count")
+  t0 = os.clock()
   loop(n, fn)
   local t1 = os.clock()
   local after = collectgarbage("count")
@@ -103,15 +111,32 @@ end
 
 -- Scenario 1 — zero overhead (performance-§2/§9): a DROPPED loot line (below the quality gate, the
 -- common in-raid case) through the bracketed handler with capture off allocates no more than the
--- unbracketed body.
+-- unbracketed body, and with NOTHING LISTENING neither allocates at all. Since the toasts (#38) the
+-- collector still hands a gated line to GainFeed (toasts show what capture leaves out), so with a
+-- toast feed on the line builds and merges a toast. The zero claim is about the case it was written
+-- for: toasts off and no farm session, so `GainFeed.on` is false for these two rows and restored after
+-- (#44, measured 2026-12-07: 0.0 B/iter both; with the default toast feeds on, about 17 KB/iter).
 NS.db.profile.settings.qualityThreshold = 5
 NS.Collector:RefreshUpvalues()
 local line = string.format(mocks.LOOT_ITEM_SELF, "|cffa335ee|Hitem:211296::::::::80:::::|h[Vial]|h|r")
 NS.Perf.on = false
+local savedFeedOn = NS.GainFeed.on
+NS.GainFeed.on = false
 local bracketed = measure("lootDroppedBracketed", 2000, function() NS.Collector:OnChatMsgLoot(nil, line) end)
 local bare = measure("lootDroppedBare", 2000, function() NS.Collector._lootLine(NS.Collector, line) end)
+NS.GainFeed.on = savedFeedOn
 check("zero-overhead: dropped loot line, capture off", bracketed.bytesPerIter <= bare.bytesPerIter,
   ("%.1f B/iter bracketed vs %.1f bare"):format(bracketed.bytesPerIter, bare.bytesPerIter))
+
+-- Scenario 1b — the same dropped line with the toast feeds listening (#44): the gated line reaches
+-- GainFeed and builds or merges a toast. Real work behind the player's own toasts, so recorded, not
+-- gated (see RECORDED_ONLY). The feeds are cleared after, so scenario 7 starts from empty.
+check("harness: a toast feed listens for items", NS.GainFeed.on and NS.GainFeed.wants.ITEM)
+measure("lootDroppedToasted", 2000, function() NS.Collector:OnChatMsgLoot(nil, line) end)
+for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
+  local f = NS.Toasts:Feed(fid)
+  if f then f:Clear() end
+end
 
 -- Scenario 2 — an in-combat BAG_UPDATE storm is dirty bits only: no allocation after warm-up, no scan.
 mocks.InCombatLockdown = function() return true end

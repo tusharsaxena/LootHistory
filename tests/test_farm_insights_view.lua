@@ -1,0 +1,325 @@
+-- tests/test_farm_insights_view.lua — the Farm tab's Sessions / Insights switch and the Insights pane
+-- (modules/FarmTab.lua, modules/FarmInsightsView.lua; #48,
+-- docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md): built the first time it shows,
+-- the switch in the tab's saved view, the shared filter, the Measure and the HUD's Gross / Net
+-- honored, the empty state, the test sample, a By zone row's click and the best tile's click.
+--
+-- After tests/test_farm_tab.lua, with the whole addon brought up. Every case runs on a scratch
+-- db.global.farm with time() on a test clock, and closes every window it opened.
+
+local T = _G.LH_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local F, FT, FP, FD, FM, B = NS.Farm, NS.FarmTab, NS.FarmPanel, NS.FarmDetails, NS.FarmModel, NS.Browser
+local FV = NS.FarmInsightsView
+local T0 = os.time({ year = 2026, month = 11, day = 27, hour = 23, min = 0, sec = 0 })
+local clock = { t = T0 }
+
+local function chat(fn)
+  local cf = M.DEFAULT_CHAT_FRAME
+  local old = cf.AddMessage
+  cf.AddMessage = function() end
+  local ok, err = pcall(fn)
+  cf.AddMessage = old
+  if not ok then error(err, 0) end
+end
+
+--- Run `body()` on a scratch farm store, the clock at T0, the browser closed after; the tab's view,
+--- sort and measure and the HUD's basis put back.
+local function world(body)
+  local g, p = NS.db.global, NS.db.profile.settings
+  local saved = { g.farm, p.farm.panel, p.farm.details, p.visibility, p.farm.hudBasis,
+    FT.sortKey, FT.sortAsc, FT.measure, FT.view }
+  g.farm, p.farm.panel, p.farm.details, p.visibility = {}, {}, {}, "always"
+  clock.t = T0
+  local realTime = M.time
+  rawset(M, "time", function(t) if t then return os.time(t) end return clock.t end)
+  local ok, err = pcall(body)
+  NS.SimStores.farm, NS.State.testFarm = nil, nil
+  FD:Hide(); FP:Hide()
+  if B:GetWindow() then B:SelectTab("History"); B._forgetLive("Farm"); B:Hide() end
+  rawset(M, "time", realTime)
+  g.farm, p.farm.panel, p.farm.details, p.visibility, p.farm.hudBasis = saved[1], saved[2], saved[3], saved[4], saved[5]
+  FT.sortKey, FT.sortAsc, FT.measure, FT.view = saved[6], saved[7], saved[8], saved[9]
+  if not ok then error(err, 0) end
+end
+
+local function me() return NS.Util.PlayerKey() end
+
+local function finished(char, id, at, zone, activeSec, gold, sub)
+  local s = FM.New(at, id, char, "MAGE", zone)
+  s.money = { KILL = gold * 10000 }
+  s.costs = { REPAIR = 10 * 10000 }
+  s.activeSec, s.runningSince = activeSec, nil
+  s.endedAt, s.endReason = at + activeSec, "manual"
+  s.primaryZone, s.primarySubzone = zone, sub
+  s.name = FM.Place(s)
+  s.items = { [7] = { link = "|Hitem:7|h[Apple]|h", q = 1, qty = 10, vu = 1000, au = 5000, src = { KILL = 10 } } }
+  s.totals = FM.Totals(s)
+  s.mobRing, s.mobPos, s.lastSeen = nil, nil, nil
+  return s
+end
+
+local function put(store, s)
+  store[s.char] = store[s.char] or { sessions = {}, nextId = 1 }
+  table.insert(store[s.char].sessions, s)
+  store[s.char].nextId = math.max(store[s.char].nextId, s.id + 1)
+end
+
+-- Mine: Isle of Dorn (Rambleshire) 1 h for 500g and Ringing Deeps 30 min for 400g; Alt's Isle of
+-- Dorn (Rambleshire) 1 h for 900g.
+local function seed()
+  local store = F:LiveStore()
+  put(store, finished(me(), 1, T0 - 3 * 86400, "Isle of Dorn", 3600, 500, "Rambleshire"))
+  put(store, finished(me(), 2, T0 - 86400, "Ringing Deeps", 1800, 400))
+  put(store, finished("Alt-Realm", 1, T0 - 2 * 86400, "Isle of Dorn", 3600, 900, "Rambleshire"))
+  return store
+end
+
+local function open()
+  B:Show(); B:SelectTab("Farm"); B:SetCharSet(nil)
+end
+
+local function tile(key) return FV.tiles[key].value:GetText() end
+
+-- ── the switch ───────────────────────────────────────────────────────────────────────────────
+
+test("FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows", function()
+  -- red under: the pane built with the tab (a cost the player who never opens Insights pays).
+  world(function()
+    seed()
+    open()
+    assertEqual(FT.View(), "sessions")
+    assertEqual(FV.pane, nil, "not built yet")
+    assertTrue(FT.host:IsShown()); assertFalse(FT.insights:IsShown())
+    assertFalse(FT.basisHost:IsShown(), "the Gross / Net switch shows with Insights alone")
+    assertEqual(FT.hint:GetText(), FT.HINT)
+    FT:SetView("insights")
+    assertEqual(FT.View(), "insights")
+    assertTrue(FV.pane == FT.insights, "built into the tab's Insights frame")
+    assertTrue(FT.insights:IsShown()); assertFalse(FT.host:IsShown())
+    assertTrue(FT.basisHost:IsShown())
+    assertEqual(FT.hint:GetText(), FT.INSIGHTS_HINT)
+    assertEqual(FT.viewSeg.sessions.text:GetText() .. "|" .. FT.viewSeg.insights.text:GetText(), "Sessions|Insights")
+    FT.viewSeg.sessions:__fire("OnClick")
+    assertEqual(FT.View(), "sessions", "the Sessions half switches back")
+    assertTrue(FT.host:IsShown()); assertFalse(FT.insights:IsShown())
+  end)
+end)
+
+test("FarmInsights view: the switch is part of the tab's saved view", function()
+  -- red under: the view kept outside the view table (Save, Reset and Clear would not reach it).
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    local v = B:CaptureView()
+    assertEqual(v.farmView, "insights")
+    FT._applyView({ sortKey = "date", farmView = "sessions" })
+    assertEqual(FT.view, nil, "Sessions is the stock value")
+    FT._applyView({ sortKey = "date", farmView = "insights" })
+    assertEqual(FT.View(), "insights")
+    FT._applyView({ sortKey = "date", farmView = "bogus" })
+    assertEqual(FT.View(), "sessions", "an unknown view reads as Sessions")
+    FT:SetView("sessions")
+    assertEqual(B:CaptureView().farmView, nil)
+  end)
+end)
+
+-- ── the numbers on screen ────────────────────────────────────────────────────────────────────
+
+test("FarmInsights view: tiles, tables and the trend over every character's sessions", function()
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    assertEqual(tile("sessions"), "3")
+    assertEqual(tile("time"), "2:30")
+    -- AH, gross: 1,800g money plus 3 x 10 apples at 50s.
+    assertEqual(T.coinLetters(tile("value")), "1,815g")
+    assertEqual(T.coinLetters(tile("rate")), "726g")
+    assertEqual(T.coinLetters(tile("best")), "905g", "Alt's hour in Rambleshire")
+    assertTrue(FV.trendStrip:IsShown(), "the trend")
+    assertTrue(FV.avgLine:IsShown(), "with its average")
+    assertTrue(FV.zoneTable:IsShown() and FV.itemTable:IsShown() and FV.moneyTable:IsShown())
+    -- By zone, best value per hour first: the Deeps' 810g/h over Rambleshire's 705g/h (its own rate,
+    -- 1,410g over two hours, below its best session's 905g/h).
+    assertEqual(T.coinLetters(FV.zoneTable:RowText(1)), "Ringing Deeps|1|0:30|405g|810g|810g")
+    assertEqual(T.coinLetters(FV.zoneTable:RowText(2)), "Isle of Dorn - Rambleshire|2|2:00|1,410g|705g|905g")
+    assertEqual(T.coinLetters(FV.itemTable:RowText(1)), "Apple|30|15g")
+    assertEqual(T.coinLetters(FV.moneyTable:RowText(4)), "Costs|-30g")
+  end)
+end)
+
+test("FarmInsights view: the shared Character, Zone and Search filters narrow it", function()
+  -- red under: Insights summing the store, not the tab's filter.
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    B:SetCharSet({ [me()] = true })
+    assertEqual(tile("sessions"), "2")
+    B:SetCharSet(nil)
+    B:SetZoneSet({ ["Isle of Dorn - Rambleshire"] = true })
+    assertEqual(tile("sessions"), "2")
+    assertEqual(B:CurrentFilter("Farm").zone["Isle of Dorn - Rambleshire"], true)
+    B:SetZoneSet(nil)
+    B:SetSearchText("deeps")
+    assertEqual(tile("sessions"), "1")
+  end)
+end)
+
+test("FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers", function()
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    FT:CycleMeasure()   -- Money
+    assertEqual(T.coinLetters(tile("value")), "1,800g")
+    assertTrue(FV.moneyTable:RowText(5):find("(Money)", 1, true) ~= nil, "the money table names the measure")
+    FT:CycleMeasure()   -- Vendor
+    assertEqual(T.coinLetters(tile("value")), "1,803g")
+    FT:CycleMeasure()   -- AH
+    FP:SetBasis("net")
+    M.__fireTimers()
+    FT:Refresh()
+    assertEqual(FV.model.basis, "net")
+    assertEqual(T.coinLetters(tile("value")), "1,785g", "30g of repairs off")
+    assertEqual(T.coinLetters(FV.moneyTable:RowText(6)), "Net (AH)|1,785g")
+    FT.basisSeg.gross:__fire("OnClick")
+    M.__fireTimers()
+    FT:Refresh()
+    assertEqual(FP.Basis(), "gross", "the band's switch writes the HUD's row")
+    assertEqual(T.coinLetters(tile("value")), "1,815g")
+  end)
+end)
+
+test("FarmInsights view: the trend's scale and its average line's height", function()
+  -- red under: the scale taken from a negative average, or a line drawn for an average at or below zero.
+  local function b(...)
+    local out = {}
+    for i, c in ipairs({ ... }) do out[i] = { count = c } end
+    return out
+  end
+  assertEqual(FV.TrendTop(b(100, 300), 200), 300, "the tallest column")
+  assertEqual(FV.TrendTop(b(100), 200), 200, "the average when it is taller")
+  assertEqual(FV.TrendTop(b(-50, -20), -35), 1, "nothing above zero reads 1, as the strip does")
+  assertEqual(FV.AverageShare(150, 300, 2), 0.5)
+  assertEqual(FV.AverageShare(-35, 1, 2), nil, "a loss has no height")
+  assertEqual(FV.AverageShare(0, 1, 2), nil)
+  assertEqual(FV.AverageShare(nil, 1, 2), nil)
+  assertEqual(FV.AverageShare(100, 300, 0), nil, "no column")
+end)
+
+test("FarmInsights view: on Net with the costs above the earnings the average line hides", function()
+  -- red under: a line placed off a negative scale (near the top, or below the strip over its labels).
+  world(function()
+    local store = F:LiveStore()
+    for i, gold in ipairs({ 1, 2, 120 }) do
+      local s = finished(me(), i, T0 - (4 - i) * 86400, "Isle of Dorn", 3600, gold)
+      s.items, s.costs = {}, { REPAIR = 100 * 10000 }
+      s.totals = FM.Totals(s)
+      put(store, s)
+    end
+    open()
+    FT:SetView("insights")
+    FT:CycleMeasure()   -- Money
+    FP:SetBasis("net")
+    M.__fireTimers()
+    FT:Refresh()
+    assertEqual(FV.model.basis, "net")
+    assertTrue(FV.model.trend.average < 0, "a loss overall")
+    assertTrue(FV.trendStrip:IsShown(), "the trend still draws")
+    assertFalse(FV.avgLine:IsShown(), "no line for a negative average")
+    FP:SetBasis("gross")
+    M.__fireTimers()
+    FT:Refresh()
+    assertTrue(FV.avgLine:IsShown(), "gross earns, so the line is back")
+  end)
+end)
+
+test("FarmInsights view: the average line draws above the trend's columns", function()
+  -- red under: the line a texture on the strip itself, under its child-frame columns.
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    -- (The mock's CreateTexture answers the frame it is called on, so the line is its host here.)
+    assertTrue(FV.avgHost ~= nil and FV.avgLine ~= FV.trendStrip, "not a texture of the strip's own")
+    assertTrue(rawget(FV.avgHost, "__parent") == FV.trendStrip, "a child frame of the strip")
+    assertTrue(FV.avgLine:IsShown())
+  end)
+end)
+
+test("FarmInsights view: no sessions to sum shows the empty line alone", function()
+  world(function()
+    open()
+    FT:SetView("insights")
+    assertTrue(FV.emptyText:IsShown())
+    assertEqual(FV.emptyText:GetText(), FV.EMPTY)
+    assertFalse(FV.tiles.sessions.frame:IsShown())
+    assertFalse(FV.trendStrip:IsShown()); assertFalse(FV.zoneTable:IsShown())
+    seed()
+    FT:Refresh()
+    assertFalse(FV.emptyText:IsShown(), "sessions put the view back")
+    assertTrue(FV.tiles.sessions.frame:IsShown())
+  end)
+end)
+
+-- ── the clicks ───────────────────────────────────────────────────────────────────────────────
+
+test("FarmInsights view: a By zone row's click filters the tab to that zone and subzone", function()
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    local row = FV.zoneTable:Row(2)
+    row:__fire("OnMouseUp", "LeftButton")
+    assertEqual(B:CurrentFilter("Farm").zone["Isle of Dorn - Rambleshire"], true)
+    assertEqual(tile("sessions"), "2")
+    assertFalse(FV.PickZone(""), "a session with no zone filters nothing")
+  end)
+end)
+
+test("FarmInsights view: the best tile's click opens that session's summary", function()
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    local got
+    local real = FD.OpenSummary
+    FD.OpenSummary = function(_, ref) got = ref end
+    local ok, err = pcall(function() FV.tiles.best.frame:__fire("OnMouseUp", "LeftButton") end)
+    FD.OpenSummary = real
+    if not ok then error(err, 0) end
+    assertEqual(got.store .. ":" .. got.char .. ":" .. got.id, "live:Alt-Realm:1")
+  end)
+end)
+
+-- ── test mode ────────────────────────────────────────────────────────────────────────────────
+
+test("FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones", function()
+  -- red under: Insights reading Store() (the sample would never show) or the sample's numbers kept
+  -- after the end. The model is read, not drawn: tests/test_farm_insights.lua pins what the sample
+  -- fills, and the cases above pin the drawing, so this case adds no table rows to the shared heap.
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    chat(function() FP:SetTestMode(true) end)
+    M.__fireTimers()
+    assertEqual(FT.View(), "sessions", "the sample opens on the stock view, as the Measure does")
+    assertEqual(FT.StoreKind(), "test")
+    local m = FV.Model()
+    assertEqual(m.count, #NS.FarmTestData.SESSIONS, "every character's sample sessions")
+    assertEqual(#m.zones, 4, "four zone and subzone pairs")
+    assertEqual(#m.trend.points, #NS.FarmTestData.SESSIONS)
+    assertTrue(#m.items >= 4, "the sample's items")
+    assertEqual(m.tiles.best.e.ref.store, "test", "the best tile opens a sample summary")
+    chat(function() FP:SetTestMode(false) end)
+    M.__fireTimers()
+    assertEqual(FT.StoreKind(), "live")
+    assertEqual(FV.Model().count, 2, "the real sessions again, scoped to Current")
+  end)
+end)

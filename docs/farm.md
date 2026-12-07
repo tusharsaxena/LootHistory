@@ -18,7 +18,9 @@ and test mode do with it.
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
-| `modules/FarmTab.lua` | The History window's Farm tab, the shared row actions and the rename, delete and discard popups. |
+| `modules/FarmTab.lua` | The History window's Farm tab, its Sessions / Insights switch, the shared row actions and the rename, delete and discard popups. |
+| `modules/FarmInsights.lua` | Pure: the Insights view's numbers over the sessions the Farm tab's filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
+| `modules/FarmInsightsView.lua` | The Farm tab's Insights pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
@@ -406,6 +408,47 @@ session is gone; the footer keeps its usual content. The meta lines cut rather
 than wrap and the window's height is the sum of what it places (the body, an 8 px gap, the button
 row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-31.
 
+## Insights (#48)
+
+The History window's **Farm** tab opens on **Sessions** (the list above). The switch on its header band
+turns it to **Insights**, a summary of the same sessions: one home for saved sessions and one set of
+filters. Insights honors the tab's Search, Character and Zone (the tab has no Date filter) and its
+Measure, and reads the HUD's Gross / Net (`settings.farm.hudBasis`), whose switch the band shows at its
+right end while Insights is up, writing the same row as the panel's and the docked list's switches.
+The switch is part of the tab's saved view (`farmView`, [schema.md](schema.md)).
+
+`modules/FarmInsights.lua` is the pure half. `FI.Collect(store, kind, f, matches)` gathers the entries
+the filter passes (`FarmTab.Matches`), oldest first, each with the `{ store, char, id }` reference the
+farm windows open a session by; `FI.Build(entries, measure, basis)` answers what the pane draws:
+
+| Part | What it holds |
+|---|---|
+| Tiles | Sessions, time farmed, total value, value per hour and the best session per hour. Value per hour is the total over the time (every session's value over every session's active seconds), never a mean of the sessions' rates. |
+| Trend | One point per session with a rate, in date order; its average is the headline value per hour, so the tile and the line agree. |
+| By zone | One row per zone and subzone (`FarmModel.Place`, as the Zone column and filter name them): sessions, time, value, the zone's own rate and its best session's, best rate first, a zone with no rate last. |
+| Top items | The ten items with the most value across the sessions, summed by item id, at the measure's price. Money prices no item, so under it the list ranks at AH (the vendor price where there is no AH price, F8). |
+| Money | Looted money, the items at vendor and at AH price, the costs, and the total gross and net at the measure. |
+
+A session under `MIN_RATE_SEC` adds its value and time to the sums but has no rate: it is never the
+best and draws no trend point. A sum's rate needs one session with a rate of its own, so a zone whose
+sessions are all that short reads a dash for its rates and sorts last however much time they add up
+to, and so does the headline when every session listed is. The trend's average line shows only above
+zero (on Net, costs above the earnings give it no height on the strip), on a frame over the columns. No new capture, no saved data and no schema step: Insights reads the
+sessions `Farm:ActiveStore()` holds, so test mode's sample and a simulation's store show in it too.
+
+`modules/FarmInsightsView.lua` draws it in a scroll frame: the five tiles and the trend through the
+Insights tab's `LibKa0s-Charts-1.0` context (`Analytics._newCharts`: the library's cards and a strip of
+columns, with a line in `sem.gold` across it at the average), then By zone, Top items and Money as
+`FarmList.Table`s (Top items' rows are `FarmDetails.TopRows`, the summary's). A By zone row's click puts
+its zone and subzone in the tab's Zone filter (`B:SetZoneSet`, through a table row's `onClick`); the best
+tile's click opens that session's summary. With nothing to sum the pane shows one line, "No saved farm
+sessions match the filters." The pane is built on the first refresh that finds Insights shown and
+redrawn only while it is on screen, from the Farm tab's own refreshes (the filter bar, Measure,
+`FARM_CHANGED` for finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat
+or while closed. Without the library it says the farm insights are unavailable, as the Insights tab
+does. Test mode and the per-tab view rule reopen the tab on its stock view, Sessions, as they reset the
+Measure. Smokes FARM-40 and FARM-41.
+
 ## Tooltips (F23)
 
 Every farm window explains itself on hover: the panel, the sessions list, the Details window, the
@@ -472,8 +515,8 @@ finished sessions over the History sample's characters, over six days, in Isle o
 the Ringing Deeps twice and Hallowfall once, each filed under a subzone (`subSec` and
 `primarySubzone`, named for its place, #51 F80; Isle of Dorn two of them, so four stars) and carrying
 40 log lines, built from a fixed seed so two builds for one time are equal. The
-Farm tab, the panel's docked sessions list and the Session summary and Details windows read it
-through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
+Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
+Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
 (`B:OnFarmSampleChanged`, the per-tab views' preview rule). Nothing writes the sample, so Rename and
 Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never
