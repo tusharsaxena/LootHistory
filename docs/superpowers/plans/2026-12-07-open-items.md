@@ -44,4 +44,4 @@ re-vendors the tag (provenance line back to tagged shape) → merge LootHistory 
 | C1 | done | 2a04fdac |
 | V1 | done | 185830d4 |
 | H1 | done | 1942987a |
-| R1 | pending | |
+| R1 | done | LibKa0s f97e3704; 5cbaa3fb, d2f08451 |
