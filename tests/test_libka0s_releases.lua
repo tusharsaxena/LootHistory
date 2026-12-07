@@ -790,7 +790,7 @@ test("v1.118.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.118.0")
     return lib.MODULES
   end
-  assertEqual(modules("LibKa0s-ForeverDB-1.0").ForeverDB, 4)
+  assertTrue(modules("LibKa0s-ForeverDB-1.0").ForeverDB >= 4) -- 5 since v1.127.0, pinned at v1.128.0
   assertEqual(modules("LibKa0s-Media-1.0").Media, 14)
   assertTrue(T.KIT_VERSION >= 65) -- 67 since v1.121.0, pinned there
 end)
@@ -838,7 +838,7 @@ end)
 test("v1.123.0: the vendored minors and the kit revision match the release", function()
   local function mods(major) return T.mocks.LibStub(major, true).MODULES end
   assertEqual(mods("LibKa0s-Core-1.0").CorePixel, 2)
-  assertEqual(mods("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 15)
+  assertTrue(mods("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 15) -- 16 since v1.127.0, pinned at v1.128.0
   assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowser, 3)
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 39); assertEqual(o.OptionsSwitch, 2); assertEqual(o.OptionsIconChooser, 1)
@@ -849,7 +849,7 @@ test("v1.123.0: the vendored minors and the kit revision match the release", fun
   assertTrue(T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true) ~= nil, "the TooltipBlock major ships")
   assertTrue(mods("LibKa0s-Feed-1.0").Feed >= 2) -- 3 since v1.124.0, pinned there
   assertTrue(mods("LibKa0s-Feed-1.0").FeedModel >= 4) -- 5 since v1.124.0, pinned there
-  assertEqual(T.KIT_VERSION, 68)
+  assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
 -- v1.124.0 (2026-12-01; Loot History feedback round 2, rebased onto v1.123.0 by the owner's ruling F40): LibKa0s-Feed-1.0
@@ -863,7 +863,7 @@ test("v1.124.0: the vendored minors and the kit revision match the release", fun
   assertTrue(feed.MODULES.FeedRowFit >= 1); assertTrue(feed.MODULES.FeedInput >= 2); assertTrue(feed.MODULES.FeedPreview >= 1)
   assertTrue(type(feed.PreviewRow) == "function", "Feed.PreviewRow")
   assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs, 18)
-  assertEqual(T.KIT_VERSION, 68)
+  assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
 -- v1.124.1 (2026-12-02, the hotfix of Ka0sAddonsCommonTasks docs/2026-12-02-LIBKA0S_V1_124_1_HOTFIX): every payload
@@ -879,7 +879,7 @@ test("v1.124.1: the vendored minors and the kit revision match the release", fun
   assertTrue(feed.FeedModel >= 6); assertTrue(feed.FeedRow >= 5)
   assertTrue(feed.FeedRowFit >= 2); assertTrue(feed.FeedPreview >= 2)
   assertEqual(mods("LibKa0s-Callout-1.0").Callout, 7)
-  assertEqual(T.KIT_VERSION, 68)
+  assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
 -- v1.125.0 (unreleased, branch feat/2026-12-03-lh-toast-feedback-43; Loot History feedback round 3, #43 F45, F47,
@@ -890,10 +890,10 @@ test("v1.125.0: the vendored minors and the kit revision match the release", fun
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.125.0")
   assertTrue(feed.MODULES.Feed >= 4) -- 5 since v1.126.0, pinned there
-  assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
+  assertTrue(feed.MODULES.FeedModel >= 7); assertTrue(feed.MODULES.FeedRow >= 6) -- 8 and 7 since v1.128.0, pinned there
   assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
   assertEqual(feed.MODULES.FeedPreview, 3)
-  assertEqual(T.KIT_VERSION, 68)
+  assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
 -- v1.126.0 (unreleased, branch feat/2026-12-04-lh-feedback-45; Loot History feedback round 4, #45 F50): WidgetsHeader 4
@@ -907,8 +907,30 @@ test("v1.126.0: the vendored minors and the kit revision match the release", fun
   assertEqual(W.MODULES.Widgets, 31)
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.126.0")
-  assertEqual(feed.MODULES.Feed, 5); assertEqual(feed.MODULES.FeedModel, 7); assertEqual(feed.MODULES.FeedRow, 6)
+  assertEqual(feed.MODULES.Feed, 5)
+  assertTrue(feed.MODULES.FeedModel >= 7); assertTrue(feed.MODULES.FeedRow >= 6) -- 8 and 7 since v1.128.0, pinned there
   assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
   assertEqual(feed.MODULES.FeedPreview, 3)
-  assertEqual(T.KIT_VERSION, 68)
+  assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
+end)
+
+-- v1.128.0 (unreleased, branch feat/2026-12-07-lh-suite-hook; this addon's open items, plan
+-- docs/superpowers/plans/2026-12-07-open-items.md, K1), carrying v1.127.0, which this addon never vendored on its
+-- own: v1.127.0 moved ForeverDB to 5, added LibKa0s-Recipes-1.0 (key 1.1.1: Recipes, RecipesForever, GatherNodes),
+-- DebugLogDiagnostics to 16 and the kit to 70 (mock_recipes.lua); v1.128.0 moves FeedModel to 8 and FeedRow to 7
+-- (style.glowThickness, style.glowIntensity; Feed key 5.8.7.3.3.3) and the kit to 71 (Kit.run afterSuite).
+test("v1.128.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.128.0")
+    return lib.MODULES
+  end
+  assertEqual(mods("LibKa0s-ForeverDB-1.0").ForeverDB, 5)
+  local r = mods("LibKa0s-Recipes-1.0")
+  assertEqual(r.Recipes, 1); assertEqual(r.RecipesForever, 1); assertEqual(r.GatherNodes, 1)
+  assertEqual(mods("LibKa0s-DebugLog-1.0").DebugLogDiagnostics, 16)
+  local feed = mods("LibKa0s-Feed-1.0")
+  assertEqual(feed.Feed, 5); assertEqual(feed.FeedModel, 8); assertEqual(feed.FeedRow, 7)
+  assertEqual(feed.FeedRowFit, 3); assertEqual(feed.FeedInput, 3); assertEqual(feed.FeedPreview, 3)
+  assertEqual(T.KIT_VERSION, 71)
 end)

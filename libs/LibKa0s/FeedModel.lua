@@ -41,11 +41,14 @@
 -- after the title); style iconZoom (0..ICON_ZOOM_MAX, default ICON_ZOOM), iconAlpha and barAlpha (0..1,
 -- default 1), and the icon's own edge, iconBorderFromSkin (true) over iconBorderStyle, iconBorderSize
 -- (1) and iconBorderColor (ICON_BORDER_COLOR). Every default is the old look.
+-- Minor 8 (Loot History, plan 2026-12-07 K1): style glowThickness (whole px, GLOW_THICKNESS_MIN..
+-- GLOW_THICKNESS_MAX, default GLOW_THICKNESS 2) and glowIntensity (the breath's peak alpha, 0..1,
+-- default GLOW_INTENSITY 0.7). The defaults are the old glow.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 7
+local MODEL_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -148,6 +151,8 @@ M.BAR_TRACK_COLOR = { 0, 0, 0, 0.5 }   -- the Default skin's own `bar.bg`
 M.ICON_BORDER_COLOR = { 0, 0, 0, 1 }   -- the icon's own edge off the skin: black, the HUD's
 M.ICON_ZOOM, M.ICON_ZOOM_MAX = 0.07, 0.3   -- the icon's crop on every side
 M.BAR_HEIGHT, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX = 2, 1, 12   -- px
+M.GLOW_THICKNESS, M.GLOW_THICKNESS_MIN, M.GLOW_THICKNESS_MAX = 2, 1, 4   -- whole px (minor 8)
+M.GLOW_INTENSITY = 0.7   -- the glow's breath at its peak, an alpha (minor 8)
 M.FONT_SIZE, M.FONT_SIZE2 = 12, 10
 
 -- == the snapshot =============================================================================
@@ -243,6 +248,9 @@ local function snapStyle(raw)
   s.barTrack = bool(rawget(raw, "barTrack"), false)
   s.barTrackColor = colorOr(rawget(raw, "barTrackColor"), M.BAR_TRACK_COLOR)
   s.glowColor = colorOr(rawget(raw, "glowColor"), M.GLOW_COLOR)
+  local gt = within(rawget(raw, "glowThickness"), M.GLOW_THICKNESS_MIN, M.GLOW_THICKNESS_MAX, M.GLOW_THICKNESS)
+  s.glowThickness = floor(gt + 0.5)
+  s.glowIntensity = within(rawget(raw, "glowIntensity"), 0, 1, M.GLOW_INTENSITY)
   s.barAlpha = within(rawget(raw, "barAlpha"), 0, 1, 1)
   s.iconZoom = within(rawget(raw, "iconZoom"), 0, M.ICON_ZOOM_MAX, M.ICON_ZOOM)
   s.iconAlpha = within(rawget(raw, "iconAlpha"), 0, 1, 1)
