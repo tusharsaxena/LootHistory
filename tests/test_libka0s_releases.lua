@@ -914,7 +914,7 @@ test("v1.126.0: the vendored minors and the kit revision match the release", fun
   assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
--- v1.128.0 (unreleased, branch feat/2026-12-07-lh-suite-hook; this addon's open items, plan
+-- v1.128.0 (vendored first from branch feat/2026-12-07-lh-suite-hook, then from the tag; this addon's open items, plan
 -- docs/superpowers/plans/2026-12-07-open-items.md, K1), carrying v1.127.0, which this addon never vendored on its
 -- own: v1.127.0 moved ForeverDB to 5, added LibKa0s-Recipes-1.0 (key 1.1.1: Recipes, RecipesForever, GatherNodes),
 -- DebugLogDiagnostics to 16 and the kit to 70 (mock_recipes.lua); v1.128.0 moves FeedModel to 8 and FeedRow to 7

@@ -4504,21 +4504,6 @@ Added by the open items (`docs/superpowers/plans/2026-12-07-open-items.md`, H1, 
 owner, on both clients: TOAST-37, new (the highlight glow 1 UI unit wide, breathing up to a 0.4 peak, on an
 upgrade and a new-look toast, test mode's samples and live ones, across a skin switch).
 
-Added by the farm insights (#48, `docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md`,
-2026-12-07), awaiting the owner, on both clients: FARM-40, new (the Farm tab's Sessions / Insights switch,
-the tiles with value per hour as total over time, the trend and its average, By zone's click filtering,
-the best tile opening its summary, Top items' item tooltips), and FARM-41, new (Insights following the
-Character, Zone and Search filters, the Measure and the HUD's Gross / Net, the empty line, the saved view,
-a finished session showing while it is open, and the test sample).
-
-Amended by the preset layouts (PL1, the owner's SmokeTest1 profile,
-`docs/superpowers/specs/2026-12-06-preset-layouts-design.md`, 2026-12-06), awaiting the owner, on both
-clients: PRESET-14 rewritten (each preset's layouts by the table: Intermediate the owner's SmokeTest1,
-the appearance's *Chest (Plate)*, the skill-up's rank or expansion per client), PRESET-13, TOAST-2,
-TOAST-25, TOAST-28, TOAST-33 and TOAST-35 amended (a new profile's layouts are Advanced's: Upgrade short
-beside the item's name, Vendor price alone in Row 3 left, reputation's Standing on Row 3), FOREVER-24
-amended (Proficiency in the default skill-up's Row 3, no default money Held by container).
-
 Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-33 (the
 other client's element refused as not available here), TOAST-34 (an atlas typo refused, Escape after a
 refused commit brings the stored template back, the applies line keeps XP and AH in capitals), TOAST-35
