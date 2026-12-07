@@ -1534,10 +1534,11 @@ Total.
 - the copy window's buffer text is the whole buffer, in order
 - InitSummary reports name, version, schema, active profile, and record count
 
-### test_layers.lua (14)
+### test_layers.lua (15)
 
 - Layers: NS.Constants.LAYERS names its strata by the standard's tier keys
 - Layers: no strata literal and no absolute level in the addon's own code
+- Layers: every frame level the addon writes names a LAYERS.LEVEL band (frame-layering-§5)
 - Layers: the Tooltip page's icon browser takes MODAL and POPUP from the layers table
 - Layers: the History window is the on-demand window tier, toplevel and clamped
 - Layers: the farm panel is the persistent window tier, toplevel and clamped (#39)
@@ -3442,7 +3443,7 @@ Total.
 - Client shape: the README opens on the dual-client WoW badge and the supported-clients sentence
 - Client shape: the CLAUDE.md gate and DEPENDENCIES.md name both suite runs
 - Client shape: docs/forever-quirks.md carries the vendored Forever catalog, then its own section
-- Client shape: the ARCHITECTURE per-client table names every declared feature and source
+- Client shape: the module-map per-client table names every declared feature and source
 - Client shape: each declared feature's answer is the running client's
 - Client shape: a declared feature's event rows exist where it is declared and are absent elsewhere
 - Client shape: docs/smoke-tests.md names each check's client and carries the WoW Forever theme
@@ -3756,7 +3757,7 @@ Total.
 | test_browsertable.lua | 89 |
 | test_export.lua | 41 |
 | test_debuglog.lua | 21 |
-| test_layers.lua | 14 |
+| test_layers.lua | 15 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 16 |
@@ -3847,4 +3848,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3284** |
+| **Total** | **3285** |

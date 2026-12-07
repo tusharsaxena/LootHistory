@@ -378,8 +378,6 @@ end
 
 local PANEL = { panel = true }
 local BOX_H = 34                    -- the preview's placeholder before its first paint
-local HIT_LEVEL = 20                -- the hit frames' level over the row's own
-local SLOT_LEVEL = { icon = 2, tr = 1 }   -- over the title's frame, whose empty slot spans the line
 
 local function paintText(fs, token)
   NS.Skin.Text(fs, token, PANEL)
@@ -514,7 +512,7 @@ local ROW_D = {
 --- answer the icon's square, and a hit frame there would sit unseen over the title or the corner count.
 local function placeHits(ctx, row, empty, noIcon)
   local R, frame, sel = row:Regions(), row:Frame(), TLP.Slot()
-  local level = (tonumber(frame.GetFrameLevel and frame:GetFrameLevel()) or 0) + HIT_LEVEL
+  local level = (tonumber(frame.GetFrameLevel and frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.LAYOUT_HIT
   for _, slot in ipairs(TL.SLOTS) do
     local b, r = ctx._tlHits[slot], R and rectOf(R, slot)
     if slot == "icon" and noIcon then r = nil end
@@ -523,7 +521,7 @@ local function placeHits(ctx, row, empty, noIcon)
       b:SetPoint("TOPLEFT", frame, "TOPLEFT", r.x, r.y)
       b:SetSize(math.max(r.w, 1), math.max(r.h, 1))
       b.rect = r
-      b:SetFrameLevel(level + (SLOT_LEVEL[slot] or 0))
+      b:SetFrameLevel(level + (C.LAYERS.LEVEL.LAYOUT_HIT_SLOT[slot] or 0))
       b.selected, b.empty = slot == sel or nil, empty[slot]
       paintHit(b)
       b:Show()

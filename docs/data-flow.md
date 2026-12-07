@@ -151,9 +151,9 @@ Where each kind enters (toast spec §5):
 - **The currency and money lines.** The decision is made first, then the line is written or dropped, then one send carries `recorded`, `record` and `gated`. An unlisted currency (no list id while the ledger is on) still drops before anything is consumed and sends nothing.
 - **The holdings diff.** `writeNet` (`modules/Reconciler.lua`) holds `ReasonFor`'s answer in a local (still one call per key) and calls `GainFeed:FromDiff` for a positive delta of the player's own holder (or, for a currency, the warband holder an account-wide currency is filed under) that is not a forced pass (`forceReason`, as on an `UNTRACKED` login pass, or `drift`) and not a move between the account's holders (`L.HOLDER_MOVE_REASON`). `FromDiff` sends only what the feed claims leave, with the diff's reason as the source, and `recorded` from `Reconciler:RowAllowed`. A genesis pass returns before `writeNet`, and the diff never runs in combat, so these gains arrive after the pull.
 - **Reputation and appearances.** The reputation send goes at the end of the handler, once the gates have decided, so it carries `recorded` and `gated` and a loss reaches the feed with the ledger off or the source muted. An appearance is sent on collection only (IN), with `newLook` read before the gates.
-- **Experience and skill-ups** (`modules/Progress.lua`, no row of their own): the XP delta against an in-memory baseline, and a coalesced profession scan; see [ARCHITECTURE.md](ARCHITECTURE.md#event-subscriptions).
+- **Experience and skill-ups** (`modules/Progress.lua`, no row of their own): the XP delta against an in-memory baseline, and a coalesced profession scan; see [§ Event subscriptions](#event-subscriptions).
 
-**The feed claims** live in `GainFeed.claims`, apart from the Reconciler's own `claims`, in the same `Ledger.PostClaim` shape. `GainFeed:SendChat` posts one for a chat gain that wrote no row, while `trackLedger` is on (money keys as `g`); a recorded gain needs none, because the Reconciler's claim takes its delta before `writeNet`. `FromDiff` consumes them (`Ledger.ConsumeClaim`), `R:Flush` holds them through a combat deferral beside its own (`GainFeed:HoldClaims`), and `flushBody` prunes them beside its own while the feed is on (`GainFeed:PruneClaims`). A chat line that lands after its diff has already committed is the one case that toasts twice ([ARCHITECTURE.md § Known limitations](ARCHITECTURE.md#known-limitations)).
+**The feed claims** live in `GainFeed.claims`, apart from the Reconciler's own `claims`, in the same `Ledger.PostClaim` shape. `GainFeed:SendChat` posts one for a chat gain that wrote no row, while `trackLedger` is on (money keys as `g`); a recorded gain needs none, because the Reconciler's claim takes its delta before `writeNet`. `FromDiff` consumes them (`Ledger.ConsumeClaim`), `R:Flush` holds them through a combat deferral beside its own (`GainFeed:HoldClaims`), and `flushBody` prunes them beside its own while the feed is on (`GainFeed:PruneClaims`). A chat line that lands after its diff has already committed is the one case that toasts twice ([known-limitations.md](known-limitations.md)).
 
 ### Hot-path upvalues
 
@@ -290,7 +290,7 @@ Items in transit are *holdings-only* until they resolve: they sit in the `mail` 
 - **Send to an own alt.** The `SendMail` post-hook stages `State.pendingMail`; `MAIL_SEND_SUCCESS` confirms it. The plan pairs the loss in bags with the alt's mail: the sender writes an `OUT ALT_MAIL` now, and the alt's `IN ALT_MAIL` waits until it takes the mail; the two halves are written apart, so neither carries a `pairId` (the alt's `mail` column, `escrow.mailOwn`, `escrow.mailAlt`, `escrow.mailMoney` and `escrow.mailMoneyAlt` grow as the in-flight credit). Attachment gold that left is a gold `OUT ALT_MAIL` the same way; postage stays `OUT MAIL_SEND`. The staged send is used up only as far as it paired, so a money-only pass that lands before the bag change leaves the items staged for the next pass; `expires` retires anything left.
 - **Taking mail.** The own-origin part (`mailOwn`) consumes `mailOwn`: what an own alt sent (`mailAlt`, a subset) is an `IN ALT_MAIL` mail to bags (the alt's move landing), the rest of it (an auction's return) a `MOVE`; what is left is an `IN` (`MAIL`, or `AH` for auction mail) from outside. Gold taken while `escrow.mailMoney` is owed is an `IN ALT_MAIL` mail to money for the part an alt sent since Phase 7 (`escrow.mailMoneyAlt`, taken first) and a `MOVE` for the rest (gold sent before Phase 7, whose pair v13 already turns into an OUT + IN), except while a sale mail's payout is live (`State.soldMail`: it stays `IN AH_SOLD`) or when the `TakeInboxMoney` hook saw a sender who is not an own holder (`State.mailTaken`: another player's gold is a gain).
 - **Post.** A post hook records `State.pendingPost[itemID]`; the item leaving bags and appearing in the owned-auction list is a `MOVE` to `me/auctions`, and the deposit is `OUT AH_POST_FEE`.
-- **Exit.** An auction that leaves the owned list is held as an *exit* (`escrow.exits[id] = { n, ts }`) until it resolves: it comes back by mail (a return: own-origin mail, so the take is a `MOVE`), a sale mail names it (item `OUT AH_SOLD`; the gold arrives `IN AH_SOLD` when the money is taken), or `EXIT_TTL` = 30 days passes and it is booked as sold. Exits are kept per item, not per auction, so with several auctions of one item out the reason labels can be wrong (net counts stay right); see [ARCHITECTURE.md § Known limitations](ARCHITECTURE.md#known-limitations).
+- **Exit.** An auction that leaves the owned list is held as an *exit* (`escrow.exits[id] = { n, ts }`) until it resolves: it comes back by mail (a return: own-origin mail, so the take is a `MOVE`), a sale mail names it (item `OUT AH_SOLD`; the gold arrives `IN AH_SOLD` when the money is taken), or `EXIT_TTL` = 30 days passes and it is booked as sold. Exits are kept per item, not per auction, so with several auctions of one item out the reason labels can be wrong (net counts stay right); see [known-limitations.md](known-limitations.md).
 
 ### Login and resume: `UNTRACKED`
 
@@ -300,7 +300,7 @@ The bank and the warband tabs are not part of that scan: outside a banker the cl
 
 ### Combat
 
-A handler in combat does **nothing but set a dirty bit**, or, for `CURRENCY_DISPLAY_UPDATE`, add to the per-id accumulator (a table write, no allocation after a currency's first event). No scan, plan, claim or row work runs; `PLAYER_REGEN_ENABLED` flushes once. A login in combat defers the scan and its genesis stamp to the same edge. The six handlers that do run in combat are the `LibKa0s-Perf` buckets (`core/PerfSetup.lua`, [performance.md](performance.md)).
+A handler in combat does **nothing but set a dirty bit**, or, for `CURRENCY_DISPLAY_UPDATE`, add to the per-id accumulator (a table write, no allocation after a currency's first event). No scan, plan, claim or row work runs; `PLAYER_REGEN_ENABLED` flushes once. A login in combat defers the scan and its genesis stamp to the same edge. The fourteen handlers that do run in combat are the `LibKa0s-Perf` buckets (`core/PerfSetup.lua`, [performance.md](performance.md)).
 
 ## Daily rollup
 
@@ -402,6 +402,111 @@ second out: whatever really changed in the bags, purse or currencies while the s
 those events is written as [`UNTRACKED`](#login-and-resume-untracked) drift, the same answer the
 addon gives after a disable and enable. A stand-down needs no scan of its own, because the
 Reconciler's stand-up rescan covers it.
+
+## Event subscriptions
+
+Spilled from [ARCHITECTURE.md](ARCHITECTURE.md#event-subscriptions) (documentation-§3); the hub keeps a summary.
+
+**One event table and one hook table** (`core/Dispatch.lua`, LootHistory#37). Every capture event
+below that is not the lifecycle's own `PLAYER_ENTERING_WORLD` or the window's `PLAYER_REGEN_*` pair
+is a row of `NS.EVENT_ROWS` (`{ event, owner, target, fn, unit? }`), and every `hooksecurefunc`
+row a row of `NS.HOOK_ROWS` (`{ name, owner, fn, tbl?, install? }`). The eight capture modules and the
+toast feeds append their rows at file load, so row order is TOC order and equals the stand-up order: Attribution (ten
+`bus` rows, six on WoW Forever, which has no keystone, the player-only `spell` row, five hooks), AttributionOut (six `out` rows, thirteen
+hooks), Collector (three `bus` rows), Reputation (one `bus` row), Appearance (two `bus` rows, on both
+clients since #43: on WoW Forever they serve the toasts alone), Progress (five `bus` rows under three owners, #38: `ProgressXP` has `PLAYER_XP_UPDATE` and `PLAYER_LEVEL_UP`, `ProgressSkill` has `SKILL_LINES_CHANGED` and `CHAT_MSG_SKILL`, and `ProgressRegen` has `PLAYER_REGEN_ENABLED`), Reconciler (sixteen `ledger` rows, fourteen on WoW Forever), Farm (five rows, #39: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (#51 F80) and `PLAYER_DEAD` on the `farm` target, `PLAYER_FLAGS_CHANGED` for `player` on `farmUnit`, registered only while a farm session is open), Toasts (two `toasts` rows, the combat edges, on the private `Toasts.__rows` target, #38). Each module's Enable and
+Disable call `NS.RegisterRows(owner, targetObj, targetKey)` / `NS.UnregisterRows(owner)` instead of a
+hand-written list, and `row.registered` is true only while a registration is live; hooks go in once
+per session through `NS.InstallHookRows(owner)` under the module's latch. Every live handler is
+`NS.Deliver(row, event, ...)` (hooks: `NS.DeliverHook`), whose one hook point, `NS.RealEventFilter`,
+is nil until the simulator sets it. `NS.DeliverAll(event, ...)` walks the registered rows (or
+`hook:<name>` the installed hook rows) in order under `pcall`, which is how a simulated event reaches
+exactly the handlers the client would call. `TRADE_ACCEPT_UPDATE` and the two
+`PLAYER_INTERACTION_MANAGER_FRAME_*` events have two rows each, on two targets, and `BuyMerchantItem`
+two hook rows (`StampVendor`, then `StampOut("BUY")`). `tests/test_dispatch.lua` pins the
+(target, event) set against a pre-refactor snapshot.
+
+**Every row below is torn out, not gated, while the addon is disabled** — see
+[disabled-state.md](disabled-state.md). The `hooksecurefunc` rows are the one exception the
+standard sanctions, because that API has no un-hook; they gate their bodies on the latch (`Attribution:Stamp` for the Phase 1 hooks, `StampOut` and the `On*` bodies of `modules/AttributionOut.lua` for the ledger's).
+
+The Reputation and Appearance rows register only while their capture switch is on (`settings.recordReputation`, `settings.recordAppearances`) **or** an enabled toast feed takes their kind (`GainFeed.wants`, #38): each module keeps a private `_settings` listener for as long as the addon is up and its `SyncCapture` registers or unregisters its rows to match, the same two-target shape as the Reconciler's. With the feed keeping the rows live, the switch gates only the History row (`[Drop] reason=record-off`). On WoW Forever there is no switch and no History row (#43, F43): the Appearance rows follow the feeds alone. Turning both off unregisters; it is not a draw gate. Progress's rows follow the same rule with no switch of their own: each owner is registered only while a feed takes experience (`ProgressXP`) or skill-ups (`ProgressSkill`), and `ProgressRegen` while either is wanted. The Toasts rows are registered while any feed is enabled or unlocked (`Toasts:SyncRows`; an unlock puts them on, so a disabled feed unlocked to place it is still locked again at the pull); they live on their own target because Progress already holds `PLAYER_REGEN_ENABLED` on the AceAddon target, and AceEvent keeps one handler per event per target.
+
+The Reconciler's rows register only while `settings.trackLedger` is on, one event at a time through `NS.RegisterRows` (and so `NS.SafeRegisterEvent`) on a private target (sixteen names, fourteen on WoW Forever; the combat edge is the same `PLAYER_REGEN_ENABLED` the visibility row uses, on a different target). In combat a handler sets a dirty bit and nothing else.
+
+| Event / hook | Handler | Module |
+|---|---|---|
+| `PLAYER_ENTERING_WORLD` | `OnEnterWorld` (once-per-session prune + the deferred bound-state repair, both deferred through `NS.After` so a stand-down can cancel them) | `core/LootHistory.lua` |
+| `CHAT_MSG_LOOT` | `OnChatMsgLoot` (authoritative capture) | `modules/Collector.lua` |
+| `CHAT_MSG_CURRENCY` | `OnChatMsgCurrency` (currency capture: `recordCurrency` → per-source mute → currency blacklist, writing a `Type=Currency` row) | `modules/Collector.lua` |
+| `FACTION_STANDING_CHANGED` | `OnStandingChanged` (reputation capture, both clients: `FactionSnapshot` → the pure delta against the in-memory baseline → ledger rule for a loss → `Peek` source → per-source mute → coalesce or one `Type=Reputation` row). Registered only while `settings.recordReputation` is on | `modules/Reputation.lua` |
+| `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` | `OnSourceAdded` / `OnSourceRemoved` (appearance capture: duplicate guard → ledger rule for a removal → `AppearanceSource` → `Peek` source → per-source mute → one `Type=Appearance` row, `newLook` from `IsNewLook`; then the toasts' gain). Declared on both clients (`C.FEATURE.toastAppearances`, #43 F43); the row only on Retail (`C.FEATURE.appearances`) and only while `settings.recordAppearances` is on. On WoW Forever: a removal is dropped, every event waits for `NS.State.loginSettled` or, after a re-enable, the module's own 20 s settle time, and a collected source is a gain only | `modules/Appearance.lua` |
+| `LOOT_OPENED` | `OnLootOpened` (GUID decode → KILL/CONTAINER/MPLUS) | `modules/Attribution.lua` |
+| `LOOT_CLOSED` | `OnLootClosed` (the window's lines get `LOOT_LINE_GRACE` more) | `modules/Attribution.lua` |
+| `ENCOUNTER_START` / `ENCOUNTER_END` | encounter context | `modules/Attribution.lua` |
+| `CHALLENGE_MODE_START` / `CHALLENGE_MODE_COMPLETED` | keystone context (`Compat.GetActiveKeystoneLevel`); Retail only (`C.FEATURE.mythicPlus`, ruling R2) | `modules/Attribution.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnZoneChanged` — clears the keystone context on leaving the party instance (`Compat.InPartyInstance`), re-arms it on re-entry to an active key; Retail only, since it serves only the keystone | `modules/Attribution.lua` |
+| `CHALLENGE_MODE_RESET` | `OnChallengeModeReset` — clears the keystone context; Retail only | `modules/Attribution.lua` |
+| `TRADE_ACCEPT_UPDATE` | trade context (on mutual accept) | `modules/Attribution.lua` |
+| `QUEST_TURNED_IN` | `OnQuestTurnedIn` (questID detail; the reward stamp itself comes from the `GetQuestReward` hook below) | `modules/Attribution.lua` |
+| `UNIT_SPELLCAST_SUCCEEDED` (player-only) | `OnSpellSucceeded` → DISENCHANT/MILLING/PROSPECTING by spell id first, then a locale-independent localized name-family fallback (the seed lists are per client: Disenchant alone on WoW Forever) | `modules/Attribution.lua` |
+| `PLAYER_REGEN_DISABLED` / `PLAYER_REGEN_ENABLED` | `ApplyVisibility` — the two combat edges the `settings.visibility` dropdown is about; only ever **hides** a window the setting has stopped allowing, never opens one. `PLAYER_REGEN_DISABLED` also ends a running test mode (`BrowserTable:EndTestModeForCombat`: one chat line, the **Test mode** box unticks, the window is not opened) | `modules/Browser.lua` |
+| `hooksecurefunc("BuyMerchantItem")` | `StampVendor` (vendor context) | `modules/Attribution.lua` |
+| `hooksecurefunc("TakeInboxItem")` / `("AutoLootMailItem")` | `StampMail` → MAIL, or AH for Auction-House mail | `modules/Attribution.lua` |
+| `hooksecurefunc(C_Container.UseContainerItem)` | `OnContainerItemUse` → CONTAINER (opening a lootable bag item) | `modules/Attribution.lua` |
+| `hooksecurefunc("GetQuestReward")` | `StampQuestReward` → QUEST (stamps before the reward pushes) | `modules/Attribution.lua` |
+| `hooksecurefunc("RepairAllItems")` | `StampOut("REPAIR")` for gold leaving | `modules/AttributionOut.lua` |
+| `hooksecurefunc("BuyMerchantItem")` (second hook) / `("BuybackItem")` | `StampOut("BUY")` | `modules/AttributionOut.lua` |
+| `hooksecurefunc("DeleteCursorItem")` | `StampOut("DESTROY")` for an item leaving | `modules/AttributionOut.lua` |
+| `hooksecurefunc("SendMail")` / `("TakeInboxMoney")` | `OnSendMail` stamps `MAIL_SEND` and stages `pendingMail` (an own alt as recipient makes a `MOVE` into its mail); `OnTakeInboxMoney` stamps `AH_SOLD` for a sale's money | `modules/AttributionOut.lua` |
+| `hooksecurefunc(C_AuctionHouse.PostItem)` / `PostCommodity` | `OnPost` records the quantity posted and stamps `AH_POST_FEE` | `modules/AttributionOut.lua` |
+| `hooksecurefunc(C_AuctionHouse.PlaceBid)` / `ConfirmCommoditiesPurchase` | `OnAuctionBuy` stamps `AH_BUY` | `modules/AttributionOut.lua` |
+| `hooksecurefunc(C_TradeSkillUI.CraftRecipe)` / `CraftSalvage` / `CraftEnchant` | `OnCraft` opens the `CRAFT_TTL` window that attributes reagent losses to `CRAFT_REAGENT` | `modules/AttributionOut.lua` |
+| `GuildBankFrame` `OnShow` / `OnHide` (`HookScript`) | sets and clears the `guildBank` scope | `modules/AttributionOut.lua` |
+| `CHAT_MSG_MONEY` | `OnChatMsgMoney`: the player's own looted money and party share (`YOU_LOOT_MONEY`, `LOOT_MONEY_SPLIT`, `YOU_LOOT_MONEY_GUILD`); writes the rich `GOLD` row and posts its claim. Gated by `trackLedger` and `recordGold` | `modules/Collector.lua` |
+| `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` / `_HIDE` (second registration) | `OnInteraction` on a separate target: sets and clears `State.scopes` (merchant, trainer, taxi, mailbox, auction, bank, guild bank) for the reason picker | `modules/AttributionOut.lua` |
+| `MAIL_SEND_SUCCESS` / `MAIL_FAILED` | `OnMailSent` confirms the staged send to an own alt (inside a 10 s window); `OnMailFailed` drops it | `modules/AttributionOut.lua` |
+| `TRADE_ACCEPT_UPDATE` (second registration) | `OnTradeAccept`: on mutual accept stamps `TRADE_GIVE` for losses and names the partner | `modules/AttributionOut.lua` |
+| `ADDON_LOADED` | `HookGuildBankFrame` when `Blizzard_GuildBankUI` loads (the frame is load-on-demand; `GUILDBANKFRAME_*` events never fire on 12.x) | `modules/AttributionOut.lua` |
+| `BAG_UPDATE` | marks `bags`, `bank` or `tabs` dirty by bag id; no scan | `modules/Reconciler.lua` |
+| `BAG_UPDATE_DELAYED` | arms the 0.35 s flush fuse (`NS.After`) | `modules/Reconciler.lua` |
+| `PLAYER_EQUIPMENT_CHANGED` | marks `equipped`; arms the fuse | `modules/Reconciler.lua` |
+| `PLAYER_MONEY` / `ACCOUNT_MONEY` | marks `money` / `warbandMoney`; arms the fuse | `modules/Reconciler.lua` |
+| `CURRENCY_DISPLAY_UPDATE` | `OnCurrencyUpdate` folds the event's own change into a per-id accumulator (marks `currencyDelta`); a nil id marks `currency` for a full list rescan; arms the fuse | `modules/Reconciler.lua` |
+| `CURRENCY_TRANSFER_LOG_UPDATE` | flags an account currency transfer so the next flush pairs it as a MOVE to the own alt; arms the fuse | `modules/Reconciler.lua` |
+| `PLAYERBANKSLOTS_CHANGED` / `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED` | marks `bank` / `tabs`; arms the fuse | `modules/Reconciler.lua` |
+| `BAG_CONTAINER_UPDATE` / `BANK_TABS_CHANGED` | the bank's re-read cues (both clients, ruling R8): at an open bank, marks `bank` (and on Retail `tabs`); arms the fuse | `modules/Reconciler.lua` |
+| `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` / `_HIDE` | `OnInteraction`, table-driven by `R.BANKER_ARMS` (keyed by `Compat.BankerKind`) and `R.READABLE_ON`: a Banker or CharacterBanker (both clients, ruling R8), or on Retail an AccountBanker, makes the bank readable (marks bank, and on Retail tabs and warband gold), the mailbox makes `mail` readable, the auction house arms `auctionHouse`; a final `Flush` on hide, then unreadable | `modules/Reconciler.lua` |
+| `MAIL_INBOX_UPDATE` | marks `mail` while the mailbox is open; arms the fuse (the column is read by `modules/Escrow.lua`'s scan step) | `modules/Reconciler.lua` |
+| `OWNED_AUCTIONS_UPDATED` | while the auction house is open, makes the owned-auctions list readable and marks `auctions`; arms the fuse | `modules/Reconciler.lua` |
+| `PLAYER_REGEN_ENABLED` | runs a login reconcile deferred by combat, else replays a deferred flush | `modules/Reconciler.lua` |
+| `PLAYER_XP_UPDATE` / `PLAYER_LEVEL_UP` | `OnXP` (`xpEvent`): `Compat.PlayerXP` against the in-memory baseline, the pure `Progress.XPDelta`, one `XP` gain (a secret or absent read keeps the baseline and reseeds at the regen edge). The cap is judged on the old baseline, so the ding that reaches the top level sends; a read taken around a ding before the client caught up (the experience fallen at an unchanged level, or `PLAYER_LEVEL_UP`'s level argument above `UnitLevel`) keeps the baseline, so the next read diffs the gain once. Registered only while a feed takes experience | `modules/Progress.lua` |
+| `SKILL_LINES_CHANGED` / `CHAT_MSG_SKILL` | `RequestScan`, a 0.5 s coalesced scan (`skillScan`) of the profession lines; one `SKILL` gain per rank risen, the first scan after a seed only seeding. `CHAT_MSG_SKILL` is a trigger only, its text never read. Registered only while a feed takes skill-ups | `modules/Progress.lua` |
+| `PLAYER_REGEN_ENABLED` (Progress's row) | `OnRegen`: the XP reseed after a secret read, and on WoW Forever the skill scan combat put off | `modules/Progress.lua` |
+| `PLAYER_REGEN_DISABLED` / `PLAYER_REGEN_ENABLED` (the `toasts` target) | `OnCombatStart` locks every feed again (an unlocked one is locked through `SetUnlocked`), turns click-through on where the feed's **Click-through in combat** is on and holds new gains where its **Show in combat** is off; `OnCombatEnd` turns click-through off and releases the held gains. Registered while any feed is enabled or unlocked. Never absorbed by the simulator's real-event split (`Host.OnRealEvent` lets the `toasts` target through), so a real pull during a session still locks and holds the feeds | `modules/ToastFeed.lua` |
+| `ZONE_CHANGED_NEW_AREA` (the `farm` target) | `Farm:OnZone`: banks the time spent in the old zone and logs the new one (`Compat.Zone`; an empty name is no change). Only while a farm session is open, on both clients | `modules/Farm.lua` |
+| `ZONE_CHANGED` / `ZONE_CHANGED_INDOORS` (the `farm` target) | `Farm:OnZone` too (#51 F80): a subzone move banks the old subzone's seconds (`Compat.Zone`'s second answer) with no log line and no repaint. Only while a farm session is open, on both clients | `modules/Farm.lua` |
+| `PLAYER_DEAD` | `Farm:OnDeath`: one death on the open session | `modules/Farm.lua` |
+| `PLAYER_FLAGS_CHANGED` (unit `player`, the `farmUnit` frame) | `Farm:OnFlags`: an AFK flag pauses a running session (F3, **Pause when AFK**), clearing it resumes an AFK pause; a nil `Compat.IsPlayerAFK` changes nothing | `modules/Farm.lua` |
+| `PLAYER_LOGOUT` / `PLAYER_CAMPING` / `PLAYER_QUITING` / `LOGOUT_CANCEL` | the farm session's lifecycle, **not** event rows (a real logout must reach them while a simulation runs): `PLAYER_LOGOUT` finishes the session as `logout` with a fresh logout intent and suspends it otherwise; the camping and quitting events stamp the intent and `LOGOUT_CANCEL` clears it. Registered straight on `Farm.__ev` while a session is open | `modules/Farm.lua` |
+| `PLAYER_ENTERING_WORLD` / `ZONE_CHANGED_NEW_AREA` (the offer's own `FarmOffer.__ev`) | the instance offer (D37): each (re)arms one `C.FARM.OFFER_DELAY` (2 s) settle timer, whose read (`Compat.CurrentInstance`) may show the offer window `LootHistoryFarmOffer`. **Not** event rows (not capture; a simulation never offers). Registered while the addon stands up and **Offer a farm session in instances** is on, with or without a session, on both clients | `modules/FarmOffer.lua` |
+| `hooksecurefunc` `Logout` / `Quit` / `ForceQuit` / `CancelLogout` / `ReloadUI` / `C_UI.Reload` | the logout intent's set and clear (`Compat.HookLogoutFamily`, `core/CompatFarm.lua`), installed once per client session at the first `Farm:Enable`, each body gated on the latch. Not `NS.HOOK_ROWS` | `modules/Farm.lua` |
+
+All flavor-varying or deprecated calls behind these handlers are routed through
+`core/Compat.lua` (the compat firewall) — no inline `WOW_PROJECT_ID` branching in feature code. So is
+every read a simulated loot run has to answer — the loot window (`NumLootItems`, `LootSourceGUID`), the
+where-am-I stamp (`Zone`, `PlayerMapID`, which `NS.Zone`/`NS.PlayerMapID` forward to), the instance,
+group and combat reads, the class token, and every read-side hook (`HookSecure`/`HookSecureMember`) —
+because `LibKa0s-Sim-1.0`'s answer seam wraps Compat members and nothing else
+([compat-layer.md](compat-layer.md#the-simulator-relevant-reads); `tests/test_compat_routing.lua` pins it).
+
+**Every event row above registers through one per-event helper** (events-frames-taint-§1; for the
+capture rows, inside `NS.RegisterRows`):
+`NS.SafeRegisterEvent` / `NS.SafeRegisterUnitEvent` / `NS.SafeRegisterEvents`, `LibKa0s-Core-1.0`'s
+(Core minor 8) published by `core/CoreSetup.lua`, so a name the client refuses costs only itself. The
+refused names land on the addon's own `NS.RejectedEvents`, which `/lh debug events` prints and the
+diagnostics report carries;
+[midnight-quirks.md](midnight-quirks.md#unknown-event-names--one-refusal-costs-one-edge) records the trade.
 
 ## Known limitation
 

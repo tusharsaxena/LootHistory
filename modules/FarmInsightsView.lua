@@ -27,7 +27,6 @@ local L = NS.L
 local PAD, GAP, TILE_GAP = 8, 14, 8
 local FALLBACK_W = 780
 local AVG_TOKEN = "sem.gold"
-local AVG_LEVEL = 5   -- the average line's frame, this far above the trend strip (its columns sit at +1)
 FV.EMPTY = "No saved farm sessions match the filters."
 FV.TREND = "Value per hour by session"
 FV.ZONE_HINT = "Click to show this zone's sessions alone."
@@ -183,7 +182,7 @@ local function buildCharts(self, content)
   -- and a child frame draws over its parent's textures whatever their layer.
   local avgHost = CreateFrame("Frame", nil, self.trendStrip)
   avgHost:SetAllPoints(self.trendStrip)
-  avgHost:SetFrameLevel((tonumber(self.trendStrip:GetFrameLevel()) or 0) + AVG_LEVEL)
+  avgHost:SetFrameLevel((tonumber(self.trendStrip:GetFrameLevel()) or 0) + NS.Constants.LAYERS.LEVEL.TREND_AVERAGE)
   self.avgHost = avgHost
   self.avgLine = avgHost:CreateTexture(nil, "OVERLAY")
   self.trendPool = ctx:Pool("farmTrend")

@@ -4,7 +4,7 @@
 -- port, Ka0sAddonsCommonTasks docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT, item LH-14). Its
 -- shape is spread over files nothing else ties together: the TOC's Interface line, the README's
 -- badge and supported-clients sentence, the CLAUDE.md gate, DEPENDENCIES.md, the per-client feature
--- table in docs/ARCHITECTURE.md and docs/forever-quirks.md. Each case here pins one of them, and the
+-- table in docs/module-map.md and docs/forever-quirks.md. Each case here pins one of them, and the
 -- last two check, on whichever kit profile runs, that every declared feature is present where it is
 -- declared and absent where it is not (clients-§6). DropWatcher's tests/test_harness.lua is the
 -- precedent for the TOC and README cases.
@@ -106,12 +106,14 @@ test("Client shape: docs/forever-quirks.md carries the vendored Forever catalog,
     "a Retail · Forever addon keeps the Retail catalog too")
 end)
 
-test("Client shape: the ARCHITECTURE per-client table names every declared feature and source", function()
+test("Client shape: the module-map per-client table names every declared feature and source", function()
   -- clients-§4: one row per declared feature, its client and the file that gates it. A feature
   -- declared in core/Constants.lua and missing from the table is a declaration nobody can find.
-  local arch = read("docs/ARCHITECTURE.md")
-  local section = arch:match("\n### Per%-client features %(clients%-§4%)\n(.-)\n## ")
-  assertTrue(section ~= nil, "docs/ARCHITECTURE.md has a `### Per-client features (clients-§4)` section")
+  -- documentation-§3 spilled `## Module map` to docs/module-map.md, and the table went with it
+  -- (clients-§4 v2.124.0: it spills whole with the section's body)
+  local map = read("docs/module-map.md")
+  local section = map:match("\n## Per%-client features %(clients%-§4%)\n(.-)\n## ")
+  assertTrue(section ~= nil, "docs/module-map.md has a `## Per-client features (clients-§4)` section")
   for name in pairs(C.FEATURE_CLIENTS) do
     assertTrue(section:find("`" .. name .. "`", 1, true) ~= nil, "the table names the feature " .. name)
   end

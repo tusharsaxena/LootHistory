@@ -740,10 +740,12 @@ C.TIMELINE = {
 --                      library's dropdown menu, the Search autocomplete and the IdList suggestions.
 --   TOOLTIP            GameTooltip and the library's reorder drag ghost.
 --
--- LEVEL is empty on purpose: the addon writes no frame level of its own. Every child takes the
--- client's parent + 1, and the library's bands are the only explicit ones in its map -- the resize
--- grip at window + 10, the reorder drop line at + 20 and the reorder box at - 1 -- so a window's
--- own content stays at or below + 8 (frame-layering-§3).
+-- LEVEL names the addon's two relative bands (frame-layering-§5); it writes no absolute level. Every
+-- other child takes the client's parent + 1, and the library's bands are the other explicit ones in
+-- its map -- the resize grip at window + 10, the reorder drop line at + 20 and the reorder box at - 1
+-- -- so a window's own content stays at or below + 8 (frame-layering-§3). TREND_AVERAGE is over the
+-- Farm Insights trend strip, not the window; LAYOUT_HIT and LAYOUT_HIT_SLOT are over the Toasts
+-- page's preview row, inside the settings canvas, where no grip or reorder band reaches.
 C.LAYERS = {
   STRATA = {
     WINDOW_PERSISTENT = "MEDIUM",
@@ -752,5 +754,9 @@ C.LAYERS = {
     MODAL  = "DIALOG",
     POPUP  = "FULLSCREEN_DIALOG",
   },
-  LEVEL = {},
+  LEVEL = {
+    TREND_AVERAGE   = 5,                     -- Farm Insights' average line over its trend strip (columns at +1)
+    LAYOUT_HIT      = 20,                    -- the Layout tab's slot hit frames over the edited toast row
+    LAYOUT_HIT_SLOT = { icon = 2, tr = 1 },  -- per slot, over LAYOUT_HIT (the title's empty slot spans the line)
+  },
 }
