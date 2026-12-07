@@ -958,8 +958,8 @@ Twelve such records are named below the table rather than carried in it.
   skin, Insights and settings-panel suites grew). Its trigger, LootHistory#40, landed 2026-12-07: the
   owner chose to fix the retention rather than raise the budget again, and `tests/suite_release.lua`
   releases what each finished suite leaves to the harness (the mock AceGUI's widget lists, the
-  registry's case functions, orphaned chart skin listeners, and Lua 5.1 weak-key cycles). Measured
-  that day, the live heap peaks 62.6 MB over its start on Retail and 55.8 MB on WoW Forever, down from
+  registry's case functions, orphaned chart skin listeners, and Lua 5.1 weak-key cycles in library and mock tables). Measured
+  that day, the live heap peaks 64.1 MB over its start on Retail and 57.3 MB on WoW Forever, down from
   351.3 and 342.7, so the runner is back on the kit's 256 MB ([testing.md](testing.md#the-leak-gate)).
 - Retired on 2026-11-25: the `testing-§15` row (*`tests/run.lua` passes `leakBudgetMB = 288`*, decided
   2026-11-25 in SF-LH-01's review fixes). Its re-check trigger fired when IS-LH-01 removed Item sources

@@ -20,12 +20,19 @@
 --   4. A weak-keyed table whose value reaches its key never lets the key go under Lua 5.1, and the
 --      mock's CreateTexture answers the frame itself, so the Skin library's region and paint records
 --      and similar tables keep every painted frame. Each entry is released when nothing but its own
---      value holds its key, which is what Lua 5.2's ephemerons do.
+--      value holds its key, which is what Lua 5.2's ephemerons do. Only LIBRARY and MOCK tables are
+--      released: the walk starts at the libraries, never at NS, and never follows the upvalues of a
+--      function the addon's own files define, so the addon's weak-keyed tables (Farm's caches,
+--      SkinSetup's, PanelTooltip's) keep Lua 5.1 behavior and a key-reaching value in one of them
+--      still shows as a leak, as it would in the client.
 --
 -- 3 and 4 read LibKa0s internals (`Skin.owners`, a listener's `ctx` upvalue, weak-keyed tables found
--- by walking the libraries). If a library update moves them, nothing is released and the run only
--- goes back over the budget: no case can pass by it. All four happen in ONE collection, because each
--- holds what the others free: a chart's frames stay in the region records until both let go.
+-- by walking the libraries). A library update that moves `Skin.owners` or leaves the walk with no
+-- weak-keyed table fails the release, so the case it runs in fails and the move shows at the
+-- re-vendor. One that only stops a release from matching (a renamed `ctx`) releases less; with 3
+-- and 4 both off the peak goes back to about 200 MB, still under the budget, so the trace is how to
+-- see it. All four happen in ONE collection, because each holds what the others free: a chart's
+-- frames stay in the region records until both let go.
 --
 -- The release runs inside the suite's last runnable case, after its body, because the kit has no
 -- per-suite hook and checks the gate before the next suite's first case. `Kit.__tests()` is the
@@ -40,10 +47,20 @@ local function isPlain(v)
   return v == true or t == "number" or t == "string" or t == "boolean"
 end
 
+--- True when `fn` is defined in one of the addon's own files (not under libs/ or tests/).
+local function addonCode(fn)
+  local src = debug.getinfo(fn, "S").source or ""
+  if src:sub(1, 1) ~= "@" then return false end
+  src = src:sub(2):gsub("\\", "/"):gsub("^%./", "")
+  return src:sub(1, 5) ~= "libs/" and src:sub(1, 6) ~= "tests/"
+end
+
 --- Every weak-keyed (and not weak-valued) table reachable from `roots`, walking tables, metatables
---- and function upvalues.
-local function weakKeyTables(roots)
+--- and function upvalues. `stop` is never entered, and neither are the upvalues of a function the
+--- addon's own files define, so none of the addon's weak tables is found.
+local function weakKeyTables(roots, stop)
   local out, seen, queue, head = {}, {}, {}, 1
+  if stop then seen[stop] = true end
   local function push(o)
     local t = type(o)
     if (t == "table" or t == "function") and not seen[o] then seen[o] = true; queue[#queue + 1] = o end
@@ -53,7 +70,7 @@ local function weakKeyTables(roots)
     local o = queue[head]; queue[head] = nil; head = head + 1
     if type(o) == "function" then
       local i = 1
-      while true do
+      while not addonCode(o) do
         local name, v = debug.getupvalue(o, i)
         if not name then break end
         push(v); i = i + 1
@@ -73,11 +90,11 @@ local function weakKeyTables(roots)
   return out
 end
 
---- Release 4, before the collection: each non-plain value of a weak-keyed table moves onto its own
---- key, so it lives exactly as long as the key. Returns the restore step.
-local function parkWeakEntries(roots)
+--- Release 4, before the collection: each non-plain value of one of `tables` (weak-keyed) moves
+--- onto its own key, so it lives exactly as long as the key. Returns the restore step.
+local function parkWeakEntries(tables)
   local keys = setmetatable({}, { __mode = "k" })
-  for _, W in ipairs(weakKeyTables(roots)) do
+  for _, W in ipairs(tables) do
     for k, v in next, W do
       if type(k) == "table" and not isPlain(v) then
         local bag = rawget(k, SENT_WEAK)
@@ -144,18 +161,23 @@ local function parkWidgets(AceGUI)
   end
 end
 
---- Releases 1, 3 and 4 in one collection.
+--- Releases 1, 3 and 4 in one collection. The two checks that a LibKa0s update has not moved what
+--- 3 and 4 read run first, so a failure leaves nothing parked.
 local function release(mocks, NS)
   local libs = mocks.__libs or {}
+  local Skin = libs["LibKa0s-Skin-1.0"]
+  assert(not Skin or type(Skin.owners) == "table",
+    "LibKa0s-Skin-1.0 has no `owners` table: did a LibKa0s update move it?")
+  local roots = {}
+  for _, lib in pairs(libs) do roots[#roots + 1] = lib end
+  local weak = weakKeyTables(roots, NS)
+  assert(#roots == 0 or #weak > 0, "no weak-keyed library table found: did a LibKa0s update move them?")
   local restores = {}
   if libs["AceGUI-3.0"] then restores[#restores + 1] = parkWidgets(libs["AceGUI-3.0"]) end
-  local Skin = libs["LibKa0s-Skin-1.0"]
   for _, owner in pairs(Skin and Skin.owners or {}) do
     if type(owner.listeners) == "table" then restores[#restores + 1] = parkChartListeners(owner.listeners) end
   end
-  local roots = { NS, mocks }
-  for _, lib in pairs(libs) do roots[#roots + 1] = lib end
-  restores[#restores + 1] = parkWeakEntries(roots)
+  restores[#restores + 1] = parkWeakEntries(weak)
   collectgarbage("collect")
   for _, restore in ipairs(restores) do restore() end
 end
