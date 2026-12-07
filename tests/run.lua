@@ -476,10 +476,6 @@ end
 -- The full g/s/c value every money column must fit at its window's default and minimum size (#46 F64).
 local FULL_MONEY = 123456789   -- 12,345g 67s 89c
 
--- What a finished suite leaves behind, released before the leak gate reads the heap (LootHistory#40).
--- BEFORE Kit.expose, which copies Kit.test, and before Kit.run loads a suite.
-dofile("tests/suite_release.lua")(Kit, NS, mocks)
-
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -492,6 +488,8 @@ _G.LH_TEST = Kit.expose{
 }
 
 -- The kit's default leak budget, 256 MB. tests/suite_release.lua releases what each finished suite
--- leaves to the harness, so the run's live heap peaks about 63 MB over its start on Retail and 56 on
--- WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
-Kit.run{ dir = "tests/", suites = SUITES }
+-- leaves to the harness, so the run's live heap peaks about 64 MB over its start on Retail and 57 to 58
+-- on WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
+-- The release is the kit's afterSuite hook (kit revision 71): it runs after each suite's last case and
+-- before the leak gate measures.
+Kit.run{ dir = "tests/", suites = SUITES, afterSuite = dofile("tests/suite_release.lua")(NS, mocks) }

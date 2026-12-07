@@ -47,6 +47,12 @@ local LIB_FILES = {
   -- addon reads nothing from it since IS-LH-01 removed Item sources; the client loads every file
   -- of the XML, so the suite must too.
   "libs/LibKa0s/ForeverDB.lua",
+  -- New in v1.127.0: LibKa0s-Recipes-1.0 (Recipes 1, RecipesForever 1, GatherNodes 1), WoW Forever's
+  -- recipe table and gathering nodes, in XML order. Nothing here wires it; the client loads every file
+  -- of the XML, so the suite must too.
+  "libs/LibKa0s/Recipes.lua",
+  "libs/LibKa0s/RecipesForever.lua",
+  "libs/LibKa0s/GatherNodes.lua",
   -- New in v1.119.0 (master; carried here from v1.121.0): LibKa0s-Verdict-1.0 (the Verdict shell and
   -- its ten secondaries, in XML order), Drop Watcher's verdict engine. Nothing here wires it; the
   -- client loads every file of the XML, so the suite must too.

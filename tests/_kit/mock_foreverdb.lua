@@ -9,7 +9,10 @@
 -- coordinates for one more creature (the wanderer, which has no `spm` row) with points in each
 -- zone, in the overlap and on the continent map alone, a `vendx` price, and a fake ForeverDB_Full
 -- (opts.full) whose load installs `ForeverDBFull` with an `spz` row that differs from that
--- creature's `spm` row. Every earlier row is unchanged.
+-- creature's `spm` row. Revision 69 adds what ForeverDB minor 5 reads: an ore (one creature drops
+-- it and one vendor sells it in the base) and Full rows that outnumber the base's, `drop`, `odrop`,
+-- `vend`, a `vendx` price with a stock, and a `skin` row for the leather with a third creature.
+-- Every earlier row is unchanged.
 --
 -- Returns a MODULE. Its installer is called on a finished mock and returns a HANDLE:
 --
@@ -102,6 +105,7 @@ FDB.IDS = {
   letter     = 990108,   -- an item that starts the summons
   relic      = 990109,   -- "Strongbox Relic": drops from the two strongboxes, the husk and the scrap
   wanderer   = 990005,   -- a creature with spw world coordinates and no spm row (revision 65)
+  ore        = 990110,   -- "Invented Ore": one source in the base, more in Full (revision 69)
   errand     = 990201,   -- a quest
   hunt       = 990202,   -- a quest: needs the leather, after the errand and the summons
   summons    = 990203,   -- a quest the letter starts; no qx row
@@ -129,7 +133,11 @@ local FULL_PRESETS = { present = true, missing = true, disabled = true, loadfail
 FDB.FULL_PRESETS = { "present", "missing", "disabled", "loadfails", "reshaped" }
 
 --- A fresh copy of the invented ForeverDB_Full database (revision 65): its `spz` holds the gnoll
---- on mapB (where its spm row says mapA) and the vendor, which has no spm row.
+--- on mapB (where its spm row says mapA) and the vendor, which has no spm row. Revision 69 adds the
+--- uncapped source rows ForeverDB minor 5 prefers once Full is loaded, in the base's shapes: the ore
+--- drops from three creatures (the base names one) and one object (the base names none), two vendors
+--- sell it (the base names one), the trainer's `vendx` entry carries a price and a stock, and the
+--- leather is skinned from a third creature. Full has no row for the blade.
 function FDB.fullFixture()
   local I = FDB.IDS
   return {
@@ -139,6 +147,13 @@ function FDB.fullFixture()
       ["c" .. I.gnoll]  = { [I.mapB] = { 600, 700 } },
       ["c" .. I.vendor] = { [I.mapA] = { 250, 500, 260, 510 } },
     },
+    -- drop / odrop / skin[item] = { sourceId, chancePer10000, ... }; vend[item] = { npcId, ... };
+    -- vendx[npc] = { [item] = { p = price, s = stock } } (revision 69)
+    drop  = { [I.ore] = { I.gnoll, 1000, I.kobold, 500, I.wanderer, 0 } },
+    odrop = { [I.ore] = { I.crate, 3000 } },
+    vend  = { [I.ore] = { I.vendor, I.trainer } },
+    vendx = { [I.trainer] = { [I.ore] = { p = 45, s = 3 } } },
+    skin  = { [I.leather] = { I.gnoll, 2500, I.kobold, 7500, I.wanderer, 1000 } },
   }
 end
 
@@ -149,7 +164,7 @@ function FDB.fixture()
   D.meta = {
     build = "2099-01-01",
     hash = "0123456789abcdef",
-    counts = { npc = 5, item = 9, quest = 3, obj = 5 },
+    counts = { npc = 5, item = 10, quest = 3, obj = 5 },
     sourceList = { { name = "fixture", title = "Invented kit fixture" } },
   }
   -- npc[id] = { name, subname, minLevel, maxLevel, rank }
@@ -173,6 +188,7 @@ function FDB.fixture()
     [I.cloak]   = { "Fixture Bladeweave Cloak", 4, 30, 35, 4, 1, 16, 9990007 },
     [I.letter]  = { "Fixture Letter", 1, 0, 1, 12, 0, 0, 9990008 },
     [I.relic]   = { "Strongbox Relic", 2, 0, 12, 15, 0, 0, 9990009 },
+    [I.ore]     = { "Invented Ore", 1, 0, 10, 7, 7, 0, 9990010 },
   }
   -- quest[id] = { title, level, minLevel }; qg / qe[quest] = { "c<id>" | "o<id>", ... }
   D.quest = {
@@ -192,16 +208,16 @@ function FDB.fixture()
   D.qg = { [I.errand] = { "c" .. I.gnoll, "o" .. I.crate } }
   D.qe = { [I.errand] = { "c" .. I.vendor } }
   -- drop / odrop / idrop[item] = { sourceId, chancePer10000, ... } (flat pairs; 0 = rate unknown)
-  D.drop  = { [I.blade] = { I.gnoll, 2500, I.kobold, 0 } }
+  D.drop  = { [I.blade] = { I.gnoll, 2500, I.kobold, 0 }, [I.ore] = { I.gnoll, 1000 } }
   D.odrop = {
     [I.blade] = { I.crate, 10000 },
     [I.relic] = { I.boxA, 4000, I.boxB, 6000, I.husk, 9000, I.scrap, 8000 },
   }
   D.idrop = { [I.blade] = { I.coffer, 500 } }
   -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, seen } }
-  D.vend = { [I.blade] = { I.vendor, I.trainer } }
+  D.vend = { [I.blade] = { I.vendor, I.trainer }, [I.ore] = { I.vendor } }
   D.vp = {
-    [I.vendor]  = { [I.blade] = { 1500, 3 } },
+    [I.vendor]  = { [I.blade] = { 1500, 3 }, [I.ore] = { 60, 2 } },
     [I.trainer] = { [I.blade] = { 1200, 1 } },
   }
   -- vendx[npc] = { [item] = { p = price, s = stock, r = { requirement, ... } } } (revision 65); the

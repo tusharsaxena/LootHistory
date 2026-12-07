@@ -321,8 +321,8 @@ test("ToastModel: StyleFor maps every style key from a fixture, FromSkin off (ev
     for _ in pairs(STYLE_FIXTURE) do want = want + 1 end
     -- + 4 mapped toggles, + 12 countdown bar keys (F25: ten passed through, barColor, and barAlpha, F48),
     -- + 6 icon keys (F47: iconZoom, iconAlpha, iconBorderFromSkin, iconBorderStyle, iconBorderSize,
-    -- iconBorderColor)
-    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12 + 6, "no key beyond the mapped ones")
+    -- iconBorderColor), + 2 fixed glow keys (H1: glowThickness, glowIntensity)
+    assertEqual(n, want + #STYLE_COMPANIONS + 4 + 12 + 6 + 2, "no key beyond the mapped ones")
     assertTrue(t.fontColor == f.fontColor)
   end)
 end)
@@ -334,6 +334,22 @@ test("ToastModel: StyleFor with every FromSkin on keeps the overrides stored but
     assertFalse(t.borderTint); assertFalse(t.borderClass); assertFalse(t.fontClass)
     assertFalse(t.fontSizeFromSkin, "font size is a stored value under the skin too (cause L11)")
     assertEqual(t.fontSize, 16, "the stored size still draws")
+  end)
+end)
+
+test("ToastModel: StyleFor hands every feed the fixed thin, soft glow (plan 2026-12-07 H1)", function()
+  -- red under: the glow keys left out (the Feed's 2 units at a 0.7 peak), or a stored leaf overriding them.
+  assertEqual(C.TOAST_GLOW_THICKNESS, 1, "1 UI unit")
+  assertEqual(C.TOAST_GLOW_INTENSITY, 0.4, "the breath peaks at 0.4")
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    local t = M().StyleFor(fid)
+    assertEqual(t.glowThickness, 1, fid .. ": glowThickness")
+    assertEqual(t.glowIntensity, 0.4, fid .. ": glowIntensity")
+  end
+  withFeed("main", { glowThickness = 3, glowIntensity = 0.9 }, function()
+    local t = M().StyleFor("main")
+    assertEqual(t.glowThickness, 1, "a stray stored leaf is not read: the look is fixed")
+    assertEqual(t.glowIntensity, 0.4)
   end)
 end)
 

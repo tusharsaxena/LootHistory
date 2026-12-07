@@ -321,10 +321,12 @@ end
 --- L11). An empty `font` (the profile's "the skin's own", as settings.appearance.font stores it) is
 --- left out, so the Feed's own resolution applies. The countdown bar's keys (F25) pass through, its
 --- opacity as `barAlpha` (F48) and its class color resolved here; the icon's look (F47, iconOf) is
---- mapped; the glow keys are left out, so the Feed's skin defaults apply.
+--- mapped. The glow's color is left out, so the Feed's skin default applies; its width and breath
+--- are the fixed C.TOAST_GLOW_THICKNESS and C.TOAST_GLOW_INTENSITY (1 UI unit, peak 0.4), not settings.
 function M.StyleFor(fid)
   local t, f = reused(styles, fid), feedSettings(fid)
   if not f then return t end
+  t.glowThickness, t.glowIntensity = C.TOAST_GLOW_THICKNESS, C.TOAST_GLOW_INTENSITY
   for i = 1, #STYLE_SAME do
     local k = STYLE_SAME[i]
     t[k] = f[k]

@@ -17,7 +17,7 @@ local Kit = {}
 --- cannot answer on its own: *which* kit is a given consumer holding? Before this, "AbsorbTracker's
 --- kit is stale" was only reachable by diffing against this repo at the right commit. Now the
 --- consumer can say so itself, and its API document has a name.
-Kit.VERSION = 68
+Kit.VERSION = 71
 
 -- ── the resource guard (kit revision 23) ───────────────────────────────────────────────────────
 --
@@ -738,12 +738,46 @@ local function heapFailure(t)
     .. "machine's memory"):format(t.name, live, limits.heapMB)
 end
 
---- Run every case this process owns, and return the tally.
-local function runOwned(mine, shardIndex)
+--- The host's `afterSuite(suiteName)` (kit revision 71), once the run leaves `suite`: under the case
+--- CPU ceiling, an error a FAIL line naming the suite and the hook, counted in the tally. A
+--- `Kit.skip` from the hook is a failure too (there is no case to skip), its reason printed.
+local function afterSuiteFailure(afterSuite, suite)
+  if afterSuite == nil then return nil end
+  local ok, err = pcallBounded(limits.caseSeconds, afterSuite, suite)
+  if ok then return nil end
+  local reason = skipReasonOf(err)
+  if reason then
+    return ("  FAIL  afterSuite %s.lua\n          the host's afterSuite hook called Kit.skip, which "
+      .. "counts as a failure: %s"):format(tostring(suite), reason)
+  end
+  return ("  FAIL  afterSuite %s.lua\n          the host's afterSuite hook raised: %s")
+    :format(tostring(suite), tostring(err))
+end
+
+--- `opts.afterSuite`, refused at `Kit.run` unless it is a function or nil.
+local function afterSuiteOpt(opts)
+  local fn = opts.afterSuite
+  if fn ~= nil and type(fn) ~= "function" then
+    error("Kit.run: opts.afterSuite must be a function or nil, got " .. type(fn), 3)
+  end
+  return fn
+end
+
+--- Run every case this process owns, and return the tally. Leaving a suite (the next case is
+--- another suite's, or the run ends) calls `afterSuite` first and the leak gate after it, so what
+--- the hook releases is gone before the heap is measured. A case's body is dropped once it has
+--- run (revision 71), so a finished suite's file locals are not held by the registry.
+local function runOwned(mine, shardIndex, afterSuite)
   local tally = { passed = 0, failed = 0, skipped = 0 }
   local baseMB, suite, leakReported = liveHeapMB(), nil, false
   local function checkLeak()
-    if leakReported or suite == nil then return end
+    if suite == nil then return end
+    local hookFailure = afterSuiteFailure(afterSuite, suite)
+    if hookFailure then
+      print(hookFailure)
+      tally.failed = tally.failed + 1
+    end
+    if leakReported then return end
     local failure = leakFailure(baseMB, suite)
     if failure then
       print(failure)
@@ -757,6 +791,7 @@ local function runOwned(mine, shardIndex)
         suite = t.suite
       end
       local status = runCase(t)
+      t.fn = nil
       tally[status] = tally[status] + 1
       local heap = heapFailure(t)
       if heap then
@@ -836,7 +871,9 @@ local function printLayoutCapExempt()
 end
 
 --- Load the suites, then either render the inventory or run everything.
---- opts = { dir = "tests/", suites = { ... }, suiteInventory = true, jobs = 1 }
+--- opts = { dir = "tests/", suites = { ... }, suiteInventory = true, jobs = 1, afterSuite = fn }
+--- `afterSuite(suiteName)` (revision 71) runs once after each suite's last case, before the leak
+--- gate measures it; an error in it fails the run (see `runOwned`).
 --- `--layout-cap-exempt PATH...` answers the runner's carve-out question and exits first (above).
 --- Exits the process: 0 on success, 1 on any failure, so the green gate is a plain shell check.
 ---
@@ -862,6 +899,7 @@ function Kit.run(opts)
 
   local dir    = opts.dir or "tests/"
   local suites = opts.suites or {}
+  local afterSuite = afterSuiteOpt(opts)
 
   local shardIndex, shardCount = shardArg()
   -- A shard NEVER spawns shards. Whatever default the runner carries, a child runs its slice
@@ -889,7 +927,7 @@ function Kit.run(opts)
     os.exit(0)
   end
 
-  local tally = runOwned(ownedSuites(suites, shardIndex, shardCount), shardIndex)
+  local tally = runOwned(ownedSuites(suites, shardIndex, shardCount), shardIndex, afterSuite)
   reportTotals(tally, shardIndex)
   os.exit(tally.failed == 0 and 0 or 1)
 end

@@ -12,6 +12,9 @@
 	<Script file="Pool.lua"/>
 	<Script file="Item.lua"/>
 	<Script file="ForeverDB.lua"/>
+	<Script file="Recipes.lua"/>
+	<Script file="RecipesForever.lua"/>
+	<Script file="GatherNodes.lua"/>
 	<Script file="Verdict.lua"/>
 	<Script file="VerdictConstants.lua"/>
 	<Script file="VerdictClassData.lua"/>

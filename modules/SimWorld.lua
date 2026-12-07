@@ -261,7 +261,6 @@ end
 
 -- ── money, currencies, situation ─────────────────────────────────────────────────────────────
 
-function World.SetMoney(w, copper) w.money = math.max(0, copper) end
 function World.AddMoney(w, delta) w.money = math.max(0, (w.money or 0) + delta) end
 function World.SetWarbandMoney(w, copper) w.warbandMoney = math.max(0, copper) end
 
@@ -351,7 +350,6 @@ end
 function World.OpenLoot(w, guid, n) w.loot = { guid = guid, n = n or 1 } end
 function World.CloseLoot(w) w.loot = nil end
 function World.SetCombat(w, on) w.combat = on == true end
-function World.SetTargeting(w, on) w.targeting = on == true end
 function World.SetTrade(w, target) w.trade = target and { target = target } or nil end
 function World.SetQuest(w, id) w.quest = id and { id = id } or nil end
 function World.SetTransfer(w, t) w.transfer = t end

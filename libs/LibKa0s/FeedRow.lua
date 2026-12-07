@@ -64,7 +64,8 @@
 --            row border does (iconBorderStyle, iconBorderSize, spec.iconBorderColor else
 --            iconBorderColor), with no tint edge (a host's quality color rides iconBorderColor)
 --   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight
---            when it is a color, else the skin's GlowColor, else `sem.gold`, else glowColor
+--            when it is a color, else the skin's GlowColor, else `sem.gold`, else glowColor;
+--            glowThickness UI units wide (minor 7, default 2), breathing up to glowIntensity (0.7)
 --
 -- THE DEGRADED LOOK. No Core facade, no Skin major or an unregistered owner: the style's stored
 -- values are the fallback (skinning-§6), FromSkin companion or not. So the fill is bgType in
@@ -82,21 +83,16 @@
 -- build, before any child exists, so rows that overlap (one fading where it stood while the stack
 -- slides over it) never interleave.
 --
--- Minor 1 (LootHistory#38, task S2 of the Feed build): the rows.
--- Minor 2 (Loot History's feedback round, F25): the bar's height, edge, anchor side, direction
--- and track; the anchor moves to Restyle, dropping the width cache, so any Refresh re-sizes it.
--- Minor 3 (Loot History's feedback round, F17): a part's own text style; parts that fit their line.
--- Minor 4 (Loot History's feedback round 2, F34, F38): the parts-and-fit block peeled to
--- FeedRowFit.lua; Place records R.geo for FeedPreview's Regions; Row.PartOf, Row.EMPTY and the gaps
--- published; the bar and its inset on whole physical pixels (the owner's ruling of 2026-12-01).
--- Minor 6 (Loot History's feedback round 3, #43: F45, F47, F48): layout.countEdge's corner count;
--- the icon's zoom, alpha and own edge (no spec.tint edge over it); barAlpha in every bar color.
--- Every default draws as minor 5 did.
+-- Minors (Loot History): 1 the rows (#38); 2 the bar's shape and track (F25); 3 part styles and
+-- fitted parts (F17); 4 the fit peeled to FeedRowFit.lua, R.geo, Row.PartOf, Row.EMPTY, the gaps
+-- and the bar on whole physical pixels (F34, F38); 6 the corner count, the icon's zoom, alpha and own
+-- edge, barAlpha in every color (#43); 7 glowThickness and glowIntensity, re-applied in Restyle (plan
+-- 2026-12-07 K1). Every default draws as the minor before it did.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 6
+local ROW_MINOR = 7
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -110,7 +106,7 @@ local HUGE = math.huge
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 local ICON_CROP = 0.07
 local BAR_HEIGHT = 2
-local GLOW_SIZE = 2
+local GLOW_SIZE, GLOW_PEAK = 2, 0.7   -- the glow's width and breath peak unstyled (minor 7)
 local TITLE_GAP, COUNT_GAP, LINE_GAP = 3, 4, 4
 local STYLE_MIN, STYLE_MAX = 8, 24   -- a part style's size, clamped like the style's fontSize2
 local OUTLINES = { NONE = "", OUTLINE = "OUTLINE", THICKOUTLINE = "THICKOUTLINE" }
@@ -234,7 +230,7 @@ local function edges(owner, layer)
   return t
 end
 
---- The four edges hung on `frame`'s sides, `size` px thick.
+--- The four edges hung on `frame`'s sides, `size` UI units thick.
 local function hangEdges(list, frame, size)
   local top, bottom, left, right = list[1], list[2], list[3], list[4]
   top:ClearAllPoints(); top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -304,6 +300,7 @@ local function buildGlow(R, f)
     R.glow[i]:SetBlendMode("ADD")
   end
   hangEdges(R.glow, g, GLOW_SIZE)
+  R.glowSize, R.glowHalf = GLOW_SIZE, GLOW_PEAK / 2
   g:Hide()
 end
 
@@ -897,6 +894,9 @@ local function paintGlow(R, S, st)
   local r, g, b, a = glowColor(R, S, st)
   R.glowOn, R.glowR, R.glowG, R.glowB, R.glowA = on, r, g, b, a
   R.glowHolder:SetShown(on)
+  local size = st.glowThickness or GLOW_SIZE
+  if size ~= R.glowSize then hangEdges(R.glow, R.glowHolder, size); R.glowSize = size end
+  R.glowHalf = (st.glowIntensity or GLOW_PEAK) / 2   -- the breath runs 0..peak around half of it
   if not on then return end
   for i = 1, 4 do R.glow[i]:SetVertexColor(r, g, b, a) end
 end
@@ -980,7 +980,7 @@ function Row.Animate(R, pulse, clock)
     end
     R.countPulsing = nil
   end
-  if R.glowOn then R.glowHolder:SetAlpha(0.35 + 0.35 * sin((clock or 0) * 4)) end
+  if R.glowOn then R.glowHolder:SetAlpha(R.glowHalf + R.glowHalf * sin((clock or 0) * 4)) end
 end
 
 --- A released row's look put back: hidden, full alpha, no pulse, no glow, no bar.

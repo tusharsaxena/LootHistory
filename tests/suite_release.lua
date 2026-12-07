@@ -10,9 +10,9 @@
 --      truncated: a later suite reaches widgets an earlier one built through it (panel_support.lua's
 --      withCanvas widens the General page's ScrollFrame that test_panel rendered first), so every
 --      widget still reachable elsewhere keeps its place, in order.
---   2. The kit's registry keeps every case function, and with it every suite file's locals, for the
---      whole run. Each case is registered through a wrapper that calls it out of `held`, and a
---      finished suite's entries there are dropped.
+--   2. The kit's registry kept every case function, and with it every suite file's locals, for the
+--      whole run. Since kit revision 71 (LibKa0s v1.128.0) the kit drops a case's body once it has
+--      run, so this helper no longer releases anything for it.
 --   3. LibKa0s-Charts subscribes each chart to its skin (`ctx.skin.OnLooksChanged`), and the Skin
 --      library has no unsubscribe, so a private Analytics or Insights instance a case built pins its
 --      whole chart pool through the owner's listener list. A chart listener whose `ctx` nothing else
@@ -28,17 +28,19 @@
 --
 -- 3 and 4 read LibKa0s internals (`Skin.owners`, a listener's `ctx` upvalue, weak-keyed tables found
 -- by walking the libraries). A library update that moves `Skin.owners` or leaves the walk with no
--- weak-keyed table fails the release, so the case it runs in fails and the move shows at the
--- re-vendor. One that only stops a release from matching (a renamed `ctx`) releases less; with 3
--- and 4 both off the peak goes back to about 200 MB, still under the budget, so the trace is how to
--- see it. All four happen in ONE collection, because each holds what the others free: a chart's
--- frames stay in the region records until both let go.
+-- weak-keyed table fails the release, so the run fails and the move shows at the re-vendor. One
+-- that only stops a release from matching (a renamed `ctx`) releases less; with 3 and 4 both off the
+-- peak goes back to about 200 MB, still under the budget, so the trace is how to see it. Releases
+-- 1, 3 and 4 happen in ONE collection, because each holds what the others free: a chart's frames
+-- stay in the region records until both let go.
 --
--- The release runs inside the suite's last runnable case, after its body, because the kit has no
--- per-suite hook and checks the gate before the next suite's first case. `Kit.__tests()` is the
--- kit's registry accessor; reading an entry's `suite` is all this does with it.
+-- The release runs as the kit's `afterSuite` hook (`Kit.run{ afterSuite = fn }`, kit revision 71),
+-- which the kit calls once the run leaves a suite and before its leak gate measures the heap. A
+-- failed check raises there, and the kit prints `FAIL  afterSuite <suite>.lua` and fails the run.
 --
 -- `LH_RELEASE_TRACE=1` prints the live heap after each release to stderr, for re-measuring the budget.
+-- Its start is read when the hook is built, before Kit.run loads the suite files, so it sits about
+-- 21 MB under the kit's own start (docs/testing.md, The leak gate).
 
 local SENT_LISTENER, SENT_WEAK = {}, {}
 
@@ -182,47 +184,17 @@ local function release(mocks, NS)
   for _, restore in ipairs(restores) do restore() end
 end
 
-return function(Kit, NS, mocks)
-  local registry, held = Kit.__tests(), {}
+--- The `afterSuite(suiteName)` hook for `Kit.run`, releasing what each finished suite leaves behind.
+return function(NS, mocks)
   local trace = os.getenv("LH_RELEASE_TRACE")
   local baseMB
-
-  --- True when no runnable case after registry index `idx` belongs to `suite`.
-  local function lastOfSuite(idx, suite)
-    for j = idx + 1, #registry do
-      local e = registry[j]
-      if e.fn and not e.skip then return e.suite ~= suite end
-    end
-    return true
-  end
-
-  local function finishSuite(suite)
-    for j, e in ipairs(registry) do
-      if e.suite == suite then held[j] = nil end   -- release 2
-    end
+  if trace then collectgarbage("collect"); baseMB = collectgarbage("count") / 1024 end
+  return function(suite)
     release(mocks, NS)
     if trace then
       local mb = collectgarbage("count") / 1024
       io.stderr:write(("release after %s: live %.1f MB, %+.1f MB over the start\n")
         :format(tostring(suite), mb, mb - baseMB))
     end
-  end
-
-  local register = Kit.test
-  function Kit.test(name, fn, skipReason)
-    if type(fn) ~= "function" then return register(name, fn, skipReason) end
-    local idx = #registry + 1
-    held[idx] = fn
-    register(name, function(...)
-      if not baseMB then collectgarbage("collect"); baseMB = collectgarbage("count") / 1024 end
-      local suite = registry[idx].suite
-      local ok, err = pcall(held[idx], ...)
-      local done, why = true, nil
-      if lastOfSuite(idx, suite) then done, why = pcall(finishSuite, suite) end
-      if not ok then error(err, 0) end
-      if not done then error("suite release after " .. tostring(suite) .. ": " .. tostring(why), 0) end
-    end, skipReason)
-    -- The wrapper finds its own entry by index, so the kit must have appended exactly one.
-    assert(registry[idx] and registry[idx].name == name, "suite_release: the kit registry changed shape")
   end
 end
