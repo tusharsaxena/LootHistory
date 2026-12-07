@@ -41,7 +41,7 @@
 -- after the title); style iconZoom (0..ICON_ZOOM_MAX, default ICON_ZOOM), iconAlpha and barAlpha (0..1,
 -- default 1), and the icon's own edge, iconBorderFromSkin (true) over iconBorderStyle, iconBorderSize
 -- (1) and iconBorderColor (ICON_BORDER_COLOR). Every default is the old look.
--- Minor 8 (Loot History, plan 2026-12-07 K1): style glowThickness (whole px, GLOW_THICKNESS_MIN..
+-- Minor 8 (Loot History, plan 2026-12-07 K1): style glowThickness (whole UI units, GLOW_THICKNESS_MIN..
 -- GLOW_THICKNESS_MAX, default GLOW_THICKNESS 2) and glowIntensity (the breath's peak alpha, 0..1,
 -- default GLOW_INTENSITY 0.7). The defaults are the old glow.
 
@@ -151,7 +151,7 @@ M.BAR_TRACK_COLOR = { 0, 0, 0, 0.5 }   -- the Default skin's own `bar.bg`
 M.ICON_BORDER_COLOR = { 0, 0, 0, 1 }   -- the icon's own edge off the skin: black, the HUD's
 M.ICON_ZOOM, M.ICON_ZOOM_MAX = 0.07, 0.3   -- the icon's crop on every side
 M.BAR_HEIGHT, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX = 2, 1, 12   -- px
-M.GLOW_THICKNESS, M.GLOW_THICKNESS_MIN, M.GLOW_THICKNESS_MAX = 2, 1, 4   -- whole px (minor 8)
+M.GLOW_THICKNESS, M.GLOW_THICKNESS_MIN, M.GLOW_THICKNESS_MAX = 2, 1, 4   -- whole UI units, unsnapped (minor 8)
 M.GLOW_INTENSITY = 0.7   -- the glow's breath at its peak, an alpha (minor 8)
 M.FONT_SIZE, M.FONT_SIZE2 = 12, 10
 

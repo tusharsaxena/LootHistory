@@ -795,8 +795,9 @@ end }
   each shard calls it for the suites it owns. The run's heap-budget stop calls no hook.
 - **Errors.** An error raised by the hook prints `FAIL  afterSuite <suite>.lua` with the error,
   counts one failure, and the run goes on to the leak gate and the next suite, so the exit code is
-  1. The hook runs under the same CPU ceiling as a case. A non-function `afterSuite` raises at
-  `Kit.run`.
+  1. The hook runs under the same CPU ceiling as a case. A `Kit.skip` raised from the hook is
+  counted as a failure too (there is no case to skip), its reason printed in the FAIL line. A
+  non-function `afterSuite` raises at `Kit.run`.
 - **The registry lets go too.** From revision 71 the runner drops each case's body once it has run,
   so a finished suite's file locals are not held by the registry; a host no longer wraps `Kit.test`
   for that, and reading `Kit.__tests()` for it was never a public seam.

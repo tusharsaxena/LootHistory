@@ -739,11 +739,17 @@ local function heapFailure(t)
 end
 
 --- The host's `afterSuite(suiteName)` (kit revision 71), once the run leaves `suite`: under the case
---- CPU ceiling, an error a FAIL line naming the suite and the hook, counted in the tally.
+--- CPU ceiling, an error a FAIL line naming the suite and the hook, counted in the tally. A
+--- `Kit.skip` from the hook is a failure too (there is no case to skip), its reason printed.
 local function afterSuiteFailure(afterSuite, suite)
   if afterSuite == nil then return nil end
   local ok, err = pcallBounded(limits.caseSeconds, afterSuite, suite)
   if ok then return nil end
+  local reason = skipReasonOf(err)
+  if reason then
+    return ("  FAIL  afterSuite %s.lua\n          the host's afterSuite hook called Kit.skip, which "
+      .. "counts as a failure: %s"):format(tostring(suite), reason)
+  end
   return ("  FAIL  afterSuite %s.lua\n          the host's afterSuite hook raised: %s")
     :format(tostring(suite), tostring(err))
 end

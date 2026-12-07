@@ -65,7 +65,7 @@
 --            iconBorderColor), with no tint edge (a host's quality color rides iconBorderColor)
 --   glow     ADD-blend WHITE8X8 strips on a holder at the top of the row's band: spec.highlight
 --            when it is a color, else the skin's GlowColor, else `sem.gold`, else glowColor;
---            glowThickness px wide (minor 7, default 2), breathing up to glowIntensity (0.7)
+--            glowThickness UI units wide (minor 7, default 2), breathing up to glowIntensity (0.7)
 --
 -- THE DEGRADED LOOK. No Core facade, no Skin major or an unregistered owner: the style's stored
 -- values are the fallback (skinning-§6), FromSkin companion or not. So the fill is bgType in
@@ -230,7 +230,7 @@ local function edges(owner, layer)
   return t
 end
 
---- The four edges hung on `frame`'s sides, `size` px thick.
+--- The four edges hung on `frame`'s sides, `size` UI units thick.
 local function hangEdges(list, frame, size)
   local top, bottom, left, right = list[1], list[2], list[3], list[4]
   top:ClearAllPoints(); top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
