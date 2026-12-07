@@ -41,7 +41,7 @@ re-vendors the tag (provenance line back to tagged shape) → merge LootHistory 
 | Task | Status | Commit |
 |---|---|---|
 | K1 | pending | |
-| C1 | pending | |
+| C1 | done | 2a04fdac |
 | V1 | pending | |
 | H1 | pending | |
 | R1 | pending | |
