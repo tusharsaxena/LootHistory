@@ -760,7 +760,7 @@ Total.
 - CompatGain: alert suppression records and restores exactly the registered events, in order
 - Progress: each owner's rows are registered only while the gain feed wants its kind
 
-### test_toast_model.lua (41)
+### test_toast_model.lua (42)
 
 - ToastModel: C.TOAST_SLOTS, TOAST_NUDGE_MAX and TOAST_SHOWN_MAX equal the Feed's own
 - ToastModel: Config flattens a feed's settings, kinds keyed by GainKind
@@ -784,6 +784,7 @@ Total.
 - ToastModel: StyleFor passes the stored leaves through and maps the three toggles
 - ToastModel: StyleFor maps every style key from a fixture, FromSkin off (every override)
 - ToastModel: StyleFor with every FromSkin on keeps the overrides stored but drawn from the skin
+- ToastModel: StyleFor hands every feed the fixed thin, soft glow (plan 2026-12-07 H1)
 - ToastModel: the default style draws the skin, an empty font is left to the Feed
 - ToastModel: MotionFor maps the defaults and every enter word, and leaves an unknown one out
 - ToastModel: each feed's getters answer its own table from its own leaves
@@ -3012,7 +3013,7 @@ Total.
 - FarmInsights view: the best tile's click opens that session's summary
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
 
-### test_toast_feed.lua (57)
+### test_toast_feed.lua (58)
 
 - Toasts: the stand-up builds the three feeds through NS.NewFeed with the host's descriptor
 - Toasts: an idle feed is asleep
@@ -3055,6 +3056,7 @@ Total.
 - Toasts: Disable clears every feed and ends its hold; Enable reuses the instances
 - Toasts: a bus GAIN presents a row on the live Feed and paints its title
 - Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once
+- Toasts: a glowing row draws the fixed 1 px glow breathing up to 0.4 (plan 2026-12-07 H1)
 - Toasts: a Release drains the held gains onto painted rows
 - Toasts: a feed's style override reaches its painted row, and a Refresh re-reads it
 - Toasts: a feed whose text color is from the skin draws the skin's HUD text color
@@ -3735,7 +3737,7 @@ Total.
 | test_appearance.lua | 23 |
 | test_gain_feed.lua | 17 |
 | test_progress.lua | 18 |
-| test_toast_model.lua | 41 |
+| test_toast_model.lua | 42 |
 | test_toast_layout.lua | 33 |
 | test_toast_content.lua | 66 |
 | test_toast_template.lua | 20 |
@@ -3811,7 +3813,7 @@ Total.
 | test_farm_details.lua | 37 |
 | test_farm_tab.lua | 41 |
 | test_farm_insights_view.lua | 12 |
-| test_toast_feed.lua | 57 |
+| test_toast_feed.lua | 58 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
@@ -3845,4 +3847,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3282** |
+| **Total** | **3284** |

@@ -892,6 +892,44 @@ test("Toasts: the unlock Preview paints a sample row per kind the feed shows, ev
   end)
 end)
 
+test("Toasts: a glowing row draws the fixed 1 px glow breathing up to 0.4 (plan 2026-12-07 H1)", function()
+  -- red under: StyleFor leaving the glow keys out, so the Feed's own 2 px glow at a 0.7 peak draws.
+  -- The unlock Preview paints a sample of each kind, the upgrade (and on Retail the new look) glowing;
+  -- every row record the Feed restyles is caught through its row library (`lib.__row`, read at call time).
+  local Row = T.mocks.__libs["LibKa0s-Feed-1.0"].__row
+  local restyle, seen = Row.Restyle, {}
+  Row.Restyle = function(R, ...)
+    seen[R] = true
+    return restyle(R, ...)
+  end
+  local ok, err = pcall(withFeeds, nil, function()
+    clearAll()
+    withPaintedFeed("main", function(_, _, errors)
+      assertTrue(Toasts:SetUnlocked("main", true), "the live Feed unlocks out of combat")
+      local glowing = 0
+      for R in pairs(seen) do
+        assertEqual(R.glowSize, C.TOAST_GLOW_THICKNESS, "every row's glow strips hang 1 px wide")
+        assertEqual(R.glowHalf, C.TOAST_GLOW_INTENSITY / 2, "and breathe around half the 0.4 peak")
+        if R.glowOn then
+          glowing = glowing + 1
+          local alpha   -- the base mock records no alpha, so the holder's setter is read here
+          local own = rawget(R.glowHolder, "SetAlpha")
+          R.glowHolder.SetAlpha = function(_, a) alpha = a end
+          Row.Animate(R, nil, math.pi / 8)   -- sin(clock * 4) = 1: the breath at its top
+          R.glowHolder.SetAlpha = own
+          assertTrue(math.abs((alpha or -1) - C.TOAST_GLOW_INTENSITY) < 1e-6,
+            "the breath peaks at 0.4: " .. tostring(alpha))
+        end
+      end
+      assertTrue(glowing >= 1, "the upgrade sample glows")
+      assertEqual(#errors, 0, table.concat(errors, "; "))
+      assertFalse(Toasts:SetUnlocked("main", false))
+    end)
+  end)
+  Row.Restyle = restyle
+  if not ok then error(err, 0) end
+end)
+
 test("Toasts: a Release drains the held gains onto painted rows", function()
   withFeeds(nil, function()
     clearAll()

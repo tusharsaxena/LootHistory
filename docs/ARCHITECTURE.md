@@ -961,6 +961,9 @@ Twelve such records are named below the table rather than carried in it.
   registry's case functions, orphaned chart skin listeners, and Lua 5.1 weak-key cycles in library and mock tables). Measured
   that day, the live heap peaks 64.1 MB over its start on Retail and 57.3 MB on WoW Forever, down from
   351.3 and 342.7, so the runner is back on the kit's 256 MB ([testing.md](testing.md#the-leak-gate)).
+  The same day (plan 2026-12-07 open items, H1) the helper moved off the kit's internals onto its public
+  seam: it runs as `Kit.run`'s `afterSuite` hook (kit revision 71, LibKa0s v1.128.0), and the kit itself
+  now drops each case's body once it has run, so the `Kit.test` wrapper and the `Kit.__tests()` reads are gone.
 - Retired on 2026-11-25: the `testing-§15` row (*`tests/run.lua` passes `leakBudgetMB = 288`*, decided
   2026-11-25 in SF-LH-01's review fixes). Its re-check trigger fired when IS-LH-01 removed Item sources
   and `test_itemsources.lua` (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/`): measured that day,
