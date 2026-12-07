@@ -2984,7 +2984,7 @@ name, #52 E1b; record which). On the Skill-up type's slot string type `{proficie
 saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container**, and placed it reads
 the bag and warband money (the default Money toast places none, PL1). Fail: a bare element name in the list, the old chevron, Upgrade short
 with words, a relabel missing, Time to level with no session, an Upgrade lost by the update, Proficiency
-offered or Expansion missing or blank on Retail, or a Lua error. Result: PASS (owner, 2026-12-07) for the PL1 amendment; the #52 R1 amendment awaits sign-off
+offered or Expansion missing or blank on Retail, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 **TOAST-34. The element editor: templates, icons and formats (#52, F84, F85, F88).** Client: both.
 Settings > Toasts, the Loot feed, Layout, the Money type. Click Row 3 left, add **Total** from Add
@@ -3030,7 +3030,7 @@ with nothing saved and the list unchanged: `{vendor}{ah}` in one piece, `{bogus}
 `{proficiency}` (an element Item does not offer), and a fifth Text piece. Remove Vendor price with its
 close mark, then add it back → the string shows bare `{vendor}`: its words went with it. Fail: a commit
 mid-keystroke, a list and string out of step, a refused string saved, a slot's words changing another
-slot, or a Lua error. Result: PASS (owner, 2026-12-07) for the PL1 amendment; the #52 R1 amendment awaits sign-off
+slot, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 **TOAST-36. Worded pieces with no value, Text elements, and a narrow toast (#52, F84, F86, F87).**
 Client: both. With no farm session, on the Item type set Row 2 left's slot string to
@@ -4497,7 +4497,7 @@ preview with an upgrade: Upgrade full's arrow before *+13 over equipped* is Bliz
 when this client has the `bags-greenarrow` atlas, else the chevron glyph (#52 R1); record which, and that
 **Insert atlas** lists `bags-greenarrow` exactly when the arrow is the atlas. (Retail's half, Expansion and
 money's Held by container offered there, is in TOAST-33.) Fail: Expansion offered, Proficiency missing,
-money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07) for the PL1 amendment; the #52 R1 amendment awaits sign-off
+money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
 
@@ -4505,38 +4505,24 @@ Added by the open items (`docs/superpowers/plans/2026-12-07-open-items.md`, H1, 
 owner, on both clients: TOAST-37, new (the highlight glow 1 UI unit wide, breathing up to a 0.4 peak, on an
 upgrade and a new-look toast, test mode's samples and live ones, across a skin switch).
 
-Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-33 (the
-other client's element refused as not available here), TOAST-34 (an atlas typo refused, Escape after a
-refused commit brings the stored template back, the applies line keeps XP and AH in capitals), TOAST-35
-(the slot's own wording named in the editor, the Space separator's note, a Text holding a custom separator
-kept whole), TOAST-36 (Dot picked before the three Text pieces) and FOREVER-24 (`{expansion}` refused as
-not available, Upgrade full's arrow on WoW Forever: the atlas or the chevron fallback).
+Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-34 (an
+atlas typo refused, Escape after a refused commit brings the stored template back, the applies line keeps
+XP and AH in capitals) and TOAST-36 (Dot picked before the three Text pieces).
 
 Added by feedback round 8's presets, golden render and docs (#52, F84-F88, F94, E5, 2026-12-06), awaiting
 the owner, on both clients: TOAST-34, new (the element editor: Template, Insert atlas, Insert icon,
-Money as, Numbers as, the refusals, Escape, Reset), TOAST-35, new (the slot string: per-slot wording, Text
-from words, the list and the string in step, the separator re-join, the refusals), TOAST-36, new (a
-worded piece with no value draws nothing, Text elements up to four, a narrow toast drops whole pieces, a
-stored bad template reads as the default) and PRESET-14 amended (the relabels; each preset as before #52
-apart from the arrow, the relabels and Forever's money Held by container).
-
-Added by feedback round 8's element changes (#52, F88-F93, E1, 2026-12-06), awaiting the owner, on both
-clients: TOAST-33, new (Upgrade full and short, the arrow, the relabels, the XP elements, the v24
-rename, the drag list's "<Type> - <Name>", and on Retail the Expansion element and the probe's
-`tier` / `expansion` per profession line, E1b), and FOREVER-24, new (Proficiency on WoW Forever, no
-Expansion, no money Held by container).
+Money as, Numbers as, the refusals, Escape, Reset) and TOAST-36, new (a worded piece with no value draws
+nothing, Text elements up to four, a narrow toast drops whole pieces, a stored bad template reads as the
+default).
 
 Added by feedback round 7's element review and preset layouts (#51, F82, F83, T2, 2026-12-06), awaiting
 the owner, on both clients: TOAST-32, new (each type's elements after the review; a layout holding a
 dropped element; To go, Session total, Per hour, Source on XP, the bar inside an ordinary faction's
-standing, Prices None, Upgrade with its highlight off, Forever's bind words and no Warband), PRESET-14,
-new (each preset's own layouts), TOAST-25 amended (Add element's lists, Money's Total, the empty-row walk
-on Money, the new elements on the samples) and PRESET-13 amended (Intermediate writes its own layouts).
+standing, Prices None, Upgrade with its highlight off, Forever's bind words and no Warband).
 
 Added by feedback round 7's slot rows (#51, F81, T1, 2026-12-06), awaiting the owner, on both clients:
-TOAST-25 amended (three rows of a left and a right slot named Row 1 to Row 3, no fourth row; the item's
-upgrade at the end of Row 3 left), TOAST-27 and TOAST-28 amended (the rows' names), and TOAST-31, new
-(a layout customized before #51 keeps its old bottom row's elements at the end of Row 3).
+TOAST-27 amended (the rows' names) and TOAST-31, new (a layout customized before #51 keeps its old bottom
+row's elements at the end of Row 3).
 
 Added by feedback round 7's subzone bests (#51, F80, F3, 2026-12-06), awaiting the owner, on both
 clients: FARM-39, new (seconds per zone and subzone, the Zone column, both zone filters and the star
@@ -4562,14 +4548,13 @@ three; a profile switch shows that profile's own `windowLocked`); FARM-14 amende
 hint fits its one line).
 
 Added by feedback round 6's whole-feed presets (#50, F76, T2, 2026-12-05), awaiting the owner, on both
-clients: PRESET-13, new (a preset replaces each feed whole, layouts and look included; Stop preview puts
-a customized feed back exactly; the tab path pick, Apply, leave, close and `/reload` keeps it), and
-PRESET-1, PRESET-5, PRESET-7, PRESET-8 and PRESET-9 amended (the picker's scope line; the confirm and the tab's
-intro say the whole setup is replaced, look included; a style change made before an apply is gone).
+clients: PRESET-1, PRESET-5, PRESET-7, PRESET-8 and PRESET-9 amended (the picker's scope line; the confirm
+and the tab's intro say the whole setup is replaced, look included; a style change made before an apply
+is gone).
 
 Added by feedback round 6's toast defaults and empty slot (#50, F73-F75, T1, 2026-12-05), awaiting the
 owner, on both clients: TOAST-14 amended (a fresh profile's countdown bar is 1 px and its cards stack
-1 px apart) and TOAST-25 amended (an emptied slot still draws Add element, its rows and Copy and reset).
+1 px apart).
 
 Added by feedback round 6's farm panel (#50, F70-F72, W1, 2026-12-05), awaiting the owner, on both
 clients: FARM-36, new (a pause keeps the full view, its hint one line, Resume · Finish · Details ·
@@ -4620,15 +4605,9 @@ Added by feedback round 4's toast strata (#45, F57, H6, 2026-12-04), awaiting th
 TOAST-30, new (the toast feeds draw on DIALOG, above the History and farm windows; an accepted deviation
 from frame-layering-§1, and the check notes how they sit beside the Export modal and the StaticPopups).
 
-Added by feedback round 4's element list and names (#45, F55, F56, H5, 2026-12-04), awaiting the owner, on
-both clients: TOAST-25 amended (Add element lists the type's unplaced elements as *Item - Price*, no
-location suffix, no shared element that draws nothing on the type, and the renamed elements: Total, Held
-by container, Looted, Standing, Title, Percent of level, Name).
-
 Added by feedback round 4's price slot (#45, F54, H4, 2026-12-04), awaiting the owner, on both clients:
 TOAST-29, new (Price draws inline in its own slot under Prices: Both, the Item default splits into Vendor
-price and AH price, and schema v19 splits a stored Price that spilled), and TOAST-25 amended (row 2's two
-halves).
+price and AH price, and schema v19 splits a stored Price that spilled).
 
 Added by feedback round 4's farm mark (#45, F50, H1, 2026-12-04), awaiting the owner, on both clients:
 FARM-33 amended (the History window's farm mark is the bare stopwatch tinted in the state color, no
@@ -4650,10 +4629,6 @@ Added by feedback round 3's bar opacity (#43, F48, H1, 2026-12-03), awaiting the
 clients: TOAST-24 amended (Bar opacity under Use the skin's color and under Use class color, not only
 the picked swatch).
 
-Added by feedback round 3's Layout tab (#43, F46 and F49, H6, 2026-12-03), awaiting the owner, on both
-clients: TOAST-28, new (it carries H5's owed fallback check), and TOAST-25 amended (no countdown bar on
-the preview, all three bottom rows drawn, no Add row box).
-
 Added by the owner's follow-up to feedback round 3's test feed (#43, F41, 2026-12-03), awaiting the owner:
 TOAST-16 and TOAST-7 amended (test mode's and the unlock's samples all show at once, above Shown at once).
 
@@ -4665,8 +4640,8 @@ TOAST-17 amended (one sample per kind, no junk, stack or reputation loss; Test f
 while its cards are up, a second press keeping one per kind, the cap back once they fade).
 
 Added by feedback round 3's Appearance kind (#43, F42 and F43, H3, 2026-12-03), awaiting the owner:
-FOREVER-23, new; TOAST-2, TOAST-3, TOAST-12, TOAST-25 and FOREVER-19 amended (the appearance a toast of
-its own, never folded into its item's, and the Appearances kind and its Layout entry on WoW Forever).
+FOREVER-23, new; TOAST-3, TOAST-12 and FOREVER-19 amended (the appearance a toast of its own, never folded
+into its item's, and the Appearances kind and its Layout entry on WoW Forever).
 
 Added by the header mark badge for the farm stopwatch (HB-LH, 2026-12-01), awaiting the owner, on
 both clients: FARM-33, new (the History window's farm mark badged in the state's `lh.farm.*` token
@@ -4682,17 +4657,12 @@ new and on both clients: HIST-55 (the title-bar marks through SetArt), HIST-56 (
 growth through Tooltip 2) and TIP-22 (the icon browser lease and the public PixelSize).
 
 Added by feedback round 2's Layout tab and layout model (F33, F34, F36, F37, R3.1 and R3.2, 2026-12-01),
-awaiting the owner: TOAST-25 rewritten (the side list, the toast itself as the preview with clickable
-slots, an element in several slots, the names and descriptions, every element on its sample), TOAST-16
-and TOAST-17 amended (the samples' own values).
+awaiting the owner: TOAST-16 and TOAST-17 amended (the samples' own values).
 
 Added by the feedback round's tooltip header, hint gap and container chooser (F21, F22, F24, N4.1,
 2026-11-30), awaiting the owner: TIP-21, new, on both clients; TIP-1, TIP-11, TIP-15, TIP-16, TIP-17,
 TIP-18 and TIP-19 amended (the *Loot History: Holdings* header, the half-line gap above the hint, the
 row's chooser, the Glyphs tab and the glyph color), and ICON-8 amended (the clear mark).
-
-Added by the feedback round's Layout editor (F20, F27, F28, N3.3b, 2026-11-30), awaiting the owner:
-TOAST-25, new, on both clients.
 
 Added by the feedback round's farm tooltips (F23, N1.5, 2026-11-29), awaiting the owner: FARM-32,
 new, on both clients.

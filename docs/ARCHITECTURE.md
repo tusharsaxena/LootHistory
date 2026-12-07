@@ -414,9 +414,9 @@ pane inside them inherited), `ALERT` (DIALOG: the toast feeds' containers, #38, 
 Export modal and the farm session offer window `LootHistoryFarmOffer`, D37, each toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
 dismissed by `GLOBAL_MOUSE_DOWN` with no click catcher, closed by the window's `OnHide` and the
 disable ladder). It writes no absolute frame level, and two relative bands of its own: the Farm tab's Insights average
-line, +5 over its trend strip (`AVG_LEVEL`, `modules/FarmInsightsView.lua`, #48), and the Toasts
-page's Layout tab hit frames, +20 over the edited toast row with +1 / +2 per slot (`HIT_LEVEL` /
-`SLOT_LEVEL`, `settings/PanelToastLayout.lua`). Neither is yet a `C.LAYERS.LEVEL` member
+line, +5 over its trend strip (`C.LAYERS.LEVEL.TREND_AVERAGE`, `modules/FarmInsightsView.lua`, #48), and the Toasts
+page's Layout tab hit frames, +20 over the edited toast row with +1 / +2 per slot (`LAYOUT_HIT` /
+`LAYOUT_HIT_SLOT`, `settings/PanelToastLayout.lua`), both named in `C.LAYERS.LEVEL`
 (frame-layering-§5). The library's grip (+10) is the only explicit band in a window's chrome.
 `tests/test_layers.lua` pins all of it through the kit's layer recorder and fails an absolute level. The toast feeds'
 containers (#38) are `LibKa0s-Feed-1.0`'s, with its own levels and row bands. The addon hands each

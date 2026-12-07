@@ -79,6 +79,24 @@ test("Layers: no strata literal and no absolute level in the addon's own code", 
   end
 end)
 
+test("Layers: every frame level the addon writes names a LAYERS.LEVEL band (frame-layering-§5)", function()
+  local L = NS.Constants.LAYERS.LEVEL
+  assertEqual(L.TREND_AVERAGE, 5)
+  assertEqual(L.LAYOUT_HIT, 20)
+  assertEqual(L.LAYOUT_HIT_SLOT.icon, 2)
+  assertEqual(L.LAYOUT_HIT_SLOT.tr, 1)
+  local seen = 0
+  for _, path in ipairs(T.addonFiles) do
+    for line in Loader.readFile(path):gmatch("[^\n]+") do
+      if line:find("SetFrameLevel%(") and not line:find("^%s*%-%-") then
+        seen = seen + 1
+        assertTrue(line:find("LAYERS%.LEVEL%.") ~= nil, path .. " writes a frame level with no LAYERS.LEVEL band: " .. line)
+      end
+    end
+  end
+  assertTrue(seen >= 2, "the scan found the Insights and Layout tab level writes")
+end)
+
 test("Layers: the Tooltip page's icon browser takes MODAL and POPUP from the layers table", function()
   -- red under: IB:New with no spec.layers, so the library's own DIALOG default places the window and
   -- its popup tier outside the one layers table (frame-layering-§5).
