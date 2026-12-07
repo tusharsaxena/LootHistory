@@ -347,16 +347,6 @@ function D.Combat(on)
 end
 
 function D.Bags(bagIDs) if not world() then return 0 end return bagBurst(bagIDs or {}) end
-function D.Equipment(slot, hasCurrent)
-  if not world() then return 0 end
-  return fire("PLAYER_EQUIPMENT_CHANGED", slot, hasCurrent ~= false)
-end
-function D.PlayerMoney() if not world() then return 0 end return fire("PLAYER_MONEY") end
-function D.AccountMoney() if not world() then return 0 end return fire("ACCOUNT_MONEY") end
-function D.BankSlots(slot) if not world() then return 0 end return fire("PLAYERBANKSLOTS_CHANGED", slot) end
-function D.TabSlots(tab) if not world() then return 0 end return fire("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", tab) end
-function D.Inbox() if not world() then return 0 end return fire("MAIL_INBOX_UPDATE") end
-function D.OwnedAuctions() if not world() then return 0 end return fire("OWNED_AUCTIONS_UPDATED") end
 
 --- A currency moved to another character of the warband: the world's balance and the transfer
 --- log first, then CURRENCY_DISPLAY_UPDATE and CURRENCY_TRANSFER_LOG_UPDATE.
@@ -525,21 +515,6 @@ function D.AuctionBuy(key, qty, price, commodity)
   World.AddWonMail(w, spec, qty or 1)
   local n = commodity and hook("ConfirmCommoditiesPurchase", spec.id, qty or 1) or hook("PlaceBid", 1, price or 0)
   return n + fire("PLAYER_MONEY")
-end
-
---- One owned auction sells (payout mailed) or expires (item mailed back), then the owned list.
-function D.AuctionSold(index, copper)
-  local w = world()
-  if not w then return 0 end
-  World.SellAuction(w, index, copper)
-  return fire("OWNED_AUCTIONS_UPDATED")
-end
-
-function D.AuctionExpired(index)
-  local w = world()
-  if not w then return 0 end
-  World.ExpireAuction(w, index)
-  return fire("OWNED_AUCTIONS_UPDATED")
 end
 
 -- The three crafting entry points' argument shapes (recipeSpellID first, then the count).
