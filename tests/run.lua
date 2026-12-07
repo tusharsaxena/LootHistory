@@ -476,6 +476,10 @@ end
 -- The full g/s/c value every money column must fit at its window's default and minimum size (#46 F64).
 local FULL_MONEY = 123456789   -- 12,345g 67s 89c
 
+-- What a finished suite leaves behind, released before the leak gate reads the heap (LootHistory#40).
+-- BEFORE Kit.expose, which copies Kit.test, and before Kit.run loads a suite.
+dofile("tests/suite_release.lua")(Kit, NS, mocks)
+
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
@@ -487,21 +491,7 @@ _G.LH_TEST = Kit.expose{
   coinLetters = coinLetters, textWidth = textWidth, FULL_MONEY = FULL_MONEY,
 }
 
--- The leak budget above the kit's 256 MB: the shared instance's heap reaches about 250 MB on the
--- WoW Forever run (frames the skin, analytics and panel suites paint stay alive), and one more sample
--- source tipped it over. LootHistory#40 tracks finding them and putting the budget back. 330 from
--- #34b (M5.3): the Tooltip page's icon browser, built once and kept for the session as the client
--- keeps it, took the Retail run 2 MB past 320 (it stood at 319.5 before). 335 from the M5.4 review
--- fixes: the run already peaked at 326 MB over its start under 330, and the new cases (the real
--- skin switches, the Holdings window opened by Open in Loot History) took it to 330.4. 340 from the
--- feedback round's N2.4 (F25): the Toasts page's Countdown tab, 45 more rows and their composed bar
--- and color blocks, which the panel suites build and keep, took the Retail run to 335.4. 345 from
--- IC-LH (v1.124.0 re-vendor run): the library chooser on each Containers row and the review cases
--- that build the page again (the stand-down swatch tick) took the Retail run to between 340.0 and 340.5.
--- 350 from #46 H2: tests/test_toast_presets.lua took the Retail run from just under 345 to 346. Not one
--- case's leak: the suite's data and apply cases alone stay under 345, and so do its slash cases alone
--- (bisected); together they tip it. The feeds and the gain feed are held during its cases.
--- 355 from #48 B2: the Farm tab's Insights pane, built once and kept for the session as the client
--- keeps it (0.8 MB of frames on its first build; tests/test_farm_insights_view.lua adds 1.0 MB in
--- all, measured 2026-12-07), took the Retail run from 349.0 to 350.0 over its start.
-Kit.run{ dir = "tests/", suites = SUITES, leakBudgetMB = 355 }
+-- The kit's default leak budget, 256 MB. tests/suite_release.lua releases what each finished suite
+-- leaves to the harness, so the run's live heap peaks about 63 MB over its start on Retail and 56 on
+-- WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
+Kit.run{ dir = "tests/", suites = SUITES }

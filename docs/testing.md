@@ -6,12 +6,13 @@ WoW runs **Lua 5.1**, so the headless suite targets Lua 5.1 too. Two gates guard
 
 `lua tests/run.lua`, run **from the repo root**, is the whole show. Most of it is not this repo's: the test registry, the assertions, the `--list` renderer, the source loader and the universal half of the WoW-API mock all come from the **shared LibKa0s test kit**, vendored byte-for-byte at `tests/_kit/` (see [The vendor gate](#the-vendor-gate)). What stays here is only what is genuinely per-addon.
 
-`tests/run.lua` does four things:
+`tests/run.lua` does five things:
 
 1. Builds a fresh WoW-API mock set via `tests/wow_mock.lua` — a thin **extender** over `tests/_kit/mock_base.lua`, and a builder, so each run gets one isolated environment.
 2. Loads every file of `LibKa0s.xml` in XML order, then every addon source file **derived from the TOC** via `Loader.tocFiles("LootHistory.toc")`, into a shared `NS` table. Then calls `NS:InitDB()`, `NS.Schema:Register()` and `NS.Panel:Register()` — mirroring the in-game load plus `OnInitialize`. After the lifecycle kick it hides the main settings canvas and every subcategory canvas, as the client keeps them until the player opens a category: the mock builds every frame shown, so without it a profile write in an early suite rendered General before `tests/test_panel.lua` opened it.
 3. Exposes the kit's registry and assertions merged into the `_G.LH_TEST` handoff table via `Kit.expose` (`NS`, `mocks`, `Loader`, `addonFiles`, `suites`, `test`, `assertEqual`, `assertTrue`, `assertFalse`, `assertNil`, `assertNear`, `assertError`, `fail`, `skip`, `assertSuiteInventory`, `assertSurfaceParity`).
-4. Hands the suite list to `Kit.run`, which loads each suite, runs every registered case under `pcall`, prints `PASS`/`FAIL` per case and a `N passed, N failed, N total` tail, and exits non-zero if anything failed.
+4. Installs `tests/suite_release.lua` before `Kit.expose` copies `Kit.test`, so each finished suite's leftovers are released before the leak gate reads the heap (see [The leak gate](#the-leak-gate)).
+5. Hands the suite list to `Kit.run`, which loads each suite, runs every registered case under `pcall`, prints `PASS`/`FAIL` per case and a `N passed, N failed, N total` tail, and exits non-zero if anything failed.
 
 The addon load list is **derived from the TOC rather than hand-maintained**, which is what stops the runner's order drifting from the client's. `libs\` lines are skipped (the client pulls those through their own XML, which the loader cannot see), so the vendored LibKa0s files are the one list still spelled out explicitly — and `tests/test_libka0s.lua` cross-checks its length against `LibKa0s.xml`.
 
@@ -60,6 +61,19 @@ stays in [smoke-tests.md](smoke-tests.md), which complements rather than replace
 `tests/_kit/framework.lua`, shared across the Ka0s collection. `test(name, fn)` registers a case; the assertions are `assertEqual`, `assertTrue`, `assertFalse`, `assertNil`, `assertNear` (never compare computed geometry with `==`) and `assertError` (which returns the message, so a case can assert on *what* raised rather than merely *that* something did). Failures `error` with the caller's line, and the runner catches them per case so one failure never masks the rest.
 
 It is **collect-then-run**: `test()` only records, and nothing executes until `Kit.run`. `--list` is then a pure filter over the same registry and cannot disagree with what actually runs — which is what makes `docs/test-cases.md` authoritative rather than a second code path through the same file.
+
+### The leak gate
+
+`Kit.run` checks the live heap each time the run leaves a suite, against where the run started (testing-§15), and this runner uses the kit's default budget, 256 MB. It needs no override because `tests/suite_release.lua` (LootHistory#40) releases what a finished suite leaves held only by the harness or by Lua 5.1's missing ephemerons, inside the suite's last runnable case and in one collection:
+
+1. the mock AceGUI's `__released` list, emptied, and its `__created` list, **compacted**: a widget still reachable elsewhere keeps its place, because later suites reach earlier suites' widgets through it (`panel_support.lua`'s `withCanvas`);
+2. the finished suite's case functions, which the kit's registry would otherwise keep, with every local of the suite file, for the whole run (each case is registered through a wrapper around `Kit.test` that calls it out of the helper's own table);
+3. LibKa0s-Charts' skin listeners whose `ctx` nothing else holds: the Skin library has no unsubscribe, so a private Analytics or Insights instance a case built would pin its whole chart pool;
+4. weak-keyed tables' entries whose value is all that holds the key (the Skin library's region and paint records keep every painted frame, since the mock's `CreateTexture` answers the frame itself), released as Lua 5.2's ephemerons would.
+
+Measured 2026-12-07: the live heap peaks **62.6 MB** over the start on Retail and **55.8 MB** on WoW Forever (after `test_vendor_sync`), down from 351.3 and 342.7 with no release, and a run takes about 210 s and 450 MB of memory instead of about 270 s and 1.1 GB. Releases 3 and 4 read LibKa0s internals (`Skin.owners`, a listener's `ctx` upvalue, weak tables found by walking the libraries); if a library update moves them they release nothing, and the peak goes back to about 200 MB, still under the budget, with no case able to pass by it. To re-measure, run with `LH_RELEASE_TRACE=1`: each release prints the live heap and its distance from the start to stderr.
+
+The helper reads `Kit.__tests()`, the kit's registry accessor, and wraps `Kit.test` at runtime; it edits nothing under `tests/_kit/`. A per-suite hook in the kit (`Kit.run{ afterSuite = fn }`) would make both unnecessary.
 
 ## The suites
 
