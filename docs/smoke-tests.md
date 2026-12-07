@@ -3055,7 +3055,7 @@ loot an item that beats what you wear and collect a new look → both live toast
 the skin (`/lh skin`, pick another one, then back) and change the feed's colors on Style → the glow stays a hairline
 and soft (its color may follow the skin). There is no setting for its width or strength. Fail: a glow
 as wide as the old one or as bright as before, a glow on a plain card, a glow that grows after a skin switch or a
-Refresh, or a Lua error. Result:
+Refresh, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Toast presets
 
@@ -4500,10 +4500,6 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
-
-Added by the open items (`docs/superpowers/plans/2026-12-07-open-items.md`, H1, 2026-12-07), awaiting the
-owner, on both clients: TOAST-37, new (the highlight glow 1 UI unit wide, breathing up to a 0.4 peak, on an
-upgrade and a new-look toast, test mode's samples and live ones, across a skin switch).
 
 Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-34 (an
 atlas typo refused, Escape after a refused commit brings the stored template back, the applies line keeps
