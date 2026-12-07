@@ -17,7 +17,7 @@ numbers, `## Interface: 120105, 16001` (Retail 12.1.5 Midnight, WoW Forever 1.60
 load-gating line (toc-file-§3, the roster's `Retail · Forever`). Evidence: the TOC's first line,
 mirrored by the README's `[wow]` badge in its badge row and pinned by `tests/test_client_shape.lua`.
 What one client lacks (the warband bank, Mythic+ and the sources WoW Forever has no content for) is
-gated per feature, in `docs/ARCHITECTURE.md`'s per-client feature table (clients-§4).
+gated per feature, in `docs/module-map.md`'s per-client feature table (clients-§4).
 
 **Nothing else.** Every library the addon uses is **vendored** under `libs/` and committed, so the
 player installs one addon and no dependencies. `LootHistory.toc` declares

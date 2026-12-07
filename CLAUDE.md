@@ -36,12 +36,12 @@ touching code:
 - **[docs/testing.md](docs/testing.md)** — how to verify: the headless harness, the mock, the vendor
   gate, lint, and the green gate.
 - **[docs/data-flow.md](docs/data-flow.md)** — **required** before touching capture or source
-  code (the `CHAT_MSG_LOOT` + `lootContext` engine).
+  code (the `CHAT_MSG_LOOT` + `lootContext` engine, and the full event and hook table).
 - **[docs/common-tasks.md](docs/common-tasks.md)** — the file-by-file rules: namespace preamble, module
   publishing, object pooling, hot-path upvalues.
 - **[DEPENDENCIES.md](DEPENDENCIES.md)** (root) — the toolchain contract: what to install to run,
   test or release this addon.
-- Everything else — `scope.md`, `module-map.md`, `schema.md`, `profiles.md`,
+- Everything else — `scope.md`, `module-map.md` (with the per-client feature table), `known-limitations.md`, `schema.md`, `profiles.md`,
   `message-bus.md`, `browser.md`, `farm.md`, `debug.md`, `disabled-state.md`, `settings-panel.md`, `slash-dispatch.md`, `compat-layer.md`,
   `midnight-quirks.md`, `forever-quirks.md`, `forever-probes.md`, `validate-seeds.md`, `performance.md`, `combat-path-sweep.md`, `smoke-tests.md`, `test-cases.md`,
   `automated-tests/`, `perf-analysis/` — is listed in ARCHITECTURE.md's `## Documentation map`, which also records which conditional docs do not apply here.

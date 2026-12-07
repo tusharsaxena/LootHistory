@@ -51,7 +51,7 @@ load in its module, and registered by `NS.RegisterRows` in `core/Dispatch.lua` (
 and one for every other row). The table therefore cites each row's declaration. Of the thirty-five
 lines, those two calls and three comment lines are `core/Dispatch.lua`'s; twelve are Core's per-event
 helper bodies in `core/CoreSetup.lua` (the degraded stub's `NS.SafeRegisterEvent` family and the live wrappers
-of the same names; see [ARCHITECTURE.md § Event subscriptions](ARCHITECTURE.md#event-subscriptions));
+of the same names; see [data-flow.md § Event subscriptions](data-flow.md#event-subscriptions));
 `core/LifecycleSetup.lua`'s `registerEnterWorldStep` holds the guard and the call; `modules/Attribution.lua`
 (two) and `modules/ToastBlizz.lua` (one) carry the pattern names inside a comment; `core/CompatGain.lua`'s
 `Compat.RestoreAlertEvents` holds the guard and the call that hand Blizzard's `AlertFrame` back the events

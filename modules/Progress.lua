@@ -34,7 +34,7 @@ local function clear(t) for k in pairs(t) do t[k] = nil end end
 
 --- The experience gained between two reads { cur, max, level }, or nil and why. One level-up adds
 --- what was left of the old level to the new level's progress; a jump of more than one level in one
---- event reads short (Known limitations).
+--- event reads short (docs/known-limitations.md).
 --- @return number|nil delta
 --- @return string|nil reason "unseeded" | "level-down" | "none"
 function Progress.XPDelta(old, new)

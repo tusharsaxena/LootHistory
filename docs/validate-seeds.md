@@ -60,7 +60,7 @@ so there is no server-side fact here for a second source to supply.
   3. WoW Forever's Milling and Prospecting are **EMPTY BY DECISION** (the Forever port's D15, ruling
      R2): the forever flavor checks and proposes Disenchant alone. It never proposes a Milling or
      Prospecting id, and it never filters Retail's list into Forever's;
-  4. `docs/ARCHITECTURE.md`'s per-client feature table (the deconstruct seeds' rows) and the
+  4. `docs/module-map.md`'s per-client feature table (the deconstruct seeds' rows) and the
      assertions in `tests/test_attribution.lua`, which pin today's lists. Roll an assertion the run
      changes; one that contradicts a ruling goes to the owner.
 - **What "accept" means here.** Accept an id only when the build names it in its source's family

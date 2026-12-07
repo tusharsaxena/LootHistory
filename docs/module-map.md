@@ -2,6 +2,126 @@
 
 Where each responsibility lives in the source tree, plus the TOC load order and the AceAddon lifecycle hooks. `LootHistory.toc` is the source of truth for load order — match this map to it before editing. 108 authored source files (every non-`libs/` TOC entry) across `core/`, `defaults/`, `locales/`, `settings/`, `modules/`; the internal-only terms **Collector** (capture) and **Browser** (view) are used throughout.
 
+## The modules in brief
+
+Spilled from [ARCHITECTURE.md](ARCHITECTURE.md#module-map) with the per-client table below (documentation-§3, clients-§4); the hub keeps a summary.
+
+The authored files load in the fixed order `LootHistory.toc` sets: vendored `libs/` →
+`locales/` → `core/` (Compat first) → `defaults/` → `modules/` → `settings/` (last). The
+`core/*Setup.lua` files and three in `settings/` (`OptionsSetup.lua`, `Schema.lua`, `Slash.lua`) are
+the LibKa0s seams. Capture lives in `modules/Collector.lua` and `modules/Attribution.lua`, the reputation and appearance capture in `modules/Reputation.lua` and `modules/Appearance.lua` (Retail rows only), every
+capture registration and read-side hook in `core/Dispatch.lua`'s two row tables, the holdings ledger in `modules/Reconciler.lua` and its steps, who holds a thing and where in `modules/HoldingsTally.lua` (read by the item and currency tooltip block, `modules/HoldingsTip.lua`, whose separator line and larger header are drawn by its LibKa0s-TooltipBlock-1.0 block, `block:Separator` and `block:LineFont`, and by the public API, `modules/HoldingsAPI.lua`, [§ Public API (v1)](ARCHITECTURE.md#public-api-v1)), the window in `modules/Browser.lua` and
+its tabs, and every setting in one `settings/Schema.lua` row. The in-game simulator is
+`core/SimSeam.lua` (the answer seam, straight after Compat), `modules/SimWorld.lua`, `SimDrivers.lua`,
+`SimScenario.lua`, `Sim.lua` (the session host) and `SimPanel.lua`, on `LibKa0s-Sim-1.0`
+([§ The simulator](ARCHITECTURE.md#the-simulator)). The skin this addon wears is `core/SkinSetup.lua`'s, the
+`LibKa0s-Skin-1.0` seam: it registers the owner `"LootHistory"` at file load, publishes `NS.Skin` (the
+owner's facade every surface paints through) and applies the profile's choice right after AceDB
+exists and first on every profile event. The loot toasts (#38) are `modules/GainFeed.lua` (the
+pre-gate gain feed, the one sender of `Ka0s_LootHistory_Gain`), `modules/Progress.lua` (the experience
+and skill-up observer), `core/CompatGain.lua` (their client reads), the pure `modules/ToastModel.lua`
+(config, filter, keys, merge), `modules/ToastLayout.lua` (the layout model: each kind's elements and slots, and the shipped `DEFAULTS`,
+the Advanced preset's layouts), `modules/ToastTemplate.lua` (the element templates and formats, #52) and
+`modules/ToastContent.lua` (row content), `modules/ToastFeed.lua` (the
+three feeds, built through the `LibKa0s-Feed-1.0` seam `core/FeedSetup.lua`), `modules/ToastSample.lua`
+(the sample toasts) and `modules/ToastBlizz.lua` (Blizzard alert hiding), with their settings page in
+`settings/SchemaToasts.lua` and `settings/PanelToasts.lua` (its Layout tab `settings/PanelToastLayout.lua`, whose
+element editor and slot string are `settings/PanelToastElement.lua`, #52). The toast presets (#46) are the data
+`defaults/ToastPresets.lua`, their apply, match, snapshot and slash verb `modules/ToastPresets.lua`, and
+the first-run toast preset picker `settings/ToastPresetPicker.lua`, which goes before the skin picker, and
+the Toasts page's Presets tab `settings/PanelToastPresets.lua` (#47), which previews a preset on screen
+before it is kept. Farm mode (#39) is the pure session model
+`modules/FarmModel.lua`, its runtime `modules/Farm.lua` (the second receiver of
+`Ka0s_LootHistory_Gain`), the instance offer `modules/FarmOffer.lua` (D37: a small Ka0s window on entering
+instanced content, built like the toast preset picker), `core/CompatFarm.lua` (its client reads), the companion panel and docked
+sessions list `modules/FarmPanel.lua`, the list widget and static table `modules/FarmList.lua`, the HUD
+`modules/FarmHud.lua` (the panel's zone, state badge, Gross / Net switch, boxes and chips), the Details window and
+summary `modules/FarmDetails.lua`, the History window's Farm tab `modules/FarmTab.lua` with its Insights
+view (#48: the pure `modules/FarmInsights.lua` and the pane `modules/FarmInsightsView.lua`) and test mode's
+sample `modules/FarmTestData.lua`, with its settings page in `settings/SchemaFarm.lua` and
+`settings/PanelFarm.lua`; the runtime account is [farm.md](farm.md). The holdings tooltip's own settings
+page (#34b) is `settings/SchemaTooltip.lua` and `settings/PanelTooltip.lua`, whose icon picker is reached
+through the `LibKa0s-IconBrowser-1.0` seam `core/IconBrowserSetup.lua`. A handful of TOC positions are
+load-bearing, each carrying a `LOAD-BEARING` comment in the TOC (toc-file-§5; count them with
+`grep -c LOAD-BEARING LootHistory.toc`); every other position is conventional, and the TOC says so.
+
+The per-file role table, the directory tree, each load-bearing position with the field it binds,
+and the AceAddon lifecycle hooks follow the per-client table below.
+
+## Per-client features (clients-§4)
+
+Ka0s Loot History serves Retail and WoW Forever from one codebase (the roster's `Retail · Forever`,
+`## Interface: 120105, 16001`, no load-gating line). The table names each feature that serves one
+client, or that both clients have in a shape of their own; every feature it does not name serves
+both. The Client column takes the standard's tokens alone: `retail`, `forever` or `both`. A feature
+both clients have in their own shape is two rows, one `retail` and one `forever`, its two lists
+picked once by `NS.Compat.ClientKey()` (clients-§5), never a filtered Retail list. A `both` row is a
+change the WoW Forever port made on both clients (ruling R8, or a fix the Forever client forced),
+listed so the port's surface is in one place. `C.FEATURE_CLIENTS` (`core/Constants.lua`) declares the
+Retail-only features, `C.FEATURE` holds each one's `Compat.ForClient` answer, read once, and
+`C.SOURCE_CLIENTS` declares the Retail-only sources; an event row is declared with `clients = { ... }`
+on the row itself. The client is asked only in `core/CompatClient.lua` (clients-§3), and
+`tests/test_compat_routing.lua` fails any other file that reads a `WOW_PROJECT_*` constant. The
+rulings (R1 to R8) and the lead's calls (D6, D15) are Ka0sAddonsCommonTasks
+`docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT/00_DESIGN.md`; what the Forever client does that
+these rows work around is [forever-quirks.md](forever-quirks.md), and the probes that check their safe
+defaults are [forever-probes.md](forever-probes.md). `tests/test_client_shape.lua` checks this table
+names every declared feature and source, and each one's own suite checks it present where declared and
+absent elsewhere, on each kit profile (clients-§6).
+
+The deconstruct seeds are re-validated against each client's own DB2 on wago.tools (clients-§10):
+`tools/seeds/seeds.py` checks `modules/Attribution.lua`'s `DECONSTRUCT_IDS`, `NAME_SEEDS_BY_CLIENT`
+and the simulator's `D.SPELLS` against `SpellName` and `SkillLineAbility` (product `wow` for Retail,
+`wowf` for WoW Forever, where Milling and Prospecting stay empty by decision). Every candidate and
+flag is ruled as data (`tools/seeds/<flavor>_rulings.json`), and each run is a frozen bundle under
+`docs/seed-research/`. The procedure is [`validate-seeds.md`](validate-seeds.md).
+
+| Feature | Client | Gated in |
+|---|---|---|
+| The warband bank (`warbandBank`, R1): the Reconciler's `tabs` and `warbandMoney` parts and their two event rows (`ACCOUNT_MONEY`, `PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED`), the `AccountBanker` arming in `R.BANKER_ARMS`, the tab ids (`C.WARBAND_TAB_IDS`), the char <-> warband pairing and its two sources `WARBAND_DEPOSIT` / `WARBAND_WITHDRAW`, the Holdings tab's Warband split, the holdings tooltip's warband-bank icon, live count and wording (#34: the `tabs` container, the `account` part of `Compat.LiveItemCounts` and the tally's `tabs` overlay, the warband bank named in two of its settings' tooltips, and the Tooltip page's Warband bank editor row, kept in the stored order on WoW Forever but not drawn there, #34b, #45 F53), the words "warband moves" in Track transfers' tooltip, test mode's tabs and warband gold, and the simulator's warband tabs, gold and bank steps | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`, `C.SOURCE_CLIENTS`, `C.WARBAND_TAB_IDS`), `modules/Reconciler.lua` (the parts, the event rows' `clients`, `R.READABLE_ON`), `modules/Holdings.lua` (`gateOf`), `modules/HoldingsTab.lua` (`ORDER`), `modules/HoldingsTip.lua` (`ORDER`), `modules/HoldingsTally.lua` (the live overlay), `core/CompatTooltip.lua` (`LiveItemCounts`), `settings/Schema.lua`, `settings/SchemaTooltip.lua`, `settings/PanelTooltip.lua`, `modules/TestData.lua`, `modules/SimWorld.lua`, `modules/SimScenario.lua` |
+| Mythic+ (`mythicPlus`, R2): the `MPLUS` source, the keystone context and its four event rows (`CHALLENGE_MODE_START`, `CHALLENGE_MODE_COMPLETED`, `CHALLENGE_MODE_RESET` and `ZONE_CHANGED_NEW_AREA`, which serves only the keystone), the Insights keystone breakdown (`Database:Stats`' `byKeystone`), the diagnostics `attribution: keystone` line and the simulator's `key` scenario | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`, `C.SOURCE_CLIENTS`), `modules/Attribution.lua` (the rows, `ResolveLootSource`), `core/Database.lua`, `modules/Diagnostics.lua`, `modules/SimScenario.lua` |
+| Appearances (`appearances`): the History rows the two `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` event rows write (owner Appearance; the rows themselves are `toastAppearances`', below), the Record appearances switch row, the item toast's uncollected-look check (`Compat.IsUncollectedLook`), test mode's appearance sample rows, the simulator's appearance driver, world seeds and loot-scenario step, and the Insights "Appearances Collected By Character" section's data (rep/appearance spec, D7) | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/Appearance.lua` (`HISTORY`), `settings/Schema.lua` (row `clients`), `core/CompatGain.lua` (`IsUncollectedLook`), `modules/BrowserTableTestData.lua`, `modules/SimWorld.lua`, `modules/SimDrivers.lua`, `modules/SimScenario.lua` |
+| Reputation's faction kinds: renown, friendship, guild and paragon progress read where the client answers them; WoW Forever answers base standings only (API-gap detection inside one feature, clients-§3) | `both` | `core/Compat.lua` (`FactionSnapshot`), `modules/SimWorld.lua` (per-client faction seeds) |
+| The sources WoW Forever has no content for (R2): `BONUS_ROLL`, `MILLING` and `PROSPECTING`, absent from `C.SourceOrder`, `C.SOURCE_IMPLEMENTED` and `C.SOURCE_OPTIONS` (so from the Source filter, the capture mute list and test mode's sample); on WoW Forever the bonus-roll line carries no source tag, and Milling and Prospecting stamp no `DECONSTRUCT` loss. `C.SourceType` and `C.SourceLabel` stay whole on both, because they are the export contract (a label may be worded per client, `C.SOURCE_LABEL_WORDS`, never to another key's label) | `retail` | `core/Constants.lua` (`C.SOURCE_CLIENTS`, `C.SOURCE_ABSENT`), `core/Util.lua` (the bonus-roll line), `core/Ledger.lua` (the `DECONSTRUCT` rule's stampers), `modules/BrowserTableTestData.lua` (the source weights) |
+| The `DECONSTRUCT` reason (a deconstructed item's loss) reads "Deconstructed", stamped by Disenchant, Milling and Prospecting | `retail` | `core/Constants.lua` (`C.SourceLabel`), `core/Ledger.lua` (`DECONSTRUCT_SOURCE`) |
+| The `DECONSTRUCT` reason reads "Disenchanted" (never the `DISENCHANT` gain source's "Disenchant", since Group by Source and the Source filter key on the label), stamped by Disenchant (`13262`) alone (owner ruling F1, K101-FU-01; the stored key is the same on both) | `forever` | `core/Constants.lua` (`C.SOURCE_LABEL_WORDS`), `core/Ledger.lua` (`DECONSTRUCT_SOURCE`) |
+| The deconstruct seeds: Retail's Disenchant, Milling and Prospecting spell ids and name families, and the simulator's casts | `retail` | `modules/Attribution.lua` (`DECONSTRUCT_IDS`, `NAME_SEEDS_BY_CLIENT`), `modules/SimDrivers.lua` (`D.SPELLS`) |
+| The deconstruct seeds: Disenchant (`13262`) alone; Milling and Prospecting empty by decision (D15) | `forever` | `modules/Attribution.lua`, `modules/SimDrivers.lua` |
+| The account's words: the holder reads "Warband" and the bound states "Warbound" / "Warbound Until Equipped" | `retail` | `core/Constants.lua` (`C.ACCOUNT`), `modules/LedgerFormat.lua`, `modules/BrowserTable.lua`, `modules/BrowserTableTestData.lua`, `modules/BrowserWidgets.lua`, `modules/HoldingsTab.lua`, `modules/HoldingsTip.lua`, `modules/HoldingsAPI.lua`, `modules/Export.lua`, `modules/AnalyticsFormat.lua`, `core/Database.lua`, `settings/Schema.lua`, `settings/Slash.lua` |
+| The account's words: "Account" and "Account Bound" / "Account Bound Until Equipped" (R2; the stored `§warband` holder and the `WARBAND` / `WARBAND_UE` states are the same keys on both) | `forever` | the same reads of `C.ACCOUNT` |
+| Character keys: `Name-Realm` (`Util.PlayerKey`, `Util.QualifyName`, `Compat.TradeTargetKey`, `Compat.LatestCurrencyTransfer`), and the Character column's tooltip says "full Name-Realm" | `retail` | `core/CompatClient.lua` (`RegionalNames`, `UnitCharacterName`, `CharacterKey`), `core/Util.lua`, `core/Compat.lua`, `core/Constants.lua` (`C.CHARACTER_FORM`), `modules/BrowserTable.lua` |
+| Character keys: the whole two-word name, first name and surname, with no realm (D6, forever-quirks-§4); the tooltip says "full name and surname" | `forever` | the same files |
+| The container groups: the bags are `Backpack` and the five bag slots (`C.BAG_IDS` 0..5) | `retail` | `core/Constants.lua` (`C.BAG_IDS`, read from LibKa0s-Compat's `ContainerGroups()` through `core/CompatClient.lua`; the pattern rows are `NS.Compat.CONTAINER_PATTERNS_BY_CLIENT`) |
+| The container groups: the bags also hold the Keyring (`-1`, R5); a bag socketed into the bank (`-2`) is ignored for now (R6) | `forever` | `core/Constants.lua` (`C.BAG_IDS`, read from LibKa0s-Compat's `ContainerGroups()` through `core/CompatClient.lua`; the pattern rows are `NS.Compat.CONTAINER_PATTERNS_BY_CLIENT`) |
+| The Wowhead item base: `https://www.wowhead.com/item=` | `retail` | `core/Constants.lua` (`C.WOWHEAD_ITEM_BASE`), `modules/Export.lua` (`WowheadLink`) |
+| The Wowhead item base: `https://www.wowhead.com/forever/item=` (R7) | `forever` | the same |
+| The default skin: Ka0s Default (`NS.DEFAULT_SKIN = Skin:DefaultSkin()`, skinning-§2) | `retail` | `core/SkinSetup.lua`, `defaults/Profile.lua` (`appearance.skin`) |
+| The default skin: WoW Forever (the same read) | `forever` | `core/SkinSetup.lua`, `defaults/Profile.lua` |
+| Test mode's and the simulator's seeds: the shared sample characters, Retail's classes, zones, items, currencies and sim fixtures | `retail` | `core/SimSeam.lua` (`NS.SampleCharacters`, `NS.SampleCrowd`), `modules/BrowserTableTestData.lua`, `modules/TestData.lua`, `modules/SimWorld.lua` (`ITEM_SETS`, `FIXTURES`), `modules/SimScenario.lua` (`SCENARIO_ITEMS`) |
+| Test mode's and the simulator's seeds: the "First Surname" sample characters, the nine classes, the Stormwind-area zones, 1.x items, Honor Points and Merchant's Favor, the Defias Thug kill in Stormwind City | `forever` | the same files |
+| The `CharacterBanker` interaction (`67`) arms the character bank and the bank scope (R8) | `both` | `modules/Reconciler.lua` (`R.BANKER_ARMS`, by `Compat.BankerKind`), `modules/AttributionOut.lua` (`SCOPE_OF`) |
+| The bank readiness guard (R8): no character-bank read while `C_Bank.CanViewBank(Enum.BankType.Character)` is false, or while a bank container that had slots on the last ready read answers 0 (on a first visit, while fewer containers answer slots than the purchased tab count) within `R.READY_WAIT` (5 s); `BAG_CONTAINER_UPDATE` and `BANK_TABS_CHANGED` cue the re-read, and the slot counts are kept in `meta.bankSlots` | `both` | `modules/Reconciler.lua` (`R:BankState`, the cue rows), `core/CompatClient.lua` (LibKa0s-Compat minor 6's `CanViewCharacterBank`, nil read as viewable, `NumPurchasedBankTabs` and `UnreadyBankContainers`, LibKa0s#101), `modules/Holdings.lua` (`NoteBankSlots`) |
+| Money text: `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then `Ng Ns Nc` text (R8; WoW Forever has no bare `GetCoinTextureString`) | `both` | `core/Util.lua` (`FormatMoney`) |
+| Coin icons in the farm windows and the toasts (F7): `\|T` markup over the `Interface\MoneyFrame` coin textures both clients ship | `both` | `core/CompatFarm.lua` (`CoinMarkup`, `COIN_ICONS`) |
+| The roll-won line: the parser takes the global's `%s` capture, so WoW Forever's `\|HlootHistory:%d\|h` prefix is skipped; the simulator fills each `%d` and `%s` in the global's order | `both` | `core/Util.lua` (`ParseRollWon`), `modules/SimDrivers.lua` (`D.RollWonText`) |
+| The probe verbs, `/lh debug probe start\|stop\|status\|clear` (R4): session-only facts into the capped `db.global.probe`, stamped with the client and build | `both` | `modules/Probe.lua`, `settings/Schema.lua` (the `debug` row), `core/CompatClient.lua` (`ClientBuild`) |
+| Farm mode's New appearances line (#39, `appearances`): the Activity row `settings.farm.activity.looks`, the panel's and summary's line and the Details window's Activity line; a session's `looks` tally stays 0 on WoW Forever | `retail` | `settings/SchemaFarm.lua` (row `clients`), `modules/FarmModel.lua` (`M.ACTIVITY`'s `feature`) |
+| The `GATHERING` source (#39, ruling F1): a GameObject loot window inside a Herb Gathering (2366) or Mining (2575) cast's `C.GATHERING_TTL`, matched by the seeds' localized names on each client (the `localization-§4` register row), which farm mode counts as a node | `both` | `modules/Attribution.lua` (`GATHERING_SEEDS`, `IsGatheringSpell`, `GatheringArmed`), `core/Constants.lua` (the source tables, `C.GATHERING_TTL`) |
+| The toast feeds' appearances (#38, #43 F43, `toastAppearances`): the Appearances kind and the New appearances highlight and sound rows on each feed, the Layout tab's Appearance entry, the sample appearance toast, the gain feed's APPEARANCE kind for the toasts (the farm's stays on `appearances`), and the two `TRANSMOG_COLLECTION_SOURCE_ADDED` / `_REMOVED` event rows. An appearance is a toast of its own, never folded into its item's (F42). The New appearances highlight's item glow (an uncollected look on a looted item, `Compat.IsUncollectedLook`) stays on `appearances`, so on WoW Forever the highlight glows the appearance toast only and its tooltip says so (`APPEARANCE_TIP`). On WoW Forever, where `appearances` is absent, the rows send the toasts a gain only, never a History row, a removal is nothing, and every event is dropped until `NS.State.loginSettled` (or, after a stand-down and stand-up, the module's own 20 s settle time, which no stand-down cancels) (probe P13 has not verified the events or ruled out a login burst there) | `both` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `settings/SchemaToasts.lua` (row `clients`), `settings/PanelToastLayout.lua` (`available`), `modules/ToastModel.lua` (the config's kind set, which `modules/ToastSample.lua` reads too), `modules/GainFeed.lua` (`Recompute`), `modules/Appearance.lua` (`ROWS`, the WoW Forever guards) |
+| The toast counts' warband-bank part and the gold toast's warband money (`warbandBank`); the money toast's Held by container element, which on WoW Forever would repeat Total (#52 F93: not listed, not placed, left out of Expert's Wallet money layout by `TL.Build` and dropped by `Normalize`) | `retail` | `modules/ToastContent.lua` (the counts line), `modules/ToastLayout.lua` (the element's `feature`, `keepOffered`) |
+| The skill-up toast's Proficiency element (`toastProficiency`, #52 F92): the rank a trainable cap names, 75 Apprentice, 150 Journeyman, 225 Expert, 300 Artisan | `forever` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/ToastLayout.lua` (the element's `feature`), `modules/ToastContent.lua` (`READ.proficiency`) |
+| The skill-up toast's Expansion element (`toastExpansion`, #52 F92): the skill line's expansion from `C_TradeSkillUI.GetProfessionInfoBySkillLineID`'s `expansionName` | `retail` | `core/Constants.lua` (`C.FEATURE_CLIENTS`), `modules/ToastLayout.lua` (the element's `feature`), `modules/ToastContent.lua` (`READ.expansion`), `core/CompatGain.lua` (`SkillExpansion`) |
+| Skill-up toasts: the professions `GetProfessions` names, read with `GetProfessionInfo` (no UI state), on every `SKILL_LINES_CHANGED` and `CHAT_MSG_SKILL` | `retail` | `core/CompatGain.lua` (`ProfessionSkills`), `modules/Progress.lua` (the scan) |
+| Skill-up toasts: the `C_SkillInfo` walk, GUARDED under the simulator, out of combat only (a scan in combat waits for `PLAYER_REGEN_ENABLED`), kept to the vanilla profession lines in `C.PROFESSION_SKILL_LINES` with each pair folded onto its parent line (T14), so weapon skills never toast | `forever` | `core/CompatGain.lua` (`ListSkillLines`), `core/Constants.lua` (`C.PROFESSION_SKILL_LINES`), `modules/Progress.lua` |
+| The toast upgrade line: armor matches the class's armor type (`C.CLASS_ARMOR`), and a ranged weapon is compared with the main-hand slot (16) | `retail` | `modules/ToastContent.lua` (`TC.Upgrade`), `core/Constants.lua` (`C.CLASS_ARMOR`, `C.EQUIP_LOC_SLOTS`) |
+| The toast upgrade line: armor matches the equipped piece's subclass (classes change armor type at level 40), and a ranged weapon is compared with the ranged slot (18) | `forever` | the same |
+
+The rest of the toasts serve both clients in one shape, so they take no row: experience reads
+`UnitXP`, `UnitXPMax` and `UnitLevel` on both (`Compat.PlayerXP`, secrets guarded), a currency's cap
+is `maxQuantity` (with `useTotalEarnedForMaxQty`) wherever the client answers it, and the alert hiding
+calls the same presence-gated members on both, with each client's `AlertFrame` source cited under
+[§ Taint notes](ARCHITECTURE.md#taint-notes) and WoW Forever's registered set read by probe FOREVER-T1.
+
 ## File roles at a glance
 
 One row per authored file, grouped as the TOC loads them; the numbered entries under [TOC load order](#toc-load-order) carry the detail and the line cites.

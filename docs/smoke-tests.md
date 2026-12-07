@@ -773,7 +773,7 @@ kill context. Result: pass (owner-marked 2026-10-10)
 **CAP-9. Roll win.** `/lh debug on`, win a need/greed/transmog roll → **Roll**, CERTAIN, with an
 `[Attr] stamp ROLL via roll-won` line just before the item's `[Loot] … src=ROLL` (review F-009).
 Fail: the item records as the boss's Kill or Container, meaning the client sent the compact
-"no-spam" roll line; see ARCHITECTURE Known limitations. Result: pass (owner-marked 2026-10-10)
+"no-spam" roll line; see known-limitations.md. Result: pass (owner-marked 2026-10-10)
 
 **CAP-10. Craft.** Craft any item ("You create") → **Craft**, CERTAIN, overriding stale context.
 Result: pass (owner-marked 2026-10-10)
@@ -1934,8 +1934,8 @@ already on schema 11 gets no popup. Result: pass (owner-marked 2026-10-10)
 banker, `/reload`, and read the **Warband** line's gold on the Holdings tab → record whether the
 value is the last-read amount (the client answered `C_Bank.FetchDepositedMoney`) or the line shows
 an age far older than the others (it answered `nil`). Either is a valid outcome — this check
-**records** which one the client does, for spec §5.6's open question and ARCHITECTURE's known
-limitations. It must never show `0` that was not there. Result: pass (owner-marked 2026-10-10)
+**records** which one the client does, for spec §5.6's open question and known-limitations.md.
+It must never show `0` that was not there. Result: pass (owner-marked 2026-10-10)
 
 **LED-7. `/lh holdings <name>` (rewritten by AD-79-LH, LibKa0s#79: a report).** With debug logging
 off and the console closed, `/lh holdings hearthstone` (any item you hold) → the debug console opens

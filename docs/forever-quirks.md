@@ -202,7 +202,7 @@ ships until it reports. None is assumed to hold on Retail, and none has met a se
 each stays here (forever-quirks-§1); Ka0s Bank Ledger's port meets the bank rows independently,
 which is the second repo a harvest needs. Each client read lives in `core/CompatClient.lua` or a
 table picked once by `NS.Compat.ClientKey()` (clients-§3, §5), and
-[ARCHITECTURE.md](ARCHITECTURE.md#per-client-features-clients-4) lists where each is gated.
+[module-map.md's per-client feature table](module-map.md#per-client-features-clients-4) lists where each is gated.
 
 | Quirk | What the client does | What the addon does |
 |---|---|---|
