@@ -488,8 +488,8 @@ _G.LH_TEST = Kit.expose{
 }
 
 -- The kit's default leak budget, 256 MB. tests/suite_release.lua releases what each finished suite
--- leaves to the harness, so the run's live heap peaks about 64 MB over its start on Retail and 58 on
--- WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
+-- leaves to the harness, so the run's live heap peaks about 64 MB over its start on Retail and 57 to 58
+-- on WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
 -- The release is the kit's afterSuite hook (kit revision 71): it runs after each suite's last case and
 -- before the leak gate measures.
 Kit.run{ dir = "tests/", suites = SUITES, afterSuite = dofile("tests/suite_release.lua")(NS, mocks) }

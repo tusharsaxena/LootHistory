@@ -3048,12 +3048,12 @@ bad template drawing blank or raising, or a Lua error. Result:
 
 **TOAST-37. The highlight glow is a thin, soft line (plan 2026-12-07 H1).** Client: both. With Upgrades
 and New appearances on in Behavior › Highlights, `/lh toast test` → the upgrade sample and the
-appearance (new look) sample each draw a glow 1 px wide round the card, breathing from nothing up to a
-soft peak, plainly fainter and thinner than the old 2 px glow; the plain cards draw none. Then, in play,
+appearance (new look) sample each draw a hairline glow (1 UI unit) round the card, breathing from nothing up to a
+soft peak, plainly fainter and thinner than the old 2-unit glow; the plain cards draw none. Then, in play,
 loot an item that beats what you wear and collect a new look → both live toasts glow the same way. Switch
-the skin (`/lh skin`, pick another one, then back) and change the feed's colors on Style → the glow stays 1 px
+the skin (`/lh skin`, pick another one, then back) and change the feed's colors on Style → the glow stays a hairline
 and soft (its color may follow the skin). There is no setting for its width or strength. Fail: a glow
-2 px wide or as bright as before, a glow on a plain card, a glow that grows after a skin switch or a
+as wide as the old one or as bright as before, a glow on a plain card, a glow that grows after a skin switch or a
 Refresh, or a Lua error. Result:
 
 ## Toast presets
@@ -4501,7 +4501,7 @@ money's Held by container on WoW Forever, Upgrade full with no arrow at all, or 
 ## Pending sign-off
 
 Added by the open items (`docs/superpowers/plans/2026-12-07-open-items.md`, H1, 2026-12-07), awaiting the
-owner, on both clients: TOAST-37, new (the highlight glow 1 px wide, breathing up to a 0.4 peak, on an
+owner, on both clients: TOAST-37, new (the highlight glow 1 UI unit wide, breathing up to a 0.4 peak, on an
 upgrade and a new-look toast, test mode's samples and live ones, across a skin switch).
 
 Added by the farm insights (#48, `docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md`,

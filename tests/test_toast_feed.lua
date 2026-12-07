@@ -892,8 +892,8 @@ test("Toasts: the unlock Preview paints a sample row per kind the feed shows, ev
   end)
 end)
 
-test("Toasts: a glowing row draws the fixed 1 px glow breathing up to 0.4 (plan 2026-12-07 H1)", function()
-  -- red under: StyleFor leaving the glow keys out, so the Feed's own 2 px glow at a 0.7 peak draws.
+test("Toasts: a glowing row draws the fixed 1-unit glow breathing up to 0.4 (plan 2026-12-07 H1)", function()
+  -- red under: StyleFor leaving the glow keys out, so the Feed's own 2-unit glow at a 0.7 peak draws.
   -- The unlock Preview paints a sample of each kind, the upgrade (and on Retail the new look) glowing;
   -- every row record the Feed restyles is caught through its row library (`lib.__row`, read at call time).
   local Row = T.mocks.__libs["LibKa0s-Feed-1.0"].__row
@@ -908,7 +908,7 @@ test("Toasts: a glowing row draws the fixed 1 px glow breathing up to 0.4 (plan 
       assertTrue(Toasts:SetUnlocked("main", true), "the live Feed unlocks out of combat")
       local glowing = 0
       for R in pairs(seen) do
-        assertEqual(R.glowSize, C.TOAST_GLOW_THICKNESS, "every row's glow strips hang 1 px wide")
+        assertEqual(R.glowSize, C.TOAST_GLOW_THICKNESS, "every row's glow strips hang 1 UI unit wide")
         assertEqual(R.glowHalf, C.TOAST_GLOW_INTENSITY / 2, "and breathe around half the 0.4 peak")
         if R.glowOn then
           glowing = glowing + 1

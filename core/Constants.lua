@@ -260,7 +260,7 @@ C.TOAST_SHOWN_MAX = 10      -- = Feed SHOWN_MAX; the "Shown at once" slider's to
 C.TOAST_COUNT_SETTLE = 0.5  -- motion.settle: one more content call this long after the paint (client-quirks-§3)
 C.TOAST_SOUND_GAP = 1       -- s: at most one highlight sound per feed in this long (toast spec §8.3)
 -- The highlight glow's fixed look (plan 2026-12-07 H1, owner: "thinner and softer"; not a setting):
--- style.glowThickness (px) and style.glowIntensity (the breath's peak alpha), LibKa0s Feed 5.8.7.3.3.3.
+-- style.glowThickness (whole UI units) and style.glowIntensity (the breath's peak alpha), LibKa0s Feed 5.8.7.3.3.3.
 C.TOAST_GLOW_THICKNESS = 1
 C.TOAST_GLOW_INTENSITY = 0.4
 -- The kind colors' owner tokens (toast spec §8.4), keyed by the feed's `colors.<key>` leaf. The

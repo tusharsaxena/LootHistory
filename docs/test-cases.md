@@ -3056,7 +3056,7 @@ Total.
 - Toasts: Disable clears every feed and ends its hold; Enable reuses the instances
 - Toasts: a bus GAIN presents a row on the live Feed and paints its title
 - Toasts: the unlock Preview paints a sample row per kind the feed shows, every one at once
-- Toasts: a glowing row draws the fixed 1 px glow breathing up to 0.4 (plan 2026-12-07 H1)
+- Toasts: a glowing row draws the fixed 1-unit glow breathing up to 0.4 (plan 2026-12-07 H1)
 - Toasts: a Release drains the held gains onto painted rows
 - Toasts: a feed's style override reaches its painted row, and a Refresh re-reads it
 - Toasts: a feed whose text color is from the skin draws the skin's HUD text color

@@ -4,8 +4,8 @@
 
 **Owner answers (2026-12-07):**
 - Kit internals in `tests/suite_release.lua`: **build the hook in LibKa0s now** (no deviation row).
-- Toast glow: **thinner and softer**. Implementer's call, recorded here: 1 px, breathing peak alpha
-  0.4 (floor half of it) instead of 2 px at 0.35–0.7; fixed look, not a player setting.
+- Toast glow: **thinner and softer**. Implementer's call, recorded here: 1 UI unit, breathing from 0
+  up to a 0.4 peak (around 0.2) instead of 2 units breathing 0 to 0.7; fixed look, not a player setting.
 - Stale comments: apply the proposed wording (comment-only).
 - 11 dead Sim exports: **remove them all**.
 
@@ -23,7 +23,7 @@ re-vendors the tag (provenance line back to tagged shape) → merge LootHistory 
 - **K1 (LibKa0s):** testkit per-suite hook: `Kit.run{ afterSuite = fn(suite) }` called after a
   suite's last case and before the leak gate measures, so a host releases fixtures through a
   public seam. FeedRow style fields `glowThickness` (default 2) and `glowIntensity` (breath peak,
-  default 0.7, floor half) keep today's look by default. Tests, docs/api, CHANGELOG, minors/keys,
+  default 0.7, midline half of it) keep today's look by default. Tests, docs/api, CHANGELOG, minors/keys,
   version bump to v1.128.0 per the repo's own rules; green gate.
 - **C1 (LootHistory):** comment-only edits at `defaults/Global.lua:14` and `tests/wow_mock.lua:173`;
   remove D.Equipment, D.PlayerMoney, D.AccountMoney, D.BankSlots, D.TabSlots, D.Inbox,

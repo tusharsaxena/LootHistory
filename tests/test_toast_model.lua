@@ -338,8 +338,8 @@ test("ToastModel: StyleFor with every FromSkin on keeps the overrides stored but
 end)
 
 test("ToastModel: StyleFor hands every feed the fixed thin, soft glow (plan 2026-12-07 H1)", function()
-  -- red under: the glow keys left out (the Feed's 2 px at a 0.7 peak), or a stored leaf overriding them.
-  assertEqual(C.TOAST_GLOW_THICKNESS, 1, "1 px")
+  -- red under: the glow keys left out (the Feed's 2 units at a 0.7 peak), or a stored leaf overriding them.
+  assertEqual(C.TOAST_GLOW_THICKNESS, 1, "1 UI unit")
   assertEqual(C.TOAST_GLOW_INTENSITY, 0.4, "the breath peaks at 0.4")
   for _, fid in ipairs(C.TOAST_FEEDS) do
     local t = M().StyleFor(fid)

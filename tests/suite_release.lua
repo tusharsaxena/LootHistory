@@ -30,8 +30,9 @@
 -- by walking the libraries). A library update that moves `Skin.owners` or leaves the walk with no
 -- weak-keyed table fails the release, so the run fails and the move shows at the re-vendor. One
 -- that only stops a release from matching (a renamed `ctx`) releases less; with 3 and 4 both off the
--- peak goes back to about 200 MB, still under the budget, so the trace is how to see it. Releases 1, 3 and 4 happen in ONE collection, because each holds what the others free: a
--- chart's frames stay in the region records until both let go.
+-- peak goes back to about 200 MB, still under the budget, so the trace is how to see it. Releases
+-- 1, 3 and 4 happen in ONE collection, because each holds what the others free: a chart's frames
+-- stay in the region records until both let go.
 --
 -- The release runs as the kit's `afterSuite` hook (`Kit.run{ afterSuite = fn }`, kit revision 71),
 -- which the kit calls once the run leaves a suite and before its leak gate measures the heap. A
