@@ -284,7 +284,7 @@ function Rep:RestoreBaseline()
   if reseed and self._enabled then armSeed(self) end
 end
 
---- The baseline entry for `factionID` (tests and the simulator's stop check), or nil.
+--- The baseline entry for `factionID` (a test seam: the reputation, dispatch and stand-down suites read it), or nil.
 function Rep.Baseline(_, factionID)
   return baseline[factionID]
 end

@@ -426,7 +426,6 @@ local function feedRows(fid)
   behaviorRows(out, fid)
   return out
 end
-ST.FeedRows = feedRows
 
 -- The one page-wide row: no `feed`, so every feed's General tab draws it (F28), under a heading that says
 -- so (toast spec §15.2).
