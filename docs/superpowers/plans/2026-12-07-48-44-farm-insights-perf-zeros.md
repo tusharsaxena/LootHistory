@@ -83,6 +83,10 @@ its own: a trend point's or a row's click opens the session's summary, which exi
 **Constraints.** Ka0s WoW Addon Standard; CCN <= 15; no combat-path cost (built only while shown);
 both clients (Retail and WoW Forever) green; English strings through `NS.L` where the module does.
 
+## #40: the headless leak budget (added 2026-12-07)
+
+Farm insights' pane (about 1 MB kept for the session) took the Retail run past the 350 MB leak budget (the `testing-§15` deviation row). Asked to ratify 355 or fix the cause, the owner chose "Do #40 first": find what the painting suites keep alive on the shared instance, release it between suites (from `tests/run.lua` and the suites themselves, never by editing the vendored `tests/_kit/`), and bring `leakBudgetMB` down as far as the measurements allow, ideally back to the kit's 256 MB, so no raise is needed. The deviation row is then rewritten to the new number, or retired at 256.
+
 ## Tasks
 
 | ID | Task | Done when |
@@ -92,6 +96,8 @@ both clients (Retail and WoW Forever) green; English strings through `NS.L` wher
 | B1 | #48 model: `FarmInsights` aggregation (tiles, trend points, by-zone rows, top items, money) from a session list, pure, with tests on both clients | tests pass |
 | B2 | #48 view: the Farm tab's Sessions / Insights switch, the Insights pane (tiles, trend chart, zone table, top items, money), honoring filters and Measure, saved view field, test mode | tests pass, gate green |
 | B3 | Docs: farm.md, browser.md, schema.md (saved view field), module-map, ARCHITECTURE, README, smoke-tests rows, test-cases + badge | gate green |
+| L1 | #40: per-suite heap measured on both clients; retained fixtures released between suites; budget lowered; deviation row updated or retired | Retail and Forever under the new budget; gate green |
+| R2 | Review and fix round for L1 | findings fixed, gate green, pushed |
 | R1 | Review and fix round | reviewer's findings fixed, gate green, pushed |
 
 ## Ledger
@@ -104,3 +110,5 @@ both clients (Retail and WoW Forever) green; English strings through `NS.L` wher
 | B2 | done | e7e6e92b |
 | B3 | done | 1a248bb1 |
 | R1 | done | 83d08a35 |
+| L1 | | |
+| R2 | | |
