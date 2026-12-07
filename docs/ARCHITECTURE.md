@@ -39,7 +39,7 @@ settings canvas with its tab strip and Master-controls composer, the settings sc
 bus message catalog, the spell-name compat reader, the shared drag-to-reorder list,
 the flat dropdowns, the Timeline's line chart, the toast feeds, the holdings tooltip block, the Tooltip page's icon picker and the skin engine (vendored at the tag the `CLAUDE.md` provenance line names). All libraries
 are **vendored** in `libs/` and committed (Ka0s Standard v2.0.0 — externals forbidden); LibKa0s is
-vendored **whole-folder**, because twenty-eight of its twenty-nine majors resolve `LibKa0s-Core-1.0` before
+vendored **whole-folder**, because twenty-nine of its thirty majors resolve `LibKa0s-Core-1.0` before
 registering and a per-file copy is how cross-major skew gets manufactured.
 
 ---
@@ -254,7 +254,7 @@ CallbackHandler keys callbacks by `(message, target)`, so two consumers sharing 
 
 | Message (`NS.MSG` key) | Sender | Payload | Consumers |
 |---|---|---|---|
-| `Ka0s_LootHistory_RecordAdded` (`RECORD_ADDED`) | `Database:Add` | `(record, index)` | Browser (refresh History), Analytics (live recompute), Panel (live stats), Timeline (never counted: the rollup tallies from `Database:OnWrite`). Browser, Analytics and Timeline run their repaint through `NS.Coalesce(…, Constants.RECORD_ADDED_COALESCE)`, so a multi-drop kill costs **one** pass rather than one per row; `HistoryChanged` still repaints immediately. |
+| `Ka0s_LootHistory_RecordAdded` (`RECORD_ADDED`) | `Database:Add`, and `Database:Amend` again with the same `(record, index)` when the 60 s coalescing grows a row in place | `(record, index)` | Browser (refresh History), Analytics (live recompute), Panel (live stats), Timeline (never counted: the rollup tallies from `Database:OnWrite`, because an amend re-sends this message). Browser, Analytics and Timeline run their repaint through `NS.Coalesce(…, Constants.RECORD_ADDED_COALESCE)`, so a multi-drop kill costs **one** pass rather than one per row; `HistoryChanged` still repaints immediately. |
 | `Ka0s_LootHistory_HistoryChanged` (`HISTORY_CHANGED`) | `Database` (`Delete`/`PruneOld`/`Purge`, the public `FireHistoryChanged` that `NS.Filters` calls on a blacklist/whitelist edit, and `RepairBoundStates` on a pass that actually fixed rows) | — | Browser, Analytics, Panel (History stats + the Filters tab) |
 | `Ka0s_LootHistory_SettingsChanged` (`SETTINGS_CHANGED`) | `Schema` — fifteen General-page `onChange` handlers (fourteen on WoW Forever) and the sixteen Tooltip-page rows' shared one, twelve reasons (`enabled`, `quality`, `questfilter`, `ammofilter`, `currency`, `reputation`, `appearance` (Retail only), `excludes`, `ledger` from Track holdings and losses and Record gold, `view` from Show transfers by default, `chrome` from the Master controls tab's `scale` / `alpha` / `locked` and History's `windowLocked`, and `tooltip` from every Tooltip-page row, `settings/SchemaTooltip.lua`, #34b), every Toasts-page row (`settings/SchemaToasts.lua`, #38) with a thirteenth, `toasts`, every Farm-page row (`settings/SchemaFarm.lua`, #39) with a fourteenth, `farm`, and `S:AdoptProfile` with the fifteenth, `profile`, once per profile switch, copy or reset | reason string | Collector (`RefreshUpvalues`), Browser (`OnSettingsChanged`), Reconciler (`ledger` / `profile`: re-registers or drops its capture events), HoldingsTally (`ledger` / `profile`: wipes its cache), HoldingsTip (`tooltip` / `ledger` / `profile`: re-reads its hot-path settings cache, the container order and the icon marks), HoldingsAPI (`ledger` / `profile`: fires `HoldingsChanged` with a nil holder when availability flips), Reputation and Appearance (any reason re-reads their upvalues; `reputation` / `appearance` / `profile` re-syncs their rows), GainFeed and Toasts (`toasts` / `profile` / `enabled`: GainFeed recomputes what the feeds want and re-syncs the observers' rows and the alert hiding; Toasts drops its config snapshot and runs each feed's `Refresh()`), FarmOffer (`farm` / `profile`: re-syncs its two zone events and hides an offer whose switch went off), and the farm windows on any reason (`NS.FarmPanel` and `NS.FarmDetails` coalesced 0.25 s, `NS.FarmTab` its refresh) |
 | `Ka0s_LootHistory_Gain` (`GAIN`, #38) | `GainFeed:Send` only (`modules/GainFeed.lua`). The observers (Collector's three chat lines, Reputation, Appearance, Progress and the Reconciler's diff) fill its scratch payload through `GainFeed:Begin` and hand it back, as `NS.Filters` hands its edits to `Database:FireHistoryChanged` | `(gain)`, one reused scratch table valid only during the synchronous send: every gain the addon observes, **before** the capture filters, with `recorded` and `gated` saying what the capture path did with it | Toasts (`OnGain` on its private `__gain` target: each feed whose filter accepts the gain gets its own payload copy); Farm (`OnGain` on `Farm.__ev`, only while a farm session is open, #39) |
@@ -440,7 +440,7 @@ The 20-second login deferral sets `NS.State.loginSettled`. The full account is i
 **One event table and one hook table** (`core/Dispatch.lua`, LootHistory#37). Every capture event
 below that is not the lifecycle's own `PLAYER_ENTERING_WORLD` or the window's `PLAYER_REGEN_*` pair
 is a row of `NS.EVENT_ROWS` (`{ event, owner, target, fn, unit? }`), and every `hooksecurefunc`
-row a row of `NS.HOOK_ROWS` (`{ name, owner, fn, tbl?, install? }`). The seven capture modules and the
+row a row of `NS.HOOK_ROWS` (`{ name, owner, fn, tbl?, install? }`). The eight capture modules and the
 toast feeds append their rows at file load, so row order is TOC order and equals the stand-up order: Attribution (ten
 `bus` rows, six on WoW Forever, which has no keystone, the player-only `spell` row, five hooks), AttributionOut (six `out` rows, thirteen
 hooks), Collector (three `bus` rows), Reputation (one `bus` row), Appearance (two `bus` rows, on both
@@ -604,8 +604,12 @@ the History window, the farm Details and summary windows and the farm sessions l
 pane inside them inherited), `ALERT` (DIALOG: the toast feeds' containers, #38, not toplevel; a documented deviation from T5's HIGH, #45 F57, below), `MODAL` (DIALOG: the
 Export modal and the farm session offer window `LootHistoryFarmOffer`, D37, each toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
 dismissed by `GLOBAL_MOUSE_DOWN` with no click catcher, closed by the window's `OnHide` and the
-disable ladder). It writes no frame level; the library's grip (+10) is the only explicit band in a
-window. `tests/test_layers.lua` pins all of it through the kit's layer recorder. The toast feeds'
+disable ladder). It writes no absolute frame level, and two relative bands of its own: the Farm tab's Insights average
+line, +5 over its trend strip (`AVG_LEVEL`, `modules/FarmInsightsView.lua`, #48), and the Toasts
+page's Layout tab hit frames, +20 over the edited toast row with +1 / +2 per slot (`HIT_LEVEL` /
+`SLOT_LEVEL`, `settings/PanelToastLayout.lua`). Neither is yet a `C.LAYERS.LEVEL` member
+(frame-layering-§5). The library's grip (+10) is the only explicit band in a window's chrome.
+`tests/test_layers.lua` pins all of it through the kit's layer recorder and fails an absolute level. The toast feeds'
 containers (#38) are `LibKa0s-Feed-1.0`'s, with its own levels and row bands. The addon hands each
 feed `ALERT`, DIALOG, through the Feed's `descriptor.strata` (Feed 5) in `modules/ToastFeed.lua`'s
 `descriptor`, over the library's T5 default of HIGH, so the toasts draw above the HIGH History and farm
@@ -877,7 +881,7 @@ answer. The pricing shims outside `core/Compat.lua` are the one standing non-row
 Every `.md` under `docs/` appears in exactly one table below (`documentation-§3`). Frozen and
 generated material is out of scope, named once per directory and never enumerated per run:
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/` (the three earliest bundles, `2026-08-25`, `2026-09-03` and
+`docs/revendor/<date>-v<tag>/` and its span bundles `<date>-v<first>-v<last>/` (the three earliest bundles, `2026-08-25`, `2026-09-03` and
 `2026-09-12`, predate the `-v<tag>` suffix), `docs/seed-research/<date>-<flavor>/` and `docs/superpowers/`. The stores' own
 `automated-tests/README.md`, `automated-tests/RESULTS.md` and `perf-analysis/README.md` are live
 and registered below.
@@ -898,14 +902,15 @@ and registered below.
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | The verbs in `NS.COMMANDS` |
+| `slash-dispatch.md` | Present | 29 commands in `NS.COMMANDS` (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
 | `midnight-quirks.md` | Present | Clients includes Retail (client-quirks-§1): carries the vendored client-quirks catalog, then the addon's own Retail bind-state and currency-API behavior it works around |
 | `forever-quirks.md` | Present | Clients includes Forever (`Retail · Forever`, forever-quirks-§1): the vendored Forever catalog block, then the addon's own Forever workarounds (the bank model, the keyring, the socketed bank bag, the roll-won prefix, money text, two-word names) |
-| `compat-layer.md` | Present | The shims `grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.' core/Compat.lua` counts, addon-specific shimming beyond LibKa0s |
+| `compat-layer.md` | Present | The compat family publishes 116 addon-specific shims beyond LibKa0s (`cat core/Compat*.lua \| grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.'`, three or more fires it) |
 | `message-bus.md` | Present | Shipped below the >10-message threshold, deliberately: the one-sender/one-target contract is what a receiver has to get right, and CallbackHandler's silent clobber is not something a six-row table in `ARCHITECTURE.md` can explain |
 | `profiles.md` | Present | Every setting but the retention is per profile and a Profiles page ships (`settings/Profiles.lua`); the page says what a profile holds, what stays account-wide (the history and its retention, D6), the adopt path and the v9 and v10 moves |
 | `debug.md` | Present | The diagnostics report (`/lh diagnostics`, `debug-logging-§14`) is a debug surface of the addon's own, and every Ka0s addon ships it |
-| `perf-analysis/README.md` | Present | The in-game capture store: bundle naming, the three artifacts, schema pointer, how to capture with `/lh perf`, the capture index |
+| `perf-analysis/README.md` | Present | The performance harness is wired (performance-§12: `core/PerfSetup.lua`, `/lh perf`); the store's README covers bundle naming, the three artifacts, the schema pointer, how to capture and the capture index |
+| `taint.md` | Not applicable | `## Taint notes` is under the ~60-line spill threshold (documentation-§3); the notes stay in this file |
 
 ### Verification and record
 
@@ -957,8 +962,9 @@ Twelve such records are named below the table rather than carried in it.
   2026-11-30 after N2.4's raise and climbed 256 → 320 → 330 → 335 → 340 → 345 → 350 → 355 as the
   skin, Insights and settings-panel suites grew). Its trigger, LootHistory#40, landed 2026-12-07: the
   owner chose to fix the retention rather than raise the budget again, and `tests/suite_release.lua`
-  releases what each finished suite leaves to the harness (the mock AceGUI's widget lists, the
-  registry's case functions, orphaned chart skin listeners, and Lua 5.1 weak-key cycles in library and mock tables). Measured
+  releases what each finished suite leaves to the harness (the mock AceGUI's widget lists, orphaned
+  chart skin listeners, and Lua 5.1 weak-key cycles in library and mock tables; on the day it also
+  released the registry's case functions, which the kit now drops itself). Measured
   that day, the live heap peaks 64.1 MB over its start on Retail and 57.3 MB on WoW Forever, down from
   351.3 and 342.7, so the runner is back on the kit's 256 MB ([testing.md](testing.md#the-leak-gate)).
   The same day (plan 2026-12-07 open items, H1) the helper moved off the kit's internals onto its public

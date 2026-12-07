@@ -22,7 +22,7 @@ silently by the next re-vendor.
 
 | Suite | Command | Gates the run + the commit? | Gates the tag? |
 |---|---|---|---|
-| `lint` | `luacheck .` | **yes** (testing-§4) | **yes** |
+| `lint` | `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` | **yes** (testing-§4) | **yes** |
 | `tests` | `lua tests/run.lua` | **yes** (testing-§4) | **yes** |
 | `perf` | `lua tests/perf.lua` | no — recorded only | **yes** — at `pass` |
 | `complexity` | `bash tests/_kit/run-automated-tests.sh --suite complexity` | no — recorded only | **yes** — at `pass`, zero functions above CCN 15 |
@@ -54,10 +54,8 @@ bundle per capture, `<YYYYMMDD-HHMMSS>/`, holding `report.md`, `dump.json` and `
 a `README.md` there carrying the schema summary and the pointer to the library's canonical record
 contract (`performance-§8`).
 
-**This addon has neither, deliberately.** It claims the `performance-§12` no-combat-path exemption,
-which suspends `documentation-§3`'s `docs/perf-analysis/README.md` **and the `docs/perf-analysis/`
-store itself** — an addon that brackets nothing produces no in-game captures to keep. The exemption is
-ratified as a register row in [`../ARCHITECTURE.md`](../ARCHITECTURE.md#documented-deviations) and
-explained on [`../performance.md`](../performance.md), the one part of the perf doc set the exemption
-does **not** suspend. The `perf` column in `RESULTS.md` is a permanent `skip` for the same reason, and
-`automated-tests-§3` requires the release notes to say so rather than let the skip read as measured.
+**This addon keeps both.** It held the `performance-§12` no-combat-path exemption until the timeline
+ledger (retired 2026-10-06; see [`../ARCHITECTURE.md`](../ARCHITECTURE.md#documented-deviations) and
+[`../performance.md`](../performance.md)), and is now wired into `LibKa0s-Perf-1.0`. The offline `perf`
+suite (`lua tests/perf.lua`) runs in every bundle and reads `pass` in `RESULTS.md` from the 2026-10-07
+rows on, and the in-game captures live in [`../perf-analysis/`](../perf-analysis/README.md).

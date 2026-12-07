@@ -288,6 +288,7 @@ The filter bar is one window-wide singleton, so a tab that does not use a contro
 | Insights | every control | none |
 | Timeline | Search, Date, Character | Group, Bound, Quality, Type, SubType, Source, Zone, Export |
 | Holdings | Search, Group, Quality, Type, SubType, Character | Date, Direction, Source, Bound, Zone, Export |
+| Farm | Search, Character, Zone | Group, Date, Direction, Bound, Quality, Type, SubType, Source, Export |
 
 Character on the Timeline and Holdings lists holders rather than loot characters (`charSource = "holders"`), including **Warband** (**Account** on WoW Forever, where the holder carries account-wide currency and no bank tabs, ruling R1).
 
@@ -337,8 +338,10 @@ This addon draws **two** kinds of menu and neither is a Blizzard `UIDropDownMenu
 API's protected-call taint surface, and neither is going to replace the other.
 
 **The flat dropdown is `LibKa0s-Widgets-1.0`'s**, reached through `core/WidgetsSetup.lua`'s
-`NS.MakeDropdown`. Ten instances: the filter bar's Group-by, Date, Bound, Quality, Type, SubType,
-Source, Zone and Character, plus the export modal's Data Set picker. Its popup is a **process-wide
+`NS.MakeDropdown`. Thirteen instances: the filter bar's Group-by, Direction, Date, Bound, Quality,
+Type, SubType, Source, Zone and Character, the export modal's Data Set picker, the farm sessions
+list's zone filter (`modules/FarmPanel.lua`) and the toast preset picker's
+(`settings/ToastPresetPicker.lua`). Its popup is a **process-wide
 singleton** shared with every other Ka0s addon that has adopted the major — one menu open at a time
 across the whole client, parented to `UIParent` at `FULLSCREEN_DIALOG`, outliving any window that
 dropped it. Two consequences this addon has to honor: every frame that owns a dropdown sits *below*
