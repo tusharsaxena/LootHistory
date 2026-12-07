@@ -4,7 +4,7 @@ Catalog of WoW Midnight (Interface 120105, 12.1.5) behaviors that Ka0s Loot Hist
 
 > **Not a secret-value *reader* — but its output seam is still secret-safe.** Unlike KickCD, LH does **not** read cooldown/cast timings or any of 12.0's "secret value" protected returns; it reads loot, item, mail, and quest data, none of which are secret-tainted. So no capture/attribution path ever holds a secret. The gain feed (#38) widened what the chat handlers feed, so since then each of the three (`CHAT_MSG_LOOT`, `CHAT_MSG_CURRENCY`, `CHAT_MSG_MONEY`) checks its payload with `Compat.IsSecret` first and drops a secret one with `[Drop] <line> line reason=secret`, and the experience and skill reads behind the toasts (`core/CompatGain.lua`) answer nil for a secret: the guard is there so a secret is never parsed, stored or keyed, and the addon still holds none. **However**, the shared chat printer (`NS.Print`) and debug sink (`NS.Debug`) are still built secret-safe — every argument routes through `NS.SafeToString` (`core/Util.lua`) before it reaches `table.concat`/`string.format`, so a value that *is* secret logs as `<secret>` instead of crashing. This is the Ka0s standard's single-seam mandate (events-frames-taint-§8): the guard lives once in the shared helpers and every call site inherits it, regardless of whether this addon happens to feed it a secret today. There is no per-call-site `issecretvalue` handling, and there should be none.
 
-<!-- BEGIN VENDORED: quirks catalog v2.124.0 (source: WowAddonStandards) -->
+<!-- BEGIN VENDORED: quirks catalog v2.127.0 (source: WowAddonStandards) -->
 > Part of the **[Ka0s WoW Addon Standard](https://github.com/tusharsaxena/WowAddonStandards/blob/master/standards/STANDARDS.md)** — the split standard. This section is vendored whole into the `docs/midnight-quirks.md` of every addon that ships on Retail (§1), so its links are absolute. Cross-references use the `filename-§N` form (see the index's section map).
 
 ## Client quirks
@@ -92,6 +92,9 @@ readers' move to `C_SpecializationInfo` (compat, `LibKa0s-Compat-1.0`) and `Send
 
 **A secret boolean cannot be tested at all.** `if`, `not`, `==` and `and`/`or` on a secret boolean raise
 ("attempt to compare … (a secret boolean value)"); the value is unusable in Lua, not merely unprintable.
+A **non-boolean** secret (a string, a number, a table) may be compared with `nil` (`v == nil`,
+`v ~= nil`): nil-ness is never secret, and five repos build iteration and stale checks on it. A truth test
+on one (`if s then`, `s or 0`) is contested (§6); until it is probed, compare with `nil`.
 `DurationObject`'s `HasExpired`, `HasStarted`, `IsActive` and `IsZero` come back secret in combat, and an
 engine button's `IsShown` has answered a secret boolean out of combat. *Measured:* 12.0.7 (probe table);
 12.1 (`IsShown`). *Cost:* a raise on every refresh tick of the path that tests it. *Do:* check
@@ -100,7 +103,9 @@ engine button's `IsShown` has answered a secret boolean out of combat. *Measured
 (a secret lockdown reads as locked, a secret restriction as active, a secret claim as no claim). Two repos
 disagree on whether to gate before the C-side call; that disagreement is recorded in `LibKa0s`
 `docs/api/Compat` and is not ruled here. *Source:* KickCD `docs/midnight-quirks.md`, "Secret booleans are
-unusable"; seven repos (harvest 2026-11-06, Q6).
+unusable"; seven repos (harvest 2026-11-06, Q6). The `nil` comparison: MultiMeters `docs/ARCHITECTURE.md`,
+the one exception its secret handling leans on ("`value or 0` is a truth test and raises; `value == nil and
+0 or value` does not"); five repos (harvest 2026-12-07).
 
 **A secret cannot be a table key.** Indexing or assigning with a secret key raises "attempted to perform
 indexed assignment on a table that cannot be indexed with secret keys". `UnitGUID` on a follower-dungeon
@@ -127,6 +132,36 @@ frame level under a restricted anchor through a secret-safe guard (frame-layerin
 `docs/midnight-quirks.md`, the aura engine container entries (measured and dated); six repos and
 `LibKa0s` `docs/api/Widgets` (Q8).
 
+**While auras are secret, the aura readers raise rather than answer.** `C_Secrets.ShouldAurasBeSecret()`
+answers true in every combat context, the open world included, and while it does
+`C_UnitAuras.GetAuraDataByIndex`, `GetUnitAuras` and `GetAuraSlots` raise "Auras cannot be accessed when
+secret while tainted by '<addon>'" on every call. The `UNIT_AURA` payload table arrives plain, but its
+`addedAuras` is secret, so no aura id reaches addon code that way or through
+`GetAuraDataByAuraInstanceID` either. Out of combat every route reads, inside a dungeon between pulls too.
+*Measured:* 12.1.0 (120100), 2026-09-18, in open-world combat, on a target dummy, on dungeon trash and in a
+boss encounter: 7,500 calls, 0 readable ids. *Cost:* a scan that guards the return with `issecretvalue`
+never reaches the guard; the raise takes the whole pass down. *Do:* ask `ShouldAurasBeSecret` (or the
+restriction) before any aura read, `pcall` the read and treat a failure as "secret now", keep the last
+plain result, and catch up after combat; show auras in combat only through Blizzard's own engine. The same
+raise is measured on Forever (forever-quirks-§3). *Source:* AuraMaster `docs/midnight-quirks.md`, "Aura
+data is secret, and in 12.1 it is secret wholesale"; two repos, with OutfitterReborn `modules/States.lua`
+(harvest 2026-12-07).
+
+**The `C_StringUtil` number-formatter instances refuse a secret; `AbbreviateNumbers` takes it.** A
+formatter instance (`CreateAbbreviatedNumberFormatter`, `CreateNumericRuleFormatter`) is documented
+`AllowedWhenUntainted`, and its `:FormatNumber(n)` raises on a secret from addon code, which is always
+tainted. `AbbreviateNumbers` is `AllowedWhenTainted`: it formats a secret, and takes a
+`CreateAbbreviateConfig` object for its ladder; without one it drops the decimals from 10M up ("24M").
+*Measured:* the owner's in-combat screenshot, 2026-11-13 (12.1.5): the live figures read `24M` and
+`363477`, served by `AbbreviateNumbers` and `FloorToNearestString`, not by an instance. *Cost:* a raise per
+secret cell per refresh, caught or not, and a cell that falls back to a bare figure. *Do:* format a plain
+value with the instance and a secret one with `AbbreviateNumbers`, trusting a config only after it renders
+known plain values exactly; never divide or round a meter value in Lua. Handing a formatter to an engine
+binding (an aura engine's `SetApplicationCount`) is not this case, because the engine calls it untainted.
+Measured on Forever too, with three more `C_StringUtil` readers that take a secret (forever-quirks-§3).
+*Source:* MultiMeters `modules/Format.lua`, the formatter-instance header; two repos, with CombatTrail
+`docs/midnight-quirks.md` (harvest 2026-12-07).
+
 **A restricted spell's cooldown: branch on `isActive`, paint with the duration object.** In a restricted
 state `C_Spell.GetSpellCooldown`'s timings are secret while `isEnabled` and `isActive` stay plain
 (documented NeverSecret). `GetSpellCooldownDuration` answers a **zeroed** object, not `nil`, when there is
@@ -147,8 +182,8 @@ locked. *Source:* DropWatcher and QuickComms `core/Compat.lua` (byte-identical),
 
 ### 3. Events
 
-**A valid event can register without complaint and never fire.** `GUILDBANKFRAME_OPENED` registers and
-never fires (*Measured:* 12.0.7); `UNIT_SPELLCAST_SUCCEEDED` is suppressed for protected interrupts;
+**A valid event can register without complaint and never fire.** `GUILDBANKFRAME_OPENED` and
+`GUILDBANKFRAME_CLOSED` register and never fire (*Measured:* 12.0.7); `UNIT_SPELLCAST_SUCCEEDED` is suppressed for protected interrupts;
 `UNIT_HEALTH` and `UNIT_NAME_UPDATE` never fire for compound tokens such as `party1target`;
 `GET_ITEM_INFO_RECEIVED` does not fire for an item already cached. This is the inverse of the
 unknown-event raise (events-frames-taint-§1) and it is silent: nothing errors. *Cost:* a feature that
@@ -172,7 +207,9 @@ are tracked. *Source:* KickCD `docs/midnight-quirks.md`, empowered casts; three 
 
 **`ADDON_RESTRICTION_STATE_CHANGED` fires *before* enforcement.** The `Activating` state arrives before the
 restriction begins, and access is still permitted during that dispatch; a dungeon restriction type has
-gone active on entry and not cleared. Read the restriction type by its `Enum.AddOnRestrictionType` member
+gone active on entry and not cleared, yet auras, meter values and GUIDs stayed readable out of combat inside
+the dungeon and between packs of a key: secrecy followed the Combat type (AuraMaster, measured 12.1.0;
+MultiMeters; harvest 2026-12-07). Read the restriction type by its `Enum.AddOnRestrictionType` member
 name — a member can be missing on some builds. *Measured:* 12.1.0, 2026-09-18. *Do:* treat `Activating`
 as the last moment to read, not as the start of the restriction. The payload's second argument is
 contested (§6). *Source:* AuraMaster `docs/midnight-quirks.md`, the restriction types; six repos (Q10).
@@ -190,6 +227,19 @@ must be inspected, `pcall` the read and treat a failure as forbidden. *Source:* 
 hidden by `CloseSpecialWindows`, which is a protected action in combat. *Do:* list a non-secure proxy in
 `UISpecialFrames` and hide the protected frame from it out of combat, or keep protected frames out of the
 list. *Source:* WhatGroup `docs/midnight-quirks.md`, the escape proxy; two repos (Q24).
+
+**An addon's write to Blizzard's secure surface during boot can taint the game menu's buttons.** A
+`StaticPopupDialogs` entry written at file load, a `SecureActionButtonTemplate` created at login, or a
+`UISpecialFrames` insert at login has made the game menu's Logout (and Settings, Macros) raise
+`ADDON_ACTION_FORBIDDEN … 'callback()'`, attributed to the addon, on a fresh `/reload` with no use of the
+addon. Registering a settings category at login does not: WhatGroup first listed it as a cause and
+retracted that as a misdiagnosis, and options-ui-§9 keeps registration at login. *Measured:* not stamped;
+reproduced and fixed in two repos. *Cost:* the player cannot log out from the menu, and the error names the
+addon. *Do:* create popups, secure buttons and `UISpecialFrames` entries on first use, not at load; build a
+settings canvas's body on the frame after its `OnShow`, not inside it, because the menu's flows can
+dispatch that `OnShow` inside a secure-execute chain. Why the taint reaches the menu is contested (§6).
+*Source:* WhatGroup `docs/midnight-quirks.md`, "Lazy popup and secure button (GameMenu Logout taint)"; two
+repos, with LibKa0sSkinTester `settings/Schema.lua` (harvest 2026-12-07).
 
 ### 5. Item, tooltip, enum and realm data
 
@@ -229,6 +279,20 @@ passes every test. *Do:* give every bare `FontString` a font object before its f
 mock enforces it. *Source:* MultiMeters `tests/mock_frame.lua`, the font-not-set guard; three repos and
 `LibKa0s` (Q22).
 
+**An addon-supplied font file loads lazily, and text drawn before it loads stays blank.** A font a media
+pack or the addon registers (any path outside `Fonts\`, which the client always has loaded) is loaded on
+first use. Text first drawn in it before the load completes draws empty, measures 0 or nil, and stays empty
+until it is written again. Drawing on a hidden frame does not load the font; drawing on a shown frame does.
+`PLAYER_ENTERING_WORLD` fires while the loading screen is still up, and `LOADING_SCREEN_DISABLED` marks its
+end. *Measured:* an A/B with the client cache renamed away, 2026-09-27 (12.1): only the addon font's text
+ever blanked, and drawing each addon font on a shown frame first removed every blank. *Cost:* a label
+written once (an engine-written aura name, a one-shot layout width) stays blank or mis-sized for its whole
+life. *Do:* prime every addon font on a shown off-screen frame before drawing in it, prime again after
+`LOADING_SCREEN_DISABLED`, and read a 0 or nil width as "not yet" (estimate from the size) rather than as
+fact. *Source:* AuraMaster `docs/midnight-quirks.md`, "An addon font loads lazily, and the engine writes a
+name once"; three repos, with RangeMaster `modules/Style.lua` and DropWatcher `modules/CompactGroup.lua`
+(harvest 2026-12-07).
+
 ### 6. Open probes — contested behaviors (not rules)
 
 Each needs an in-game probe, recorded with the build, before any section of this standard changes.
@@ -238,13 +302,28 @@ Each needs an in-game probe, recorded with the build, before any section of this
 - **`string.format` on a secret.** events-frames-taint-§8 says it raises, with three repos; two say it
   works, one with a mid-combat observation. The likely difference is the specifier (`%s` against `%d` and
   `%.1f`) or that the result is itself a secret string. Probe each specifier, in combat, on a damage-meter
-  value and a `UnitHealth` value. Until then §8's rule stands.
+  value and a `UnitHealth` value. Until then §8's rule stands. A lead, not a resolution: on Forever
+  `string.format("%d", secret)` answered a secret string (CombatTrail, build 70888, listed in
+  forever-quirks-§5), and a Forever measurement does not settle a Retail probe.
 - **`ADDON_RESTRICTION_STATE_CHANGED`'s second argument.** One repo documents an
   `Enum.AddOnRestrictionState` value; three (one measured) record a boolean as well. Handle both shapes.
-  The 2026-09-22 harvest called this settled, and it is not.
+  The 2026-09-22 harvest called this settled, and it is not. A lead: AuraMaster records it both ways,
+  `(type, active)` in `docs/midnight-quirks.md` and `active=<0|1|2>` read as `Enum.AddOnRestrictionState`
+  in `docs/debug.md` (harvest 2026-12-07).
 - **`SetAllPoints(parent)` on a secure button at load.** One repo records "Cannot anchor protected frames
   to regions" and uses the implicit-parent form; another anchors its secure rows with `SetAllPoints(row)`
   at birth and treats it as working, with its in-game smoke check still owed.
+- **The game menu's taint path** (§4, the boot-time secure-surface entry). Two repos explain the taint
+  as the menu's button callbacks being built once during boot, inheriting whatever an addon touched
+  before (WhatGroup, LibKa0sSkinTester); LootHistory reads Blizzard's source as rebuilding the Log Out and
+  Exit callbacks on every show (`docs/farm.md`, at wow-ui-source@ab5cb850), which that explanation does not
+  fit. The behavior and its fix stand either way. A probe that touches the surface *after* the menu has
+  been shown once, then logs out from it, would settle the mechanism.
+- **A truth test on a non-boolean secret** (§2). One repo records `value or 0` raising on a secret number
+  (MultiMeters); two branch `if name then` on a possibly secret cast name in shipped combat paths and
+  call it safe (PartyFrameEnhanced, KickCD). Probe `if s then`, `not s` and `s or 0` in combat on a secret
+  string (a cast name) and a secret number (`UnitHealth`). Until then compare with `nil`, which §2 states
+  is safe.
 <!-- END VENDORED -->
 
 ## LootHistory-specific quirks
