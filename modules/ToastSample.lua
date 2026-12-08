@@ -16,7 +16,8 @@ local C = NS.Constants
 local L = NS.L
 
 -- Test mode's samples (F13, #43's F41): ONE PER KIND, presented in this order: money, currency,
--- reputation (the gain), appearance, XP, skill-up, then the upgrade (the headline), so the item lands
+-- reputation (the gain; the edge state's is a loss, test-sim TS-7), appearance, XP, skill-up, then the
+-- upgrade (the headline), so the item lands
 -- newest, nearest the feed's anchor. Each carries every value a live gain's
 -- elements read from the client (round 2's F37: every element of the Layout tab draws on a sample, in
 -- the preview and in test mode), so a sample never reads the client and looks the same on any
@@ -65,6 +66,7 @@ local SAMPLES = {
   { sample = "repGain", kind = K.REPUTATION, dir = "IN", id = 900007, qty = 250, name = L["Sample faction"],
     label = L["Honored"], standing = 4250, threshold = 12000, barValue = 4250, barMax = 12000, accountWide = true,
     source = "QUEST", sampleSession = { 1250 } },
+
   { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
     quality = 4, source = "KILL", newLook = true, sampleType = L["Plate"], sampleSlot = L["Chest"] },
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = XP.level, cur = XP.cur, max = XP.max, sampleRested = 12000,
@@ -77,28 +79,53 @@ local SAMPLES = {
     sampleBind = "BOE", sampleSession = { 84 }, editor = true },
 }
 
-local built = {}       -- index -> its { key, payload } pair, made once
-local lists = {}       -- fid -> the reused list handed to Preview
+-- The edge state (test-sim TS-7, `/lh toast test edge`): the same samples, with these fields over a
+-- copy of each, so the states a live feed meets only now and then show on demand without crowding the
+-- default view: the reputation a loss (Change's minus in sem.bad), the XP sample a level-up (the Level
+-- prefix, no To go), the currency and the skill-up at their caps (To go's Capped). Still one sample per
+-- kind, so the lifts and the Test act count the same in both states.
+local EDGE = {
+  repGain = { sample = "repLoss", dir = "OUT", id = 900008, qty = 75, name = L["Sample rival faction"],
+    label = L["Neutral"], standing = 1425, threshold = 3000, barValue = 1425, barMax = 3000, accountWide = false,
+    source = "KILL", sampleSession = { -75 } },
+  xp = { levelUp = true, level = XP.level + 1, cur = 1500 },
+  currency = { sampleCap = { 2000, 2000 }, sampleHeld = 2000 },
+  skill = { new = 100 },
+}
 
-local function pair(i)
-  local e = built[i]
+local built = { [false] = {}, [true] = {} }   -- edge? -> index -> its { key, payload } pair, made once
+local lists = { [false] = {}, [true] = {} }   -- edge? -> fid -> the reused list handed to Preview
+
+local function edgeOf(p)
+  local over = EDGE[p.sample]
+  if not over then return p end
+  local out = {}
+  for k, v in pairs(p) do out[k] = v end
+  for k, v in pairs(over) do out[k] = v end
+  return out
+end
+
+local function pair(i, edge)
+  local e = built[edge][i]
   if not e then
-    local p = SAMPLES[i]
+    local p = edge and edgeOf(SAMPLES[i]) or SAMPLES[i]
     e = { NS.ToastModel.Key(p), p }
-    built[i] = e
+    built[edge][i] = e
   end
   return e
 end
 
 --- The preview list for feed `fid`: every sample of a kind the feed shows, as the Feed's
---- `{ { key, payload }, ... }`. The same table every call, refilled.
-function TS.ForFeed(fid)
-  local list = lists[fid]
-  if not list then list = {}; lists[fid] = list end
+--- `{ { key, payload }, ... }`; with `edge`, the edge state's samples (EDGE). The same table every
+--- call for one feed and state, refilled.
+function TS.ForFeed(fid, edge)
+  edge = edge and true or false
+  local list = lists[edge][fid]
+  if not list then list = {}; lists[edge][fid] = list end
   for i = #list, 1, -1 do list[i] = nil end
   local cfg = NS.ToastModel.Config(fid)
   for i, p in ipairs(SAMPLES) do
-    if cfg.kinds[p.kind] then list[#list + 1] = pair(i) end
+    if cfg.kinds[p.kind] then list[#list + 1] = pair(i, edge) end
   end
   return list
 end

@@ -82,6 +82,8 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the toast samples (modules/ToastSample.lua, test mode and the Test act) --
 --   "Sample currency", "Sample faction", "Honored", "Sample appearance",
 --   "Sample profession", "Sample upgrade", "Plate", "Chest", "Khaz Algar"   the samples' names and values
+--   "Sample rival faction", "Neutral"                         the edge state's reputation loss (test-sim TS-7)
+--   "Usage: /lh toast unlock | lock | test [edge]"            the toast verb's usage line
 -- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
 --   "New look" / "New source"                                  an appearance's New look element
 --   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)

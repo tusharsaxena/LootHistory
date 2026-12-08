@@ -2169,7 +2169,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_testsim_data.lua (7)
+### test_testsim_data.lua (8)
 
 - Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
 - Toast samples: a sample's hover never names a client id
@@ -2178,6 +2178,7 @@ Total.
 - Test mode: the History sample carries the client's currencies and gold, in and out
 - Test mode: Insights' currency sections have data in test mode
 - Tooltip placeholder: the sample draws the Warband line, an aged count and every container its settings show
+- Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 
 ### test_views.lua (31)
 
@@ -3833,7 +3834,7 @@ Total.
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_testsim_data.lua | 7 |
+| test_testsim_data.lua | 8 |
 | test_views.lua | 31 |
 | test_panel.lua | 57 |
 | test_panel_filters.lua | 23 |
@@ -3903,4 +3904,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3328** |
+| **Total** | **3329** |

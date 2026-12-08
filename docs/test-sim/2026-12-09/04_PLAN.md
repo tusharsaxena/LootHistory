@@ -57,9 +57,16 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
 | TS-4 | done | the P1 commit (`TS: P1 ...`) |
 | TS-5 | done | `TS: TS-5 ...` |
 | TS-6 | done | `TS: TS-6 ...` |
-| TS-7 | pending | |
+| TS-7 | done | `TS: TS-7 ...` |
 | TS-8 | pending | |
 | TS-9 | pending | |
 | TS-12 | pending | |
 | TS-13 | pending | |
 | TS-14 | pending | |
+
+## Changes made while executing
+
+- **TS-7: the reputation loss rides the edge state, not the default set.** Adding it to the default set
+  broke the samples' one-per-kind rule (F13, F41), which nine cases and the Test act's and the
+  preview's cap lifts count on. As the edge state's reputation sample it shows the same loss on demand
+  and keeps every count, so no case had to move.

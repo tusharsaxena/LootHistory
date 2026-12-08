@@ -166,3 +166,47 @@ test("Tooltip placeholder: the sample draws the Warband line, an aged count and 
   assertEqual(warband, NS.Constants.FEATURE.warbandBank == true, "a Warband line where the warband bank is")
   assertTrue(stale and stale >= 86400, "an aged count, a day or more old")
 end)
+
+-- ── TS-7: the toast samples show a loss, a level-up and two caps ───────────────────────────────
+
+local function byName(list)
+  local out = {}
+  for _, pair in ipairs(list) do out[pair[2].sample] = pair[2] end
+  return out
+end
+
+test("Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it", function()
+  local TS, Toasts, TC, K = NS.ToastSample, NS.Toasts, NS.ToastContent, NS.Constants.GainKind
+  local edge = {}
+  for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
+    for k, p in pairs(byName(TS.ForFeed(fid, true))) do edge[k] = p end
+  end
+  -- red under: ForFeed ignores the edge flag, so the XP sample is short of its level and nothing is capped.
+  local loss = edge.repLoss
+  assertTrue(loss ~= nil and loss.kind == K.REPUTATION and loss.dir == "OUT", "the reputation sample is a loss")
+  assertTrue(tostring(TC.VALUE.change(loss, {}, {})):find("-", 1, true) ~= nil, "Change draws the loss's minus")
+  assertTrue(edge.xp and edge.xp.levelUp == true, "the XP sample is a level-up")
+  local cap = edge.currency and edge.currency.sampleCap
+  assertTrue(cap and cap[1] == cap[2], "the currency sample sits at its cap")
+  assertTrue(edge.skill and edge.skill.new == edge.skill.max, "the skill sample sits at its cap")
+  local plain = byName(TS.ForFeed(NS.Constants.TOAST_FEEDS[1]))
+  assertTrue(plain.xp == nil or plain.xp.levelUp == nil, "the default set is unchanged")
+  -- The state word: on with the edge set, a second press off; a plain `test` turns the part off too.
+  local feeds = NS.db.profile.settings.toasts.feeds
+  local fid = NS.Constants.TOAST_FEEDS[1]
+  local was = feeds[fid].enabled
+  feeds[fid].enabled = true
+  local ok, err = pcall(function()
+    assertTrue(Toasts:RunVerb("test edge"))
+    assertTrue(Toasts._testMode and Toasts._testEdge, "test mode's toast part is on, in the edge state")
+    assertTrue(Toasts:RunVerb("test"))
+    assertTrue(not Toasts._testMode and not Toasts._testEdge, "a plain toast test turns it off")
+    assertTrue(NS.RunTarget("test", "toast edge"))
+    assertTrue(Toasts._testMode and Toasts._testEdge, "/lh test toast edge is the same act")
+    assertTrue(Toasts:RunVerb("test edge"))
+    assertTrue(not Toasts._testMode and not Toasts._testEdge, "a second edge press turns it off")
+  end)
+  if Toasts._testMode then Toasts:SetTestMode(false) end
+  feeds[fid].enabled = was
+  if not ok then error(err, 0) end
+end)
