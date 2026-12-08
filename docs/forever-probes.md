@@ -114,7 +114,9 @@ account-wide, set the `account` flag in the Forever test data (`modules/TestData
 `modules/SimWorld.lua`). Result:
 
 **P6. The guild vault.** BankLedger's probe (`/bl debug probe`). Loot History records guild
-deposits and withdrawals only through its bank model, so nothing here reads the vault. Result: n/a.
+deposits and withdrawals only through its bank model, so nothing here reads the vault and this
+addon has nothing of its own to check: the owner records n/a here once BankLedger's probe confirms it.
+Result:
 
 **P7. The trade partner's and the mail recipient's forms.** Forever. Recorded: `trade`, `mail`.
 Read whether `UnitName("NPC")` answers "First", "Surname" during a trade, and how a typed recipient
