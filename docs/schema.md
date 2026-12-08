@@ -105,7 +105,7 @@ db.profile = {
 ```
 
 - `history` is a **dense array** — `Database:Delete`/`PruneOld` rebuild-and-swap rather than leaving holes (`core/Database.lua`). Each record's field shape is documented below.
-- `settings.excludedSources` is stored as the set of **muted** sources; the panel renders it inverted ("Record data from"), so a checked box means "record this source" (`settings/Schema.lua`, the `settings.excludedSources` row).
+- `settings.excludedSources` is stored as the set of **muted** sources; the panel renders it inverted ("Record data from"), so a checked box means "record this source" (`settings/SchemaGeneral.lua`, the `settings.excludedSources` row).
 - `savedViews[tab]` exists once the user clicks **Save** on that tab of the browser, or (the Timeline's slot) once the Timeline remembers a pick (see below); until then reads fall back to that tab's stock view. Schema v14 replaced the single `savedView` with it.
 
 - `settings.visibility`, `settings.scale`, `settings.alpha` and `settings.locked` are the **Master controls** tab's addon-wide rows (options-ui-§15). `settings.locked` stores nothing since #50 (F67): it is lock all over three parts, and schema v21 moved its stored value onto them (below). The other three **need no migration of their own**: none of them replaces an older stored value — this addon never shipped a *show only in combat* boolean — so a store written before them simply has no key and AceDB merges the shipped default in. `settings.scale` **multiplies** `settings.windowScale` rather than replacing it: one is addon-wide, the other is the History window's own, and options-ui-§15 forbids conflating them.
@@ -511,7 +511,7 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   `B:SetViewField` writes one field of a tab's slot (the Timeline's remembered thing and Total only).
   Nothing else writes it: **Reset** and **Clear** only apply a view. A profile reset clears it with the
   rest of the profile. The load pass reshaped the old single `savedView` while it still lived in
-  global (migrations `to = 6` and `to = 8` in `core/Database.lua`), moved it into the profile
+  global (migrations `to = 6` and `to = 8` in `core/DatabaseMigrations.lua`), moved it into the profile
   (`to = 9`) and split it into one copy per tab (`to = 14`).
 - **`NS.db.global.minimap`**, apart from its `hide` row. `NS.Launcher:Register()`
   (`core/LauncherSetup.lua`) hands the table to LibDBIcon and writes nothing to it, since the AceDB
@@ -566,7 +566,7 @@ line, the prune one `[Prune]` (`debug-logging-§8`).
 
 The repair bookkeeping is the deferred warbound repair's job state (see
 [schemaVersion & the migration seam](#schemaversion--the-migration-seam)). **`boundRepairRevision`** is
-written only by the load pass: `NS:ArmBoundRepair` (`core/Database.lua`), which only
+written only by the load pass: `NS:ArmBoundRepair` (`core/DatabaseMigrations.lua`), which only
 `NS:RunMigrations` calls, stamps it when it arms the job, setting **`boundRepairPending`** and clearing
 **`boundRepairAttempts`**. After that the repair's `finishPass`
 (`core/Database.lua`, `finishPass`) advances `boundRepairAttempts` and clears both once nothing is pending or
@@ -703,10 +703,10 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 
 `NS:InitDB` (`core/Database.lua`) creates the AceDB store, then immediately calls `NS:RunMigrations` to normalize the persisted schema **before any history read, and before anything reads `db.profile`** — the v9 step writes the raw `Default` profile, and AceDB merges the defaults into it on that first read.
 
-`NS:RunMigrations` (`core/Database.lua`) is the single, idempotent upgrade seam. `InitDB` (`core/Database.lua`) calls it immediately after `AceDB:New` and **before any history read**. The steps are **not** written into the runner's body: they live in the module-level `MIGRATIONS` array (`core/Database.lua`), one entry per step, and the runner does nothing but walk it. **Adding a migration is one appended entry there** — the runner is never edited.
+`NS:RunMigrations` (`core/DatabaseMigrations.lua`) is the single, idempotent upgrade seam. `InitDB` (`core/Database.lua`) calls it immediately after `AceDB:New` and **before any history read**. The steps are **not** written into the runner's body: they live in the module-level `MIGRATIONS` array (`core/Database.lua`), one entry per step, and the runner does nothing but walk it. **Adding a migration is one appended entry there** — the runner is never edited.
 
 ```lua
--- core/Database.lua — MIGRATIONS, walked in array order by NS:RunMigrations()
+-- core/DatabaseMigrations.lua — MIGRATIONS, walked in array order by NS:RunMigrations()
 -- { to = 2, apply = function(g) <strip r.viaWhitelist from each record>            return n end },
 -- { to = 3, apply = function(g) <rename each record's sellPrice -> vendorPrice>    return n end },
 -- { to = 4, apply = function(g) <backfill currency-record quality from C_CurrencyInfo> return n end },

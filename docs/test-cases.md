@@ -1374,7 +1374,7 @@ Total.
 - footer: every pane ends FOOTER.HEIGHT above the window's bottom edge
 - footer: the resize grip sits in the footer's corner, and the right line clears it
 
-### test_browsertable.lua (89)
+### test_browsertable.lua (80)
 
 - BrowserTable: CellText renders each column
 - BrowserTable: iLvl column shows level only when present
@@ -1435,13 +1435,6 @@ Total.
 - BrowserTable: the clamp's bounds ARE the slider's bounds
 - BrowserTable: the row height is clamped, because it comes from SavedVariables
 - BrowserTable: a corrupt row height falls back to the shipped one, never to nil
-- Test mode: ticking the box enters test mode and opens the History window
-- Test mode: unticking the box leaves it and never opens a closed window
-- Test mode: /lh test and the box drive the same switch and stay in step
-- Test mode: combat ends it with one line, unticks the box and opens nothing
-- Test mode: a refused start prints one line and leaves the box unticked
-- Test mode: a start in combat is refused from the player's combat flag, not the lockdown
-- Test mode: Reset all settings and /lh resetall both end it
 - BrowserTable: a Direction column follows Time, labeled and wide enough for glyph + Transfer
 - BrowserTable: the Direction cell paints glyph, label and color for IN/OUT/MOVE/legacy
 - BrowserTable: re-binding a pooled row from MOVE to IN leaves no stale glyph or color
@@ -1463,6 +1456,16 @@ Total.
 - BrowserTable: BrowserTableGroup.lua loads directly after BrowserTable.lua, members intact
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
+
+### test_browsertable_testmode.lua (9)
+
+- Test mode: ticking the box enters test mode and opens the History window
+- Test mode: unticking the box leaves it and never opens a closed window
+- Test mode: /lh test and the box drive the same switch and stay in step
+- Test mode: combat ends it with one line, unticks the box and opens nothing
+- Test mode: a refused start prints one line and leaves the box unticked
+- Test mode: a start in combat is refused from the player's combat flag, not the lockdown
+- Test mode: Reset all settings and /lh resetall both end it
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
@@ -3757,7 +3760,8 @@ Total.
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
-| test_browsertable.lua | 89 |
+| test_browsertable.lua | 80 |
+| test_browsertable_testmode.lua | 9 |
 | test_export.lua | 41 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |

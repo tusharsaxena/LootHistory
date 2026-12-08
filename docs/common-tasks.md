@@ -20,7 +20,10 @@ widget, the slash `get`/`set`/`list`/`reset` verbs, and the Defaults/Reset-all r
 
 1. Add the shipped value to `defaults/Profile.lua` under `profile.settings.*`. That is the **one**
    declaration site (`savedvariables-§2`).
-2. Add the row to `S.Schema` in `settings/Schema.lua`. Its `default` **reads** `PD.settings.<path>`
+2. Add the row to its page's row file: a General page row to `ROWS` in `settings/SchemaGeneral.lua`
+   (LH-105; Master controls is composed in `settings/Schema.lua`), a Tooltip, Toasts or Farm row to
+   `settings/SchemaTooltip.lua`, `SchemaToasts.lua` or `SchemaFarm.lua`; `settings/Schema.lua` splices
+   them all into `S.Schema`. Its `default` **reads** `PD.settings.<path>`
    (the file's `local PD = NS.defaults.profile`) rather than restating the literal — two literals for one value is exactly how the AH cascade
    drifted (LH-R-01), and `tests/test_schema.lua`'s "shipped default equals the schema's declared
    default" case can only catch a drift while two things exist to compare.
@@ -67,7 +70,7 @@ below.
 
 ### Add a migration
 
-Append **one entry** to the module-level `MIGRATIONS` array in `core/Database.lua` — never edit the
+Append **one entry** to the module-level `MIGRATIONS` array in `core/DatabaseMigrations.lua` — never edit the
 runner. Array order is run order, the runner stamps `schemaVersion` only *after* `apply` returns, and
 every step must be idempotent. Anything needing a warm item cache cannot run inline at
 `ADDON_LOADED`; hand it to the deferred repair instead. Full contract in [schema.md](schema.md).

@@ -106,7 +106,7 @@ over whatever the profile already holds, so a value the account stored wins and 
 stored keeps its default. A second run finds nothing left to move. `tests/test_profiles.lua` pins
 it, along with the adopt path and the Profiles page.
 
-The v9→v10 migration (`moveRetentionToGlobal`, `core/Database.lua`) takes the retention back out
+The v9→v10 migration (`moveRetentionToGlobal`, `core/DatabaseMigrations.lua`) takes the retention back out
 (D6). It reads both stored shapes: a `retentionDays` still under `global.settings` (a file the v9 step
 could not move) and one in any raw profile (where v9 put it, in `Default`, and wherever a character
 wrote it while it was per profile). Every value found is cleared from where it was, and the one that
@@ -114,7 +114,7 @@ deletes the least (`0`, keep Always, beats any day count; otherwise the longer w
 `global.retentionDays`, so the move can never shorten what is kept. A second run finds nothing and
 leaves the account's value alone.
 
-The v13→v14 migration (`splitSavedViewPerTab`, `core/Database.lua`, timeline-ledger P11) walks every
+The v13→v14 migration (`splitSavedViewPerTab`, `core/DatabaseMigrations.lua`, timeline-ledger P11) walks every
 raw profile too: a stored `savedView` table is deep-copied into each tab's slot of `savedViews`
 (History, Insights, Timeline, Holdings; a slot already there is kept), so every tab starts exactly
 where the player left the window, and `savedView` is removed. A profile with no saved view gains

@@ -74,12 +74,12 @@ at once.
 | Tag | What emits it | When |
 |---|---|---|
 | `Debug` | `LibKa0s-DebugLog-1.0`, `SetEnabled` | `logging enabled` / `logging disabled`, once at each end of a session |
-| `Init` | the library on enable (`NS.InitSummary`, `core/Database.lua`); `core/CoreSetup.lua` | the session summary line, right after `logging enabled`; `event X refused by this client`, once per name the first time a registration is refused, held for `debug on` when logging is off |
+| `Init` | the library on enable (`NS.InitSummary`, `core/DatabaseMigrations.lua`); `core/CoreSetup.lua` | the session summary line, right after `logging enabled`; `event X refused by this client`, once per name the first time a registration is refused, held for `debug on` when logging is off |
 | `Lifecycle` | `LibKa0s-Lifecycle-1.0` (minor 3), through the descriptor's `debug` in `core/LifecycleSetup.lua` | once per latch edge, before the host's callback: `stood down: added <key> (holds: <set>)` and `stood up: released <key> (holds: none)`. A call that moves no edge writes nothing |
 | `State` | `NS.StandDown` / `NS.StandUp`, `core/LifecycleSetup.lua` | right after each `[Lifecycle]` edge, only what this addon took from it: `stand-down: capture unregistered, N deferral(s) canceled`, and `stand-up: capture registered`. Neither repeats the edge or the holds. Each stand-up also writes the dependency line, `dependencies: price providers: …; latch: …`, through the at-enable queue: the load-time stand-up runs with the flag off, so that one is held and lands at `debug on`, while the two edge lines of that stand-up are not |
 | `Set` | `LibKa0s-Schema-1.0` (per write and bulk acts); `traceProfileEvent`, `core/LootHistory.lua`; `S:Set`, `settings/Schema.lua` | one line per accepted write (`path = value`) or bulk act (`act scope: N rows`); a profile reset or copy; a refused write, `path rejected: <reason>` |
 | `Profile` | `traceProfileEvent`, `core/LootHistory.lua` | a profile switch |
-| `Migrate` | `core/Database.lua` | a migration step that ran (`vN -> vM, N rows touched`); the bound repair armed; each repair pass, `N fixed, N pending, N candidates (attempt N, still pending / done / gave up)` |
+| `Migrate` | `core/DatabaseMigrations.lua` | a migration step that ran (`vN -> vM, N rows touched`); the bound repair armed; each repair pass, `N fixed, N pending, N candidates (attempt N, still pending / done / gave up)` |
 | `Prune` | `Database:PruneOld` | each retention prune with its count; `skipped: retention is Always` when there is nothing to prune by |
 | `Data` | `Database:Delete` / `Database:Purge` | each delete and each purge, with the rows removed |
 | `Loot` | `Collector:OnChatMsgLoot` | an item recorded: name, quality, item level, source, confidence |

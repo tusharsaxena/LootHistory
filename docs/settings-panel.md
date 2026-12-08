@@ -94,7 +94,7 @@ Three lists, one on screen at a time: **Blacklist**, **Whitelist** and **Currenc
 
 ## `NS.Schema.Schema` is the single source of truth
 
-`settings/Schema.lua` declares every option as a row in one flat array. Each row:
+`settings/Schema.lua` builds every option into one flat array, `S.Schema`: the composed Master controls block, then the General page's other rows (`settings/SchemaGeneral.lua`, LH-105), then the Tooltip, Toasts and Farm pages' (`settings/SchemaTooltip.lua`, `SchemaToasts.lua`, `SchemaFarm.lua`). Each row:
 
 ```lua
 {

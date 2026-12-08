@@ -126,6 +126,9 @@ core\PoolSetup.lua
 core\FeedSetup.lua
 core\LootHistory.lua
 core\Database.lua
+# LOAD-BEARING POSITION: directly after core\Database.lua, the migration half peeled out of it (LH-105).
+# NS:InitDB (above) calls NS:RunMigrations at ADDON_LOADED, after both have loaded.
+core\DatabaseMigrations.lua
 # The LibKa0s-Launcher seam: the minimap button and the broker plugin as ONE object
 # (launcher-§1). Position is CONVENTIONAL, not load-bearing -- nothing here resolves at
 # load (`minimap` is a function, every other field a closure) and `Register()` runs from
@@ -315,8 +318,8 @@ modules\Sim.lua
 # NS.Sim:AddListener at file load, so modules\Sim.lua must be above.
 modules\SimPanel.lua
 modules\Diagnostics.lua
-# CONVENTIONAL: the WoW Forever port's probe verbs (ruling R4), reached from the `debug` row in
-# settings\Schema.lua at call time; nothing here resolves at load.
+# CONVENTIONAL: the WoW Forever port's probe verbs (ruling R4), reached from the `probe` row (and its
+# `debug probe` alias) in settings\Schema.lua at call time; nothing here resolves at load.
 modules\Probe.lua
 
 # Settings
@@ -325,6 +328,11 @@ modules\Probe.lua
 # NS.Options by then. Nothing in this file resolves at load -- every descriptor field is a closure
 # over NS.Schema / NS.Panel -- so moving it above Schema costs nothing and buys the composer.
 settings\OptionsSetup.lua
+# LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaGeneral.Rows() to its row array at file
+# load, straight after the Master controls block, so this must be above it (LH-105, the General page's
+# rows peeled out of it). It reads defaults\, core\Constants.lua and core\SkinSetup.lua's skin option
+# lists at load (all must be above).
+settings\SchemaGeneral.lua
 # LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaTooltip.Rows() to its row array at file
 # load, after General's rows and before the Toasts rows, so this must be above it. It reads
 # defaults\Profile.lua and core\Constants.lua at load (both must be above).

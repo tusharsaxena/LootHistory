@@ -836,13 +836,17 @@ The `layout-§1` census: one row per authored, tracked `.lua` file over 1500 lin
 terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the cap. Gated by the
 kit's `tests/_kit/test_layout_cap.lua`.
 
-Nothing is over the cap today. The largest authored file is `tests/test_browsertable.lua` at 1499 lines,
-then `core/Database.lua` at 1498, `settings/Schema.lua` at 1480, `tests/test_toast_content.lua` at 1464
-and `tests/test_browser.lua` at 1437; `core/Compat.lua` is 1099 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-07).
-`tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
-M2 reputation and appearance read-side cases into a suite of their own is the seam). `core/Database.lua`
-sits two under it after #52's v24 step (whose body is `NS.ToastLayout.MigrateStoredUpgrade` in `modules/ToastLayout.lua`, as #46's v20 put its work in `modules/ToastPresets.lua`'s `MarkSeen`), so its next migration needs a peel first (the settings
-steps' helpers, v9 onward, into a migrations file of their own is the seam).
+Nothing is over the cap today. The largest authored file is `tests/test_toast_content.lua` at 1464 lines,
+then `tests/test_browser.lua` at 1437, `tests/test_toast_feed.lua` at 1340 and `modules/BrowserTable.lua`
+at 1299; `core/Compat.lua` is 1099 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-08).
+On 2026-12-08 (the 2026-12-08 audit's LH-87: three files 1 to 20 lines under the cap with fired re-checks) each shed a
+seam verbatim: `core/Database.lua` (1498) its migration half (the ladder, `NS:RunMigrations`, the
+bound-repair arming and the two summaries) to `core/DatabaseMigrations.lua` (606), leaving 899;
+`settings/Schema.lua` (1488) the General page's rows after Master controls to
+`settings/SchemaGeneral.lua` (368), on the SchemaTooltip / SchemaToasts / SchemaFarm pattern, leaving
+1145; and `tests/test_browsertable.lua` (1499) its test mode cases to
+`tests/test_browsertable_testmode.lua` (225, run straight after it), leaving 1285, with the case count
+unchanged.
 On 2026-12-03 (#43, H4) `tests/test_toast_feed.lua` (1527 lines with F41's cases) shed its test mode, Test
 act and strip cases to `tests/test_toast_test.lua` (328 lines), leaving 1269.
 On 2026-11-28 (M2.5) `core/Compat.lua` (1318 lines, past its 1200 re-check again) shed the reputation
