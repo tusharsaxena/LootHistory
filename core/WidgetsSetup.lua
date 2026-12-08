@@ -241,6 +241,66 @@ function NS.CopyWindow(d)
     return W.CopyWindow(d)
 end
 
+--- LibKa0s-Export-1.0 (LibKa0s v1.129.0, LibKa0s#122), or nil when the library is absent: the
+--- formats (CSV, TSV, Markdown, plain text) and the export modal every History-window tab uses.
+function NS.ExportLib()
+    return LibStub and LibStub("LibKa0s-Export-1.0", true) or nil
+end
+
+--- The addon's ONE export modal handle (modules/Export.lua asks once), or nil without the major.
+--- The descriptor keeps the two global names (tests/test_layers.lua and the strata table,
+--- NS.Constants.LAYERS, name them), the mono face, the History window as the anchor and its lock,
+--- the house flat button, and the window's chrome; nothing is built until the first Open.
+function NS.ExportWindow()
+    local X = NS.ExportLib()
+    if not (X and type(X.Window) == "function") then return nil end
+    local C = NS.Constants
+    return X.Window({
+        addonName = addonName,
+        name      = "LootHistoryExportWindow",
+        copyName  = "LootHistoryExportCopyWindow",
+        copyTitle = "Export \226\128\148 Ctrl+C, then Esc",
+        font      = C.FONT_MONO,
+        fontSize  = 10,
+        -- DIALOG: above the HIGH History window that opens it, below the FULLSCREEN copy window it
+        -- opens (the modal tier, frame-layering-§4).
+        strata    = C.LAYERS.STRATA.MODAL,
+        anchorTo  = function() return NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow() or nil end,
+        -- History's own lock (#50, F67: `settings.windowLocked`) covers this modal too.
+        isLocked  = function() return NS.Browser and NS.Browser.IsLocked and NS.Browser:IsLocked() or false end,
+        makeButton = function(parent, text, width, height, onClick, icon)
+            return NS.Browser.MakeFlatButton(parent, text, width, height, onClick, { icon = icon })
+        end,
+        -- The house chrome on the first show (the title bar and the window edge through the skin, as
+        -- the History window's), then the addon-wide scale and opacity on every one.
+        onShow = function(frame)
+            if not frame.__lhChrome then
+                frame.__lhChrome = true
+                if frame.titleBar and NS.Skin and NS.Skin.TitleBar then
+                    NS.Skin.TitleBar(frame.titleBar, { text = frame.title })
+                end
+                if NS.Browser and NS.Browser.ApplySkin then NS.Browser:ApplySkin(frame, nil, { noTopBar = true }) end
+            end
+            if NS.Browser and NS.Browser.ApplyChrome then NS.Browser:ApplyChrome(frame) end
+        end,
+        -- "Export first" on the ledger reset prompt: once the modal closes, ask again.
+        onHide = function()
+            if NS._ledgerResetAfterExport then
+                NS._ledgerResetAfterExport = nil
+                if NS.OfferLedgerReset then NS.OfferLedgerReset() end
+            end
+        end,
+        -- The export flow's one line (debug-logging-§8): which data set and format, how big the
+        -- text was. Never the text itself.
+        onExport = function(info)
+            if NS.State.debug and NS.Debug then
+                NS.Debug("UI", "export %s: data set=%s, %d chars", tostring(info.format),
+                    tostring(info.dataset), info.chars or 0)
+            end
+        end,
+    })
+end
+
 --- One line chart, or nil when the library is absent.
 ---
 --- The Timeline tab's whole drawing surface (modules/Timeline.lua): series as Line regions over a

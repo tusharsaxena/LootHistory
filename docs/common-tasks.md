@@ -292,7 +292,7 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   WoW still ships no monospace font object, so one still has to come from somewhere — but as of
   LibKa0s v1.10 it comes from the **library payload** rather than from this addon's own `media/`,
   and `media/fonts/` is deleted. The console gets the path as the DebugLog descriptor's `font`
-  field (`core/DebugLogSetup.lua`); the export copy box sets it directly (`modules/Export.lua`).
+  field (`core/DebugLogSetup.lua`); the export copy box gets it as the export descriptor's `font` (`core/WidgetsSetup.lua`, `NS.ExportWindow`).
   `core/MediaSetup.lua` registers the face with LibSharedMedia **at file load** — the registration
   used to run from `OnInitialize`, which is `ADDON_LOADED`, long after `core/Constants.lua` has
   resolved a path and `settings/Schema.lua` has built its rows. **The fallback is a real client

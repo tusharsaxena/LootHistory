@@ -150,7 +150,7 @@ local function assertChrome(win, exp, want, label)
     assertEqual(rgba(rawget(b, "__backdropBorderColor")), want("btn.border"), label .. ": " .. key .. " edge")
     assertEqual(textColor(b.text), want("btn.text"), label .. ": " .. key .. " label")
   end
-  assertEqual(textColor(exp.titleFS), want("title.text"), label .. ": the export modal's title")
+  assertEqual(textColor(exp.title), want("title.text"), label .. ": the export modal's title")
   local csv = csvButton(exp)
   assertTrue(csv ~= nil, label .. ": no Export to CSV button found")
   assertEqual(rgba(rawget(csv, "__backdropColor")), want("btn.bg"), label .. ": Export to CSV fill")
@@ -519,7 +519,7 @@ test("skin chrome: both windows' headers sit on the title band, and every title-
     for _, def in ipairs(Skin:Skins()) do
       Skin:SetChoice(OWNER, "ka0s", def.key)
       assertHeader(win, win.titleBar, win.title, win.closeButton, def.key, def.key .. ": History")
-      assertHeader(exp, exp.titleBar, exp.titleFS, exp.closeButton, def.key, def.key .. ": export", true)
+      assertHeader(exp, exp.titleBar, exp.title, exp.closeButton, def.key, def.key .. ": export", true)
       assertTitleControls(win, exp, def.key)
       local badge = points(win.testBadge)
       assertEqual(#badge, 1, def.key .. ": the badge has one anchor")

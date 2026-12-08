@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 8 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals |
 | CAP-1 to 40 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 56 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
+| HIST-1 to 57 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -1390,6 +1390,9 @@ as it fills. Move from one row straight onto the next → the tooltip follows th
 blinks off. Hover a toast, then move onto an item in your bags → the bag item's tooltip stays up.
 Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one left behind on the
 wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
+Result:
+
+**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. Insights → **Export** → **Export Insights**, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
 Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
@@ -4502,6 +4505,10 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
+
+Added by the LibKa0s v1.129.0 re-vendor's Export adoption (RV-LootHistory, ISS-LK122, 2026-12-08), awaiting the
+owner, on both clients: HIST-57, new (the library's export modal on History and Insights: the Format picker,
+TSV, Markdown and plain text).
 
 Added by the LibKa0s v1.129.0 re-vendor (RV-LootHistory, 2026-12-08), awaiting the owner, on both clients:
 PANEL-28, new (the row gap under the Filters, Presets and element-editor notes, LibKa0s#127).

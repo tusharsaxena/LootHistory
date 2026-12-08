@@ -550,16 +550,25 @@ B:RegisterTab{ name = "History", order = 10,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
-  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh(); B:RefreshFilterOptions() end end }
+  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh(); B:RefreshFilterOptions() end end,
+  -- The loot rows, every column; CSV and TSV only, since some 60 columns read as nothing in Markdown
+  -- or a padded text table (LibKa0s#122).
+  export = function(title) return NS.Export:Open({ title = title, formats = { "csv", "tsv" },
+    providers = { allData = function() return NS.Database:Export({}) end,
+      currentView = function()
+        return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
+          and NS.BrowserTable:OrderedFilteredRecords()) or {}
+      end } }) end }
 B:RegisterTab{ name = "Insights", order = 20,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,
   refresh = function() if NS.Analytics and NS.Analytics.Refresh then NS.Analytics:Refresh() end end,
-  export = function(title) NS.Export:Open({ title = title,   -- the analytics summary, same filter
+  -- The analytics summary off the same filter, in all four formats (LibKa0s#122).
+  export = function(title) return NS.Export:Open({ title = title,
     providers = { allData = function() return NS.Database:Stats({}) end,
                   currentView = function() return NS.Database:Stats(B:CurrentFilter("Insights")) end },
-    csv = function(stats) return NS.Export:InsightsCSV(stats) end }) end }
+    table = function(stats) return NS.Export:InsightsTable(stats) end }) end }
 
 -- ── Frame construction ─────────────────────────────────────────────────────────
 

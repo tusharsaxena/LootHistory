@@ -1470,7 +1470,7 @@ Total.
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
-### test_export.lua (41)
+### test_export.lua (45)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
 - Export: BoundLabel maps tokens and nil
@@ -1513,6 +1513,10 @@ Total.
 - Export: a reputation row's CSV cells
 - Export: an appearance row's CSV cells
 - Export: InsightsCSV appends the progress rows last, only when the range holds them
+- export: History view offers csv and tsv, All Data and Current View
+- export: History TSV has the same header as the CSV, tab-joined
+- export: Insights table rows equal the CSV's lines, in all four formats
+- export: the export line names the format and data set, never the text
 
 ### test_debuglog.lua (21)
 
@@ -3773,7 +3777,7 @@ Total.
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
 | test_browsertable_testmode.lua | 9 |
-| test_export.lua | 41 |
+| test_export.lua | 45 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
@@ -3866,4 +3870,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3299** |
+| **Total** | **3303** |

@@ -459,3 +459,69 @@ test("Export: InsightsCSV appends the progress rows last, only when the range ho
   }, "\r\n") .. "\r\n"
   assertEqual(csv:sub(-#tail), tail)
 end)
+
+
+-- ── the library's modal and formats (LibKa0s-Export-1.0, LibKa0s#122) ─────────────────────────
+
+--- The config a tab's spec hands NS.Export:Open, captured, with the real Open still run.
+local function openedBy(tab)
+  local E, seen = NS.Export, nil
+  local real = E.Open
+  E.Open = function(self, cfg) seen = cfg; return real(self, cfg) end
+  local ok, err = pcall(function() NS.Browser._tabSpec(tab).export("Export " .. tab) end)
+  E.Open = real
+  if not ok then error(err, 0) end
+  return seen
+end
+
+test("export: History view offers csv and tsv, All Data and Current View", function()
+  local cfg = openedBy("History")
+  assertTrue(cfg ~= nil, "History's spec opens the modal")
+  assertEqual(table.concat(cfg.formats, ","), "csv,tsv", "History: CSV and TSV only")
+  assertTrue(type(cfg.providers.allData) == "function" and type(cfg.providers.currentView) == "function",
+    "both data sets")
+  local h = NS.Export:Handle()
+  assertTrue(h ~= nil and NS.Export:Window() ~= nil, "the library's modal is open")
+  local fmt, ds = h:GetChoice()
+  assertTrue(fmt == "csv" or fmt == "tsv", "a History format: " .. tostring(fmt))
+  assertTrue(ds == "allData" or ds == "currentView", "a History data set: " .. tostring(ds))
+  NS.Export:Hide()
+end)
+
+test("export: History TSV has the same header as the CSV, tab-joined", function()
+  local csv = NS.Export:CSV({})
+  local tsv = NS.Export._serialize(NS.Export:Table({}), "tsv")
+  local csvHead, tsvHead = csv:match("^([^\r\n]*)"), tsv:match("^([^\r\n]*)")
+  assertEqual(tsvHead, (csvHead:gsub(",", "\t")), "one header, two separators")
+end)
+
+test("export: Insights table rows equal the CSV's lines, in all four formats", function()
+  local stats = NS.Database:Stats({})
+  local tbl = NS.Export:InsightsTable(stats)
+  local csv = NS.Export:InsightsCSV(stats)
+  local lines = 0
+  for _ in csv:gmatch("\r\n") do lines = lines + 1 end
+  assertEqual(#tbl.rows + 1, lines, "a row per CSV line under the header")
+  local cfg = openedBy("Insights")
+  assertEqual(cfg.formats, nil, "Insights offers every format")
+  local md = NS.Export:Handle():Export("allData", "markdown")
+  assertTrue(md:sub(1, 1) == "|" and md:find("Section", 1, true) ~= nil and md:find("---", 1, true) ~= nil,
+    "a Markdown table: " .. md:sub(1, 60))
+  NS.Export:Hide()
+end)
+
+test("export: the export line names the format and data set, never the text", function()
+  local lines = {}
+  local saved, savedDebug = NS.Debug, NS.State.debug
+  NS.State.debug = true
+  NS.Debug = function(tag, fmt, ...) lines[#lines + 1] = tag .. " " .. fmt:format(...) end
+  local ok, err = pcall(function()
+    openedBy("History")
+    NS.Export:Handle():Export("allData", "tsv")
+  end)
+  NS.Debug, NS.State.debug = saved, savedDebug
+  NS.Export:Hide()
+  if not ok then error(err, 0) end
+  assertTrue(lines[#lines] ~= nil and lines[#lines]:find("^UI export tsv: data set=allData, %d+ chars$") ~= nil,
+    "the debug line: " .. tostring(lines[#lines]))
+end)

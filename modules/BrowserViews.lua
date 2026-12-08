@@ -558,17 +558,10 @@ function B:ShowHolding(itemID)
 end
 
 -- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
--- Insights"). A spec carrying `export` owns its modal (Insights: the analytics summary off the SAME
--- shared filter); every other tab gets the default below, the History loot rows.
+-- Insights"). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
   local title = "Export " .. tostring(B:ActiveTab())
   local s = B._tabSpec(B:ActiveTab())
   if s and s.export then return s.export(title) end
-  NS.Export:Open({ title = title,
-    providers = { allData = function() return NS.Database:Export({}) end,
-      currentView = function()
-        return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
-          and NS.BrowserTable:OrderedFilteredRecords()) or {}
-      end },
-    csv = function(records) return NS.Export:CSV(records) end })
 end

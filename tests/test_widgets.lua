@@ -544,10 +544,16 @@ test("Widgets: every frame that owns a dropdown sits below the menu's FULLSCREEN
   local RANK = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5,
                  FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
   local checked = 0
-  for path, key in pairs({ ["modules/Browser.lua"] = "WINDOW", ["modules/Export.lua"] = "MODAL" }) do
+  -- The export modal is LibKa0s-Export-1.0's since LibKa0s v1.129.0: its strata is the descriptor's.
+  local SITES = {
+    ["modules/Browser.lua"] = { "WINDOW", "frame:SetFrameStrata(NS.Constants.LAYERS.STRATA.WINDOW)" },
+    ["core/WidgetsSetup.lua"] = { "MODAL", "strata    = C.LAYERS.STRATA.MODAL" },
+  }
+  for path, site in pairs(SITES) do
+    local key = site[1]
     local strata = NS.Constants.LAYERS.STRATA[key]
-    assertTrue(Loader.readFile(path):find("frame:SetFrameStrata(NS.Constants.LAYERS.STRATA." .. key .. ")",
-      1, true) ~= nil, path .. " does not set its frame to LAYERS.STRATA." .. key)
+    assertTrue(Loader.readFile(path):find(site[2], 1, true) ~= nil,
+      path .. " does not set its frame to LAYERS.STRATA." .. key)
     checked = checked + 1
     assertTrue(RANK[strata] ~= nil, key .. " names an unknown strata: " .. tostring(strata))
     assertTrue(RANK[strata] < RANK.FULLSCREEN_DIALOG,

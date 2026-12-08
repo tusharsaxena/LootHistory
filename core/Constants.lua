@@ -728,7 +728,8 @@ C.TIMELINE = {
 --                      descriptor.strata (Feed 5), so the toasts draw above the HIGH windows. Not
 --                      toplevel, they are peers of the Export modal and the StaticPopups below,
 --                      and the addon sets no level on a toast frame.
---   DIALOG   MODAL     the Export modal, toplevel and clamped. Peers by the library's and Blizzard's
+--   DIALOG   MODAL     the Export modal (LibKa0s-Export-1.0's, given MODAL through its descriptor's
+--                      strata by core/WidgetsSetup.lua), toplevel and clamped. Peers by the library's and Blizzard's
 --                      choice: the debug console, perf panel and sim panel (toplevel from LibKa0s
 --                      v1.77.0), the StaticPopup confirmations, and the Tooltip page's icon browser
 --                      (LibKa0s-IconBrowser-1.0, given MODAL and POPUP through spec.layers by
