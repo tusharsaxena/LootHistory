@@ -104,3 +104,43 @@ test("Toast samples: the XP sample's level is one the client can reach", functio
   assertTrue(p.level < cap, ("level %d under the client's cap %d"):format(p.level, cap))
   assertTrue(p.cur < p.max, "short of the level")
 end)
+
+-- ── TS-5: the History sample carries currencies and gold ───────────────────────────────────────
+
+local function currencyRows(data)
+  local ins, outs, gold = {}, 0, { IN = 0, OUT = 0 }
+  for _, r in ipairs(data) do
+    if r.itemType == NS.Constants.CURRENCY_TYPE then
+      if r.dir == "OUT" then outs = outs + 1 else ins[r.currencyID] = true end
+    elseif r.kind == "GOLD" then
+      gold[r.dir] = gold[r.dir] + 1
+    end
+  end
+  return ins, outs, gold
+end
+
+test("Test mode: the History sample carries the client's currencies and gold, in and out", function()
+  local data = NS.BrowserTable:BuildTestData()
+  local ins, outs, gold = currencyRows(data)
+  -- red under: a sample of item, holder-move and progress rows only.
+  for _, c in ipairs(NS.BrowserTable.TestSample.currencies or {}) do
+    assertTrue(ins[c.id], "a gain of " .. c.name)
+  end
+  assertTrue(next(ins) ~= nil, "currency gains")
+  assertTrue(outs >= 1, "a currency spend")
+  assertTrue(gold.IN >= 2 and gold.OUT >= 1, ("gold gains and losses: %d in, %d out"):format(gold.IN, gold.OUT))
+end)
+
+test("Test mode: Insights' currency sections have data in test mode", function()
+  local BT = NS.BrowserTable
+  BT:SetTestMode(true)
+  local ok, err = pcall(function()
+    local stats = NS.Database:Stats({})
+    -- red under: no currency row in the sample, so all four currency sections draw nothing.
+    assertTrue(next(stats.byCurrency) ~= nil, "Currency Collected has a bar")
+    assertTrue(next(stats.currencyByDay) ~= nil, "Currency Over Time has a day")
+  end)
+  BT:SetTestMode(false)
+  NS.Browser:Hide()
+  if not ok then error(err, 0) end
+end)

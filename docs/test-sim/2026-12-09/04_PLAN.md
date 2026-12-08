@@ -55,7 +55,7 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
 | TS-2 | done | the P1 commit (`TS: P1 ...`) |
 | TS-3 | done | the P1 commit (`TS: P1 ...`) |
 | TS-4 | done | the P1 commit (`TS: P1 ...`) |
-| TS-5 | pending | |
+| TS-5 | done | `TS: TS-5 ...` |
 | TS-6 | pending | |
 | TS-7 | pending | |
 | TS-8 | pending | |

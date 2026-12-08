@@ -654,8 +654,9 @@ test("BrowserTable: every synthetic record carries the fields the table and char
     assertTrue(type(r.char) == "string" and r.char:find(shape) ~= nil, "char is the client's holder key")
     assertTrue(type(r.itemName) == "string" and r.itemName ~= "")
     -- Reputation and appearance rows are progress, not item loot: no item or price (their own shape
-    -- is asserted by the progress-sample case below).
-    local progress = r.kind == "REPUTATION" or r.kind == "APPEARANCE"
+    -- is asserted by the progress-sample case below); nor are the currency and gold rows (test-sim
+    -- TS-5, tests/test_testsim_data.lua).
+    local progress = r.kind == "REPUTATION" or r.kind == "APPEARANCE" or r.kind == "CURRENCY" or r.kind == "GOLD"
     assertTrue(progress or type(r.itemID) == "number")
     assertTrue(type(r.quantity) == "number" and r.quantity >= 1)
     assertTrue(progress or (type(r.vendorPrice) == "number" and r.vendorPrice > 0))

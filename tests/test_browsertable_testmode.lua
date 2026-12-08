@@ -218,7 +218,7 @@ test("Test mode: SetTestMode traces each act and falls back to a table Refresh",
       -- WoW Forever's sample lacks the two warband reasons' seed rows and their receiving halves (R1).
       -- WoW Forever's coverage seed walks its 35 sources (R1, R2; DECONSTRUCT kept, F1), Retail's 41
       -- (FISHING joined both, 2026-11-27; GATHERING both, farm mode #39, 2026-11-28).
-      "test mode on: " .. (T.forever and 300 or 311) .. " sample rows",
+      "test mode on: " .. (T.forever and 306 or 318) .. " sample rows",   -- test-sim TS-5: +currency and gold
       "test mode off (combat started)",
     }, "\n"))
   end)

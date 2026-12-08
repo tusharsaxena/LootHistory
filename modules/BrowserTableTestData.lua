@@ -223,10 +223,28 @@ end
 --- The sample character of class `cls`, as its holder key on this client.
 local function testCharKey(cls) return SAMPLE_KEYS[cls] or NS.Util.PlayerKey() end
 
+-- Real currencies under their own names, so a hover's tooltip agrees with the row, one list per
+-- client (clients-§5). `account` marks the one the Warband holds. WoW Forever's are the two the
+-- owner's characters hold there (Honor Points, Merchant's Favor); neither is known to be account-wide,
+-- so its account holder holds none until a probe says otherwise. Moved here from modules/TestData.lua
+-- (test-sim TS-5) so the History sample's currency rows and the Holdings sample share one list.
+local TEST_CURRENCIES = ({
+  retail = {
+    { id = 3008, name = "Valorstones",        quality = 3 },
+    { id = 2815, name = "Resonance Crystals", quality = 3 },
+    { id = 2803, name = "Undercoin",          quality = 1, account = true },
+  },
+  forever = {
+    { id = 1792, name = "Honor Points",     quality = 1 },
+    { id = 3402, name = "Merchant's Favor", quality = 1 },
+  },
+})[CLIENT]
+
 -- The sample's universe, shared with test mode's ledger half (modules/TestData.lua), so the Holdings
--- and Timeline samples hold the same items, under the same names, as the History sample's rows.
+-- and Timeline samples hold the same items and currencies, under the same names, as the History
+-- sample's rows.
 BrowserTable.TestSample = { itemNames = TEST_ITEM_NAMES, rng = testRng, subType = testSubType, idBase = 100000,
-  charKey = testCharKey, defaultItem = TEST_DEFAULT_ITEM, crowdSeed = CROWD_SEED }
+  charKey = testCharKey, defaultItem = TEST_DEFAULT_ITEM, crowdSeed = CROWD_SEED, currencies = TEST_CURRENCIES }
 
 -- The other end of a sample holder-move row: the Warband for a warband move, else the sample class
 -- after the row's own (wrapping), as that character's sample key and its class.
@@ -308,22 +326,64 @@ local PROGRESS_ROWS = {
 }
 local PROGRESS_TYPE = { REPUTATION = C.REPUTATION_TYPE, APPEARANCE = C.APPEARANCE_TYPE }
 
+-- A fixed row `p` (its `age` and `who`, as above) as the sample row it stands for: stamped `age`
+-- seconds before `now` on the roster's `who`-th character, in the sample's first zone.
+local function fixedRow(p, now, roster)
+  local who, zone = roster[p.who], TEST_ZONES[1]
+  local r = NS.Util.DeepCopy(p)
+  r.age, r.who, r.retailOnly, r.looks = nil, nil, nil, nil
+  r.ts = now - p.age
+  r.char = who and who.fullName or NS.Util.PlayerKey()
+  r.classFile = who and who.classFile or nil
+  r.holder = r.char
+  r.zone, r.mapID = zone.name, zone.mapID
+  return r
+end
+
 local function progressRows(out, now)
   local roster = NS.SampleCharacters()
-  local zone = TEST_ZONES[1]
   for _, p in ipairs(PROGRESS_ROWS) do
     local keep = (not p.retailOnly or CLIENT == "retail") and (not p.looks or C.FEATURE.appearances)
     if keep then
-      local who = roster[p.who]
-      local r = NS.Util.DeepCopy(p)
-      r.age, r.who, r.retailOnly, r.looks = nil, nil, nil, nil
-      r.ts = now - p.age
-      r.char = who and who.fullName or NS.Util.PlayerKey()
-      r.classFile = who and who.classFile or nil
-      r.holder, r.itemType = r.char, PROGRESS_TYPE[p.kind]
-      r.zone, r.mapID = zone.name, zone.mapID
+      local r = fixedRow(p, now, roster)
+      r.itemType = PROGRESS_TYPE[p.kind]
       out[#out + 1] = r
     end
+  end
+end
+
+-- The currency and gold sample (test-sim TS-5): fixed literal rows appended after the progress rows,
+-- so they draw nothing from the PRNG and every earlier row is byte-identical. A gain of each of the
+-- client's currencies (TEST_CURRENCIES; a kill's, then a quest's, in turn), a spend of the first at a
+-- vendor, and gold in (a kill's coin, a sale) and out (a repair), in recordGold's shape. They feed
+-- History's currency Name color and hover, the Type filter's Currency entry, gold rows and the four
+-- Insights currency sections, which the item rows alone leave empty.
+local GOLD_ROWS = {
+  { age = 2700, who = 1, dir = "IN", quantity = 48250, source = "KILL", confidence = "CERTAIN" },
+  { age = 6300, who = 2, dir = "IN", quantity = 125000, source = "SELL", confidence = "CERTAIN" },
+  { age = 8100, who = 1, dir = "OUT", quantity = 87500, source = "REPAIR", confidence = "CERTAIN" },
+}
+
+local function currencyRow(c, i, dir, now, roster)
+  local p = { age = 1800 + i * 2400, who = (i % 2 == 1) and 1 or 2, dir = dir, kind = "CURRENCY",
+    currencyID = c.id, itemName = c.name, itemType = C.CURRENCY_TYPE, itemSubType = "Sample",
+    quality = c.quality, bound = c.account and "WARBAND" or nil, confidence = "CERTAIN" }
+  if dir == "OUT" then
+    p.age, p.quantity, p.source = p.age + 600, 25, "BUY"
+  else
+    p.quantity, p.source = 40 + i * 15, (i % 2 == 1) and "KILL" or "QUEST"
+  end
+  return fixedRow(p, now, roster)
+end
+
+local function currencyGoldRows(out, now)
+  local roster = NS.SampleCharacters()
+  for i, c in ipairs(TEST_CURRENCIES) do out[#out + 1] = currencyRow(c, i, "IN", now, roster) end
+  if TEST_CURRENCIES[1] then out[#out + 1] = currencyRow(TEST_CURRENCIES[1], 1, "OUT", now, roster) end
+  for _, g in ipairs(GOLD_ROWS) do
+    local r = fixedRow(g, now, roster)
+    r.kind, r.itemName, r.itemType = "GOLD", "Gold", C.GOLD_TYPE
+    out[#out + 1] = r
   end
 end
 
@@ -399,5 +459,6 @@ function BrowserTable:BuildTestData()
 
   holderMoves(out)
   progressRows(out, now)
+  currencyGoldRows(out, now)
   return out
 end
