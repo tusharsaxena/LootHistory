@@ -229,6 +229,21 @@ function List:Sort()
   for i, d in ipairs(dec) do self.data[i] = d.e end
 end
 
+--- Every row the list holds, sorted, not just the visible slice List:Visible answers (an export
+--- carries the data, not the viewport; LibKa0s#122). The list's own table: read, never written.
+function List:Data() return self.data or {} end
+
+--- Sort `entries` in place on this list's sort column and direction, leaving the list's own rows
+--- alone, and answer them: the Farm tab's All Data export reads in the order Current View does.
+function List:SortRows(entries)
+  local saved = self.data
+  self.data = entries or {}
+  self:Sort()
+  local out = self.data
+  self.data = saved
+  return out
+end
+
 --- Replace the rows: sorted, then the visible slice bound.
 function List:SetData(entries)
   self.data = entries or {}

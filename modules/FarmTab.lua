@@ -151,6 +151,50 @@ FT.COLUMNS = {
     tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone and subzone." },
 }
 
+-- ── export (LibKa0s#122) ──
+-- Each list column's export cell is plain (no coin icons, no star glyph, the full Name-Realm), with
+-- the machine value beside it where there is one: epoch, seconds, copper, a rate rounded to copper.
+
+local function round(x) return x and math.floor(x + 0.5) or nil end
+local function plainMoney(copper) return copper and NS.Export.Money(round(copper)) or "" end
+FT.COLUMNS.date.export = function(e) return e.s.startedAt and date("%Y-%m-%d %H:%M", e.s.startedAt) or "" end
+FT.COLUMNS.date.raw = function(e) return e.s.startedAt end
+FT.COLUMNS.char.export = function(e) return e.ref.char end
+FT.COLUMNS.active.export = function(e) return FarmModel.Short(e.s.activeSec) end
+FT.COLUMNS.active.raw = function(e) return e.s.activeSec or 0 end
+FT.COLUMNS.total.export = function(e) return plainMoney(e.total) end
+FT.COLUMNS.total.raw = function(e) return round(e.total) end
+FT.COLUMNS.rate.export = function(e) return plainMoney(e.rate) end
+FT.COLUMNS.rate.raw = function(e) return round(e.rate) end
+FT.COLUMNS.star.export = function(e) return e.best and "best" or "" end
+-- The session's name is searched (FT.Matches) but not a list column; the export carries it.
+local NAME_COLUMN = { key = "name", label = "Name", export = function(e) return e.s.name or "" end }
+local EXPORT_KEYS = { "date", "name", "char", "zone", "active", "total", "rate", "star" }
+
+--- The sessions list's export columns: the list's, in its order, the session name after Date, the
+--- star column labeled Best and the Total and rate columns labeled as the list labels them.
+function FT.ExportColumns(labels)
+  local out = {}
+  for i, key in ipairs(EXPORT_KEYS) do
+    local src = key == "name" and NAME_COLUMN or FT.COLUMNS[key]
+    local c = {}
+    for k, v in pairs(src) do c[k] = v end
+    if key == "star" then c.label = "Best" end
+    if labels and labels[key] then c.label = labels[key] end
+    out[i] = c
+  end
+  return out
+end
+
+--- The sessions export as a LibKa0s-Export-1.0 table over `rows` (FT.Entry entries, in display order).
+function FT.ExportTable(rows)
+  local labels = {}
+  if FT.list then
+    for _, c in ipairs(FT.list.spec and FT.list.spec.columns or {}) do labels[c.key] = c.label ~= "" and c.label or nil end
+  end
+  return { title = "Farm sessions", columns = FT.ExportColumns(labels), rows = rows or {} }
+end
+
 --- Copies of the columns `keys` names, each with its width (nil: the flexible one), label and tip.
 function FT.Columns(keys, widths, labels)
   local out = {}
@@ -510,9 +554,9 @@ end
 if NS.Skin then NS.Skin.OnLooksChanged(function() FT:Reskin() end) end
 
 NS.Browser:RegisterTab{ name = "Farm", order = 50,
-  -- Saved sessions are records, not loot rows: Search, Character and Zone describe them; every other
-  -- control (Export and Group among them) is grayed, never hidden (spec §8.0).
-  filters = { search = true, char = true, zone = true },
+  -- Saved sessions are records, not loot rows: Search, Character and Zone describe them, and Export
+  -- copies them (LibKa0s#122); every other control (Group among them) is grayed, never hidden (spec §8.0).
+  filters = { search = true, char = true, zone = true, export = true },
   charSource = "farm", zoneSource = "farm",
   stock = { sortKey = "date", sortAsc = false },
   captureView = captureView,
@@ -520,4 +564,21 @@ NS.Browser:RegisterTab{ name = "Farm", order = 50,
   suggest = function(text) return FT.Suggest(text) end,
   pick = function(item) NS.Browser.PickName(item) end,
   build = function(pane) FT:Attach(pane) end,
-  refresh = function() FT:Refresh() end }
+  refresh = function() FT:Refresh() end,
+  -- Sessions: the list as shown (Current View) or every saved session in the same order (All
+  -- Data). Insights: its four tables as one book. Every format (LibKa0s#122).
+  export = function(title)
+    if FT.View() == "insights" then
+      return NS.Export:Open({ title = title, datasets = {
+        { key = "currentView", label = "Current View", get = function() return NS.FarmInsightsView.ExportBook() end } } })
+    end
+    return NS.Export:Open({ title = title, datasets = {
+      { key = "allData", label = "All Data", get = function()
+        local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), {}, FT.Measure())
+        return FT.ExportTable(FT.list and FT.list:SortRows(rows) or rows)
+      end },
+      { key = "currentView", label = "Current View", get = function()
+        return FT.ExportTable(FT.list and FT.list:Data() or {})
+      end },
+    } })
+  end }

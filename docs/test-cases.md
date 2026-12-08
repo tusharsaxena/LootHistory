@@ -2987,10 +2987,10 @@ Total.
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 
-### test_farm_tab.lua (41)
+### test_farm_tab.lua (43)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
-- FarmTab: honors Search, Character and Zone; every other control is grayed
+- FarmTab: honors Search, Character, Zone and Export; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
 - FarmTab: rows filter by Character, Zone and Search (name or zone); the open session is not listed
@@ -3030,8 +3030,10 @@ Total.
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
+- export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
+- export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_insights_view.lua (12)
+### test_farm_insights_view.lua (13)
 
 - FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
 - FarmInsights view: the switch is part of the tab's saved view
@@ -3045,6 +3047,7 @@ Total.
 - FarmInsights view: a By zone row's click filters the tab to that zone and subzone
 - FarmInsights view: the best tile's click opens that session's summary
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
+- export views: Farm insights book has Summary, By zone, Top items, Money
 
 ### test_toast_feed.lua (58)
 
@@ -3847,8 +3850,8 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 38 |
-| test_farm_tab.lua | 41 |
-| test_farm_insights_view.lua | 12 |
+| test_farm_tab.lua | 43 |
+| test_farm_insights_view.lua | 13 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
@@ -3883,4 +3886,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3312** |
+| **Total** | **3315** |
