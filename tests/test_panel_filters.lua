@@ -108,9 +108,9 @@ test("Panel: Filters: the Whitelist names the controls it overrides by their lab
   assertTrue(src:find("fall below Minimum quality, come from a source unticked under Capture > "
     .. "Record data from", 1, true) ~= nil, "the Whitelist description still says 'quality threshold'")
   local bt = joined("modules/BrowserTable.lua")
-  assertTrue(bt:find("Manage in Settings > General > Filters > Currency blacklist.", 1, true) ~= nil,
+  assertTrue(bt:find("Manage on the General page > Filters > Currency blacklist.", 1, true) ~= nil,
     "the currency blacklist chat hint must name the renamed sub-tab, with ASCII ' > '")
-  assertTrue(bt:find("Manage in Settings > General > Filters > Blacklist.", 1, true) ~= nil,
+  assertTrue(bt:find("Manage on the General page > Filters > Blacklist.", 1, true) ~= nil,
     "the item blacklist chat hint must use ASCII ' > '")
 end)
 

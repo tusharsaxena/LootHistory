@@ -167,7 +167,7 @@ local ROWS = {
     -- (no snap when absent), so every scale ever saved is still reachable and still legal.
     fmt = "%.2fx",  -- scale → "1.00x" in slash list/get (slash-commands-§5 value formatting)
     page = "General", group = "Interface", subgroup = "History window", label = "Window scale",
-    tooltip = "Scale of the History window. Multiplied by Master scale on General > Master controls.",
+    tooltip = "Scale of the History window. Multiplied by Master scale (the General page > Master controls).",
     onChange = function(v)
       if NS.Browser and NS.Browser.SetScale then NS.Browser:SetScale(v) end
     end },

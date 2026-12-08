@@ -1958,7 +1958,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (46)
+### test_holdings_tip.lua (47)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1989,6 +1989,7 @@ Total.
 - HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature, fourth (A11)
 - HoldingsTip: WoW Forever never builds the warband bank's mark and says Account
 - HoldingsTip: the Include row names the client's account holder
+- HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Display, each contiguous
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
 - HoldingsTip: its bus target is registered while up and gone after Disable
@@ -2897,7 +2898,7 @@ Total.
 - FarmOffer: the gear is Not now, then Settings on the Farm page
 - FarmOffer: this module's own hide and a UIParent hide are not answers
 - FarmOffer: the offer shows in combat (nothing on it is protected)
-- FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
+- FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master
 
 ### test_farm_panel.lua (44)
 
@@ -3192,7 +3193,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (26)
+### test_panel_toasts.lua (28)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -3209,6 +3210,8 @@ Total.
 - Toasts rows: a drag's nudge now lands through the Schema seam
 - Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)
 - Toasts page: the Behavior tab draws Hide sources with the set picker (F28)
+- Toasts rows: Behavior's subsections run Kinds, Details, Highlights and sounds, On screen, each contiguous
+- Toasts page: the Behavior tab draws On screen once, after Highlights and sounds, over its six rows
 - Toasts page: New feed turns on the next feed that is off and picks it; none left says so
 - Toasts page: Reset style to skin turns on exactly the feed's Style companions
 - Toasts page: Reset feed resets only that feed
@@ -3813,7 +3816,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 46 |
+| test_holdings_tip.lua | 47 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3861,7 +3864,7 @@ Total.
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 26 |
+| test_panel_toasts.lua | 28 |
 | test_panel_toast_layout.lua | 47 |
 | test_panel_toast_presets.lua | 20 |
 | test_sim_seam.lua | 11 |
@@ -3889,4 +3892,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3318** |
+| **Total** | **3321** |

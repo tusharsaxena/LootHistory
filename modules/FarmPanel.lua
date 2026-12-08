@@ -204,7 +204,7 @@ function FP.SessionRows(n)
       { rate and FarmModel.RateCoins(-rate) or FarmModel.RateCoins(nil), "sem.bad" }, tip = rowTip("Costs") }
   else
     rows[4] = { { L["Costs"], "text.muted" }, { L["n/a (needs ledger capture)"], "text.disabled" }, "",
-      tip = { "text", L["Costs"], L["Costs need Track holdings and losses and Record gold (General > Capture)."] } }
+      tip = { "text", L["Costs"], L["Costs need Track holdings and losses and Record gold (the General page > Capture)."] } }
   end
   return rows
 end

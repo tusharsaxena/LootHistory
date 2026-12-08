@@ -1187,14 +1187,14 @@ function BrowserTable:RowMenuItems(record)
     { label = "Blacklist item", icon = "ban",
       enabled = record.itemID ~= nil and NS.Util.RowKind(record) == C.Kind.ITEM, fn = function()
         if NS.Filters and NS.Filters:AddBlacklist(record.itemID) and NS.Format then
-          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Blacklist.",
+          NS.Format("blacklisted %s. Manage on the General page > Filters > Blacklist.",
             record.itemName or ("item " .. tostring(record.itemID)))
         end
       end },
     -- Blacklist this currency: stop recording future loots of this currency id. Point-in-time.
     { label = "Blacklist currency", icon = "ban", enabled = record.currencyID ~= nil, fn = function()
         if NS.Filters and NS.Filters:AddCurrencyBlacklist(record.currencyID) and NS.Format then
-          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Currency blacklist.",
+          NS.Format("blacklisted %s. Manage on the General page > Filters > Currency blacklist.",
             record.itemName or ("currency " .. tostring(record.currencyID)))
         end
       end },

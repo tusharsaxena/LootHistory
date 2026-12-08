@@ -2243,14 +2243,19 @@ counts**, hover again → that holder's bank count draws gray with the age after
 read today shows no age. Untick it. Fail: an age while the row is off, an age on a holder read today,
 none on the old bank, or a faded icon at a line's end. Result:
 
-**TIP-6. The General tab's switches.** Client: both. On Tooltip → General, untick **Show holdings in
-item and currency tooltips** → no block anywhere; tick it. Untick **Show the per-container breakdown**
-→ one count per holder, no icons. Untick **Include the Warband** (WoW Forever: **Include the Account**) → no account
-line, and an account-wide currency shows no block. Untick **Show the Total only with 2 or more
-holders** → a Total line under a one-holder block too. Untick **Show the Total line** → no Total line,
-even with two holders. Set **Only while holding** to **Shift** → no block until Shift is held, and it
-appears while held. Put each back. Fail: a row that changes nothing
-until a reload. Result:
+**TIP-6. The General tab's switches.** Client: both. On Tooltip → General, the lead switch **Show
+holdings in item and currency tooltips** sits alone at the top with no heading; under **Lines** come
+**Show the per-container breakdown** | **Include the Warband** (WoW Forever: **Include the Account**),
+**Show the Total line** | **Show the Total only with 2 or more holders**, then **Show the "open in Loot
+History" hint**; under **Display** come **Only while holding** | **Separator line**, then **Header size
+increase (px, 0 = same)**. Each heading shows once. Untick the lead switch → no block anywhere; tick
+it. Untick **Show the per-container breakdown** → one count per holder, no icons. Untick **Include the
+Warband** (**Include the Account**) → no account line, and an account-wide currency shows no block.
+Untick **Show the Total only with 2 or more holders** → a Total line under a one-holder block too.
+Untick **Show the Total line** → no Total line, even with two holders. Set **Only while holding** to
+**Shift** → no block until Shift is held, and it appears while held. Put each back. Fail: a row out of
+that order or under the wrong heading, a heading drawn twice, or a row that changes nothing until a
+reload. Result:
 
 **TIP-7. Off means off.** Client: both. Untick **Track holdings and losses** → no block on any
 tooltip; tick it → the block is back. `/lh disable` → no block; `/lh enable` → back. Fail: a block
@@ -2627,7 +2632,7 @@ at the cursor, one over the chart, or the toggle's hanging below its button. Res
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
 drawn by `LibKa0s-Feed-1.0`. The settings are on Settings › AddOns › Ka0s Loot History › **Toasts**:
-the **Feed** bar at the top picks which feed the six tabs (General, Layout, Style, Motion, Countdown, Behavior; F28) edit. Start from the shipped defaults
+the **Feed** bar at the top picks which feed the seven tabs (General, Presets, Layout, Style, Motion, Countdown, Behavior; F28, #47) edit. Start from the shipped defaults
 (press the Toasts page's **Defaults** first): **Loot** is on at Bottom Right (items, money, currencies, appearances) and **Progress** at Top Center, 40 below the top edge, growing down (reputation, experience, skill-ups) (F19; #45 F58 moved it up from 160, above a default-size History window, and a profile that never moved Progress takes the new spot too). An existing profile keeps what it had: after the update its Loot (the old Main) still shows every kind and Progress stays off until turned on. A check
 fails on any Lua error.
 
@@ -2658,7 +2663,7 @@ profession skill-up each toast. Fail: no Appearances row on the page, or a kind 
 **TOAST-4. Toasts are read before the capture filters.** Client: both. Set Capture's **Minimum
 quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
 currency** off and loot a currency → it toasts and writes no row. On the Toasts page set the Main
-feed's **Minimum quality** to Rare → the Common item no longer toasts. Fail: the capture switch
+feed's **Minimum toast quality** (Behavior › Details) to Rare → the Common item no longer toasts. Fail: the capture switch
 hiding the toast, or the feed's own floor not applied. Result:
 
 **TOAST-5. A repeat merges in place and pulses.** Client: both. Loot the same item twice within three
@@ -2741,7 +2746,7 @@ they move** off → cards jump to their new place. Fail: a setting with no effec
 
 **TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
-pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on Behavior → the
+pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on General → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
 WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
@@ -2804,10 +2809,13 @@ and the item's tooltip opens beside the feed, on the side away from the screen e
 holdings block under it. Move away → the tooltip hides and the card fades as normal. Hover a currency
 card → the currency's tooltip; a reputation card → the faction's name with its standing and progress;
 a gold, XP or skill-up card → no tooltip. Right-click a hovered item card to dismiss it → the
-tooltip goes with the card. Turn **Show tooltip on hover** off on that feed's Behavior
-tab → a hover shows nothing and Pin still holds. With **Click-through in combat** on, in combat a
+tooltip goes with the card. On that feed's Behavior tab, the **On screen** heading follows **Highlights and sounds**
+once, over Shown at once | Merge repeats within, Show in combat | Click-through in combat and Pin a row
+while hovered | Show tooltip on hover. Turn **Show tooltip on hover** off there → a hover shows nothing
+and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
-left on screen after the card is gone, or another addon's tooltip hidden by leaving a card. Result:
+left on screen after the card is gone, another addon's tooltip hidden by leaving a card, or the six
+On screen rows drawn under Highlights and sounds. Result:
 **TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
 **Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
@@ -3404,8 +3412,10 @@ first dungeon → it asks again. With the Start offer up, start a session from t
 start` → the window closes. Fail: an offer on a run-back or a reload, one left open outside the
 instance, or a Start session button left up that does nothing. Result:
 
-**FARM-24. The Instances switches.** Client: both. On Farm → General the five session rows sit under
-**Session** and the five offer rows under **Instances**. Untick **Offer a farm session in instances**
+**FARM-24. The Instances switches.** Client: both. On Farm → General three headings show, each once:
+**Session** (Pause when AFK | Pause after idle, then Sessions kept per character), **Farm panel** (Show
+the panel when a session starts | Lock the farm panel, then Show in the HUD) and **Instances** (the
+five offer rows). Untick **Offer a farm session in instances**
 → the four kind rows gray out and their tooltips end *Needs Offer a farm session in instances.*;
 enter an instance → no offer. Tick it again, untick **Dungeons** → a dungeon is quiet and a
 raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it has no delves or
@@ -4524,6 +4534,12 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
+
+Amended by the settings rework (docs/settings-rework/2026-12-09/, 2026-12-09), awaiting the owner, on
+both clients: TIP-6 (the Lines and Display subsections), TOAST-23 (the On screen subsection on Behavior)
+and FARM-24 (Session split from the new Farm panel subsection) rewritten, each owing a new sign-off;
+TOAST-4 (the toast floor reads Minimum toast quality) and TOAST-15 (the alert row is on General, not
+Behavior) step paths updated, and the Loot toasts intro's strip names Presets.
 
 Added by the LibKa0s v1.129.0 re-vendor's Export adoption (RV-LootHistory, ISS-LK122, 2026-12-08), awaiting the
 owner, on both clients: HIST-57, new (the library's export modal on History and Insights: the Format picker,

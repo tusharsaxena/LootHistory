@@ -8,8 +8,9 @@ local PD = NS.defaults.profile
 local GD = NS.defaults.global
 
 -- The Farm page's rows (#39, farm spec docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §9.2;
--- D23). Two tabs, General first (options-ui-§13/§14): how the session counts and keeps and when it is
--- offered on entering an instance (D37), then which activity lines the panel and the summary draw.
+-- D23). Two tabs, General first (options-ui-§13/§14): how the session counts and keeps, the farm panel,
+-- and when a session is offered on entering an instance (D37), then which activity lines the panel and the
+-- summary draw.
 -- Every row's default READS defaults/Profile.lua, or defaults/Global.lua for the account-wide cap
 -- (savedvariables-§2), and every write sends SETTINGS_CHANGED `farm`, which the companion panel, the
 -- Details window, the Farm tab and the instance offer (modules/FarmOffer.lua) hear.
@@ -43,9 +44,11 @@ end
 
 SF.BASIS_OPTIONS = { { value = "gross", text = "Gross" }, { value = "net", text = "Net" } }
 
--- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts
--- and keeps, then the instance offer.
+-- General is three subjects, so each has its subsection heading (options-ui-§7): how a session counts
+-- and how many are kept, then the farm panel (its auto-show, its lock and its HUD basis; settings rework
+-- 2026-12-09, D5), then the instance offer. Each subgroup's rows are declared contiguous.
 SF.SESSION_SUBGROUP = "Session"
+SF.PANEL_SUBGROUP = "Farm panel"
 
 -- The instance offer (D37, modules/FarmOffer.lua): the master switch, then the four kinds it asks in,
 -- under their own heading on General. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm` every
@@ -81,27 +84,18 @@ local function offerRows(out)
 end
 
 local function generalRows(out)
-  local function r(leaf, spec)
+  local function r(sub, leaf, spec)
     if spec.default == nil then spec.default = farmDefault(leaf) end
-    spec.subgroup = SF.SESSION_SUBGROUP
+    spec.subgroup = sub
     out[#out + 1] = row("General", leaf, spec)
   end
-  -- The HUD's Gross / Net switch (feedback round F2): the panel's switch writes this row through
-  -- Schema:Set, and the HUD, the Sessions list and the summary all read it. The retired Headline
-  -- value (F3) has no row: the HUD shows vendor and AH value side by side, the lists rank by AH value.
-  r("hudBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Show in the HUD",
-    tooltip = "Whether the farm panel's Vendor value and Auction value boxes, the Sessions list and the "
-      .. "summary take costs off (Net) or not (Gross). The panel's Gross / Net switch sets this too. Net "
-      .. "needs Track holdings and losses and Record gold (the General page > Capture)." })
-  r("pauseOnAFK", { type = "bool", widget = "CheckBox", label = "Pause when AFK",
+  r(SF.SESSION_SUBGROUP, "pauseOnAFK", { type = "bool", widget = "CheckBox", label = "Pause when AFK",
     tooltip = "Stops the clock while you are flagged AFK and starts it again when the flag clears." })
-  r("idleMinutes", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,
+  r(SF.SESSION_SUBGROUP, "idleMinutes", { type = "number", widget = "Slider", min = 0, max = 30, step = 1,
     label = "Pause after idle (minutes, 0 = off)",
     tooltip = "Stops the clock after this many minutes without a gain, and takes those minutes off the "
       .. "clock. Your next gain or Resume starts it again." })
-  r("showPanelOnStart", { type = "bool", widget = "CheckBox", label = "Show the panel when a session starts",
-    tooltip = "Opens the farm panel each time a session starts. /lh farm shows or hides it at any time." })
-  r("keep", { type = "number", widget = "Slider", min = 0, max = 500, step = 10, default = GD.farmKeep,
+  r(SF.SESSION_SUBGROUP, "keep", { type = "number", widget = "Slider", min = 0, max = 500, step = 10, default = GD.farmKeep,
     label = "Sessions kept per character (0 = all)",
     tooltip = "Account-wide: shared by every profile. When a session finishes, the oldest sessions past "
       .. "this count are deleted. Lowering it asks first.",
@@ -116,22 +110,31 @@ local function generalRows(out)
       g.farmKeep = v
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
+  r(SF.PANEL_SUBGROUP, "showPanelOnStart", { type = "bool", widget = "CheckBox", label = "Show the panel when a session starts",
+    tooltip = "Opens the farm panel each time a session starts. /lh farm shows or hides it at any time." })
   -- F30, #50 F67: the farm's own lock, alone over the farm panel and the Session summary and details
   -- windows. Its header's lock mark and `/lh farm lock | unlock` write it, and so does the Master
   -- controls Lock frame row (lock all), whose box redraws when this moves.
-  r("panel.locked", { type = "bool", widget = "CheckBox", default = PD.settings.farm.panel.locked,
+  r(SF.PANEL_SUBGROUP, "panel.locked", { type = "bool", widget = "CheckBox", default = PD.settings.farm.panel.locked,
     label = "Lock the farm panel",
-    tooltip = "Keep the farm panel and the Session windows where they are. Lock frame on the Master "
-      .. "controls tab locks every part of the addon at once.",
+    tooltip = "Keep the farm panel and the Session windows where they are. Lock frame (the General "
+      .. "page > Master controls) locks every part of the addon at once.",
     onChange = function(v)
       if NS.FarmPanel and NS.FarmPanel.PaintLockMark then NS.FarmPanel:PaintLockMark() end
       changed("panel.locked", v)
       if NS.Browser and NS.Browser.RepaintLockAll then NS.Browser.RepaintLockAll() end
     end })
+  -- The HUD's Gross / Net switch (feedback round F2): the panel's switch writes this row through
+  -- Schema:Set, and the HUD, the Sessions list and the summary all read it. The retired Headline
+  -- value (F3) has no row: the HUD shows vendor and AH value side by side, the lists rank by AH value.
+  r(SF.PANEL_SUBGROUP, "hudBasis", { type = "string", widget = "Dropdown", values = SF.BASIS_OPTIONS, label = "Show in the HUD",
+    tooltip = "Whether the farm panel's Vendor value and Auction value boxes, the Sessions list and the "
+      .. "summary take costs off (Net) or not (Gross). The panel's Gross / Net switch sets this too. Net "
+      .. "needs Track holdings and losses and Record gold (the General page > Capture)." })
   -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
   -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which
   -- write it through Schema:Set; nothing on this page draws it, so it is skipRender.
-  r("panel.minimized", { type = "bool", widget = "CheckBox", skipRender = true,
+  r(SF.PANEL_SUBGROUP, "panel.minimized", { type = "bool", widget = "CheckBox", skipRender = true,
     default = PD.settings.farm.panel.minimized, label = "Farm panel minimized",
     tooltip = "Whether the farm panel shows only the headline, the clock and its buttons.",
     onChange = function(v)
