@@ -49,6 +49,13 @@ local L = NS.L
 -- previews for its kind (TS.ForKind). Ids are distinct per kind so every key is its own (ToastModel.Key).
 local K = C.GainKind
 local ICON = "Interface\\Icons\\"
+-- The XP sample's level, per client, picked once (clients-§5, test-sim TS-4): a level the client can
+-- reach and its size there. WoW Forever's cap is 60, so its sample is level 40, the simulator's Forever
+-- world level (modules/SimWorld.lua).
+local XP = ({
+  retail = { level = 70, cur = 61200, max = 98000 },
+  forever = { level = 40, cur = 31200, max = 62700 },
+})[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
 local SAMPLES = {
   { sample = "money", kind = K.GOLD, dir = "IN", qty = 123456, source = "KILL",
     sampleCounts = { 12345678, nil, 50000000 }, sampleSession = { 4567800, 783000 } },
@@ -60,7 +67,7 @@ local SAMPLES = {
     source = "QUEST", sampleSession = { 1250 } },
   { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
     quality = 4, source = "KILL", newLook = true, sampleType = L["Plate"], sampleSlot = L["Chest"] },
-  { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = 70, cur = 61200, max = 98000, sampleRested = 12000,
+  { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = XP.level, cur = XP.cur, max = XP.max, sampleRested = 12000,
     source = "KILL", sampleSession = { 182000, 410000 } },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
     max = 100, sampleRankCap = 150, sampleExpansion = L["Khaz Algar"] },

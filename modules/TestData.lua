@@ -79,6 +79,17 @@ function TD.Describe(key)
   return nil
 end
 
+--- Show test mode's sample tooltip for thing `key` (test-sim TS-1): a sample item's id is made up, and
+--- a real item may share it, so its hover never reaches the client's item tooltip. Answers false,
+--- drawing nothing, when the key is not a sample item. `place` and `noHint` as
+--- BrowserTable.ShowSampleTooltip takes them.
+function TD.ShowSampleTooltip(owner, key, place, noHint)
+  local d = TD.Describe(key)
+  if not (d and d.itemType ~= C.CURRENCY_TYPE) then return false end
+  return NS.BrowserTable.ShowSampleTooltip(owner, { itemName = d.name, quality = d.quality,
+    itemType = d.itemType, itemSubType = d.itemSubType }, place, noHint)
+end
+
 -- ── holdings ──
 
 local function newHolder(genesis, now, classFile)

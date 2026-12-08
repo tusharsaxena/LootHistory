@@ -1097,6 +1097,11 @@ local HOVER = {
   [K.ITEM]       = function(p) if p.link then return "item", p.link end end,
   [K.APPEARANCE] = function(p) if p.link then return "item", p.link end end,
   [K.CURRENCY]   = function(p)
+    -- A sample's id is made up (test-sim TS-2): its own name and held over cap, never the client's.
+    if p.sample then
+      local have, max = capNumbers(p)
+      return "text", tostring(p.name or ""), have and (countAs(have, NOFMT) .. " / " .. countAs(max, NOFMT)) or nil
+    end
     if p.id ~= nil then return "currency", p.id end
     if p.link then return "item", p.link end
   end,
@@ -1108,7 +1113,8 @@ local HOVER = {
 
 --- What hovering a toast of payload `p` shows (D36), pure: "item" and a link (an item, an
 --- appearance's source item when known), "currency" and its id (a currency link without an id goes
---- as "item"), "text", a title and a body (a reputation: the faction, its standing and progress), or
+--- as "item"; a sample currency answers "text" from its own values), "text", a title and a body (a
+--- reputation: the faction, its standing and progress), or
 --- nil (gold, XP, a skill-up, a payload with nothing to show).
 function TC.HoverTip(p)
   local pick = type(p) == "table" and HOVER[p.kind]

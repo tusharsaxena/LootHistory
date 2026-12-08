@@ -1,0 +1,106 @@
+local T = _G.LH_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+-- The test and sim mode re-look of 2026-12-09 (docs/test-sim/2026-12-09/, TS-1 to TS-12): each case
+-- pins one gap the fix list closed, so the sample data and the scenarios keep drawing what a player
+-- meets live. The cases that read a per-client list read it for the kit profile this run is.
+
+local CLIENT = T.forever and "forever" or "retail"
+
+--- Run `fn` with the client's tooltip calls recorded: an item or currency tooltip records its id or
+--- link, a tinted (sample) tooltip its first line. Answers the record, in call order.
+local function recordTips(fn)
+  local C = NS.Compat
+  local item, cur, tint = C.ShowItemTooltip, C.ShowCurrencyTooltip, C.ShowTintedTooltip
+  local calls = {}
+  C.ShowItemTooltip = function(_, link) calls[#calls + 1] = "item " .. tostring(link); return true end
+  C.ShowCurrencyTooltip = function(_, id) calls[#calls + 1] = "currency " .. tostring(id); return true end
+  C.ShowTintedTooltip = function(_, lines) calls[#calls + 1] = "sample " .. tostring(lines[1][1]); return true end
+  local ok, err = pcall(fn)
+  C.ShowItemTooltip, C.ShowCurrencyTooltip, C.ShowTintedTooltip = item, cur, tint
+  if not ok then error(err, 0) end
+  return calls
+end
+
+local function sampleItem(n)
+  local S = NS.BrowserTable.TestSample
+  return S.idBase + n, S.itemNames[n]
+end
+
+-- ── TS-1: a sample item never reaches the client's item tooltip ─────────────────────────────────
+
+test("Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's", function()
+  local id, name = sampleItem(5)
+  local owner = M.CreateFrame("Frame")
+  local line = { kind = "thing", thingKind = "ITEM", id = id, name = name }
+  local link = ("|Hitem:%d|h[%s]|h"):format(id, name)
+  NS.TestData.Publish(NS.BrowserTable:BuildTestData())
+  NS.State.testFarm = NS.FarmTestData.Build(os.time())
+  local ok, err = pcall(function()
+    local calls = recordTips(function()
+      NS.HoldingsTab.ShowTooltip(owner, line)
+      NS.FarmList.ShowTip(owner, "item", link)
+    end)
+    -- red under: the Holdings line handing "item:100005" and the farm link to Compat.ShowItemTooltip.
+    assertEqual(table.concat(calls, " | "), "sample " .. name .. " | sample " .. name)
+  end)
+  NS.TestData.Publish(nil)
+  NS.State.testFarm = nil
+  if not ok then error(err, 0) end
+  -- Off test mode the same ids are live items and go to the client.
+  local live = recordTips(function()
+    NS.HoldingsTab.ShowTooltip(owner, line)
+    NS.FarmList.ShowTip(owner, "item", link)
+  end)
+  assertEqual(table.concat(live, " | "), "item item:" .. id .. " | item " .. link)
+end)
+
+-- ── TS-2: a sample's hover never names a client id ─────────────────────────────────────────────
+
+test("Toast samples: a sample's hover never names a client id", function()
+  local TC, TS = NS.ToastContent, NS.ToastSample
+  local p = TS.ForKind(NS.Constants.GainKind.CURRENCY)
+  local kind, title, body = TC.HoverTip(p)
+  -- red under: "currency", 900005 handed to the client's currency tooltip.
+  assertEqual(kind, "text")
+  assertEqual(title, p.name)
+  assertEqual((tostring(body):gsub(",", "")), "1910 / 2000", "the sample's own held over its cap")
+  local kind2 = TC.HoverTip(TS.Copy(p))
+  assertEqual(kind2, "text", "the Test act's copy hovers the same")
+  -- A live currency gain still asks the client.
+  assertEqual(select(1, TC.HoverTip({ kind = NS.Constants.GainKind.CURRENCY, id = 3008 })), "currency")
+end)
+
+-- ── TS-3: the farm sample's zones are the client's own ─────────────────────────────────────────
+
+local FARM_ZONES = {
+  retail = { ["Eversong Woods"] = true, ["Isle of Quel'Danas"] = true, ["Tirisfal Glades"] = true },
+  forever = { ["Westfall"] = true, ["Elwynn Forest"] = true, ["Duskwood"] = true },
+}
+
+test("Test mode: the farm sample's zones are the client's own", function()
+  local want = FARM_ZONES[CLIENT]
+  local seen = {}
+  for _, spec in ipairs(NS.FarmTestData.SESSIONS) do
+    -- red under: Isle of Dorn, the Ringing Deeps and Hallowfall on both clients.
+    assertTrue(want[spec.zone], "a zone of this client: " .. tostring(spec.zone))
+    assertTrue(spec.zone2 == nil or want[spec.zone2], "a second zone of this client: " .. tostring(spec.zone2))
+    seen[spec.zone] = true
+  end
+  for zone in pairs(want) do assertTrue(seen[zone], "the sample visits " .. zone) end
+  local store = NS.FarmTestData.Build(os.time())
+  for _, mine in pairs(store) do
+    for _, s in ipairs(mine.sessions) do assertTrue(want[s.primaryZone], "the built session's zone: " .. s.primaryZone) end
+  end
+end)
+
+-- ── TS-4: the XP sample is a level the client can reach ────────────────────────────────────────
+
+test("Toast samples: the XP sample's level is one the client can reach", function()
+  local p = NS.ToastSample.ForKind(NS.Constants.GainKind.XP)
+  local cap = T.forever and 60 or 90
+  -- red under: KA0S_KIT_CLIENT=forever, level 70 over WoW Forever's cap of 60.
+  assertTrue(p.level < cap, ("level %d under the client's cap %d"):format(p.level, cap))
+  assertTrue(p.cur < p.max, "short of the level")
+end)

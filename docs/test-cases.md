@@ -2169,6 +2169,13 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
+### test_testsim_data.lua (4)
+
+- Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
+- Toast samples: a sample's hover never names a client id
+- Test mode: the farm sample's zones are the client's own
+- Toast samples: the XP sample's level is one the client can reach
+
 ### test_views.lua (31)
 
 - Views: Save on each tab writes only that tab's slot
@@ -3823,6 +3830,7 @@ Total.
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
+| test_testsim_data.lua | 4 |
 | test_views.lua | 31 |
 | test_panel.lua | 57 |
 | test_panel_filters.lua | 23 |
@@ -3892,4 +3900,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3321** |
+| **Total** | **3325** |

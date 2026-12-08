@@ -335,10 +335,14 @@ end
 
 -- The tooltip a thing line shows on hover: the item's own (its stored link, else a bare item
 -- string), the currency's, or a plain title with the formatted amount for gold. A holder line
--- shows none. Every call goes through core/Compat.lua, presence-gated.
+-- shows none. Every call goes through core/Compat.lua, presence-gated. While the sample is the
+-- active store a sample item shows the sample tooltip (test-sim TS-1): its id is made up.
 function HT.ShowTooltip(owner, l)
   if not (l and l.kind == "thing") then return false end
-  if l.thingKind == "ITEM" then return NS.Compat.ShowItemTooltip(owner, l.link or ("item:" .. l.id)) end
+  if l.thingKind == "ITEM" then
+    if NS.State.testHoldings and NS.TestData.ShowSampleTooltip(owner, "i:" .. tostring(l.id)) then return true end
+    return NS.Compat.ShowItemTooltip(owner, l.link or ("item:" .. l.id))
+  end
   if l.thingKind == "CURRENCY" then return NS.Compat.ShowCurrencyTooltip(owner, l.id) end
   return NS.Compat.ShowTextTooltip(owner, l.name or "Gold", NS.Util.FormatMoney(l.total))
 end

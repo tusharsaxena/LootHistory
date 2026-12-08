@@ -185,10 +185,13 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
     local rows = FT.Rows(store, "test", {}, "ah")
     assertEqual(#rows, 6, "six sample sessions")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
-    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|Isle of Dorn - Rambleshire|1:12|1,466g|1,221g 66s 66c|*")
+    -- The zone names are the client's own (test-sim TS-3): read off the sample's specs, not pinned here.
+    local S = NS.FarmTestData.SESSIONS
+    local function place(i) return S[i].zone .. " - " .. S[i].sub end
+    assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|" .. place(1) .. "|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|Ringing Deeps - Gundargaz|0:48|792g|990g|*")
-    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|Isle of Dorn - Rambleshire|2:05|1,750g|840g|")
+    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|" .. place(2) .. "|0:48|792g|990g|*")
+    assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|" .. place(3) .. "|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
       zones[e.s.primaryZone] = (zones[e.s.primaryZone] or 0) + 1
@@ -196,8 +199,8 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
       assertEqual(#e.s.log, 40, "40 log lines each")
       assertTrue(e.s.endedAt ~= nil and e.s.runningSince == nil, "finished")
     end
-    assertEqual(zones["Isle of Dorn"], 3); assertEqual(zones["Ringing Deeps"], 2); assertEqual(zones.Hallowfall, 1)
-    assertEqual(stars, 4, "one best session per zone and subzone (#51 F80): Freywold Village has its own")
+    assertEqual(zones[S[1].zone], 3); assertEqual(zones[S[2].zone], 2); assertEqual(zones[S[6].zone], 1)
+    assertEqual(stars, 4, "one best session per zone and subzone (#51 F80): " .. S[4].sub .. " has its own")
     assertTrue(cell(rows[1], "star"):find(NS.Icon("star"), 1, true) ~= nil, "the star is the catalog's mark")
   end)
 end)
