@@ -171,7 +171,8 @@ Result:
 
 ## The toast feeds' questions (#38)
 
-The `start` entry records the first two; the third needs an XP gain in combat.
+The `start` entry records the first two; the third needs an XP gain in combat, and the fourth a
+skill scan with a collapsed header.
 
 - **FOREVER-T1, the alert events.** `start.alerts.present` and `start.alerts.registered`: which of
   `SHOW_LOOT_TOAST`, `SHOW_LOOT_TOAST_UPGRADE` and `SHOW_LOOT_TOAST_LEGENDARY_LOOTED` AlertFrame has
@@ -182,6 +183,18 @@ The `start` entry records the first two; the third needs an XP gain in combat.
   Result:
 - **FOREVER-T4, XP in combat.** A `progress` entry for `PLAYER_XP_UPDATE` during a fight, then a
   toast with the XP gain: the reads are plain in combat (no secret). Result:
+- **FOREVER-T5, the skill scan's own echo (LH-101).** `Compat.ListSkillLines` (`core/CompatGain.lua`)
+  expands every collapsed skill header and collapses it again. If those calls fire
+  `SKILL_LINES_CHANGED`, the skill feed's coalesced scan (`modules/Progress.lua`, 0.5 s) wakes on its
+  own echo and rescans about twice a second for as long as a header stays collapsed. With the skill
+  feed on (the default), collapse at least one header in the Skills pane and close the pane, then
+  `/lh debug probe start` and trigger one scan: gain a skill point, or `/reload` and start the probe
+  again at once (as P13 does). Open nothing and wait 5 s, then `/lh debug probe stop`. Read the
+  `progress` entries: one `SKILL_LINES_CHANGED` per real change is clean; a run of them about 0.5 s
+  apart with nothing opened is the echo, and a finding. Safe default: no echo guard (the scan runs
+  out of combat only, one walk a pass). A finding gets the fix designed in LH-101:
+  `ListSkillLines` answers whether it expanded a header, the scan then stamps a 0.5 s echo window,
+  and `SKILL_LINES_CHANGED` inside it is ignored (`CHAT_MSG_SKILL` unchanged). Result:
 
 ## The smaller questions the port left open
 
