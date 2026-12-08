@@ -318,7 +318,7 @@ and registered below.
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | 30 commands in `NS.COMMANDS` (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
+| `slash-dispatch.md` | Present | 30 commands in `NS.COMMANDS` on 2026-12-08 (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
 | `midnight-quirks.md` | Present | Clients includes Retail (client-quirks-§1): carries the vendored client-quirks catalog, then the addon's own Retail bind-state and currency-API behavior it works around |
 | `forever-quirks.md` | Present | Clients includes Forever (`Retail · Forever`, forever-quirks-§1): the vendored Forever catalog block, then the addon's own Forever workarounds (the bank model, the keyring, the socketed bank bag, the roll-won prefix, money text, two-word names) |
 | `compat-layer.md` | Present | The compat family publishes 116 addon-specific shims beyond LibKa0s (`cat core/Compat*.lua \| grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.'`, three or more fires it) |

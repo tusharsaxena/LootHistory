@@ -4402,7 +4402,7 @@ R8 changed three things on both clients, each in its own commit: the bank part a
 ### The holdings tooltip on WoW Forever (#34)
 
 The two Forever facts the holdings tooltip assumes from the interface files
-([forever-quirks.md](forever-quirks.md), the two #34 rows).
+([forever-quirks.md](forever-quirks.md), the two rows from #34).
 
 **FOREVER-17. The item tooltip block on WoW Forever.** Client: WoW Forever. Hover an item in your
 bags that you also wear one of, and one in your bank → the **Ka0s Loot History** block draws, with no

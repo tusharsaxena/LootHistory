@@ -220,7 +220,7 @@ These pooled renderers back the sections. All but one are `LibKa0s-Charts-1.0`'s
 - **`renderLegend`** — a wrapped row of color-swatch + label chips, drawn below **every** categorical bar chart (single-bar and stacked). Chips start at the bars' left edge, not the text-label column.
 - **`renderCharCompanion`** (`AnalyticsCharts.lua`, this addon's own) — wraps `_buildCharStackRows` + `renderStackedBarSection` + `renderLegend` for the five loot companions (color + label + value formatter per chart).
 - **`renderStrip`** — a per-bucket vertical strip with an axis line and level x-axis labels in a short band under it, thinned so two labels never collide. A column is at most 36 wide in a 48 slot, so a few buckets sit side by side at the left rather than across the pane. Each column's hover shows the bucket's info line.
-- **`renderListPanel`** — a ranked list panel capped at 10 rows; item rows are quality-colored with a gold star before epic+ items (`starMarkup`, `AnalyticsFormat.lua`, resolved against a fallback atlas list).
+- **`renderListPanel`** — a ranked list panel capped at ten rows; item rows are quality-colored with a gold star before epic+ items (`starMarkup`, `AnalyticsFormat.lua`, resolved against a fallback atlas list).
 
 Labels on bar and stacked-bar rows are capped by `Charts.truncate` at 16 glyphs, the `...` among them, and the hover carries the full name with the value (`Charts.tipText`). The hover lines stay `core/Compat.lua`'s, in the `gtip.*` token each widget always used (the host table's `tip`). The cards stay this addon's: they wear the skin's Card, where the library's stat card takes the Panel. The back-to-back ledger bars stay `modules/AnalyticsLedger.lua`'s too.
 

@@ -382,7 +382,7 @@ A row's `page` is the canvas subcategory it is edited on, its `group` is the tab
 
 ### The Tooltip rows
 
-The **Tooltip** page (#34b, D33) holds 16 rows, General 9 and Containers 7, built by
+The **Tooltip** page (#34b, D33) holds 16 rows on 2026-12-08, General 9 and Containers 7, built by
 `settings/SchemaTooltip.lua` (`NS.SchemaTooltip.Rows()`, spliced in by `settings/Schema.lua` after
 General's rows and before the Toasts rows). Every path is under `settings.tooltip`, every default reads
 that table in `defaults/Profile.lua`, and every `onChange` sends `SettingsChanged("tooltip")`, which
@@ -417,7 +417,7 @@ General 9, Containers 7).
 
 ### The Toasts rows
 
-The **Toasts** page (#38, toast spec §9) holds 307 rows: 102 for each of the three feeds and one page-wide. `settings/SchemaToasts.lua` builds them from **one per-feed builder** (the file-local `feedRows`), so every feed emits the same leaves in the same order; `NS.SchemaToasts.Rows()` answers `main`, `progress` and `extra` in that order, then the page-wide row, and `settings/Schema.lua` appends that array to its own before the runtime is built. Each feed row has `path = "settings.toasts.feeds.<fid>.<leaf>"`, `page = "Toasts"`, **`feed = <fid>`** (the stamp the page's banner filters on: the descriptor's `rowsForPage` keeps the rows whose `feed` is the banner's pick, plus the unstamped page-wide row) and a default read from `defaults/Profile.lua`'s `settings.toasts.feeds[fid]`. Every `onChange` sends `SettingsChanged("toasts")`, the composer rows' too, and the Screen slot row also sets `grow` to the slot's direction and clears the nudge. The slash CLI reaches every row as an ordinary path, for example `/lh set settings.toasts.feeds.progress.enabled true`.
+The **Toasts** page (#38, toast spec §9) holds 307 rows on 2026-12-08: 102 for each of the three feeds and one page-wide. `settings/SchemaToasts.lua` builds them from **one per-feed builder** (the file-local `feedRows`), so every feed emits the same leaves in the same order; `NS.SchemaToasts.Rows()` answers `main`, `progress` and `extra` in that order, then the page-wide row, and `settings/Schema.lua` appends that array to its own before the runtime is built. Each feed row has `path = "settings.toasts.feeds.<fid>.<leaf>"`, `page = "Toasts"`, **`feed = <fid>`** (the stamp the page's banner filters on: the descriptor's `rowsForPage` keeps the rows whose `feed` is the banner's pick, plus the unstamped page-wide row) and a default read from `defaults/Profile.lua`'s `settings.toasts.feeds[fid]`. Every `onChange` sends `SettingsChanged("toasts")`, the composer rows' too, and the Screen slot row also sets `grow` to the slot's direction and clears the nudge. The slash CLI reaches every row as an ordinary path, for example `/lh set settings.toasts.feeds.progress.enabled true`.
 
 | Tab | Rows per feed | What |
 |---|---|---|
@@ -450,7 +450,7 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 27 rows, General 12 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 27 rows on 2026-12-08, General 12 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
 and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
@@ -680,7 +680,7 @@ The reset surfaces write these tables. Since profiles arrived, the global reset 
 | **Tooltip layout** | **Reset tooltip layout…** on the Tooltip page's Containers tab → confirm (`KA0S_LOOTHISTORY_RESET_TIP_LAYOUT`) | `segments`, `hidden`, `icons`, `iconColors`, `iconSize`, `layout`, one bulk bracket | — | — | — | — | — | — |
 | **Toasts page** | the Toasts page's **Defaults** (`O.RestoreDefaults("Toasts")`) | the Toasts rows of all three feeds and `settings.toasts.hideAlerts` | — | — | — | — | — | — |
 | **Farm page** | the Farm page's **Defaults** (`O.RestoreDefaults("Farm")`) | the Farm rows but `settings.farm.keep` (reset-exempt, `db.global.farmKeep`) | — | — | — | — | — | — |
-| **One feed** | **Reset feed…** in the band beside the feed picker (F32) → confirm (`KA0S_LOOTHISTORY_RESET_FEED`) | that feed's 102 rows, one bulk bracket | — | — | — | — | — | — |
+| **One feed** | **Reset feed…** in the band beside the feed picker (F32) → confirm (`KA0S_LOOTHISTORY_RESET_FEED`) | that feed's rows (102 on 2026-12-08), one bulk bracket | — | — | — | — | — | — |
 | **Purge** | `/lh purge` · **Purge history…** → confirm | — | — | — | — | ✓ | — | — |
 
 **The global reset is `db:ResetProfile()`, never a walk of the schema** (`options-ui-§12`). `Sl:CliResetAll` (`settings/Slash.lua`) calls the library's `O.RestoreAllDefaults`, over an Options descriptor that supplies `resetProfile` (`settings/OptionsSetup.lua`): the session-only rows (the debug console and test mode, whose storage is their own `set()`) are restored row by row, then `S.ResetProfile` (`settings/Schema.lua`) runs `db:ResetProfile()` inside the Schema runtime's `ResetCounted`, and every panel re-renders. AceDB empties the active profile in place and merges `defaults/Profile.lua` back, so every setting, the three id lists, the AH cascade, the saved views and the window geometry come back as a fresh profile has them, and `OnProfileReset` reaches the adopt path (`NS.OnProfileEvent`, `core/LootHistory.lua`), which re-applies them all. No other profile and not the profile list is touched. The veto the row walk honors is named once, `S.VetoedFromResetAll` (`settings/Schema.lua`): every stored row (the profile reset takes it) and anything on the Profiles page.
