@@ -19,7 +19,7 @@
 local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 if not lib then return end
 
-local COPY_MINOR = 7
+local COPY_MINOR = 8
 -- Minor 7 (FB-LK-03 of Ka0sAddonsCommonTasks docs/2026-11-24-FEEDBACK_BATCH, standalone-windows
 -- v2.119.0): the copy window is a COMPANION of the export modal or console that opened it, so its
 -- title bar carries the close alone (HeaderButtons' `companion`, WidgetsHeader minor 2). The
@@ -285,16 +285,16 @@ function lib.CopyWindow(d)
   local frame
   local win = { __descriptor = desc }
 
-  function win:GetFrame()
+  function win.GetFrame(_)
     if not frame then frame = buildCopyFrame(desc) end
     return frame
   end
 
-  function win:GetText()
+  function win.GetText(_)
     return frame and frame.edit:GetText() or nil
   end
 
-  function win:Hide()
+  function win.Hide(_)
     if frame then frame:Hide() end
   end
 

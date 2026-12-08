@@ -79,7 +79,7 @@ if lib.__paintShellMinor ~= lib.MINOR or not lib.__P then return end   -- no hel
 -- 83 and 84): a Dropdown, and every media picker aliased to it, wears the skinned WowStyle1
 -- dropdown: its label left-aligned, AceGUI's gold button faded under one Ka0s chevron in `icon.arrow`
 -- (SkinPaintControls' P.ddChevron), and a pull-out item's check in `check.mark`.
-local ACE_MINOR = 9
+local ACE_MINOR = 10
 if lib.__aceMinor and lib.__aceMinor >= ACE_MINOR
   and lib.__aceShellMinor == lib.MINOR then return end
 lib.__aceMinor      = ACE_MINOR
@@ -769,7 +769,7 @@ lib.__aceRestore = restore
 --- never depend on `fn`. AceGUI keeps one CALLBACK per event name (options-ui-§19), so a skin, a
 --- host and the library cannot all use SetCallback("OnRelease"); this chain lets them coexist.
 --- Answers fn.
-function lib:OnRelease(widget, fn)
+function lib.OnRelease(_, widget, fn)
   if type(widget) ~= "table" or type(fn) ~= "function" then return nil end
   local had = rawget(widget, "OnRelease")
   widget.OnRelease = function(self, ...)
@@ -819,7 +819,7 @@ end
 --- A host or the Options major set a font directly on `widget`'s `label` FontString, which no hook
 --- sees and which ran after the paint: that font is now the stock one a release puts back and the
 --- size the skin scales, so the paint runs again over it. A widget nobody owns keeps the font. Internal.
-function lib:__AceFontChanged(widget)
+function lib.__AceFontChanged(_, widget)
   local st = lib.__ace[widget]
   if not (st and st.owner) then return end
   forgetFont(widget)
@@ -882,7 +882,7 @@ end
 --- the same alias again answers true. Refused (false, logged once per refusal) when either name is
 --- not a string, `baseType` has no painter, `hostType` has a painter of its own, or `hostType` is
 --- already aliased to another base. Answers true when the alias holds.
-function lib:AliasAceType(hostType, baseType)
+function lib.AliasAceType(_, hostType, baseType)
   local why
   if type(hostType) ~= "string" or hostType == "" or type(baseType) ~= "string" then
     why = "a host type and a base type are strings"

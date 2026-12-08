@@ -26,6 +26,8 @@
 --   grow     string | function() -> string  "UP", "DOWN", "LEFT", "RIGHT", "CENTER" or a compound
 --            ("right_down", "rightUp", "UP_LEFT", ...); read again on every placement.
 --   side     "TOP" | "BOTTOM" | nil         an explicit override of the side `grow` picks.
+--   width    number | function() -> number  the width the host states, in the handle's UI units, read
+--            again on every placement (minor 3, LibKa0s#131); it REPLACES the extent read (THE WIDTH).
 --   onDrop   function(rec, hit) | nil       opt-in FREE DROP (below).
 --   snap     table | nil                    opt-in SNAP (below); read only with `onDrop`.
 --
@@ -34,10 +36,15 @@
 -- (DOWN, LEFT, RIGHT, CENTER, a compound whose vertical part is down, nothing at all) puts it ON TOP.
 -- `lib.AnchorSide(grow, side)` is that rule, pure.
 --
--- THE WIDTH. `max(extent width, the handle's own Measure())`, through the handle's ApplyWidth with
--- the extent's width as the floor: the anchor is never narrower than its display, and never narrower
--- than its own label and marks. An extent whose width does not read (a secret, a refused read) gives
--- the natural width.
+-- THE WIDTH. `max(floor, the handle's own Measure())`, through the handle's ApplyWidth: the anchor is
+-- never narrower than its display, and never narrower than its own label and marks. The floor is
+-- `place.width` where it reads a finite number >= 0 (a getter that raises, a secret, a negative or
+-- non-finite value counts as none), and then the extent's width is NOT read; else the extent's width.
+-- An extent whose width does not read (a secret, a refused read) gives the natural width.
+-- A docked strip takes, in order: the engine's read of the handle's width; the width ApplyWidth last
+-- gave the handle (`__appliedWidth`, WidgetsDragHandle minor 19); `place.width`; the extent's width.
+-- On a secret anchor (every read secret) the second gives the handle's true width, an overhang
+-- included, and the third a handle never fitted, so a strip is never left at zero width.
 --
 -- THE STACK AND THE FLIP. A strip docked to the handle (`DockTestStrip`, `dock = "anchor"`) stacks
 -- BEYOND the handle on the same side, GAP apart, so it never covers the display (ruling 2): growing up
@@ -81,7 +88,9 @@ local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 if not lib then return end
 
 -- Minor 1 (LK-120, LibKa0s#120): the place spec, the anchor dock, the free drop and the opt-in snap.
-local PLACE_MINOR = 2
+-- Minor 2: a secret number is asked about before it is compared (Aura Master, 2026-12-02).
+-- Minor 3 (LibKa0s#131): `place.width`, the floor and the docked strip's width order (THE WIDTH).
+local PLACE_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own: see WidgetsDragHandle.lua.
 if lib.__placeMinor and lib.__placeMinor >= PLACE_MINOR
   and lib.__placeShellMinor == lib.MINOR then return end
@@ -322,11 +331,20 @@ local function anchorOut(f, ext, side, off)
   if side == "TOP" then f:SetPoint("BOTTOM", ext, "TOP", 0, off) else f:SetPoint("TOP", ext, "BOTTOM", 0, -off) end
 end
 
+--- `place.width` as a finite number >= 0, or nil (none given, a raising getter, a secret, a negative
+--- or non-finite value). The secret test runs first, inside `finite`, before any comparison.
+local function validWidth(p)
+  local v = p and read(p.width)
+  if finite(v) and v >= 0 then return v end
+  return nil
+end
+
 --- One docked strip at `off`: the handle's width, the display's strata, its chrome band, the mouse
 --- only while the handle shows.
 local function placeOneStrip(h, s, ext, side, off, flip)
   anchorOut(s, ext, side, off)
-  local w = measure(h, "GetWidth") or measure(ext, "GetWidth")
+  local applied = finite(h.__appliedWidth) and h.__appliedWidth or nil
+  local w = measure(h, "GetWidth") or applied or validWidth(h.__place) or measure(ext, "GetWidth")
   if w then s:SetWidth(w) end
   s.__flipped = flip
   local strata = call(ext, "GetFrameStrata")
@@ -342,7 +360,7 @@ local function layout(h, fit)
   local p, ext = h.__place, extentOf(h)
   if not (p and ext) then return nil end
   local D = lib.DRAG_HANDLE
-  if fit and type(h.ApplyWidth) == "function" then h:ApplyWidth(measure(ext, "GetWidth")) end
+  if fit and type(h.ApplyWidth) == "function" then h:ApplyWidth(validWidth(p) or measure(ext, "GetWidth")) end
   local gap = D.GAP
   local want = lib.AnchorSide(p.grow, p.side)
   local flip = wouldClip(h, ext, want, stackReach(h, gap))

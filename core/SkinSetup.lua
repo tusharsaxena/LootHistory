@@ -641,6 +641,14 @@ if not Skin then
     return c
   end
   S.Color = color
+  -- LibKa0s v1.129.0 (Skin minor 19, LIB-TC-35): `text` in the token's color as an inline escape,
+  -- the live facade's shape, read off the host copy; tostring(text) alone for a token it lacks.
+  S.Escape = function(token, text)
+    local r, g, b = color(token)
+    if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return tostring(text) end
+    local function byte(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
+    return ("|cff%02x%02x%02x%s|r"):format(byte(r), byte(g), byte(b), tostring(text))
+  end
   S.Resolve = function(kind, value, fromSkin)
     if fromSkin or value == S.FROM_SKIN then return S.Token(kind) end
     return value

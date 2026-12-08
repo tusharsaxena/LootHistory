@@ -51,7 +51,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- attach line, no member: O.SkinPicker and O.HideSkinPicker are that file's.
 -- Minor 39 (LibKa0s#123, LK-123): lib:New attaches OptionsIconChooser.lua, the icon chooser row. One
 -- attach line, no member: O.IconChooser is that file's.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 39
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 40
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -104,8 +104,9 @@ lib.LAYOUT = {
   DEFAULTS_W    = 110,
 
   -- Inter-row spacing inside the two-column flow.
-  -- INTERNAL: SECTION_TOP_SPACER — emitted by O.Section; a host draws sections through that
-  -- function rather than measuring them.
+  -- INTERNAL: SECTION_TOP_SPACER — emitted by O.Section, and reached through O.Section's
+  -- opts.gapAbove on a hand-drawn page (OptionsWidgets minor 47); a host draws sections through
+  -- that function rather than measuring them.
   -- INTERNAL: SECTION_BOTTOM_SPACER — same, and it is pinned equal to LANDING_GAP_HEAD below.
   ROW_VSPACER           = 8,
   SECTION_TOP_SPACER    = 10,
@@ -428,7 +429,7 @@ end
 ---   colorDecode(stored)        optional. -> r, g, b, a. Defaults to the {r=,g=,b=,a=} shape.
 ---   colorEncode(r, g, b, a)    optional. -> stored. Defaults to the same.
 ---   debug(tag, fmt, ...)       optional. Developer log line.
-function lib:New(d)
+function lib.New(_, d)
   -- The one field validated here, deliberately and alone. The rest of the descriptor surfaces a
   -- page-build away with a stack that names the missing callback, whereas a nil mainPanelName just
   -- yields CreateFrame("Frame", nil): an anonymous canvas that /framestack cannot attribute to the
@@ -1274,6 +1275,7 @@ function lib:New(d)
     if lib.__AttachKeybinds then lib.__AttachKeybinds(O, d) end
     if lib.__AttachAppearance then lib.__AttachAppearance(O, d) end   -- minor 33: the Appearance tab
     if lib.__AttachSkinPicker then lib.__AttachSkinPicker(O, d) end   -- minor 34: the skin picker
+    if lib.__AttachSkinNoticeArm then lib.__AttachSkinNoticeArm(O) end   -- minor 40: the notice's retry
     if lib.__AttachSkinAce then lib.__AttachSkinAce(O, d) end   -- minor 32: O.AceGUI's rows
     if lib.__AttachIconChooser then lib.__AttachIconChooser(O, d) end   -- minor 39: the icon chooser
   end

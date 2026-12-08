@@ -2572,7 +2572,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (36)
+### test_libka0s_releases.lua (37)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2610,6 +2610,7 @@ Total.
 - v1.125.0: the vendored minors and the kit revision match the release
 - v1.126.0: the vendored minors and the kit revision match the release
 - v1.128.0: the vendored minors and the kit revision match the release
+- v1.129.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3812,7 +3813,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 36 |
+| test_libka0s_releases.lua | 37 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 30 |
 | test_holdings_api.lua | 26 |
@@ -3861,4 +3862,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3294** |
+| **Total** | **3295** |

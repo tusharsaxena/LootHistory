@@ -6,8 +6,9 @@
 -- the band, and this section was the seam its census row named (FU-L2 of Ka0sAddonsCommonTasks
 -- docs/2026-11-06-FOLLOWUPS_V1_91). It moved here at Core minor 17, unchanged: the same internal
 -- members (`__PixelSize`, `__OnPixelScale`, `__WatchPixels`, `__PixelBackdrop`,
--- `__RefreshPixelBackdrops`) on the same table. Minor 2 published the size as `PixelSize`, the one
--- public member here, `__PixelSize` kept as its alias (LibKa0s#117). It is NOT a major of its own: it is part of
+-- `__RefreshPixelBackdrops`) on the same table. Minor 2 published the size as `PixelSize`, with
+-- `__PixelSize` kept as its alias (LibKa0s#117); minor 3 added `PixelStop` and `RefreshPixels`
+-- (LibKa0s#132), the three public members here. It is NOT a major of its own: it is part of
 -- `LibKa0s-Core-1.0`, guarded with the multi-file idiom, so a pixel file from one vendored copy
 -- never pairs with a shell from another without saying so.
 --
@@ -18,9 +19,11 @@ local lib = LibStub and LibStub("LibKa0s-Core-1.0", true)
 if not lib then return end
 
 local MAJOR = "LibKa0s-Core-1.0"
-local PIXEL_MINOR = 2
+local PIXEL_MINOR = 3
 -- Minor 1: the pixel edges section of Core minor 16, moved unchanged.
 -- Minor 2: `PixelSize(frame[, n])`, the public pixel-size read; `__PixelSize` is its alias (LibKa0s#117).
+-- Minor 3 (LibKa0s#132): the bounded watch, `__WatchPixels(frame, stopAt)` and
+-- `__PixelBackdrop(frame, stopAt)`, with `PixelStop(root)` and `RefreshPixels()` (THE STOP, below).
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__pixelMinor and lib.__pixelMinor >= PIXEL_MINOR
   and lib.__pixelShellMinor == lib.MINOR then return end
@@ -43,6 +46,7 @@ lib.MODULES.CorePixel = PIXEL_MINOR
 lib.__pxScales = lib.__pxScales or setmetatable({}, { __mode = "k" })     -- hooked frame -> last scale
 lib.__pxBackdrops = lib.__pxBackdrops or setmetatable({}, { __mode = "k" })  -- frame -> its record
 lib.__pxListeners = lib.__pxListeners or {}                                -- key -> fn, run on a change
+lib.__pxStops = lib.__pxStops or setmetatable({}, { __mode = "k" })        -- registered stop -> true
 
 local function isFrame(f) return type(f) == "table" and type(f.GetObjectType) == "function" end
 
@@ -73,15 +77,55 @@ local function pxChanged()
   end
 end
 
+-- ── THE STOP (minor 3, LibKa0s#132) ──────────────────────────────────────────────────────────
+--
+-- A per-instance `hooksecurefunc` writes a `SetScale` key onto the hooked frame, so the default
+-- walk below writes one onto every ancestor: a Blizzard frame or another addon's included. A STOP
+-- bounds it, inclusive: `stopAt` for one walk, or a root registered with `PixelStop` for every walk
+-- that passes through it (a widget built without the option, a skin repaint). Register the root
+-- BEFORE building under it: a hook already made cannot be unmade. A `stopAt` that is not on the
+-- chain FAILS CLOSED, the watched frame alone, since a foreign write is what the caller asked to
+-- prevent. The screen hook is made in every case (HookScript writes no key on UIParent), so a UI
+-- scale or display-size change still re-lays; a SetScale above the stop is seen on the next show,
+-- the next screen change or `RefreshPixels()`. Identity and table lookups only above the bound.
+
+--- Record `root` as a pixel stop for the frame's life, in the library's own weak table (nothing is
+--- written on `root`). Answers `root`, or nil for a non-frame, recording nothing. Colon-safe.
+function lib.PixelStop(root, ...)
+  if root == lib then root = ... end
+  if not isFrame(root) then return nil end
+  lib.__pxStops[root] = true
+  return root
+end
+
+--- Run every pixel-scale listener once, each under pcall into geterrorhandler: the host's re-lay for
+--- a scale change above its stop that no hook sees. Colon-safe (it takes no argument).
+function lib.RefreshPixels() pxChanged() end
+
+--- The frame a walk from `frame` ends at, inclusive: the first on its chain that is `stopAt` or a
+--- registered stop. Read-only (GetParent alone). With neither on the chain: nil (walk to the top)
+--- where no `stopAt` was asked for, else `frame` itself (fail closed).
+local function pxBound(frame, stopAt)
+  local f, guard = frame, 0
+  while isFrame(f) and guard < 32 do
+    if f == stopAt or lib.__pxStops[f] then return f end
+    f, guard = type(f.GetParent) == "function" and f:GetParent() or nil, guard + 1
+  end
+  if stopAt ~= nil then return frame end
+  return nil
+end
+
 --- Watch `frame`'s pixel scale: UIParent's OnSizeChanged once, and a post-hook on SetScale of the
---- frame and each ancestor, once each; the same scale again costs one comparison.
-function lib.__WatchPixels(frame)
+--- frame and each ancestor up to its bound (THE STOP), once each; the same scale again costs one
+--- comparison. With no `stopAt` and no registered stop on the chain, every ancestor, as before.
+function lib.__WatchPixels(frame, stopAt)
   local ui = UIParent
   if not lib.__pxScreenHooked and type(ui) == "table" and type(ui.HookScript) == "function" then
     lib.__pxScreenHooked = true
     ui:HookScript("OnSizeChanged", pxChanged)
   end
   if type(hooksecurefunc) ~= "function" then return end
+  local bound = pxBound(frame, stopAt)
   local f, guard = frame, 0
   while isFrame(f) and guard < 32 do
     if lib.__pxScales[f] == nil and type(f.SetScale) == "function" then
@@ -92,6 +136,7 @@ function lib.__WatchPixels(frame)
         pxChanged()
       end)
     end
+    if f == bound then return end
     f, guard = type(f.GetParent) == "function" and f:GetParent() or nil, guard + 1
   end
 end
@@ -149,8 +194,8 @@ lib.__RefreshPixelBackdrops = pxRefreshAll
 --- now on every SetBackdrop on it, a skin's included, reads `edgeSize` and `insets` as PHYSICAL
 --- pixels, GetBackdrop answers the table as given, and the backdrop is laid again on a pixel-scale
 --- change and on each show (a reparent). Its current backdrop, laid in UI units, is laid again at
---- once where a pixel is not one unit. Idempotent.
-function lib.__PixelBackdrop(frame)
+--- once where a pixel is not one unit. Idempotent. `stopAt` bounds its watch (THE STOP, minor 3).
+function lib.__PixelBackdrop(frame, stopAt)
   local set = isFrame(frame) and rawget(frame, "SetBackdrop")
   if type(set) ~= "function" or lib.__pxBackdrops[frame] then return frame end
   local get = rawget(frame, "GetBackdrop")
@@ -162,7 +207,7 @@ function lib.__PixelBackdrop(frame)
   end)
   rawset(frame, "GetBackdrop", function() return e.info end)
   if type(frame.HookScript) == "function" then frame:HookScript("OnShow", function(self) pxRefresh(self, e) end) end
-  lib.__WatchPixels(frame)
+  lib.__WatchPixels(frame, stopAt)
   pxSnap(frame)
   pxRefresh(frame, e)
   return frame

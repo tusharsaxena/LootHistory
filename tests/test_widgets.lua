@@ -177,7 +177,9 @@ test("Widgets: the seam builds a real library dropdown, art passed as parameters
   -- owner-less widget to a registered sink, and WidgetsDropdown minor 3 tints a submenu arrow from
   -- the menu palette and measures no secret label. This addon passes `owner` on every widget, hides
   -- no footer mark and opens no submenu, so nothing to change here.
-  assertEqual(lib.MODULES.Widgets, 31, "this adoption is written against Widgets minor 31 (v1.124.0; 31 moved the unlock anchor, not the dropdown)")
+  -- Minor 32 (LibKa0s v1.129.0, LibKa0s#132) lets a host stop the pixel watch at its own frame
+  -- (Core.PixelStop, Footer opts.pixelStopAt); this addon opts into neither, so nothing moves here.
+  assertEqual(lib.MODULES.Widgets, 32, "this adoption is written against Widgets minor 32 (v1.129.0; 32 added the opt-in pixel stop, not the dropdown)")
   local seen
   local stockDropdown = lib.Dropdown
   lib.Dropdown = function(parent, width, opts) seen = opts; return stockDropdown(parent, width, opts) end

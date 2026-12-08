@@ -169,6 +169,11 @@ if not lib then
     -- Without the library it answers nil, "absent", and NS.RunSkinVerb prints the library-absent line.
     SkinVerb = function() return nil, "absent" end,
     SkinNotice = function() return nil, "unavailable" end,
+    -- The notice's combat retry (LibKa0s v1.129.0, OptionsSkinPickerQueue minor 2, LIB-PCS-25):
+    -- without the library nothing is asked and nothing is armed.
+    SkinNoticeArm = function()
+      return { Ask = function() return nil, "unavailable" end, Cancel = noop, Pending = function() return false end }
+    end,
 
     -- ── the schema composers (options-ui-§15/§16/§17) ─────────────────────────────────────────
     -- PURE FUNCTIONS returning arrays of ordinary schema rows: no widget, no AceGUI, no state.

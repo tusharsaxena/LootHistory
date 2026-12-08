@@ -45,12 +45,19 @@
 -- it to the swatch that opened it; left up when that swatch goes back to AceGUI's shared pool (a
 -- page re-render), it would drive the next owner of the frame. So the swatch notes when its click
 -- leaves the picker shown, and its release hides the picker it opened (Quick Comms' TrackPicker).
+-- The note is a wrap of the frame's own OnClick, never a hook: AceGUI pools that frame, a hook could
+-- never come off it, and the swatch's single OnRelease puts the widget's OnClick back (minor 2,
+-- options-ui-§19, LIB-QCS-15).
 
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib then return end
 
 -- Minor 1: O.IconChooser, its words in lib.STRINGS (LK-123, LibKa0s#123).
-local CHOOSER_MINOR = 1
+-- Minor 2 (Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP): a FileDataID-only row hands
+-- `fileIdOnly = true` to the lease in its Open request, so a host's shared lease is FileDataID-only
+-- for that open alone (LIB-ORB-17, IconBrowser minor 4); and the swatch's picker tracking wraps the
+-- pooled frame's OnClick and puts it back on release, where it hooked it (LIB-QCS-15).
+local CHOOSER_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__chooserMinor and lib.__chooserMinor >= CHOOSER_MINOR
   and lib.__chooserShellMinor == lib.MINOR then return end
@@ -140,28 +147,39 @@ end
 -- ── the color picker's owner ─────────────────────────────────────────────────────────────────
 
 local swatchOf = setmetatable({}, { __mode = "k" })   -- swatch frame -> our widget, while ours
-local hooked = setmetatable({}, { __mode = "k" })
+local ownClick = setmetatable({}, { __mode = "k" })   -- swatch frame -> the OnClick it came with
+local pickerHooked                                    -- ColorPickerFrame's OnHide (Blizzard's, unpooled)
 local pickerOwner                                     -- the swatch of ours that opened the picker
 
 local function trackPicker(swatch)
   local frame = swatch.frame
-  if type(frame) ~= "table" then return end
+  if type(frame) ~= "table" or type(frame.SetScript) ~= "function" then return end
   swatchOf[frame] = swatch
-  if hooked[frame] or type(frame.HookScript) ~= "function" then return end
-  hooked[frame] = true
-  frame:HookScript("OnClick", function(self)
+  if ownClick[frame] ~= nil then return end   -- already wrapped (a release that never came)
+  local own = frame:GetScript("OnClick")
+  ownClick[frame] = own or false
+  frame:SetScript("OnClick", function(self, ...)
+    if own then own(self, ...) end
     local w, picker = swatchOf[self], ColorPickerFrame
     if not (w and picker and picker.IsShown and picker:IsShown()) then return end
     pickerOwner = w
-    if not hooked[picker] and type(picker.HookScript) == "function" then
-      hooked[picker] = true
+    if not pickerHooked and type(picker.HookScript) == "function" then
+      pickerHooked = picker
       picker:HookScript("OnHide", function() pickerOwner = nil end)
     end
   end)
 end
 
 local function releasePicker(swatch)
-  if type(swatch.frame) == "table" then swatchOf[swatch.frame] = nil end
+  local frame = swatch.frame
+  if type(frame) == "table" then
+    swatchOf[frame] = nil
+    local own = ownClick[frame]
+    if own ~= nil then
+      ownClick[frame] = nil
+      frame:SetScript("OnClick", own or nil)
+    end
+  end
   if pickerOwner ~= swatch then return end
   pickerOwner = nil
   local picker = ColorPickerFrame
@@ -364,7 +382,7 @@ function lib.__AttachIconChooser(O, d)
       local icon, color = readPick(spec)
       return lease:Open({
         icon = icon, color = (not fileIdOnly) and color or nil, owner = spec.owner or owner,
-        lift = spec.lift, valid = spec.valid,
+        lift = spec.lift, valid = spec.valid, fileIdOnly = fileIdOnly or nil,
         onChoose = function(picked, c)
           local ib = IB()
           if fileIdOnly and not (ib and ib.ValidFileId and ib.ValidFileId(picked)) then return end

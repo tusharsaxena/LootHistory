@@ -22,7 +22,10 @@ local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W or not lib.__panelKit then return end
 
 -- Minor 1: the renderer section, moved here unchanged from SimPanel.lua (its minor 9).
-local RENDER_MINOR = 4
+local RENDER_MINOR = 5
+-- Minor 5 (LIB-RNG-3 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP/): under `d.close == false`
+-- the frame is not put on UISpecialFrames either, so Escape no longer closes a panel drawn with no close
+-- mark (preview-mode's pinned panel). Sim's `d.panel.close` reaches here through SimPanel minor 12.
 -- Minor 4 (LK-86 of Ka0sAddonsCommonTasks docs/2026-11-16-LIBKA0S_ISSUES_75_PLUS, LibKa0s#86): the title
 -- band's marks are LibKa0s-Widgets-1.0's HeaderButtons: settings beside the close (or in the corner
 -- under `d.close == false`), opening the addon's registered opener (Core minor 18's OpenSettings, by
@@ -354,7 +357,8 @@ local function StepPanel(d)
     frame:Hide()
     -- Escape hides the frame directly (CloseSpecialWindows), never through HidePanel.
     if type(frame.HookScript) == "function" then frame:HookScript("OnHide", closeMenu) end
-    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, d.name) end
+    -- Minor 5: a panel with no close mark is pinned, and Escape is a close it must not have either.
+    if showClose and type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, d.name) end
     -- Guarded: the no-MakeResizable fixture (tests/test_resize_windows.lua) is today's fixed panel.
     if type(core.MakeResizable) == "function" then
       core.MakeResizable(frame, {

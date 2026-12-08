@@ -63,7 +63,7 @@ local W = LibStub("LibKa0s-Widgets-1.0", true)
 local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W then return end
 
-local SIM_PANEL_MINOR = 11
+local SIM_PANEL_MINOR = 12
 -- Minor 6: the panel is toplevel and re-raises a shown StaticPopup on show (frame-layering-§4).
 -- Minor 7: the panel and its buttons follow the skin owner (THE SKIN OWNER below; LK-09 of
 -- Ka0sAddonsCommonTasks docs/2026-10-25-SKINNING).
@@ -90,6 +90,10 @@ local SIM_PANEL_MINOR = 11
 -- (SR-L1 of the same bundle's smoke round 1; it was below). Still minor 11 (SR2-L3, smoke round 2's
 -- answer 3): a footer button's label lights in the link color, Ka0s Default's orange (HOT_LINK,
 -- `text.link`), where it lit gold; a row still hovers gold (HOVER_GOLD, `text.accent`).
+-- Minor 12 (LIB-ABT-13 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP/): `d.panel.onShown(shown)`
+-- is called once per edge of the window's own shown flag, whatever moved it (THE SHOWN EDGE below).
+-- Still minor 12 (LIB-RNG-3, same bundle): `d.panel.close` reaches the renderer, so `close = false`
+-- draws no close mark and keeps the frame off UISpecialFrames (SimPanelRender minor 5).
 -- Paired on the SHELL's minor as well as this file's own, as SimTimeline.lua is.
 if lib.__panelMinor and lib.__panelMinor >= SIM_PANEL_MINOR
   and lib.__panelShellMinor == lib.MINOR then return end
@@ -623,16 +627,39 @@ local function renderer(P)
     rows = function() return compose(P) end,
     onClick = function(row) act(P, row) end,
     check = panelField(P, "check"),
+    -- Minor 12 (LIB-RNG-3): false pins the panel. Not panelField, whose `and/or` turns false into nil.
+    close = type(d.panel) ~= "table" or d.panel.close ~= false,
     tooltip = showTip,
     footer = footer(P),
   })
   return P.panel
 end
 
+-- THE SHOWN EDGE (minor 12). The host's `d.panel.onShown(shown)` hears every change of the window's
+-- own shown flag exactly once: ShowPanel (every start, the bare verb, a host's box or launcher),
+-- HidePanel, and the close mark and Escape, which hide the frame directly and never reach HidePanel.
+-- The session's listeners do not fire for a window-only show, which is why a host wrapped ShowPanel
+-- and hooked the frame by its global name to learn it (AbsorbTracker's AT-98). Edge-detected against
+-- the last answer rather than fired per script: the client's Show fires OnShow from inside itself
+-- and the check after ShowPanel then sees no change, a headless frame fires no script and the check
+-- after ShowPanel is the edge, and a parent hide (UIParent toggled) fires OnHide while the window's
+-- own flag stays set, which is no edge at all. Under pcall: a raising host is a SIM debug line.
+local function shownEdge(P)
+  local now = P.panel ~= nil and P.panel.IsShown() or false
+  if now == P.wasShown then return end
+  P.wasShown = now
+  local fn = panelField(P, "onShown")
+  if type(fn) ~= "function" then return end
+  local ok, err = pcall(fn, now)
+  if not ok then P.ctx.debug("panel onShown failed: %s", tostring(err)) end
+end
+
 local function hookDrag(P, frame)
   if P.hooked or type(frame.HookScript) ~= "function" then return end
   P.hooked = true
   frame:HookScript("OnDragStop", function() remember(P, frame) end)
+  frame:HookScript("OnShow", function() shownEdge(P) end)   -- minor 12, THE SHOWN EDGE
+  frame:HookScript("OnHide", function() shownEdge(P) end)
 end
 
 local function installMembers(sim, P)
@@ -644,6 +671,7 @@ local function installMembers(sim, P)
     hookDrag(P, frame)
     place(P, frame)
     panel.Show()
+    shownEdge(P)
     return true
   end
 
@@ -651,6 +679,7 @@ local function installMembers(sim, P)
     if not P.panel then return end
     P.panel.Hide()
     closeMenu()                                    -- no orphaned dropdown menu
+    shownEdge(P)
   end
 
   function sim.IsPanelShown() return P.panel ~= nil and P.panel.IsShown() end
@@ -681,7 +710,7 @@ end
 function lib.__AttachPanel(sim, ctx)
   if not lib.__StepPanel then return end   -- a copy with no renderer has no panel
   local first = ctx.d.scenarios.names[1]
-  local P = { sim = sim, ctx = ctx, choice = { scenario = first, size = 0 }, point = nil }
+  local P = { sim = sim, ctx = ctx, choice = { scenario = first, size = 0 }, point = nil, wasShown = false }
   -- Repaint a shown panel. While a session runs the picker follows its scenario, so the preview
   -- after a stop is the scenario that just ran.
   function P.refresh()

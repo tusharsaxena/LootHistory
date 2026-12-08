@@ -42,7 +42,7 @@ if not widgets or (widgets.MINOR or 0) < NEEDS_WIDGETS then return end
 -- private `__view` keeps the colored message for an owned console's skin-switch rebuild; the report
 -- seam's pointer string (LibKa0s#79, LK-79 of Ka0sAddonsCommonTasks docs/2026-11-16-LIBKA0S_ISSUES_75_PLUS);
 -- the title bar's tooltip strings (SR-L2 of the same bundle, smoke round 1).
-local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 23
+local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 24
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -299,7 +299,11 @@ end
 ---   diagnosticsEnablesLogging  optional, minor 17. `false` stops a report run turning logging on.
 ---   onClear     function  optional, minor 18. Called by `D:Clear()` after the wipe, pcall'd (a
 ---                         raise costs one line), so a host re-arms its own change gates.
-function lib:New(d)
+---   unchangedSuffix boolean optional, minor 24 (DebugLogGates minor 2). true: `D.DebugChanged`
+---                         counts the identical calls it holds back per key, and the line that
+---                         finally writes ends `(after N unchanged passes)`. Read when DebugLogGates.lua
+---                         is loaded; absent, DebugChanged is unchanged.
+function lib.New(_, d)
   d = checkDescriptor(field(d, "table", {}))
   local fontSize    = field(d.fontSize, "number", DEFAULT_FONT_SIZE)
   local safeToString = field(d.safeToString, "function", core.SafeToString)
@@ -335,7 +339,7 @@ function lib:New(d)
   ---
   --- rawget asks the only question that matters — did the host actually put a value here? — so a
   --- genuine entry still wins and a fallback-only table correctly falls through.
-  function D:Text(key)
+  function D.Text(_, key)
     local v = strings and rawget(strings, key)
     if type(v) == "string" then return v end
     return lib.STRINGS[key]
@@ -503,7 +507,7 @@ function lib:New(d)
 
   --- Append one line. UNGATED on purpose: the enable seam's own bracket lines and a host's perf
   --- output both have to land whatever the flag says. The gate lives in D.Debug.
-  function D:Add(tag, msg)
+  function D.Add(_, tag, msg)
     append(tag, msg)
     D:UpdateScrollBar()
     D:UpdateStatus()
@@ -552,20 +556,20 @@ function lib:New(d)
     return first > 1 and first or 1
   end
 
-  function D:BufferSize() return #D.buffer - firstKept() + 1 end
+  function D.BufferSize(_) return #D.buffer - firstKept() + 1 end
 
-  function D:LastLine() return D.buffer[#D.buffer] end
+  function D.LastLine(_) return D.buffer[#D.buffer] end
 
   --- The newest line containing `substr`, or nil. Plain search, not a pattern — callers are looking
   --- for a tag or a fragment of a message, neither of which is written as a Lua pattern.
-  function D:FindLine(substr)
+  function D.FindLine(_, substr)
     for i = #D.buffer, firstKept(), -1 do
       if D.buffer[i]:find(substr, 1, true) then return D.buffer[i] end
     end
     return nil
   end
 
-  function D:Clear()
+  function D.Clear(_)
     if frame and frame.log then frame.log:Clear() end
     for i = #D.buffer, 1, -1 do D.buffer[i] = nil end
     for i in pairs(D.__view) do D.__view[i] = nil end
@@ -578,7 +582,7 @@ function lib:New(d)
     D:UpdateStatus()
   end
 
-  function D:UpdateScrollBar()
+  function D.UpdateScrollBar(_)
     if not (frame and frame.log and frame.scrollBar) then return end
     local log, bar = frame.log, frame.scrollBar
     if not (log.GetMaxScrollRange and log.GetScrollOffset) then return end
@@ -591,7 +595,7 @@ function lib:New(d)
     bar:EnableMouse(maxOffset > 0)   -- inert, but still shown, when everything fits
   end
 
-  function D:UpdateStatus()
+  function D.UpdateStatus(_)
     if not (frame and frame.lineCount) then return end
     frame.lineCount:SetText(D:Text("LINES"):format(D:BufferSize(), lib.MAX_BUFFER))
   end
@@ -600,7 +604,7 @@ function lib:New(d)
   --- EditBox is write-only through the frame API, so this is the only way to assert the thing that
   --- actually matters about the copy window — that it is the whole buffer, in order. The newest
   --- MAX_BUFFER lines only, since minor 13: any slack past the cap is already evicted.
-  function D:CopyText() return table.concat(D.buffer, "\n", firstKept(), #D.buffer) end
+  function D.CopyText(_) return table.concat(D.buffer, "\n", firstKept(), #D.buffer) end
 
   --- ShowCopy with the three costs measured (minor 14): the concat that builds the text, the open
   --- (CopyWindow's SetText, cursor, Show, SetFocus and HighlightText), and whatever the client does
@@ -625,7 +629,7 @@ function lib:New(d)
     end)
   end
 
-  function D:ShowCopy()
+  function D.ShowCopy(_)
     local win = EnsureCopyWindow()
     if not win then return end
     -- The width/text/cursor/show/focus/highlight order this used to spell out is CopyWindow's now,
@@ -637,15 +641,15 @@ function lib:New(d)
 
   -- ── visibility ───────────────────────────────────────────────────────────────────────────
 
-  function D:Show() local f = EnsureFrame(); if f then f:Show() end end
+  function D.Show(_) local f = EnsureFrame(); if f then f:Show() end end
 
   --- Never builds. A host's settings panel calls IsShown on every refresh, and a Hide that
   --- constructed a window would build one nobody asked for.
-  function D:Hide() if frame then frame:Hide() end end
+  function D.Hide(_) if frame then frame:Hide() end end
 
-  function D:IsShown() return (frame and frame:IsShown()) and true or false end
+  function D.IsShown(_) return (frame and frame:IsShown()) and true or false end
 
-  function D:Toggle()
+  function D.Toggle(_)
     local f = EnsureFrame()
     if not f then return end
     if f:IsShown() then f:Hide() else f:Show() end
@@ -653,9 +657,9 @@ function lib:New(d)
 
   -- ── the enable seam ──────────────────────────────────────────────────────────────────────
 
-  function D:IsEnabled() return not not d.isEnabled() end
+  function D.IsEnabled(_) return not not d.isEnabled() end
 
-  function D:RefreshHeader()
+  function D.RefreshHeader(_)
     if not (frame and frame.debugToggle) then return end
     local on = D:IsEnabled()
     frame.debugToggle:SetText(on and D:Text("DEBUG_ON") or D:Text("DEBUG_OFF"))
@@ -666,7 +670,7 @@ function lib:New(d)
 
   --- The single seam for changing debug state. The slash command and the header toggle both come
   --- through here, so the chat acknowledgment and the header label can never disagree.
-  function D:SetEnabled(on)
+  function D.SetEnabled(_, on)
     on = not not on
     d.setEnabled(on)
     if on and rearm then rearm() end   -- a new session hears every gated line again
@@ -699,7 +703,7 @@ function lib:New(d)
   ---
   --- It toggles the window's VISIBILITY only, never the logging flag. Those are separate controls
   --- and a user who closes the console does not expect logging to stop.
-  function D:ConsoleCheckbox()
+  function D.ConsoleCheckbox(_)
     return {
       label   = D:Text("CHECKBOX_LABEL"),
       tooltip = slash and D:Text("CHECKBOX_TOOLTIP"):format(slash, slash)
@@ -716,7 +720,8 @@ function lib:New(d)
   -- (minor 14, DebugLogDiagnostics.lua) the append, repaint, printer, stringifier and descriptor.
   -- Absent, the instance lacks those members, which a host's degradation stub already answers.
   if type(lib.__installGates) == "function" then
-    rearm, flushAtEnable = lib.__installGates(D, { safeToString = safeToString })
+    rearm, flushAtEnable = lib.__installGates(D, { safeToString = safeToString,
+      unchangedSuffix = d.unchangedSuffix == true })
   end
   if type(lib.__installDiagnostics) == "function" then
     lib.__installDiagnostics(D, { d = d, emit = emit, safeToString = safeToString, append = append,

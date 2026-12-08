@@ -45,15 +45,23 @@ end
 
 --- Run `fn(picker)` with a stand-in for Blizzard's ColorPickerFrame whose Hide fires its OnHide, as
 --- the client's does (the library's note of the picker's owner clears there).
+-- ONE picker for the whole suite, as the client has one ColorPickerFrame: since OptionsIconChooser
+-- minor 2 (LibKa0s v1.129.0, LIB-QCS-15) the library hooks the picker's OnHide once, on the first
+-- picker it sees, so a fresh mock per case would never clear the library's note of its owner.
+local sharedPicker
 local function withPicker(fn)
   local had = rawget(mocks, "ColorPickerFrame")
-  local picker = mocks.CreateFrame("Frame")
-  rawset(picker, "Hide", function(self)
-    local was = self.__shown
-    self.__shown = false
-    if was then self:__fire("OnHide") end
-    return self
-  end)
+  local picker = sharedPicker
+  if not picker then
+    picker = mocks.CreateFrame("Frame")
+    rawset(picker, "Hide", function(self)
+      local was = self.__shown
+      self.__shown = false
+      if was then self:__fire("OnHide") end
+      return self
+    end)
+    sharedPicker = picker
+  end
   picker:Hide()
   mocks.ColorPickerFrame = picker
   local ok, err = pcall(fn, picker)

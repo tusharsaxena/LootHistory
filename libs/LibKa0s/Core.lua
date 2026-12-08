@@ -18,7 +18,7 @@
 -- Minors 12-19, each in its API document (docs/api/Core/): RaiseStaticPopups, the skin owner's facade,
 -- the grip tint, pixel edges (CorePixel.lua since 17), the settings-opener registry, skinBands.
 -- Minor 20 (FB-LK-01): ClassColor/ResolveColor's `standIn` and FollowColor, class -> skin -> swatch.
-local MAJOR, MINOR = "LibKa0s-Core-1.0", 20
+local MAJOR, MINOR = "LibKa0s-Core-1.0", 21
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -678,11 +678,11 @@ local GRIP_LEVEL = 10
 -- always can, so this bounds nothing a player ever sees.
 local FALLBACK_MAX = 4096
 
--- A positive number, or nil. The frame API answers 0 before a first layout pass, and a headless
--- stub may answer anything, so every size read goes through this.
+-- A positive number, or nil (0 before a first layout pass; a stub may answer anything). A secret
+-- is asked about first (LKA-25): `type()` of a secret number answers "number" and comparing raises.
 local function positive(v)
-  if type(v) == "number" and v > 0 then return v end
-  return nil
+  if issecretvalue and issecretvalue(v) then return nil end
+  return type(v) == "number" and v > 0 and v or nil
 end
 
 local function readSize(frame)
@@ -932,7 +932,7 @@ end
 ---
 --- The returned printer's methods are plain functions, not methods: a host does
 --- `local print = NS.Print` at file scope and calls it bare, so they must not need a self.
-function lib:New(d)
+function lib.New(_, d)
   d = type(d) == "table" and d or {}
 
   local prefix = d.prefix

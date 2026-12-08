@@ -19,10 +19,11 @@
 --   2. WoW Forever only, decided by the data files at load: RecipesForever.lua and GatherNodes.lua
 --      register their builders only when LibKa0s-Compat-1.0's IsForever answers true, so on any
 --      other client their rows are never kept and every lookup here answers its empty form (nil,
---      0, or the shared empty list).
+--      0, or a fresh empty list).
 --   3. Shared and read-only. Get answers the table's own record and ByReagent / ByMade the index's
---      own list, never a copy: a caller MUST NOT edit them. An empty answer is one shared table
---      whose writes raise.
+--      own list, never a copy: a caller MUST NOT edit them. An empty list is the exception: a fresh
+--      table each call, the caller's to keep or fill (minor 2, LKA-20; minor 1 handed out one shared
+--      table that raised on `t[k] = v` but let table.insert and rawset write through to every caller).
 --   4. No pcall and no raise on a bad argument: an id that is not a number, or a name that is not a
 --      string, is no answer.
 --   5. ByReagent and ByMade lists are in ascending spell order.
@@ -40,7 +41,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 1
+local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -49,10 +50,6 @@ lib.MAJOR, lib.MINOR = MAJOR, MINOR
 lib.MODULES = lib.MODULES or {}
 lib.MODULES.Recipes = MINOR
 
-local EMPTY = setmetatable({}, {
-  __newindex = function() error(MAJOR .. ": an empty answer is shared and read-only", 2) end,
-  __metatable = false,
-})
 
 --- A colon call (`R:Get(x)`) hands the library as the first argument: drop it.
 local function unself(a, ...)
@@ -110,9 +107,9 @@ local function nodes()
 end
 
 local function listFrom(field, id)
-  if type(id) ~= "number" then return EMPTY end
+  if type(id) ~= "number" then return {} end
   local b = built()
-  return b and b[field][id] or EMPTY
+  return b and b[field][id] or {}
 end
 
 --- The wowf build the data was generated from, or nil when no data file registered. Builds nothing.
@@ -130,12 +127,12 @@ function lib.Get(...)
   return b and b.recipes[spell] or nil
 end
 
---- The spells that use `item` as a reagent, ascending; the shared empty list when none.
+--- The spells that use `item` as a reagent, ascending; a fresh empty list when none.
 function lib.ByReagent(...)
   return listFrom("byReagent", unself(...))
 end
 
---- The spells whose `made` is `item`, ascending; the shared empty list when none.
+--- The spells whose `made` is `item`, ascending; a fresh empty list when none.
 function lib.ByMade(...)
   return listFrom("byMade", unself(...))
 end

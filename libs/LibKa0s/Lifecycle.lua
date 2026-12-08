@@ -50,7 +50,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Lifecycle-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Lifecycle-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -105,7 +105,7 @@ lib.HOLD_PERF     = "perf"
 --- rebuild interleave, which is a state no host is written for. Nothing here queues or refuses a
 --- nested edge; the behavior is pinned by a case in tests/test_lifecycle.lua so it cannot change
 --- unannounced. A host that needs a follow-up edge defers it past the callback instead.
-function lib:New(descriptor)
+function lib.New(_, descriptor)
   local d = type(descriptor) == "table" and descriptor or {}
   if type(d.name) ~= "string" or d.name == "" then
     error(MAJOR .. ":New requires descriptor.name — the addon folder name", 2)
@@ -159,7 +159,7 @@ function lib:New(descriptor)
   --- unregister loop over a table someone rebuilt in between.
   ---
   --- Returns true when this call is what stood the addon down.
-  function LC:Hold(key)
+  function LC.Hold(_, key)
     if type(key) ~= "string" or key == "" then
       error(MAJOR .. ":Hold requires a non-empty string key", 2)
     end
@@ -173,7 +173,7 @@ function lib:New(descriptor)
   --- time a teardown path releases a hold it never took.
   ---
   --- Returns true when this call is what stood the addon back up.
-  function LC:Release(key)
+  function LC.Release(_, key)
     if type(key) ~= "string" or key == "" then
       error(MAJOR .. ":Release requires a non-empty string key", 2)
     end
@@ -190,18 +190,18 @@ function lib:New(descriptor)
     return self:Release(key)
   end
 
-  function LC:IsHeld(key) return holds[key] == true end
+  function LC.IsHeld(_, key) return holds[key] == true end
 
   --- Is the addon stood down — is the hold set non-empty? The question LibKa0s-Perf-1.0 asks
   --- instead of keeping a `suspended` boolean of its own, and the question a host's show ladder
   --- asks at its first rung.
-  function LC:IsDown() return taken > 0 end
+  function LC.IsDown(_) return taken > 0 end
 
   --- A FRESH sorted array of the held keys, for tests and debug output. Fresh and sorted are both
   --- load-bearing: handing back the internal table would let a caller mutate the hold set by
   --- writing to what looks like a report, and `pairs` order is not an order — a suite asserting on
   --- an unsorted list passes or fails on someone else's hash seed.
-  function LC:Holds()
+  function LC.Holds(_)
     local out = {}
     for key in pairs(holds) do out[#out + 1] = key end
     table.sort(out)
@@ -215,7 +215,7 @@ function lib:New(descriptor)
   --- can flip the stored enable path under the addon without any verb or checkbox being touched,
   --- so the host re-reads the path, calls `:Set("disabled", not enabled)` and then this — and gets
   --- a stand-down or a stand-up only if the new profile actually disagrees with the old one.
-  function LC:Reevaluate() return edge() end
+  function LC.Reevaluate(_) return edge() end
 
   --- The ONE line this library ever prints to chat, and only when a host asks for it. Held keys or
   --- `(none)`, through the host's own tagged printer so it carries the host's prefix like every

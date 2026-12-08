@@ -105,7 +105,11 @@ local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
 -- Minor 6 (LibKa0s#111): Sim:Cover, a second table under one seam (the instance read seam).
-local MAJOR, MINOR = "LibKa0s-Sim-1.0", 6
+-- Minor 7 (LIB-ABT-13 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP/): panel.onShown,
+-- the step window's show/hide notification (SimPanel.lua), so a host stops wrapping ShowPanel; and
+-- panel.close (LIB-RNG-3), passed through, so `close = false` pins the panel without the host
+-- reaching into its frame.
+local MAJOR, MINOR = "LibKa0s-Sim-1.0", 7
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -603,8 +607,11 @@ local OPTIONAL = {
 }
 -- Presentation only. No `button`, no `tooltip` (the library's own button and GameTooltip) and no
 -- `store` (the panel position is session-only): OWNER_SCOPE C.7 and C.11.
+-- `onShown` (minor 7) is a notification, not a hook point into the window: a function, or absent.
+-- `close` (minor 7): false pins the panel, no close mark and no Escape close (preview-mode); a boolean.
 local PANEL_FIELDS = {
   title = true, stepLabel = true, stepTip = true, startTip = true, stopTip = true, anchorTo = true, check = true,
+  onShown = "function", close = "boolean",
 }
 
 --- Raise, naming the descriptor field, unless d[key] has type `wanted`. Perf's required() style.
@@ -660,9 +667,13 @@ end
 local function checkPanel(panel)
   if panel == nil then return end
   for key in pairs(panel) do
-    if not PANEL_FIELDS[key] then
+    local kind = PANEL_FIELDS[key]
+    if not kind then
       error(("%s: New: descriptor.panel.%s is not a panel field (title, stepLabel, stepTip, startTip, "
-        .. "stopTip, anchorTo, check)"):format(MAJOR, tostring(key)), 4)
+        .. "stopTip, anchorTo, check, onShown, close)"):format(MAJOR, tostring(key)), 4)
+    end
+    if kind ~= true and type(panel[key]) ~= kind then
+      error(("%s: New: descriptor.panel.%s must be a %s"):format(MAJOR, tostring(key), kind), 4)
     end
   end
 end

@@ -143,6 +143,9 @@ local LIB_FILES = {
   "libs/LibKa0s/WidgetsBar.lua",
   -- New in v1.123.0: WidgetsDragPlace, the unlock anchor's place spec (LibKa0s#120).
   "libs/LibKa0s/WidgetsDragPlace.lua",
+  -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
+  "libs/LibKa0s/Export.lua",
+  "libs/LibKa0s/ExportWindow.lua",
   "libs/LibKa0s/DebugLog.lua",
   -- New in v1.60.0: the diagnostics report, a second file of LibKa0s-DebugLog-1.0 (key 14.1) that
   -- lib:New installs on each instance. Loaded after DebugLog.lua, as the XML orders it.
@@ -217,6 +220,8 @@ local LIB_FILES = {
   "libs/LibKa0s/IconBrowserSources.lua",
   "libs/LibKa0s/IconBrowserWindow.lua",
   "libs/LibKa0s/IconBrowser.lua",
+  -- New in v1.129.0: the lease and the stored pick peel out of IconBrowser.lua (IconBrowserLease 1).
+  "libs/LibKa0s/IconBrowserLease.lua",
   "libs/LibKa0s/Perf.lua",
   -- New in v1.66.0: the capture (PerfSampler 1) and the command surface (PerfCommands 1) peel
   -- out of Perf.lua, in that XML order. This addon wires no Perf module; the client loads them.

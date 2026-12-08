@@ -237,9 +237,9 @@ function FONTSTRING:GetSpacing() return self.__spacing or 0 end
 function FONTSTRING:SetTextScale(s) self.__textScale = s end
 function FONTSTRING:GetTextScale() return self.__textScale or 1 end
 -- Measured text is unarmed geometry: zero, like an unarmed frame's GetWidth (fidelity rule 2).
-function FONTSTRING:GetStringWidth() return 0 end
-function FONTSTRING:GetStringHeight() return 0 end
-function FONTSTRING:GetUnboundedStringWidth() return 0 end
+function FONTSTRING.GetStringWidth(_) return 0 end
+function FONTSTRING.GetStringHeight(_) return 0 end
+function FONTSTRING.GetUnboundedStringWidth(_) return 0 end
 
 local function regionMeta(own)
   return {

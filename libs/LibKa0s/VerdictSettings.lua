@@ -61,12 +61,14 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.ClassData or not lib.C or not lib.SubClassKey or not lib.Score then return end
 
-local SETTINGS_MINOR = 2
+local SETTINGS_MINOR = 3
 local ORDER = 100   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B3): Drop Watcher's six comparison rows, their defaults and the
 -- weights and unwanted-types editors.
 -- Minor 2 (LibKa0s#107): the weight slider runs -5..20 (was 0..5), and a stored weight beyond that
 -- stretches its own slider's ends (WeightRange), so an imported weight is never shown pinned.
+-- Minor 3 (LibKa0s#127, ISS-LK127): each tab's note takes TextRow's gapBelow, the schema row gap (8,
+-- where a copied 6 stood), so the grid under it no longer reads as glued to it.
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR and not lib.__Stale(ORDER) then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -443,9 +445,13 @@ local function ownSpecKey(spec, file)
   return CD.SpecKey(file, specID, isTable(talents) and talents.index or nil) or specID
 end
 
+-- A tab's lead note. The control under it is host-drawn (a RenderGrid line), which no flow gap
+-- follows, so the note asks TextRow for the schema row gap (OptionsWidgets minor 47, LibKa0s#127).
+-- An Options copy older than that ignores the option: the spacer is added here then, so the note
+-- never sits flush whatever copy won.
 local function note(O, ctx, text)
-  O.TextRow(ctx, text, { fontObject = "GameFontHighlightSmall" })
-  O.AddSpacer(O.EnsureScroll(ctx), 6)
+  local w, gap = O.TextRow(ctx, text, { fontObject = "GameFontHighlightSmall", gapBelow = true })
+  if w and not gap then O.AddSpacer(O.EnsureScroll(ctx), O.ROW_VSPACER or 8) end
 end
 
 -- The strip of your class's specs (on WoW Forever its talent trees) at the top of the tab's

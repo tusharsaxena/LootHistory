@@ -67,6 +67,8 @@
 	<Script file="WidgetsHeader.lua"/>
 	<Script file="WidgetsBar.lua"/>
 	<Script file="WidgetsDragPlace.lua"/>
+	<Script file="Export.lua"/>
+	<Script file="ExportWindow.lua"/>
 	<Script file="DebugLog.lua"/>
 	<Script file="DebugLogDiagnostics.lua"/>
 	<Script file="DebugLogGates.lua"/>
@@ -101,6 +103,7 @@
 	<Script file="IconBrowserSources.lua"/>
 	<Script file="IconBrowserWindow.lua"/>
 	<Script file="IconBrowser.lua"/>
+	<Script file="IconBrowserLease.lua"/>
 	<Script file="Perf.lua"/>
 	<Script file="PerfSampler.lua"/>
 	<Script file="PerfCommands.lua"/>

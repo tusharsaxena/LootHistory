@@ -99,7 +99,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- no longer stands in for a bar of data, which drew it flat under every skin. Still minor 3
 -- (SD-LK-97.1): a context built on `content` runs LibKa0s-Widgets-1.0's owner check (Widgets.lua's
 -- THE OWNER CHECK, read at call time), so a host that sinks it hears of an owner-less chart.
-local MAJOR, MINOR = "LibKa0s-Charts-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Charts-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -435,7 +435,7 @@ lib.__Ctx = Ctx
 --- @param content table  the frame every section anchors to
 --- @param host table|nil  the host config
 --- @return table
-function lib:New(content, host)
+function lib.New(_, content, host)
   host = host or {}
   local poolApi = host.pool or LibStub("LibKa0s-Pool-1.0", true)
   if type(poolApi) ~= "table" then

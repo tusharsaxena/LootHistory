@@ -65,7 +65,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Toast-1.0", 4
+local MAJOR, MINOR = "LibKa0s-Toast-1.0", 5
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -97,7 +97,11 @@ local function read(v)
   return v
 end
 
+-- A positive number, or nil. A secret is asked about before anything compares it (LKA-25): in
+-- the client `type()` of a secret number answers "number" and any comparison of it raises.
 local function positive(v)
+  local secret = issecretvalue
+  if secret and secret(v) then return nil end
   if type(v) == "number" and v == v and v > 0 then return v end
   return nil
 end
