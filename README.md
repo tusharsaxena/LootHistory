@@ -8,9 +8,7 @@
 
 Supports Retail and WoW Forever. Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open the window whenever you like to read back your loot. The **Insights** tab shows the same log broken down by source, value, quality and more. And as you play, loot toasts pop up on screen for what you just picked up, and farm mode times a farming run and tells you what it earned per hour.
 
-The history is account-wide. Every character writes to and reads from the same log, and it survives reloads and logouts. You pick a minimum quality, and anything below it is ignored.
-
-Each item is filed under one of these sources:
+The history is account-wide: every character writes to and reads from the same log, and it survives reloads and logouts. You pick a minimum quality, and anything below it is ignored. Each item is filed under one of these sources:
 
 | Source | What it covers |
 | ------ | -------------- |
@@ -30,10 +28,6 @@ Each item is filed under one of these sources:
 | Fishing | What you catch fishing: the loot window right after you cast Fishing |
 | Gathering | Herbs and ore: the node's loot window right after you cast Herb Gathering or Mining |
 | Other | Anything that arrived with no clear source |
-
-Reputation is recorded too. Each gain or loss is a **Reputation** row with the faction, the amount and the standing it left you at. A quest's reputation reads Quest, and reputation from a pull reads Kill, with kills less than a minute apart folded into one growing row. On Retail, each appearance you add to your transmog collection is an **Appearance** row named for its item, marked when the look is new to you, and a refund that takes one away is a loss. Neither counts toward loot value, and **Minimum quality** doesn't apply to them.
-
-Most items are filed straight from what the game reported, and those are marked **Certain**. Sometimes nothing says where an item came from. The addon still records it, under **Other** and marked **Inferred**, rather than dropping it on the floor. Every row shows which of the two it is, so you always know what you're reading.
 
 ## Screenshots
 
@@ -84,7 +78,11 @@ The game tells addons about each item you receive through the loot message, the 
 
 So when an item arrives, the addon looks at what you were just doing. Killing a creature leaves a signal it can read at the moment the loot lands. So do opening a container, turning in a quest, taking mail, trading, buying from a vendor, winning an auction and finishing a Mythic+ run.
 
-If there's a signal, the item goes under that source and is marked **Certain**. If nothing says where the item came from, it goes under **Other** and is marked **Inferred**. That's still a better record than none. Everything from one loot window gets the same source, so a full chest of drops lands together.
+If there's a signal, the item goes under that source and is marked **Certain**, which is how most items are filed. If nothing says where the item came from, it goes under **Other** and is marked **Inferred**. The addon keeps it rather than dropping it, since a record with a guessed source beats no record. Every row shows which of the two it is, so you always know what you're reading. Everything from one loot window gets the same source, so a full chest of drops lands together.
+
+### Reputation and appearances
+
+Reputation is recorded too. Each gain or loss is a **Reputation** row with the faction, the amount and the standing it left you at. A quest's reputation reads Quest, and reputation from a pull reads Kill, with kills less than a minute apart folded into one growing row. On Retail, each appearance you add to your transmog collection is an **Appearance** row named for its item, marked when the look is new to you, and a refund that takes one away is a loss. Neither counts toward loot value, and **Minimum quality** doesn't apply to them.
 
 ### What a drop was worth
 
