@@ -144,22 +144,26 @@ test("sim checkbox: unticking over an open, idle window closes it (R7-SIM)", fun
   end)
 end)
 
-test("sim checkbox: the sim window's OnShow and OnHide refresh the settings page (R7-SIM)", function()
-  -- red under: dropping NS.WatchSimWindow's frame hooks (core/LauncherSetup.lua, called from
-  -- modules/SimPanel.lua's anchorTo), so a window opened from the slash verb or
-  -- the launcher, or closed with its own close button or Escape, left an open page stale.
+test("sim checkbox: the sim window's show and hide, by any route, refresh the settings page (R7-SIM)", function()
+  -- red under: no panel `onShown` (LibKa0s Sim minor 7, SimPanel minor 12; it replaced the host's
+  -- hook on the LootHistorySimPanel frame by its global name), so a window opened from the slash
+  -- verb or the launcher, or closed with HidePanel, its own close button or Escape, left an open page
+  -- stale.
   clean(function()
-    NS.Slash:OnSlash("sim")
-    local frame = M.__namedFrames.LootHistorySimPanel
-    assertTrue(frame ~= nil, "the library's LootHistorySimPanel frame")
+    assertEqual(type(NS.SimHost.PANEL.onShown), "function", "the panel descriptor's onShown")
     countingRefresh(function(count)
       local before = count()
-      frame:__fire("OnShow")
-      assertTrue(count() > before, "OnShow refreshes the page")
+      NS.Slash:OnSlash("sim")
+      assertTrue(Sim:IsPanelShown() and count() > before, "the bare verb's show refreshes the page")
       local shown = count()
+      Sim:HidePanel()
+      assertTrue(count() > shown, "HidePanel refreshes the page")
+      Sim:ShowPanel()
+      local again = count()
+      local frame = M.__namedFrames.LootHistorySimPanel
       frame:Hide()
       frame:__fire("OnHide")
-      assertTrue(count() > shown, "OnHide refreshes the page")
+      assertTrue(count() > again, "the window's own close (a direct Hide) refreshes the page")
     end)
   end)
 end)

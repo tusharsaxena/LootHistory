@@ -128,7 +128,7 @@ local ATLAS_SIZES = {
 -- rather than over a module-level list that would mix two builds' frames together. Optional,
 -- because a consumer's own mock may call the published `M.__stubFrame` (which supplies it) or this
 -- function through some older path (which does not, and whose frames are then simply not surveyed).
-local function stubFrame(track, events)
+local function stubFrame(track, events, hooks)
   local f = { __shown = true, __scripts = {} }
   -- Track shown state so IsShown/Toggle behave (a debug console's visibility checkbox reads it).
   -- A new frame starts SHOWN, as `CreateFrame` hands one back in the client (kit revision 26; it
@@ -161,7 +161,13 @@ local function stubFrame(track, events)
   -- surface reports, which is why it has its own step in the conformance suite.
   function f:SetScript(name, fn) self.__scripts[name] = fn; return self end
   function f:GetScript(name) return self.__scripts[name] end
+  -- Every install is also RECORDED (revision 72), on the frame itself and through the build's
+  -- `hooks` sink, so `M.__hooks()` can list it and `M.__fireHooks` can fire the hook alone: a
+  -- one-way registration that no stand-down can remove is what slash-commands-§7 step 6 fires
+  -- (`LIB-DW-18`). Kept on the frame rather than in a build-wide list so the record never outlives
+  -- a frame nobody holds.
   function f:HookScript(name, fn)
+    if hooks then hooks.note(self, "HookScript", name, fn) end
     local prev = self.__scripts[name]
     self.__scripts[name] = function(...)
       if prev then prev(...) end
@@ -177,7 +183,7 @@ local function stubFrame(track, events)
   -- Geometry and naming must return real values, not the frame (fidelity rule 2). Deliberately NOT
   -- defining the setters (SetSize/SetWidth/...): tests spy on those by rawsetting a recorder and
   -- rawsetting nil to restore, which would erase an explicit definition for good.
-  function f:GetName() return nil end
+  function f.GetName(_) return nil end
   -- GEOMETRY IS RECORDED HERE, AND ANSWERED ONLY WHERE A TEST ASKED FOR IT. `__geomLive` is the
   -- whole opt-in, one word wide. The kit-wide flip, every frame answering what was recorded on it,
   -- was planned from revision 15 and is RETIRED at revision 35: it would churn some 308 consumer
@@ -278,7 +284,28 @@ return function()
     return f
   end
   local frameEvents = Events.frameHooks(M)
-  local function newFrame() return stubFrame(trackFrame, frameEvents) end
+  -- The one-way registration record (revision 72): `hooksecurefunc` and `HookScript` installs, in
+  -- install order. A frame's own installs live on the frame (`__kitHooks`, invisible to the
+  -- metatable's capitalized answers), another table's in a weak-keyed map, and the global form's
+  -- in a list, so the record keeps nothing alive that the client would not. `mock_record.lua`'s
+  -- `M.__hooks()` and `M.__fireHooks` read it.
+  local hookLog = { seq = 0, globals = {}, byTarget = setmetatable({}, { __mode = "k" }) }
+  function hookLog.note(target, kind, name, fn)
+    hookLog.seq = hookLog.seq + 1
+    local rec = { kind = kind, name = name, fn = fn, seq = hookLog.seq }
+    local list
+    if target == nil then
+      list = hookLog.globals
+    elseif type(target) == "table" and rawget(target, "__scripts") ~= nil then
+      list = rawget(target, "__kitHooks")
+      if not list then list = {}; rawset(target, "__kitHooks", list) end
+    else
+      list = hookLog.byTarget[target]
+      if not list then list = {}; hookLog.byTarget[target] = list end
+    end
+    list[#list + 1] = rec
+  end
+  local function newFrame() return stubFrame(trackFrame, frameEvents, hookLog) end
 
   -- Exposed so an addon's own mock can build extra frame-shaped objects (GameTooltip stand-ins,
   -- StopwatchFrame, …) without duplicating the stub. It hands back a TRACKED frame, so a stand-in
@@ -385,7 +412,16 @@ return function()
   M.StaticPopupDialogs = {}
   M.StaticPopup_Show = function() end
   M.GameTooltip = newFrame():Hide()      -- hidden until something owns it, as in the client
-  M.hooksecurefunc = function() end
+  -- RECORDED, and still not called through (revision 72). The record is what `M.__fireHooks`
+  -- fires; leaving the hooked function untouched keeps every suite that relied on the no-op where
+  -- it was. Both client forms: `hooksecurefunc("Global", fn)` and `hooksecurefunc(t, "key", fn)`.
+  M.hooksecurefunc = function(a, b, c)
+    if type(a) == "string" then
+      hookLog.note(nil, "hooksecurefunc", a, b)
+    elseif a ~= nil then
+      hookLog.note(a, "hooksecurefunc", b, c)
+    end
+  end
   M.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
   M.PlaySound = function() end
 
@@ -401,7 +437,7 @@ return function()
   -- unreachable and the case passes either way.
   M.__settingsClosed = 0
   M.SettingsPanel = newFrame():Hide()    -- closed until opened, as in the client
-  function M.SettingsPanel:Close() M.__settingsClosed = M.__settingsClosed + 1 end
+  function M.SettingsPanel.Close(_) M.__settingsClosed = M.__settingsClosed + 1 end
 
   M.Settings = {
     RegisterCanvasLayoutCategory = function(panel)
@@ -684,6 +720,7 @@ return function()
     events   = eventBuild.events,
     messages = AceEvent.messages,
     aceTimer = aceTimerLib,
+    hooks    = hookLog,
   })
   Events.install(M)
 

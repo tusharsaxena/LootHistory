@@ -61,7 +61,7 @@ local loadDegraded = dofile("tests/degraded_env.lua")
 
 -- One load for the whole file. The environment is immutable as far as these cases are concerned —
 -- none of them writes to it — and a fresh full-addon load per case buys nothing but seconds.
-local degradedNS = loadDegraded()
+local degradedNS, _, degradedMocks = loadDegraded()
 
 -- ── Core ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -483,4 +483,81 @@ test("parity: the degraded facade draws today's edge, and the file-load markup s
   end
   assertTrue(degradedNS.BrowserTable ~= nil and degradedNS.HoldingsTab ~= nil and degradedNS.Panel ~= nil,
     "the degraded load did not finish the files that build markup at load")
+end)
+
+-- ── Call-time seams: Launcher, Charts, Tooltip, TooltipBlock, IconBrowser (LH-68) ──────────────
+--
+-- Four of these five majors are read through a call-time LibStub seam with no stub table: the
+-- absent arm is a nil branch at the read, not a mirror. For those the case lists the members the
+-- addon reaches (the grep is on the line above each list), asserts every one is a function or a
+-- value on the live major, and asserts the degraded load took the nil branch without raising.
+-- IconBrowser alone publishes a stub table (NS.IconBrowserLib), so it gets the by-name form.
+
+local function assertLiveMembers(major, members)
+  local live = T.mocks.LibStub(major, true)
+  assertTrue(type(live) == "table", major .. " is vendored and loaded")
+  for _, m in ipairs(members) do
+    assertTrue(live[m] ~= nil, major .. "." .. m .. " is reached by the addon but absent on the live major")
+  end
+  return live
+end
+
+test("parity: the Launcher seam reaches New on the live major, and the degraded load has no launcher", function()
+  -- members from: grep -oE "Launcher[.:][A-Za-z_]+" core/LauncherSetup.lua
+  local live = assertLiveMembers("LibKa0s-Launcher-1.0", { "New" })
+  assertEqual(type(live.New), "function")
+  -- core/LauncherSetup.lua's degraded exit publishes nil, and OnInitialize registers behind `if NS.Launcher`.
+  assertEqual(degradedNS.Launcher, nil, "the degraded load built a launcher it has no library for")
+  assertTrue(degradedNS.LAUNCHER_ICON ~= nil, "the degraded load did not finish core/LauncherSetup.lua")
+end)
+
+test("parity: the Charts seam reaches the members Insights calls, and the degraded load publishes nil", function()
+  -- members from: grep -rhoE "(_chartsLib|Charts|charts\(\))[.:][A-Za-z_]+" core modules settings
+  local live = assertLiveMembers("LibKa0s-Charts-1.0", { "New", "K", "OTHER", "StackSegments", "fitFontSize", "StripSlots" })
+  for _, fn in ipairs({ "New", "StackSegments", "fitFontSize", "StripSlots" }) do
+    assertEqual(type(live[fn]), "function", "Charts." .. fn)
+  end
+  assertEqual(type(live.K.SECTION_GAP), "number", "Charts.K.SECTION_GAP (modules/Analytics.lua)")
+  -- modules/AnalyticsCharts.lua publishes the resolved major; every reader asks it before use.
+  assertTrue(degradedNS.Analytics ~= nil, "the degraded load did not publish NS.Analytics")
+  assertEqual(degradedNS.Analytics._chartsLib, nil, "the degraded load holds a charts library it does not have")
+end)
+
+test("parity: the Tooltip seam reaches its four members live, and the degraded placers take the nil branch", function()
+  -- members from: grep -oE "Tip[.:][A-Za-z_]+" core/Compat.lua modules/FarmPanel.lua
+  local live = assertLiveMembers("LibKa0s-Tooltip-1.0", { "PlaceOr", "FollowGrowth", "HideFor", "SetGroup" })
+  for _, fn in ipairs({ "PlaceOr", "FollowGrowth", "HideFor", "SetGroup" }) do
+    assertEqual(type(live[fn]), "function", "Tooltip." .. fn)
+  end
+  -- core/Compat.lua's lib() answers nil with no major: PlaceTooltip attaches above the owner and
+  -- HideTooltipFor checks the owner itself. Neither raises.
+  local owner = degradedMocks.CreateFrame("Frame")
+  local ok, err = pcall(degradedNS.Compat.PlaceTooltip, owner)
+  assertTrue(ok, "the degraded PlaceTooltip raised: " .. tostring(err))
+  ok, err = pcall(degradedNS.Compat.HideTooltipFor, owner)
+  assertTrue(ok, "the degraded HideTooltipFor raised: " .. tostring(err))
+end)
+
+test("parity: the TooltipBlock seam reaches its members live, and the degraded load draws no block", function()
+  -- members from: grep -oE "(TB|TipBlock)[.:][A-Za-z_]+" modules/HoldingsTip.lua core/LauncherSetup.lua
+  local members = { "NewBlock", "HookType", "ItemID", "CurrencyID", "IsComparison", "LeftLine", "Writable", "ShownItemID" }
+  local live = assertLiveMembers("LibKa0s-TooltipBlock-1.0", members)
+  for _, fn in ipairs(members) do assertEqual(type(live[fn]), "function", "TooltipBlock." .. fn) end
+  assertTrue(degradedNS.HoldingsTip ~= nil, "the degraded load did not finish modules/HoldingsTip.lua")
+  assertEqual(degradedNS.HoldingsTip.block, nil, "the degraded load built a holdings block with no major")
+end)
+
+test("parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls", function()
+  -- members from: grep -rhoE "IB[.:](New|IsGlyph|ValidColor|Tint|ColorFrom)" core modules settings
+  -- core/IconBrowserSetup.lua publishes the resolved major, or its stub, as NS.IconBrowserLib.
+  T.assertSurfaceParity(degradedNS.IconBrowserLib, "LibKa0s-IconBrowser-1.0", {
+    -- Live-only on purpose. `New` is the browser itself: the stub has none, so settings/PanelTooltip.lua
+    -- draws the icon buttons disabled with NS.LIBKA0S_MISSING. The rest have no call site here:
+    -- `grep -rnE "IB[.:](ValidFileId|Resolve|Lease|MacroIcons|STRINGS|Sources)" core modules settings`
+    -- finds none of them, and the browser's own constants are read only inside the library:
+    -- `grep -rnwE "BUILTIN_TABS|FALLBACK_ICON|GLYPH_LABELS|SKIN_TOKENS|WOWHEAD_ICONS" core modules settings`
+    -- finds nothing. A member the major adds later fails this case until the addon decides.
+    "New", "ValidFileId", "Resolve", "Lease", "MacroIcons", "Sources", "STRINGS",
+    "BUILTIN_TABS", "FALLBACK_ICON", "GLYPH_LABELS", "SKIN_TOKENS", "WOWHEAD_ICONS",
+  })
 end)

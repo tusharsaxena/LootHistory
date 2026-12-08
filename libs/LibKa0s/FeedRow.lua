@@ -87,12 +87,13 @@
 -- fitted parts (F17); 4 the fit peeled to FeedRowFit.lua, R.geo, Row.PartOf, Row.EMPTY, the gaps
 -- and the bar on whole physical pixels (F34, F38); 6 the corner count, the icon's zoom, alpha and own
 -- edge, barAlpha in every color (#43); 7 glowThickness and glowIntensity, re-applied in Restyle (plan
--- 2026-12-07 K1). Every default draws as the minor before it did.
+-- 2026-12-07 K1), every default drawn as minor 6 drew it; 8 the glow's ADD side strips inset by its
+-- thickness so no corner is lit twice (LKA-24), and a zero glowIntensity no glow and no clock (LKA-23).
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 7
+local ROW_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -230,17 +231,17 @@ local function edges(owner, layer)
   return t
 end
 
---- The four edges hung on `frame`'s sides, `size` UI units thick.
-local function hangEdges(list, frame, size)
+--- The four edges hung on `frame`'s sides, `size` thick; `ring` insets the sides by it, no corner twice.
+local function hangEdges(list, frame, size, ring)
   local top, bottom, left, right = list[1], list[2], list[3], list[4]
   top:ClearAllPoints(); top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
   top:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0); top:SetHeight(size)
   bottom:ClearAllPoints(); bottom:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
   bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0); bottom:SetHeight(size)
-  left:ClearAllPoints(); left:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-  left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0); left:SetWidth(size)
-  right:ClearAllPoints(); right:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-  right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0); right:SetWidth(size)
+  left:ClearAllPoints(); left:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, ring and -size or 0)
+  left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, ring and size or 0); left:SetWidth(size)
+  right:ClearAllPoints(); right:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, ring and -size or 0)
+  right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, ring and size or 0); right:SetWidth(size)
 end
 
 local function colorEdges(list, r, g, b, a)
@@ -299,7 +300,7 @@ local function buildGlow(R, f)
     R.glow[i]:SetTexture(WHITE8)
     R.glow[i]:SetBlendMode("ADD")
   end
-  hangEdges(R.glow, g, GLOW_SIZE)
+  hangEdges(R.glow, g, GLOW_SIZE, true)
   R.glowSize, R.glowHalf = GLOW_SIZE, GLOW_PEAK / 2
   g:Hide()
 end
@@ -890,12 +891,12 @@ end
 
 local function paintGlow(R, S, st)
   local hl = R.spec.highlight
-  local on = hl ~= nil and hl ~= false
+  local on = hl ~= nil and hl ~= false and (st.glowIntensity or GLOW_PEAK) > 0   -- a zero peak: no glow, no clock
   local r, g, b, a = glowColor(R, S, st)
   R.glowOn, R.glowR, R.glowG, R.glowB, R.glowA = on, r, g, b, a
   R.glowHolder:SetShown(on)
   local size = st.glowThickness or GLOW_SIZE
-  if size ~= R.glowSize then hangEdges(R.glow, R.glowHolder, size); R.glowSize = size end
+  if size ~= R.glowSize then hangEdges(R.glow, R.glowHolder, size, true); R.glowSize = size end
   R.glowHalf = (st.glowIntensity or GLOW_PEAK) / 2   -- the breath runs 0..peak around half of it
   if not on then return end
   for i = 1, 4 do R.glow[i]:SetVertexColor(r, g, b, a) end

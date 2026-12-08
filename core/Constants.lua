@@ -245,7 +245,7 @@ C.TOAST_KIND_KEYS = { item = "ITEM", money = "GOLD", currency = "CURRENCY", repu
 -- The vanilla profession skill lines (WoW Forever's skill-up allowlist, T14): First Aid 129,
 -- Blacksmithing 164, Leatherworking 165, Alchemy 171, Herbalism 182, Cooking 185, Mining 186,
 -- Tailoring 197, Engineering 202, Enchanting 333, Fishing 356, Skinning 393. A small static fixture,
--- not tools/seeds data; /lh debug probe lists the client's skill lines against it (FOREVER-T3).
+-- not tools/seeds data; /lh probe lists the client's skill lines against it (FOREVER-T3).
 C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] = 1, [185] = 1, [186] = 1,
                              [197] = 1, [202] = 1, [333] = 1, [356] = 1, [393] = 1 }
 
@@ -728,7 +728,8 @@ C.TIMELINE = {
 --                      descriptor.strata (Feed 5), so the toasts draw above the HIGH windows. Not
 --                      toplevel, they are peers of the Export modal and the StaticPopups below,
 --                      and the addon sets no level on a toast frame.
---   DIALOG   MODAL     the Export modal, toplevel and clamped. Peers by the library's and Blizzard's
+--   DIALOG   MODAL     the Export modal (LibKa0s-Export-1.0's, given MODAL through its descriptor's
+--                      strata by core/WidgetsSetup.lua), toplevel and clamped. Peers by the library's and Blizzard's
 --                      choice: the debug console, perf panel and sim panel (toplevel from LibKa0s
 --                      v1.77.0), the StaticPopup confirmations, and the Tooltip page's icon browser
 --                      (LibKa0s-IconBrowser-1.0, given MODAL and POPUP through spec.layers by

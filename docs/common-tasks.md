@@ -20,7 +20,10 @@ widget, the slash `get`/`set`/`list`/`reset` verbs, and the Defaults/Reset-all r
 
 1. Add the shipped value to `defaults/Profile.lua` under `profile.settings.*`. That is the **one**
    declaration site (`savedvariables-§2`).
-2. Add the row to `S.Schema` in `settings/Schema.lua`. Its `default` **reads** `PD.settings.<path>`
+2. Add the row to its page's row file: a General page row to `ROWS` in `settings/SchemaGeneral.lua`
+   (LH-105; Master controls is composed in `settings/Schema.lua`), a Tooltip, Toasts or Farm row to
+   `settings/SchemaTooltip.lua`, `SchemaToasts.lua` or `SchemaFarm.lua`; `settings/Schema.lua` splices
+   them all into `S.Schema`. Its `default` **reads** `PD.settings.<path>`
    (the file's `local PD = NS.defaults.profile`) rather than restating the literal — two literals for one value is exactly how the AH cascade
    drifted (LH-R-01), and `tests/test_schema.lua`'s "shipped default equals the schema's declared
    default" case can only catch a drift while two things exist to compare.
@@ -65,9 +68,20 @@ their own target from `NS.NewBusTarget()` — never on the shared `NS.bus`/`NS.a
 it in [message-bus.md](message-bus.md) in the same change. The one-target rule is not style: see
 below.
 
+### Add a column to an export
+
+Every export is a `LibKa0s-Export-1.0` table built by its view (LibKa0s#122): History's `COLUMNS` in
+`modules/Export.lua` (append, never insert: a user's spreadsheet reads columns by index, and
+`tests/export_golden.txt` is the byte gate), Insights' emitters there, `TimelineModel.ExportBook`,
+`HoldingsTab.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
+`FarmInsightsView.ExportBook` and `FarmDetails`' `EXPORT_FIELDS`. A cell is the column's `export`
+(plain text), else its `text` with the escapes stripped, else `row[key]`. Never hand the export a
+display string with coin icons or colors: money goes through `NS.Export.Money` with the copper as
+`raw`. Pin the new column in `tests/test_export.lua` or `tests/test_export_views.lua`.
+
 ### Add a migration
 
-Append **one entry** to the module-level `MIGRATIONS` array in `core/Database.lua` — never edit the
+Append **one entry** to the module-level `MIGRATIONS` array in `core/DatabaseMigrations.lua` — never edit the
 runner. Array order is run order, the runner stamps `schemaVersion` only *after* `apply` returns, and
 every step must be idempotent. Anything needing a warm item cache cannot run inline at
 `ADDON_LOADED`; hand it to the deferred repair instead. Full contract in [schema.md](schema.md).
@@ -289,7 +303,7 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   WoW still ships no monospace font object, so one still has to come from somewhere — but as of
   LibKa0s v1.10 it comes from the **library payload** rather than from this addon's own `media/`,
   and `media/fonts/` is deleted. The console gets the path as the DebugLog descriptor's `font`
-  field (`core/DebugLogSetup.lua`); the export copy box sets it directly (`modules/Export.lua`).
+  field (`core/DebugLogSetup.lua`); the export copy box gets it as the export descriptor's `font` (`core/WidgetsSetup.lua`, `NS.ExportWindow`).
   `core/MediaSetup.lua` registers the face with LibSharedMedia **at file load** — the registration
   used to run from `OnInitialize`, which is `ADDON_LOADED`, long after `core/Constants.lua` has
   resolved a path and `settings/Schema.lua` has built its rows. **The fallback is a real client

@@ -66,7 +66,7 @@
 -- tall, without Skin colors come from Ka0s Default's values below. No frames of its own, no events,
 -- no SavedVariables, no addon framework.
 
-local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 1
+local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -707,34 +707,32 @@ local function isRoleFont(b, obj)
   return false
 end
 
--- The font object `fs` is drawn in, when the block may take the string: a plain font that is its
--- object's own (no explicit font someone else set), and not one of the block's role fonts.
-local function ownObject(b, fs)
-  local obj = fs:GetFontObject()
+-- The font object `obj` (the one `fs` is drawn in, read once by the caller), when the block may take
+-- the string: a plain font that is its object's own (no explicit font someone else set), and not one
+-- of the block's role fonts. Answers the object and its face, size and flags, each font read once.
+local function ownObject(b, fs, obj)
   if not obj or isRoleFont(b, obj) then return nil end
   local face, size, flags = plainFont(fs)
   if not face then return nil end
   local f, s, fl = plainFont(obj)
   if f ~= face or s ~= size or fl ~= flags then return nil end
-  return obj
+  return obj, face, size, flags
 end
 
--- `size` for a string whose own object is `base`: a number as given, a function of base's size.
-local function targetSize(size, base)
+-- `size` for a string whose own object's size is `own`: a number as given, a function of `own`.
+local function targetSize(size, own)
   if type(size) == "number" then return size end
   if type(size) ~= "function" then return nil end
-  local _, own = plainFont(base)
-  if not own then return nil end
   local s = size(own)
   return type(s) == "number" and s > 0 and s or nil
 end
 
--- `rec`'s object at `size` in `base`'s face, flags, shadow and justification, painted only when one
--- of them (or base itself) moved; nil when the client makes no font object or base has no plain font.
-local function paintRole(rec, size, base)
+-- `rec`'s object at `size` in `base`'s face, flags, shadow and justification (face and flags read
+-- once by the caller), painted only when one of them (or base itself) moved; nil when the client
+-- makes no font object.
+local function paintRole(rec, size, base, face, flags)
   local obj = rec.obj
-  local face, _, flags = plainFont(base)
-  if not (obj and face) then return nil end
+  if not obj then return nil end
   if rec.base ~= base then copyLook(obj, base); rec.face = nil end
   if rec.face ~= face or rec.size ~= size or rec.flags ~= flags then
     obj:SetFont(face, size, flags)
@@ -775,16 +773,26 @@ function B:LineFont(tip, fs, role, size)
   if not (writable(tip) and fontable(fs)) then return false end
   local st = self.held[tip]
   local k = st and st.at[fs]
-  local base
-  if k then base = st.obj[k] else base = ownObject(self, fs) end
-  if not base then return false end
-  local px = targetSize(size, base)
+  -- Each font is read once per call (LIB-IS-43): a first touch reads the string's object, the
+  -- string's font and that object's font; a warm refill reads the held object's font and the
+  -- string's object, and nothing else.
+  local base, face, own, flags, cur
+  if k then
+    base = st.obj[k]
+    face, own, flags = plainFont(base)
+  else
+    cur = fs:GetFontObject()
+    base, face, own, flags = ownObject(self, fs, cur)
+  end
+  if not (base and face) then return false end
+  local px = targetSize(size, own)
   if not px then return false end
-  if not k and select(2, plainFont(fs)) == px then return false end
-  local obj = paintRole(roleOf(self, role or "body"), px, base)
+  if not k and own == px then return false end
+  local obj = paintRole(roleOf(self, role or "body"), px, base, face, flags)
   if not obj then return false end
   if not k then holdString(self, tip, fs, base) end
-  if fs:GetFontObject() ~= obj then fs:SetFontObject(obj) end
+  if k then cur = fs:GetFontObject() end
+  if cur ~= obj then fs:SetFontObject(obj) end
   watch(tip)
   return true
 end

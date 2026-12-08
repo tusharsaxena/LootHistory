@@ -35,8 +35,10 @@
 --
 --   1. The first lookup is what loads. Every lookup calls Available() first, and Available() is the
 --      ONLY caller of C_AddOns.LoadAddOn("ForeverDB"), once a session. ForeverDB_Full loads only
---      when a host calls LoadFull(), its one caller of C_AddOns.LoadAddOn("ForeverDB_Full"), never
---      in combat. Nothing loads at file load or at login. IsLoaded(), Status() and FullStatus()
+--      when a host calls LoadFull(), its one caller of C_AddOns.LoadAddOn("ForeverDB_Full"). Neither
+--      load runs in combat: each refuses with "combat", not kept, so a later call tries again
+--      (Available() from minor 6, LKA-21; LoadFull() since minor 4). Nothing loads at file load
+--      or at login. IsLoaded(), Status() and FullStatus()
 --      never load: they are the diagnostics' reads.
 --   2. WoW Forever only. "Is this WoW Forever" is answered by LibKa0s-Compat-1.0's IsForever,
 --      looked up at call time (clients-§3); without Compat the answer is "not Forever". On any other
@@ -60,7 +62,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 5
+local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -142,12 +144,19 @@ local nameIndex, questIndex
 -- built from.
 local geoIndex, spwMemo
 
+-- True while InCombatLockdown() (read bare, at call time) answers true.
+local function inCombat()
+  local combat = InCombatLockdown
+  return type(combat) == "function" and combat() and true or false
+end
+
 local function evaluate()
   if not isForever() then return false, "client" end
   local A = addons()
   if not exists(A) then return false, "missing" end
   if not loadedNow(A) then
     if not A.LoadAddOn then return false, "missing" end
+    if inCombat() then return false, "combat" end
     local loaded, reason = A.LoadAddOn(ADDON)
     if not loaded then return false, str(reason) or "failed" end
   end
@@ -160,18 +169,22 @@ end
 --- `true, nil` when it is loaded and its global is a table. Otherwise `false` and the reason:
 --- `"client"` (not WoW Forever, through Compat's IsForever; without Compat, not Forever),
 --- `"missing"` (the client does not know the addon), the client's own LoadAddOn reason
---- (`"DISABLED"`, `"DEP_MISSING"` and the rest; `"failed"` when it gives none), or `"reshaped"`
---- (it loaded, but `ForeverDB` is not a table).
+--- (`"DISABLED"`, `"DEP_MISSING"` and the rest; `"failed"` when it gives none), `"reshaped"`
+--- (it loaded, but `ForeverDB` is not a table), or `"combat"` (minor 6, LKA-21: the addon is not
+--- loaded and InCombatLockdown() answers true, so nothing loads now).
 ---
 --- The FIRST call does the work and is the one place this library calls
 --- `C_AddOns.LoadAddOn("ForeverDB")`, and only when the addon is not already loaded; the answer is
---- kept for the session, so later calls cost nothing and never load again. A load is some 12 MB, so
+--- kept for the session, so later calls cost nothing and never load again. `"combat"` is the one
+--- answer never kept: the next call out of combat loads. An addon another addon already loaded
+--- answers in combat too, since there is no load to refuse. A load is some 12 MB, so
 --- a host makes its first call where the player asked for the feature, never at login.
 ---
 --- @return boolean ok, string|nil reason
 function lib.Available()
   if not cached then
     local ok, reason = evaluate()
+    if reason == "combat" then return false, "combat" end
     cached = { ok, reason }
   end
   return cached[1], cached[2]
@@ -1092,13 +1105,13 @@ end
 --- session (nothing, when another addon already loaded it) and keeps the answer: `true, nil`, the
 --- client's load reason, or `"reshaped"` when `ForeverDBFull` is still not a table. A load it made
 --- is measured for FullCost(): `collectgarbage("count")` before and after, and `debugprofilestop()`
---- when the client has it. When to call it is the host's policy, never this library's.
+--- when the client has it. Refusing in combat is this library's policy, for this load and for
+--- Available()'s (minor 6); when outside combat to call it is the host's.
 ---
 --- @return boolean ok, string|nil reason
 function lib.LoadFull()
   if fullCached then return fullCached[1], fullCached[2] end
-  local combat = InCombatLockdown
-  if type(combat) == "function" and combat() then return false, "combat" end
+  if inCombat() then return false, "combat" end
   if not isForever() then return false, "client" end
   if not lib.Available() then return false, "base" end
   local status = lib.FullStatus()

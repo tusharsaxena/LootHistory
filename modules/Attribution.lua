@@ -179,29 +179,43 @@ end
 -- the intent -- one LOOT_READY can deliver several items -- and it is why this reads like a peek.
 -- The loot window is the exception: it is counted down a line at a time, so a line past its slot
 -- count cannot borrow it. A fresh stamp of another source outranks it.
-function Attribution:Consume()
-  local c, now = State.lootContext, GetTime()
-  local w = State.lootWindow
+-- Consume's first half (LH-87 split it out of one function): the context the next loot line takes.
+-- An expired or used-up loot window is dropped; an open one is counted down a line when no fresh
+-- stamp outranks it (a stale stamp, or a stamp of the window's own source), and answers in its place
+-- when the stamp is stale. nil when neither the stamp nor a window is live.
+local function spendWindow(now)
+  local c, w = State.lootContext, State.lootWindow
   if w and (w.left <= 0 or w.expires < now) then w, State.lootWindow = nil, nil end
   local fresh = c and c.expires >= now
   if w and (not fresh or c.source == w.source) then
     w.left = w.left - 1
-    if not fresh then c = w end
-    fresh = true
+    return fresh and c or w
   end
-  if fresh then
+  if fresh then return c end
+  return nil
+end
+
+-- A catch with no loot window (WoW Forever, the owner's /lh debug of 2026-11-27: the Fishing cast
+-- logged, then the catch's loot line ~20 s later with no LOOT_OPENED between): a line with no fresh
+-- context inside a Fishing cast's FISHING_TTL is the catch. Any fresher stamp (a kill's window, a
+-- vendor, mail) outranks it, in Consume. The catch's own further lines share it for LOOT_LINE_GRACE.
+local function fishingCatch(now)
+  local fishing = State.fishingUntil
+  if not (fishing and fishing >= now) then return false end
+  State.fishingUntil = math.min(fishing, now + Constants.LOOT_LINE_GRACE)
+  return true
+end
+
+function Attribution:Consume()
+  local now = GetTime()
+  local c = spendWindow(now)
+  if c then
     if NS.State.debug and NS.Debug then
       NS.Debug("Attr", "consume -> %s (%s)%s", c.source, c.confidence, detailStr(c.detail))
     end
     return c.source, c.detail, c.confidence
   end
-  -- A catch with no loot window (WoW Forever, the owner's /lh debug of 2026-11-27: the Fishing cast
-  -- logged, then the catch's loot line ~20 s later with no LOOT_OPENED between): a line with no fresh
-  -- context inside a Fishing cast's FISHING_TTL is the catch. Any fresher stamp (a kill's window, a
-  -- vendor, mail) outranks it above. The catch's own further lines share it for LOOT_LINE_GRACE.
-  local fishing = State.fishingUntil
-  if fishing and fishing >= now then
-    State.fishingUntil = math.min(fishing, now + Constants.LOOT_LINE_GRACE)
+  if fishingCatch(now) then
     if NS.State.debug and NS.Debug then NS.Debug("Attr", "consume -> FISHING (a Fishing cast, no loot window)") end
     return Constants.SourceType.FISHING, nil, Constants.Confidence.CERTAIN
   end

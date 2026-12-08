@@ -268,6 +268,71 @@ function HT.BuildModel(filter, expanded, sortKey, sortAsc, groupBy, collapsed)
   return lines
 end
 
+-- ── export (LibKa0s#122) ──
+
+local function round(x) return x and math.floor(x + 0.5) or nil end
+local function exportMoney(c) return c and NS.Export.Money(round(c)) or "" end
+local function exportCount(key, n)
+  if key == "g" then return exportMoney(n) end
+  return n ~= nil and tostring(n) or ""
+end
+local function exportHolder(h)
+  if h == NS.Constants.WARBAND_HOLDER then return NS.Constants.ACCOUNT.holder end
+  return h
+end
+-- Every thing open, whatever the pane has expanded: an export carries the data, not the viewport.
+local ALL_OPEN = setmetatable({}, { __index = function() return true end })
+
+--- The Holdings view as a LibKa0s-Export-1.0 table: the lines HT.BuildModel answers for the filter,
+--- sort and group, with every group and every thing open (a collapsed group is exported too). One
+--- row per thing; `perHolder` one row per thing x holder, with Holder, Count, Containers and Scanned.
+--- A Group column leads only when the view is grouped. Money is plain, its raw copper beside it.
+function HT.ExportTable(filter, sortKey, sortAsc, groupBy, perHolder)
+  local lines = HT.BuildModel(filter, ALL_OPEN, sortKey, sortAsc, groupBy, nil)
+  local rows, group, thing = {}, nil, nil
+  for _, l in ipairs(lines) do
+    if l.kind == "header" then group = l.label
+    elseif l.kind == "thing" then
+      thing = l
+      if not perHolder then rows[#rows + 1] = { group = group, t = l } end
+    elseif perHolder and thing then
+      rows[#rows + 1] = { group = group, t = thing, h = l }
+    end
+  end
+  local cols = {}
+  if HT.GroupMode(groupBy) ~= "none" then
+    cols[#cols + 1] = { key = "group", label = "Group", export = function(r) return r.group end }
+  end
+  local function add(c) cols[#cols + 1] = c end
+  add({ key = "name", label = "Name", export = function(r) return r.t.name end })
+  add({ key = "ilvl", label = "iLvl", align = "RIGHT", export = function(r) return r.t.ilvl end })
+  add({ key = "quality", label = "Quality", export = function(r) return r.t.qualityLabel end })
+  add({ key = "type", label = "Type", export = function(r) return r.t.itemType end })
+  add({ key = "subtype", label = "SubType", export = function(r) return r.t.itemSubType end })
+  add({ key = "ah", label = "AH price", align = "RIGHT", export = function(r) return exportMoney(r.t.ahUnit) end,
+    raw = function(r) return round(r.t.ahUnit) end })
+  add({ key = "total", label = "Total", align = "RIGHT", export = function(r) return exportCount(r.t.key, r.t.total) end,
+    raw = function(r) return r.t.total end })
+  add({ key = "value", label = "Value", align = "RIGHT", export = function(r) return exportMoney(r.t.value) end,
+    raw = function(r) return round(r.t.value) end })
+  if perHolder then
+    add({ key = "holder", label = "Holder", export = function(r) return exportHolder(r.h.holder) end })
+    add({ key = "count", label = "Count", align = "RIGHT", export = function(r) return exportCount(r.t.key, r.h.count) end,
+      raw = function(r) return r.h.count end })
+    add({ key = "containers", label = "Containers", export = function(r) return HT.FormatContainers(r.h.containers) end })
+    add({ key = "scanned", label = "Scanned",
+      export = function(r) return r.h.scannedAt and date("%Y-%m-%d %H:%M", r.h.scannedAt) or "" end,
+      raw = function(r) return r.h.scannedAt end })
+  end
+  return { title = perHolder and "Holdings per character" or "Holdings", columns = cols, rows = rows }
+end
+
+--- The export for the pane's current filter, sort and group (`perHolder` as HT.ExportTable).
+function HT:CurrentExport(perHolder)
+  local filter = NS.Browser and NS.Browser.CurrentFilter and NS.Browser:CurrentFilter("Holdings") or {}
+  return HT.ExportTable(filter, self.sortKey, self.sortAsc, self.groupBy, perHolder)
+end
+
 -- The tooltip a thing line shows on hover: the item's own (its stored link, else a bare item
 -- string), the currency's, or a plain title with the formatted amount for gold. A holder line
 -- shows none. Every call goes through core/Compat.lua, presence-gated.
@@ -678,7 +743,7 @@ NS.Browser:RegisterTab{ name = "Holdings", order = 40,
   pick = function(item) NS.Browser.PickName(item) end,
   -- Holdings are current state: no Date, Source, Bound or Zone applies (spec §8.2). Group is live,
   -- over this tab's own modes and its own value (P6; see HT.GROUPS).
-  filters = { search = true, quality = true, type = true, subtype = true, char = true, group = true },
+  filters = { search = true, quality = true, type = true, subtype = true, char = true, group = true, export = true },
   groups = HT.GROUPS,
   group = function() return HT.groupBy end,
   setGroup = function(mode) HT:SetGroupBy(mode) end,
@@ -687,4 +752,12 @@ NS.Browser:RegisterTab{ name = "Holdings", order = 40,
   applyView = applyView,
   charSource = "holders",
   build = function(pane) HT:Attach(pane) end,
-  refresh = function() HT:Refresh() end }
+  refresh = function() HT:Refresh() end,
+  -- What the pane lists, every group and thing open, as one row per thing or one per thing and
+  -- holder, in every format (LibKa0s#122).
+  export = function(title)
+    return NS.Export:Open({ title = title, datasets = {
+      { key = "currentView", label = "Current View", get = function() return HT:CurrentExport(false) end },
+      { key = "byHolder", label = "Current View, per character", get = function() return HT:CurrentExport(true) end },
+    } })
+  end }

@@ -28,9 +28,10 @@ The standard narrowed this to `enable` and `help` at v2.56.0 and **reversed it**
 case that settled the reversal was the smallest one, `/lh` on a disabled addon returning a refusal
 instead of the one surface it can be switched back on from by hand. This addon builds its
 `liveVerbs` from `lib.LIVE_VERBS`, so it takes the library's set rather than a copy that could drift,
-and adds one host verb: `profile` (Slash minor 17) lists and switches profiles while disabled, because
+and adds two host verbs: `profile` (Slash minor 17) lists and switches profiles while disabled, because
 `settings.enabled` is per profile and the profile a player switches to may be the one where the
-addon is on.
+addon is on; and `probe` (LH-91), reserved but not on the library's set, a diagnostic the standard
+lets a host keep live (slash-commands-§2), as its `debug probe` alias always was.
 
 **A disabled addon refuses a feature verb** (slash-commands-§2's SHOULD, which survived the
 reversal and is the only refusal in the disabled state). While `settings.enabled` is `false`,
@@ -40,7 +41,7 @@ nothing else. The gate is **one gate**, wrapped round each feature handler as `N
 positional walk the library-less install falls back to, and a direct call on the triple — and a verb
 declared tomorrow is gated by default. The live set is named once, as data (`LIVE_WHILE_DISABLED`),
 and is `lib.LIVE_VERBS` restated (Slash minor 17): `help`, `config`, `version`, `enable`,
-`disable`, `debug`, `perf`, `diagnostics` and the schema CLI, plus the host verb `profile`. `diagnostics` joined the set at
+`disable`, `debug`, `perf`, `diagnostics` and the schema CLI, plus the host verbs `profile` and `probe` (LH-91). `diagnostics` joined the set at
 LibKa0s v1.60.0 because a disabled addon is the one a player is most likely to be reporting; the
 report's sections read state only, take no hold and register nothing, and say which parts are stood
 down; the run turns session logging on first when it is off, which is the debug flag, not the addon
@@ -96,7 +97,7 @@ and `tests/test_perf.lua` drives the `perf` hold through the harness.
 | The Reconciler's ledger state: dirty bits, readable containers, claims, recent-row coalescing map, memoized reasons, settle hold, the flush and recheck fuses, currency accumulators (`pendingCur`, `curGain`, `curLoss`), `pendingTransfer`, `loginPending` | `Reconciler:Disable` / `DisableCapture`, both through `Reconciler:ResetState` |
 | The `perf` hold: LibKa0s-Perf's Suspend takes the latch, and everything above goes down with it; Resume stands it back up and the Reconciler schedules a resume scan, so changes made while held land as `UNTRACKED` | `NS.StandDown` / `NS.StandUp` |
 | Attribution's per-unit spell frame (`UNIT_SPELLCAST_SUCCEEDED`, `player`) | `Attribution:Disable` |
-| Every deferral the addon armed — the retention prune, the rollup seed and prune, the bound-state repair, the coalesced repaints (Browser, Insights, Timeline), the Reconciler's flush fuse, the reputation seed and its combat retry, and the five-second reset offer | `NS.CancelDeferrals`, over the handles `NS.After` tracks |
+| Every deferral the addon armed — the retention prune, the rollup seed and prune, the bound-state repair, the coalesced repaints (Browser, Insights, Timeline), the Reconciler's flush fuse, the reputation seed and its combat retry, the skin notice's combat retry (the library's `O.SkinNoticeArm` on `NS.After`, its arm told by `NS.CancelSkinNoticeRetry` too), and the five-second reset offer | `NS.CancelDeferrals`, over the handles `NS.After` tracks |
 | The History window, the export modal and the debug console | `NS.StandDown`, and kept down by the first rung of `B:VisibilityAllows` |
 
 **A capture switch turned off unregisters, the same as `trackLedger`.** Unticking **Record
@@ -122,7 +123,7 @@ anything that has a real unregister.
 
 **The holdings tooltip's post calls are the third funnel** (#34). `modules/HoldingsTip.lua` installs, through LibKa0s-TooltipBlock-1.0's `TB.HookType`, one `TooltipDataProcessor.AddTooltipPostCall` for the Item data type and one for Currency, once per session, and the library hooks each tooltip's `OnHide` and `OnTooltipCleared` with `HookScript` the first time the block draws on it. None of these has a removal. Both post calls land in `NS.HoldingsTip.OnTooltip`, whose first rung is `NS.IsStoodDown()`, so a tooltip built while the addon is down gets no block. The `HookScript` bodies only clear the block's weak never-twice mark and put its rule and line fonts back: they draw nothing and write no addon state, so they carry no gate. Step 6 of the suite below drives an item post call on a stood-down addon and asserts no line. They are not `NS.HOOK_ROWS` rows: that table is the capture seam the simulator replays.
 
-**Modules that register nothing have no `Disable`, by ruling.** `modules/Escrow.lua` (which only appends Reconciler steps), `modules/LedgerFormat.lua` (pure helpers) and `modules/AnalyticsLedger.lua` (drawn by the Insights tab, owns no events) hold no registration, so `tests/test_disabled.lua` has nothing to survey for them; the Reconciler's `Disable` clears the escrow-related state they read.
+**Modules that register nothing have no `Disable`, by ruling.** `modules/Escrow.lua` (which only keeps the scan, plan and commit steps the Reconciler's pass runs), `modules/LedgerFormat.lua` (pure helpers) and `modules/AnalyticsLedger.lua` (drawn by the Insights tab, owns no events) hold no registration, so `tests/test_disabled.lua` has nothing to survey for them; the Reconciler's `Disable` clears the escrow-related state they read.
 
 **`NS.After` replaced bare `C_Timer.After` for the addon's own deferrals**, and that is load-bearing
 rather than tidy: the retention prune is a SavedVariables write on a five-second fuse lit by

@@ -41,7 +41,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Schema-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Schema-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -259,7 +259,7 @@ end
 ---   resetExempt   set       { [path] = true }: rows a SWEEP must not reset
 ---   writeThrough  array     { path, ... }: row-less paths Set still stores (read ONCE, at :New)
 ---   L             table     overrides lib.STRINGS by key (raw keys only; see text() below)
-function lib:New(descriptor)
+function lib.New(_, descriptor)
   local d = type(descriptor) == "table" and descriptor or {}
   if type(d.rows) ~= "table" then
     error(MAJOR .. ": descriptor.rows must be a table", 2)

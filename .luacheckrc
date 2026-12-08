@@ -159,6 +159,7 @@ files["core/LootHistory.lua"] = { ignore = { "212/self" } }
 -- The published module tables. Each reads its own state through the file's upvalue rather than the
 -- receiver: Database through `local Database`, Browser through `local B`, and so on.
 files["core/Database.lua"]        = { ignore = { "212/self" } }
+files["core/DatabaseMigrations.lua"] = { ignore = { "212/self" } }
 files["modules/Attribution.lua"]  = { ignore = { "212/self" } }
 files["modules/AttributionOut.lua"] = { ignore = { "212/self" } }
 files["modules/AuctionPrice.lua"] = { ignore = { "212/self" } }

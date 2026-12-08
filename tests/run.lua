@@ -77,7 +77,10 @@ local SUITES = {
   "test_ledgerformat",
   "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_attribution", "test_attribution_out",
   "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_toast_template", "test_toast_slot_string", "test_farm_model", "test_farm_insights", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
-  "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable", "test_export", "test_debuglog",
+  "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
+  -- The History test mode's switch, peeled out of test_browsertable (LH-105): straight after it.
+  "test_browsertable_testmode",
+  "test_export", "test_debuglog",
   -- Frame layering (frame-layering, item 030): the LAYERS table and where each own frame sits.
   -- Builds its own layer-recording instance, so its slot is free.
   "test_layers",
@@ -95,7 +98,7 @@ local SUITES = {
   -- The four independent test-mode parts and the Master controls test-all act (#50, F68, F69).
   -- After test_locks; it opens the History window and the farm panel and closes them again.
   "test_testmode",
-  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_autocomplete", "test_testdata", "test_views", "test_panel", "test_panel_filters", "test_panel_auction",
+  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_views", "test_panel", "test_panel_filters", "test_panel_auction",
   -- The General page's Keybindings tab (options-ui-§20). After the panel suites, which build the page.
   "test_panel_keybinds",
   -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
@@ -326,6 +329,8 @@ Kit.setSurfaceSource{
   -- resolved major unchanged as NS.Item / NS.Pool, so each stub mirrors the library table itself.
   ["LibKa0s-Item-1.0"]     = mocks.LibStub("LibKa0s-Item-1.0", true),
   ["LibKa0s-Pool-1.0"]     = mocks.LibStub("LibKa0s-Pool-1.0", true),
+  -- core/IconBrowserSetup.lua publishes the resolved library table as NS.IconBrowserLib (LH-68).
+  ["LibKa0s-IconBrowser-1.0"] = mocks.LibStub("LibKa0s-IconBrowser-1.0", true),
 }
 
 -- The kit's diagnostics contract (tests/_kit/test_diagnostics_contract.lua) runs against THIS

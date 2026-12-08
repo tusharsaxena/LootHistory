@@ -11,15 +11,16 @@ the date and the client build.
 
 ## The probe verbs
 
-`/lh debug probe` records most of these facts by itself, so one play session answers most of the
-sheet:
+`/lh probe` records most of these facts by itself, so one play session answers most of the
+sheet. It is a top-level verb (slash-commands-§2, LH-91); `/lh debug probe` is its alias and runs the
+same act. It answers while the addon is disabled:
 
 | Verb | What it does |
 |---|---|
-| `/lh debug probe start` | Starts recording, stamps the record with the client key, its version and build, and the addon version, and writes a `start` entry. |
-| `/lh debug probe stop` | Stops recording: every probe event unregistered, every pending bank snapshot canceled. |
-| `/lh debug probe status` (or bare `/lh debug probe`) | One chat line: running or stopped, entries against the cap, dropped count, client and build. |
-| `/lh debug probe clear` | Drops the record. While running, recording goes on in a fresh record. |
+| `/lh probe start` | Starts recording, stamps the record with the client key, its version and build, and the addon version, and writes a `start` entry. |
+| `/lh probe stop` | Stops recording: every probe event unregistered, every pending bank snapshot canceled. Reports the status line. |
+| `/lh probe status` (or bare `/lh probe`) | The status line, written to the debug console as a report (`D:Report`, with one chat pointer): running or stopped, entries against the cap, dropped count, client and build. |
+| `/lh probe clear` | Drops the record and reports the status line. While running, recording goes on in a fresh record. |
 
 The record is `db.global.probe` inside `LootHistoryDB`. There is no new SavedVariables global. It
 holds at most 500 entries (`NS.Probe.CAP`) and drops the oldest first, counting them in `dropped`; a `start` entry is never the one dropped, so its facts survive a long session.
@@ -32,11 +33,11 @@ This is the one place the addon keeps raw chat text, and only while you have sta
 `_forever_/WTF/Account/<account>/SavedVariables/LootHistory.lua` (`_retail_` for the Retail
 answers) and find `["probe"]` under `["global"]`. Each entry has a `kind` and a `t` (`time()`).
 
-**A session that answers the sheet.** On WoW Forever: `/lh debug probe start`; visit a banker
+**A session that answers the sheet.** On WoW Forever: `/lh probe start`; visit a banker
 twice and close the bank between visits; loot a mob solo and in a dungeon; win a group roll; open
 a trade with another player; send a mail to an alt; transfer a currency to an alt if any is
 transferable; zone into a dungeon; gain some reputation (a quest turn-in, a few kills); `/reload`
-and start the probe again at once (P13); `/lh debug probe stop`; log out. Then do the P1, P2, P9 and P13
+and start the probe again at once (P13); `/lh probe stop`; log out. Then do the P1, P2, P9 and P13
 parts again on Retail.
 
 | `kind` | When | What it holds | Probes |
@@ -113,7 +114,9 @@ account-wide, set the `account` flag in the Forever test data (`modules/TestData
 `modules/SimWorld.lua`). Result:
 
 **P6. The guild vault.** BankLedger's probe (`/bl debug probe`). Loot History records guild
-deposits and withdrawals only through its bank model, so nothing here reads the vault. Result: n/a.
+deposits and withdrawals only through its bank model, so nothing here reads the vault and this
+addon has nothing of its own to check: the owner records n/a here once BankLedger's probe confirms it.
+Result:
 
 **P7. The trade partner's and the mail recipient's forms.** Forever. Recorded: `trade`, `mail`.
 Read whether `UnitName("NPC")` answers "First", "Surname" during a trade, and how a typed recipient
@@ -171,7 +174,8 @@ Result:
 
 ## The toast feeds' questions (#38)
 
-The `start` entry records the first two; the third needs an XP gain in combat.
+The `start` entry records the first two; the third needs an XP gain in combat, and the fourth a
+skill scan with a collapsed header.
 
 - **FOREVER-T1, the alert events.** `start.alerts.present` and `start.alerts.registered`: which of
   `SHOW_LOOT_TOAST`, `SHOW_LOOT_TOAST_UPGRADE` and `SHOW_LOOT_TOAST_LEGENDARY_LOOTED` AlertFrame has
@@ -182,6 +186,18 @@ The `start` entry records the first two; the third needs an XP gain in combat.
   Result:
 - **FOREVER-T4, XP in combat.** A `progress` entry for `PLAYER_XP_UPDATE` during a fight, then a
   toast with the XP gain: the reads are plain in combat (no secret). Result:
+- **FOREVER-T5, the skill scan's own echo (LH-101).** `Compat.ListSkillLines` (`core/CompatGain.lua`)
+  expands every collapsed skill header and collapses it again. If those calls fire
+  `SKILL_LINES_CHANGED`, the skill feed's coalesced scan (`modules/Progress.lua`, 0.5 s) wakes on its
+  own echo and rescans about twice a second for as long as a header stays collapsed. With the skill
+  feed on (the default), collapse at least one header in the Skills pane and close the pane, then
+  `/lh probe start` and trigger one scan: gain a skill point, or `/reload` and start the probe
+  again at once (as P13 does). Open nothing and wait 5 s, then `/lh probe stop`. Read the
+  `progress` entries: one `SKILL_LINES_CHANGED` per real change is clean; a run of them about 0.5 s
+  apart with nothing opened is the echo, and a finding. Safe default: no echo guard (the scan runs
+  out of combat only, one walk a pass). A finding gets the fix designed in LH-101:
+  `ListSkillLines` answers whether it expanded a header, the scan then stamps a 0.5 s echo window,
+  and `SKILL_LINES_CHANGED` inside it is ignored (`CHAT_MSG_SKILL` unchanged). Result:
 
 ## The smaller questions the port left open
 

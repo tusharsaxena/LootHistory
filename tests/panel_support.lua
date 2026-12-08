@@ -174,7 +174,44 @@ local function withCanvas(px, fn)
   if not ok then error(err, 0) end
 end
 
+-- ── a note's gap (LibKa0s#127) ────────────────────────────────────────────────────────────────
+
+--- The newest container whose children hold `w`, and `w`'s index in it, or nil. The kit's AceGUI
+--- records children but no parent.
+local function parentOf(w)
+  local made = AceGUI.__created
+  for i = #made, 1, -1 do
+    local kids = made[i].children
+    if type(kids) == "table" then
+      for j, k in ipairs(kids) do if k == w then return made[i], j end end
+    end
+  end
+  return nil
+end
+
+--- The height of the library spacer right after `w` in its container, or nil when the next sibling
+--- is not one (a flush note), or `w` is last or unparented.
+local function gapUnder(w)
+  local parent, j = parentOf(w)
+  local nxt = parent and parent.children[j + 1]
+  local lib = mocks.LibStub("LibKa0s-Options-1.0", true)
+  if not (nxt and lib and lib.__isSpacer and lib.__isSpacer(nxt)) then return nil end
+  return nxt.height
+end
+
+--- The height of the library spacer right before `w` in its container, or nil.
+local function gapAbove(w)
+  local parent, j = parentOf(w)
+  local prev = parent and j > 1 and parent.children[j - 1]
+  local lib = mocks.LibStub("LibKa0s-Options-1.0", true)
+  if not (prev and lib and lib.__isSpacer and lib.__isSpacer(prev)) then return nil end
+  return prev.height
+end
+
 local M = {
+  parentOf       = parentOf,
+  gapUnder       = gapUnder,
+  gapAbove       = gapAbove,
   AceGUI         = AceGUI,
   show           = show,
   clickTab       = clickTab,

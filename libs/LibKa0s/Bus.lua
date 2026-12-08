@@ -41,7 +41,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Bus-1.0", 2
+local MAJOR, MINOR = "LibKa0s-Bus-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -76,7 +76,7 @@ local function byOrd(a, b) return a.ord < b.ord end
 ---                     host builds its bus long before its latch exists. While it answers truthy,
 ---                     `StandUp` is refused. Inside the latch's own `standUp` callback the latch has
 ---                     already recorded the edge, so it answers false there and the replay proceeds.
-function lib:New(descriptor)
+function lib.New(_, descriptor)
   local d = type(descriptor) == "table" and descriptor or {}
   if type(d.name) ~= "string" or d.name == "" then
     error(MAJOR .. ":New requires descriptor.name - the addon folder name", 2)
@@ -230,7 +230,7 @@ function lib:New(descriptor)
   ---
   --- Answers nil when AceEvent-3.0 is not in LibStub, resolved NOW rather than at file load, so a
   --- library loaded after this file is still found. Callers already treat nil as "no bus".
-  function B:NewTarget()
+  function B.NewTarget(_)
     local AceEvent = LibStub and LibStub("AceEvent-3.0", true)
     if not AceEvent then return nil end
     local t = {}
@@ -260,7 +260,7 @@ function lib:New(descriptor)
   --- Not guarded by `isDown`: taking registrations down is always safe, and a host may reach its
   --- teardown from AceAddon's OnDisable as well as from the latch. State first, then work, for the
   --- reason Lifecycle's edge() gives.
-  function B:StandDown()
+  function B.StandDown(_)
     local restamped = restampAll()
     if down then return 0, restamped end
     down = true
@@ -307,7 +307,7 @@ function lib:New(descriptor)
   --- `standUp` callback, and a raise would abort the rest of the host's rebuild. The host logs
   --- `rejected` through its debug seam. Only an entry recorded while down was never validated by a
   --- raw call, so in practice `rejected` is empty.
-  function B:StandUp()
+  function B.StandUp(_)
     local restamped = restampAll()
     if not down then return 0, {}, restamped end
     if isDown and isDown() then return 0, {}, restamped end

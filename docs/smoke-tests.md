@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 27 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers |
+| PANEL-1 to 28 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 8 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals |
 | CAP-1 to 40 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 56 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
+| HIST-1 to 57 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -56,7 +56,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 37 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 41 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48) |
+| FARM-1 to 42 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122) |
 | SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -479,6 +479,8 @@ face in itself. Pick one → the addon's text takes it at once, with no reload. 
 each row showing its bar; pick one, then press **Reset font** and **Reset texture** → both return to the
 skin's own. Fail: a stock list on a skinned panel, a row in the wrong face or with no bar, an empty
 list, or a Lua error. Result:
+
+**PANEL-28. Notes keep the row gap above the control under them (LibKa0s#127, RV-LootHistory).** `/lh config` → General → **Filters** → on each of Blacklist, Whitelist and Currency blacklist the description stands one row gap (8 px) above the add box, and **Clear all…** one row gap below the list (both were 6 px). General → **AH price**: the note above the table is spaced as before. **Toasts** → **Presets**: the intro sits a row gap above the **Preset** dropdown, and the last *What it sets* line a row gap above **Apply preset…** / **Stop preview** (both were flush). **Toasts** → **Layout**, an element whose slot has its own wording: the *This slot has its own wording* line sits a row gap above **Use the template here**. Fail: a note touching the control under it, a doubled gap, or a Lua error. Result:
 
 ## Profiles
 
@@ -1388,6 +1390,18 @@ as it fills. Move from one row straight onto the next → the tooltip follows th
 blinks off. Hover a toast, then move onto an item in your bags → the bag item's tooltip stays up.
 Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one left behind on the
 wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
+Result:
+
+**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. Insights → **Export** → **Export Insights**, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
+Result:
+
+**HIST-58. The Timeline exports its chart (LibKa0s#122, RV-LootHistory).** Timeline → pick Gold, range 30 d → **Export** is enabled → the modal reads **Export Timeline**, no Data set row, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**. Export CSV → paste into a spreadsheet: a **Holdings over time** block (Date, one column per line in the legend, Total last, each with its Raw copper column) and a **Flows** block (Date, In, Out), money as `Ng Ns Nc`, no coin icons. Hide a character in the legend, export again → its column is gone. Pick Today → the Date column carries the time too. Turn ledger tracking off (Settings, Capture) → Export prints why in chat and opens nothing. Fail: a texture code (`|T`) in a cell, a hidden line exported, or a Lua error.
+Result:
+
+**HIST-59. Holdings exports every group and thing (LibKa0s#122, RV-LootHistory).** Holdings → Group by Type, collapse one group, leave every thing closed → **Export** is enabled → the modal reads **Export Holdings**, Data set **Current View** and **Current View, per character**. Current View → CSV → a Group column first, one row per thing, the collapsed group's things included, AH price, Total and Value as `Ng Ns Nc` with their Raw copper. Per character → one row per thing and holder, with Holder, Count, Containers and Scanned. Group None → the Group column is gone. Fail: a collapsed group missing, a Group column ungrouped, coin icons, or a Lua error.
+Result:
+
+**HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Switch to **Insights** → Export → one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
 Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
@@ -2730,7 +2744,7 @@ shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world que
 pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on Behavior → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
-WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
+WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
@@ -2774,7 +2788,7 @@ for any gain, History still records, and the Toasts page still reads and writes 
 Lua error or a recording change. Result:
 
 **TOAST-21. Retail skill-ups on an expansion line.** Client: Retail. Raise a current expansion's
-profession a rank → a skill-up card with the right rank. Run `/lh debug probe start` and read
+profession a rank → a skill-up card with the right rank. Run `/lh probe start` and read
 `start.skills.professions` for that profession's line. Fail: no card, or a rank that is not the
 profession's. Result:
 
@@ -2978,7 +2992,7 @@ never on a level-up. On a build before #52 with **Upgrade** placed, update and l
 **Upgrade full**, its color kept. On **Retail** alone (WoW Forever's half is FOREVER-24): the Skill-up
 type's **Add element** offers **Expansion** and no **Proficiency**; place Expansion and raise a
 profession a rank → the skill line's expansion (e.g. *Khaz Algar*), not blank; then run
-`/lh debug probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
+`/lh probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
 `expansion` is what the client names for the base line (blank there means the element read the tier
 name, #52 E1b; record which). On the Skill-up type's slot string type `{proficiency}` → refused as *Not
 saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container**, and placed it reads
@@ -3618,6 +3632,16 @@ moment. Turn on `/lh farm test` → the tab opens on Sessions over every charact
 → the six sample sessions fill every tile, the trend and the four zone and subzone rows. Fail: a
 filter, the Measure or Gross / Net the numbers ignore, a saved view that forgets Insights, a sample with
 empty tables, or a Lua error. Result: PASS (owner, 2026-12-07)
+
+**FARM-42. The Details window exports a tab or all six (LibKa0s#122, RV-LootHistory).** Client: both.
+Open a saved session's **Details** → an **Export** button sits at the tab strip's right end, inside the
+window at its 760 px minimum. On **Items**, sort by Qty, click Export → the modal reads **Export Items**,
+Data set **This tab** and **All tabs**, every format. This tab → CSV → the rows in the Qty order, Vendor/u,
+Vendor, AH/u and AH as `Ng Ns Nc`, each with its Raw copper. All tabs → one book: Items, Money,
+Currencies, Costs, Activity and Log, a costs row negative, a Log money line reading `Ng Ns Nc looted`.
+Export from the **Log** tab while scrolled → the Log list still shows the same lines afterwards. Fail: a
+coin icon in a cell, the button clipped or over a tab, the Log list repainting wrong, or a Lua error.
+Result:
 
 ## Simulator
 
@@ -4357,7 +4381,7 @@ Result: PASS (owner, 2026-11-25)
 The WoW Forever port (LH-01 to LH-14, Ka0sAddonsCommonTasks
 `docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT/`, rulings R1 to R8) on the WoW Forever client,
 then its Retail regression checks. The probes each check leans on are in
-[`forever-probes.md`](forever-probes.md); run `/lh debug probe start` before a check that names one,
+[`forever-probes.md`](forever-probes.md); run `/lh probe start` before a check that names one,
 and leave the probe's `Result:` lines to the lead, who reads them from the SavedVariables file. You
 need a character with a surname (two words, "First Surname") and a second character on the same
 account. A check fails on any Lua error.
@@ -4372,7 +4396,7 @@ account. A check fails on any Lua error.
 
 **FOREVER-5. Two-word names (ruling D6, LH-03, LH-12).** Client: WoW Forever. On the character with a surname, loot an item → History's **Character** cell reads the whole "First Surname", with no realm and no hyphen; hover the Character column's header → the tooltip speaks of the "full name and surname". Log in on the second character and loot again → both show whole in the Character dropdown, on Holdings and in the Timeline legend. Mail an item to the alt, typing its "First Surname" → an **Alt Mail** loss on the sender and gain on the alt, never a plain Mail Sent (probe P7). Trade with another player → the row names them whole (probe P7). Insights › Loot By Character → hover a bar whose name is cut short → the tooltip shows the whole name. Fail: a realm on a Forever name, a surname read as a realm (`First-Surname`, or `First` alone), or a cut name with no full-name hover. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-6. The bank and the keyring (rulings R5 and R8, LH-08 to LH-10; probes P1, P2 and P3).** Client: WoW Forever. `/lh debug probe start`. At a banker, open the bank → Holdings' **Bank** column fills to what the bank shows. Deposit one item stack from your bags → one `↔ Transfer` row (Bags to Bank) and no gain or loss (TR-2 on Forever). Close the bank, open it again in the same session, then once more after a relog → no **Untracked** row appears when nothing changed, even on the first open after login. With keys in the keyring → they are counted in **Bags** on Holdings, and moving one in or out of the keyring writes no gain or loss. Record whether a key can be put in the bank (probe P3). A bag in a bank socket is ignored for now (ruling R6): note what Holdings shows for it. Fail: an empty Bank column after the bank opened, Untracked rows on an unchanged bank, or keys missing from Bags. Result: PASS (owner, 2026-11-24)
+**FOREVER-6. The bank and the keyring (rulings R5 and R8, LH-08 to LH-10; probes P1, P2 and P3).** Client: WoW Forever. `/lh probe start`. At a banker, open the bank → Holdings' **Bank** column fills to what the bank shows. Deposit one item stack from your bags → one `↔ Transfer` row (Bags to Bank) and no gain or loss (TR-2 on Forever). Close the bank, open it again in the same session, then once more after a relog → no **Untracked** row appears when nothing changed, even on the first open after login. With keys in the keyring → they are counted in **Bags** on Holdings, and moving one in or out of the keyring writes no gain or loss. Record whether a key can be put in the bank (probe P3). A bag in a bank socket is ignored for now (ruling R6): note what Holdings shows for it. Fail: an empty Bank column after the bank opened, Untracked rows on an unchanged bank, or keys missing from Bags. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-7. A group roll won (LH-11; probe P8).** Client: WoW Forever. With the probe running, in a group on group loot, win a Need or Greed roll → the item's History row reads **Roll**, not Kill or Other, and its name is the item, never `[Loot]`. Fail: a Lua error at the "You won" line, or the item recorded under another source. Result: PASS (owner, 2026-11-24)
 
@@ -4384,7 +4408,7 @@ account. A check fails on any Lua error.
 
 **FOREVER-11. The simulator (LH-05 to LH-07, LH-10).** Client: WoW Forever. SIM-3 on Forever, with `key` left out (FOREVER-4). `/lh sim start loot` → the kill is a **Defias Thug** in Stormwind City. `/lh sim start bank` → the scenario is the character bank alone, labeled **Bank**, with no warband deposit or withdraw. `/lh sim start social` → the alt mail, the alt trade and the currency transfer name the alt `Sampleblade Mockvale` and read as Alt Mail and Alt Trade; the stranger's trade names `Mockflame Samplewick` and reads as a plain trade (SIM-15 on Forever). `/lh sim start vendor` → its Disenchant step's materials read Disenchant. Then SIM-5: after `/reload`, no simulated row is left. Fail: a Rookery Bat, a Retail sample name, a warband step, or a simulated row left behind. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-12. The probe session (ruling R4, LH-13).** Client: both. On WoW Forever, run the session [`forever-probes.md`](forever-probes.md) describes: `/lh debug probe start`, two banker visits, solo and dungeon loot, a group roll won, a trade, a mail to an alt, a currency transfer if any is transferable, a dungeon zone-in, then `/lh debug probe stop` and log out. `/lh debug probe status` before the stop answers running, with an entry count under the cap of 500. The file's `LootHistoryDB.global.probe` holds the client stamp (`forever`, the version and build, the addon version) and at least the `start`, `interaction`, `bank`, `cue`, `chat` and `stop` kinds. On Retail, do the P1, P2 and P9 parts again (a banker visit and the `start` entry) → stamped `retail`. `/lh sim start loot` while the probe runs → the probe records nothing during the simulation, and `/lh debug probe start` during a simulation is refused. Fail: no record, a missing stamp, or a probe entry written during a simulation. Result: PASS (owner, 2026-11-24) on Retail
+**FOREVER-12. The probe session (ruling R4, LH-13).** Client: both. On WoW Forever, run the session [`forever-probes.md`](forever-probes.md) describes: `/lh probe start`, two banker visits, solo and dungeon loot, a group roll won, a trade, a mail to an alt, a currency transfer if any is transferable, a dungeon zone-in, then `/lh probe stop` and log out. `/lh probe status` before the stop answers running, with an entry count under the cap of 500. The file's `LootHistoryDB.global.probe` holds the client stamp (`forever`, the version and build, the addon version) and at least the `start`, `interaction`, `bank`, `cue`, `chat` and `stop` kinds. On Retail, do the P1, P2 and P9 parts again (a banker visit and the `start` entry) → stamped `retail`. `/lh sim start loot` while the probe runs → the probe records nothing during the simulation, and `/lh probe start` during a simulation is refused. Fail: no record, a missing stamp, or a probe entry written during a simulation. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
 **FOREVER-13. Running the `both` checks on Forever.** Client: WoW Forever. Every check in a theme whose Index row reads `both`, and not tagged `Client: Retail.`, runs on Forever too: record its Forever result on its own `Result:` line in that check, not here. Read Account where a check says Warband, and Account Bound where it says Warbound. Skip the steps that need something FOREVER-2 to FOREVER-4 list as absent: the warband bank and its gold (LED-2's warband half, and TL-7 and TL-17's Warband line unless an account holder exists), Mythic+ and the keystone (`M+ chests` in *Before you start*, SIM-3's `key`), bonus rolls, Milling and Prospecting (LOC-4). LED-P2-12 runs, and reads as FOREVER-3 says: the item's `OUT DECONSTRUCT` row shows Disenchanted. A skipped step is no fail. Where a check names a Retail item, currency, zone or sample character (TM-1's Everlight Crystal and Sunwell Cinder, CAP-21's Timewarped Badge and Nebulous Voidcore, SIM-5's Rookery Bat, `Sampleblade-Samplerealm`), use Forever's as FOREVER-10 and FOREVER-11 give them, or any Forever item of the same kind. Run the SKIN checks under the WoW Forever skin as well as the others. The checks tagged `Client: Retail.` are the SavedVariables upgrades, which a Forever install never meets because its database is born fresh (INSTALL-4, INSTALL-6 to INSTALL-8), Retail's sample names (TM-3, whose Forever form is FOREVER-10), Mythic+, the bonus roll and the keystone (CAP-7, CAP-8, CAP-14) and the warband bank (LED-6, LED-P2-02, TR-1). The LOC theme stays Retail's. Result: PASS (owner, 2026-11-24)
@@ -4393,7 +4417,7 @@ Result: PASS (owner, 2026-11-24) on WoW Forever
 
 R8 changed three things on both clients, each in its own commit: the bank part arms on the `CharacterBanker` interaction (LH-09), the bank waits for a per-container readiness guard and `C_Bank.CanViewBank(Enum.BankType.Character)` (LH-10), and money text goes through `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then plain text (LH-11). LH-11's roll-won parse also runs on both. These checks confirm Retail behaves as it did before the port.
 
-**FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh debug probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
+**FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show coin glyphs exactly as before the port (`C_CurrencyInfo.GetCoinTextureString`); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, glyphs of a different size than before, or a won roll recorded under another source. Result: PASS (owner, 2026-11-24)
 
@@ -4402,7 +4426,7 @@ R8 changed three things on both clients, each in its own commit: the bank part a
 ### The holdings tooltip on WoW Forever (#34)
 
 The two Forever facts the holdings tooltip assumes from the interface files
-([forever-quirks.md](forever-quirks.md), the two #34 rows).
+([forever-quirks.md](forever-quirks.md), the two rows from #34).
 
 **FOREVER-17. The item tooltip block on WoW Forever.** Client: WoW Forever. Hover an item in your
 bags that you also wear one of, and one in your bank → the **Ka0s Loot History** block draws, with no
@@ -4438,10 +4462,10 @@ toasts read only the vanilla profession lines (`C.PROFESSION_SKILL_LINES`).
 **FOREVER-20. Skill-ups from the profession lines only (FOREVER-T3).** Client: WoW Forever. Raise a
 profession a rank out of combat → one skill-up card with its name and new rank, not two. Raise a
 weapon skill → no card. Run
-`/lh debug probe start` and read `start.skills.skillLines` against the profession list. Fail: a
+`/lh probe start` and read `start.skills.skillLines` against the profession list. Fail: a
 weapon skill card, a doubled card, or no card. Result:
 
-**FOREVER-21. The alert hiding and its probe (FOREVER-T1).** Client: WoW Forever. `/lh debug probe
+**FOREVER-21. The alert hiding and its probe (FOREVER-T1).** Client: WoW Forever. `/lh probe
 start` → `start.alerts.present` is true and `start.alerts.registered` names the loot toast events
 AlertFrame has. Run TOAST-15 → a name it has is hidden and restored; one it has not is skipped with no
 error. Fail: a Lua error, or a pop-up hidden after the box goes off. Result:
@@ -4500,6 +4524,16 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
+
+Added by the LibKa0s v1.129.0 re-vendor's Export adoption (RV-LootHistory, ISS-LK122, 2026-12-08), awaiting the
+owner, on both clients: HIST-57, new (the library's export modal on History and Insights: the Format picker,
+TSV, Markdown and plain text), HIST-58, new (the Timeline
+export: the chart's lines and flows as a book) HIST-59, new (the Holdings export: every group and thing,
+per thing or per character), HIST-60, new (the Farm tab's sessions and insights export) and FARM-42, new (the
+Details window's Export: this tab or all six).
+
+Added by the LibKa0s v1.129.0 re-vendor (RV-LootHistory, 2026-12-08), awaiting the owner, on both clients:
+PANEL-28, new (the row gap under the Filters, Presets and element-editor notes, LibKa0s#127).
 
 Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-34 (an
 atlas typo refused, Escape after a refused commit brings the stored template back, the applies line keeps

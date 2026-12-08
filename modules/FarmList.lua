@@ -36,7 +36,7 @@ local CELL_PAD = 4
 -- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
 --
 -- Every farm window's hovers go through these three, so each is built on the Compat tooltip
--- helpers, placed beside its window (a body element, ARCHITECTURE.md *Tooltip placement*), hidden
+-- helpers, placed beside its window (a body element, docs/tooltip-placement.md), hidden
 -- on leave only while its element still owns the tooltip, and refused while the addon stands down.
 
 --- Show the tooltip descriptor `kind`, `a`, `b` for `owner`: "item" (a = link), "currency" (a = id),
@@ -227,6 +227,21 @@ function List:Sort()
   for i, e in ipairs(self.data) do dec[i] = { e = e, v = sortValue(col, e), i = i } end
   table.sort(dec, before(self.sortAsc))
   for i, d in ipairs(dec) do self.data[i] = d.e end
+end
+
+--- Every row the list holds, sorted, not just the visible slice List:Visible answers (an export
+--- carries the data, not the viewport; LibKa0s#122). The list's own table: read, never written.
+function List:Data() return self.data or {} end
+
+--- Sort `entries` in place on this list's sort column and direction, leaving the list's own rows
+--- alone, and answer them: the Farm tab's All Data export reads in the order Current View does.
+function List:SortRows(entries)
+  local saved = self.data
+  self.data = entries or {}
+  self:Sort()
+  local out = self.data
+  self.data = saved
+  return out
 end
 
 --- Replace the rows: sorted, then the visible slice bound.

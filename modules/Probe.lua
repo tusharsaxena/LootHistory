@@ -5,7 +5,8 @@ local P = NS.Probe
 -- The WoW Forever port's probe verbs (ruling R4, Ka0sAddonsCommonTasks
 -- docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT/00_DESIGN.md, "Probe verbs").
 --
--- `/lh debug probe start|stop|status|clear` (settings/Schema.lua's `debug` row). While started, this
+-- `/lh probe start|stop|status|clear` (settings/Schema.lua's `probe` row; `/lh debug probe` is its
+-- alias, slash-commands-§2, LH-91). While started, this
 -- file records the client facts the port's safe defaults rest on into ONE capped table under
 -- `db.global.probe` (never a new SavedVariables global), stamped with the client key and build. The
 -- owner plays, logs out, and the lead reads `WTF/Account/<acct>/SavedVariables/LootHistory.lua`.
@@ -494,25 +495,32 @@ function P.StatusLine()
   return line
 end
 
+--- The status read-out is a report (slash-commands-§2, debug-logging-§15, LH-91): written to the
+--- debug console through D:Report, with the library's one chat pointer. The start line, a refusal and
+--- the usage stay one chat line each.
+local function reportStatus(word)
+  NS.DebugLog:Report("Probe", "probe " .. word, function(out) out(P.StatusLine()) end)
+end
+
 local VERBS = {
   start = function()
     local ok, why = P.Start()
-    if ok then return NS.Print("probe started; /lh debug probe stop ends it. The record is saved at logout.") end
+    if ok then return NS.Print("probe started; /lh probe stop ends it. The record is saved at logout.") end
     if why ~= "simulation" then NS.Format("probe not started: %s", why) end
   end,
   stop = function()
     local ok, why = P.Stop()
-    if ok then return NS.Print(P.StatusLine()) end
+    if ok then return reportStatus("stop") end
     NS.Format("probe not stopped: %s", why)
   end,
-  status = function() NS.Print(P.StatusLine()) end,
-  clear = function() P.Clear(); NS.Print(P.StatusLine()) end,
+  status = function() reportStatus("status") end,
+  clear = function() P.Clear(); reportStatus("clear") end,
 }
 
---- `/lh debug probe <word>`; a bare probe is `status`.
+--- `/lh probe <word>`, and its alias `/lh debug probe <word>`; a bare probe is `status`.
 function P.OnVerb(word)
   word = word and tostring(word):lower() or ""
   local fn = VERBS[word ~= "" and word or "status"]
   if fn then return fn() end
-  NS.Print("usage: /lh debug probe start|stop|status|clear")
+  NS.Print("usage: /lh probe start|stop|status|clear")
 end

@@ -78,7 +78,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Launcher-1.0", 11
+local MAJOR, MINOR = "LibKa0s-Launcher-1.0", 12
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -398,7 +398,7 @@ end
 --- tooltip hint. Minor 2's rule that `isEnabled` needs a `disabledLine` goes with them.
 ---
 --- @return table  the launcher instance
-function lib:New(d)
+function lib.New(_, d)
   d = type(d) == "table" and d or {}
   checkDescriptor(d)
 
@@ -713,7 +713,7 @@ function lib:New(d)
   ---                  minimap button is registered. A host with LibDataBroker but no LibDBIcon
   ---                  still gets the broker plugin and `false` here, which is the honest answer:
   ---                  the section's headline surface, the button, is not there.
-  function Lb:Register()
+  function Lb.Register(_)
     if object and iconLib then return true end
 
     local LDB = LibStub and LibStub(LDB_MAJOR, true)
@@ -766,7 +766,7 @@ function lib:New(d)
   end
 
   --- Whether Register has fully wired the launcher.
-  function Lb:IsRegistered()
+  function Lb.IsRegistered(_)
     return (object and iconLib) and true or false
   end
 
@@ -775,7 +775,7 @@ function lib:New(d)
   --- Published because a host with a live value to show — a count, a state — updates the object's
   --- own fields, and because there is no other honest way for a suite to drive the click that
   --- both surfaces share. It is NOT an invitation to register a second one.
-  function Lb:Object()
+  function Lb.Object(_)
     return object
   end
 
@@ -786,7 +786,7 @@ function lib:New(d)
   --- Answers from the STORE rather than from the button, so it is still the right answer on a
   --- host where LibDBIcon never loaded — the Master-controls checkbox then reflects what the
   --- player chose rather than reading `true` because nothing contradicted it.
-  function Lb:IsShown()
+  function Lb.IsShown(_)
     local t = minimap or minimapTable(d)
     if not t then return true end
     return not t.hide
@@ -801,7 +801,7 @@ function lib:New(d)
   ---
   --- @return boolean  whether the button itself could be moved. `false` means the store was still
   ---                  updated and LibDBIcon simply is not there to act on it.
-  function Lb:SetShown(shown)
+  function Lb.SetShown(_, shown)
     local t = minimap or minimapTable(d)
     if t then t.hide = not shown end
     if not (iconLib and object) then return false end

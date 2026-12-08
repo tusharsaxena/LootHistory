@@ -1,4 +1,4 @@
-local _, NS = ...
+local ADDON, NS = ...
 NS.Panel = NS.Panel or {}
 local P = NS.Panel
 
@@ -20,7 +20,8 @@ local O = NS.Options
 -- → onChange); reads via :Get — the descriptor points at both.
 
 local ADDON_TAGLINE = "Records every item you loot, attributes its source, and lets you browse and analyze it."
-local LOGO_PATH     = "Interface\\AddOns\\LootHistory\\media\\logos\\loothistory.logo.tga"
+-- Built from the folder the client loaded this file from, never a hand-typed name (library-stack-§8).
+local LOGO_PATH     = "Interface\\AddOns\\" .. ADDON .. "\\media\\logos\\loothistory.logo.tga"
 local LOGO_SIZE     = 300  -- landing-page logo display size
 
 -- The layout constants moved to LibKa0s-Options-1.0's own LAYOUT table, which carries the SAME
@@ -320,7 +321,7 @@ local function addClearAll(scroll, tab)
     end
   end)
   clearRow:AddChild(clearBtn)
-  O.AddSpacer(scroll, 6)
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- the library's row gap, not a copied 6 (LibKa0s#127)
   scroll:AddChild(clearRow)
 end
 
@@ -329,10 +330,8 @@ local function makeFilterSection(ctx, tab)
   local scroll = O.EnsureScroll(ctx)
   -- No O.Section heading: the page is a tab strip now (options-ui-§13) and the tab IS the heading.
   -- A "Blacklist" heading under a tab called Blacklist is the page saying it twice.
-  local descLabel = acquire("Label")
-  descLabel:SetFullWidth(true); descLabel:SetText(tab.desc)
-  scroll:AddChild(descLabel)
-  O.AddSpacer(scroll, 6)
+  -- The library's note with its row gap (LibKa0s#127), in place of a raw Label and a copied 6.
+  O.TextRow(ctx, tab.desc, { gapBelow = true })
 
   -- `columns` (LibKa0s v1.47.0, OptionsWidgets minor 24; fitted to the canvas since v1.50.0,
   -- minor 27) comes from the LIST, not from here. All three ask for two.
@@ -604,7 +603,16 @@ local AFTER_GROUP = {
   ["AH price"]   = function(ctx) return P._buildAuctionTable(ctx) end,
   ["History"] = renderHistory,
 }
-AFTER_GROUP[NS.Schema.MASTER_GROUP] = NS.Schema.MasterAfterGroup
+
+-- The Master controls tab's block is settings/Schema.lua's (its MASTER_GROUP and MasterAfterGroup),
+-- read when a tab renders rather than at file load (LH-82, architecture-§3).
+local function afterGroup()
+  local S = NS.Schema
+  if S and S.MASTER_GROUP and AFTER_GROUP[S.MASTER_GROUP] == nil then
+    AFTER_GROUP[S.MASTER_GROUP] = S.MasterAfterGroup
+  end
+  return AFTER_GROUP
+end
 
 -- The afterSubgroup seam (OptionsFlow minor 2, LibKa0s#59). Capture's muted-source picker closes its
 -- Loot subsection (item 020, LOO-L04), above Ledger. The `settings.excludedSources` row it represents
@@ -697,7 +705,7 @@ local function renderGroupRows(ctx, group)
   -- `noHeadings`, exactly as RenderTabbedSchema renders an active tab: under a strip the tab IS the
   -- group's heading. A row's `subgroup` is NOT suppressed by it, which is what gives the Capture,
   -- AH price and Interface tabs their subsection headings.
-  O.RenderRows(ctx, rowsOfGroup(group), AFTER_GROUP, nil, RENDER_OPTS)
+  O.RenderRows(ctx, rowsOfGroup(group), afterGroup(), nil, RENDER_OPTS)
 end
 
 -- ── Renderers ───────────────────────────────────────────────────────────────────

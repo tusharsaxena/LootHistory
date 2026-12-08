@@ -1083,7 +1083,7 @@ Total.
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
 
-### test_escrow.lua (21)
+### test_escrow.lua (22)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
 - Escrow: taking mail splits own-origin (MOVE) from outside gains (IN)
@@ -1106,6 +1106,7 @@ Total.
 - Escrow: a second exit of the same item restarts the shared TTL clock (LH-11, LH-R-06)
 - Escrow: a genesis pass resolves no exit, even with a sale mail live (LH-11)
 - Escrow: a sale mail for another item leaves the exit pending (LH-11)
+- Escrow: loads above the Reconciler, and its steps are its own lists
 
 ### test_database.lua (91)
 
@@ -1374,7 +1375,7 @@ Total.
 - footer: every pane ends FOOTER.HEIGHT above the window's bottom edge
 - footer: the resize grip sits in the footer's corner, and the right line clears it
 
-### test_browsertable.lua (89)
+### test_browsertable.lua (80)
 
 - BrowserTable: CellText renders each column
 - BrowserTable: iLvl column shows level only when present
@@ -1435,13 +1436,6 @@ Total.
 - BrowserTable: the clamp's bounds ARE the slider's bounds
 - BrowserTable: the row height is clamped, because it comes from SavedVariables
 - BrowserTable: a corrupt row height falls back to the shipped one, never to nil
-- Test mode: ticking the box enters test mode and opens the History window
-- Test mode: unticking the box leaves it and never opens a closed window
-- Test mode: /lh test and the box drive the same switch and stay in step
-- Test mode: combat ends it with one line, unticks the box and opens nothing
-- Test mode: a refused start prints one line and leaves the box unticked
-- Test mode: a start in combat is refused from the player's combat flag, not the lockdown
-- Test mode: Reset all settings and /lh resetall both end it
 - BrowserTable: a Direction column follows Time, labeled and wide enough for glyph + Transfer
 - BrowserTable: the Direction cell paints glyph, label and color for IN/OUT/MOVE/legacy
 - BrowserTable: re-binding a pooled row from MOVE to IN leaves no stale glyph or color
@@ -1463,10 +1457,20 @@ Total.
 - BrowserTable: BrowserTableGroup.lua loads directly after BrowserTable.lua, members intact
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
+
+### test_browsertable_testmode.lua (9)
+
+- Test mode: ticking the box enters test mode and opens the History window
+- Test mode: unticking the box leaves it and never opens a closed window
+- Test mode: /lh test and the box drive the same switch and stay in step
+- Test mode: combat ends it with one line, unticks the box and opens nothing
+- Test mode: a refused start prints one line and leaves the box unticked
+- Test mode: a start in combat is refused from the player's combat flag, not the lockdown
+- Test mode: Reset all settings and /lh resetall both end it
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
-### test_export.lua (41)
+### test_export.lua (45)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
 - Export: BoundLabel maps tokens and nil
@@ -1509,6 +1513,10 @@ Total.
 - Export: a reputation row's CSV cells
 - Export: an appearance row's CSV cells
 - Export: InsightsCSV appends the progress rows last, only when the range holds them
+- export: History view offers csv and tsv, All Data and Current View
+- export: History TSV has the same header as the CSV, tab-joined
+- export: Insights table rows equal the CSV's lines, in all four formats
+- export: the export line names the format and data set, never the text
 
 ### test_debuglog.lua (21)
 
@@ -2073,7 +2081,7 @@ Total.
 - Timeline tab: maxLines caps the holders drawn
 - Timeline tab: typing in Search offers matching things, Gold first
 - Timeline tab: the pick is remembered in the saved view
-- Timeline tab: grays every filter but Search, Date and Character
+- Timeline tab: grays every filter but Search, Date and Character, and keeps Export
 - Timeline tab: a hover with no model or index hides the tooltip and does not raise
 - Schema: timelineMaxLines is a 2-16 slider under Interface, default 8
 - Timeline tab: a live repaint drops a hover left up, so the next tick re-hovers on the new data
@@ -2103,6 +2111,18 @@ Total.
 - Timeline tab: legend entries sit one even gap apart, the Total keeping its slot
 - Timeline tab: the Warband's legend entry takes the same gap as a character's
 - Timeline tab: a legend too wide for the pane wraps to a second row and the body makes room
+
+### test_export_views.lua (9)
+
+- export views: Timeline book has one column per visible series plus Total, in legend order
+- export views: Timeline gold raw is copper and export is plain money; a hidden series is not exported
+- export views: Timeline intraday mode stamps date and time
+- export views: Timeline flows table lists each day with in and out
+- export: Timeline no longer grays the Export button, and with no model says why
+- export: Timeline opens one Current View data set holding the book
+- export views: Holdings exports collapsed groups and closed things, with a Group column only when grouped
+- export views: Holdings per-character dataset has one row per thing x holder
+- export: Holdings no longer grays the Export button and offers two data sets
 
 ### test_autocomplete.lua (14)
 
@@ -2182,7 +2202,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (56)
+### test_panel.lua (57)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2240,8 +2260,9 @@ Total.
 - Panel: Open refuses during combat and never defers-and-replays
 - Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
 - Panel: the AH status colors are saturated, not muted
+- Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)
 
-### test_panel_filters.lua (22)
+### test_panel_filters.lua (23)
 
 - Panel: the Filters tab draws a SECONDARY strip and renders only the selected list
 - Panel: Filters: each list reads description, list, then Clear all… (item 020)
@@ -2265,6 +2286,7 @@ Total.
 - Panel: Filters: currency names resolve through the loot history, and a refusal says where names work
 - Panel: Filters: the candidates are the lists, then the loot history newest first, each id once
 - Panel: Filters: each add box's tooltip ends with the hint its refusal ends with
+- Panel: Filters: the description and Clear all sit a ROW_VSPACER from the list (LibKa0s#127)
 
 ### test_panel_auction.lua (3)
 
@@ -2568,7 +2590,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (36)
+### test_libka0s_releases.lua (37)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2606,8 +2628,9 @@ Total.
 - v1.125.0: the vendored minors and the kit revision match the release
 - v1.126.0: the vendored minors and the kit revision match the release
 - v1.128.0: the vendored minors and the kit revision match the release
+- v1.129.0: the vendored minors and the kit revision match the release
 
-### test_surface_parity.lua (22)
+### test_surface_parity.lua (27)
 
 - parity: the Core seam publishes the same NS members on both paths
 - parity: the Widgets seam publishes the same NS members on both paths
@@ -2631,8 +2654,13 @@ Total.
 - parity: each host-copy skin token is the live library's Ka0s Default value
 - parity: the degraded facade's FontFlags and HudFontSize answer what SetFont accepts
 - parity: the degraded facade draws today's edge, and the file-load markup still builds
+- parity: the Launcher seam reaches New on the live major, and the degraded load has no launcher
+- parity: the Charts seam reaches the members Insights calls, and the degraded load publishes nil
+- parity: the Tooltip seam reaches its four members live, and the degraded placers take the nil branch
+- parity: the TooltipBlock seam reaches its members live, and the degraded load draws no block
+- parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls
 
-### test_disabled.lua (29)
+### test_disabled.lua (31)
 
 - slash-commands-§7 step 1: enabled, the addon registers a NON-EMPTY set and draws
 - slash-commands-§7 step 3: disabling UNREGISTERS every event, unit-event and message the addon owns
@@ -2643,6 +2671,8 @@ Total.
 - slash-commands-§7 step 3: a held ledger-reset offer is dropped by NS.StandDown, never shown after
 - slash-commands-§7 step 3: an "Export first" re-ask does not pop the reset prompt during NS.StandDown
 - slash-commands-§7 step 4: every deferral the addon armed is CANCELED, not left to find a flag
+- slash-commands-§7 step 4: the skin notice's combat retry is CANCELED by the stand-down
+- LIB-PCS-25: the skin notice's combat retry is the library's O.SkinNoticeArm, put out by the stand-down
 - slash-commands-§7 step 5: the window goes down, and the SHOW LADDER is what keeps it down
 - slash-commands-§7 step 6: firing every event it used to watch writes nothing, prints nothing, draws nothing
 - slash-commands-§7 step 7: every RESERVED verb and /lh profile still answer, and the bare /lh opens the panel
@@ -2731,10 +2761,11 @@ Total.
 - diagnostics: the sim section while a session runs, with its stores and the last stop
 - diagnostics: the live sim section names the real seam's wrapped count and guarded keys
 
-### test_probe.lua (19)
+### test_probe.lua (20)
 
-- probe: bare and status print the status line; an unknown word prints the usage
-- probe: /lh debug probe start records under db.global.probe, stamped with the client
+- probe: /lh probe status reaches P.OnVerb and writes to the console, with one chat pointer
+- probe: bare and status report the status line, in both forms; an unknown word prints the usage
+- probe: /lh probe start records under db.global.probe, stamped with the client
 - probe: start registers every probe event on its own frame and stop unregisters them
 - probe: a second start and a stop while stopped are refused with a reason
 - probe: clear drops every entry; while running the record is stamped again and goes on
@@ -2915,7 +2946,7 @@ Total.
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
-### test_farm_details.lua (37)
+### test_farm_details.lua (41)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2953,12 +2984,16 @@ Total.
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
 - FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
+- FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
+- farm details: the Export button opens the modal titled for the shown tab
+- farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book
+- farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
 
-### test_farm_tab.lua (41)
+### test_farm_tab.lua (43)
 
 - FarmTab: registered at order 50, after Timeline and Holdings
-- FarmTab: honors Search, Character and Zone; every other control is grayed
+- FarmTab: honors Search, Character, Zone and Export; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
 - FarmTab: rows filter by Character, Zone and Search (name or zone); the open session is not listed
@@ -2998,8 +3033,10 @@ Total.
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
+- export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
+- export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_insights_view.lua (12)
+### test_farm_insights_view.lua (13)
 
 - FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
 - FarmInsights view: the switch is part of the tab's saved view
@@ -3013,6 +3050,7 @@ Total.
 - FarmInsights view: a By zone row's click filters the tab to that zone and subzone
 - FarmInsights view: the best tile's click opens that session's summary
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
+- export views: Farm insights book has Summary, By zone, Top items, Money
 
 ### test_toast_feed.lua (58)
 
@@ -3233,7 +3271,7 @@ Total.
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
-### test_panel_toast_presets.lua (19)
+### test_panel_toast_presets.lua (20)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3254,6 +3292,7 @@ Total.
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
 - Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)
 - Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
+- Presets tab: no note sits flush on the control under it (LibKa0s#127)
 
 ### test_sim_seam.lua (11)
 
@@ -3420,7 +3459,7 @@ Total.
 - sim checkbox: the window open and idle reads ticked; closing it unticks the box (R7-SIM)
 - sim checkbox: a running sim with its window hidden reads ticked (R7-SIM)
 - sim checkbox: unticking over an open, idle window closes it (R7-SIM)
-- sim checkbox: the sim window's OnShow and OnHide refresh the settings page (R7-SIM)
+- sim checkbox: the sim window's show and hide, by any route, refresh the settings page (R7-SIM)
 - sim checkbox: unticking stops the sim and closes its window; an untick while off does nothing
 - sim checkbox: a start or stop from elsewhere signals the settings refresh
 - sim checkbox: with the stub session the box reads unticked and ticking says the stub's line
@@ -3747,15 +3786,16 @@ Total.
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
-| test_escrow.lua | 21 |
+| test_escrow.lua | 22 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser.lua | 90 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
-| test_browsertable.lua | 89 |
-| test_export.lua | 41 |
+| test_browsertable.lua | 80 |
+| test_browsertable_testmode.lua | 9 |
+| test_export.lua | 45 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
@@ -3777,11 +3817,12 @@ Total.
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
+| test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_views.lua | 31 |
-| test_panel.lua | 56 |
-| test_panel_filters.lua | 22 |
+| test_panel.lua | 57 |
+| test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
 | test_panel_tooltip.lua | 32 |
@@ -3799,21 +3840,21 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 36 |
-| test_surface_parity.lua | 22 |
-| test_disabled.lua | 29 |
+| test_libka0s_releases.lua | 37 |
+| test_surface_parity.lua | 27 |
+| test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 25 |
-| test_probe.lua | 19 |
+| test_probe.lua | 20 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
-| test_farm_details.lua | 37 |
-| test_farm_tab.lua | 41 |
-| test_farm_insights_view.lua | 12 |
+| test_farm_details.lua | 41 |
+| test_farm_tab.lua | 43 |
+| test_farm_insights_view.lua | 13 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
@@ -3822,7 +3863,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 47 |
-| test_panel_toast_presets.lua | 19 |
+| test_panel_toast_presets.lua | 20 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 12 |
@@ -3848,4 +3889,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3285** |
+| **Total** | **3318** |

@@ -7,7 +7,7 @@ Spilled from [ARCHITECTURE.md](ARCHITECTURE.md#known-limitations) under document
 - **WoW Forever is built from its interface files, not yet measured in game.** Every Forever row in
   [module-map.md § Per-client features](module-map.md#per-client-features-clients-4) and [forever-quirks.md](forever-quirks.md) rests on the 1.60.1
   interface files and other addons' Forever code. Each has a safe default and a probe
-  (`/lh debug probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
+  (`/lh probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
   becomes a follow-up item (ruling R3), and in-client smoke on both clients is the owner's.
 - **The skill-up toast's Expansion source is unverified in game (#52 E1b).** A skill-up carries the
   base profession line (`GetProfessionInfo`'s seventh return, 186 for Mining), and
@@ -79,6 +79,14 @@ Spilled from [ARCHITECTURE.md](ARCHITECTURE.md#known-limitations) under document
 - **`trackLedger` is per profile, the ledger account-wide.** A character on a profile with Track holdings and losses off sees no holdings block, and the public API answers empty for it.
 - **Toasts for gains with no chat line wait for the ledger** (#38). Mail, vendor, auction-house and quest gains with no loot line, and all gold that is not looted, reach the toast feeds only through the holdings diff: they show only while **Track holdings and losses** is on, and a gain in combat shows after combat ends, when the diff runs.
 - **An experience jump of more than one level in one event reads short.** `Progress.XPDelta` adds what was left of the old level to the new level's progress, so a second level skipped in the same event is not counted.
+- **Turning off Loot History's alert hiding can undo another addon's suppression** (review F-006).
+  With **Hide Blizzard alerts** on (`settings.toasts.hideAlerts`, off by default),
+  `Compat.SuppressAlertEvents` records only the loot and money events AlertFrame had registered, and
+  `Compat.RestoreAlertEvents` re-registers every name it recorded (`core/CompatGain.lua`). A second
+  addon that suppresses the same events after Loot History finds them already unregistered, so when
+  Loot History's hiding turns off mid-session (the switch, every toast feed off, or the addon
+  disabled) it re-registers them and loot toasts draw twice, Blizzard's and the other addon's, until
+  `/reload`. An `IsEventRegistered` guard on restore would not help: the event is unregistered then.
 - **A chat line that lands after its diff has committed toasts twice.** The feed claim a gated chat gain posts is consumed by the diff; a line that arrives after the diff already waited its 1.5 s claim hold and wrote the change finds nothing to claim against. The Reconciler has the same exposure.
 - **A toast's plain click searches History by name.** It opens the History tab with the gain's name in Search (Gold for money) and leaves the tab's other filters alone, so the character, date, direction or minimum-quality filter can still hide the row. Experience and skill-up toasts have no row and do nothing on a plain click.
 - **Retail skill-ups on an expansion's profession line depend on what `GetProfessionInfo` reports** for that line (probe `skills`, smoke TOAST-21).

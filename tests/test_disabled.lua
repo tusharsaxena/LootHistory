@@ -506,6 +506,74 @@ test("slash-commands-§7 step 4: every deferral the addon armed is CANCELED, not
     setEnabled(true)
   end)
 
+test("slash-commands-§7 step 4: the skin notice's combat retry is CANCELED by the stand-down", function()
+  -- red under: the bare C_Timer.After retry in NS.MaybeShowSkinNotice (LH-93) -- it outlived the
+  -- stand-down and, once another addon had claimed the notice, wrote db.global.skinNotice from a timer.
+  -- (Its `_G.C_Timer` read also missed the loader env's C_Timer, so headless it never armed at all.)
+  local optionsLib = M.LibStub("LibKa0s-Options-1.0", true)
+  local g = NS.db.global
+  local savedSeen, savedClaim, savedLock = g.skinNotice, optionsLib.__noticeClaimed, M.InCombatLockdown
+  local ok, err = pcall(function()
+    setEnabled(false)
+    local before = #M.__timers()
+    bringUp()
+    g.skinNotice, optionsLib.__noticeClaimed = nil, nil
+    M.InCombatLockdown = function() return true end
+    local q0, mid = #M.__timers, #M.__timers()   -- what the notice arms lands after q0
+    local _, why = NS.MaybeShowSkinNotice()
+    assertEqual(why, "combat", "in combat the notice is held for a retry")
+    assertEqual(#M.__timers(), mid + 1, "the combat hold must arm its retry")
+    optionsLib.__noticeClaimed = optionsLib.SKIN_NOTICE_VERSION   -- another addon claims it meanwhile
+    setEnabled(false)
+    assertEqual(#M.__timers(), before, "the notice retry was left armed on a stood-down addon")
+    local live = {}
+    for _, h in ipairs(M.__timers()) do live[h] = true end
+    for i = q0 + 1, #M.__timers do   -- run only what the notice armed and is still live
+      local t = M.__timers[i]
+      if live[t.timer or t] then t.fn() end
+    end
+    assertEqual(g.skinNotice, nil, "a timer wrote the notice record after the stand-down")
+  end)
+  M.InCombatLockdown = savedLock
+  g.skinNotice, optionsLib.__noticeClaimed = savedSeen, savedClaim
+  setEnabled(true)
+  assertTrue(ok, tostring(err))
+end)
+
+test("LIB-PCS-25: the skin notice's combat retry is the library's O.SkinNoticeArm, put out by the stand-down", function()
+  -- red under: the hand-rolled NOTICE_RETRY block in core/SkinSetup.lua (no library arm to read), and
+  -- under an adoption that forgets the stand-down's Cancel: the arm still reads its retry as armed,
+  -- so the first combat ask after the stand-up would arm nothing.
+  local optionsLib = M.LibStub("LibKa0s-Options-1.0", true)
+  local g = NS.db.global
+  local savedSeen, savedClaim, savedLock = g.skinNotice, optionsLib.__noticeClaimed, M.InCombatLockdown
+  local ok, err = pcall(function()
+    local src = assert(io.open("core/SkinSetup.lua", "rb")):read("*a")
+    assertFalse(src:find("NOTICE_RETRY", 1, true) ~= nil, "the hand-rolled retry block is gone")
+    setEnabled(false)
+    bringUp()
+    g.skinNotice, optionsLib.__noticeClaimed = nil, nil
+    M.InCombatLockdown = function() return true end
+    local _, why = NS.MaybeShowSkinNotice()
+    assertEqual(why, "combat", "in combat the notice is held for a retry")
+    local notice = NS._skinNotice()
+    assertTrue(notice ~= nil and notice.Pending(), "the retry is armed on the library's notice arm")
+    setEnabled(false)
+    assertFalse(notice.Pending(), "the stand-down put the library's retry out")
+    _, why = NS.MaybeShowSkinNotice()
+    assertEqual(why, "standdown", "a stood-down ask only records")
+    bringUp()
+    _, why = NS.MaybeShowSkinNotice()
+    assertEqual(why, "combat")
+    assertTrue(NS._skinNotice().Pending(), "a combat ask after the stand-up arms a fresh retry")
+  end)
+  if NS.CancelSkinNoticeRetry then NS.CancelSkinNoticeRetry() end
+  M.InCombatLockdown = savedLock
+  g.skinNotice, optionsLib.__noticeClaimed = savedSeen, savedClaim
+  setEnabled(true)
+  assertTrue(ok, tostring(err))
+end)
+
 -- ── 5. every frame is hidden, and stays hidden ────────────────────────────────────────────────
 
 test("slash-commands-§7 step 5: the window goes down, and the SHOW LADDER is what keeps it down", function()
@@ -567,13 +635,22 @@ test("slash-commands-§7 step 6: firing every event it used to watch writes noth
     M.__resetSvWrites()
     M.__resetPrinted()
 
-    local ran = 0
+    -- The live registry is empty by step 3, so `M.__fire` here would reach nothing and the three
+    -- surveys would be true of a harness that dispatched nothing (testing-§12). Each event in R_on
+    -- is fired AT the target that registered it, past the removed registration, and must reach at
+    -- least one handler, per event; the combat-entry event by name with them.
+    -- red under: a handler that writes SavedVariables with the latch held.
+    local fired = {}
     for _, r in ipairs(R_on) do
-      if r.kind ~= "message" then ran = ran + M.__fire(r.event) end
+      if r.kind ~= "message" then
+        local n = M.__fireUnconditional(r.target, r.event, r.unit)
+        fired[r.event] = (fired[r.event] or 0) + n
+      end
     end
-    ran = ran + M.__fire("PLAYER_REGEN_DISABLED")
-
-    assertEqual(ran, 0, "an event reached a handler on a stood-down addon")
+    assertTrue(fired.PLAYER_REGEN_DISABLED ~= nil, "the combat-entry event must be in R_on to be fired by name")
+    for event, n in pairs(fired) do
+      assertTrue(n >= 1, event .. " reached no handler: zero writes after zero dispatches proves nothing")
+    end
     local writes = {}
     for _, w in ipairs(M.__svWrites()) do writes[#writes + 1] = w.path end
     assertEqual(table.concat(writes, ", "), "",
@@ -609,8 +686,9 @@ local RESERVED = {
 --- `lib.LIVE_VERBS` plus these as `liveVerbs`, and settings/Schema.lua's LIVE_WHILE_DISABLED names
 --- them too. `profile` (LibKa0s Slash minor 17) is a host verb, not a reserved one, so it is not in
 --- the library's thirteen; a disabled addon still lists and switches profiles, because the profile
---- it switches to may be the one where the addon is on.
-local HOST_LIVE = { "profile" }
+--- it switches to may be the one where the addon is on. `probe` is reserved (slash-commands-§2) but
+--- not on the library's set, and the standard lets a host keep it live, a diagnostic (LH-91).
+local HOST_LIVE = { "profile", "probe" }
 
 --- The addon's own FEATURE verbs — the ones §2's SHOULD refuses. This addon takes that SHOULD, so
 --- the suite pins the choice and it cannot drift silently.

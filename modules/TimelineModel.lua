@@ -480,3 +480,46 @@ function TM.ChartData(m, hidden)
   return { xMin = m.xMin, xMax = m.xMax, yMin = yMin, yMax = yMax, integer = m.kind ~= "GOLD",
     series = series, markers = m.markers, hoverXs = m.hoverXs }
 end
+
+-- ── export (LibKa0s#122) ──
+
+-- The chart as a LibKa0s-Export-1.0 book. "Holdings over time": a row per x any visible line has a
+-- point at, ascending, a Date column (date and time in intraday mode; epoch raw), then one column per
+-- visible line in the model's order (the holders, the Total last), each a holding at that x: plain
+-- money ("Ng Ns Nc", copper raw) for gold, a grouped count (the count raw) otherwise. "Flows": the
+-- Total's in/out per day (m.flows). A hidden line is not exported. Pure: a TM.Build model in, tables out.
+function TM.ExportBook(m, hidden)
+  local money = NS.Export.Money
+  local gold = m.kind == "GOLD"
+  local stamp = (m.mode == "intraday") and "%Y-%m-%d %H:%M" or "%Y-%m-%d"
+  local function amount(v)
+    if v == nil then return "" end
+    return gold and money(v) or TM.FormatCount(v)
+  end
+  local dateCol = { key = "date", label = "Date", export = function(x) return date(stamp, x) end,
+    raw = function(x) return x end }
+  local visible = TM.Visible(m.series, hidden)
+  local cols, xs, seen = { dateCol }, {}, {}
+  for i, s in ipairs(visible) do
+    local pts = s.points or {}
+    cols[#cols + 1] = { key = "s" .. i, label = s.label or TM.Label(s.holder), align = "RIGHT",
+      export = function(x) return amount(TM.ValueAt(pts, x)) end,
+      raw = function(x) return TM.ValueAt(pts, x) end }
+    for _, pt in ipairs(pts) do
+      if not seen[pt.x] then seen[pt.x] = true; xs[#xs + 1] = pt.x end
+    end
+  end
+  table.sort(xs)
+  local flowCols = {
+    { key = "date", label = "Date", export = function(f) return date("%Y-%m-%d", f.x) end,
+      raw = function(f) return f.x end },
+    { key = "in", label = "In", align = "RIGHT", export = function(f) return amount(f.i or 0) end,
+      raw = function(f) return f.i or 0 end },
+    { key = "out", label = "Out", align = "RIGHT", export = function(f) return amount(f.o or 0) end,
+      raw = function(f) return f.o or 0 end },
+  }
+  return { title = m.title or "Timeline", tables = {
+    { title = "Holdings over time", columns = cols, rows = xs },
+    { title = "Flows", columns = flowCols, rows = m.flows or {} },
+  } }
+end

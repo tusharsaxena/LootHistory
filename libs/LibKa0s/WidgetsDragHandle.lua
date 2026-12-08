@@ -127,7 +127,8 @@ if not lib then return end
 -- for the gear and every right-click (the strip's, each mark's, and a docked test strip's), over
 -- `settings`, `onSettings` and `onRightClick`; `spec.place`, the opt-in placement (WidgetsDragPlace.lua);
 -- and the X is OPTIONAL on a HUD anchor (Q5: there, lock is the close), so a host may omit `onClose`.
-local DRAG_MINOR = 18
+-- Minor 19: unread receivers named `_` (LKA-7); ApplyWidth remembers its width (`__appliedWidth`, LibKa0s#131).
+local DRAG_MINOR = 19
 -- Paired on the SHELL's minor as well as this file's own: a handle that attached to an older shell
 -- would publish `lib.DragHandle` beside a `lib.MODULES` the shell owns, and nothing would say the
 -- two came from different vendored copies.
@@ -328,11 +329,11 @@ function lib.__DragHandleMeasurer(face)
   return fs, host
 end
 
---- A host's numeric guard if it passed one, and a plain `tonumber` otherwise. AuraMaster passes
---- `NS.Secrets.NumberOr`; without it the guard is decorative in exactly the host that needs it.
+--- A host's numeric guard if it passed one (AuraMaster passes `NS.Secrets.NumberOr`), else a plain
+--- `tonumber`, asked only of a value that is not secret: a secret answers `fallback` (LKA-25).
 local function dhNumber(spec, v, fallback)
   if spec.number then return spec.number(v, fallback) end
-  return tonumber(v) or fallback
+  return (not (issecretvalue and issecretvalue(v)) and tonumber(v)) or fallback
 end
 
 -- Measurers wearing a skin face a label lent them (minor 7), so the next plain measure resets them.
@@ -796,7 +797,7 @@ local function dhShadowSizing(handle)
     local raw = handle[name]
     if type(raw) == "function" then
       handle[name] = function(self, ...)
-        self.__fitted = nil
+        self.__fitted, self.__appliedWidth = nil, nil
         return raw(self, ...)
       end
     end
@@ -835,7 +836,7 @@ local function dhAttachMethods(handle, spec)
   --- What each side of the label keeps clear on this strip: DRAG_HANDLE.RESERVE for the "?", plus
   --- HELP_HIT + CLOSE_GAP for the X and again for the gear (minor 15). Published so a host that reasons about the
   --- strip's width reads the number rather than restating the arithmetic.
-  function handle:Reserve()
+  function handle.Reserve(_)
     return dhReserve(spec)
   end
 
@@ -843,11 +844,12 @@ local function dhAttachMethods(handle, spec)
   --- AuraMaster's element size. Called by the host; from minor 8 the widget repeats the host's
   --- last call, with the same floor, after each repaint of its skin (THE RE-FIT at the top).
   --- The flags are written after the SetWidth below, because the host's own SetWidth (the shadow
-  --- dhShadowSizing puts on the instance) clears them.
+  --- dhShadowSizing puts on the instance) clears them. From minor 19 the width set is remembered
+  --- (`__appliedWidth`), which a docked strip reads where the handle's own width does not (LibKa0s#131).
   function handle:ApplyWidth(minWidth)
     local w = math.max(self:Measure(), dhNumber(spec, minWidth, 0))
     self:SetWidth(w)
-    self.__fitted, self.__fitFloor = true, minWidth
+    self.__fitted, self.__fitFloor, self.__appliedWidth = true, minWidth, w
     return w
   end
 

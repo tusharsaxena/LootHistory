@@ -41,7 +41,8 @@
 -- again after acquiring whatever that call loaded: the panel's show preloads in the same tick as its
 -- render, so the closed row's face may be one frame old with the call answering nothing new. Rows are
 -- dressed on open, not in SetList: a page refresh rebuilds every list, and only an opened list needs
--- its faces. A caller that may not load every face yet makes its row with lib.__createLazyMedia, and
+-- its faces. A caller that may not load every face yet makes its row with lib.__createLazyMedia (a
+-- host: lib.CreateMediaPicker(kind, { lazy = true }), minor 5), and
 -- that row's first load is its first open: the skin picker can come up for a player who never opens
 -- settings (OptionsSkinPicker.lua), and has loaded the faces its closed rows wear itself.
 
@@ -55,7 +56,10 @@ if not lib then return end
 -- Minor 4 (cause L6 of Ka0sAddonsCommonTasks docs/2026-11-01-FULL_SKINNING): on a picker the skin
 -- painted, the play button is the Ka0s `volume-high` icon in `icon.tint` and the swatches take
 -- `icon.tint` and `input.bg`. Anywhere else a row is drawn as it was.
-local MEDIA_MINOR = 4
+-- Minor 5 (LIB-LKST-17 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP, LibKa0sSkinTester's
+-- review F-009): lib.CreateMediaPicker(kind [, opts]), the public maker for a host that draws the
+-- picker outside a settings row, in place of reaching for lib.__createLazyMedia. No picker changed.
+local MEDIA_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__mediaMinor and lib.__mediaMinor >= MEDIA_MINOR
   and lib.__mediaShellMinor == lib.MINOR then return end
@@ -504,4 +508,24 @@ function lib.__MediaWidgetType(name)
   local kind = KIND_OF[name]
   if not (kind and register()) then return nil end
   return TYPES[kind]
+end
+
+--- The public maker (minor 5): a media picker for `kind` -- a LibSharedMedia kind ("font",
+--- "statusbar", "border", "background", "sound"), the AceGUI-3.0-SharedMediaWidgets type it replaces
+--- (`LSM30_Font`, ...) or its own type name (`Ka0sMedia_Font`, ...) -- created and returned, the same
+--- widget a settings row of that kind draws. nil when `kind` is none of those, or AceGUI lacks the
+--- stock Dropdown the picker builds on: the caller then draws its own plain Dropdown. `opts` is
+--- optional: `opts.lazy = true` leaves a font picker's faces unloaded until its first open (for a
+--- window that can come up before the settings panel has ever loaded them); `opts.ace` is the AceGUI
+--- handle to create through (default LibStub's AceGUI-3.0). The caller owns the widget as it owns any
+--- AceGUI widget: add it to a container and release it with that container. Dot or colon.
+function lib.CreateMediaPicker(kind, opts, colonOpts)
+  if kind == lib then kind, opts = opts, colonOpts end
+  local wtype = type(kind) == "string" and lib.__MediaWidgetType(kind) or nil
+  if not wtype then return nil end
+  opts = type(opts) == "table" and opts or {}
+  local ace = opts.ace or (LibStub and LibStub("AceGUI-3.0", true))
+  if type(ace) ~= "table" or type(ace.Create) ~= "function" then return nil end
+  if opts.lazy == true then return lib.__createLazyMedia(ace, wtype) end
+  return ace:Create(wtype)
 end

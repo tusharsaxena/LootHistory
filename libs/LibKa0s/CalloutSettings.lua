@@ -100,7 +100,10 @@ if not lib or type(lib.__methods) ~= "table" or type(lib.__validFor) ~= "functio
 -- (`numberColorFromSkin`; the swatch stays live, options-ui-§17); the font row shows a stored
 -- "@skin" as the Skin font (its `skinValue`); a color row's path-less reader is the swatch, not the
 -- drawn color.
-local SETTINGS_MINOR = 6
+-- Minor 7 (LibKa0s#127, ISS-LK127 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP): the
+-- sample line asks TextRow for its gapBelow (OptionsWidgets minor 47), the schema row gap, so it no
+-- longer sits flush on the Test countdown / Play pair under it. An older Options copy draws it flush.
+local SETTINGS_MINOR = 7
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -651,7 +654,7 @@ end
 --- two button pairs and the block's own rows.
 local function optionsPreview(B, O, ctx, L, view, noLine)
   local inst = B.inst
-  local label = not noLine and O.TextRow(ctx, sampleText(inst), { justify = "CENTER" }) or nil
+  local label = not noLine and O.TextRow(ctx, sampleText(inst), { justify = "CENTER", gapBelow = true }) or nil
   view.preview = label
   if label then
     local function repaint() paintPreview(inst, label, label.label) end

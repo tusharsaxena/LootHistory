@@ -151,7 +151,8 @@ end)
 -- reads both, and ToggleSim's two branches are "off" (the bare verb, which opens the window, so the
 -- box stays ticked) and "on" (stop a running sim, then close the window, so one untick or one click
 -- on the launcher's entry leaves it unticked). modules/SimPanel.lua refreshes an open settings page
--- on the window's OnShow and OnHide; modules/Sim.lua's listener does so on the sim's start and stop.
+-- when the window shows or hides (the panel's onShown); modules/Sim.lua's listener does so on the
+-- sim's start and stop.
 
 --- Whether Sim mode is on: a simulation runs, or its window (the library's step panel) is shown.
 --- False while there is no session object.
@@ -171,30 +172,6 @@ function NS.ToggleSim()
   if not NS.IsSimMode() then return s:RunVerb("") end
   if s:IsActive() then s:RunVerb("stop") end
   if type(s.HidePanel) == "function" then s:HidePanel() end
-end
-
--- THE BOX FOLLOWS THE WINDOW. An open settings page re-reads Sim mode on the sim window's OnShow and
--- OnHide, whichever route opened or closed it: the slash verb, the launcher, the box, or the window's
--- own close button and Escape, which hide the frame directly and never go through HidePanel. The
--- frame is the library's, built on its first show and published under `<name>SimPanel` (Sim:New's
--- `name`, modules/Sim.lua). Here rather than in modules/Sim*.lua, whose static gate
--- (tests/test_sim_seam.lua) keeps every hook call out of the simulator. The launcher's menu needs
--- nothing: it asks isSimMode on every open.
-local simWindowHooked = false
-local function refreshSettings()
-  local O = NS.Options
-  if O and O.RefreshScalars then O.RefreshScalars() end
-end
-
---- Hook the sim window's OnShow and OnHide to the settings refresh, once, as soon as its frame
---- exists. modules/SimPanel.lua calls it from the panel's anchorTo, asked on every show.
-function NS.WatchSimWindow()
-  if simWindowHooked then return end
-  local frame = LootHistorySimPanel
-  if type(frame) ~= "table" or type(frame.HookScript) ~= "function" then return end
-  simWindowHooked = true
-  frame:HookScript("OnShow", refreshSettings)
-  frame:HookScript("OnHide", refreshSettings)
 end
 
 -- The labels Options -> Keybindings shows (launcher-§6, standard v2.88.0). Every <Binding> in
@@ -335,7 +312,7 @@ NS.Launcher = Launcher:New({
   --
   -- Its gray is the skin's `gtip.subtle` (LH-05), Ka0s Default the .7 it always drew, read on every
   -- show. Only the tooltip frame and its backdrop stay the client's; the library's lines follow the
-  -- skin too, through its own gtip.* reads (docs/ARCHITECTURE.md, Skins).
+  -- skin too, through its own gtip.* reads (docs/skins.md).
   onTooltipShow = function(tt)
     local n = (NS.Database and NS.Database.Count) and NS.Database:Count() or 0
     tt:AddLine(n == 1 and "1 record" or (n .. " records"), NS.SkinColor("gtip.subtle"))

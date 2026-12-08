@@ -128,23 +128,34 @@ end
 --- Keeps only the rows whose skillID or parentSkillLineID is in C.PROFESSION_SKILL_LINES, keyed on the
 --- vanilla line. GUARDED by core/SimSeam.lua: the header walk is UI state. Answers `out`, or nil when
 --- the API is absent.
+-- ListSkillLines' header walk, in two halves (LH-87 hoisted them out of the one function). Expand
+-- every collapsed header first to last, re-reading the count as each one opens, and answer the
+-- indices opened; then collapse those, last to first, so each index still names its header.
+local function expandAllSkillHeaders(SI)
+  local expanded, i = {}, 1
+  if not SI.ExpandSkillHeader then return expanded end
+  while i <= (plainNumber(SI.GetNumSkillLines()) or 0) do
+    local info = SI.GetSkillLineInfo(i)
+    if type(info) == "table" and info.isHeader and info.isCollapsed then
+      SI.ExpandSkillHeader(i); expanded[#expanded + 1] = i
+    end
+    i = i + 1
+  end
+  return expanded
+end
+local function collapseSkillHeaders(SI, expanded)
+  if not SI.CollapseSkillHeader then return end
+  for k = #expanded, 1, -1 do SI.CollapseSkillHeader(expanded[k]) end
+end
+
 function Compat.ListSkillLines(out)
   local SI = C_SkillInfo
   if not (SI and SI.GetNumSkillLines and SI.GetSkillLineInfo) then return nil end
   local lines = NS.Constants.PROFESSION_SKILL_LINES
   for _, e in pairs(out) do e.seen = nil end
-  local expanded, i = {}, 1
-  while i <= (plainNumber(SI.GetNumSkillLines()) or 0) do
-    local info = SI.GetSkillLineInfo(i)
-    if type(info) == "table" and info.isHeader and info.isCollapsed and SI.ExpandSkillHeader then
-      SI.ExpandSkillHeader(i); expanded[#expanded + 1] = i
-    end
-    i = i + 1
-  end
+  local expanded = expandAllSkillHeaders(SI)
   for j = 1, plainNumber(SI.GetNumSkillLines()) or 0 do keepSkillRow(out, SI.GetSkillLineInfo(j), lines) end
-  if SI.CollapseSkillHeader then
-    for k = #expanded, 1, -1 do SI.CollapseSkillHeader(expanded[k]) end
-  end
+  collapseSkillHeaders(SI, expanded)
   for _, e in pairs(out) do e.seen = nil end
   return out
 end

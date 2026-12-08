@@ -87,30 +87,22 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
--- Minor 15: the shared dropdown menu is clamped to the screen (EnsureMenu), so a dropdown near a
--- screen edge drops a menu that stays on screen (frame-layering-§4; XS-22).
--- Minor 16: the skin owner (the header's SKIN OWNERS).
--- Minor 17: the scope switches (the header's THE SCOPE SWITCHES): every string an owned control draws
--- in its skin's body face, and `opts.panel`.
--- Minors 18 to 20 (causes L6, L8 and FS-FIX of Ka0sAddonsCommonTasks docs/2026-11-01-FULL_SKINNING):
--- lib.__ownedMark (an owned control with no host art draws the Ka0s icon, the strip's in `icon.tint`);
--- an owned menu's glyph column in `font.mono`, a host's named face its template; an owned dropdown's
--- tick and arrow follow a switch and the Scope, live.
+-- Minor 15: the shared dropdown menu is clamped to the screen (EnsureMenu; frame-layering-§4, XS-22).
+-- Minor 16: the skin owner (SKIN OWNERS). Minor 17: the scope switches (THE SCOPE SWITCHES).
+-- Minors 18 to 20 (L6, L8, FS-FIX of Ka0sAddonsCommonTasks docs/2026-11-01-FULL_SKINNING): lib.__ownedMark
+-- (no host art: the Ka0s icon, the strip's in `icon.tint`); an owned menu's glyph column in `font.mono`,
+-- a host's named face its template; an owned dropdown's tick and arrow follow a switch and the Scope.
 -- Minor 21 (FS-FIX): `lib.ContextMenu`; the row options `title`, `disabled`, `divider`, `tooltip`,
--- `keepOpen`; onSelect takes the row; one-line labels. Minor 22 (R5-L5): `lib.IconText`.
--- Minor 23 (G4 of OutfitterReborn's smoke round 2): cascading menus (`submenu`, `radio`, `selected`).
--- Minors 24 and 25 (SF1-L1, SF2-L1 of docs/2026-11-06-REVENDOR_LIBKA0S_V1_89): one-PHYSICAL-pixel
--- edges (lib.__pixelEdged) and lines (lib.__pixelLine), re-sized on a scale change.
--- Minor 26 (FU-L2): the dropdown and its menus moved, unchanged, to WidgetsDropdown.lua (layout-§1).
--- Minor 27 (the owner's 2026-11-15 window-chrome rulings): lib.Footer and lib.FOOTER (THE FOOTER), and
--- the strip's docking, `opts.dock` / lib.DockTestStrip, with Place, BodyOffset and IsFlipped.
--- Minor 28 (RangeMaster#17): the HUD dock's measurements are guarded; one the client refuses (a
--- region anchored to a nameplate) answers nil, and the strip sits on the display's top edge.
--- Minor 30 (LibKa0s#94): the footer lays only its SHOWN marks, re-laid on a mark's show or hide, the
--- footer's show and `foot:Relayout()`. And (SD-LK-97.1, LibKa0s#97): THE OWNER CHECK, below.
--- Minor 31 (LK-120, LibKa0s#120): `dock = "anchor"`, the strip beyond a DragHandle that opted into
--- `spec.place`, placed by WidgetsDragPlace.lua (THE DOCKING).
-local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 31
+-- `keepOpen`; onSelect takes the row; one-line labels. Minor 22 (R5-L5): `lib.IconText`. Minor 23 (G4
+-- of OutfitterReborn's smoke round 2): cascading menus (`submenu`, `radio`, `selected`).
+-- Minors 24 and 25 (SF1-L1, SF2-L1 of docs/2026-11-06-REVENDOR_LIBKA0S_V1_89): one-PHYSICAL-pixel edges
+-- (lib.__pixelEdged) and lines (lib.__pixelLine). Minor 26 (FU-L2): the dropdown moved to WidgetsDropdown.lua.
+-- Minor 27 (the owner's 2026-11-15 window-chrome rulings): lib.Footer, lib.FOOTER, and the strip's
+-- docking (`opts.dock`, lib.DockTestStrip, Place, BodyOffset, IsFlipped). Minor 28 (RangeMaster#17):
+-- a dock measurement the client refuses answers nil. Minor 30 (LibKa0s#94): the footer lays only its
+-- SHOWN marks; and THE OWNER CHECK (SD-LK-97.1, LibKa0s#97). Minor 31 (LibKa0s#120): `dock = "anchor"`.
+-- Minor 32 (LibKa0s#132): the pixel stop, `stopAt` through pixelEdged/pixelLine, Footer's `pixelStopAt`.
+local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 32
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -137,9 +129,9 @@ local SEARCH_ICON_TINT = { 0.7, 0.7, 0.72 }
 
 --- Make `f`'s backdrop edge one physical pixel at any UI scale and sub-pixel position, under every
 --- skin and with none (minor 24): Core minor 16's pixel edges, where the live Core has them. A
---- backdrop of `edgeSize = 1` is one UI unit, which drew 1 or 2 px (SF1-L1). Answers `f`.
-local function pixelEdged(f)
-  if type(core.__PixelBackdrop) == "function" then core.__PixelBackdrop(f) end
+--- backdrop of `edgeSize = 1` is one UI unit, which drew 1 or 2 px (SF1-L1). Answers `f`; `stopAt` bounds its watch (minor 32).
+local function pixelEdged(f, stopAt)
+  if type(core.__PixelBackdrop) == "function" then core.__PixelBackdrop(f, stopAt) end
   return f
 end
 lib.__pixelEdged = pixelEdged
@@ -169,16 +161,22 @@ end
 
 --- Make `tex` a line `n` physical pixels (1 by default) thick on `holder`: its height where
 --- `horizontal`, else its width, sized now and again on every pixel-scale change. Under a Core older
---- than minor 16 it is `n` UI units, as before minor 25. Answers the size it laid.
-local function pixelLine(tex, holder, horizontal, n)
+--- than minor 16 it is `n` UI units, as before minor 25. Answers the size it laid. `stopAt` (minor 32) is a
+--- pixel stop that bounds the watch; a Core without `PixelStop` walks to the top, so then: `n` units, no watch.
+local function pixelLine(tex, holder, horizontal, n, stopAt)
+  n = type(n) == "number" and n or 1
+  if stopAt ~= nil and type(core.PixelStop) ~= "function" then
+    if horizontal == true then tex:SetHeight(n) else tex:SetWidth(n) end; return n
+  end
   local e = lib.__pxLines[tex] or {}
-  e.holder, e.horizontal, e.n = holder, horizontal == true, type(n) == "number" and n or 1
+  e.holder, e.horizontal, e.n = holder, horizontal == true, n
   lib.__pxLines[tex] = e
   local size = pxLineApply(tex, e)
   if type(tex.SetSnapToPixelGrid) == "function" then tex:SetSnapToPixelGrid(true) end
   if type(core.__WatchPixels) == "function" and type(core.__OnPixelScale) == "function" then
+    if stopAt ~= nil then core.PixelStop(stopAt) end
     core.__OnPixelScale(MAJOR, pxLinesListener)
-    core.__WatchPixels(holder)
+    core.__WatchPixels(holder, stopAt)
   end
   return size
 end
@@ -930,7 +928,8 @@ end
 --- @param parent table     the window
 --- @param opts table|nil   { left, right, marks = { { icon, onClick(btn, button), onEnter(btn),
 ---                         onLeave(btn) }, ... }, grip = bool, resize = Core.MakeResizable opts,
----                         inset = number, owner = string }; `owner` a registered skin owner
+---                         inset = number, owner = string, pixelStopAt = frame }; `owner` a registered skin
+---                         owner; `pixelStopAt` (minor 32) the host's window, where the hairline's watch ends
 --- @return table  the Frame, with `foot.line` (Texture), `foot.left`, `foot.right` (FontStrings),
 ---                `foot.marks` (Buttons, each with `.icon`), `foot.grip` (the grip `opts.resize`
 ---                made, or nil), and `foot:SetLeft(text)`, `foot:SetRight(text)`, `foot:SetGrip(on)`,
@@ -948,7 +947,8 @@ function lib.Footer(parent, opts)
   line:SetPoint("TOPLEFT", foot, "TOPLEFT", inset, 0)
   line:SetPoint("TOPRIGHT", foot, "TOPRIGHT", -inset, 0)
   line:SetColorTexture(FOOT_LINE[1], FOOT_LINE[2], FOOT_LINE[3], FOOT_LINE[4])
-  pixelLine(line, foot, true)
+  local stop = opts.pixelStopAt or nil
+  pixelLine(line, foot, true, nil, stop)
   foot.line = line
 
   foot.left, foot.right = footText(foot, "LEFT"), footText(foot, "RIGHT")
@@ -967,7 +967,7 @@ function lib.Footer(parent, opts)
   foot.__grip = (opts.grip == true or type(opts.resize) == "table") or nil
   -- A host shows or hides a mark per tab: each mark's show and hide re-lay the footer. The client
   -- fires neither on a mark whose window is hidden, so the footer's own show re-lays it too.
-  local function relay() footLayout(foot) end
+  local function relay() if stop and lib.__pxLines[line] then pxLineApply(line, lib.__pxLines[line]) end; footLayout(foot) end
   for _, b in ipairs(foot.marks) do
     b:HookScript("OnShow", relay)
     b:HookScript("OnHide", relay)

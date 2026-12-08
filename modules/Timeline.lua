@@ -22,7 +22,6 @@ local BAR_H, STRIP_H, LEGEND_H, SUGGEST_MAX, LEGEND_W, GAP = 22, 56, 16, 8, 120,
 -- LEGEND_W is the Total's legend slot and the widest a holder's label is drawn; LEGEND_GAP is the one
 -- gap between every other entry (P10).
 local LEGEND_GAP = 16
-local TOTAL = TM.TOTAL
 local EMPTY_TEXT = "All lines hidden — click a legend entry to show it."
 local DIM_ALPHA = 0.4
 
@@ -77,7 +76,7 @@ local function setTotalOnlyField(on)
 end
 
 function TL:IsHidden(key)
-  if totalOnly() then return key ~= TOTAL end
+  if totalOnly() then return key ~= TM.TOTAL end
   return self.hidden[key] == true
 end
 
@@ -94,7 +93,7 @@ end
 function TL:TotalOnlyShown()
   if not self.model then return totalOnly() end
   for _, s in ipairs(self.model.series) do
-    if (s.holder == TOTAL) == self:IsHidden(s.holder) then return false end
+    if (s.holder == TM.TOTAL) == self:IsHidden(s.holder) then return false end
   end
   return true
 end
@@ -105,7 +104,7 @@ function TL:SetTotalOnly(on)
   -- the toggle would read as off and change nothing.
   if not on and self:TotalOnlyShown() then
     for _, s in ipairs(self.model.series) do
-      if s.holder ~= TOTAL then self.hidden[s.holder] = nil end
+      if s.holder ~= TM.TOTAL then self.hidden[s.holder] = nil end
     end
   end
   self:Refresh()
@@ -116,7 +115,7 @@ end
 function TL:ToggleSeries(key)
   if totalOnly() then
     for _, s in ipairs(self.model and self.model.series or {}) do
-      self.hidden[s.holder] = (s.holder ~= TOTAL) or nil
+      self.hidden[s.holder] = (s.holder ~= TM.TOTAL) or nil
     end
   end
   self.hidden[key] = (not self.hidden[key]) or nil
@@ -320,6 +319,13 @@ function TL:Refresh()
   self.emptyMsg:SetShown(allHidden)
   if allHidden then self.chart:Clear() else self.chart:SetData(TM.ChartData(self.model, self:HiddenSet())) end
   self:Layout()
+end
+
+--- The chart as an Export book (TM.ExportBook): the lines shown now, the hidden ones left out. Nil
+--- while there is no model (the ledger is off, or the pane was never built).
+function TL:ExportBook()
+  if not self.model then return nil end
+  return TM.ExportBook(self.model, self:HiddenSet())
 end
 
 -- IsVisible, not IsShown, as HoldingsTab's live handler does: closing the browser with the Timeline
@@ -612,7 +618,7 @@ if NS.Skin then NS.Skin.OnLooksChanged(function() TL:Reskin() end) end
 NS.Browser:RegisterTab{ name = "Timeline", order = 30,
   -- The Timeline charts holdings over days: Search picks the thing, Date sets the window and
   -- Character narrows the holders; nothing else describes it (spec §8.0).
-  filters = { search = true, date = true, char = true },
+  filters = { search = true, date = true, char = true, export = true },
   charSource = "holders",
   -- The remembered pick and Total only are written to this tab's saved view as they change (spec
   -- §8.1), so a Save carries them; no view applies them back, which keeps them through Clear (P11).
@@ -623,4 +629,14 @@ NS.Browser:RegisterTab{ name = "Timeline", order = 30,
   suggest = function(text) return TL.Suggest(text) end,
   pick = function(item) TL:Pick(item) end,
   build = function(pane) TL:Attach(pane) end,
-  refresh = function() TL:Refresh() end }
+  refresh = function() TL:Refresh() end,
+  -- The chart's lines and its in/out strip as a two-table book, in every format (LibKa0s#122). With
+  -- the ledger off there is no model, and the modal says so rather than opening empty.
+  export = function(title)
+    if not TL:ExportBook() then
+      NS.Print("Turn on ledger tracking (Settings, Capture) to export the Timeline.")
+      return false
+    end
+    return NS.Export:Open({ title = title, datasets = {
+      { key = "currentView", label = "Current View", get = function() return TL:ExportBook() end } } })
+  end }

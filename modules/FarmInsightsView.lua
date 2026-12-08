@@ -162,6 +162,58 @@ function FV.TrendBuckets(points)
   return out
 end
 
+-- ── export (LibKa0s#122) ──
+
+local function round(x) return x and math.floor(x + 0.5) or nil end
+local function plainMoney(c) return c and NS.Export.Money(round(c)) or "" end
+local function moneyCol(key, label, get)
+  return { key = key, label = label, align = "RIGHT", export = function(r) return plainMoney(get(r)) end,
+    raw = function(r) return round(get(r)) end }
+end
+
+--- The pane as a LibKa0s-Export-1.0 book (`m`: a FarmInsights.Build model, default FV.Model()):
+--- Summary (the five tiles as Label / Value), By zone, Top items and Money, each money cell plain
+--- with its copper raw. The trend is the sessions list's rate column, so it is not repeated here.
+function FV.ExportBook(m)
+  m = m or FV.Model()
+  local t = m.tiles or {}
+  local summary = {
+    { label = L["sessions"], text = FarmModel.Grouped(t.sessions), raw = t.sessions or 0 },
+    { label = L["time farmed"], text = FarmModel.Short(t.sec), raw = t.sec or 0 },
+    { label = L["total value"], text = plainMoney(t.value), raw = round(t.value) },
+    { label = L["value per hour"], text = plainMoney(t.rate), raw = round(t.rate) },
+    { label = L["best per hour"], text = plainMoney(t.best and t.best.rate), raw = round(t.best and t.best.rate) },
+  }
+  local word = L[MEASURE_WORD[m.measure] or "AH"]
+  local mo = m.money or {}
+  local money = {
+    { L["Money looted"], mo.money }, { L["Items at vendor price"], mo.vendor }, { L["Items at AH price"], mo.ah },
+    { L["Costs"], mo.costs and -mo.costs }, { L["Gross"] .. " (" .. word .. ")", mo.gross },
+    { L["Net"] .. " (" .. word .. ")", mo.net },
+  }
+  return { title = L["Farm insights"], tables = {
+    { title = L["Summary"], rows = summary, columns = {
+      { key = "label", label = L["Label"], export = function(r) return r.label end },
+      { key = "value", label = L["Value"], align = "RIGHT", export = function(r) return r.text end,
+        raw = function(r) return r.raw end } } },
+    { title = L["By zone"], rows = m.zones or {}, columns = {
+      { key = "zone", label = L["Zone"], export = function(z) return placeName(z.place) end },
+      { key = "sessions", label = L["Sessions"], align = "RIGHT", export = function(z) return z.sessions end },
+      { key = "time", label = L["Time"], align = "RIGHT", export = function(z) return FarmModel.Short(z.sec) end,
+        raw = function(z) return z.sec or 0 end },
+      moneyCol("value", L["Value"], function(z) return z.value end),
+      moneyCol("rate", L["Value/h"], function(z) return z.rate end),
+      moneyCol("best", L["Best/h"], function(z) return z.best and z.best.rate end) } },
+    { title = L["Top items"], rows = m.items or {}, columns = {
+      { key = "item", label = L["Item"], export = function(it) return it.name or "" end },
+      { key = "qty", label = L["Qty"], align = "RIGHT", export = function(it) return it.qty end },
+      moneyCol("value", L["Value"], function(it) return it.value end) } },
+    { title = L["Money"], rows = money, columns = {
+      { key = "line", label = L["Line"], export = function(r) return r[1] end },
+      moneyCol("amount", L["Amount"], function(r) return r[2] end) } },
+  } }
+end
+
 -- ── the build (once, lazily) ─────────────────────────────────────────────────────────────────
 
 local function buildTiles(self, ctx, content)

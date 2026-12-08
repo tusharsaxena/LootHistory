@@ -42,7 +42,7 @@ touching code:
 - **[DEPENDENCIES.md](DEPENDENCIES.md)** (root) — the toolchain contract: what to install to run,
   test or release this addon.
 - Everything else — `scope.md`, `module-map.md` (with the per-client feature table), `known-limitations.md`, `schema.md`, `profiles.md`,
-  `message-bus.md`, `browser.md`, `farm.md`, `debug.md`, `disabled-state.md`, `settings-panel.md`, `slash-dispatch.md`, `compat-layer.md`,
+  `message-bus.md`, `browser.md`, `farm.md`, `skins.md`, `public-api.md`, `simulator.md`, `tooltip-placement.md`, `frame-layering.md`, `debug.md`, `disabled-state.md`, `settings-panel.md`, `slash-dispatch.md`, `compat-layer.md`,
   `midnight-quirks.md`, `forever-quirks.md`, `forever-probes.md`, `validate-seeds.md`, `performance.md`, `combat-path-sweep.md`, `smoke-tests.md`, `test-cases.md`,
   `automated-tests/`, `perf-analysis/` — is listed in ARCHITECTURE.md's `## Documentation map`, which also records which conditional docs do not apply here.
 
@@ -57,7 +57,7 @@ cases, [docs/validate-seeds.md](docs/validate-seeds.md)'s `## Gate`; `python3 -m
 
 ## Vendored LibKa0s
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.128.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.129.0 (MIT).
 LibKa0s icons: all (icon browser).
 
 That is the Ka0s-owned shared library behind the chat printer, the debug console, the

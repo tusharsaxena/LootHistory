@@ -33,6 +33,20 @@
 -- Memory is bounded: past `GATE_MAX_KEYS` keys in one gate that gate is wiped, which costs a
 -- repeated line, never growth. Depends on the DebugLog shell, and through it on Core.
 --
+-- ── THE UNCHANGED-PASS SUFFIX (minor 2) ──────────────────────────────────────────────────────
+--
+-- debug-logging-§9's change-gated pass summary sometimes wants to say how long nothing changed:
+-- `[Scan] 4 items (after 12 unchanged passes)`. DebugChanged compares the whole line, and a line that
+-- carried its own count would differ on every pass, so a host that wanted the count kept a gate of
+-- its own (ConsumableMaster's KCM.DebugQuiet, its audit CM-101; LIB-CM-17 of Ka0sAddonsCommonTasks
+-- docs/2026-12-08-COLLECTION_SWEEP/). A host that passes `unchangedSuffix = true` to `lib:New` gets it
+-- here: DebugChanged counts each identical call it holds back, per key, and the line that finally
+-- writes ends with `lib.UNCHANGED_SUFFIX_FORMAT` when the count is not zero. The comparison is on the
+-- line WITHOUT the suffix. A call while logging is off is not a pass (it returns before anything),
+-- and the count is re-armed with the gate: Clear, turning logging on, DebugForget. Absent, DebugChanged
+-- is minor 1's, byte for byte. Opt-in per instance rather than a new member, so no host's by-name
+-- degradation stub has a member to gain.
+--
 -- ── THE AT-ENABLE QUEUE ──────────────────────────────────────────────────────────────────────
 --
 -- debug-logging-§8 asks for a module's dependencies "once at enable", and the flag is session-only
@@ -54,7 +68,7 @@
 local lib = LibStub and LibStub("LibKa0s-DebugLog-1.0", true)
 if not lib then return end
 
-local GATES_MINOR = 1
+local GATES_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own, as DebugLogDiagnostics.lua is: gates
 -- that attached to a console from another vendored copy would re-arm on edges that shell never
 -- signals, and nothing would say the two came from different copies.
@@ -74,6 +88,9 @@ lib.GATE_MAX_KEYS = 256
 -- The most lines the at-enable queue holds. A host writes a handful at enable (Launcher writes one
 -- or two); 32 is room for every module of a host several times over.
 lib.AT_ENABLE_MAX = 32
+
+-- The unchanged-pass suffix (minor 2): the count, and "es" unless it is one.
+lib.UNCHANGED_SUFFIX_FORMAT = " (after %d unchanged pass%s)"
 
 -- A nil key cannot index a table. It stands for itself rather than raising, and rather than
 -- sharing a slot with any string a host might pass.
@@ -103,12 +120,16 @@ local function forget(mem, key)
 end
 
 --- Installed by `lib:New` on every instance when this file has loaded. `ctx` carries the one
---- piece of the shell the gates need, `safeToString`. Answers two functions: the re-arm the shell
+--- piece of the shell the gates need, `safeToString`, and from minor 2 `unchangedSuffix`, the
+--- descriptor's opt-in (THE UNCHANGED-PASS SUFFIX above). Answers two functions: the re-arm the shell
 --- calls on Clear and on turning logging on, and the at-enable flush it calls at the end of
 --- `SetEnabled(true)`.
 function lib.__installGates(D, ctx)
   local safeToString = ctx.safeToString
   local once, changed = newMemory(), newMemory()
+  -- Minor 2: the held passes per key, only when the host opted in. A memory of its own, so the
+  -- bound holds for it too; wiped with the gates.
+  local quiet = ctx.unchangedSuffix == true and newMemory() or nil
 
   --- The line `D.Debug` would write for `fmt` and `...`, byte for byte (see D.Debug for why the
   --- format is pcall'd and why the fallback lands rather than drops).
@@ -140,8 +161,16 @@ function lib.__installGates(D, ctx)
     if key == nil then key = NIL_KEY end
     local msg = build(fmt, ...)
     local line = tostring(tag) .. "\31" .. tostring(msg)
-    if changed.keys[key] == line then return false end
+    if changed.keys[key] == line then
+      if quiet then put(quiet, key, (quiet.keys[key] or 0) + 1) end
+      return false
+    end
     put(changed, key, line)
+    local held = quiet and quiet.keys[key] or 0
+    if held > 0 then
+      forget(quiet, key)
+      msg = tostring(msg) .. lib.UNCHANGED_SUFFIX_FORMAT:format(held, held == 1 and "" or "es")
+    end
     D:Add(tag, msg)
     return true
   end
@@ -151,6 +180,7 @@ function lib.__installGates(D, ctx)
     if key == nil then key = NIL_KEY end
     forget(once, key)
     forget(changed, key)
+    if quiet then forget(quiet, key) end
   end
 
   -- The at-enable queue: held lines, the tag-and-text of each (for the duplicate hold), and how
@@ -186,5 +216,8 @@ function lib.__installGates(D, ctx)
     end
   end
 
-  return function() wipeMemory(once); wipeMemory(changed) end, flush
+  return function()
+    wipeMemory(once); wipeMemory(changed)
+    if quiet then wipeMemory(quiet) end
+  end, flush
 end

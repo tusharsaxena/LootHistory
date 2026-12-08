@@ -323,3 +323,28 @@ test("FarmInsights view: farm test mode reads the sample's sessions, and its end
     assertEqual(FV.Model().count, 2, "the real sessions again, scoped to Current")
   end)
 end)
+
+-- ── export (LibKa0s#122) ─────────────────────────────────────────────────────────────────────
+
+test("export views: Farm insights book has Summary, By zone, Top items, Money", function()
+  world(function()
+    seed()
+    open()
+    FT:SetView("insights")
+    local E, real, seen = NS.Export, NS.Export.Open, nil
+    E.Open = function(_, cfg) seen = cfg; return true end
+    local ok, err = pcall(B._tabSpec("Farm").export, "Export Farm")
+    E.Open = real
+    if not ok then error(err, 0) end
+    assertEqual(#seen.datasets, 1, "one data set, the pane as shown")
+    local book = seen.datasets[1].get()
+    local titles = {}
+    for i, t in ipairs(book.tables) do titles[i] = t.title end
+    assertEqual(table.concat(titles, ","), "Summary,By zone,Top items,Money")
+    local text = NS.ExportLib().Serialize(book, "csv")
+    assertTrue(not text:find("|T", 1, true), "no coin icons")
+    assertTrue(text:find("Zone,Sessions,Time,TimeRaw,Value,ValueRaw", 1, true) ~= nil, "By zone with raws")
+    assertTrue(text:find("Apple", 1, true) ~= nil, "the top item by name")
+    assertTrue(text:find("Costs,-30g 0s 0c,-300000", 1, true) ~= nil, "Money's costs, signed, copper raw")
+  end)
+end)

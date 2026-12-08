@@ -119,13 +119,13 @@ test("FarmTab: registered at order 50, after Timeline and Holdings", function()
   assertEqual(B._tabSpec("Farm").order, 50)
 end)
 
-test("FarmTab: honors Search, Character and Zone; every other control is grayed", function()
-  -- red under: a spec with no `filters` set (it would honor Export and Group too).
+test("FarmTab: honors Search, Character, Zone and Export; every other control is grayed", function()
+  -- red under: a spec with no `filters` set (it would honor Group too). Export since LibKa0s#122.
   local spec = B._tabSpec("Farm")
-  for _, key in ipairs({ "search", "char", "zone" }) do
+  for _, key in ipairs({ "search", "char", "zone", "export" }) do
     assertTrue(B._filterHonored(spec, key), key .. " is honored")
   end
-  for _, key in ipairs({ "export", "group", "date", "source", "quality", "type", "subtype", "bound", "dir" }) do
+  for _, key in ipairs({ "group", "date", "source", "quality", "type", "subtype", "bound", "dir" }) do
     assertFalse(B._filterHonored(spec, key), key .. " is grayed")
   end
   assertEqual(spec.charSource, "farm"); assertEqual(spec.zoneSource, "farm")
@@ -1014,5 +1014,59 @@ test("FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sa
     assertFalse(NS.BrowserTable.testMode == true, "the rest of test mode stays off")
     chat(function() NS.Slash:OnSlash("test farm") end)
     assertFalse(FP:IsShown(), "the other order turns it off")
+  end)
+end)
+
+-- ── export (LibKa0s#122) ─────────────────────────────────────────────────────────────────────
+
+--- What the Farm tab's Export hands the modal, with the modal itself stubbed out.
+local function exportView()
+  local E, real, seen = NS.Export, NS.Export.Open, nil
+  E.Open = function(_, cfg) seen = cfg; return true end
+  local ok, err = pcall(B._tabSpec("Farm").export, "Export Farm")
+  E.Open = real
+  if not ok then error(err, 0) end
+  return seen
+end
+
+local function dataset(view, key)
+  for _, d in ipairs(view.datasets) do if d.key == key then return d end end
+end
+
+test("export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter", function()
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm"); B:SetCharSet({ [me()] = true })
+    assertTrue(B._filterHonored(B._tabSpec("Farm"), "export"), "the Farm tab honors Export")
+    local view = exportView()
+    local cur = dataset(view, "currentView").get()
+    local data = FT.list:Data()
+    assertEqual(#cur.rows, #data, "every row the list holds, not the visible slice")
+    for i, e in ipairs(data) do assertTrue(cur.rows[i] == e, "row " .. i .. " in the list's order") end
+    assertEqual(#cur.rows, 2, "the Character filter holds")
+    local all = dataset(view, "allData").get()
+    assertEqual(#all.rows, 3, "All Data: every saved session")
+    for i = 2, #all.rows do
+      assertTrue((all.rows[i - 1].s.startedAt or 0) >= (all.rows[i].s.startedAt or 0), "sorted as the list is, by Date descending")
+    end
+  end)
+end)
+
+test("export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper", function()
+  world(function()
+    seed()
+    local rows = FT.Rows(F:LiveStore(), "live", {}, "ah")
+    local text = NS.ExportLib().Serialize(FT.ExportTable(rows), "csv")
+    assertTrue(not text:find("|T", 1, true) and not text:find("|c", 1, true), "plain cells")
+    local head = text:match("^([^\r\n]*)")
+    assertEqual(head, "Date,DateRaw,Name,Character,Zone,Active,ActiveRaw,Total,TotalRaw,Gross/h,Gross/hRaw,Best",
+      "the list's columns, the name after Date, the star as Best")
+    assertTrue(text:find(",500g 0s 0c,5000000,", 1, true) ~= nil, "Total plain, its copper raw")
+    assertTrue(text:find("Morning ore", 1, true) ~= nil, "the session name")
+    assertTrue(text:find(me(), 1, true) ~= nil, "the full Name-Realm")
+    for _, e in ipairs(rows) do
+      local r = FT.COLUMNS.rate.raw(e)
+      assertTrue(r == nil or r == math.floor(r), "an integer rate")
+    end
   end)
 end)

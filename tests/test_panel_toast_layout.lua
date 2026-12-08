@@ -1189,7 +1189,7 @@ end)
 
 test("Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)", function()
   -- red under: the editor showing only the type template while this slot's own words win over it.
-  onLayout("main", K.ITEM, function()
+  onLayout("main", K.ITEM, function(_, ctx)
     redrawn(function() TLP.SelectSlot("r2l") end)
     local widgets = redrawn(function() TLP.SelectElement("vendor") end)
     assertEqual(labelWith(widgets, "This slot has its own wording"), nil, "no line without a slot wording")
@@ -1199,6 +1199,8 @@ test("Layout tab: the element editor names the slot's own wording only when the 
     widgets = redrawn(function() TLP.SelectElement("vendor") end)   -- and opened on the new slot
     assertTrue(labelWith(widgets, "This slot has its own wording (Sell {vendor}) from the slot string") ~= nil,
       "the slot's own wording named")
+    -- LibKa0s#127: the line has the standard row gap above its button pair, not flush on it.
+    assertEqual(notesSpaced(ctx, { "This slot has its own wording" }), 1, "the own-wording line's gap")
     assertEqual(TEE.OwnWordingLine("main", K.ITEM, "r2l", "upgradeFull"), nil, "only for the worded element")
     -- Use the template here (owner, 2026-12-06): one write drops the slot's own wording.
     local use = control(widgets, "Use the template here")

@@ -30,8 +30,12 @@ local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBa
 -- lootDroppedToasted (#44, measured 2026-12-07) is scenario 1's dropped line with the toast feeds on:
 -- the gated line still reaches the toasts, which build or merge a row (about 17 KB per line), work the
 -- player asked for. Recorded beside the zeros so a rise is seen, never gated.
+-- toastContent200 (scenario 7b) is the content half of scenario 7 alone: the feed's content call
+-- (ToastContent.Content) filling one row spec 200 times, no Feed and no library row layout, so
+-- toastMerge200 minus it is the library's share. Recorded the same way.
 local RECORDED_ONLY = { tallyItemCold = true, tallyItemWarm = true, tooltipBlockReplay = true,
-                        toastMerge200 = true, farmGain = true, lootDroppedToasted = true }
+                        toastMerge200 = true, toastContent200 = true, farmGain = true,
+                        lootDroppedToasted = true }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -207,6 +211,25 @@ measure("toastMerge200", 200, function() NS.Toasts:OnGain(TOAST_GAIN) end)
 for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
   local f = NS.Toasts:Feed(fid)
   if f then f:Clear() end
+end
+
+-- Scenario 7b — the content half of scenario 7: ToastContent.Content, the call behind each feed's
+-- `content` closure, filling one live row's spec for the same item 200 times, its quantity up by one
+-- each call as a merge raises it (so the count strings are new each time, as they are in scenario 7),
+-- the spec and its three lines wiped between calls as the Feed wipes them. No Feed, no library row layout: what this costs is
+-- the addon's template fill, and toastMerge200 minus it is the library row's. Recorded, not gated.
+do
+  local spec, lines = {}, { {}, {}, {} }
+  local payload = {}
+  for k, v in pairs(TOAST_GAIN) do payload[k] = v end
+  local function clear(t) for k in pairs(t) do t[k] = nil end end
+  local TC = NS.ToastContent
+  measure("toastContent200", 200, function()
+    clear(spec); clear(lines[1]); clear(lines[2]); clear(lines[3])
+    spec.lines = lines
+    payload.qty = payload.qty + 1
+    TC.Content("main", spec, payload)
+  end)
 end
 
 -- Scenario 8 — one farm gain (#39, farm spec §11.2, bucket farmGain): an item gain from a kill with

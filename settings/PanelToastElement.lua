@@ -527,7 +527,7 @@ function TEE.Draw(ctx, scroll, fid, kind, slot, id)
   O.TextRow(ctx, appliesLine(kind, id), SMALL)
   local own = TEE.OwnWordingLine(fid, kind, slot, id)
   if own then
-    O.TextRow(ctx, own, SMALL)
+    O.TextRow(ctx, own, { fontObject = SMALL.fontObject, gapBelow = true })   -- LibKa0s#127
     O.InlineButtonPair(ctx, { text = L["Use the template here"],
       tooltip = L["Drops this slot's own wording, so the element reads as its template says, as in the type's other slots."],
       onClick = function()

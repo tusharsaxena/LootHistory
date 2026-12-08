@@ -34,7 +34,7 @@ local lifecycle = LibStub and LibStub("LibKa0s-Lifecycle-1.0", true)
 local NEEDS_LIFECYCLE = 1
 if not lifecycle or (lifecycle.MINOR or 0) < NEEDS_LIFECYCLE then return end   -- module absent
 
-local MAJOR, MINOR = "LibKa0s-Perf-1.0", 16
+local MAJOR, MINOR = "LibKa0s-Perf-1.0", 17
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -561,7 +561,7 @@ end
 
 --- Create a perf instance for one host addon. Every instance owns its own sampler frame, bucket
 --- table, FPS arms and panel — see the header on why that is non-negotiable.
-function lib:New(descriptor)
+function lib.New(_, descriptor)
   local d = descriptor or {}
   required(d, "name", "string")
   required(d, "sv", "string")

@@ -166,7 +166,7 @@ end
 --- a stored setting, so the dropdown is a path-less row bound to the pick (the library's record-backed
 --- arm) and the buttons the library's InlineButtonPair.
 function Tab.Draw(ctx)
-  O.TextRow(ctx, L[INTRO])
+  O.TextRow(ctx, L[INTRO], { gapBelow = true })   -- LibKa0s#127: not flush on the dropdown's row
   O.RenderRows(ctx, { { field = "toastPreset", type = "string", label = L["Preset"], values = presetValues,
     tooltip = L["Picking a preset shows it on your screen in test mode, in place of your feeds. Nothing is "
       .. "saved until Apply preset..."],
@@ -175,7 +175,8 @@ function Tab.Draw(ctx)
   O.Section(ctx, L["What it sets"])
   local id = shownPreset()
   local lines = id and Tab.Lines(id) or { L["Pick a preset to see what it sets."] }
-  for _, line in ipairs(lines) do O.TextRow(ctx, line) end
+  -- The last line takes the row gap above the button pair (LibKa0s#127); the lines above it stack.
+  for i, line in ipairs(lines) do O.TextRow(ctx, line, i == #lines and { gapBelow = true } or nil) end
   O.InlineButtonPair(ctx,
     { text = L["Apply preset\226\128\166"],
       tooltip = L["Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."],

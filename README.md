@@ -4,13 +4,11 @@
 ![CurseForge Version](https://img.shields.io/curseforge/v/1607560)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3285%2F3285_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3318%2F3318_passing-green)
 
 Supports Retail and WoW Forever. Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open the window whenever you like to read back your loot. The **Insights** tab shows the same log broken down by source, value, quality and more. And as you play, loot toasts pop up on screen for what you just picked up, and farm mode times a farming run and tells you what it earned per hour.
 
-The history is account-wide. Every character writes to and reads from the same log, and it survives reloads and logouts. You pick a minimum quality, and anything below it is ignored.
-
-Each item is filed under one of these sources:
+The history is account-wide: every character writes to and reads from the same log, and it survives reloads and logouts. You pick a minimum quality, and anything below it is ignored. Each item is filed under one of these sources:
 
 | Source | What it covers |
 | ------ | -------------- |
@@ -30,10 +28,6 @@ Each item is filed under one of these sources:
 | Fishing | What you catch fishing: the loot window right after you cast Fishing |
 | Gathering | Herbs and ore: the node's loot window right after you cast Herb Gathering or Mining |
 | Other | Anything that arrived with no clear source |
-
-Reputation is recorded too. Each gain or loss is a **Reputation** row with the faction, the amount and the standing it left you at. A quest's reputation reads Quest, and reputation from a pull reads Kill, with kills less than a minute apart folded into one growing row. On Retail, each appearance you add to your transmog collection is an **Appearance** row named for its item, marked when the look is new to you, and a refund that takes one away is a loss. Neither counts toward loot value, and **Minimum quality** doesn't apply to them.
-
-Most items are filed straight from what the game reported, and those are marked **Certain**. Sometimes nothing says where an item came from. The addon still records it, under **Other** and marked **Inferred**, rather than dropping it on the floor. Every row shows which of the two it is, so you always know what you're reading.
 
 ## Screenshots
 
@@ -60,7 +54,7 @@ Reading back your loot happens in the History window, in this order:
 - Handle a row. Hover it for the item's tooltip, or shift-click it to link the item in chat. Right-click opens a menu with **Link to chat**, **Blacklist item** and **Delete**. Blacklisting stops future loots of that item being recorded but leaves this row where it is, so use Delete when you want the row gone.
 - Open the Timeline. It charts one thing at a time (gold, a currency or an item) over time: a thick Total line plus a line per character or the Warband (the Account on WoW Forever), with daily gained and lost bars underneath. Type in the search box to pick what to chart, and hover for the day's numbers. Right-click a History or Holdings row and choose **Show in Timeline** to jump straight to it. The Timeline starts at the upgrade; there is nothing to chart before it. **Keep Timeline history for** in Settings controls how long the daily balances are kept.
 - Switch to Insights. It breaks your loot down by source, value, quality and character, and gives currency a section of its own, and reputation and appearances one more at the end (reputation gained and lost per faction, and on Retail the appearances each character collected). Insights keeps its own filters, separate from History's, so narrowing one tab leaves the other's slice alone.
-- Export. The **Export** button copies the tab you're on: loot rows as CSV from History, or a summary of the charts from Insights. **Data Set** picks all your data or just the current view. The addon can't reach your clipboard, so it opens a box with the text selected and you press Ctrl+C.
+- Export. Every tab has an **Export** button, and the farm Details window has one too. It copies the tab you're on: loot rows from History as CSV or TSV, a summary of the charts from Insights, the lines and daily flows from Timeline, what each character holds from Holdings, your farm sessions and their insights from Farm, or one farm session's tabs from its Details window, each as CSV, TSV, Markdown or plain text. **Data set** picks all your data or just the current view, and **Format** picks how it is written. The addon can't reach your clipboard, so it opens a box with the text selected and you press Ctrl+C.
 
 Want to see how a session would record without playing one? `/lh sim start loot` opens the window and runs a simulation: an invented world (a kill, a lockbox, a quest; or `vendor`, `ah`, `bank`, `social`, and on Retail `key`) drives the real recording, step by step, from a small panel beside the window, and the window says SIM while it runs. Once started it plays on its own, a second between steps; Pause holds it, and clicking a row plays it by hand. **Interface > Simulation step delay (seconds)** in the settings changes the pace. Nothing it records is saved, and `/lh sim stop` ends it. The **Sim mode** box on Master controls and **Sim mode** in the minimap button's menu do the same as typing the command. It stays ticked while the panel is open or a simulation runs: ticking it opens the panel, where you pick what to simulate, and unticking it ends the run and closes the panel. A simulation only starts when you're solo, out of combat and outside any instance, and anything real that happens (a loot, a trade, a window) stops it and is recorded as usual.
 
@@ -84,7 +78,11 @@ The game tells addons about each item you receive through the loot message, the 
 
 So when an item arrives, the addon looks at what you were just doing. Killing a creature leaves a signal it can read at the moment the loot lands. So do opening a container, turning in a quest, taking mail, trading, buying from a vendor, winning an auction and finishing a Mythic+ run.
 
-If there's a signal, the item goes under that source and is marked **Certain**. If nothing says where the item came from, it goes under **Other** and is marked **Inferred**. That's still a better record than none. Everything from one loot window gets the same source, so a full chest of drops lands together.
+If there's a signal, the item goes under that source and is marked **Certain**, which is how most items are filed. If nothing says where the item came from, it goes under **Other** and is marked **Inferred**. The addon keeps it rather than dropping it, since a record with a guessed source beats no record. Every row shows which of the two it is, so you always know what you're reading. Everything from one loot window gets the same source, so a full chest of drops lands together.
+
+### Reputation and appearances
+
+Reputation is recorded too. Each gain or loss is a **Reputation** row with the faction, the amount and the standing it left you at. A quest's reputation reads Quest, and reputation from a pull reads Kill, with kills less than a minute apart folded into one growing row. On Retail, each appearance you add to your transmog collection is an **Appearance** row named for its item, marked when the look is new to you, and a refund that takes one away is a loss. Neither counts toward loot value, and **Minimum quality** doesn't apply to them.
 
 ### What a drop was worth
 
@@ -108,7 +106,7 @@ The value shown throughout the History table and Insights is the higher of an it
 | Will raising the quality threshold hide items I already looted? | No. The threshold only applies to new items. What you've already recorded stays until the retention setting clears it or you delete it by hand. |
 | Do I need another addon to see auction values? | Only if you want them. Prices come from **Auctionator**, **TSM** or **OribosExchange** if you have one installed. With none, every value falls back to the vendor sell price. The value shown is always the higher of the two. |
 | How do I stop tracking one specific item, or force-track one below my threshold? | Use the **Filters** tab in settings. Blacklist an item (by id, name or a shift-clicked link) to skip it from now on. Whitelist one to always record it, even if it's below **Minimum quality**, from a source unticked under **Capture > Record data from**, or a quest item. Both lists only affect future loots and never touch rows you already have. |
-| Does "Export to CSV" send my loot anywhere? | No. It builds the CSV text and opens a box for you to copy by hand. Nothing leaves the game, and what you do with the copied text is your business. |
+| Does Export send my loot anywhere? | No. It builds the text (CSV, TSV, Markdown or plain) and opens a box for you to copy by hand. Nothing leaves the game, and what you do with the copied text is your business. |
 | Do my filters and sorting stick between sessions? | Only if you save them. Each tab has its own: the filter bar's **Save** button stores the current tab's group, sort and filters as that tab's default view in your profile. **Clear** returns to that view, and **Reset** forgets it and goes back to stock. |
 | How do I wipe everything and start clean? | `/lh purge` deletes all history, and asks you to confirm first. To reset your settings but keep the history, use `/lh resetall`, or **Reset all settings** on the Master controls tab. Both reset only the profile you're on. |
 | What is `/lh test` for? | It turns on test mode for every part (History, toasts, farm and tooltip), so you can see how they look before you have real loot: sample rows in the window and Insights, sample toasts, the farm window on a sample session, sample saved sessions in the farm sessions lists (the panel's Sessions list and the History window's Farm tab) and in the Session summary and Details windows, and a placeholder holdings tooltip. The **Test mode** checkbox on the Master controls tab is the same switch. For one part alone, name it: `/lh history test` (or `/lh test history`), and the same for `toast`, `farm` and `tooltip`. It's never saved, and it clears when you run the command again, untick the box, or enter combat. |
@@ -123,7 +121,7 @@ The value shown throughout the History table and Insights is the higher of an it
 | The minimap button is gone. | It's hidden. Tick **Master controls > Minimap button** back on, or open the window with `/lh toggle`. |
 | An item landed under the wrong source (or "Other"). | When nothing tells the addon where an item came from, it falls back to **Other** / **Inferred**. Open the debug console with `/lh debug` to see how an item was filed. |
 | The AH price / value column is blank, or just matches the vendor price. | You need **Auctionator**, **TSM** or **OribosExchange** installed, **AH price > Enable AH pricing** on, and at least one price source ticked. Even then, a price only shows up once that addon actually has one for the item, which is usually after its next scan. Until then the value falls back to the vendor sell price. |
-| I clicked Export to CSV but nothing was copied. | The addon can't write to your system clipboard. A box opens with the text already selected: press **Ctrl+C** to copy, then **Esc** to close. |
+| I clicked Export but nothing was copied. | The addon can't write to your system clipboard. A box opens with the text already selected: press **Ctrl+C** to copy, then **Esc** to close. |
 | An item I don't want keeps being recorded. | Blacklist it on the **Filters** tab. Type its id or name, or shift-click its link into the box. Future loots are skipped, and rows you already have stay until you delete them. |
 | Rows are missing from the table. | A column filter or the search box is probably narrowing it. Press **Clear** on the filter bar to go back to your saved view, or **Reset** to drop it and every filter. Filters and sorting only carry over between sessions if you pressed **Save**. |
 | `/lh debug on` doesn't open the debug window. | `on` / `off` control debug **logging**, not the window. Logging is session-only and switches off again after every reload. To show the window, use `/lh debug` with no argument, or the **Master controls > Debug console** toggle. Logging runs fine with the window closed. |
@@ -166,10 +164,11 @@ three icon sets, each shipped with its license beside its art:
   column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
   History window's lock and unlock marks, the farm panel's minimize, expand, running and paused
   marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the
-  Export to CSV icon, the settings page's tick, info and drag-handle marks, the window close buttons
-  and settings gears, the skin picker's eye and gear, the Tooltip page's clear mark and its icon
-  browser's search mark, the debug console's copy and clear buttons, and the small marks LibKa0s
-  draws beside skinned controls.
+  spreadsheet mark on the export window's Export button, which shows for CSV and TSV, the settings
+  page's tick, info and drag-handle marks, the window close buttons and settings gears, the skin
+  picker's eye and gear, the Tooltip page's clear mark and its icon browser's
+  search mark, the debug console's copy and clear buttons, and the small marks LibKa0s draws beside
+  skinned controls.
 - **Phosphor** (the Fill weight), by Phosphor Icons, MIT license (<https://phosphoricons.com>): the
   farm session stopwatch, `timer`, on the History window's title bar and the farm panel's.
 - **Game-icons.net**, CC BY 3.0 (<https://game-icons.net>), by Andy Meneely, Aussiesim, Carl Olsen,

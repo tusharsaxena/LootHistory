@@ -51,6 +51,8 @@
 ---   events     table     the game-event CallbackHandler registry (`[event] = { [target] = fn }`).
 ---   messages   table     the message CallbackHandler registry, same shape.
 ---   aceTimer   table     the AceTimer-3.0 fake, for its `activeTimers`.
+---   hooks      table     the one-way registration record (revision 72): `globals`, `byTarget`,
+---                        and each frame's own `__kitHooks`.
 return function(M, ctx)
   local deepcopy = M.__deepcopy
 
@@ -570,6 +572,36 @@ return function(M, ctx)
     return out
   end
 
+  local function hitOrder(a, b)
+    if a.id ~= b.id then return a.id < b.id end
+    if a.rank ~= b.rank then return a.rank < b.rank end
+    return a.sub < b.sub
+  end
+
+  -- The registrations `event` reaches, as `M.__fire` runs them (buckets, then frames, ordered by
+  -- target as the survey orders them), or nil for none.
+  local function fireHits(event)
+    local hits
+    for handle in pairs(buckets) do
+      for _, e in ipairs(handle.events) do
+        if e == event then
+          hits = hits or {}
+          hits[#hits + 1] = { id = idOf(handle.target), rank = 0, sub = idOf(handle), handle = handle }
+          break
+        end
+      end
+    end
+    for f in pairs(ctx.frames) do
+      local raw, unit = f.__frameEvents, f.__unitEvents
+      if (raw and raw[event]) or (unit and unit[event]) then
+        hits = hits or {}
+        hits[#hits + 1] = { id = idOf(f), rank = 1, sub = 0, frame = f }
+      end
+    end
+    if hits and #hits > 1 then table.sort(hits, hitOrder) end
+    return hits
+  end
+
   --- Fire `event` at the LIVE registration set only — every AceEvent target registered for it,
   --- every bucket watching it, and every frame whose raw or per-unit registration is still in
   --- place. Answers how many handlers ran.
@@ -577,26 +609,33 @@ return function(M, ctx)
   --- This is the honest half of the pair. The client fires an event at whoever is registered for
   --- it, and nothing else, so a suite that drove handlers directly would be testing its own ability
   --- to call functions.
+  ---
+  --- IT WALKS THE FIRED EVENT'S REGISTRATIONS, NOT THE SURVEY (revision 72). Through revision 71
+  --- this looped over `M.__registrations()`, which builds a fresh, sorted row for every live
+  --- registration of every event on each call, so one fired event allocated in proportion to the
+  --- whole subscriber count (about 896 bytes a registration, measured by OutfitterReborn, whose
+  --- offline perf ceilings tracked how many unrelated frames were registered rather than what the
+  --- scenario did; `LIB-ORB-3` of Ka0sAddonsCommonTasks `docs/2026-12-08-COLLECTION_SWEEP/`). It
+  --- now reads the live tables directly and keeps only the matches, so what a fire allocates is
+  --- independent of registrations for other events. What it reaches and the order it reaches it
+  --- in are unchanged: each bucket watching the event and each registered frame with an OnEvent
+  --- runs once, ordered by target as the survey orders them, buckets ahead of frames on a shared
+  --- target. `M.__registrations()` keeps its shape for the suites that assert on it.
   function M.__fire(event, ...)
     local ran = ctx.events:fire(event, ...)
-    local seen = {}
-    for _, reg in ipairs(M.__registrations()) do
-      if reg.event == event then
-        if reg.kind == "bucket" or reg.kind == "bucketMessage" then
-          for handle in pairs(buckets) do
-            if handle.target == reg.target and not seen[handle] then
-              for _, e in ipairs(handle.events) do
-                if e == event then seen[handle] = true; fireBucket(handle, (...)); ran = ran + 1 end
-              end
-            end
-          end
-        elseif (reg.kind == "frame" or reg.kind == "unit") and not seen[reg.target] then
-          local onEvent = reg.target.__scripts and reg.target.__scripts.OnEvent
-          if onEvent then
-            seen[reg.target] = true
-            onEvent(reg.target, event, ...)
-            ran = ran + 1
-          end
+    local hits = fireHits(event)
+    if not hits then return ran end
+    for _, hit in ipairs(hits) do
+      if hit.handle then
+        fireBucket(hit.handle, (...))
+        ran = ran + 1
+      else
+        -- Read at dispatch, as the client reads it: a handler earlier in this fire may have
+        -- cleared a later frame's script.
+        local onEvent = hit.frame.__scripts and hit.frame.__scripts.OnEvent
+        if onEvent then
+          onEvent(hit.frame, event, ...)
+          ran = ran + 1
         end
       end
     end
@@ -654,6 +693,65 @@ return function(M, ctx)
       return 1
     end
     return 0
+  end
+
+  -- ── one-way registrations (revision 72) ──────────────────────────────────────────────────
+
+  --- Every `hooksecurefunc` and `HookScript` install this build recorded, as
+  --- `{ kind, target, name, fn }` in install order. `kind` is `"hooksecurefunc"` or `"HookScript"`;
+  --- `target` is the hooked table or frame, nil for the global form `hooksecurefunc("Name", fn)`;
+  --- `name` is the hooked key or script; `fn` is the hook as installed. A copy: editing it changes
+  --- nothing. Nothing ever leaves it but a collected target, because neither install can be undone
+  --- in the client, which is the whole reason slash-commands-§7 step 6 fires them by hand.
+  function M.__hooks()
+    local log = ctx.hooks
+    local out = {}
+    if not log then return out end
+    local function add(target, list)
+      for _, rec in ipairs(list) do
+        out[#out + 1] = { kind = rec.kind, target = target, name = rec.name, fn = rec.fn, seq = rec.seq }
+      end
+    end
+    add(nil, log.globals)
+    for target, list in pairs(log.byTarget) do add(target, list) end
+    for f in pairs(ctx.frames) do
+      local list = rawget(f, "__kitHooks")
+      if list then add(f, list) end
+    end
+    table.sort(out, function(a, b) return a.seq < b.seq end)
+    for _, row in ipairs(out) do row.seq = nil end
+    return out
+  end
+
+  --- Fire the recorded hooks that match `filter`, with `...`, and answer how many ran. `filter` is
+  --- nil (every hook), a string (the hooked name: `"NotifyInspect"`, `"OnShow"`), or a table whose
+  --- given fields must all match (`{ target = frame, name = "OnShow", kind = "HookScript" }`).
+  ---
+  --- The HOOK alone runs, never the function or script it was installed on: the step fires the
+  --- callback the addon registered. A `HookScript` hook receives its frame first, as the client
+  --- hands a script its frame (`fn(frame, ...)`); a `hooksecurefunc` hook receives `...` verbatim,
+  --- as the hooked call's own arguments, so a method hook's receiver is the caller's to pass. A
+  --- hook that raises is not caught. In install order, over a snapshot, so a hook installed by a
+  --- hook being fired waits for the next call.
+  function M.__fireHooks(filter, ...)
+    local ran = 0
+    for _, row in ipairs(M.__hooks()) do
+      local match
+      if filter == nil then
+        match = true
+      elseif type(filter) == "string" then
+        match = row.name == filter
+      else
+        match = (filter.name == nil or filter.name == row.name)
+          and (filter.kind == nil or filter.kind == row.kind)
+          and (filter.target == nil or rawequal(filter.target, row.target))
+      end
+      if match and type(row.fn) == "function" then
+        if row.kind == "HookScript" then row.fn(row.target, ...) else row.fn(...) end
+        ran = ran + 1
+      end
+    end
+    return ran
   end
 
   -- ── what is on screen ────────────────────────────────────────────────────────────────────

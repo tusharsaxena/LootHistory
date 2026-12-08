@@ -91,7 +91,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- docs/superpowers/plans/2026-11-27-itemsearch-split.md): the shell and the pure kernel.
 -- Minor 2 (LibKa0s#108): StandUp(opts), `opts.lazy` handed to each stand-up step.
 -- Minor 3 (LibKa0s#111): v.R holds a forwarder per read, so a seam can wrap the instance's reads.
-local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -176,7 +176,7 @@ end
 --- known client: a host that cannot say which client it judges for has no verdict to give.
 --- @param host table { client = "retail" | "forever", ... }
 --- @return table
-function lib:New(host)
+function lib.New(_, host)
   if type(host) ~= "table" then error(MAJOR .. ": New(host) needs a host table", 2) end
   if not lib.CLIENTS[host.client] then
     error(MAJOR .. ": host.client must be \"retail\" or \"forever\", got " .. tostring(host.client), 2)

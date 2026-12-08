@@ -477,10 +477,16 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
   -- The post call alone, on the real NS.Compat.LiveItemCounts (C_Item.GetItemCount and the worn
   -- slots mocked) and the real Reconciler readability; the paint is stubbed out, so the double's
   -- own line records are not billed. The mark is cleared between calls as the client clears it.
+  -- THE CLOCK IS PINNED (LH-100): the memo is keyed on the minute, so a wall-clock rollover inside
+  -- the loop adds one honest rebuild and flaked the count.
+  -- red under: a memo keyed on a per-call counter rebuilds every call.
   local real = NS.Compat.LiveItemCounts
   with({}, function(_, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     local Cm, count, blk = NS.Compat, M.C_Item.GetItemCount, HT().block
+    local realTime = M.time
+    local T0 = realTime()
+    M.time = function() return T0 end
     Cm.LiveItemCounts = real
     M.C_Item.GetItemCount = function(id, includeBank) return id == ITEM and (includeBank and 6 or 2) or 0 end
     blk.AppendRows = function() return true end
@@ -504,7 +510,7 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
       assertTrue((after - before) * 1024 / 500 < 1, ("%.1f bytes per replay"):format((after - before) * 1024 / 500))
     end)
     collectgarbage("restart")
-    M.C_Item.GetItemCount, blk.AppendRows = count, nil
+    M.C_Item.GetItemCount, blk.AppendRows, M.time = count, nil, realTime
     if not ok then error(err, 0) end
   end)
 end)

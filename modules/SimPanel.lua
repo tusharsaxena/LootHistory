@@ -16,6 +16,7 @@ local _, NS = ...
 --   startTip, stopTip   what Start and Stop do
 --   anchorTo   the History window while it is shown (the panel docks beside it), else nil
 --   check      the catalog's `confirm` tick, the done mark (declared on the CLAUDE.md icons line)
+--   onShown    the settings refresh on every show and hide of the window (Sim minor 7, R7-SIM)
 -- No `button`, no `tooltip` (the library's own, OWNER_SCOPE C.7) and no `store`: the panel's
 -- position is session-only (C.11), held in the library instance's memory, so a simulation writes
 -- nothing to SavedVariables.
@@ -100,16 +101,23 @@ F.stepTip = Host.StepTip
 F.startTip = START_TIP
 F.stopTip = STOP_TIP
 -- The window while it is shown, so the panel docks beside it and never beside a hidden frame. The
--- library asks this on every show, after building its frame and before showing it, so it is also
--- where the Sim mode box's window watch goes on (NS.WatchSimWindow, core/LauncherSetup.lua, R7-SIM),
--- in time for the first OnShow.
+-- library asks this on every show, after building its frame and before showing it.
 F.anchorTo = function()
-  if NS.WatchSimWindow then NS.WatchSimWindow() end
   local w = NS.Browser and NS.Browser:GetWindow()
   if w and w:IsShown() then return w end
   return nil
 end
 F.check = NS.Icon("confirm")
+-- THE BOX FOLLOWS THE WINDOW (R7-SIM). An open settings page re-reads Sim mode on every change of the
+-- window's shown flag, whichever route made it: the slash verb, the launcher, the box, HidePanel, or
+-- the window's own close button and Escape, which hide the frame directly. The library reports that
+-- edge (Sim minor 7's `panel.onShown`, LibKa0s v1.129.0); before it this addon hooked the frame's
+-- OnShow and OnHide by its global name. The launcher's menu needs nothing: it asks isSimMode on
+-- every open, and modules/Sim.lua's listener covers a start or stop.
+F.onShown = function()
+  local O = NS.Options
+  if O and O.RefreshScalars then O.RefreshScalars() end
+end
 
 -- The marker follows the session: every transition repaints the badge, the strip and the footer.
 NS.Sim:AddListener(function()

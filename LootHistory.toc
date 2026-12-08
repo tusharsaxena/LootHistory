@@ -126,6 +126,9 @@ core\PoolSetup.lua
 core\FeedSetup.lua
 core\LootHistory.lua
 core\Database.lua
+# LOAD-BEARING POSITION: directly after core\Database.lua, the migration half peeled out of it (LH-105).
+# NS:InitDB (above) calls NS:RunMigrations at ADDON_LOADED, after both have loaded.
+core\DatabaseMigrations.lua
 # The LibKa0s-Launcher seam: the minimap button and the broker plugin as ONE object
 # (launcher-§1). Position is CONVENTIONAL, not load-bearing -- nothing here resolves at
 # load (`minimap` is a function, every other field a closure) and `Register()` runs from
@@ -178,8 +181,9 @@ modules\Scanner.lua
 modules\Holdings.lua
 modules\Rollup.lua
 modules\Reconciler.lua
-# LOAD-BEARING POSITION: appends to NS.Reconciler.SCAN_STEPS/PLAN_STEPS/COMMIT_STEPS at file load;
-# modules\Reconciler.lua must be above.
+# CONVENTIONAL: beside modules\Reconciler.lua, whose pass runs this file's own step lists
+# (NS.Escrow.SCAN_STEPS/PLAN_STEPS/COMMIT_STEPS) at call time, after its own (LH-82); nothing here
+# resolves NS.Reconciler at load (tests/test_escrow.lua loads it above the Reconciler).
 modules\Escrow.lua
 modules\AuctionPrice.lua
 modules\LedgerFormat.lua
@@ -226,8 +230,9 @@ modules\HoldingsTip.lua
 # be above.
 modules\HoldingsAPI.lua
 modules\TimelineModel.lua
-# LOAD-BEARING POSITION: reads NS.TimelineModel's TOTAL and calls NS.Browser:RegisterTab at file
-# load; modules\TimelineModel.lua and modules\Browser.lua must be above.
+# LOAD-BEARING POSITION: binds NS.TimelineModel as a file-scope local (its TOTAL read at call time,
+# LH-82) and calls NS.Browser:RegisterTab at file load; modules\TimelineModel.lua and
+# modules\Browser.lua must be above.
 modules\Timeline.lua
 # LOAD-BEARING POSITION: farm mode's pure session model (#39); binds NS.Constants at load only.
 # modules\Farm.lua (and the farm windows, M4.2 on) bind NS.FarmModel as a file-scope upvalue at load,
@@ -315,8 +320,8 @@ modules\Sim.lua
 # NS.Sim:AddListener at file load, so modules\Sim.lua must be above.
 modules\SimPanel.lua
 modules\Diagnostics.lua
-# CONVENTIONAL: the WoW Forever port's probe verbs (ruling R4), reached from the `debug` row in
-# settings\Schema.lua at call time; nothing here resolves at load.
+# CONVENTIONAL: the WoW Forever port's probe verbs (ruling R4), reached from the `probe` row (and its
+# `debug probe` alias) in settings\Schema.lua at call time; nothing here resolves at load.
 modules\Probe.lua
 
 # Settings
@@ -325,6 +330,11 @@ modules\Probe.lua
 # NS.Options by then. Nothing in this file resolves at load -- every descriptor field is a closure
 # over NS.Schema / NS.Panel -- so moving it above Schema costs nothing and buys the composer.
 settings\OptionsSetup.lua
+# LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaGeneral.Rows() to its row array at file
+# load, straight after the Master controls block, so this must be above it (LH-105, the General page's
+# rows peeled out of it). It reads defaults\, core\Constants.lua and core\SkinSetup.lua's skin option
+# lists at load (all must be above).
+settings\SchemaGeneral.lua
 # LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaTooltip.Rows() to its row array at file
 # load, after General's rows and before the Toasts rows, so this must be above it. It reads
 # defaults\Profile.lua and core\Constants.lua at load (both must be above).
@@ -343,8 +353,8 @@ settings\Schema.lua
 # by settings\Schema.lua; above Schema, LibKa0s-Slash lib:New raises (libs\LibKa0s\Slash.lua,
 # checkDescriptor's "requires descriptor.commands" refusal) and /lh is never registered.
 settings\Slash.lua
-# LOAD-BEARING POSITION: reads NS.Schema.MASTER_GROUP and NS.Schema.MasterAfterGroup at file load;
-# settings\Schema.lua must be above.
+# LOAD-BEARING POSITION: binds NS.Options at file load; settings\OptionsSetup.lua must be above.
+# NS.Schema (MASTER_GROUP, MasterAfterGroup and the rows) is read when a tab renders (LH-82).
 settings\Panel.lua
 # LOAD-BEARING POSITION: binds settings\Panel.lua's P._acquire and P._runRebuilders as file-scope locals
 # at load; settings\Panel.lua must be above.

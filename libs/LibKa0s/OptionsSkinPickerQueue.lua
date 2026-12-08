@@ -8,7 +8,8 @@
 -- WHO CALLS IN. OptionsSkinPicker.lua reads lib.__pickerQueueKit (queue, admit, inLockdown,
 -- advance, dismissWaiting, dropWaiting) at call time, never caching it, so the newest copy of this
 -- file is every picker's. OptionsAppearance.lua's Skin tab calls lib.__pickerSettle and
--- lib.__pickerRebase around a write. Nothing else crosses the cut.
+-- lib.__pickerRebase around a write. Options.lua's lib:New calls lib.__AttachSkinNoticeArm (minor
+-- 2), which builds O.SkinNoticeArm over the instance's own O.SkinNotice. Nothing else crosses the cut.
 --
 -- A file of the Options major, paired on the shell's minor with the same multi-file idiom as
 -- OptionsIds.lua.
@@ -33,7 +34,11 @@ local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib then return end
 
 -- Minor 1: the queue's section, moved here unchanged from OptionsSkinPicker.lua (its minor 12).
-local QUEUE_MINOR = 1
+-- Minor 2 (LIB-PCS-25 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP, PrettyChat's
+-- review U-1): O.SkinNoticeArm, the skin notice's combat retry owned by the library (THE NOTICE'S
+-- COMBAT RETRY, at the foot). Here rather than in OptionsSkinPicker.lua, which sits one line under
+-- its band trigger; it is the same kind of thing the queue is, a wait for combat to end.
+local QUEUE_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__pickerQueueMinor and lib.__pickerQueueMinor >= QUEUE_MINOR
   and lib.__pickerQueueShellMinor == lib.MINOR then return end
@@ -168,3 +173,114 @@ lib.__pickerQueueKit = {
   queue = queue, admit = admit, inLockdown = inLockdown, advance = advance,
   dismissWaiting = dismissWaiting, dropWaiting = dropWaiting,
 }
+
+-- ── THE NOTICE'S COMBAT RETRY (minor 2) ──────────────────────────────────────────────────────
+--
+-- O.SkinNotice answers nil, "combat" and arms nothing ("No timer": a stand-down must leave nothing
+-- armed), so every host carried the same block: record only while stood down, and on "combat" arm
+-- ONE cancelable retry that asks again, put out by the stand-down. Fourteen addons had copied it as
+-- NOTICE_RETRY. This is that block, owned here:
+--
+--   local notice = O.SkinNoticeArm(spec, store, opts)   -- builds nothing on screen, asks nothing
+--   notice.Ask()      -> frame, why   one ask now: O.SkinNotice's answers, plus "standdown"
+--   notice.Cancel()                   put out the armed retry (the host's stand-down arm); idempotent
+--   notice.Pending()  -> bool         is a retry armed?
+--
+-- `spec` is the picker spec, or a function answering it, called on every ask (the retry's included,
+-- as the hosts rebuilt it). `store` is O.SkinNotice's { get, set }. `opts`, optional:
+--   isStoodDown  function() -> bool. True: Ask cancels any retry and records only
+--                (O.SkinNotice(nil, store, true)), answering nil, "standdown".
+--   retry        seconds between asks in combat, default NOTICE_RETRY (5)
+--   schedule     function(delay, fn) -> handle, the host's own cancelable seam (an AceTimer, a
+--                lifecycle After), default C_Timer.NewTimer; without either no retry is armed
+--   cancel       function(handle), how `schedule`'s handle is put out, default handle:Cancel()
+-- A retry that fires while the host reads stood down does nothing at all, records nothing included,
+-- so a host that forgot to Cancel still writes nothing from a timer. A raising spec builder or
+-- isStoodDown is reported through geterrorhandler and the ask answers nil, "unavailable".
+
+local NOTICE_RETRY = 5   -- seconds between asks while the player is in combat
+
+--- Call `fn(...)` under pcall: true and its first answer, or false having reported the raise.
+local function tryCall(fn, ...)
+  local ok, v = pcall(fn, ...)
+  if not ok then report(v) end
+  return ok, v
+end
+
+--- Attach O.SkinNoticeArm to one instance. Called from lib:New after the skin picker's attach.
+function lib.__AttachSkinNoticeArm(O)
+  function O.SkinNoticeArm(spec, store, opts)
+    opts = type(opts) == "table" and opts or {}
+    local delay = type(opts.retry) == "number" and opts.retry > 0 and opts.retry or NOTICE_RETRY
+    local handle
+    local n = {}
+
+    -- true, false, or nil when the host's predicate raised (reported).
+    local function stoodDown()
+      if type(opts.isStoodDown) ~= "function" then return false end
+      local ok, v = tryCall(opts.isStoodDown)
+      if not ok then return nil end
+      return v and true or false
+    end
+
+    function n.Pending() return handle ~= nil end
+
+    function n.Cancel()
+      local h = handle
+      handle = nil
+      if h == nil then return end
+      if type(opts.cancel) == "function" then
+        tryCall(opts.cancel, h)
+      elseif type(h) == "table" and type(h.Cancel) == "function" then
+        tryCall(h.Cancel, h)
+      end
+    end
+
+    local function arm(fire)
+      if type(opts.schedule) == "function" then
+        local ok, h = tryCall(opts.schedule, delay, fire)
+        return ok and h or nil
+      end
+      local timers = C_Timer
+      if type(timers) == "table" and type(timers.NewTimer) == "function" then
+        return timers.NewTimer(delay, fire)
+      end
+      return nil
+    end
+
+    function n.Ask()
+      local down = stoodDown()
+      if down == nil then n.Cancel(); return nil, "unavailable" end
+      if down then
+        n.Cancel()
+        O.SkinNotice(nil, store, true)
+        return nil, "standdown"
+      end
+      local s = spec
+      if type(spec) == "function" then
+        local ok, v = tryCall(spec)
+        if not ok then n.Cancel(); return nil, "unavailable" end
+        s = v
+      end
+      local frame, why = O.SkinNotice(s, store)
+      if why ~= "combat" then
+        n.Cancel()
+      elseif handle == nil then
+        -- A scheduler that runs `fn` at once (one with no clock under it) must not recurse: a fire
+        -- that lands while arming is dropped, and the ask answers "combat" with nothing armed.
+        local mine, arming = nil, true
+        mine = arm(function()
+          if arming or handle ~= mine then return end  -- synchronous, canceled, or superseded
+          handle = nil
+          if stoodDown() ~= false then return end      -- stood down (or unreadable): nothing at all
+          n.Ask()
+        end)
+        arming = false
+        handle = mine
+      end
+      return frame, why
+    end
+
+    return n
+  end
+end

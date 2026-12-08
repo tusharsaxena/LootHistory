@@ -1144,6 +1144,12 @@ test("Panel: the landing page is drawn by the library's BuildLandingPage, logo a
     -- red under: the private logoGroup.frame:CreateTexture body in settings/Panel.lua
     assertTrue(seen ~= nil, "BuildMain delegates to the library")
     assertTrue(seen.logo:find("media\\logos\\loothistory.logo.tga", 1, true) ~= nil, seen.logo)
+    -- red under: a hand-typed folder name in LOGO_PATH (library-stack-§8, audit LH-89); the path is
+    -- built from the file's first vararg, the folder the client loaded it from.
+    assertEqual(seen.logo:sub(1, #("Interface\\AddOns\\" .. Loader.addonName .. "\\")),
+      "Interface\\AddOns\\" .. Loader.addonName .. "\\")
+    assertTrue(Loader.readFile("settings/Panel.lua"):find("Interface\\\\AddOns\\\\LootHistory", 1, true) == nil,
+      "settings/Panel.lua must not hand-type the addon folder name")
     assertEqual(seen.logoSize, 300)
     assertTrue(seen.notes:find("attributes its source", 1, true) ~= nil, "the tagline is the notes")
     assertEqual(#seen.sections, 1)
@@ -1283,4 +1289,20 @@ test("Panel: the AH status colors are saturated, not muted", function()
     end
   end
   assertEqual(seen, 3, "expected three status colors; the scan needs updating")
+end)
+
+test("Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)", function()
+  -- Characterization: the raw Label and its copied 8 become TextRow{gapBelow = true}; the gap is
+  -- ROW_VSPACER either way.
+  local ctx = ahTab()
+  local note
+  for i = #AceGUI.__created, 1, -1 do
+    local w = AceGUI.__created[i]
+    if w.type == "Label" and type(w.text) == "string" and w.text:find("Tick a source to collect", 1, true) then
+      note = w; break
+    end
+  end
+  assertTrue(note ~= nil, "the note is drawn")
+  assertEqual(S.gapUnder(note), NS.Options.ROW_VSPACER, "the note's gap")
+  homeTab(ctx)
 end)

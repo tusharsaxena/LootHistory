@@ -55,8 +55,8 @@ if not lib then
       -- The flag itself is the host's, so it still flips — only the WINDOW is gone. `/lh debug on`
       -- must not become a no-op just because the console is unavailable.
       if NS.State then NS.State.debug = not not on end
-      if NS.Print then
-        NS.Print(NS.LIBKA0S_MISSING .. ", so the debug console window is unavailable.")
+      if NS.Format then
+        NS.Format("%s, so the debug console window is unavailable.", NS.LIBKA0S_MISSING)
       end
     end,
     -- The diagnostics report (DebugLog 14.1, debug-logging-14). With no library there is no
@@ -65,8 +65,8 @@ if not lib then
     -- BuildDiagnostics answers an empty report, and DebugVerb answers false so the `debug` verb
     -- keeps its own fallback.
     RunDiagnostics = function()
-      if NS.Print then
-        NS.Print(NS.L["%s is unavailable: the LibKa0s library did not load."]:format("/lh diagnostics"))
+      if NS.Format then
+        NS.Format(NS.L["%s is unavailable: the LibKa0s library did not load."], "/lh diagnostics")
       end
       return 0
     end,
@@ -76,7 +76,7 @@ if not lib then
     DebugVerb = function() return false end,
     -- The report and its serializer (DebugLog 23, LibKa0s v1.105.0, LibKa0s#79). With no console the
     -- report streams to chat with no pointer, the ruling's library-absent arm; a serialize answers one
-    -- line. `/lh holdings` (settings/Slash.lua) is the one report verb that routes through Report.
+    -- line. `/lh holdings` (settings/Slash.lua) and `/lh probe` (modules/Probe.lua) route through Report.
     Report = function(_, _, _, fn)
       local n = 0
       if type(fn) == "function" then

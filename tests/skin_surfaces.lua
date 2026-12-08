@@ -367,7 +367,7 @@ return function(NS, mocks)
       local _, exp = windows(); return edgeOf(exp)
     end },
     { name = "the export modal's title", build = function()
-      local _, exp = windows(); return exp.titleFS
+      local _, exp = windows(); return exp.title
     end },
     -- The export modal is a companion (FB-LH-01): its close, and no settings mark.
     { name = "the export modal's close control", build = function()

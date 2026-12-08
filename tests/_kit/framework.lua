@@ -17,7 +17,7 @@ local Kit = {}
 --- cannot answer on its own: *which* kit is a given consumer holding? Before this, "AbsorbTracker's
 --- kit is stale" was only reachable by diffing against this repo at the right commit. Now the
 --- consumer can say so itself, and its API document has a name.
-Kit.VERSION = 71
+Kit.VERSION = 72
 
 -- ── the resource guard (kit revision 23) ───────────────────────────────────────────────────────
 --
@@ -242,6 +242,7 @@ dofile(kitFolder() .. "secrets.lua")(Kit)   -- Kit.secret and its siblings (kit 
 dofile(kitFolder() .. "latch.lua")(Kit)     -- Kit.assertLatchHoldOrder (kit revision 39)
 dofile(kitFolder() .. "bindings_xml.lua")(Kit)   -- Kit.assertBindingsXml, Kit.keybindThroughTab (kit revision 42)
 dofile(kitFolder() .. "glyphs.lua")(Kit)   -- Kit.assertDisplayGlyphs and its siblings (kit revision 45)
+dofile(kitFolder() .. "flush_notes.lua")(Kit)   -- Kit.flushNotes (kit revision 72, LibKa0s#127)
 local fail = asserts.fail
 
 --- Merge the registry and assertions into the host's `_G.<X>_TEST` table and return it, so a repo
@@ -272,6 +273,7 @@ function Kit.expose(t)
   t.scanGlyphSource      = Kit.scanGlyphSource
   t.scanDisplayGlyphs    = Kit.scanDisplayGlyphs
   t.assertDisplayGlyphs  = Kit.assertDisplayGlyphs
+  t.flushNotes           = Kit.flushNotes
 
   -- The by-name form needs somewhere to look, and every harness in this collection that stubs a
   -- LIBRARY TABLE already has it: the mock it just built. Wired here rather than demanded of the

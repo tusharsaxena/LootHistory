@@ -3,7 +3,9 @@ NS.Escrow = NS.Escrow or {}
 local Escrow = NS.Escrow
 
 -- Mail and auction-house escrow (timeline-ledger spec §3, §5.1 case 2, §5.4 AH rows). Plugs into
--- the Reconciler's SCAN/PLAN/COMMIT steps; owns no events (the readable flags and MAIL_INBOX_UPDATE
+-- the Reconciler's SCAN/PLAN/COMMIT pipeline through its own step lists, Escrow.SCAN_STEPS,
+-- PLAN_STEPS and COMMIT_STEPS, which the Reconciler reads when a pass runs, after its own steps
+-- (architecture-§3: nothing here reaches into NS.Reconciler at file load, LH-82); owns no events (the readable flags and MAIL_INBOX_UPDATE
 -- / OWNED_AUCTIONS_UPDATED are the Reconciler's), so it has nothing to stand down.
 --
 -- The rules: an arrival in mail or auctions is HOLDINGS-ONLY (no row) until it resolves —
@@ -15,23 +17,25 @@ local Escrow = NS.Escrow
 -- (its IN is written when the alt takes it, timeline-ledger Phase 7); a post is a MOVE into auctions.
 
 local L = NS.Ledger
-local R = NS.Reconciler
 local C = NS.Constants
+
+-- The steps, in run order. The Reconciler runs each list after its own of the same phase.
+Escrow.SCAN_STEPS, Escrow.PLAN_STEPS, Escrow.COMMIT_STEPS = {}, {}, {}
 
 Escrow.EXIT_TTL = 30 * 86400
 
 local function addLinks(dst, src) for id, l in pairs(src or {}) do if not dst[id] then dst[id] = l end end end
 
 -- ── Scan ────────────────────────────────────────────────────────────────────────────────────
-R.SCAN_STEPS[#R.SCAN_STEPS + 1] = function(self, snap, me)
+Escrow.SCAN_STEPS[#Escrow.SCAN_STEPS + 1] = function(self, snap, me)
   local d = self.dirty
   if d.mail and self:IsReadable("mail") then
-    local s = R.SnapFor(snap, me)
+    local s = self.SnapFor(snap, me)
     local c, l = NS.Compat.ScanInbox()
     s.items[C.Container.MAIL] = c; addLinks(s.links, l)
   end
   if d.auctions and self:IsReadable("auctions") then
-    local s = R.SnapFor(snap, me)
+    local s = self.SnapFor(snap, me)
     local c, l = NS.Compat.ScanOwnedAuctions()
     s.items[C.Container.AUCTIONS] = c; addLinks(s.links, l)
   end
@@ -183,11 +187,11 @@ local function planExits(self, plan, me, clock, now)
   end
 end
 
-R.PLAN_STEPS[#R.PLAN_STEPS + 1] = planMail
-R.PLAN_STEPS[#R.PLAN_STEPS + 1] = planPost
-R.PLAN_STEPS[#R.PLAN_STEPS + 1] = planMailAlt
-R.PLAN_STEPS[#R.PLAN_STEPS + 1] = planMailMoney
-R.PLAN_STEPS[#R.PLAN_STEPS + 1] = function(self, plan, me, clock) planExits(self, plan, me, clock, time()) end
+Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = planMail
+Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = planPost
+Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = planMailAlt
+Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = planMailMoney
+Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = function(self, plan, me, clock) planExits(self, plan, me, clock, time()) end
 
 -- ── Commit ──────────────────────────────────────────────────────────────────────────────────
 local function commitPairs(plan)
@@ -278,7 +282,7 @@ local function consumeMail(plan)
   if any and next(pm.items) == nil and (pm.money or 0) <= 0 then NS.State.pendingMail = nil end
 end
 
-R.COMMIT_STEPS[#R.COMMIT_STEPS + 1] = function(_, plan, me, _, now)
+Escrow.COMMIT_STEPS[#Escrow.COMMIT_STEPS + 1] = function(_, plan, me, _, now)
   commitPairs(plan)
   commitMoves(plan)
   commitExits(plan, me, now or time())

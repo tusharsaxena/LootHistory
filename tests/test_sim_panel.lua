@@ -91,8 +91,8 @@ test("sim panel: the descriptor carries LootHistory's presentation fields and no
   local keys = {}
   for k in pairs(Host.PANEL) do keys[#keys + 1] = k end
   table.sort(keys)
-  -- No button, no tooltip (OWNER_SCOPE C.7) and no store (C.11).
-  assertEqual(table.concat(keys, ","), "anchorTo,check,startTip,stepLabel,stepTip,stopTip,title")
+  -- No button, no tooltip (OWNER_SCOPE C.7) and no store (C.11); onShown (Sim minor 7) refreshes settings.
+  assertEqual(table.concat(keys, ","), "anchorTo,check,onShown,startTip,stepLabel,stepTip,stopTip,title")
   assertEqual(Host.PANEL.title(), "Ka0s Loot History - SIM")
   assertEqual(Host.PANEL.check, NS.Icon("confirm"), "the done tick is the catalog's confirm icon")
 end)

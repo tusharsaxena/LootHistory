@@ -91,7 +91,10 @@ if not lib then return end
 --- Minor 7 (SF1-L2 of Ka0sAddonsCommonTasks docs/2026-11-06-REVENDOR_LIBKA0S_V1_89): the Skin tab's copy
 --- and the skin picker's Apply to all (lib.__copySkinTo) leave the Scope of an owner registered with
 --- `keepScope` alone, and carry it skin and media.
-local APPEARANCE_MINOR = 7
+-- Minor 8 (LibKa0s#127, ISS-LK127 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP): one
+-- O.ROW_VSPACER spacer after the skin section's last note, so the note no longer sits flush on the
+-- skins' radio group, which is host-drawn as far as the flow engine knows.
+local APPEARANCE_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__appearanceMinor and lib.__appearanceMinor >= APPEARANCE_MINOR
   and lib.__appearanceShellMinor == lib.MINOR then return end
@@ -774,6 +777,7 @@ function lib.__AttachAppearance(O, d)
     heading(view, S.SKIN_HEADING)
     view.note = textLine(view, S.NOTE, true)
     if readChoice(view) == "eui" then textLine(view, S.SKIN_EUI_NOTE, true) end
+    O.AddSpacer(view.parent, O.ROW_VSPACER or 8)   -- the notes' gap above the choices (minor 8)
     local group = flowGroup(view)
     for _, def in ipairs(view.Skin:Skins()) do
       local key = def.key

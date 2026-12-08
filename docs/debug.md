@@ -74,12 +74,12 @@ at once.
 | Tag | What emits it | When |
 |---|---|---|
 | `Debug` | `LibKa0s-DebugLog-1.0`, `SetEnabled` | `logging enabled` / `logging disabled`, once at each end of a session |
-| `Init` | the library on enable (`NS.InitSummary`, `core/Database.lua`); `core/CoreSetup.lua` | the session summary line, right after `logging enabled`; `event X refused by this client`, once per name the first time a registration is refused, held for `debug on` when logging is off |
+| `Init` | the library on enable (`NS.InitSummary`, `core/DatabaseMigrations.lua`); `core/CoreSetup.lua` | the session summary line, right after `logging enabled`; `event X refused by this client`, once per name the first time a registration is refused, held for `debug on` when logging is off |
 | `Lifecycle` | `LibKa0s-Lifecycle-1.0` (minor 3), through the descriptor's `debug` in `core/LifecycleSetup.lua` | once per latch edge, before the host's callback: `stood down: added <key> (holds: <set>)` and `stood up: released <key> (holds: none)`. A call that moves no edge writes nothing |
 | `State` | `NS.StandDown` / `NS.StandUp`, `core/LifecycleSetup.lua` | right after each `[Lifecycle]` edge, only what this addon took from it: `stand-down: capture unregistered, N deferral(s) canceled`, and `stand-up: capture registered`. Neither repeats the edge or the holds. Each stand-up also writes the dependency line, `dependencies: price providers: …; latch: …`, through the at-enable queue: the load-time stand-up runs with the flag off, so that one is held and lands at `debug on`, while the two edge lines of that stand-up are not |
 | `Set` | `LibKa0s-Schema-1.0` (per write and bulk acts); `traceProfileEvent`, `core/LootHistory.lua`; `S:Set`, `settings/Schema.lua` | one line per accepted write (`path = value`) or bulk act (`act scope: N rows`); a profile reset or copy; a refused write, `path rejected: <reason>` |
 | `Profile` | `traceProfileEvent`, `core/LootHistory.lua` | a profile switch |
-| `Migrate` | `core/Database.lua` | a migration step that ran (`vN -> vM, N rows touched`); the bound repair armed; each repair pass, `N fixed, N pending, N candidates (attempt N, still pending / done / gave up)` |
+| `Migrate` | `core/DatabaseMigrations.lua` | a migration step that ran (`vN -> vM, N rows touched`); the bound repair armed; each repair pass, `N fixed, N pending, N candidates (attempt N, still pending / done / gave up)` |
 | `Prune` | `Database:PruneOld` | each retention prune with its count; `skipped: retention is Always` when there is nothing to prune by |
 | `Data` | `Database:Delete` / `Database:Purge` | each delete and each purge, with the rows removed |
 | `Loot` | `Collector:OnChatMsgLoot` | an item recorded: name, quality, item level, source, confidence |
@@ -96,7 +96,7 @@ at once.
 | `Open` | `Attribution:OnLootOpened` / `OnContainerItemUse` | one summary per loot window (never per slot); a lootable bag item `ignored: spell targeting`. A bag item with no loot logs nothing: a merchant sale is one `UseContainerItem` per item |
 | `Cast` | `Attribution:OnSpellSucceeded` | a deconstruct cast only, never the rest of the rotation |
 | `Mail` | `Attribution:StampMail` | a mail attachment taken, with the AH-or-mail verdict |
-| `UI` | `modules/Browser.lua`; `modules/Export.lua`; `modules/FarmPanel.lua`; `modules/FarmDetails.lua` | the window shown and hidden; the farm panel hidden, minimized or expanded, and the farm details and summary windows shown, closed or refused; a tab switch; an open refused (`stood down`, or `visibility=<mode>`); the window hidden by the visibility setting, on a combat edge or when the setting is written (an edge that changes nothing logs nothing); a CSV export, with the data set and the text's size |
+| `UI` | `modules/Browser.lua`; `core/WidgetsSetup.lua` (the export line, `NS.ExportWindow`'s `onExport`); `modules/FarmPanel.lua`; `modules/FarmDetails.lua` | the window shown and hidden; the farm panel hidden, minimized or expanded, and the farm details and summary windows shown, closed or refused; a tab switch; an open refused (`stood down`, or `visibility=<mode>`); the window hidden by the visibility setting, on a combat edge or when the setting is written (an edge that changes nothing logs nothing); a CSV export, with the data set and the text's size |
 | `Table` | `BrowserTable:Refresh` / `SetTestMode` | the render summary, **change-gated** through the console's `DebugChanged`: logged only when it differs from the last one logged, once again after each window open (`DebugForget`), and again after a Clear or a fresh `debug on`, which re-arm the console's gates. Test mode on (with the sample row count), off (with the reason, `combat started`), or refused with its reason |
 | `Insights` | `Analytics:Refresh` | the recompute summary, **change-gated** the same way (`DebugChanged`, forgotten on each open, re-armed by a Clear): the live refresh on every coalesced `RecordAdded` stays quiet while the numbers do not move |
 | `Filters` | `Filters:_notify` | each list edit, naming the act and id, with all three list sizes after it |
@@ -142,10 +142,12 @@ Pinned in `tests/test_slash_verbs.lua` (the holdings cases) and `tests/test_debu
 
 ## The probe verbs
 
-`/lh debug probe start|stop|status|clear` is not a log and writes nothing to this console. It is
-the WoW Forever port's probe (ruling R4, `modules/Probe.lua`): while started it records client facts
-into `db.global.probe`, and its acknowledgments and status line stay in chat. What it records, and
-how to read it after logout, is in [forever-probes.md](forever-probes.md).
+`/lh probe start|stop|status|clear` (alias `/lh debug probe`) is the WoW Forever port's probe
+(ruling R4, `modules/Probe.lua`): while started it records client facts into `db.global.probe`, not
+into this console. Its status line is a **report** (slash-commands-§2, debug-logging-§15, LH-91):
+`status`, `stop` and `clear` write it here through `NS.DebugLog:Report`, whatever the logging flag
+reads, with one chat pointer. The start line, a refusal and the usage stay one chat line each. What it
+records, and how to read it after logout, is in [forever-probes.md](forever-probes.md).
 
 ## The diagnostics report
 

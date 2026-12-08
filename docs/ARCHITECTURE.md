@@ -29,7 +29,12 @@ The addon splits into two internal halves:
   signal. Peripheral events stamp a short-lived source **context** that the collector consumes
   when the loot line arrives, then writes one record to an account-wide AceDB array.
 - **Browser** (view) — a non-secure standalone frame rendering a virtualized pooled-row table
-  (History) and a frame-based analytics view (Insights), driven off the same DB.
+  (History) and a frame-based analytics view (Insights), driven off the same DB. Every tab, and the
+  Farm Details window, exports what it shows through `LibKa0s-Export-1.0`: the tab's spec hands
+  `NS.Export:Open` a view of data sets, each building an Export table or book from the tab's own
+  model, and the library's modal (`core/WidgetsSetup.lua`'s `NS.ExportWindow`) writes it as CSV, TSV,
+  Markdown or plain text ([browser.md](browser.md), the Export section; the column sets in
+  [schema.md](schema.md)).
 
 Modular Ace3 addon: AceAddon / AceDB / AceEvent / AceTimer / AceConsole / AceGUI, plus
 LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0 and
@@ -105,27 +110,13 @@ Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Sk
 `.ignoreFonts`, the Font and texture overrides `.font` and `.texture`, and the Font outline `.outline`
 (LibKa0s v1.82.0: `all`, `hud` or `off`) are drawn by the library's own Skin tab (skinning-§3), and `.pickerSeen`, the first-run skin picker's memory, is drawn by nothing, nor is its twin
 `settings.toasts.presetPickerSeen`, the first-run toast preset picker's (#46 F62).
-The **Tooltip** page (#34b, D33, between General and Toasts) holds the holdings tooltip's 16 rows
-(`settings/SchemaTooltip.lua`): General 9 (the six that left General > Interface with their paths
-unchanged, then Show the Total line, Separator line and Header size increase (px, 0 = same)) and Containers 7. Four of the
-Containers rows, `segments`, `hidden`, `icons` and `iconColors` (feedback round F22), are whole-value rows (`type = "table"`,
-`skipRender`, each with a `validate`) that the tab's segment editor writes whole through `Schema:Set`.
-The **Toasts** page (#38, after Tooltip) holds the toast feeds' rows: one row per toast feed and
-setting (General, Style, Motion, Countdown and Behavior tabs, F28; the same leaves on each of the three
-feeds, built by `settings/SchemaToasts.lua` and stamped `feed`) plus one page-wide row,
-`settings.toasts.hideAlerts`: 102 rows per feed (General 9, Layout 1, Style 43, Motion 7, Countdown 15, Behavior 27; Style's Icon group is #43's F47) plus the alert row on General
-and 307 in all, on both clients (each feed's three appearance rows are `toastAppearances`', which WoW Forever has too, #43 F43). Its banner picks the feed the tabs edit (session state), and the
-descriptor's `rowsForPage` keeps only that feed's rows. The **Presets** tab, second after General (#47,
-`settings/PanelToastPresets.lua`), offers the four toast presets with a live preview (the preset written
-with toast test mode on, restored by Stop preview, any leave of the tab, closing Settings, a profile
-switch or the stand-down), what each sets per feed, and *Apply preset…* through the presets' confirm. It
-holds no schema row (a preset is an act over the feed rows, not a stored setting), so the counts above do
-not change.
-The **Farm** page (#39, after Toasts and before Profiles) holds the farm session's 27 rows
-(`settings/SchemaFarm.lua`): General 12 (the session's seven under **Session**, Lock the farm panel among them (F30) and the panel's `skipRender` minimized state, then the instance offer's five, D37, under **Instances**) and Activity 15, the registry dropping New appearances on WoW
-Forever. Its `settings.farm.keep` is account-wide (`global.farmKeep`, D18) and reset-exempt, like the
-two retentions. `/lh list` names a row off the General page `<page> > <tab>`, because the Tooltip, Toasts
-and Farm strips each have a General tab.
+The **Tooltip** (#34b, D33), **Toasts** (#38) and **Farm** (#39) pages hold rows of their own,
+built by `settings/SchemaTooltip.lua`, `settings/SchemaToasts.lua` (one per-feed builder, stamped
+`feed`, the same leaves on each of the three feeds) and `settings/SchemaFarm.lua`; each page's tabs,
+its per-tab row breakdown and its counts are in [schema.md](schema.md). The Toasts page's **Presets**
+tab (#47) holds no row: a preset is an act over the feed rows, not a stored setting. `/lh list` names
+a row off the General page `<page> > <tab>`, because the Tooltip, Toasts and Farm strips each have a
+General tab.
 The `settings.auction.priority` cascade is written outside the helper and carries the
 `architecture-§5` row under Documented deviations. The rest of the store is not a row: the named
 non-setting state (window geometry and the per-tab `savedViews` in the profile; LibDBIcon's `minimap` table, the
@@ -178,34 +169,9 @@ Verbs dispatch from `NS.COMMANDS`; `/lh help` is generated from the same table.
 feature verbs `show` / `hide` / `toggle` / `skin` / `lock` / `unlock` / `test` / `purge` / `holdings` / `history` / `toast` / `preset` / `tooltip` / `farm` / `sim` refuse, with the collection's one refusal
 line, and the addon itself is genuinely inert. See [disabled-state.md](disabled-state.md).
 
-| Verb | Action |
-|---|---|
-| *(none)* | Open the Settings panel on its landing page (same as `config`) |
-| `show` / `hide` / `toggle` | Open / close / toggle the window |
-| `config` | Open the Settings panel |
-| `skin` | Open the first-run skin picker on demand, whatever `pickerSeen` says (`NS.RunSkinVerb`, the library's `O.SkinVerb`). A feature verb: refused with the one disabled line while the addon is off |
-| `lock` / `unlock` | Lock / unlock every part: History, the toasts and the farm (slash-commands-§8, AF-HDR-LH; #50 F67). **Aliases** of `/lh set settings.locked true` / `false`, the Master controls **Lock frame** row, through `Schema:Set`; that row is lock all and stores nothing (`NS.Browser.AllLocked` / `LockAll`). The launcher's **Locked** entry runs the same verbs. With a target, `history`, `toast` or `farm`, they act on that part alone (`/lh unlock toast` is `/lh toast unlock`, `/lh lock history` is `/lh history lock`, `NS.RunTarget`, F29, F69). Feature verbs: refused while the addon is off |
-| `history [lock\|unlock\|test]` | `lock` / `unlock`: History's own lock (`settings.windowLocked`: the History window and the export modal) alone; `test` toggles test mode's history part (`BrowserTable.ToggleHistoryTest`), the other parts as they were; bare toggles the History window (#50 F68, F69, `NS.Browser.RunVerb`). The window's header lock mark runs its lock half. Feature verb |
-| `enable` / `disable` | Turn recording on / off. **Aliases**, never a second switch: each is `/lh set settings.enabled <bool>` with the path filled in, so it writes the Master controls **Enable Loot History** row through `Schema:Set` and holds no state of its own (slash-commands-§2). Both keep answering while the addon is disabled, which is what stops the pair being one-way |
-| `version` | Print the addon version (`[LH] v<version>`, read from TOC metadata) |
-| `get <path>` | Print a setting value |
-| `set <path> <value>` | Set a setting value |
-| `list` | List all settings |
-| `reset <path>` | Reset one setting to its default |
-| `resetall` | Reset all settings to defaults: `options-ui-§12`'s global reset, the **profile reset** (`db:ResetProfile()`). The same act as the General page's **Defaults** button and the Master controls tab's **Reset all settings** (which confirms first): the active profile's settings, id lists, AH cascade, saved view and window geometry come back as shipped, and test mode ends. The loot history is account-wide and untouched (`/lh purge` clears it), and so is the minimap button (launcher-§3). Scope matrix in [`schema.md`](schema.md#reset-semantics) |
-| `profile` / `profile <name>` | Bare: list the profiles, the current one marked. With a name: switch to that existing profile (exact case; surrounding quotes stripped, spaces kept). An unknown name is refused with the list and never created; a switch in combat is refused. The behavior is `LibKa0s-Slash-1.0`'s `CliProfile` (Slash minor 17) over `NS.db`, and it answers while the addon is disabled. See [profiles.md](profiles.md) |
-| `holdings <query>` | Write the ten largest account-wide holdings whose name contains the query (gold as money, others as counts), from `db.global.holdings`, to the debug console as a **report** (`debug-logging-§15`, LibKa0s#79): through `NS.DebugLog:Report`, whatever the logging flag reads, revealing a hidden console, with one chat pointer line. No match answers `no holdings match '<query>'.` in chat and writes nothing. A feature verb: refused with the one disabled line while the addon is off. Reads only; never scans |
-| `toast [unlock\|lock\|test]` | The toast feeds (#38, `NS.Toasts:RunVerb`): unlock or lock every enabled feed at once (feedback round 2, F29); `test` toggles test mode's toast part (#50 F68), the other parts as they were. The per-feed sample burst is the Toasts page's **Test** button. A feature verb: refused while the addon is off. See [slash-dispatch.md](slash-dispatch.md#verb-targets-feedback-round-2-f29) |
-| `toast preset [name]` / `preset toast [name]` | The toast presets (#46 F63, `NS.ToastPresets.RunSlash`, `modules/ToastPresets.lua`): a name (Simple, Intermediate, Advanced, Expert; any case) asks first in a StaticPopup that says the feeds' whole setup is replaced, look included, then applies it to all three feeds in one batch, each reset to its own defaults with the preset on top (#50 F76); an unknown name prints the four names; no name opens the preset picker, or prints the names without one. `/lh preset toast` is the same verb in the other order, through `NS.RunTarget`. A feature verb: refused while the addon is off. See [slash-dispatch.md](slash-dispatch.md) |
-| `tooltip test` | Toggle test mode's placeholder holdings tooltip, shown alone (`NS.RunTooltipVerb`, F29). A feature verb: refused while the addon is off |
-| `farm [start\|pause\|resume\|finish\|lock\|unlock\|test]` | Farm mode (#39, `Farm:RunVerb`, `modules/Farm.lua`): `start` opens a session, `pause` / `resume` act on the running one, `finish` saves it (or discards an empty one) and opens the summary; `lock` / `unlock` write the farm panel's own lock and `test` shows the panel on test mode's running sample (F29, F30); bare toggles the companion panel. Any other word prints the usage line. A feature verb: refused with the one disabled line while the addon is off. See [farm.md](farm.md) and [slash-dispatch.md](slash-dispatch.md) |
-| `debug` / `debug on` / `debug off` / `debug diagnostics` / `debug events` / `debug probe start\|stop\|status\|clear` | Bare: toggle the debug console window. `on` / `off`: set the session-only logging flag (`NS.State.debug`, never persisted), independent of the window. `diagnostics` is tested first and runs the same report as the `diagnostics` verb. `events`: print the event names this client refused at registration (`NS.RejectedEvents`, `events-frames-taint-§1`), or `none`; it needs no console. `probe`: the WoW Forever port's probe verbs (ruling R4, `modules/Probe.lua`), recording client facts into the capped `db.global.probe` until stopped, its lines in chat and nothing in the console; a bare `probe` is `status`. See [forever-probes.md](forever-probes.md) |
-| `diagnostics` | Append the diagnostics report to the debug console (`debug-logging-§14`), after whatever trace it already holds, with logging on or off and while the addon is disabled. The run turns session logging on first when it is off (standard v2.71.0), and the console's **Diagnostics** link runs the same call. No other name (`diag`, `dump`) runs it. See [debug.md](debug.md) |
-| `perf` | The `LibKa0s-Perf-1.0` A/B capture: bare opens the step panel, `perf finish` prints the report (bucketed costs of the fourteen in-combat handlers) and the JSON dump. A diagnostic, so it answers while the addon is disabled; a capture takes the `perf` hold on the latch. See [performance.md](performance.md). |
-| `test [history\|toast\|farm\|tooltip]` | Test mode, session-only, and combat ends it. Bare is the master act (`BrowserTable:SetAllTestMode`, #50 F68): every part off when all are on, otherwise all on. It is the same act as the Master controls **Test mode** checkbox and the launcher's **Test mode** entry. With a target it toggles that part alone (`NS.RunTarget`, F29, F69): `history` is the synthetic preview dataset for the table, Insights, Holdings and the Timeline, whose people are sample characters, the collection's five (`NS.SampleCharacters`, LibKa0s-Sim-1.0's `Sample`) and a pool of the same convention for the other classes ([browser.md](browser.md#test-mode-lh-test--synthetic-preview)); `toast` the feeds' samples; `farm` the panel on its running sample; `tooltip` the placeholder holdings tooltip |
-| `sim` | The in-game simulator, `LibKa0s-Sim-1.0`'s verb grammar (`NS.Sim:RunVerb`): bare prints status and usage and opens the panel; `start <scenario>` (every successful start shows the panel too, Sim 5, LibKa0s v1.113.0; FB2-LH-01), `run` / `step` / `pause` / `resume` / `restart`, `stop`, `status`, `panel`, and the host verb `loot [n]`. A feature verb: refused while the addon is disabled. No key binding; the launcher menu's **Sim mode** entry and the Master controls **Sim mode** checkbox run the same verb through `NS.ToggleSim` (R6-SIM), which reads Sim mode as the sim window shown or a sim running (R7-SIM): from off it is the bare verb, from on a stop while a sim runs, then the window closed. See [§ The simulator](#the-simulator) |
-| `purge` | Delete ALL loot history (confirm dialog). Refused while a simulation runs |
-| `help` | Print the generated command index |
+Every verb, its handler and its notes are in
+[slash-dispatch.md § Command table](slash-dispatch.md#command-table). `/lh help` is generated from
+the same `NS.COMMANDS`, so the in-game index and that table read one source.
 
 ### Key bindings
 
@@ -219,103 +185,7 @@ The root `Bindings.xml` (never a TOC line) declares four bindings, in this order
 
 ## Public API (v1)
 
-Other addons read the holdings tally through one global, published by `modules/HoldingsAPI.lua` at
-file load with `rawset` (public-api, #34). `_G.LootHistory` is `{ API = NS.API }` and nothing else
-(architecture-§1). Reach it like this:
-
-```lua
-local api = LootHistory and LootHistory.API and LootHistory.API.v1
-```
-
-**Versioning.** `v1` is semver-stable. A field may be added to an answer. A field is never removed,
-renamed or retyped, and a function never changes its arguments. A breaking change ships as `v2`
-beside `v1`, and `v1` keeps answering. `api.Version()` answers `1` (`C.API_VERSION`) always, even while
-the API is unavailable.
-
-### Functions
-
-Every function is dot-called (`api.ItemCount(id)`, not `api:ItemCount(id)`).
-
-| Signature | Returns |
-|---|---|
-| `api.Version()` | `1`, always. |
-| `api.IsAvailable()` | `true` while the addon is up, enabled and recording the ledger (see *Availability*). |
-| `api.Holders()` | A new array of holder keys: characters ascending, then `"§warband"` last when present. `{}` while unavailable. |
-| `api.HolderInfo(holder)` | `{ name, realm, class, isWarband, isCurrent, lastSeen, partial }`. `name` and `realm` split at the first `-` on Retail. On WoW Forever `name` is the whole key and `realm` is nil. For `"§warband"`, `name` is the account's word (`"Warband"`, Forever `"Account"`), `realm` is nil and `isWarband` is true. `class` is the class file (it can be nil). `lastSeen` is a timestamp. `partial` is true until the holder's bank (the warband's tabs) is first read. nil for an unknown holder, a non-string, or while unavailable. |
-| `api.ItemCount(itemID)` | `total, perHolder`, where `perHolder = { [holder] = { [container] = n } }`. Only nonzero containers and holders appear. The container keys are `bags`, `equipped`, `bank`, `mail`, `auctions` and `tabs`. Every holder is included, the warband too. `itemID` is the base item id: every variant of it counts. `nil, {}` while unavailable or for a non-number. `0, {}` for an id nobody holds. |
-| `api.CurrencyCount(currencyID)` | `total, { [holder] = n }`. The same rules. |
-| `api.Money(holder)` | Copper for `holder`. With `holder` nil, the sum over every holder, the logged-in character included. nil for an unknown holder or while unavailable. |
-| `api.Holdings(holder)` | A deep copy of the stored entry: `{ items = { [itemID] = { [container] = n } }, currency = { [id] = n }, money = copper, links = { [itemID] = link }, scanned = { [container] = ts }, meta = { genesis, partial, completeAt, lastSeen, classFile } }`. Stored values only, with no live overlay: a snapshot of the ledger. Internal fields (escrow, bank slot sizes) are left out. nil for an unknown holder or while unavailable. |
-| `api.Scanned(holder)` | A copy of the holder's scan times, `{ bags = ts, bank = ts, …, money = ts, currency = ts }`, or nil. |
-| `api.RegisterCallback(owner, "HoldingsChanged", fn)` | CallbackHandler semantics: `fn` is a function, or a method name on `owner`. A function is called as `fn(event, holder)`, a method as `owner[fn](owner, event, holder)`. |
-| `api.UnregisterCallback(owner, "HoldingsChanged")` | CallbackHandler semantics. |
-
-CallbackHandler ships vendored with this addon. On an install without it, `RegisterCallback` and
-`UnregisterCallback` are still functions. They do nothing and return false, so `v1` has the same
-eleven names either way.
-
-### Copies only
-
-Every table an answer returns is freshly built. None is, or holds, a table of
-`db.global.holdings`, the tally's cache or its scratch rows. A consumer may keep, sort or write
-into an answer, and the next call is unaffected. A consumer must not expect an answer to update
-in place: query again after `HoldingsChanged`.
-
-### Live versus stored
-
-The API reads the saved ledger only. Test mode's sample and a `/lh sim` session's store never reach
-it. On top of the ledger, the logged-in character's counts are read live:
-
-- **Items.** The logged-in character's `bags`, `equipped` (worn gear and the bags in its bag slots)
-  and `bank` come from the client's item counts. On Retail the warband's `tabs` do too. Everyone
-  else's containers, and the logged-in character's `mail` and `auctions`, are stored.
-- **The zero-suspect fallback.** Away from a banker, a live bank or tabs count of 0 over a stored
-  count above 0 answers the stored count, because the client has not loaded that bank this session.
-  At a banker the live count is authoritative. While a `/lh sim` session runs no bank is: the
-  simulated bank step never makes the real client's count authoritative, and every live read above
-  is the real client's, never the simulated world's.
-- **Currencies.** The logged-in character's quantity is live. An account-wide currency's is live on
-  `"§warband"`. Other holders are stored.
-- **Money.** The logged-in character's purse is live. The warband's deposit is live where the client
-  answers, otherwise stored. Other holders are stored.
-- `api.Holdings(holder)` is the exception: it is stored values only.
-
-### Availability
-
-`api.IsAvailable()` is false, and every other answer is the empty one listed above, while:
-
-- the addon is disabled (`/lh disable`, or the Master controls checkbox);
-- a perf capture holds the addon down;
-- **Track holdings and losses** (`settings.trackLedger`) is off.
-
-`trackLedger` is a **per-profile** setting while the ledger is account-wide, so the answer follows the
-logged-in character's profile. `_G.LootHistory` itself stays while the addon is down. Only its answers
-go empty.
-
-### `HoldingsChanged`
-
-The payload is `(event, holder)`, with `event = "HoldingsChanged"`.
-
-- After a ledger flush, it fires once per holder whose holdings changed. That covers "Forget this
-  character" too.
-- With `holder = nil`, it means everything may have changed. It fires when availability flips (a
-  `trackLedger` change or a profile switch), when the addon stands down and when it stands up again.
-  Re-query on it.
-- The relay wipes the tally's cache before it fires, so a query made inside the callback already
-  reads the new store.
-- It never fires during `/lh sim`. A simulation's flushes concern its own session store, which the
-  API never reads.
-- The logged-in character's own bag moves fire after the ledger's debounced flush, never mid-combat.
-  The live counts above are current on every call anyway.
-- The relay re-fires the addon's own `HOLDINGS_CHANGED` message through its own CallbackHandler
-  registry. It sends nothing on the addon's message bus.
-
-### Holder keys and client notes
-
-- Characters are `"Name-Realm"` on Retail and `"First Surname"` on WoW Forever. The account holder
-  is `"§warband"` on both. The `§` marks a system key.
-- WoW Forever has no warband bank: no `tabs` container appears there, the warband holder holds only
-  account-wide currencies, and `HolderInfo` names it `"Account"`.
+`LootHistory.API.v1` (`modules/HoldingsAPI.lua`, public-api) answers the holdings tally to other addons: every answer a copy, `HoldingsChanged` on a move. The contract, its versioning and availability are in [public-api.md](public-api.md).
 
 ---
 
@@ -325,13 +195,14 @@ The payload is `(event, holder)`, with `event = "HoldingsChanged"`.
 `LibKa0s-Lifecycle-1.0` seam: one latch, stood down while any named hold is taken, and every route to
 the switch arrives at `NS.Lifecycle:Set("disabled", …)`. Standing down unregisters every event, bus
 subscription and unit frame, cancels every deferral `NS.After` armed and hides the windows at the
-source (`B:VisibilityAllows`). A hook that cannot be undone gates its own body instead, through one of four funnels: the `hooksecurefunc` capture hooks into `Attribution:Stamp`, the ledger's loss-side hooks into `AttributionOut`, and the holdings tooltip's post calls (`TooltipDataProcessor.AddTooltipPostCall` and the tooltips' `OnHide` / `OnTooltipCleared` `HookScript`s, #34) into `NS.HoldingsTip.OnTooltip`, whose first rung is `NS.IsStoodDown()`, and the farm session's logout-family hooks (#39, `Compat.HookLogoutFamily`) into `Farm:OnLogoutIntent` / `OnLogoutCancel`, which return while stood down. An open farm session goes down at `Farm:Disable`, after `Rollup:Disable` and before `Toasts:Disable`: it pauses `standDown` and drops its rows, lifecycle events, GAIN receiver, write hook, farm set, idle ticker and price pass; `FarmPanel`, `FarmDetails` and `FarmTab` drop their bus targets and the farm windows hide ([farm.md](farm.md)). The instance offer goes down at `FarmOffer:Disable`, straight after: its two events, its settle timer, a shown offer and its settings listener (D37). `HoldingsTally`, `HoldingsTip` and `HoldingsAPI` each stand down directly after `Rollup:Disable` and up after `Timeline:Enable`, each dropping its own bus target; `_G.LootHistory` survives as setup and its answers go empty. The toasts (#38) go down in four steps: `ToastBlizz:Disable` first after `SimStop`, so Blizzard's alert events are re-registered while everything else is still up; `Progress:Disable` after Appearance's; then, after `Rollup:Disable`, `Toasts:Disable` (its GAIN and settings targets and its combat rows dropped, and every feed `Clear()`ed, click-through off and released, so no row is shown and no feed's clock is armed) and `GainFeed:Disable` (nothing wanted, the feed claims wiped). Stand-up runs `GainFeed:Enable` before the Collector, so `wants` is known before any observer registers. The slash surface, the
-settings panel, AceDB and the launcher registration survive as setup, and `tests/test_disabled.lua`
-is the conformance suite. The working-state wipes are callable apart from the stand-down, for the
-simulator's start and stop (LootHistory#37): `Reconciler:ResetState()`, `Attribution:ResetContexts()`,
-`Reputation:ResetState()` (with `SuspendBaseline` / `RestoreBaseline`, which set the real baseline aside at the start and put it back at the stop), `Appearance:ResetState()` and `NS.CancelDeferral(h)`, which cancels one `NS.After` handle and leaves the login deferrals armed.
-The 20-second login deferral sets `NS.State.loginSettled`. The full account is in
-[disabled-state.md](disabled-state.md).
+source (`B:VisibilityAllows`). A hook that cannot be undone gates its own body instead (the capture
+hooks through `Attribution:Stamp`, the loss-side hooks through `AttributionOut`, the holdings tooltip's
+post calls through `NS.HoldingsTip.OnTooltip`, and the farm session's logout family,
+`Compat.HookLogoutFamily`). Stand-up runs `GainFeed:Enable` before the Collector, so `wants` is known
+before any observer registers. The slash surface, the settings panel, AceDB and the launcher
+registration survive as setup, and `tests/test_disabled.lua` is the conformance suite. The
+stand-down order, what each module drops, the working-state wipes the simulator calls and the login
+deferral are in [disabled-state.md](disabled-state.md).
 
 ---
 
@@ -351,45 +222,7 @@ module, is in [data-flow.md](data-flow.md#event-subscriptions).
 
 ## The simulator
 
-`/lh sim` (LootHistory#37, on `LibKa0s-Sim-1.0`, LibKa0s#53 and #54) runs the **real capture
-engine** against an invented world, solo and outside an instance. The edges are invented: the
-seam's providers answer the world reads, and the drivers fire the client's events and play its
-hooked calls as `hook:<name>`. Everything between the edges is the live code, so a simulated row's
-source or reason is the one `Attribution`, the `Collector`, the `Reconciler` and `Ledger.PickReason`
-decided. The simulator never writes a row, a source or a reason itself. Six scenarios ship (`loot`,
-`key`, `vendor`, `ah`, `bank`, `social`); the four that record through the ledger refuse while
-`settings.trackLedger` is off. Nothing a simulation records is saved: the capture paths write
-session stores, and the History, Insights, Holdings and Timeline tabs read them while it runs. The
-library owns the seam, the session, the step machine, the verb grammar and the step panel, which
-every successful start shows (the typed start and restart, the panel's Start row and picker, a host's
-own `Sim:Start`; Sim 5, LibKa0s v1.113.0, held by `tests/test_sim_panel.lua`, FB2-LH-01); this
-addon owns the world, the drivers, the scenarios, the store swap, the refusals and the marker, and
-keeps its own fields on `NS.SimHost` and `NS.SimStores`, never on the library instance. The data
-path is in [data-flow.md](data-flow.md#simulator); the design is
-`docs/superpowers/specs/2026-10-22-in-game-simulator-design.md`.
-
-The library's host contract, and where this addon meets each point:
-
-| Point | What it asks | Where it is met |
-|---|---|---|
-| H1 | Every client read the simulator answers is an `NS.Compat` member, read at call time | `core/Compat.lua` (`NumLootItems`, `LootSourceGUID`, `Zone`, `PlayerMapID`, `InInstance`, `InGroup`, `PlayerInCombat`; read-side hooks through `HookSecure` / `HookSecureMember`); `tests/test_compat_routing.lua` |
-| H2 | The seam is built straight after the Compat file, and nothing escapes its wrap | `core/SimSeam.lua`, the LOAD-BEARING TOC line after `core\Compat.lua`; `tests/test_sim_seam.lua` asserts `NS.SimSeam:Unwrapped()` is empty |
-| H3 | One `deliver` that reaches the client's handlers, in the client's order, for any event name | `NS.DeliverAll` over `NS.EVENT_ROWS` / `NS.HOOK_ROWS` (`core/Dispatch.lua`, [data-flow.md § Event subscriptions](data-flow.md#event-subscriptions)) |
-| H4 | Session-only storage for every capture-path write, proven byte-identical | `NS.SimStores` and one accessor per store ([§ Data model](#data-model)); `tests/test_sim_store.lua` |
-| H5 | The refusal covers stood-down, test mode (any of its four parts, #50) and the world; test mode, all or any part, refuses while a simulation runs | `NS.SimHost.Refusal` (`modules/Sim.lua`), `testModeRefusal` and `PartStartRefusal` (`modules/BrowserTable.lua`) |
-| H6 | The stand-down stops it first; host reasons stop it | `call("SimStop")` first in `STAND_DOWN_STEPS` (`core/LifecycleSetup.lua`); `NS.OnProfileEvent` (`profile`); the world watch (`group`, `instance`, `combat`); real interference (`world`) |
-| H7 | One feature-verb row, `sim`, refused while disabled, no launcher entry | `settings/Schema.lua`'s `NS.COMMANDS` row, not in `LIVE_WHILE_DISABLED`; no key binding. The launcher's Sim mode entry and the Master controls Sim mode box (R6-SIM, LibKa0s compose minor 19) are the same verb through the one `NS.IsSimMode` / `NS.ToggleSim` pair; since R7-SIM the pair reads the sim window shown or a sim running, and `NS.WatchSimWindow` refreshes the box on the window's OnShow and OnHide |
-| H8 | A preview-mode marker, a diagnostics section and a debug tag | The cyan simulation strip (one strip per mode; the `SIM` title badge only as the degraded fallback) and the footer (`modules/Browser.lua`, [browser.md](browser.md)); the `sim` diagnostics section (`modules/Diagnostics.lua`); the `Sim` tag ([debug.md](debug.md)) |
-| H9 | An inert stub without the library, with surface parity | `NS.SimHost.NewSeamStub` / `NewSimStub` (`core/SimSeam.lua`); `tests/test_surface_parity.lua` |
-| H10 | The panel's position | Session-only by the owner's ruling (OWNER_SCOPE C.11): held in the library instance's memory, never a window-state key and never a schema row, so a simulation writes nothing to SavedVariables |
-
-**While a simulation runs**, a real event that interferes (the player's own loot, currency or
-money line, a loot window, an encounter or key start, a quest turn-in, a trade, a sent mail, an
-interaction frame, a reputation change, an appearance collected or removed, any real hook call) stops it with reason `world` and is then recorded live into
-the saved stores, so no real loot is lost; other real events are absorbed, and the stop's drift scan
-picks up what they changed. Joining a group, entering an instance or combat stops it too. The
-destructive surfaces (purge, the ledger reset, Forget this character, a row's Delete and a retention
-change that would prune) refuse with one line until it stops.
+`/lh sim` (LootHistory#37, `LibKa0s-Sim-1.0`) runs the real capture engine against an invented world, solo and outside an instance, and never writes a row itself. The seam, the scenarios, the store swap and the refusals are in [simulator.md](simulator.md).
 
 ---
 
@@ -404,238 +237,17 @@ History row's right-click action list stays hand-rolled because it needs per-row
 
 ## Frame layering
 
-Every strata this addon writes is read from the one layers table, `NS.Constants.LAYERS` in
-`core/Constants.lua` (frame-layering-§5), whose header comment states the whole stack, the library's
-and Blizzard's tiers included. The addon owns five tiers, by the standard's keys: `WINDOW_PERSISTENT`
-(MEDIUM: the farm session's companion panel, #39, a window kept up while playing, toplevel and
-clamped; frame-layering-§1 T4, standard v2.123.0), `WINDOW` (HIGH:
-the History window, the farm Details and summary windows and the farm sessions list docked to the panel, #39, each toplevel and clamped, every
-pane inside them inherited), `ALERT` (DIALOG: the toast feeds' containers, #38, not toplevel; a documented deviation from T5's HIGH, #45 F57, below), `MODAL` (DIALOG: the
-Export modal and the farm session offer window `LootHistoryFarmOffer`, D37, each toplevel and clamped) and `POPUP` (FULLSCREEN_DIALOG: the row context menu, clamped,
-dismissed by `GLOBAL_MOUSE_DOWN` with no click catcher, closed by the window's `OnHide` and the
-disable ladder). It writes no absolute frame level, and two relative bands of its own: the Farm tab's Insights average
-line, +5 over its trend strip (`C.LAYERS.LEVEL.TREND_AVERAGE`, `modules/FarmInsightsView.lua`, #48), and the Toasts
-page's Layout tab hit frames, +20 over the edited toast row with +1 / +2 per slot (`LAYOUT_HIT` /
-`LAYOUT_HIT_SLOT`, `settings/PanelToastLayout.lua`), both named in `C.LAYERS.LEVEL`
-(frame-layering-§5). The library's grip (+10) is the only explicit band in a window's chrome.
-`tests/test_layers.lua` pins all of it through the kit's layer recorder and fails an absolute level. The toast feeds'
-containers (#38) are `LibKa0s-Feed-1.0`'s, with its own levels and row bands. The addon hands each
-feed `ALERT`, DIALOG, through the Feed's `descriptor.strata` (Feed 5) in `modules/ToastFeed.lua`'s
-`descriptor`, over the library's T5 default of HIGH, so the toasts draw above the HIGH History and farm
-windows (#45 F57; the `frame-layering-§1` row under Documented deviations). Not toplevel, they are
-peers of the Export modal and the StaticPopups; the addon sets no level on a toast frame. The Tooltip page's icon browser (`LibKa0s-IconBrowser-1.0`, a
-library-owned window) is handed `MODAL` and `POPUP` through its `spec.layers` by
-`settings/PanelTooltip.lua`, and the header comment names it beside the modal's other peers.
+Every strata the addon writes reads `NS.Constants.LAYERS` (frame-layering-§5), and it writes no absolute frame level; the toast feeds sit on DIALOG over the T5 default (the `frame-layering-§1` row below), and `tests/test_layers.lua` pins it all. The tiers, the relative bands and the library-owned windows are in [frame-layering.md](frame-layering.md).
 
 ## Tooltip placement
 
-Every tooltip this addon places itself opens where the hovered element sits in its window, never at
-the pointer (standalone-windows' *Tooltip placement*, adopted by AD-92-LH, LibKa0s#92). The one host
-seam is `core/Compat.lua`: `Compat.OwnTooltip(owner)` owns `GameTooltip` at `ANCHOR_NONE`, and
-`Compat.PlaceTooltip(owner, place)` places it, after it is filled and shown, through
-`LibKa0s-Tooltip-1.0` read at call time. Every `Show*` helper there owns, fills, shows, then places
-the same way, taking the caller's `place`:
-
-| `place` | Element | Placer | Where it opens |
-|---|---|---|---|
-| nil / `"body"` | a **body** element: a History row, a column header (History and Holdings), a Holdings row, a Timeline strip column, legend entry and the plot's hover, an Insights gains-vs-losses bar, a toast card (#38, D36: the gain's tooltip, hidden through `Compat.HideTooltipFor(row)`), a control of the Tooltip page's segment editor (#34b), every farm window's row, column header, HUD box, chip and badge (F23, `FarmList.ShowTip`) | `PlaceBeside(tip, el, nil)`, the group being `GroupOf`: the History window | beside the window, right when it fits else left, its top level with the element's, 2 px off; an item tooltip's Shift-compare opens further out on the same side |
-| `"chrome"` | a **chrome** element: the mode strip under the title bar, a filter-bar button (Export, Clear, Save, Reset), the Timeline's **Total only** toggle on the tab's header band | `PlaceAttached(tip, el)` | centered above the element, below it only with no room above |
-| a function | an Insights chart mark (bar, segment, list row, legend chip, strip column) | the Charts host's `ctx:PlaceTip(tip, owner)` (Charts minor 2), handed to `showTip` as its fourth argument | beside the window group, level with the mark |
-
-With unreadable geometry a body tooltip tries `PlaceAttached`, and when no placer places it (or a
-degraded install has no Tooltip major) it is attached above the element (`BOTTOM` on its `TOP`, 2 px):
-never the cursor, never a corner. The History window registers no companions; `GroupOf` answers the
-window itself, its docked mode strip and footer being its children. The one registered group is the
-farm panel's (#39, `modules/FarmPanel.lua`): `Tip.SetGroup(LootHistoryFarmPanel, function() return { LootHistoryFarmSessions } end)`,
-so a sessions-list row's tooltip (body) opens beside the pair, outside both, while the list shows. A tooltip the library placed
-is placed again when it grows after Show (an uncached item or currency whose data arrives late: the
-Tooltip docs' step 4): a one-time `OnSizeChanged` hook on `GameTooltip` runs `Tip.Replace` while the
-element it was placed for still owns the shown tooltip, so a late-growing tooltip near the screen's
-bottom is re-clamped rather than running off it. The export modal's buttons carry no tooltip. `ShowCursorTooltip` (Insights'
-cursor-pinned line) is retired, and the ledger bars' and Timeline's `ANCHOR_CURSOR`, the headers' and
-filter-bar buttons' `ANCHOR_BOTTOM`, the legend's `ANCHOR_TOP` and the rows' `ANCHOR_RIGHT` are gone.
-`tests/test_tooltip_place.lua` pins the seam on the kit's fake screen, each surface's suite pins its
-hover through `tests/tip_spy.lua`, and a static guard fails any `ANCHOR_*` other than `ANCHOR_NONE`, or a
-`GetCursorPosition`, in a shipped file outside the allowlist below.
-
-**Left as they are** (the rule's *What it does not bind*), each in the guard's allowlist or outside
-this addon's code:
-
-- **The AH price tab's (i) marks** (`settings/PanelAuction.lua`, `ANCHOR_RIGHT`): they sit on a
-  Blizzard Settings canvas page, which the rule does not bind. The Tooltip page's segment editor
-  (`settings/PanelTooltip.lua`) sits on one too but does not copy them: its hovers go through
-  `Compat.ShowTextTooltip` and `Compat.HideTooltipFor(owner)`, so the guard keeps `ANCHOR_RIGHT` to
-  `settings/PanelAuction.lua` alone.
-- **The minimap button and the broker row** (`core/LauncherSetup.lua` fills one line): the launcher
-  library places the minimap tooltip (`PlaceLauncher`, Launcher minor 11, launcher-§7), and a broker
-  display places its own.
-- **The filter bar's dropdown menus and the row context menu**: the library's dropdown entries are
-  the library's to place, and the row menu's entries carry no tooltip.
-- **The library's own windows** (the debug console, the copy window, the sim panel, the skin picker)
-  and the title-bar marks (`W.HeaderButtons`, `AttachTitleTip`): placed by LibKa0s v1.105.0.
-- **The holdings block appended to any item or currency tooltip** (#34, `modules/HoldingsTip.lua`): it places nothing. It adds lines to a tooltip someone else owns, through LibKa0s-TooltipBlock-1.0's `block:AppendRows`, and never calls `SetOwner`, `PlaceTooltip` or `Show` on it (the client shows it once every post call has run, TB-LH); the one tooltip it owns, test mode's stand-alone placeholder (F13), it places itself on UIParent at the first of right-middle, left-middle, top-center and bottom-center (`C.TIP_PLACEHOLDER_SPOTS`) whose rectangle covers no shown toast feed (read through each Feed's public `Frame` and `Stats`) and no shown History or farm window (the History window, the farm session panel, its sessions list, Details and Summary, each through its module's getter), read again on every repaint, else the least covered of the four, the earlier on a tie (#45, F51, F51+; `tests/test_holdings_tip_paint.lua` pins it on the kit's fake screen).
-- **`AnalyticsCharts.lua`'s `ANCHOR_TOP`**: not a placement. It is the legacy anchor the Charts library
-  still hands a host's `tip` for a strip column, read only to pick that column's line token.
+Every tooltip the addon places opens beside the hovered element, never at the pointer, through `Compat.OwnTooltip` / `Compat.PlaceTooltip` (standalone-windows' *Tooltip placement*, AD-92-LH). The placement table, the seam and the suites that pin it are in [tooltip-placement.md](tooltip-placement.md).
 
 ---
 
 ## Skins
 
-LootHistory is the collection's first skin adopter (skinning-§3; Ka0sAddonsCommonTasks
-`docs/2026-10-25-SKINNING/`, leg 1). Every visual element paints through the `LibKa0s-Skin-1.0`
-facade with this addon as its **owner**.
-
-- **The seam.** `core/SkinSetup.lua` registers the owner `"LootHistory"` (the folder name) at file
-  load with its read and write seams (`NS.SkinChoice`, `NS.WriteSkinChoice`, both through
-  `NS.Schema`), publishes `NS.Skin` (the owner's facade) and the call-site helpers `NS.SkinColor`,
-  `NS.SkinRGB`, `NS.SkinEscape`, `NS.SkinBar` (a bar of data in the skin's bar texture),
-  `NS.QualityColor`, `NS.SkinPaintAce` / `NS.SkinPaintAceTree` / `NS.SkinOnRelease`. Its degraded arm answers every facade name from `NS.SKIN_FALLBACK`, a host copy
-  of the Ka0s Default tokens this addon reads, which `tests/test_surface_parity.lua` holds to the
-  library's values. The choice is two profile keys, `settings.appearance.source` and `.skin`, and the
-  tab's Scope two more, `.ignorePanel` (**Ignore settings panel**: this addon's settings pages stay
-  the client's; on in a new profile) and `.ignoreFonts` (**Ignore fonts**: every string keeps its own
-  face and size), applied through `NS.ApplySkinIgnore` (`Skin:SetIgnore`, live both ways), and the
-  tab's Font and texture two more, `.font` and `.texture` (an LSM key each, `""` for the skin's own),
-  applied through `NS.ApplySkinOverride` (`Skin:SetOverride`, live), and its Font outline one more,
-  `.outline` (`all`, `hud` or `off`; LibKa0s v1.82.0), applied through `NS.ApplySkinOutline`
-  (`Skin:SetOutline`, live) ([schema.md](schema.md)). All seven are drawn by the library's Skin tab
-  (key `Appearance`) on the General page, just before Keybindings
-  ([settings-panel.md](settings-panel.md)). An eighth key, `.pickerSeen`, is the first-run skin
-  picker's memory, and `/lh skin` (`NS.RunSkinVerb`, the library's `O.SkinVerb`) opens the picker
-  again on demand.
-- **The first-run skin picker.** `NS.MaybeShowSkinPicker` shows the library's picker
-  (`O.SkinPicker`, LibKa0s OptionsSkinPicker 2: titled "Choose a skin", with the brand on its own
-  line above the dropdown, `frame.ownerLabel`, and the Skin tab's Font, Texture, Font outline and
-  Scope rows under it, LibKa0s v1.83.0) while the profile's `pickerSeen` is false: two
-  seconds after login on an addon that stands up, and after every profile event. Never while the
-  addon stands down; in combat it waits for `PLAYER_REGEN_ENABLED`. A pick only previews (the skin
-  is worn, not saved), and so does a change on its rows; **Apply** and the gear save what moved
-  through `NS.WriteSkinChoice`, and the close control and Escape put back the old skin and whatever
-  the rows previewed. Apply, the close, the gear and Escape set the key, and
-  so does another Ka0s addon's **Apply to all Ka0s addons** for this picker while it is queued
-  (one picker is up at a time across Ka0s addons; a queued call answers `nil, "queued"`).
-  `NS.HideSkinPicker` (the stand-down, and first on every profile event, so the put-back lands
-  before the new profile's skin) takes it down without setting it. Its preview is test mode (`spec.preview`, LibKa0s
-  OptionsSkinPicker 11, R6-PV): opened with the History window hidden and test mode off, the picker
-  turns test mode on through `BrowserTable:SetTestMode` (the start opens the window); the eye toggles
-  it; every close puts back the mode it opened with, and hides the window again when the preview
-  opened it.
-- **The first-run toast preset picker (#46 F62).** `settings/ToastPresetPicker.lua`'s own window,
-  modeled on Ka0s Aura Master's preset picker, goes FIRST: while the profile's
-  `settings.toasts.presetPickerSeen` is false `addon:OnEnterWorld` shows it at once and arms no skin
-  start, and `NS.MaybeShowSkinPicker` answers `nil, "held"` while `NS.ToastPresetPickerHolding()` (the
-  window up or its combat-held start). Every close the player makes sets the key through the Schema
-  seam and then offers the skin picker, but the gear, which opens Settings on the Toasts page. A pick
-  previews (one snapshot, the preset written in one batch, toast test mode on); Not now, the close mark,
-  Escape and this addon's own hides restore it and put back the test mode and lock they found. Those
-  hides are the stand-down, every profile event (first, beside `NS.HideSkinPicker`) and AceDB's
-  `OnProfileShutdown` / `OnDatabaseShutdown`, both bound in `NS.BindLifecycle`, so a switch restores
-  into the profile the window opened on. The Toasts page's Presets tab (#47) previews through the same
-  helpers (`NS.ToastPresets.PreviewPick` and its siblings) and ends on the same routes
-  (`NS.EndToastPresetsPreview`), and the two never both hold a preview: the picker's showing ends the
-  tab's, and a pick on the tab takes the picker down. See [settings-panel.md](settings-panel.md).
-- **Repaint flow.** `NS.ApplySkinChoice` runs right after `NS:InitDB` and first on every profile
-  event (`core/LootHistory.lua`), applying the stored Scope, overrides and Font outline with the stored skin, and
-  from each Skin tab row with only its own half. It calls
-  `Skin:SetChoice`, which resolves the skin, repaints every frame recorded for this owner (each
-  primitive re-runs in repaint mode) and then fires `NS.Skin.OnLooksChanged`. Surfaces that cannot be
-  repainted in place subscribe there: markup built once (sort arrows, AH ticks), pooled rows (both
-  pool lists are walked), Insights' palette, the Timeline model, the AH price table. Nothing keys off
-  `SETTINGS_CHANGED`. No reload, no OnUpdate, no events; `settings.alpha` stays whole-window opacity.
-- **The EllesmereUI provider.** The library's (`SkinEUI.lua`). With source `eui` and its gate holding
-  (EllesmereUI's `RegisterSkin` and `EllesmereUIBlizzardSkin` loaded, third-party skins on, this
-  addon not switched off in its list), EllesmereUI's facade paints the vocabulary it has; otherwise
-  the addon wears its Ka0s skin and the Skin tab names the failing condition. Ka0s to
-  EllesmereUI applies live; EllesmereUI back to Ka0s asks for a reload. The read of `EllesmereUIDB`
-  is the library's documented deviation, not this addon's.
-- **Owners on every library surface.** Each LibKa0s factory is handed the owner in the form it reads:
-  `opts.owner` for the dropdown (and the shared menu it opens), the search box, its autocomplete
-  list, the mode strips, the History window's footer (`W.Footer`), the line chart and the AH drag
-  list (`core/WidgetsSetup.lua`), and both windows' title-bar marks (`W.HeaderButtons` through
-  `NS.MakeHeaderButtons`, AD-86-LH); the
-  descriptor's `addonName` for the debug console and its copy window (`core/DebugLogSetup.lua`), the
-  export copy window (`modules/Export.lua`), the perf panel (`core/PerfSetup.lua`) and every close
-  mark (`NS.MakeCloseButton`); the Sim descriptor's `name` for the sim panel (`modules/Sim.lua`); the
-  Options instance's `addonName` for the settings chrome. The console and both copy windows pass **no
-  `applySkin`**, because a host hook owns the whole job and the library never paints over it.
-  `tests/test_skin_tools.lua` pins each.
-- **The Scope's settings-panel half (LibKa0s v1.81.0; D-01 to D-03 of the skin library
-  follow-ups).** *Ignore settings panel* covers the settings panel and nothing else: every window
-  (History, Export, the debug console, the copy windows, the perf and sim panels, the strips, the
-  first-run picker) wears the skin whatever it says. On the panel, the AceGUI rows and the Options
-  chrome are the library's; the AH drag list is panel-scoped by default (WidgetsReorder minor 3, so
-  the seam passes no `panel`); and the AH price table's own paints go through `NS.SkinPanelColor`
-  (Ka0s Default's value while the panel is ignored, `NS.SkinPanelIgnored()` being the public
-  `Skin:GetIgnore` panel half) and its strings through `S.Text(fs, token, { panel = true })`, so one
-  page never mixes stock and skinned. No dropdown, search box, strip, chart or autocomplete of this
-  addon sits on the settings panel, so none passes `panel = true`. *Ignore fonts* reaches every string
-  the library paints; this addon has no HUD.
-- **The typed-value gate.** The kit's `test_skin_values` (revision 50, `Kit.skinValues` in
-  `tests/run.lua`) fails on a typed color or a client texture path in every tracked file under
-  `core/`, `modules/` and `settings/`, outside the kit's shared categories and a host's allow rows. It
-  reads the kit's color calls and this addon's three paint helpers, `NS.SkinBar`, `setCell` and
-  `NS.IconMarkup`. A row that matches nothing fails.
-- **The switch test.** The kit's `test_skin_switch` (`Kit.skinSwitch`) flips each surface
-  `tests/skin_surfaces.lua` declares to a probe skin and fails one that draws the same. A surface is
-  one painted object, because the kit counts a change anywhere under what `build` answers. From kit
-  revision 58 each setter family moves on its own, and the bars of data (a strip bar, a ranked source
-  bar, a per-character segment, a ledger half, a Timeline flow column) say `expect = "texture"`, so a
-  fill whose texture stopped following fails even while its tint moves; the two source-colored ones
-  hold their color (`hold = "color"`, the per-source meaning table). The harness loads no
-  LibSharedMedia, so while a fixture stands `tests/skin_surfaces.lua` installs a fake that answers each
-  skin's statusbar key with a path of its own. Font keys are left out of it: resolving them took the run to
-  259 MB above its start, past the kit's 256 MB leak budget (measured 2026-11-20, SD-SK-LH.1).
-
-### Intentional exceptions
-
-**Three allow rows, each a meaning color (cause MC).** The five rows the addon's own color gate carried
-went when the kit's check replaced it, because a kit category takes each of them: the item quality's
-client color (`qualityHex`), chat output (`NS.PREFIX` and the get/set echo) and the simulator's fixture
-hyperlinks. The fifth, the ledger reset prompt's gold headings, is gone: they read `gtip.title` through
-`NS.LedgerResetText()` (`settings/Slash.lua`), built again on every offer (the owner's U-7, SD-SK-LH.3). Test kit revision 58 (LibKa0s v1.108.0) reads colors kept in a table or a `return` as well,
-and three of those no kit category takes: the degraded title badges' red and cyan (`TEST_MARK` and
-`SIM_MARK` in `modules/Browser.lua`, drawn only with no `W.TestStrip`) and the common quality's white
-that `qualityColor` (`modules/BrowserTable.lua`) answers for a quality the client has no color for.
-The Insights per-source palette is named `SOURCE_CATEGORY_COLOR` in `modules/AnalyticsFormat.lua`, so
-the kit's meaning-table category takes it as a named meaning table (skinning-§9).
-
-Outside the gate's reach, also on purpose:
-
-- **Alpha literals** over token components (`SetColorTexture(r, g, b, 0.95)` in the Insights bars,
-  the ledger half and the Timeline strip) are the surface's opacity, the same under every skin.
-- **`SOURCE_COLOR`** in `modules/AnalyticsFormat.lua`: a loot source's identity across skins; no token
-  names it (LH-04).
-- **The TEST MODE / SIM badge colors** in `modules/Browser.lua`: drawn only on a degraded
-  install, where no skin exists and the badge stands in for the strip.
-- **Fonts.** The skin's face reaches every text the addon shows. The facade's primitives draw their
-  own (title bars, buttons, edit boxes, dropdowns, `S.Text`, the AceGUI controls), and the addon's own
-  FontStrings built from `GameFont*` templates (table cells, Insights, the Timeline, Holdings, the AH
-  table, the filter bar's hint) take the skin's face through `S.Font`, face only, their colors still
-  the addon's. Sizes are relative to Ka0s Default's (LibKa0s SkinPaint minor 4), so each keeps its
-  template's size scaled by the skin's, and the layouts measured against it hold. Every skin names
-  a face of its own (Ka0s Default's is Prototype, LibKa0s SkinDefs minor 18; WoW Default's is the
-  client's Friz Quadrata), so outside WoW Default the addon's strings no longer read in the
-  `GameFont*` templates' Friz Quadrata; with **Ignore fonts** on,
-  every string keeps its own face and size and the skin still colors it. Two strings stay on their own face: the row's
-  direction glyph (the mono font, for its arrows) and the close button's mark. The browser's top tabs
-  are the skin's `S.Tab`, so their labels read `tab.text` / `tab.onText` on the backing it draws
-  ([browser.md](browser.md#tabs)).
-- **The minimap button and the broker tooltip's frame** stay stock: LibDBIcon gives every addon's button
-  one look, and the LDB tooltip's frame and backdrop are the client's. The lines follow the skin: the
-  library paints its title, status and hint lines from `gtip.title`, `gtip.line`, `gtip.on` and
-  `gtip.off` (`libs/LibKa0s/Launcher.lua`), and the host's one line, the record count
-  (`core/LauncherSetup.lua`), takes `gtip.subtle` (the .7 gray it drew).
-- **`GameTooltip`'s backdrop is never restyled.** Host tooltip lines take `gtip.*` tokens through
-  `core/Compat.lua`'s Show* helpers; the frame is Blizzard's.
-- **The holdings tooltip's container icons** (#34b, D29) are Blizzard item icons
-  (`C.TIP_ICONS`, `Interface\Icons\...`, or the player's pick), drawn full color and trimmed through
-  `NS.IconTextureMarkup` and never tinted by the skin; the toasts' container counts draw the six defaults.
-  The separator above the block's header is one physical pixel of the owner token `lh.tipRule`
-  (`core/SkinSetup.lua`), painted again on a skin switch by the LibKa0s-TooltipBlock-1.0 block's own looks listener
-  (`modules/HoldingsTip.lua`, TB-LH).
-- **Stock Blizzard dialogs and pickers**: the reset and purge `StaticPopup`s and `ColorPickerFrame`.
-- **Constants' semantic tables** need no entry: the tables LH-04 kept are values, not paint calls,
-  and the meaning colors that moved became `sem.*` tokens.
+The windows, toasts and holdings block wear the player's skin through owner tokens, picked on the Skin tab or the `/lh skin` chooser. The owner seam, the pickers, the repaint flow, the gates and the intentional exceptions are in [skins.md](skins.md).
 
 ---
 
@@ -662,7 +274,7 @@ Outside the gate's reach, also on purpose:
   that `SHOW_LOOT_TOAST` carries the item, money and currency alerts. **WoW Forever** `forever`
   `d9c22e32`: the same `AlertFrames.xml:18`, and `AlertFrames.lua:481`, `:482` and `:494`. Every member
   is presence-gated, so a client where a name does not resolve suppresses nothing (FOREVER-T1 in
-  `docs/forever-probes.md`; `/lh debug probe` records which ones AlertFrame has registered).
+  `docs/forever-probes.md`; `/lh probe` records which ones AlertFrame has registered).
 - The **toast feeds** (#38) are `LibKa0s-Feed-1.0` frames with no secure template, and everything the
   library calls on them is legal in combat; it refuses an unlock in combat itself. A toast's shift and
   ctrl click run `HandleModifiedItemClick` from a click script (`Compat.ModifiedLinkClick`), the normal
@@ -693,7 +305,9 @@ generated material is out of scope, named once per directory and never enumerate
 `docs/revendor/<date>-v<tag>/` and its span bundles `<date>-v<first>-v<last>/` (the three earliest bundles, `2026-08-25`, `2026-09-03` and
 `2026-09-12`, predate the `-v<tag>` suffix), `docs/seed-research/<date>-<flavor>/` and `docs/superpowers/`. The stores' own
 `automated-tests/README.md`, `automated-tests/RESULTS.md` and `perf-analysis/README.md` are live
-and registered below.
+and registered below. `docs/superpowers/` follows documentation-§3's store shape from here on (audit
+LH-99): its files are frozen, so the five HTML mockups under `specs/` and the three plans with no
+same-topic spec stay as they are, and a new mockup goes in `research/`, a new plan beside its spec.
 
 ### Required (documentation-§3, Tier 1)
 
@@ -711,7 +325,7 @@ and registered below.
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | 29 commands in `NS.COMMANDS` (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
+| `slash-dispatch.md` | Present | 30 commands in `NS.COMMANDS` on 2026-12-08 (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
 | `midnight-quirks.md` | Present | Clients includes Retail (client-quirks-§1): carries the vendored client-quirks catalog, then the addon's own Retail bind-state and currency-API behavior it works around |
 | `forever-quirks.md` | Present | Clients includes Forever (`Retail · Forever`, forever-quirks-§1): the vendored Forever catalog block, then the addon's own Forever workarounds (the bank model, the keyring, the socketed bank bag, the roll-won prefix, money text, two-word names) |
 | `compat-layer.md` | Present | The compat family publishes 116 addon-specific shims beyond LibKa0s (`cat core/Compat*.lua \| grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.'`, three or more fires it) |
@@ -720,6 +334,7 @@ and registered below.
 | `debug.md` | Present | The diagnostics report (`/lh diagnostics`, `debug-logging-§14`) is a debug surface of the addon's own, and every Ka0s addon ships it |
 | `perf-analysis/README.md` | Present | The performance harness is wired (performance-§12: `core/PerfSetup.lua`, `/lh perf`); the store's README covers bundle naming, the three artifacts, the schema pointer, how to capture and the capture index |
 | `known-limitations.md` | Present | `## Known limitations` passed the ~60-line spill threshold (documentation-§3); the list lives there and the hub keeps a summary and one link |
+| `forever-probes.md` | Present | Clients includes Forever and the sheet carries unanswered probes (documentation-§3, since v2.127.0): the WoW Forever port's probe sheet (ruling R4), what `/lh probe` records, the `/run` fallback per probe, and the safe default each one checks |
 | `taint.md` | Not applicable | `## Taint notes` is under the ~60-line spill threshold (documentation-§3); the notes stay in this file |
 
 ### Verification and record
@@ -741,7 +356,11 @@ and registered below.
 | `combat-path-sweep.md` | The whole-repo event/timer inventory with per-fire work (kept as the event census; it no longer backs an exemption) |
 | `disabled-state.md` | What *off* means here: the lifecycle latch and its holds, what stands down, what survives as setup, and the conformance suite |
 | `farm.md` | Farm mode (#39): the session model and store, the clock rules (F2, F3), the logout, reload and stale rules with the hook evidence, what a session counts and from where, costs, storage and caps, and the simulator's and test mode's behavior |
-| `forever-probes.md` | The WoW Forever port's probe sheet (ruling R4): what `/lh debug probe` records, the `/run` fallback per probe, and the safe default each one checks |
+| `frame-layering.md` | Every strata and frame level the addon writes, by the standard's tiers, the relative bands and the library-owned windows' layers (spilled from `## Frame layering`) |
+| `public-api.md` | `LootHistory.API.v1`, the contract other addons read: the functions, copies only, live versus stored, availability, `HoldingsChanged` and the holder keys (spilled from `## Public API (v1)`) |
+| `simulator.md` | `/lh sim`: the seam, the drivers, the scenarios, the store swap, the refusals and the marker (spilled from `## The simulator`) |
+| `skins.md` | The skin engine as this addon wears it: the owner seam, the first-run skin and toast preset pickers, the repaint flow, the providers, the value and switch gates, and the intentional exceptions (spilled from `## Skins`) |
+| `tooltip-placement.md` | Where each tooltip the addon places opens, the `Compat.OwnTooltip` / `Compat.PlaceTooltip` seam and the suites that pin it (spilled from `## Tooltip placement`) |
 | `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the deconstruct seeds' flavors (`retail` on `wow`, `forever` on `wowf`), `tools/seeds/seeds.py`'s steps, the precedent a ruling follows and the gate |
 
 ## Documented deviations
@@ -769,32 +388,14 @@ Twelve such records are named below the table rather than carried in it.
 | `options-ui-§15` | **Lock frame** (`settings.locked`) stores nothing: its `get` is `NS.Browser.AllLocked` over History's (`settings.windowLocked`), the farm's (`settings.farm.panel.locked`) and the toasts' own locks, and its `set` (`NS.Browser.LockAll`) writes all three. The rule keeps the addon-wide lock and the per-instance locks apart as different settings; this row is a derived lock-all over the per-part locks, which keep their own rows on their own pages. Its `notes.locked` (`settings/Schema.lua`) names every frame it covers (U-09b). | Owner ruling 2026-12-05 (#50 F67): master lock = lock all. | 2026-12-05, owner decision (#50); ratified as an accepted deviation 2026-12-06 (owner: "Accept"), not taken upstream | A standard change defining a derived lock-all master row (then conform or retire this row). |
 
 - Retired on 2026-12-07: the `testing-§15` row (*`tests/run.lua` passes `leakBudgetMB = 355`*, decided
-  2026-11-30 after N2.4's raise and climbed 256 → 320 → 330 → 335 → 340 → 345 → 350 → 355 as the
-  skin, Insights and settings-panel suites grew). Its trigger, LootHistory#40, landed 2026-12-07: the
-  owner chose to fix the retention rather than raise the budget again, and `tests/suite_release.lua`
-  releases what each finished suite leaves to the harness (the mock AceGUI's widget lists, orphaned
-  chart skin listeners, and Lua 5.1 weak-key cycles in library and mock tables; on the day it also
-  released the registry's case functions, which the kit now drops itself). Measured
-  that day, the live heap peaks 64.1 MB over its start on Retail and 57.3 MB on WoW Forever, down from
-  351.3 and 342.7, so the runner is back on the kit's 256 MB ([testing.md](testing.md#the-leak-gate)).
-  The same day (plan 2026-12-07 open items, H1) the helper moved off the kit's internals onto its public
-  seam: it runs as `Kit.run`'s `afterSuite` hook (kit revision 71, LibKa0s v1.128.0), and the kit itself
-  now drops each case's body once it has run, so the `Kit.test` wrapper and the `Kit.__tests()` reads are gone.
-- Retired on 2026-11-25: the `testing-§15` row (*`tests/run.lua` passes `leakBudgetMB = 288`*, decided
-  2026-11-25 in SF-LH-01's review fixes). Its re-check trigger fired when IS-LH-01 removed Item sources
-  and `test_itemsources.lua` (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/`): measured that day,
-  a WoW Forever run ends about 255.5 MB above its start (276 MB live after `test_widgets.lua`, failing at
-  a 255 MB budget and passing at 256), so the runner is back on the kit's 256 MB. The margin is under
-  1 MB; the retention in the skin, Insights and panel suites is still there, and the next suite that
-  adds a megabyte crosses it.
+  2026-11-30). Its trigger, LootHistory#40, landed that day: `tests/suite_release.lua` releases what each
+  finished suite leaves to the harness, now as `Kit.run`'s `afterSuite` hook (kit revision 71), and the
+  runner is back on the kit's 256 MB ([testing.md](testing.md#the-leak-gate) has the measurements).
+- Retired on 2026-11-25: the `testing-§15` row (*`leakBudgetMB = 288`*, decided 2026-11-25 in SF-LH-01's
+  review fixes). Its trigger fired when IS-LH-01 removed Item sources and `test_itemsources.lua`.
 - Retired on 2026-11-21: the `layout-§1` row (*`modules/Browser.lua` stays in the 1000-1500 band*,
-  decided 2026-10-31 at 1386 lines, `FX-LH-SIZE` of Ka0sAddonsCommonTasks `docs/2026-10-31-FINDINGS_REMEDIATION/`).
-  Its 1400-line re-check fired at 1410 (`0a39972`, 2026-11-17), and the file reached 1477. The owner
-  ruled fix (`FU-LH-BROWSER`): the view layer now reads the window state through `B` (`B:GetWindow`,
-  `B:ActiveTab` and the new `B._tabSpec`, so the frame, the tab registry and the active tab keep their
-  one writer in `modules/Browser.lua`), and the per-tab view layer moved verbatim on that seam to
-  `modules/BrowserViews.lua`, taking `switching` and the parked `live` states with it. `Browser.lua` is
-  988 lines and `BrowserViews.lua` 507, both below the band, so there is nothing left to record.
+  decided 2026-10-31). Its 1400-line re-check fired and the owner ruled fix (`FU-LH-BROWSER`): the
+  per-tab view layer moved to `modules/BrowserViews.lua` on the `B` seam, leaving both below the band.
 - Narrowed on 2026-09-12 ([#30](https://github.com/tusharsaxena/LootHistory/issues/30)): `settings.window` and `savedView` left the `architecture-§5`
   row as named non-setting state (standard v2.44.0), and LibDBIcon's `minimapPos`, never in it, is named beside them in [schema.md](schema.md#named-non-setting-state-owners-and-writers); the `B:SetupMinimap` seed over the minimap row's stored `minimap.hide` key was deleted.
 - Narrowed on 2026-09-12: the id filter sets left the `architecture-§5` row, as a structural
@@ -835,27 +436,21 @@ The `layout-§1` census: one row per authored, tracked `.lua` file over 1500 lin
 terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the cap. Gated by the
 kit's `tests/_kit/test_layout_cap.lua`.
 
-Nothing is over the cap today. The largest authored file is `tests/test_browsertable.lua` at 1499 lines,
-then `core/Database.lua` at 1498, `settings/Schema.lua` at 1480, `tests/test_toast_content.lua` at 1464
-and `tests/test_browser.lua` at 1437; `core/Compat.lua` is 1099 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-07).
-`tests/test_browsertable.lua` sits one line under the cap, so its next case needs a peel first (the
-M2 reputation and appearance read-side cases into a suite of their own is the seam). `core/Database.lua`
-sits two under it after #52's v24 step (whose body is `NS.ToastLayout.MigrateStoredUpgrade` in `modules/ToastLayout.lua`, as #46's v20 put its work in `modules/ToastPresets.lua`'s `MarkSeen`), so its next migration needs a peel first (the settings
-steps' helpers, v9 onward, into a migrations file of their own is the seam).
-On 2026-12-03 (#43, H4) `tests/test_toast_feed.lua` (1527 lines with F41's cases) shed its test mode, Test
-act and strip cases to `tests/test_toast_test.lua` (328 lines), leaving 1269.
-On 2026-11-28 (M2.5) `core/Compat.lua` (1318 lines, past its 1200 re-check again) shed the reputation
-and appearance reads verbatim to `core/CompatProgress.lua`, leaving 1106.
-On 2026-11-27 (#34, M1.6) `core/Compat.lua` (1326 lines, past its 1200 re-check) shed the holdings
-tooltip's reads verbatim to `core/CompatTooltip.lua` (277 lines), leaving 1105.
-On 2026-11-27 the v1.118.0 re-vendor took `tests/test_libka0s.lua` to 1510 lines, and its per-tag release-pin
-cases moved verbatim to `tests/test_libka0s_releases.lua` (796 lines), leaving 723.
-On 2026-11-21 `modules/Browser.lua` (1477 lines) shed its per-tab view layer to `modules/BrowserViews.lua`
-and is 988 lines (`FU-LH-BROWSER`). On 2026-10-31 `modules/BrowserTable.lua` shed its sample dataset to `modules/BrowserTableTestData.lua`,
-`settings/Panel.lua` its AH price table to `settings/PanelAuction.lua`, and `tests/test_browser.lua`,
-`tests/test_schema.lua` and `tests/test_slash.lua` their later sections to `tests/test_browser_filterbar.lua`,
-`tests/test_schema_seam.lua` and `tests/test_slash_verbs.lua`; the
-1000-1500 band is observed and dispositioned in the release watch list (`automated-tests-§4`), not here.
+Nothing is over the cap today. The largest authored file is `tests/test_toast_content.lua` at 1464 lines,
+then `tests/test_browser.lua` at 1437, `tests/test_toast_feed.lua` at 1340 and `modules/BrowserTable.lua`
+at 1299; `core/Compat.lua` is 1099 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-08).
+On 2026-12-08 (the 2026-12-08 audit's LH-87: three files 1 to 20 lines under the cap with fired re-checks) each shed a
+seam verbatim: `core/Database.lua` (1498) its migration half (the ladder, `NS:RunMigrations`, the
+bound-repair arming and the two summaries) to `core/DatabaseMigrations.lua` (606), leaving 899;
+`settings/Schema.lua` (1488) the General page's rows after Master controls to
+`settings/SchemaGeneral.lua` (368), on the SchemaTooltip / SchemaToasts / SchemaFarm pattern, leaving
+1145; and `tests/test_browsertable.lua` (1499) its test mode cases to
+`tests/test_browsertable_testmode.lua` (225, run straight after it), leaving 1285, with the case count
+unchanged.
+Earlier peels (2026-10-31 to 2026-12-03: `core/Compat.lua` to `CompatTooltip.lua` and
+`CompatProgress.lua`, `modules/Browser.lua` to `BrowserViews.lua`, and the test files' later sections)
+are in `git log -- docs/ARCHITECTURE.md`. The 1000-1500 band is observed and dispositioned in the
+release watch list (`automated-tests-§4`), not here.
 
 ---
 
@@ -866,7 +461,8 @@ not yet measured in game, each with a probe and a safe default; attribution that
 time-boxed (reputation, appearances, loot past a window's cover, no per-item source name); the
 holdings ledger's edges (escrow, AH-sale matching, warband gold away from the bank, `UNTRACKED` play
 elsewhere, the Timeline's start); and the toasts', the simulator's and the holdings tooltip's (claims
-that land late, multi-level experience jumps, the Feed and TooltipBlock majors). Each, with the smoke
+that land late, multi-level experience jumps, restoring Blizzard alerts another addon also hid, the
+Feed and TooltipBlock majors). Each, with the smoke
 or probe that settles it, is in [known-limitations.md](known-limitations.md).
 
 ---

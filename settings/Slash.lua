@@ -430,12 +430,13 @@ end
 -- trailing colon; identical to what this file used to own, but in the library's UPPER-case hex.
 Sl.FormatKV = lib.FormatKV
 
---- `lib.LIVE_VERBS` plus the one host verb this addon keeps live while disabled (see `liveVerbs`
+--- `lib.LIVE_VERBS` plus the two host verbs this addon keeps live while disabled (see `liveVerbs`
 --- below). Copied, so the library's table is never written.
 local function liveVerbs()
   local verbs = {}
   for i, verb in ipairs(lib.LIVE_VERBS) do verbs[i] = verb end
   verbs[#verbs + 1] = "profile"
+  verbs[#verbs + 1] = "probe"
   return verbs
 end
 
@@ -498,7 +499,7 @@ local Dispatcher = lib:New({
   -- STORED switch, not the latch: a perf capture is a reason to be inert and never a reason to
   -- refuse a verb.
   --
-  -- `liveVerbs` IS THE LIBRARY'S SET PLUS `profile`, and nothing else. `lib.LIVE_VERBS` at minor
+  -- `liveVerbs` IS THE LIBRARY'S SET PLUS `profile` AND `probe`, and nothing else. `lib.LIVE_VERBS` at minor
   -- 17 is the standard's thirteen reserved verbs -- help, config, version, enable, disable, debug,
   -- perf, diagnostics, get, set, list, reset, resetall -- and the bare `/lh` runs `config` in either
   -- state, which opens the panel. An earlier pass narrowed that set to `enable` and `help`; the
@@ -506,7 +507,9 @@ local Dispatcher = lib:New({
   -- surface the addon can be switched back on from, and reversed it (standard v2.57.0). So the set
   -- is built FROM the library's rather than typed out, and only widened: `profile` is a host verb
   -- (not reserved, not in LIVE_VERBS), kept live because `settings.enabled` is profile-scoped and
-  -- the profile a disabled player switches to may be the one where the addon is on.
+  -- the profile a disabled player switches to may be the one where the addon is on. `probe` is
+  -- reserved but not in LIVE_VERBS (slash-commands-§2 lets a host list it): a diagnostic, and its
+  -- `debug probe` alias already answered while disabled (LH-91).
   --
   -- What is left refused is §2's feature-verb SHOULD -- show/hide/toggle/test/purge -- and this
   -- addon gates those at the COMMANDS table (settings/Schema.lua), which is the one seam BOTH its
