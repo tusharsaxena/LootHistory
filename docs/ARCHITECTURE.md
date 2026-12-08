@@ -721,6 +721,7 @@ and registered below.
 | `debug.md` | Present | The diagnostics report (`/lh diagnostics`, `debug-logging-§14`) is a debug surface of the addon's own, and every Ka0s addon ships it |
 | `perf-analysis/README.md` | Present | The performance harness is wired (performance-§12: `core/PerfSetup.lua`, `/lh perf`); the store's README covers bundle naming, the three artifacts, the schema pointer, how to capture and the capture index |
 | `known-limitations.md` | Present | `## Known limitations` passed the ~60-line spill threshold (documentation-§3); the list lives there and the hub keeps a summary and one link |
+| `forever-probes.md` | Present | Clients includes Forever and the sheet carries unanswered probes (documentation-§3, since v2.127.0): the WoW Forever port's probe sheet (ruling R4), what `/lh probe` records, the `/run` fallback per probe, and the safe default each one checks |
 | `taint.md` | Not applicable | `## Taint notes` is under the ~60-line spill threshold (documentation-§3); the notes stay in this file |
 
 ### Verification and record
@@ -742,7 +743,6 @@ and registered below.
 | `combat-path-sweep.md` | The whole-repo event/timer inventory with per-fire work (kept as the event census; it no longer backs an exemption) |
 | `disabled-state.md` | What *off* means here: the lifecycle latch and its holds, what stands down, what survives as setup, and the conformance suite |
 | `farm.md` | Farm mode (#39): the session model and store, the clock rules (F2, F3), the logout, reload and stale rules with the hook evidence, what a session counts and from where, costs, storage and caps, and the simulator's and test mode's behavior |
-| `forever-probes.md` | The WoW Forever port's probe sheet (ruling R4): what `/lh probe` records, the `/run` fallback per probe, and the safe default each one checks |
 | `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the deconstruct seeds' flavors (`retail` on `wow`, `forever` on `wowf`), `tools/seeds/seeds.py`'s steps, the precedent a ruling follows and the gate |
 
 ## Documented deviations
