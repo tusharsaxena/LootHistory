@@ -380,27 +380,35 @@ end
 --- The Log line's hover (F23) for session `s`: an item (or appearance) line its item's tooltip, a
 --- currency line (or a currency cost) the currency's, a reputation, experience or skill line a short
 --- text one. nil for the lines whose row already says everything (money, quests, deaths, zones, pauses).
+-- One answer per kind letter (LH-87: a file-scope table instead of an if-ladder over every kind).
+-- Each takes (session, a, b, c) as FarmModel.Unpack gives them; a kind with no entry draws none.
+local function activityName(s, set, id, fallback)
+  local e = s and s.activity and s.activity[set] and s.activity[set][id]
+  return (e and e.name ~= "" and e.name) or (fallback .. " " .. tostring(id))
+end
+local function itemLineTip(s, a)
+  local it = s and s.items and s.items[a]
+  return "item", (it and it.link) or ("item:" .. tostring(a))
+end
+local LOG_TIPS = {
+  i = itemLineTip,
+  a = function(s, a) if (a or 0) > 0 then return itemLineTip(s, a) end end,
+  c = function(_, a) return "currency", a end,
+  o = function(_, a, _, c)
+    if (c or 0) > 0 then return "currency", c end
+    return "text", sourceLabel(a), L[COST_TIP]
+  end,
+  r = function(s, a, b)
+    return "text", activityName(s, "rep", a, "faction"), FarmModel.Signed(b) .. " " .. L["reputation with this faction."]
+  end,
+  x = function(_, a) return "text", L["Experience"], FarmModel.Signed(a) .. " " .. L["experience points."] end,
+  s = function(s, a, b) return "text", activityName(s, "skill", a, "skill"), (L["Skill rose to %s."]):format(tostring(b)) end,
+}
+
 function FD.LogTip(s, line)
   local _, k, a, b, c = FarmModel.Unpack(line or "")
-  if k == "i" or (k == "a" and (a or 0) > 0) then
-    local it = s and s.items and s.items[a]
-    return "item", (it and it.link) or ("item:" .. tostring(a))
-  end
-  if k == "c" then return "currency", a end
-  if k == "o" and (c or 0) > 0 then return "currency", c end
-  if k == "o" then return "text", sourceLabel(a), L[COST_TIP] end
-  local act = s and s.activity or {}
-  if k == "r" then
-    local e = act.rep and act.rep[a]
-    return "text", (e and e.name ~= "" and e.name) or ("faction " .. tostring(a)),
-      FarmModel.Signed(b) .. " " .. L["reputation with this faction."]
-  end
-  if k == "x" then return "text", L["Experience"], FarmModel.Signed(a) .. " " .. L["experience points."] end
-  if k == "s" then
-    local e = act.skill and act.skill[a]
-    return "text", (e and e.name ~= "" and e.name) or ("skill " .. tostring(a)),
-      (L["Skill rose to %s."]):format(tostring(b))
-  end
+  local fn = k and LOG_TIPS[k]
+  if fn then return fn(s, a, b, c) end
   return nil
 end
 

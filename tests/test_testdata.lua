@@ -620,19 +620,28 @@ end)
 
 -- ── the progress sample (rep-appearance spec §6.1) ─────────────────────────────────────────────
 
+-- One sample progress row's shape; the reputation check answers whether the row is a renown one.
+-- Named helpers rather than inline (LH-87: the case body stays under CCN 15).
+local function assertSampleRepRow(r)
+  assertEqual(r.itemType, NS.Constants.REPUTATION_TYPE)
+  assertTrue(type(r.factionID) == "number" and r.holder == r.char and r.itemID == nil and r.vendorPrice == nil)
+  return r.repType == "renown"
+end
+local function assertSampleLookRow(r)
+  assertEqual(r.itemType, NS.Constants.APPEARANCE_TYPE)
+  assertTrue(type(r.sourceID) == "number" and r.quantity == 1 and r.vendorPrice == nil)
+end
+
 test("Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated", function()
   local data = NS.BrowserTable:BuildTestData()
   local reps, looks, renown = {}, {}, false
   for _, r in ipairs(data) do
     if r.kind == "REPUTATION" then
       reps[#reps + 1] = r
-      assertEqual(r.itemType, NS.Constants.REPUTATION_TYPE)
-      assertTrue(type(r.factionID) == "number" and r.holder == r.char and r.itemID == nil and r.vendorPrice == nil)
-      if r.repType == "renown" then renown = true end
+      renown = assertSampleRepRow(r) or renown
     elseif r.kind == "APPEARANCE" then
       looks[#looks + 1] = r
-      assertEqual(r.itemType, NS.Constants.APPEARANCE_TYPE)
-      assertTrue(type(r.sourceID) == "number" and r.quantity == 1 and r.vendorPrice == nil)
+      assertSampleLookRow(r)
     end
   end
   assertEqual(#reps, CLIENT == "forever" and 2 or 3)

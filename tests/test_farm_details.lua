@@ -984,6 +984,34 @@ test("FarmDetails: a Log line shows its item, currency, or a short line for repu
   end)
 end)
 
+test("FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session", function()
+  -- Characterization pin for LH-87's dispatch-table split of FD.LogTip: one answer per kind letter.
+  -- red under: a kind dropped from the table, or a fallback name lost.
+  world(function()
+    local s = mockFinished()
+    s.activity.rep = { [2590] = { name = "" } }
+    s.activity.skill = { [171] = { name = "Alchemy" }, [182] = { name = "" } }
+    local function tip(sess, ...) return table.concat({ FD.LogTip(sess, FM.Pack(10, ...)) }, "|") end
+    assertEqual(tip(s, "a", 210930), "item|" .. LINK_BISMUTH, "an appearance line with an item")
+    assertEqual(tip(s, "a", 0), "", "an appearance line with no item draws none")
+    assertEqual(tip(s, "a", 999), "item|item:999", "an appearance item the session has no link for")
+    local kind, label, text = FD.LogTip(s, FM.Pack(10, "o", "REPAIR", 90000, 0, 0))
+    assertEqual(kind, "text", "a copper cost")
+    assertTrue(type(label) == "string" and label ~= "", "a copper cost names its reason")
+    assertEqual(text, "Gold spent this way during the session. Net takes it off.")
+    assertEqual(tip(s, "r", 2590, -100), "text|faction 2590|-100 reputation with this faction.", "an unnamed faction")
+    assertEqual(tip(s, "r", 9999, 5), "text|faction 9999|+5 reputation with this faction.", "an unknown faction")
+    assertEqual(tip(s, "s", 171, 52), "text|Alchemy|Skill rose to 52.", "a named skill")
+    assertEqual(tip(s, "s", 182, 3), "text|skill 182|Skill rose to 3.", "an unnamed skill")
+    assertEqual(tip(s, "s", 77, 9), "text|skill 77|Skill rose to 9.", "an unknown skill")
+    assertEqual(tip(s, "z", "Isle of Dorn"), "", "a zone line draws none")
+    assertEqual(FD.LogTip(s, nil), nil, "no line")
+    assertEqual(tip(nil, "i", 5, 1, "KILL"), "item|item:5", "no session: the item id")
+    assertEqual(tip(nil, "r", 1, 2), "text|faction 1|+2 reputation with this faction.", "no session: the faction id")
+    assertEqual(tip(nil, "s", 1, 2), "text|skill 1|Skill rose to 2.", "no session: the skill id")
+  end)
+end)
+
 test("FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)", function()
   world(function()
     FD:OpenSummary(save(mockFinished()))

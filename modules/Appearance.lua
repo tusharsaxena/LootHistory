@@ -131,15 +131,24 @@ end
 -- gate here (ruling A7): an appearance row is not an item loot record. Where there is no History row
 -- (HISTORY false, F43) a removal is nothing, and an event before login settles is dropped before
 -- the duplicate guard remembers it.
-local function appearanceEvent(_, sourceID, dir)
-  if NS.Compat.IsSecret(sourceID) then return traceDrop(nil, "secret") end
-  if type(sourceID) ~= "number" then return traceDrop(nil, "no-id") end
+--- The gate ladder, in order (LH-87 lifted it out of appearanceEvent): the Drop reason and the id the
+--- trace names (nil for an id that cannot be shown), or nil when the event passes every gate. The
+--- duplicate guard runs last but one, so it remembers only what passed the gates above it.
+local function appearanceDrop(sourceID, dir)
+  if NS.Compat.IsSecret(sourceID) then return "secret", nil end
+  if type(sourceID) ~= "number" then return "no-id", nil end
   if not HISTORY then
-    if dir ~= C.Dir.IN then return traceDrop(sourceID, "feature") end
-    if not settled() then return traceDrop(sourceID, "login") end
+    if dir ~= C.Dir.IN then return "feature", sourceID end
+    if not settled() then return "login", sourceID end
   end
-  if duplicate(sourceID, dir) then return traceDrop(sourceID, "duplicate") end
-  if dir == C.Dir.OUT and not trackLedger then return traceDrop(sourceID, "ledger-off") end
+  if duplicate(sourceID, dir) then return "duplicate", sourceID end
+  if dir == C.Dir.OUT and not trackLedger then return "ledger-off", sourceID end
+  return nil
+end
+
+local function appearanceEvent(_, sourceID, dir)
+  local why, traceID = appearanceDrop(sourceID, dir)
+  if why then return traceDrop(traceID, why) end
   local itemID, itemLink, name, quality, visualID, itemSubType = NS.Compat.AppearanceSource(sourceID)
   -- Peek, never Consume: Consume would spend the loot window's lines and answer FISHING in a cast.
   local source, detail = NS.Attribution:Peek()

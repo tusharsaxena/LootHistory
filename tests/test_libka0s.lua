@@ -601,6 +601,26 @@ end)
 -- file quietly failing to resolve its major (a mis-typed name, a vendored copy that did not
 -- register) is a red case rather than a silently degraded addon that still passes everything else.
 
+local function isFn(v) return type(v) == "function" end
+local SEAM_PUBLISHED = {
+  { "Core", function() return NS.Print ~= nil and NS.SafeToString ~= nil end },
+  { "Media", function() return isFn(NS.Icon) and isFn(NS.MediaFont) end },
+  { "DebugLog", function() return NS.DebugLog ~= nil and NS.Debug ~= nil end },
+  { "Slash", function() return NS.Slash.CliList ~= nil and NS.Slash.LandingRows ~= nil end },
+  { "Options", function() return NS.Options ~= nil and NS.Options.RenderRows ~= nil end },
+  { "Widgets", function() return isFn(NS.MakeDropdown) and isFn(NS.CloseMenu) and isFn(NS.MakeLineChart) end },
+  { "Env", function() return isFn(NS.Meta) and isFn(NS.Version) and isFn(NS.Zone) and isFn(NS.PlayerMapID) end },
+  { "Pool", function() return type(NS.Pool) == "table" and isFn(NS.Pool.Acquire) end },
+  { "Item", function() return type(NS.Item) == "table" and isFn(NS.Item.QualityLabel) end },
+  { "Feed", function()
+    return isFn(NS.NewFeed) and type(NS.FeedStub) == "table" and NS.FeedLib == T.mocks.LibStub("LibKa0s-Feed-1.0", true)
+  end },
+  -- The Tooltip page's icon picker (#34b, D32): published unchanged, as Quick Comms' seam does.
+  { "IconBrowser", function()
+    return NS.IconBrowserLib == T.mocks.LibStub("LibKa0s-IconBrowser-1.0", true) and isFn(NS.IconBrowserLib.New)
+  end },
+}
+
 test("the eleven adopted majors all resolved, and the seams are wired to them", function()
   for _, major in ipairs({ "LibKa0s-Core-1.0", "LibKa0s-Media-1.0", "LibKa0s-DebugLog-1.0",
                            "LibKa0s-Slash-1.0", "LibKa0s-Options-1.0",
@@ -610,27 +630,9 @@ test("the eleven adopted majors all resolved, and the seams are wired to them", 
     assertTrue(T.mocks.LibStub(major, true) ~= nil, major .. " did not register")
   end
   -- Reached through the addon's own keys rather than through LibStub, so a seam that resolved the
-  -- library and then failed to publish it is caught too.
-  assertTrue(NS.Print ~= nil and NS.SafeToString ~= nil, "Core seam not published")
-  assertTrue(type(NS.Icon) == "function" and type(NS.MediaFont) == "function",
-    "Media seam not published")
-  assertTrue(NS.DebugLog ~= nil and NS.Debug ~= nil, "DebugLog seam not published")
-  assertTrue(NS.Slash.CliList ~= nil and NS.Slash.LandingRows ~= nil, "Slash seam not published")
-  assertTrue(NS.Options ~= nil and NS.Options.RenderRows ~= nil, "Options seam not published")
-  assertTrue(type(NS.MakeDropdown) == "function" and type(NS.CloseMenu) == "function"
-    and type(NS.MakeLineChart) == "function", "Widgets seam not published")
-  assertTrue(type(NS.Meta) == "function" and type(NS.Version) == "function"
-    and type(NS.Zone) == "function" and type(NS.PlayerMapID) == "function",
-    "Env seam not published")
-  assertTrue(type(NS.Pool) == "table" and type(NS.Pool.Acquire) == "function",
-    "Pool seam not published")
-  assertTrue(type(NS.Item) == "table" and type(NS.Item.QualityLabel) == "function",
-    "Item seam not published")
-  assertTrue(type(NS.NewFeed) == "function" and type(NS.FeedStub) == "table"
-    and NS.FeedLib == T.mocks.LibStub("LibKa0s-Feed-1.0", true), "Feed seam not published")
-  -- The Tooltip page's icon picker (#34b, D32): published unchanged, as Quick Comms' seam does.
-  assertTrue(NS.IconBrowserLib == T.mocks.LibStub("LibKa0s-IconBrowser-1.0", true)
-    and type(NS.IconBrowserLib.New) == "function", "IconBrowser seam not published")
+  -- library and then failed to publish it is caught too. One named check per seam (LH-87: the case
+  -- body stays under CCN 15).
+  for _, seam in ipairs(SEAM_PUBLISHED) do assertTrue(seam[2](), seam[1] .. " seam not published") end
 end)
 
 test("every seam file resolves its major with the silent flag", function()
