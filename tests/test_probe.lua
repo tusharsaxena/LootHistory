@@ -1,6 +1,6 @@
 -- tests/test_probe.lua — the WoW Forever port's probe verbs (ruling R4, modules/Probe.lua).
 --
--- `/lh debug probe start|stop|status|clear` records the client facts the port's safe defaults rest
+-- `/lh probe start|stop|status|clear` (alias `/lh debug probe`) records the client facts the port's safe defaults rest
 -- on into db.global.probe, capped and stamped with the client. Each case runs under whichever kit
 -- profile is active and checks that profile's own answers, so the Forever run proves the Forever
 -- shapes (a surname, regional names) and the Retail run the Retail ones. Every case stops the probe
@@ -38,6 +38,20 @@ end
 
 local function entries() return (P.Store(false) or { entries = {} }).entries end
 
+--- Run slash `cmd` with the console hidden and cleared. Returns the chat lines and the console's last
+--- status line ("" when none): the status read-out is a report (slash-commands-§2, LH-91).
+local function report(cmd)
+  local D, savedDebug = NS.DebugLog, NS.State.debug
+  D:Hide(); D:Clear()
+  local ok, out = pcall(capture, function() NS.Slash:OnSlash(cmd) end)
+  local last = ""
+  for _, line in ipairs(D.buffer) do if line:find("probe:", 1, true) then last = line end end
+  D:Hide(); D:Clear()
+  NS.State.debug = savedDebug
+  if not ok then error(out, 0) end
+  return out, last
+end
+
 local function ofKind(kind)
   local out = {}
   for _, e in ipairs(entries()) do if e.kind == kind then out[#out + 1] = e end end
@@ -46,22 +60,42 @@ end
 
 -- ── the verbs ─────────────────────────────────────────────────────────────────────────────
 
-test("probe: bare and status print the status line; an unknown word prints the usage", function()
+test("probe: /lh probe status reaches P.OnVerb and writes to the console, with one chat pointer", function()
+  -- red under: no top-level `probe` row (the help's unknown-verb answer), or the status printed to
+  -- chat rather than through D:Report (slash-commands-§2, LH-91).
   fresh(function()
-    local out = capture(function() NS.Slash:OnSlash("debug probe") end)
-    assertEqual(out[#out], NS.PREFIX .. " probe: stopped, 0 entries (cap " .. P.CAP .. ")")
-    out = capture(function() NS.Slash:OnSlash("debug probe status") end)
-    assertEqual(out[#out], NS.PREFIX .. " probe: stopped, 0 entries (cap " .. P.CAP .. ")")
-    out = capture(function() NS.Slash:OnSlash("debug probe frobnicate") end)
-    assertEqual(out[#out], NS.PREFIX .. " usage: /lh debug probe start|stop|status|clear")
+    local want = "probe: stopped, 0 entries (cap " .. P.CAP .. ")"
+    local realVerb, reached = P.OnVerb, nil
+    P.OnVerb = function(word) reached = word; return realVerb(word) end
+    local ok, out, last = pcall(report, "probe status")
+    P.OnVerb = realVerb
+    if not ok then error(out, 0) end
+    assertEqual(reached, "status", "the top-level row dispatches to NS.Probe.OnVerb")
+    assertTrue(last:find(want, 1, true) ~= nil, "the status line is in the console: " .. last)
+    assertEqual(#out, 1, "one chat line, the pointer: " .. table.concat(out, " | "))
+    assertTrue(out[1]:find(want, 1, true) == nil, "the status line is not in chat: " .. out[1])
+  end)
+end)
+
+test("probe: bare and status report the status line, in both forms; an unknown word prints the usage", function()
+  fresh(function()
+    local want = "probe: stopped, 0 entries (cap " .. P.CAP .. ")"
+    for _, cmd in ipairs({ "probe", "debug probe", "debug probe status" }) do
+      local _, last = report(cmd)
+      assertTrue(last:find(want, 1, true) ~= nil, "/lh " .. cmd .. ": " .. last)
+    end
+    for _, cmd in ipairs({ "probe frobnicate", "debug probe frobnicate" }) do
+      local out = capture(function() NS.Slash:OnSlash(cmd) end)
+      assertEqual(out[#out], NS.PREFIX .. " usage: /lh probe start|stop|status|clear")
+    end
     assertEqual(NS.db.global.probe, nil, "status and usage write nothing")
   end)
 end)
 
-test("probe: /lh debug probe start records under db.global.probe, stamped with the client", function()
+test("probe: /lh probe start records under db.global.probe, stamped with the client", function()
   -- red under: the verb unrouted, a stamp that is not the running client's, or a new SV global.
   fresh(function()
-    local out = capture(function() NS.Slash:OnSlash("debug probe start") end)
+    local out = capture(function() NS.Slash:OnSlash("probe start") end)
     assertTrue(P.IsRunning(), "started")
     assertTrue(out[#out]:find("probe started", 1, true) ~= nil, "the start line")
     local store = NS.db.global.probe
@@ -74,12 +108,12 @@ test("probe: /lh debug probe start records under db.global.probe, stamped with t
     local start = ofKind("start")[1]
     assertTrue(start ~= nil, "a start entry")
     assertEqual(start.client, store.client); assertEqual(start.build, build)
-    out = capture(function() NS.Slash:OnSlash("debug probe status") end)
-    assertTrue(out[#out]:find("probe: running, 1 entry", 1, true) ~= nil, out[#out])
-    assertTrue(out[#out]:find(store.client .. " " .. version .. " " .. build, 1, true) ~= nil, out[#out])
-    out = capture(function() NS.Slash:OnSlash("debug probe stop") end)
+    local _, last = report("probe status")
+    assertTrue(last:find("probe: running, 1 entry", 1, true) ~= nil, last)
+    assertTrue(last:find(store.client .. " " .. version .. " " .. build, 1, true) ~= nil, last)
+    _, last = report("probe stop")
     assertFalse(P.IsRunning(), "stopped")
-    assertTrue(out[#out]:find("probe: stopped, 2 entries", 1, true) ~= nil, out[#out])
+    assertTrue(last:find("probe: stopped, 2 entries", 1, true) ~= nil, last)
     assertTrue(type(store.stopped) == "number", "stopped stamped")
     assertEqual(entries()[#entries()].kind, "stop")
   end)
@@ -113,8 +147,8 @@ test("probe: clear drops every entry; while running the record is stamped again 
   fresh(function()
     assertTrue(P.Start())
     P.Record("note", {})
-    local out = capture(function() NS.Slash:OnSlash("debug probe clear") end)
-    assertTrue(out[#out]:find("probe: running, 0 entries", 1, true) ~= nil, out[#out])
+    local _, last = report("probe clear")
+    assertTrue(last:find("probe: running, 0 entries", 1, true) ~= nil, last)
     assertEqual(NS.db.global.probe.client, NS.Compat.ClientKey(), "stamped again")
     P.Record("note", {})
     assertEqual(#entries(), 1, "recording goes on")

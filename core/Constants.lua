@@ -245,7 +245,7 @@ C.TOAST_KIND_KEYS = { item = "ITEM", money = "GOLD", currency = "CURRENCY", repu
 -- The vanilla profession skill lines (WoW Forever's skill-up allowlist, T14): First Aid 129,
 -- Blacksmithing 164, Leatherworking 165, Alchemy 171, Herbalism 182, Cooking 185, Mining 186,
 -- Tailoring 197, Engineering 202, Enchanting 333, Fishing 356, Skinning 393. A small static fixture,
--- not tools/seeds data; /lh debug probe lists the client's skill lines against it (FOREVER-T3).
+-- not tools/seeds data; /lh probe lists the client's skill lines against it (FOREVER-T3).
 C.PROFESSION_SKILL_LINES = { [129] = 1, [164] = 1, [165] = 1, [171] = 1, [182] = 1, [185] = 1, [186] = 1,
                              [197] = 1, [202] = 1, [333] = 1, [356] = 1, [393] = 1 }
 

@@ -320,7 +320,7 @@ Client: **Forever**, 1.60.1. Unless a row says otherwise, each behavior was read
 interface files (build 71037, Gethe/wow-ui-source `forever` 734f065) and from other addons' Forever
 code, during the WoW Forever port's research (Ka0sAddonsCommonTasks
 `docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT/inputs/research/`). None has been measured in
-game yet. `/lh debug probe` records the facts that would settle each one, and
+game yet. `/lh probe` records the facts that would settle each one, and
 [forever-probes.md](forever-probes.md) names the probe (P1 to P12) and the safe default the addon
 ships until it reports. None is assumed to hold on Retail, and none has met a second repo yet, so
 each stays here (forever-quirks-§1); Ka0s Bank Ledger's port meets the bank rows independently,

@@ -2730,7 +2730,7 @@ shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world que
 pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts** on Behavior → the
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
-WoW Forever, record `/lh debug probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
+WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
 addon disabled. Result:
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
@@ -2774,7 +2774,7 @@ for any gain, History still records, and the Toasts page still reads and writes 
 Lua error or a recording change. Result:
 
 **TOAST-21. Retail skill-ups on an expansion line.** Client: Retail. Raise a current expansion's
-profession a rank → a skill-up card with the right rank. Run `/lh debug probe start` and read
+profession a rank → a skill-up card with the right rank. Run `/lh probe start` and read
 `start.skills.professions` for that profession's line. Fail: no card, or a rank that is not the
 profession's. Result:
 
@@ -2978,7 +2978,7 @@ never on a level-up. On a build before #52 with **Upgrade** placed, update and l
 **Upgrade full**, its color kept. On **Retail** alone (WoW Forever's half is FOREVER-24): the Skill-up
 type's **Add element** offers **Expansion** and no **Proficiency**; place Expansion and raise a
 profession a rank → the skill line's expansion (e.g. *Khaz Algar*), not blank; then run
-`/lh debug probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
+`/lh probe start` and read `start.skills.professions` for that line: `tier` is the tier name and
 `expansion` is what the client names for the base line (blank there means the element read the tier
 name, #52 E1b; record which). On the Skill-up type's slot string type `{proficiency}` → refused as *Not
 saved: {proficiency} is not available on this client* (FOREVER-24 checks `{expansion}` the same way). Money's **Add element** still offers **Held by container**, and placed it reads
@@ -4357,7 +4357,7 @@ Result: PASS (owner, 2026-11-25)
 The WoW Forever port (LH-01 to LH-14, Ka0sAddonsCommonTasks
 `docs/2026-11-22-LOOTHISTORY_BANKLEDGER_FOREVER_PORT/`, rulings R1 to R8) on the WoW Forever client,
 then its Retail regression checks. The probes each check leans on are in
-[`forever-probes.md`](forever-probes.md); run `/lh debug probe start` before a check that names one,
+[`forever-probes.md`](forever-probes.md); run `/lh probe start` before a check that names one,
 and leave the probe's `Result:` lines to the lead, who reads them from the SavedVariables file. You
 need a character with a surname (two words, "First Surname") and a second character on the same
 account. A check fails on any Lua error.
@@ -4372,7 +4372,7 @@ account. A check fails on any Lua error.
 
 **FOREVER-5. Two-word names (ruling D6, LH-03, LH-12).** Client: WoW Forever. On the character with a surname, loot an item → History's **Character** cell reads the whole "First Surname", with no realm and no hyphen; hover the Character column's header → the tooltip speaks of the "full name and surname". Log in on the second character and loot again → both show whole in the Character dropdown, on Holdings and in the Timeline legend. Mail an item to the alt, typing its "First Surname" → an **Alt Mail** loss on the sender and gain on the alt, never a plain Mail Sent (probe P7). Trade with another player → the row names them whole (probe P7). Insights › Loot By Character → hover a bar whose name is cut short → the tooltip shows the whole name. Fail: a realm on a Forever name, a surname read as a realm (`First-Surname`, or `First` alone), or a cut name with no full-name hover. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-6. The bank and the keyring (rulings R5 and R8, LH-08 to LH-10; probes P1, P2 and P3).** Client: WoW Forever. `/lh debug probe start`. At a banker, open the bank → Holdings' **Bank** column fills to what the bank shows. Deposit one item stack from your bags → one `↔ Transfer` row (Bags to Bank) and no gain or loss (TR-2 on Forever). Close the bank, open it again in the same session, then once more after a relog → no **Untracked** row appears when nothing changed, even on the first open after login. With keys in the keyring → they are counted in **Bags** on Holdings, and moving one in or out of the keyring writes no gain or loss. Record whether a key can be put in the bank (probe P3). A bag in a bank socket is ignored for now (ruling R6): note what Holdings shows for it. Fail: an empty Bank column after the bank opened, Untracked rows on an unchanged bank, or keys missing from Bags. Result: PASS (owner, 2026-11-24)
+**FOREVER-6. The bank and the keyring (rulings R5 and R8, LH-08 to LH-10; probes P1, P2 and P3).** Client: WoW Forever. `/lh probe start`. At a banker, open the bank → Holdings' **Bank** column fills to what the bank shows. Deposit one item stack from your bags → one `↔ Transfer` row (Bags to Bank) and no gain or loss (TR-2 on Forever). Close the bank, open it again in the same session, then once more after a relog → no **Untracked** row appears when nothing changed, even on the first open after login. With keys in the keyring → they are counted in **Bags** on Holdings, and moving one in or out of the keyring writes no gain or loss. Record whether a key can be put in the bank (probe P3). A bag in a bank socket is ignored for now (ruling R6): note what Holdings shows for it. Fail: an empty Bank column after the bank opened, Untracked rows on an unchanged bank, or keys missing from Bags. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-7. A group roll won (LH-11; probe P8).** Client: WoW Forever. With the probe running, in a group on group loot, win a Need or Greed roll → the item's History row reads **Roll**, not Kill or Other, and its name is the item, never `[Loot]`. Fail: a Lua error at the "You won" line, or the item recorded under another source. Result: PASS (owner, 2026-11-24)
 
@@ -4384,7 +4384,7 @@ account. A check fails on any Lua error.
 
 **FOREVER-11. The simulator (LH-05 to LH-07, LH-10).** Client: WoW Forever. SIM-3 on Forever, with `key` left out (FOREVER-4). `/lh sim start loot` → the kill is a **Defias Thug** in Stormwind City. `/lh sim start bank` → the scenario is the character bank alone, labeled **Bank**, with no warband deposit or withdraw. `/lh sim start social` → the alt mail, the alt trade and the currency transfer name the alt `Sampleblade Mockvale` and read as Alt Mail and Alt Trade; the stranger's trade names `Mockflame Samplewick` and reads as a plain trade (SIM-15 on Forever). `/lh sim start vendor` → its Disenchant step's materials read Disenchant. Then SIM-5: after `/reload`, no simulated row is left. Fail: a Rookery Bat, a Retail sample name, a warband step, or a simulated row left behind. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-12. The probe session (ruling R4, LH-13).** Client: both. On WoW Forever, run the session [`forever-probes.md`](forever-probes.md) describes: `/lh debug probe start`, two banker visits, solo and dungeon loot, a group roll won, a trade, a mail to an alt, a currency transfer if any is transferable, a dungeon zone-in, then `/lh debug probe stop` and log out. `/lh debug probe status` before the stop answers running, with an entry count under the cap of 500. The file's `LootHistoryDB.global.probe` holds the client stamp (`forever`, the version and build, the addon version) and at least the `start`, `interaction`, `bank`, `cue`, `chat` and `stop` kinds. On Retail, do the P1, P2 and P9 parts again (a banker visit and the `start` entry) → stamped `retail`. `/lh sim start loot` while the probe runs → the probe records nothing during the simulation, and `/lh debug probe start` during a simulation is refused. Fail: no record, a missing stamp, or a probe entry written during a simulation. Result: PASS (owner, 2026-11-24) on Retail
+**FOREVER-12. The probe session (ruling R4, LH-13).** Client: both. On WoW Forever, run the session [`forever-probes.md`](forever-probes.md) describes: `/lh probe start`, two banker visits, solo and dungeon loot, a group roll won, a trade, a mail to an alt, a currency transfer if any is transferable, a dungeon zone-in, then `/lh probe stop` and log out. `/lh probe status` before the stop answers running, with an entry count under the cap of 500. The file's `LootHistoryDB.global.probe` holds the client stamp (`forever`, the version and build, the addon version) and at least the `start`, `interaction`, `bank`, `cue`, `chat` and `stop` kinds. On Retail, do the P1, P2 and P9 parts again (a banker visit and the `start` entry) → stamped `retail`. `/lh sim start loot` while the probe runs → the probe records nothing during the simulation, and `/lh probe start` during a simulation is refused. Fail: no record, a missing stamp, or a probe entry written during a simulation. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
 **FOREVER-13. Running the `both` checks on Forever.** Client: WoW Forever. Every check in a theme whose Index row reads `both`, and not tagged `Client: Retail.`, runs on Forever too: record its Forever result on its own `Result:` line in that check, not here. Read Account where a check says Warband, and Account Bound where it says Warbound. Skip the steps that need something FOREVER-2 to FOREVER-4 list as absent: the warband bank and its gold (LED-2's warband half, and TL-7 and TL-17's Warband line unless an account holder exists), Mythic+ and the keystone (`M+ chests` in *Before you start*, SIM-3's `key`), bonus rolls, Milling and Prospecting (LOC-4). LED-P2-12 runs, and reads as FOREVER-3 says: the item's `OUT DECONSTRUCT` row shows Disenchanted. A skipped step is no fail. Where a check names a Retail item, currency, zone or sample character (TM-1's Everlight Crystal and Sunwell Cinder, CAP-21's Timewarped Badge and Nebulous Voidcore, SIM-5's Rookery Bat, `Sampleblade-Samplerealm`), use Forever's as FOREVER-10 and FOREVER-11 give them, or any Forever item of the same kind. Run the SKIN checks under the WoW Forever skin as well as the others. The checks tagged `Client: Retail.` are the SavedVariables upgrades, which a Forever install never meets because its database is born fresh (INSTALL-4, INSTALL-6 to INSTALL-8), Retail's sample names (TM-3, whose Forever form is FOREVER-10), Mythic+, the bonus roll and the keystone (CAP-7, CAP-8, CAP-14) and the warband bank (LED-6, LED-P2-02, TR-1). The LOC theme stays Retail's. Result: PASS (owner, 2026-11-24)
@@ -4393,7 +4393,7 @@ Result: PASS (owner, 2026-11-24) on WoW Forever
 
 R8 changed three things on both clients, each in its own commit: the bank part arms on the `CharacterBanker` interaction (LH-09), the bank waits for a per-container readiness guard and `C_Bank.CanViewBank(Enum.BankType.Character)` (LH-10), and money text goes through `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then plain text (LH-11). LH-11's roll-won parse also runs on both. These checks confirm Retail behaves as it did before the port.
 
-**FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh debug probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
+**FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
 
 **FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show coin glyphs exactly as before the port (`C_CurrencyInfo.GetCoinTextureString`); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, glyphs of a different size than before, or a won roll recorded under another source. Result: PASS (owner, 2026-11-24)
 
@@ -4438,10 +4438,10 @@ toasts read only the vanilla profession lines (`C.PROFESSION_SKILL_LINES`).
 **FOREVER-20. Skill-ups from the profession lines only (FOREVER-T3).** Client: WoW Forever. Raise a
 profession a rank out of combat → one skill-up card with its name and new rank, not two. Raise a
 weapon skill → no card. Run
-`/lh debug probe start` and read `start.skills.skillLines` against the profession list. Fail: a
+`/lh probe start` and read `start.skills.skillLines` against the profession list. Fail: a
 weapon skill card, a doubled card, or no card. Result:
 
-**FOREVER-21. The alert hiding and its probe (FOREVER-T1).** Client: WoW Forever. `/lh debug probe
+**FOREVER-21. The alert hiding and its probe (FOREVER-T1).** Client: WoW Forever. `/lh probe
 start` → `start.alerts.present` is true and `start.alerts.registered` names the loot toast events
 AlertFrame has. Run TOAST-15 → a name it has is hidden and restored; one it has not is skipped with no
 error. Fail: a Lua error, or a pop-up hidden after the box goes off. Result:

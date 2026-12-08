@@ -82,7 +82,7 @@ and the sections below cover.
 | `GLOBAL_MOUSE_DOWN` | `modules/BrowserTable.lua`, the row menu | Only while the History row's right-click menu shows (registered on show, unregistered on hide): one `IsMouseOver` test, and a click outside hides the menu. |
 | `PLAYER_REGEN_ENABLED` | `core/SkinSetup.lua` (`NS.MaybeShowSkinPicker`), `settings/ToastPresetPicker.lua` (`NS.MaybeShowToastPresetPicker`) | Only when the first-run skin picker or the toast preset picker comes due in combat: a one-shot on a private target that drops itself and asks again once out of combat. |
 | `GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`, `PLAYER_REGEN_DISABLED` | `modules/Sim.lua`, `registerWatch` | Only while a simulation runs, on its own target: one predicate read, and a real group, instance or combat stops the simulation. |
-| The probe's events | `modules/Probe.lua`, `P.Start` | Only between `/lh debug probe start` and `stop` (WoW Forever port, ruling R4): one record appended to the capped `db.global.probe` per fire. See [forever-probes.md](forever-probes.md). |
+| The probe's events | `modules/Probe.lua`, `P.Start` | Only between `/lh probe start` and `stop` (WoW Forever port, ruling R4): one record appended to the capped `db.global.probe` per fire. See [forever-probes.md](forever-probes.md). |
 
 **`C_Timer` calls: nine in the table below (as measured on 2026-11-06; the ledger's debounce and claim timers are in the timeline-ledger section), every one of them one-shot. No `C_Timer.NewTicker` anywhere.** Grep the
 three patterns and most of what comes back is prose and guards; the call sites are the table below.

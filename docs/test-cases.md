@@ -2732,10 +2732,11 @@ Total.
 - diagnostics: the sim section while a session runs, with its stores and the last stop
 - diagnostics: the live sim section names the real seam's wrapped count and guarded keys
 
-### test_probe.lua (19)
+### test_probe.lua (20)
 
-- probe: bare and status print the status line; an unknown word prints the usage
-- probe: /lh debug probe start records under db.global.probe, stamped with the client
+- probe: /lh probe status reaches P.OnVerb and writes to the console, with one chat pointer
+- probe: bare and status report the status line, in both forms; an unknown word prints the usage
+- probe: /lh probe start records under db.global.probe, stamped with the client
 - probe: start registers every probe event on its own frame and stop unregisters them
 - probe: a second start and a stop while stopped are refused with a reason
 - probe: clear drops every entry; while running the record is stamped again and goes on
@@ -3807,7 +3808,7 @@ Total.
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 25 |
-| test_probe.lua | 19 |
+| test_probe.lua | 20 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 37 |
@@ -3850,4 +3851,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3287** |
+| **Total** | **3288** |

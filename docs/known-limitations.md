@@ -7,7 +7,7 @@ Spilled from [ARCHITECTURE.md](ARCHITECTURE.md#known-limitations) under document
 - **WoW Forever is built from its interface files, not yet measured in game.** Every Forever row in
   [module-map.md § Per-client features](module-map.md#per-client-features-clients-4) and [forever-quirks.md](forever-quirks.md) rests on the 1.60.1
   interface files and other addons' Forever code. Each has a safe default and a probe
-  (`/lh debug probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
+  (`/lh probe`, [forever-probes.md](forever-probes.md)); an answer that contradicts its default
   becomes a follow-up item (ruling R3), and in-client smoke on both clients is the owner's.
 - **The skill-up toast's Expansion source is unverified in game (#52 E1b).** A skill-up carries the
   base profession line (`GetProfessionInfo`'s seventh return, 186 for Mining), and

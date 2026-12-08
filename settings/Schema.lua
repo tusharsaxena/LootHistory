@@ -1211,7 +1211,9 @@ end
 -- `lib.LIVE_VERBS`, so the descriptor passes `lib.LIVE_VERBS` plus `profile` as its `liveVerbs`
 -- (settings/Slash.lua) and this set names it beside the thirteen. It reads and switches settings
 -- rather than driving a feature, and `settings.enabled` is profile-scoped: the profile a disabled
--- player switches to may be the one where the addon is on.
+-- player switches to may be the one where the addon is on. `probe` (slash-commands-§2, LH-91) is the
+-- second host verb on it: reserved, but not on `lib.LIVE_VERBS`, and a diagnostic the standard lets a
+-- host keep live, as its `debug probe` alias always was through the live `debug` row.
 --
 -- Everything NOT in the set is a feature verb — show/hide/toggle/test/purge, which draw, preview
 -- and destroy — and answers one tagged line naming `/lh enable`, having done nothing else.
@@ -1226,7 +1228,7 @@ local LIVE_WHILE_DISABLED = {
   help = true, config = true, version = true, enable = true, disable = true,
   debug = true, perf = true, diagnostics = true,
   get = true, set = true, list = true, reset = true, resetall = true,
-  profile = true,
+  profile = true, probe = true,
 }
 
 --- The STORED enable path, and deliberately not `NS.IsStoodDown` — a perf capture is a reason to be
@@ -1409,7 +1411,7 @@ NS.COMMANDS = gateFeatureVerbs{
     function(rest) NS.RunTooltipVerb(rest) end },
   { "farm",     NS.L["Farm session: farm [start|pause|resume|finish|lock|unlock|test]; bare toggles the panel"],
     function(rest) NS.Farm:RunVerb(rest) end },
-  { "debug",    "Toggle window; 'on'/'off' set logging; 'events' lists rejected events; 'probe' records client facts",
+  { "debug",    "Toggle window; 'on'/'off' set logging; 'events' lists rejected events; 'probe' is /lh probe",
     function(rest)
       -- `/lh debug diagnostics` is tested FIRST (debug-logging-§14): the same report as the
       -- `diagnostics` row below, through the same call, so the two forms cannot diverge. It is
@@ -1420,8 +1422,8 @@ NS.COMMANDS = gateFeatureVerbs{
       -- `/lh debug events` prints the event names this client refused (events-frames-taint-§1):
       -- the list core/CoreSetup.lua owns, "none" on a healthy client. It needs no console, and the
       -- report carries the same list, so a bug report does not need it run separately.
-      -- `/lh debug probe start|stop|status|clear` is the WoW Forever port's probe (ruling R4,
-      -- modules/Probe.lua): it records client facts into db.global.probe until stopped.
+      -- `/lh debug probe start|stop|status|clear` is the alias of the top-level `probe` row below
+      -- (slash-commands-§2, LH-91): the same NS.Probe.OnVerb call.
       local arg = rest and tostring(rest):lower():match("^%s*(%S*)") or ""
       if arg == "diagnostics" then return NS.DebugLog:RunDiagnostics() end
       if arg == "probe" then
@@ -1442,6 +1444,12 @@ NS.COMMANDS = gateFeatureVerbs{
   -- DebugLog stub answers with the collection's library-absent line and writes nothing.
   { "diagnostics", NS.L["Write the diagnostics report to the debug console"],
     function() NS.DebugLog:RunDiagnostics() end },
+  -- The client probe (slash-commands-§2, reserved; LH-91): the WoW Forever port's probe (ruling R4,
+  -- modules/Probe.lua), recording client facts into db.global.probe until stopped; its status goes
+  -- to the debug console through D:Report. `/lh debug probe` is its alias. Live while disabled
+  -- (LIVE_WHILE_DISABLED).
+  { "probe", NS.L["Record client facts: probe start | stop | status | clear"],
+    function(rest) NS.Probe.OnVerb(tostring(rest or ""):match("^%s*(%S*)")) end },
   -- The A/B performance capture (performance-§4). The verb is the host's; the library returns
   -- lines and this prints them. Live while disabled (LIVE_WHILE_DISABLED). With no LibKa0s the
   -- core/PerfSetup.lua stub answers "perf capture unavailable.".

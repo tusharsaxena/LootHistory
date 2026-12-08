@@ -643,8 +643,9 @@ local RESERVED = {
 --- `lib.LIVE_VERBS` plus these as `liveVerbs`, and settings/Schema.lua's LIVE_WHILE_DISABLED names
 --- them too. `profile` (LibKa0s Slash minor 17) is a host verb, not a reserved one, so it is not in
 --- the library's thirteen; a disabled addon still lists and switches profiles, because the profile
---- it switches to may be the one where the addon is on.
-local HOST_LIVE = { "profile" }
+--- it switches to may be the one where the addon is on. `probe` is reserved (slash-commands-§2) but
+--- not on the library's set, and the standard lets a host keep it live, a diagnostic (LH-91).
+local HOST_LIVE = { "profile", "probe" }
 
 --- The addon's own FEATURE verbs — the ones §2's SHOULD refuses. This addon takes that SHOULD, so
 --- the suite pins the choice and it cannot drift silently.

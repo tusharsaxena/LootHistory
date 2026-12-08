@@ -142,10 +142,12 @@ Pinned in `tests/test_slash_verbs.lua` (the holdings cases) and `tests/test_debu
 
 ## The probe verbs
 
-`/lh debug probe start|stop|status|clear` is not a log and writes nothing to this console. It is
-the WoW Forever port's probe (ruling R4, `modules/Probe.lua`): while started it records client facts
-into `db.global.probe`, and its acknowledgments and status line stay in chat. What it records, and
-how to read it after logout, is in [forever-probes.md](forever-probes.md).
+`/lh probe start|stop|status|clear` (alias `/lh debug probe`) is the WoW Forever port's probe
+(ruling R4, `modules/Probe.lua`): while started it records client facts into `db.global.probe`, not
+into this console. Its status line is a **report** (slash-commands-§2, debug-logging-§15, LH-91):
+`status`, `stop` and `clear` write it here through `NS.DebugLog:Report`, whatever the logging flag
+reads, with one chat pointer. The start line, a refusal and the usage stay one chat line each. What it
+records, and how to read it after logout, is in [forever-probes.md](forever-probes.md).
 
 ## The diagnostics report
 
