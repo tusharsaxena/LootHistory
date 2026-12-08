@@ -396,3 +396,35 @@ case("Escrow: a sale mail for another item leaves the exit pending (LH-11)", fun
   assertEqual(#H(), 0); assertEqual(esc.exits[3].n, 2)
   assertEqual(NS.State.soldMail.itemName, "Other Thing")
 end)
+
+-- architecture-§3 (LH-82): Escrow reaches into no sibling table at file load. Its scan, plan and
+-- commit steps are its own lists (NS.Escrow.SCAN_STEPS / PLAN_STEPS / COMMIT_STEPS), and the
+-- Reconciler reads them when a pass runs, after its own; nothing appends to NS.Reconciler's lists
+-- from this file. The proof is the load order: the TOC loaded into a fresh namespace with
+-- modules/Escrow.lua ABOVE modules/Reconciler.lua raises nothing, and the steps land where the
+-- Reconciler reads them. Before LH-82, Escrow's file-load appends indexed a nil NS.Reconciler.
+case("Escrow: loads above the Reconciler, and its steps are its own lists", function()
+  local Loader = T.Loader
+  local files, iR, iE = {}, nil, nil
+  for i, path in ipairs(Loader.tocFiles("LootHistory.toc")) do
+    files[i] = path
+    if path:find("modules[/\\]Reconciler%.lua$") then iR = i end
+    if path:find("modules[/\\]Escrow%.lua$") then iE = i end
+  end
+  assertTrue(iR and iE and iR < iE, "the TOC loads Reconciler above Escrow")
+  files[iR], files[iE] = files[iE], files[iR]
+  local ns, mocks = {}, dofile("tests/wow_mock.lua")()
+  local ok, err = pcall(Loader.loadAll, files, ns, mocks)
+  assertTrue(ok, "Escrow above the Reconciler raised at load: " .. tostring(err))
+  local E, Rc = ns.Escrow, ns.Reconciler
+  assertEqual(#E.SCAN_STEPS, 1)
+  assertEqual(#E.PLAN_STEPS, 5)
+  assertEqual(#E.COMMIT_STEPS, 1)
+  local own = {}
+  for _, list in ipairs({ Rc.SCAN_STEPS, Rc.PLAN_STEPS, Rc.COMMIT_STEPS }) do
+    for _, step in ipairs(list) do own[step] = true end
+  end
+  for _, list in ipairs({ E.SCAN_STEPS, E.PLAN_STEPS, E.COMMIT_STEPS }) do
+    for _, step in ipairs(list) do assertTrue(not own[step], "an Escrow step sits in a Reconciler list") end
+  end
+end)

@@ -22,7 +22,6 @@ local BAR_H, STRIP_H, LEGEND_H, SUGGEST_MAX, LEGEND_W, GAP = 22, 56, 16, 8, 120,
 -- LEGEND_W is the Total's legend slot and the widest a holder's label is drawn; LEGEND_GAP is the one
 -- gap between every other entry (P10).
 local LEGEND_GAP = 16
-local TOTAL = TM.TOTAL
 local EMPTY_TEXT = "All lines hidden — click a legend entry to show it."
 local DIM_ALPHA = 0.4
 
@@ -77,7 +76,7 @@ local function setTotalOnlyField(on)
 end
 
 function TL:IsHidden(key)
-  if totalOnly() then return key ~= TOTAL end
+  if totalOnly() then return key ~= TM.TOTAL end
   return self.hidden[key] == true
 end
 
@@ -94,7 +93,7 @@ end
 function TL:TotalOnlyShown()
   if not self.model then return totalOnly() end
   for _, s in ipairs(self.model.series) do
-    if (s.holder == TOTAL) == self:IsHidden(s.holder) then return false end
+    if (s.holder == TM.TOTAL) == self:IsHidden(s.holder) then return false end
   end
   return true
 end
@@ -105,7 +104,7 @@ function TL:SetTotalOnly(on)
   -- the toggle would read as off and change nothing.
   if not on and self:TotalOnlyShown() then
     for _, s in ipairs(self.model.series) do
-      if s.holder ~= TOTAL then self.hidden[s.holder] = nil end
+      if s.holder ~= TM.TOTAL then self.hidden[s.holder] = nil end
     end
   end
   self:Refresh()
@@ -116,7 +115,7 @@ end
 function TL:ToggleSeries(key)
   if totalOnly() then
     for _, s in ipairs(self.model and self.model.series or {}) do
-      self.hidden[s.holder] = (s.holder ~= TOTAL) or nil
+      self.hidden[s.holder] = (s.holder ~= TM.TOTAL) or nil
     end
   end
   self.hidden[key] = (not self.hidden[key]) or nil

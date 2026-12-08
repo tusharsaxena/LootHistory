@@ -248,8 +248,17 @@ end
 
 R.claims, R.recent, R.reasonMemo = {}, {}, {}
 R.pendingCur, R.curGain, R.curLoss = {}, {}, {}
--- Extension points, in order. Escrow (Task 10) and currency deltas (Task 9) append to them.
+-- The pipeline's own steps, in order; currency deltas (Task 9) append to them below. Escrow (Task 10)
+-- keeps its steps in lists of its own (NS.Escrow.SCAN_STEPS / PLAN_STEPS / COMMIT_STEPS), read here
+-- when a pass runs and run after these, so neither file reaches into the other at load (LH-82,
+-- architecture-§3).
 R.SCAN_STEPS, R.PLAN_STEPS, R.COMMIT_STEPS = {}, {}, {}
+
+-- The extension's list for `phase` ("SCAN_STEPS", ...), read at call time; nil without Escrow.
+local function extSteps(phase)
+  local E = NS.Escrow
+  return E and E[phase]
+end
 
 local L = NS.Ledger
 
@@ -308,6 +317,8 @@ function R:Scan(me)
     snapFor(snap, WARBAND).currency = wb
   end
   for _, step in ipairs(R.SCAN_STEPS) do step(self, snap, me) end
+  local ext = extSteps("SCAN_STEPS")
+  if ext then for _, step in ipairs(ext) do step(self, snap, me) end end
   return snap
 end
 
@@ -362,6 +373,8 @@ function R:Plan(snap, me, clock)
   -- A bank drift pass pairs nothing: what moved while nobody watched is each holder's own drift.
   if self.drift then return plan end
   for _, step in ipairs(R.PLAN_STEPS) do step(self, plan, me, clock) end
+  local ext = extSteps("PLAN_STEPS")
+  if ext then for _, step in ipairs(ext) do step(self, plan, me, clock) end end
   return plan
 end
 
@@ -755,6 +768,8 @@ local function flushBody(self)
   end
   self._holdSince = nil
   for _, step in ipairs(R.COMMIT_STEPS) do step(self, plan, me, clock, now) end
+  local ext = extSteps("COMMIT_STEPS")
+  if ext then for _, step in ipairs(ext) do step(self, plan, me, clock, now) end end
   local changed = applySnap(snap, now)
   self:WriteRows(plan, now, clock)
   clearReadDirty(self)

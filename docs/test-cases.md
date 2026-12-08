@@ -1083,7 +1083,7 @@ Total.
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
 
-### test_escrow.lua (21)
+### test_escrow.lua (22)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
 - Escrow: taking mail splits own-origin (MOVE) from outside gains (IN)
@@ -1106,6 +1106,7 @@ Total.
 - Escrow: a second exit of the same item restarts the shared TTL clock (LH-11, LH-R-06)
 - Escrow: a genesis pass resolves no exit, even with a sale mail live (LH-11)
 - Escrow: a sale mail for another item leaves the exit pending (LH-11)
+- Escrow: loads above the Reconciler, and its steps are its own lists
 
 ### test_database.lua (91)
 
@@ -3758,7 +3759,7 @@ Total.
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
-| test_escrow.lua | 21 |
+| test_escrow.lua | 22 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser.lua | 90 |
@@ -3860,4 +3861,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3293** |
+| **Total** | **3294** |

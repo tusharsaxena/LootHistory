@@ -604,7 +604,16 @@ local AFTER_GROUP = {
   ["AH price"]   = function(ctx) return P._buildAuctionTable(ctx) end,
   ["History"] = renderHistory,
 }
-AFTER_GROUP[NS.Schema.MASTER_GROUP] = NS.Schema.MasterAfterGroup
+
+-- The Master controls tab's block is settings/Schema.lua's (its MASTER_GROUP and MasterAfterGroup),
+-- read when a tab renders rather than at file load (LH-82, architecture-§3).
+local function afterGroup()
+  local S = NS.Schema
+  if S and S.MASTER_GROUP and AFTER_GROUP[S.MASTER_GROUP] == nil then
+    AFTER_GROUP[S.MASTER_GROUP] = S.MasterAfterGroup
+  end
+  return AFTER_GROUP
+end
 
 -- The afterSubgroup seam (OptionsFlow minor 2, LibKa0s#59). Capture's muted-source picker closes its
 -- Loot subsection (item 020, LOO-L04), above Ledger. The `settings.excludedSources` row it represents
@@ -697,7 +706,7 @@ local function renderGroupRows(ctx, group)
   -- `noHeadings`, exactly as RenderTabbedSchema renders an active tab: under a strip the tab IS the
   -- group's heading. A row's `subgroup` is NOT suppressed by it, which is what gives the Capture,
   -- AH price and Interface tabs their subsection headings.
-  O.RenderRows(ctx, rowsOfGroup(group), AFTER_GROUP, nil, RENDER_OPTS)
+  O.RenderRows(ctx, rowsOfGroup(group), afterGroup(), nil, RENDER_OPTS)
 end
 
 -- ── Renderers ───────────────────────────────────────────────────────────────────
