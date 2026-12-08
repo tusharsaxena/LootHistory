@@ -601,13 +601,22 @@ test("slash-commands-§7 step 6: firing every event it used to watch writes noth
     M.__resetSvWrites()
     M.__resetPrinted()
 
-    local ran = 0
+    -- The live registry is empty by step 3, so `M.__fire` here would reach nothing and the three
+    -- surveys would be true of a harness that dispatched nothing (testing-§12). Each event in R_on
+    -- is fired AT the target that registered it, past the removed registration, and must reach at
+    -- least one handler, per event; the combat-entry event by name with them.
+    -- red under: a handler that writes SavedVariables with the latch held.
+    local fired = {}
     for _, r in ipairs(R_on) do
-      if r.kind ~= "message" then ran = ran + M.__fire(r.event) end
+      if r.kind ~= "message" then
+        local n = M.__fireUnconditional(r.target, r.event, r.unit)
+        fired[r.event] = (fired[r.event] or 0) + n
+      end
     end
-    ran = ran + M.__fire("PLAYER_REGEN_DISABLED")
-
-    assertEqual(ran, 0, "an event reached a handler on a stood-down addon")
+    assertTrue(fired.PLAYER_REGEN_DISABLED ~= nil, "the combat-entry event must be in R_on to be fired by name")
+    for event, n in pairs(fired) do
+      assertTrue(n >= 1, event .. " reached no handler: zero writes after zero dispatches proves nothing")
+    end
     local writes = {}
     for _, w in ipairs(M.__svWrites()) do writes[#writes + 1] = w.path end
     assertEqual(table.concat(writes, ", "), "",
