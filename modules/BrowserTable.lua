@@ -421,7 +421,7 @@ end
 --- so the checkbox unticks.
 local function refuseTestMode(refusal)
   if NS.State.debug and NS.Debug then NS.Debug("Table", "test mode refused: %s", refusal) end
-  NS.Print("test mode not started \226\128\148 " .. refusal)
+  NS.Format("test mode not started \226\128\148 %s", refusal)
   refreshPanel()
 end
 
@@ -1186,17 +1186,16 @@ function BrowserTable:RowMenuItems(record)
     -- An item row only: an appearance row's itemID is its source's, not loot (rep-appearance §6.1).
     { label = "Blacklist item", icon = "ban",
       enabled = record.itemID ~= nil and NS.Util.RowKind(record) == C.Kind.ITEM, fn = function()
-        if NS.Filters and NS.Filters:AddBlacklist(record.itemID) and NS.Print then
-          NS.Print(("blacklisted %s. Manage in Settings > General > Filters > Blacklist."):format(
-            record.itemName or ("item " .. tostring(record.itemID))))
+        if NS.Filters and NS.Filters:AddBlacklist(record.itemID) and NS.Format then
+          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Blacklist.",
+            record.itemName or ("item " .. tostring(record.itemID)))
         end
       end },
     -- Blacklist this currency: stop recording future loots of this currency id. Point-in-time.
     { label = "Blacklist currency", icon = "ban", enabled = record.currencyID ~= nil, fn = function()
-        if NS.Filters and NS.Filters:AddCurrencyBlacklist(record.currencyID) and NS.Print then
-          NS.Print(("blacklisted %s. Manage in Settings > General > Filters > Currency "
-            .. "blacklist."):format(
-            record.itemName or ("currency " .. tostring(record.currencyID))))
+        if NS.Filters and NS.Filters:AddCurrencyBlacklist(record.currencyID) and NS.Format then
+          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Currency blacklist.",
+            record.itemName or ("currency " .. tostring(record.currencyID)))
         end
       end },
     { label = BrowserTable.DangerLabel("Delete"), icon = "clear", enabled = true, fn = function()
