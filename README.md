@@ -164,10 +164,11 @@ three icon sets, each shipped with its license beside its art:
   column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
   History window's lock and unlock marks, the farm panel's minimize, expand, running and paused
   marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the
-  Export to CSV icon, the settings page's tick, info and drag-handle marks, the window close buttons
-  and settings gears, the skin picker's eye and gear, the Tooltip page's clear mark and its icon
-  browser's search mark, the debug console's copy and clear buttons, and the small marks LibKa0s
-  draws beside skinned controls.
+  spreadsheet mark on the export window's Export button, which shows for CSV and TSV, the settings
+  page's tick, info and drag-handle marks, the window close buttons and settings gears, the skin
+  picker's eye and gear, the Tooltip page's clear mark and its icon browser's
+  search mark, the debug console's copy and clear buttons, and the small marks LibKa0s draws beside
+  skinned controls.
 - **Phosphor** (the Fill weight), by Phosphor Icons, MIT license (<https://phosphoricons.com>): the
   farm session stopwatch, `timer`, on the History window's title bar and the farm panel's.
 - **Game-icons.net**, CC BY 3.0 (<https://game-icons.net>), by Andy Meneely, Aussiesim, Carl Olsen,
