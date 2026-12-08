@@ -454,7 +454,8 @@ not yet measured in game, each with a probe and a safe default; attribution that
 time-boxed (reputation, appearances, loot past a window's cover, no per-item source name); the
 holdings ledger's edges (escrow, AH-sale matching, warband gold away from the bank, `UNTRACKED` play
 elsewhere, the Timeline's start); and the toasts', the simulator's and the holdings tooltip's (claims
-that land late, multi-level experience jumps, the Feed and TooltipBlock majors). Each, with the smoke
+that land late, multi-level experience jumps, restoring Blizzard alerts another addon also hid, the
+Feed and TooltipBlock majors). Each, with the smoke
 or probe that settles it, is in [known-limitations.md](known-limitations.md).
 
 ---
