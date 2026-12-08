@@ -6,7 +6,7 @@ local A = NS.HoldingsAPI
 local api = NS.API.v1
 
 -- The public API, v1 (#34, spec section 8; public-api): other addons read the holdings tally
--- through `LootHistory.API.v1`. The contract is docs/ARCHITECTURE.md's `## Public API (v1)`.
+-- through `LootHistory.API.v1`. The contract is docs/public-api.md.
 --
 -- PUBLICATION. `_G.LootHistory = { API = NS.API }`, through rawset, at file load, so an addon that
 -- reads it at its own PLAYER_LOGIN finds it. It is SETUP: it survives a stand-down, and its answers

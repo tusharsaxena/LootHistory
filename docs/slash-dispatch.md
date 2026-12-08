@@ -89,7 +89,7 @@ The help list is rendered by **subtraction** from `NS.COMMANDS`: one set, `UNAVA
 ## The sim verb
 
 `/lh sim` is the in-game simulator's whole surface (LootHistory#37; the design is in
-[ARCHITECTURE.md § The simulator](ARCHITECTURE.md#the-simulator)). Its row in `NS.COMMANDS` is the
+[The simulator](simulator.md)). Its row in `NS.COMMANDS` is the
 one-line host wiring `LibKa0s-Sim-1.0` documents, `function(rest) NS.Sim:RunVerb(rest or "") end`, so
 the grammar, the lines and the help are the library's and the panel's clicks run the same verbs:
 

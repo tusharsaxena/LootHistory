@@ -50,7 +50,7 @@ Four receivers, each on its own private target:
 - **HoldingsTab** (`HT.__ev`, `modules/HoldingsTab.lua`) repaints only while its pane is shown and otherwise lets the next tab selection refresh it.
 - **Timeline** (`TL.__ev`, `modules/Timeline.lua`) runs the same coalesced repaint as for `RecordAdded`, only while its pane is visible.
 - **HoldingsTally** (`T.__ev`, `modules/HoldingsTally.lua`, #34) wipes its per-thing cache, whatever the holder, so the next tooltip or API read rebuilds from the store.
-- **HoldingsAPI** (`A.__ev`, `modules/HoldingsAPI.lua`, #34) re-fires the holder as `HoldingsChanged` through its own CallbackHandler registry, for other addons (`LootHistory.API.v1`, [ARCHITECTURE.md](ARCHITECTURE.md#public-api-v1)). That registry is not the bus, so the API is one more receiver and never a second sender. It relays nothing while a simulation is active, because a simulation's flushes concern its session store, which the API never reads.
+- **HoldingsAPI** (`A.__ev`, `modules/HoldingsAPI.lua`, #34) re-fires the holder as `HoldingsChanged` through its own CallbackHandler registry, for other addons (`LootHistory.API.v1`, [public-api.md](public-api.md)). That registry is not the bus, so the API is one more receiver and never a second sender. It relays nothing while a simulation is active, because a simulation's flushes concern its session store, which the API never reads.
 
 The payload is a hint, not a patch: a receiver re-reads `NS.Holdings`.
 

@@ -335,7 +335,7 @@ NS.Launcher = Launcher:New({
   --
   -- Its gray is the skin's `gtip.subtle` (LH-05), Ka0s Default the .7 it always drew, read on every
   -- show. Only the tooltip frame and its backdrop stay the client's; the library's lines follow the
-  -- skin too, through its own gtip.* reads (docs/ARCHITECTURE.md, Skins).
+  -- skin too, through its own gtip.* reads (docs/skins.md).
   onTooltipShow = function(tt)
     local n = (NS.Database and NS.Database.Count) and NS.Database:Count() or 0
     tt:AddLine(n == 1 and "1 record" or (n .. " records"), NS.SkinColor("gtip.subtle"))

@@ -240,7 +240,7 @@ end)
 -- modules explain these very anchors in prose. The allowlist is closed, each entry with its reason:
 local ALLOWED = {
   -- The Blizzard Settings canvas, which the rule does not bind (*What it does not bind*): the AH
-  -- price tab's (i) marks keep their ANCHOR_RIGHT (docs/ARCHITECTURE.md, *Tooltip placement*).
+  -- price tab's (i) marks keep their ANCHOR_RIGHT (docs/tooltip-placement.md).
   ["settings/PanelAuction.lua"] = { ANCHOR_RIGHT = true },
   -- Not a placement: LibKa0s-Charts-1.0 still hands a host's `tip` its legacy anchor, and a strip
   -- column is the mark it names ANCHOR_TOP; the tooltip itself goes through ctx:PlaceTip.

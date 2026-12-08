@@ -457,7 +457,7 @@ summary and the History window's Farm tab. All of it goes through three helpers 
 tooltip helpers: `item` (a link) through `Compat.ShowItemTooltip`, `currency` (an id) through
 `Compat.ShowCurrencyTooltip`, `text` (a title and a body) through `Compat.ShowTextTooltip`, and
 `lines` (a title over label and value rows) through `Compat.ShowLinesTooltip`. Each opens beside its
-window as a body element (ARCHITECTURE.md *Tooltip placement*), and the panel's and the docked
+window as a body element ([tooltip-placement.md](tooltip-placement.md)), and the panel's and the docked
 list's open outside the pair. `FL.HideTip(owner)` is `Compat.HideTooltipFor`, so a leave takes down
 only the tooltip its element still owns. `FL.Hover(frame, describe)` hooks the pair onto a frame and
 reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` draws nothing.**
@@ -537,8 +537,8 @@ samples with it.
 
 ## Where to look next
 
-- The UI surfaces, their layering and tooltips: [ARCHITECTURE.md](ARCHITECTURE.md#frame-layering),
-  [ARCHITECTURE.md](ARCHITECTURE.md#tooltip-placement) and [browser.md](browser.md) for the Farm tab.
+- The UI surfaces, their layering and tooltips: [frame-layering.md](frame-layering.md),
+  [tooltip-placement.md](tooltip-placement.md) and [browser.md](browser.md) for the Farm tab.
 - The `/lh farm` verb and the key bindings: [slash-dispatch.md](slash-dispatch.md),
   [ARCHITECTURE.md](ARCHITECTURE.md#key-bindings).
 - Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain` and `farmWindow`:

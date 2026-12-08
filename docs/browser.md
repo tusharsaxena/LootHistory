@@ -389,7 +389,7 @@ A plain left click on a toast (#38, ruling T12) calls `B:ShowGain(payload)` (`mo
 
 ## Simulation marker (`/lh sim`)
 
-While the in-game simulator runs (LootHistory#37, [ARCHITECTURE.md § The simulator](ARCHITECTURE.md#the-simulator)), the window reads the session stores, and it wears the preview-mode marker in the simulation's own color so a simulated row is never mistaken for a real one. `B:UpdateTestStrip` marks each preview with its own strip, picking it and the badge's words and color by which one is on (`TEST_MARK` / `SIM_MARK`, `modules/Browser.lua`):
+While the in-game simulator runs (LootHistory#37, [The simulator](simulator.md)), the window reads the session stores, and it wears the preview-mode marker in the simulation's own color so a simulated row is never mistaken for a real one. `B:UpdateTestStrip` marks each preview with its own strip, picking it and the badge's words and color by which one is on (`TEST_MARK` / `SIM_MARK`, `modules/Browser.lua`):
 
 - the simulation's own strip, `frame.simStrip` (the library's cyan `kind = "sim"` flavor), docked directly under the title bar, reads `SIM: an invented world drives the real capture. Nothing is saved. /lh sim stop ends it.`, with its own tooltip (`simTip`: `Simulation`, what it shows, what ends it), and the panes make the same room for it as for the test strip; the test strip stays hidden;
 - no word beside the title: the badge reads `SIM` in cyan (`0.3, 0.8, 1`), in the slot test mode's red `TEST MODE` badge uses, only on a degraded install, where no strip exists;

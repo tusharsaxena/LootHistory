@@ -36,7 +36,7 @@ local CELL_PAD = 4
 -- ── tooltips (feedback round F23) ────────────────────────────────────────────────────────────
 --
 -- Every farm window's hovers go through these three, so each is built on the Compat tooltip
--- helpers, placed beside its window (a body element, ARCHITECTURE.md *Tooltip placement*), hidden
+-- helpers, placed beside its window (a body element, docs/tooltip-placement.md), hidden
 -- on leave only while its element still owns the tooltip, and refused while the addon stands down.
 
 --- Show the tooltip descriptor `kind`, `a`, `b` for `owner`: "item" (a = link), "currency" (a = id),
