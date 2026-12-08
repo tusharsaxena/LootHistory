@@ -303,7 +303,7 @@ Every `.md` under `docs/` appears in exactly one table below (`documentation-§3
 generated material is out of scope, named once per directory and never enumerated per run:
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/` and its span bundles `<date>-v<first>-v<last>/` (the three earliest bundles, `2026-08-25`, `2026-09-03` and
-`2026-09-12`, predate the `-v<tag>` suffix), `docs/seed-research/<date>-<flavor>/` and `docs/superpowers/`. The stores' own
+`2026-09-12`, predate the `-v<tag>` suffix), `docs/seed-research/<date>-<flavor>/`, `docs/settings-rework/<date>/` and `docs/superpowers/`. The stores' own
 `automated-tests/README.md`, `automated-tests/RESULTS.md` and `perf-analysis/README.md` are live
 and registered below. `docs/superpowers/` follows documentation-§3's store shape from here on (audit
 LH-99): its files are frozen, so the five HTML mockups under `specs/` and the three plans with no
