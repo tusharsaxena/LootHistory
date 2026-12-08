@@ -144,3 +144,25 @@ test("Test mode: Insights' currency sections have data in test mode", function()
   NS.Browser:Hide()
   if not ok then error(err, 0) end
 end)
+
+-- ── TS-6: the tooltip placeholder shows every setting's effect ─────────────────────────────────
+
+test("Tooltip placeholder: the sample draws the Warband line, an aged count and every container its settings show", function()
+  local H, CT = NS.HoldingsTip, NS.Constants.Container
+  local now = 1800000000
+  -- red under: two holders over bags, bank and mail only, no Warband row and no stale scan.
+  local rows = H.SampleRows(now)
+  local seen, warband, stale = {}, false, nil
+  for _, r in ipairs(rows) do
+    for c, n in pairs(r.containers) do if n > 0 then seen[c] = true end end
+    warband = warband or r.isWarband
+    for c, t in pairs(r.staleScans or {}) do
+      if (r.containers[c] or 0) > 0 then stale = now - t end
+    end
+  end
+  for _, c in ipairs(H.ALL) do
+    if c ~= CT.TABS or NS.Constants.FEATURE.warbandBank then assertTrue(seen[c], "a count in " .. c) end
+  end
+  assertEqual(warband, NS.Constants.FEATURE.warbandBank == true, "a Warband line where the warband bank is")
+  assertTrue(stale and stale >= 86400, "an aged count, a day or more old")
+end)

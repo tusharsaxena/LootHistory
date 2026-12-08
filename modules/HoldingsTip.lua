@@ -540,22 +540,37 @@ end
 local placeholderMemo = { lines = {}, nLines = 0 }
 local placeholderRows
 
-local function sampleRows()
+-- The rows show every setting's effect (test-sim TS-6): the player's count over every container a
+-- character can hold in (worn, bags, bank, auctions), so each container mark and Show containers
+-- draw; the alt's mail count scanned three days before `now`, so Show the age of old counts draws its
+-- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Include the
+-- Warband adds and removes a line.
+local STALE_AGE = 3 * 86400
+
+local function sampleRows(now)
   if not placeholderRows then
     placeholderRows = {
       { holder = NS.Util.PlayerKey(), isMe = true, isWarband = false, classFile = NS.Compat.PlayerClassFile(),
-        count = 14, containers = { [CONT.BAGS] = 9, [CONT.BANK] = 5 } },
+        count = 14, containers = { [CONT.EQUIPPED] = 1, [CONT.BAGS] = 6, [CONT.BANK] = 5, [CONT.AUCTIONS] = 2 } },
     }
     -- The alt is the library's sample person in this client's identity shape (preview-mode's sample
     -- characters, rule 6: no name of the addon's own); with no LibKa0s-Sim the block shows the player.
     local alt = NS.SampleCharacters and NS.SampleCharacters()[2]
     if alt and alt.fullName then
-      placeholderRows[2] = { holder = alt.fullName, isMe = false, isWarband = false, classFile = alt.classFile,
-        count = 6, containers = { [CONT.BAGS] = 2, [CONT.MAIL] = 4 } }
+      placeholderRows[#placeholderRows + 1] = { holder = alt.fullName, isMe = false, isWarband = false,
+        classFile = alt.classFile, count = 6, containers = { [CONT.BAGS] = 2, [CONT.MAIL] = 4 },
+        staleScans = {} }
+    end
+    if C.FEATURE.warbandBank then
+      placeholderRows[#placeholderRows + 1] = { holder = C.WARBAND_HOLDER, isMe = false, isWarband = true,
+        count = 20, containers = { [CONT.TABS] = 20 } }
     end
   end
+  local alt = placeholderRows[2]
+  if alt and alt.staleScans then alt.staleScans[CONT.MAIL] = now - STALE_AGE end
   return placeholderRows
 end
+HT.SampleRows = sampleRows   -- tests read it (tests/test_testsim_data.lua)
 
 local function placeholderTip()
   if HT._placeholderTip then return HT._placeholderTip end
@@ -676,8 +691,9 @@ function HT.PaintPlaceholder()
   if cfg.active and block then
     if not HT._iconsBuilt then HT.RefreshConfig() end
     readTints(tint)
-    local rows = sampleRows()
-    local n = buildLines(placeholderMemo, rows, #rows, time(), ITEM)
+    local now = time()
+    local rows = sampleRows(now)
+    local n = buildLines(placeholderMemo, rows, #rows, now, ITEM)
     if n > 0 then
       local first = block:AppendRows(tip, placeholderMemo.lines, nil, n)
       paint(tip, first, gapLine(first, placeholderMemo.gapAt))
