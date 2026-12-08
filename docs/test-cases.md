@@ -2632,7 +2632,7 @@ Total.
 - parity: the degraded facade's FontFlags and HudFontSize answer what SetFont accepts
 - parity: the degraded facade draws today's edge, and the file-load markup still builds
 
-### test_disabled.lua (29)
+### test_disabled.lua (30)
 
 - slash-commands-§7 step 1: enabled, the addon registers a NON-EMPTY set and draws
 - slash-commands-§7 step 3: disabling UNREGISTERS every event, unit-event and message the addon owns
@@ -2643,6 +2643,7 @@ Total.
 - slash-commands-§7 step 3: a held ledger-reset offer is dropped by NS.StandDown, never shown after
 - slash-commands-§7 step 3: an "Export first" re-ask does not pop the reset prompt during NS.StandDown
 - slash-commands-§7 step 4: every deferral the addon armed is CANCELED, not left to find a flag
+- slash-commands-§7 step 4: the skin notice's combat retry is CANCELED by the stand-down
 - slash-commands-§7 step 5: the window goes down, and the SHOW LADDER is what keeps it down
 - slash-commands-§7 step 6: firing every event it used to watch writes nothing, prints nothing, draws nothing
 - slash-commands-§7 step 7: every RESERVED verb and /lh profile still answer, and the bare /lh opens the panel
@@ -3801,7 +3802,7 @@ Total.
 | test_libka0s.lua | 30 |
 | test_libka0s_releases.lua | 36 |
 | test_surface_parity.lua | 22 |
-| test_disabled.lua | 29 |
+| test_disabled.lua | 30 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 25 |
@@ -3848,4 +3849,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3285** |
+| **Total** | **3286** |

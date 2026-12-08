@@ -545,8 +545,12 @@ end
 -- addon to ask in a session claims the notice and shows the picker; every other addon records the
 -- version and stays quiet. The record is `db.global.skinNotice`, a number: account-wide, so a profile
 -- switch never shows it twice. In combat nothing is claimed; it asks again every NOTICE_RETRY seconds until combat ends.
+-- The retry goes through NS.After, the cancelable seam, so NS.StandDown's NS.CancelDeferrals puts it
+-- out (slash-commands-§7 step 4, LH-93): a bare C_Timer.After outlived the stand-down and could write
+-- the record from a timer. `noticeRetry` is that handle; a canceled one no longer counts as waiting,
+-- so the first combat ask after a stand-up arms a fresh retry.
 local NOTICE_RETRY = 5   -- seconds between asks while the player is in combat
-local noticeWaiting = false
+local noticeRetry        -- the armed NS.After handle, or nil
 
 local function noticeGlobal()
     local d = NS.db or (NS.addon and NS.addon.db)
@@ -563,15 +567,18 @@ function NS.MaybeShowSkinNotice()
     if not (O and type(O.SkinNotice) == "function" and noticeGlobal()) then return nil, "unavailable" end
     if NS.IsStoodDown and NS.IsStoodDown() then
         -- A stood-down addon shows nothing, but a seen record still silences the rest (SG-L3).
+        noticeRetry = nil
         O.SkinNotice(nil, noticeStore, true)
         return nil, "standdown"
     end
     local spec = NS.SkinPickerSpec()
     local frame, why = O.SkinNotice(spec, noticeStore)
-    if why == "combat" and not noticeWaiting and type(_G.C_Timer) == "table" and _G.C_Timer.After then
-        noticeWaiting = true
-        _G.C_Timer.After(NOTICE_RETRY, function()
-            noticeWaiting = false
+    -- NS.After is read at call time: core/LifecycleSetup.lua loads after this file. Without C_Timer
+    -- it would run the retry straight through, so the guard keeps a combat ask from recursing.
+    local waiting = noticeRetry and not noticeRetry.canceled
+    if why == "combat" and not waiting and NS.After and C_Timer and C_Timer.After then
+        noticeRetry = NS.After(NOTICE_RETRY, function()
+            noticeRetry = nil
             NS.MaybeShowSkinNotice()
         end)
     end

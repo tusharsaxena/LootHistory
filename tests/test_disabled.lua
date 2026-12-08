@@ -506,6 +506,40 @@ test("slash-commands-§7 step 4: every deferral the addon armed is CANCELED, not
     setEnabled(true)
   end)
 
+test("slash-commands-§7 step 4: the skin notice's combat retry is CANCELED by the stand-down", function()
+  -- red under: the bare C_Timer.After retry in NS.MaybeShowSkinNotice (LH-93) -- it outlived the
+  -- stand-down and, once another addon had claimed the notice, wrote db.global.skinNotice from a timer.
+  -- (Its `_G.C_Timer` read also missed the loader env's C_Timer, so headless it never armed at all.)
+  local optionsLib = M.LibStub("LibKa0s-Options-1.0", true)
+  local g = NS.db.global
+  local savedSeen, savedClaim, savedLock = g.skinNotice, optionsLib.__noticeClaimed, M.InCombatLockdown
+  local ok, err = pcall(function()
+    setEnabled(false)
+    local before = #M.__timers()
+    bringUp()
+    g.skinNotice, optionsLib.__noticeClaimed = nil, nil
+    M.InCombatLockdown = function() return true end
+    local q0, mid = #M.__timers, #M.__timers()   -- what the notice arms lands after q0
+    local _, why = NS.MaybeShowSkinNotice()
+    assertEqual(why, "combat", "in combat the notice is held for a retry")
+    assertEqual(#M.__timers(), mid + 1, "the combat hold must arm its retry")
+    optionsLib.__noticeClaimed = optionsLib.SKIN_NOTICE_VERSION   -- another addon claims it meanwhile
+    setEnabled(false)
+    assertEqual(#M.__timers(), before, "the notice retry was left armed on a stood-down addon")
+    local live = {}
+    for _, h in ipairs(M.__timers()) do live[h] = true end
+    for i = q0 + 1, #M.__timers do   -- run only what the notice armed and is still live
+      local t = M.__timers[i]
+      if live[t.timer or t] then t.fn() end
+    end
+    assertEqual(g.skinNotice, nil, "a timer wrote the notice record after the stand-down")
+  end)
+  M.InCombatLockdown = savedLock
+  g.skinNotice, optionsLib.__noticeClaimed = savedSeen, savedClaim
+  setEnabled(true)
+  assertTrue(ok, tostring(err))
+end)
+
 -- ── 5. every frame is hidden, and stays hidden ────────────────────────────────────────────────
 
 test("slash-commands-§7 step 5: the window goes down, and the SHOW LADDER is what keeps it down", function()
