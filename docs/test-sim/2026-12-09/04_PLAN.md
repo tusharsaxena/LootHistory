@@ -1,0 +1,65 @@
+# Test and sim mode re-look 2026-12-09: the plan
+
+Phase 2b (execute), from [03_FIX_LIST.md](03_FIX_LIST.md) under [APPROVAL.md](APPROVAL.md). Files 01 to 03
+are frozen; only this file's ledger moves. Branch: `feat/2026-12-09-addon-polish` (the run's branch takes
+precedence over `feat/<date>-test-sim`). Commit subjects start `TS: `.
+
+## Approved rows
+
+TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS-14 (P3).
+
+## The owner's answers (the run lead's, on the owner's behalf)
+
+- Scenario `craft`, labeled "Gather, craft and mill".
+- State word `/lh toast test edge`, and `/lh test toast edge` through the target table.
+- Farm sample zones: Retail Eversong Woods (Fairbreeze Village, Falconwing Square), Isle of Quel'Danas
+  (Sun's Reach), Tirisfal Glades (Brill); WoW Forever Westfall (Sentinel Hill, Moonbrook), Elwynn
+  Forest (Goldshire), Duskwood (Darkshire). Read in game under TM-5.
+
+## Claude's calls
+
+- **TS-1:** a sample item's hover is the History tab's sample tooltip (`BrowserTable.ShowSampleTooltip`),
+  reached from the Holdings tab's `HT.ShowTooltip` while the Holdings sample is the active store and from
+  `FL.ShowTip` while the farm sample is, each keyed on `NS.TestData.Describe` answering for the item. The
+  farm windows have no right-click menu on an item, so their sample tooltip drops the menu hint.
+- **TS-2:** a sample currency's hover is a text tooltip from the sample's own values (its name; held
+  over cap), as the reputation's is, keyed on the payload's `sample` field, which `TS.Copy` carries.
+- **TS-4:** WoW Forever's XP sample is level 40 (the simulator's Forever world level), 31,200 of 62,700.
+  Retail is unchanged.
+- **TS-5:** the client's currency list moves onto `BrowserTable.TestSample.currencies`, so the History,
+  Holdings and Timeline samples share it. Each currency gets a gain, and the first a spend (`BUY`); gold
+  gets a loot, a sale and a repair. Currency rows carry `itemSubType = "Sample"`, the subtype
+  `TestData.Describe` already answers.
+- **TS-6:** the placeholder's player gains equipped and auction counts, the alt's mail count goes stale
+  (`staleScans`), and a Warband row holds a warband-bank count where `C.FEATURE.warbandBank` is on.
+- **TS-7:** a `repLoss` sample joins the default set; the edge state swaps the XP sample for a level-up
+  and the currency and skill samples for capped ones. A plain `toast test` while the edge state is up
+  turns test mode's toast part off, as a second `toast test edge` does.
+- **TS-8:** `craft` plays a Herb Gathering cast over a GameObject window, a craft (`CraftRecipe`) whose
+  potion arrives on a `created` line, and on Retail a mill and a prospect over Item windows. The vendor
+  scenario gains a buyback after the sale. The craft scenario records through the Collector, so it is
+  not a ledger-only scenario.
+- **TS-9:** the loot scenario's quest step gains experience past the level, a new kill step loses
+  reputation with Booty Bay, and on Retail the appearance step is followed by a removal.
+
+## Rows left for later
+
+- **TS-10:** needs an in-game id read (APPROVAL.md).
+- **TS-11:** deferred on the fix list's recommendation (APPROVAL.md).
+
+## Ledger
+
+| Row | Status | Commit |
+|---|---|---|
+| TS-1 | pending | |
+| TS-2 | pending | |
+| TS-3 | pending | |
+| TS-4 | pending | |
+| TS-5 | pending | |
+| TS-6 | pending | |
+| TS-7 | pending | |
+| TS-8 | pending | |
+| TS-9 | pending | |
+| TS-12 | pending | |
+| TS-13 | pending | |
+| TS-14 | pending | |
