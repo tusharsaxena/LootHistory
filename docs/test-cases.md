@@ -3459,7 +3459,7 @@ Total.
 - sim checkbox: the window open and idle reads ticked; closing it unticks the box (R7-SIM)
 - sim checkbox: a running sim with its window hidden reads ticked (R7-SIM)
 - sim checkbox: unticking over an open, idle window closes it (R7-SIM)
-- sim checkbox: the sim window's OnShow and OnHide refresh the settings page (R7-SIM)
+- sim checkbox: the sim window's show and hide, by any route, refresh the settings page (R7-SIM)
 - sim checkbox: unticking stops the sim and closes its window; an untick while off does nothing
 - sim checkbox: a start or stop from elsewhere signals the settings refresh
 - sim checkbox: with the stub session the box reads unticked and ticking says the stub's line

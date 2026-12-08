@@ -93,7 +93,7 @@ local MASTER_ROWS, MASTER_AFTER_GROUP = O.MasterControls{
   -- them as it does the console's. Since R7-SIM the pair reads "sim window shown or sim running", so
   -- the box stays ticked after a tick (the window is open) and an untick stops the sim and closes the
   -- window. modules/Sim.lua's listener refreshes the box when the sim starts or ends from anywhere
-  -- else, and NS.WatchSimWindow (core/LauncherSetup.lua) when the window shows or hides.
+  -- else, and the sim panel's onShown (modules/SimPanel.lua) when the window shows or hides.
   isSimMode        = NS.IsSimMode,
   toggleSim        = NS.ToggleSim,
   -- THE HOST'S ONE SENTENCE AFTER THE COMPOSED WORDS (compose minor 9, options-ui-§15; item 020,
