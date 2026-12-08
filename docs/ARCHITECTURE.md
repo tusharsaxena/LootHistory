@@ -29,7 +29,12 @@ The addon splits into two internal halves:
   signal. Peripheral events stamp a short-lived source **context** that the collector consumes
   when the loot line arrives, then writes one record to an account-wide AceDB array.
 - **Browser** (view) — a non-secure standalone frame rendering a virtualized pooled-row table
-  (History) and a frame-based analytics view (Insights), driven off the same DB.
+  (History) and a frame-based analytics view (Insights), driven off the same DB. Every tab, and the
+  Farm Details window, exports what it shows through `LibKa0s-Export-1.0`: the tab's spec hands
+  `NS.Export:Open` a view of data sets, each building an Export table or book from the tab's own
+  model, and the library's modal (`core/WidgetsSetup.lua`'s `NS.ExportWindow`) writes it as CSV, TSV,
+  Markdown or plain text ([browser.md](browser.md), the Export section; the column sets in
+  [schema.md](schema.md)).
 
 Modular Ace3 addon: AceAddon / AceDB / AceEvent / AceTimer / AceConsole / AceGUI, plus
 LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0 and

@@ -486,6 +486,93 @@ local ROWS = {
   Activity = function(s) return FD.ActivityRows(s, farmSettings().activity) end,
 }
 
+-- ── export (LibKa0s#122) ─────────────────────────────────────────────────────────────────────
+--
+-- Each tab as a LibKa0s-Export-1.0 table: its columns in display order, localized, with a plain
+-- `export` (no coin icons) and the machine `raw` where a cell is money (copper). The Log decodes each
+-- line through its own memo, never the bound list's logCtx, so an export leaves the list's cache be.
+
+local function round(x) return x and math.floor(x + 0.5) or nil end
+local function plainMoney(c) return c and NS.Export.Money(round(c)) or "" end
+local function moneyField(get)
+  return { export = function(e) return plainMoney(get(e)) end, raw = function(e) return round(get(e)) end }
+end
+
+--- One Log line as the export writes it: time, what, value in copper (nil when the line has none) and
+--- source. A money line's "what" carries plain money where the list draws coins. nil for an unknown kind.
+function FD.LogExport(s, line, measure)
+  local time, what, _, source = FD.LogEntry(s, line, measure)
+  if not time then return nil end
+  local _, k, a, b, c = FarmModel.Unpack(line)
+  local value
+  if k == "i" then
+    local it = s.items and s.items[a]
+    local unit = it and FD.UnitAt(it, measure)
+    value = unit and b * unit or nil
+  elseif k == "m" then
+    value, what = a, plainMoney(a) .. " " .. L["looted"]
+  elseif k == "o" and (c or 0) == 0 then
+    value = -b
+  end
+  return time, what, value, source
+end
+
+local EXPORT_FIELDS = {
+  Items = {
+    qty = { export = function(e) return e.qty end },
+    vu = moneyField(function(e) return e.vu end), vendor = moneyField(function(e) return e.vendor end),
+    au = moneyField(function(e) return e.au end), ah = moneyField(function(e) return e.ah end),
+  },
+  Money = { amount = moneyField(function(e) return e.amount end) },
+  Currencies = { qty = { export = function(e) return e.qty end } },
+  Costs = { text = { export = function(e) return e.id and e.text or plainMoney(-e.amount) end,
+    raw = function(e) if not e.id then return -e.amount end end } },
+}
+
+-- The Log's four columns over session `s`, decoding each line once through a memo of their own.
+local function logExportFields(s, measure)
+  local memo = { line = nil, cells = {} }
+  local function cells(line)
+    if memo.line ~= line then
+      local m = memo.cells
+      m[1], m[2], m[3], m[4] = FD.LogExport(s, line, measure)
+      memo.line = line
+    end
+    return memo.cells
+  end
+  return {
+    t = { export = function(line) return cells(line)[1] or "" end },
+    what = { export = function(line) return cells(line)[2] or "" end },
+    value = { export = function(line) return plainMoney(cells(line)[3]) end, raw = function(line) return cells(line)[3] end },
+    source = { export = function(line) return cells(line)[4] or "" end },
+  }
+end
+
+--- Tab `tab` of session `s` as an Export table with its localized columns: `rows` when given (the
+--- tab's list, in the player's sort), else the tab's model rows (the Log newest first).
+function FD.ExportTable(s, tab, rows)
+  local spec = SPECS[tab]
+  if not (s and spec) then return nil end
+  local fields = (tab == "Log") and logExportFields(s, measureOf()) or EXPORT_FIELDS[tab] or {}
+  local cols = {}
+  for i, col in ipairs(spec.columns) do
+    local c = { key = col.key, label = L[col.label], align = col.align, text = col.text }
+    local x = fields[col.key]
+    if x then c.export, c.raw = x.export, x.raw end
+    if tab == "Log" then c.text = nil end
+    cols[i] = c
+  end
+  rows = rows or ((tab == "Log") and logRows(s, {}) or ROWS[tab](s))
+  return { title = L[tab], columns = cols, rows = rows }
+end
+
+--- Every tab of session `s` as one book, in tab order; `rowsOf(tab)` may answer a tab's rows.
+function FD.ExportBook(s, rowsOf)
+  local tables = {}
+  for i, tab in ipairs(FD.TABS) do tables[i] = FD.ExportTable(s, tab, rowsOf and rowsOf(tab)) end
+  return { title = L["Farm session"], tables = tables }
+end
+
 -- ── the window frame (both windows) ──────────────────────────────────────────────────────────
 
 local function makeText(parent, template, justify)
@@ -650,6 +737,11 @@ local function buildTabs(f)
     NS.Skin.Tab(tab, { text = tab.label, selected = i == 1 })
     f.tabs[name] = tab
   end
+  -- Export at the strip's right end (LibKa0s#122): the six tabs take 564 of the 740 px the window's
+  -- minimum leaves, so a tab-wide button always fits.
+  f.exportBtn = NS.Browser.MakeFlatButton(strip, L["Export"], TAB_W, TAB_H, function() FD:OpenExport() end,
+    { icon = "spreadsheet" })
+  f.exportBtn:SetPoint("RIGHT", strip, "RIGHT", 0, 0)
   f.host = CreateFrame("Frame", nil, f)
   f.panes, f.lists = {}, {}
   f.note = makeText(f, "GameFontDisableSmall")
@@ -832,6 +924,27 @@ function FD:SelectTab(name)
   f.tab = name
   for _, t in ipairs(FD.TABS) do NS.Skin.SetTabSelection(f.tabs[t], t == name) end
   self:Refresh()
+end
+
+--- The Export button: the modal titled for the shown tab, with This tab and All tabs (a six-table
+--- book). Refused while the window shows no session.
+function FD:OpenExport()
+  local f = details
+  local s = f and f.ref and FD.Resolve(f.ref)
+  if not s then
+    debug("farm details export refused: no session")
+    return false
+  end
+  local tab = f.tab
+  -- A built sortable tab exports in the player's sort; the Log and an unbuilt tab read the model.
+  local function rowsOf(name)
+    local list = name ~= "Log" and f.lists[name]
+    return list and list:SortRows(ROWS[name](s)) or nil
+  end
+  return NS.Export:Open({ title = L["Export"] .. " " .. L[tab], anchorTo = f, datasets = {
+    { key = "thisTab", label = L["This tab"], get = function() return FD.ExportTable(s, tab, rowsOf(tab)) end },
+    { key = "allTabs", label = L["All tabs"], get = function() return FD.ExportBook(s, rowsOf) end },
+  } })
 end
 
 --- Open the Details window on `ref` (nil: this character's open session), replacing what it shows.

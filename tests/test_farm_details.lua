@@ -184,6 +184,7 @@ end)
 test("FarmDetails: Items reads both prices per unit and in total, AH desc, n/a with no AH price", function()
   world(function()
     FD:Open(save(mockFinished()))
+    FD:SelectTab("Items")
     local list = dw().lists.Items
     assertEqual(table.concat({ list.spec.columns[1].label, list.spec.columns[2].label, list.spec.columns[3].label,
       list.spec.columns[4].label, list.spec.columns[5].label, list.spec.columns[6].label,
@@ -1027,5 +1028,74 @@ test("FarmDetails: the summary's Top items rows show their item; its headers and
     with(NS, { IsStoodDown = function() return true end }, function()
       assertEqual(hover(f.topTable:Row(1)), "", "refused while stood down")
     end)
+  end)
+end)
+
+-- ── export (LibKa0s#122) ─────────────────────────────────────────────────────────────────────
+
+--- The view the Details window's Export button hands the modal, the modal stubbed out.
+local function exportView()
+  local E, real, seen = NS.Export, NS.Export.Open, nil
+  E.Open = function(_, cfg) seen = cfg; return true end
+  local ok, err = pcall(function() local b = dw().exportBtn; b:GetScript("OnClick")(b, "LeftButton") end)
+  E.Open = real
+  if not ok then error(err, 0) end
+  return seen
+end
+
+local function serialize(data, format, opts) return (NS.ExportLib().Serialize(data, format or "csv", opts)) end
+
+test("farm details: the Export button opens the modal titled for the shown tab", function()
+  world(function()
+    FD:Open(save(mockFinished()))
+    FD:SelectTab("Money")
+    assertTrue(dw().exportBtn ~= nil and dw().exportBtn:IsShown(), "an Export button on the tab strip")
+    local view = exportView()
+    assertEqual(view.title, "Export Money")
+    assertTrue(view.anchorTo == dw(), "the copy window sits by the Details window")
+    assertEqual(view.datasets[1].key .. "," .. view.datasets[2].key, "thisTab,allTabs")
+    dw().ref = { store = "live", char = "Nobody-Realm", id = 99 }
+    assertEqual(FD:OpenExport(), false, "refused with no session to show")
+  end)
+end)
+
+test("farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book", function()
+  world(function()
+    FD:Open(save(mockFinished()))
+    FD:SelectTab("Items")
+    local list = dw().lists.Items
+    list:SortBy("qty", false)
+    local view = exportView()
+    local tbl = view.datasets[1].get()
+    assertEqual(#tbl.rows, 4)
+    for i, e in ipairs(list:Data()) do assertEqual(tbl.rows[i].name, e.name, "row " .. i .. " in the list's sort") end
+    local out = serialize(tbl, "csv")
+    assertEqual(out:match("^([^\r\n]*)"), "Item,Qty,Vendor/u,Vendor/uRaw,Vendor,VendorRaw,AH/u,AH/uRaw,AH,AHRaw,Source")
+    assertTrue(not out:find("|T", 1, true), "no coin icons")
+    assertTrue(out:find("Bismuth,212,0g 12s 5c,1205,", 1, true) ~= nil, "plain money, copper raw")
+    local book = view.datasets[2].get()
+    local titles = {}
+    for i, t in ipairs(book.tables) do titles[i] = t.title end
+    assertEqual(table.concat(titles, ","), "Items,Money,Currencies,Costs,Activity,Log")
+    local costs = serialize(book.tables[4], "csv")
+    assertTrue(costs:find("-9g 0s 0c,-90000", 1, true) ~= nil, "a copper cost, signed, raw")
+  end)
+end)
+
+test("farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched", function()
+  world(function()
+    local ref = save(mockFinished())
+    FD:Open(ref)
+    FD:SelectTab("Log")
+    local list = dw().lists.Log
+    local before = row(list, 1)
+    local tbl = FD.ExportTable(FD.Resolve(ref), "Log")
+    assertTrue(tbl.rows ~= dw().logRows, "a fresh rows array, not the bound list's")
+    local out = serialize(tbl, "csv")
+    assertTrue(out:find("3g 12s 0c looted", 1, true) ~= nil, "a money line's what in plain money")
+    assertTrue(out:find(",-9g 0s 0c,-90000,", 1, true) ~= nil, "a cost line's value, copper raw")
+    assertTrue(not out:find("|T", 1, true), "no coin icons")
+    assertEqual(row(list, 1), before, "the bound list reads what it read before")
+    assertEqual(row(list, #list:Visible()), (function() list:Bind(); return row(list, #list:Visible()) end)())
   end)
 end)

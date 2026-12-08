@@ -811,3 +811,14 @@ copied as stored and are nil on every other kind.
 `Database:Stats(filter).ledger` is one table filled by `accumulateLedger` for **every** row in the range (the legacy breakdowns still count only item and currency gains, so a gains-only history produces the numbers it always did; the `IN` half of a holder move (`Ledger.HOLDER_MOVE_REASON`) is a move, not loot, and stays out of them, since it is written by the sender and these charts have no `OUT` to offset it): `gainedCount`, `lostCount`, `movedCount`, `gainedValue`, `lostValue`, `netCount`, `netValue` (value is copper: gold rows count their copper, items their `RecordValue x quantity`, currency 0), `reasonIn` / `reasonOut` (row counts per reason), `valueReasonIn` / `valueReasonOut`, `charIn` / `charOut` (value per character), `kindIn` / `kindOut` (row counts per kind), `goldIn`, `goldOut` (copper), and `preLedgerRows` (rows older than `ledgerSince`, for the Insights caveat).
 
 The CSV/Insights export (`modules/Export.lua`) serializes on top of this seam. See [module-map.md](./module-map.md) for where the pieces live.
+
+**The per-view export column sets (LibKa0s#122, 2026-12-08).** Every History window tab and the Farm Details window export through `LibKa0s-Export-1.0` (CSV, TSV, Markdown, plain text; History CSV and TSV only). The History CSV above and the Insights CSV are byte-for-byte what they were (`tests/export_golden.txt`, `tests/analytics_golden.txt`). The other views are new and not stored: each is built from the tab's own model at export time, and nothing in the saved variable changes. Their columns, each money cell plain `Ng Ns Nc` with a copper raw beside it in CSV and TSV (`<label>Raw`), are:
+
+| View | Builder | Columns |
+|---|---|---|
+| Timeline, Holdings over time | `TimelineModel.ExportBook` | `Date` (epoch raw), one per shown line in legend order, `Total` last |
+| Timeline, Flows | `TimelineModel.ExportBook` | `Date`, `In`, `Out` |
+| Holdings | `HoldingsTab.ExportTable` | `Group` (grouped only), `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, `Total`, `Value`; per character adds `Holder`, `Count`, `Containers`, `Scanned` (epoch raw) |
+| Farm sessions | `FarmTab.ExportTable` | `Date` (epoch raw), `Name`, `Character` (Name-Realm), `Zone`, `Active` (seconds raw), `Total`, the rate (`Gross/h`), `Best` |
+| Farm Insights | `FarmInsightsView.ExportBook` | Summary (`Label`, `Value`), By zone, Top items, Money |
+| Farm Details | `FarmDetails.ExportTable` / `ExportBook` | each tab's own columns (Items, Money, Currencies, Costs, Activity, Log) |

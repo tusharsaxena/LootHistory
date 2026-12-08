@@ -68,6 +68,17 @@ their own target from `NS.NewBusTarget()` — never on the shared `NS.bus`/`NS.a
 it in [message-bus.md](message-bus.md) in the same change. The one-target rule is not style: see
 below.
 
+### Add a column to an export
+
+Every export is a `LibKa0s-Export-1.0` table built by its view (LibKa0s#122): History's `COLUMNS` in
+`modules/Export.lua` (append, never insert: a user's spreadsheet reads columns by index, and
+`tests/export_golden.txt` is the byte gate), Insights' emitters there, `TimelineModel.ExportBook`,
+`HoldingsTab.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
+`FarmInsightsView.ExportBook` and `FarmDetails`' `EXPORT_FIELDS`. A cell is the column's `export`
+(plain text), else its `text` with the escapes stripped, else `row[key]`. Never hand the export a
+display string with coin icons or colors: money goes through `NS.Export.Money` with the copper as
+`raw`. Pin the new column in `tests/test_export.lua` or `tests/test_export_views.lua`.
+
 ### Add a migration
 
 Append **one entry** to the module-level `MIGRATIONS` array in `core/DatabaseMigrations.lua` — never edit the

@@ -286,6 +286,14 @@ width or height under the minimum (one saved by the older 480 px window) is lift
 window restores its geometry, on screen and in the store. The constants are `FD.DEFAULT_W`,
 `FD.DEFAULT_H`, `FD.MIN_W` and `FD.MIN_H`.
 
+**The Details window's Export** (LibKa0s#122): an **Export** button, tab-wide, at the tab strip's right
+end (the six tabs take 564 of the 740 px the minimum leaves) opens the library's export modal titled for
+the shown tab, with two data sets: **This tab** (`FD.ExportTable(s, tab, rows)`, the tab's list in the
+player's sort) and **All tabs** (`FD.ExportBook`, a six-table book). Every money cell is plain
+`Ng Ns Nc` beside its copper raw. The Log decodes each line through `FD.LogExport` and a memo of its
+own, never the bound list's `logCtx`, so an export leaves the Log list's cache alone. With no session
+to show, `FD:OpenExport` refuses.
+
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
 Currencies, the Log) draws the History window's source hue, `modules/AnalyticsFormat.lua`'s

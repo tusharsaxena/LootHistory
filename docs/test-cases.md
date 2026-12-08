@@ -2946,7 +2946,7 @@ Total.
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
 
-### test_farm_details.lua (38)
+### test_farm_details.lua (41)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: six tabs in order, Items first, each tab its own list
@@ -2986,6 +2986,9 @@ Total.
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
+- farm details: the Export button opens the modal titled for the shown tab
+- farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book
+- farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
 
 ### test_farm_tab.lua (43)
 
@@ -3849,7 +3852,7 @@ Total.
 | test_farm.lua | 37 |
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
-| test_farm_details.lua | 38 |
+| test_farm_details.lua | 41 |
 | test_farm_tab.lua | 43 |
 | test_farm_insights_view.lua | 13 |
 | test_toast_feed.lua | 58 |
@@ -3886,4 +3889,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3315** |
+| **Total** | **3318** |
