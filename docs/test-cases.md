@@ -2610,7 +2610,7 @@ Total.
 - v1.126.0: the vendored minors and the kit revision match the release
 - v1.128.0: the vendored minors and the kit revision match the release
 
-### test_surface_parity.lua (22)
+### test_surface_parity.lua (27)
 
 - parity: the Core seam publishes the same NS members on both paths
 - parity: the Widgets seam publishes the same NS members on both paths
@@ -2634,6 +2634,11 @@ Total.
 - parity: each host-copy skin token is the live library's Ka0s Default value
 - parity: the degraded facade's FontFlags and HudFontSize answer what SetFont accepts
 - parity: the degraded facade draws today's edge, and the file-load markup still builds
+- parity: the Launcher seam reaches New on the live major, and the degraded load has no launcher
+- parity: the Charts seam reaches the members Insights calls, and the degraded load publishes nil
+- parity: the Tooltip seam reaches its four members live, and the degraded placers take the nil branch
+- parity: the TooltipBlock seam reaches its members live, and the degraded load draws no block
+- parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls
 
 ### test_disabled.lua (30)
 
@@ -3807,7 +3812,7 @@ Total.
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
 | test_libka0s_releases.lua | 36 |
-| test_surface_parity.lua | 22 |
+| test_surface_parity.lua | 27 |
 | test_disabled.lua | 30 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
@@ -3855,4 +3860,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3288** |
+| **Total** | **3293** |

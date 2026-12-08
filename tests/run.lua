@@ -329,6 +329,8 @@ Kit.setSurfaceSource{
   -- resolved major unchanged as NS.Item / NS.Pool, so each stub mirrors the library table itself.
   ["LibKa0s-Item-1.0"]     = mocks.LibStub("LibKa0s-Item-1.0", true),
   ["LibKa0s-Pool-1.0"]     = mocks.LibStub("LibKa0s-Pool-1.0", true),
+  -- core/IconBrowserSetup.lua publishes the resolved library table as NS.IconBrowserLib (LH-68).
+  ["LibKa0s-IconBrowser-1.0"] = mocks.LibStub("LibKa0s-IconBrowser-1.0", true),
 }
 
 -- The kit's diagnostics contract (tests/_kit/test_diagnostics_contract.lua) runs against THIS
