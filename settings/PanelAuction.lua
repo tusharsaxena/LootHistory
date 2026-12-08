@@ -326,13 +326,11 @@ local function buildAuctionTable(ctx)
   local scroll = O.EnsureScroll(ctx)
   if not scroll then return end
 
-  local descLabel = acquire("Label")
-  descLabel:SetFullWidth(true)
-  descLabel:SetText("Tick a source to collect its price at loot time; ticked sources are ranked "
+  -- The library's note with its row gap (LibKa0s#127), in place of a raw Label and a copied 8.
+  O.TextRow(ctx, "Tick a source to collect its price at loot time; ticked sources are ranked "
     .. "top-to-bottom (drag by the handle) and the highest-ranked one you have a price for is the "
-    .. "value shown. Sources you don't collect, or whose addon isn't installed, drop to the bottom.")
-  scroll:AddChild(descLabel)
-  O.AddSpacer(scroll, 8)
+    .. "value shown. Sources you don't collect, or whose addon isn't installed, drop to the bottom.",
+    { gapBelow = true })
 
   local N = #NS.Constants.AUCTION_KEYS
   local placeholder = acquire("SimpleGroup")

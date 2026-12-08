@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 27 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers |
+| PANEL-1 to 28 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
@@ -479,6 +479,8 @@ face in itself. Pick one → the addon's text takes it at once, with no reload. 
 each row showing its bar; pick one, then press **Reset font** and **Reset texture** → both return to the
 skin's own. Fail: a stock list on a skinned panel, a row in the wrong face or with no bar, an empty
 list, or a Lua error. Result:
+
+**PANEL-28. Notes keep the row gap above the control under them (LibKa0s#127, RV-LootHistory).** `/lh config` → General → **Filters** → on each of Blacklist, Whitelist and Currency blacklist the description stands one row gap (8 px) above the add box, and **Clear all…** one row gap below the list (both were 6 px). General → **AH price**: the note above the table is spaced as before. **Toasts** → **Presets**: the intro sits a row gap above the **Preset** dropdown, and the last *What it sets* line a row gap above **Apply preset…** / **Stop preview** (both were flush). **Toasts** → **Layout**, an element whose slot has its own wording: the *This slot has its own wording* line sits a row gap above **Use the template here**. Fail: a note touching the control under it, a doubled gap, or a Lua error. Result:
 
 ## Profiles
 
@@ -4500,6 +4502,9 @@ money's Held by container offered there, is in TOAST-33.) Fail: Expansion offere
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 ## Pending sign-off
+
+Added by the LibKa0s v1.129.0 re-vendor (RV-LootHistory, 2026-12-08), awaiting the owner, on both clients:
+PANEL-28, new (the row gap under the Filters, Presets and element-editor notes, LibKa0s#127).
 
 Amended by feedback round 8's whole-branch review (#52, R1, 2026-12-06), awaiting the owner: TOAST-34 (an
 atlas typo refused, Escape after a refused commit brings the stored template back, the applies line keeps

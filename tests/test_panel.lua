@@ -1290,3 +1290,19 @@ test("Panel: the AH status colors are saturated, not muted", function()
   end
   assertEqual(seen, 3, "expected three status colors; the scan needs updating")
 end)
+
+test("Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)", function()
+  -- Characterization: the raw Label and its copied 8 become TextRow{gapBelow = true}; the gap is
+  -- ROW_VSPACER either way.
+  local ctx = ahTab()
+  local note
+  for i = #AceGUI.__created, 1, -1 do
+    local w = AceGUI.__created[i]
+    if w.type == "Label" and type(w.text) == "string" and w.text:find("Tick a source to collect", 1, true) then
+      note = w; break
+    end
+  end
+  assertTrue(note ~= nil, "the note is drawn")
+  assertEqual(S.gapUnder(note), NS.Options.ROW_VSPACER, "the note's gap")
+  homeTab(ctx)
+end)

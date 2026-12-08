@@ -2186,7 +2186,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (56)
+### test_panel.lua (57)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2244,8 +2244,9 @@ Total.
 - Panel: Open refuses during combat and never defers-and-replays
 - Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
 - Panel: the AH status colors are saturated, not muted
+- Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)
 
-### test_panel_filters.lua (22)
+### test_panel_filters.lua (23)
 
 - Panel: the Filters tab draws a SECONDARY strip and renders only the selected list
 - Panel: Filters: each list reads description, list, then Clear all… (item 020)
@@ -2269,6 +2270,7 @@ Total.
 - Panel: Filters: currency names resolve through the loot history, and a refusal says where names work
 - Panel: Filters: the candidates are the lists, then the loot history newest first, each id once
 - Panel: Filters: each add box's tooltip ends with the hint its refusal ends with
+- Panel: Filters: the description and Clear all sit a ROW_VSPACER from the list (LibKa0s#127)
 
 ### test_panel_auction.lua (3)
 
@@ -3247,7 +3249,7 @@ Total.
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
-### test_panel_toast_presets.lua (19)
+### test_panel_toast_presets.lua (20)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3268,6 +3270,7 @@ Total.
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
 - Presets tab: a pick in combat is refused by the combat lock and keeps the picker's held start (#47 P5)
 - Presets tab: a preset confirmed by the slash verb during the preview ends it, keeping that preset (#47 P5)
+- Presets tab: no note sits flush on the control under it (LibKa0s#127)
 
 ### test_sim_seam.lua (11)
 
@@ -3795,8 +3798,8 @@ Total.
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_views.lua | 31 |
-| test_panel.lua | 56 |
-| test_panel_filters.lua | 22 |
+| test_panel.lua | 57 |
+| test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
 | test_panel_tooltip.lua | 32 |
@@ -3837,7 +3840,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 26 |
 | test_panel_toast_layout.lua | 47 |
-| test_panel_toast_presets.lua | 19 |
+| test_panel_toast_presets.lua | 20 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 12 |
@@ -3863,4 +3866,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3296** |
+| **Total** | **3299** |

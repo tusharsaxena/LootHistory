@@ -520,3 +520,22 @@ test("Presets tab: a preset confirmed by the slash verb during the preview ends 
   M.StaticPopup_Show = real
   if not ok then error(err, 0) end
 end)
+
+test("Presets tab: no note sits flush on the control under it (LibKa0s#127)", function()
+  -- red under: the intro flush on the Preset dropdown's row, or the last What it sets line flush on
+  -- the button pair; each takes TextRow{gapBelow = true}, a ROW_VSPACER gap.
+  local widgets = onTab()
+  local intro
+  for _, w in ipairs(widgets) do
+    if w.type == "Label" and w.text == Tab.INTRO then intro = w; break end
+  end
+  assertTrue(intro ~= nil, "the intro is drawn")
+  local holder = TP.ctx.scroll   -- the page's scroll, which the tab body draws into
+  assertTrue(holder ~= nil and holder.children ~= nil, "the tab's container")
+  local at
+  for i, w in ipairs(holder.children) do if w == intro then at = i end end
+  assertTrue(at ~= nil, "the intro is in the page's scroll")
+  local flush = T.flushNotes(holder)
+  assertEqual(#flush, 0, "a flush note: " .. tostring(flush[1] and flush[1].text))
+  assertEqual(holder.children[at + 1].height, O.ROW_VSPACER, "the intro's gap")
+end)

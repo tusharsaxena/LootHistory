@@ -321,7 +321,7 @@ local function addClearAll(scroll, tab)
     end
   end)
   clearRow:AddChild(clearBtn)
-  O.AddSpacer(scroll, 6)
+  O.AddSpacer(scroll, O.ROW_VSPACER)   -- the library's row gap, not a copied 6 (LibKa0s#127)
   scroll:AddChild(clearRow)
 end
 
@@ -330,10 +330,8 @@ local function makeFilterSection(ctx, tab)
   local scroll = O.EnsureScroll(ctx)
   -- No O.Section heading: the page is a tab strip now (options-ui-§13) and the tab IS the heading.
   -- A "Blacklist" heading under a tab called Blacklist is the page saying it twice.
-  local descLabel = acquire("Label")
-  descLabel:SetFullWidth(true); descLabel:SetText(tab.desc)
-  scroll:AddChild(descLabel)
-  O.AddSpacer(scroll, 6)
+  -- The library's note with its row gap (LibKa0s#127), in place of a raw Label and a copied 6.
+  O.TextRow(ctx, tab.desc, { gapBelow = true })
 
   -- `columns` (LibKa0s v1.47.0, OptionsWidgets minor 24; fitted to the canvas since v1.50.0,
   -- minor 27) comes from the LIST, not from here. All three ask for two.

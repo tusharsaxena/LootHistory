@@ -803,3 +803,26 @@ test("Panel: Filters: each add box's tooltip ends with the hint its refusal ends
     assertEqual(tip:sub(-#hint), hint, "the currency box's tooltip ends with the refusal's hint")
   end)
 end)
+
+test("Panel: Filters: the description and Clear all sit a ROW_VSPACER from the list (LibKa0s#127)", function()
+  -- red under: the raw description Label with a copied 6 under it, or the copied 6 above Clear all;
+  -- the description is TextRow{gapBelow = true} and the gap above Clear all is O.ROW_VSPACER.
+  local panel = mocks.__subcategories["General"]
+  local ctx = NS.Panel.general
+  clickTab(panel, ctx, tabAt("Filters"))
+  local before = #AceGUI.__created
+  ctx.__subTabKids[2]:__fire("OnClick")
+  local desc, clear
+  for j = before + 1, #AceGUI.__created do
+    local w = AceGUI.__created[j]
+    if not desc and w.type == "Label" and type(w.text) == "string"
+      and w.text:find("Applies to future loots only", 1, true) then desc = w end
+    if w.type == "Button" and w.text == "Clear all\226\128\166" then clear = w end
+  end
+  assertTrue(desc ~= nil and clear ~= nil, "the description and Clear all are drawn")
+  assertEqual(S.gapUnder(desc), NS.Options.ROW_VSPACER, "the description's gap")
+  local clearRow = S.parentOf(clear)
+  assertEqual(S.gapAbove(clearRow), NS.Options.ROW_VSPACER, "the gap above Clear all")
+  ctx.__subTabKids[1]:__fire("OnClick")
+  homeTab(ctx)
+end)
