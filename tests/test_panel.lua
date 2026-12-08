@@ -1144,6 +1144,12 @@ test("Panel: the landing page is drawn by the library's BuildLandingPage, logo a
     -- red under: the private logoGroup.frame:CreateTexture body in settings/Panel.lua
     assertTrue(seen ~= nil, "BuildMain delegates to the library")
     assertTrue(seen.logo:find("media\\logos\\loothistory.logo.tga", 1, true) ~= nil, seen.logo)
+    -- red under: a hand-typed folder name in LOGO_PATH (library-stack-§8, audit LH-89); the path is
+    -- built from the file's first vararg, the folder the client loaded it from.
+    assertEqual(seen.logo:sub(1, #("Interface\\AddOns\\" .. Loader.addonName .. "\\")),
+      "Interface\\AddOns\\" .. Loader.addonName .. "\\")
+    assertTrue(Loader.readFile("settings/Panel.lua"):find("Interface\\\\AddOns\\\\LootHistory", 1, true) == nil,
+      "settings/Panel.lua must not hand-type the addon folder name")
     assertEqual(seen.logoSize, 300)
     assertTrue(seen.notes:find("attributes its source", 1, true) ~= nil, "the tagline is the notes")
     assertEqual(#seen.sections, 1)

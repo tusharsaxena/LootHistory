@@ -1,4 +1,4 @@
-local _, NS = ...
+local ADDON, NS = ...
 NS.Panel = NS.Panel or {}
 local P = NS.Panel
 
@@ -20,7 +20,8 @@ local O = NS.Options
 -- → onChange); reads via :Get — the descriptor points at both.
 
 local ADDON_TAGLINE = "Records every item you loot, attributes its source, and lets you browse and analyze it."
-local LOGO_PATH     = "Interface\\AddOns\\LootHistory\\media\\logos\\loothistory.logo.tga"
+-- Built from the folder the client loaded this file from, never a hand-typed name (library-stack-§8).
+local LOGO_PATH     = "Interface\\AddOns\\" .. ADDON .. "\\media\\logos\\loothistory.logo.tga"
 local LOGO_SIZE     = 300  -- landing-page logo display size
 
 -- The layout constants moved to LibKa0s-Options-1.0's own LAYOUT table, which carries the SAME
