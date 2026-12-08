@@ -213,6 +213,8 @@ local STAND_DOWN_STEPS = {
   -- found put back; and the Toasts page's Presets tab's preview the same way (#47), the lock left as
   -- Toasts:Disable left it.
   call("HideSkinPicker"), call("HideToastPresetPicker"), call("EndToastPresetsPreview"),
+  -- The skin notice's combat retry (core/SkinSetup.lua, LIB-PCS-25): the arm told its retry is out.
+  call("CancelSkinNoticeRetry"),
   -- The Tooltip page's icon browser (#34b, settings/PanelTooltip.lua): closed, and refusing an Open
   -- until the stand-up; the segment editor's icon buttons say why meanwhile.
   method("TooltipPage", "StandDown"),

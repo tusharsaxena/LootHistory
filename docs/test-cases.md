@@ -2642,7 +2642,7 @@ Total.
 - parity: the TooltipBlock seam reaches its members live, and the degraded load draws no block
 - parity: the IconBrowser stub carries every LibKa0s-IconBrowser-1.0 member the addon calls
 
-### test_disabled.lua (30)
+### test_disabled.lua (31)
 
 - slash-commands-§7 step 1: enabled, the addon registers a NON-EMPTY set and draws
 - slash-commands-§7 step 3: disabling UNREGISTERS every event, unit-event and message the addon owns
@@ -2654,6 +2654,7 @@ Total.
 - slash-commands-§7 step 3: an "Export first" re-ask does not pop the reset prompt during NS.StandDown
 - slash-commands-§7 step 4: every deferral the addon armed is CANCELED, not left to find a flag
 - slash-commands-§7 step 4: the skin notice's combat retry is CANCELED by the stand-down
+- LIB-PCS-25: the skin notice's combat retry is the library's O.SkinNoticeArm, put out by the stand-down
 - slash-commands-§7 step 5: the window goes down, and the SHOW LADDER is what keeps it down
 - slash-commands-§7 step 6: firing every event it used to watch writes nothing, prints nothing, draws nothing
 - slash-commands-§7 step 7: every RESERVED verb and /lh profile still answer, and the bare /lh opens the panel
@@ -3815,7 +3816,7 @@ Total.
 | test_libka0s.lua | 30 |
 | test_libka0s_releases.lua | 37 |
 | test_surface_parity.lua | 27 |
-| test_disabled.lua | 30 |
+| test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
 | test_diagnostics.lua | 25 |
@@ -3862,4 +3863,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3295** |
+| **Total** | **3296** |

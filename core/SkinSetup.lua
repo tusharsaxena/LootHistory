@@ -544,13 +544,11 @@ end
 -- A release that wants every account to learn skins exist raises lib.SKIN_NOTICE_VERSION. The first
 -- addon to ask in a session claims the notice and shows the picker; every other addon records the
 -- version and stays quiet. The record is `db.global.skinNotice`, a number: account-wide, so a profile
--- switch never shows it twice. In combat nothing is claimed; it asks again every NOTICE_RETRY seconds until combat ends.
--- The retry goes through NS.After, the cancelable seam, so NS.StandDown's NS.CancelDeferrals puts it
--- out (slash-commands-§7 step 4, LH-93): a bare C_Timer.After outlived the stand-down and could write
--- the record from a timer. `noticeRetry` is that handle; a canceled one no longer counts as waiting,
--- so the first combat ask after a stand-up arms a fresh retry.
-local NOTICE_RETRY = 5   -- seconds between asks while the player is in combat
-local noticeRetry        -- the armed NS.After handle, or nil
+-- switch never shows it twice. In combat nothing is claimed and the ask is retried until combat ends.
+-- The retry is the library's (O.SkinNoticeArm, OptionsSkinPickerQueue minor 2, LIB-PCS-25), armed on
+-- NS.After, the cancelable seam, and put out by NS.StandDown twice over: NS.CancelDeferrals drops the
+-- timer and NS.CancelSkinNoticeRetry tells the arm, so the first combat ask after a stand-up arms a
+-- fresh retry (slash-commands-§7 step 4, LH-93). A stood-down ask records only, answering "standdown".
 
 local function noticeGlobal()
     local d = NS.db or (NS.addon and NS.addon.db)
@@ -562,28 +560,37 @@ local noticeStore = {
     set = function(v) local g = noticeGlobal(); if g then g.skinNotice = v end end,
 }
 
+local notice, noticeOptions   -- the arm, and the Options instance it was built on
+
+--- The arm, built on first use and again when NS.Options is a different instance. NS.After and
+--- NS.CancelDeferral are read at call time: core/LifecycleSetup.lua loads after this file.
+local function noticeArm(O)
+    if notice and noticeOptions == O then return notice end
+    if notice then notice.Cancel() end
+    noticeOptions = O
+    notice = O.SkinNoticeArm(NS.SkinPickerSpec, noticeStore, {
+        isStoodDown = function() return NS.IsStoodDown ~= nil and NS.IsStoodDown() or false end,
+        schedule = function(delay, fn) return NS.After and NS.After(delay, fn) or nil end,
+        cancel = function(h) if NS.CancelDeferral then NS.CancelDeferral(h) end end,
+    })
+    return notice
+end
+
 function NS.MaybeShowSkinNotice()
     local O = NS.Options
-    if not (O and type(O.SkinNotice) == "function" and noticeGlobal()) then return nil, "unavailable" end
-    if NS.IsStoodDown and NS.IsStoodDown() then
-        -- A stood-down addon shows nothing, but a seen record still silences the rest (SG-L3).
-        noticeRetry = nil
-        O.SkinNotice(nil, noticeStore, true)
-        return nil, "standdown"
-    end
-    local spec = NS.SkinPickerSpec()
-    local frame, why = O.SkinNotice(spec, noticeStore)
-    -- NS.After is read at call time: core/LifecycleSetup.lua loads after this file. Without C_Timer
-    -- it would run the retry straight through, so the guard keeps a combat ask from recursing.
-    local waiting = noticeRetry and not noticeRetry.canceled
-    if why == "combat" and not waiting and NS.After and C_Timer and C_Timer.After then
-        noticeRetry = NS.After(NOTICE_RETRY, function()
-            noticeRetry = nil
-            NS.MaybeShowSkinNotice()
-        end)
-    end
-    return frame, why
+    if not (O and type(O.SkinNoticeArm) == "function" and noticeGlobal()) then return nil, "unavailable" end
+    -- Without C_Timer NS.After runs the retry straight through; the library drops a fire that lands
+    -- while it arms, so a combat ask never recurses.
+    return noticeArm(O).Ask()
 end
+
+--- The stand-down's half (core/LifecycleSetup.lua): put out an armed retry. Idempotent.
+function NS.CancelSkinNoticeRetry()
+    if notice then notice.Cancel() end
+end
+
+--- The arm, for tests (tests/test_disabled.lua), or nil before the first ask.
+function NS._skinNotice() return notice end
 
 -- THE TOAST PRESET PICKER GOES FIRST (settings/ToastPresetPicker.lua, #46 F62): while its window is
 -- up, or its start is held for combat, the skin picker and the notice wait, answering nil, "held";
