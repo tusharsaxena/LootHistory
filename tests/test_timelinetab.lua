@@ -101,14 +101,14 @@ case("Timeline tab: the pick is remembered in the saved view", function()
   assertEqual(NS.Timeline:Thing(), "c:3008")
 end)
 
-case("Timeline tab: grays every filter but Search, Date and Character", function()
+case("Timeline tab: grays every filter but Search, Date and Character, and keeps Export", function()
   seed(); open()
   local dd = NS.Browser._dd
   assertTrue(dd.date:IsEnabled()); assertTrue(dd.char:IsEnabled()); assertTrue(NS.Browser._search:IsEnabled())
   for _, k in ipairs({ "group", "dir", "bound", "quality", "type", "subtype", "source", "zone" }) do
     assertFalse(dd[k]:IsEnabled(), k .. " is not a Timeline filter")
   end
-  assertFalse(NS.Browser._exportBtn:IsEnabled())
+  assertTrue(NS.Browser._exportBtn:IsEnabled(), "the chart exports (LibKa0s#122)")
 end)
 
 case("Timeline tab: a hover with no model or index hides the tooltip and does not raise", function()

@@ -321,6 +321,13 @@ function TL:Refresh()
   self:Layout()
 end
 
+--- The chart as an Export book (TM.ExportBook): the lines shown now, the hidden ones left out. Nil
+--- while there is no model (the ledger is off, or the pane was never built).
+function TL:ExportBook()
+  if not self.model then return nil end
+  return TM.ExportBook(self.model, self:HiddenSet())
+end
+
 -- IsVisible, not IsShown, as HoldingsTab's live handler does: closing the browser with the Timeline
 -- as the last tab leaves the pane SHOWN inside a hidden window, and every Reconciler flush would then
 -- rebuild the model off screen.
@@ -611,7 +618,7 @@ if NS.Skin then NS.Skin.OnLooksChanged(function() TL:Reskin() end) end
 NS.Browser:RegisterTab{ name = "Timeline", order = 30,
   -- The Timeline charts holdings over days: Search picks the thing, Date sets the window and
   -- Character narrows the holders; nothing else describes it (spec §8.0).
-  filters = { search = true, date = true, char = true },
+  filters = { search = true, date = true, char = true, export = true },
   charSource = "holders",
   -- The remembered pick and Total only are written to this tab's saved view as they change (spec
   -- §8.1), so a Save carries them; no view applies them back, which keeps them through Clear (P11).
@@ -622,4 +629,14 @@ NS.Browser:RegisterTab{ name = "Timeline", order = 30,
   suggest = function(text) return TL.Suggest(text) end,
   pick = function(item) TL:Pick(item) end,
   build = function(pane) TL:Attach(pane) end,
-  refresh = function() TL:Refresh() end }
+  refresh = function() TL:Refresh() end,
+  -- The chart's lines and its in/out strip as a two-table book, in every format (LibKa0s#122). With
+  -- the ledger off there is no model, and the modal says so rather than opening empty.
+  export = function(title)
+    if not TL:ExportBook() then
+      NS.Print("Turn on ledger tracking (Settings, Capture) to export the Timeline.")
+      return false
+    end
+    return NS.Export:Open({ title = title, datasets = {
+      { key = "currentView", label = "Current View", get = function() return TL:ExportBook() end } } })
+  end }

@@ -2081,7 +2081,7 @@ Total.
 - Timeline tab: maxLines caps the holders drawn
 - Timeline tab: typing in Search offers matching things, Gold first
 - Timeline tab: the pick is remembered in the saved view
-- Timeline tab: grays every filter but Search, Date and Character
+- Timeline tab: grays every filter but Search, Date and Character, and keeps Export
 - Timeline tab: a hover with no model or index hides the tooltip and does not raise
 - Schema: timelineMaxLines is a 2-16 slider under Interface, default 8
 - Timeline tab: a live repaint drops a hover left up, so the next tick re-hovers on the new data
@@ -2111,6 +2111,18 @@ Total.
 - Timeline tab: legend entries sit one even gap apart, the Total keeping its slot
 - Timeline tab: the Warband's legend entry takes the same gap as a character's
 - Timeline tab: a legend too wide for the pane wraps to a second row and the body makes room
+
+### test_export_views.lua (9)
+
+- export views: Timeline book has one column per visible series plus Total, in legend order
+- export views: Timeline gold raw is copper and export is plain money; a hidden series is not exported
+- export views: Timeline intraday mode stamps date and time
+- export views: Timeline flows table lists each day with in and out
+- export: Timeline no longer grays the Export button, and with no model says why
+- export: Timeline opens one Current View data set holding the book
+- export views: Holdings exports collapsed groups and closed things, with a Group column only when grouped
+- export views: Holdings per-character dataset has one row per thing x holder
+- export: Holdings no longer grays the Export button and offers two data sets
 
 ### test_autocomplete.lua (14)
 
@@ -3799,6 +3811,7 @@ Total.
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
+| test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_views.lua | 31 |
@@ -3870,4 +3883,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3303** |
+| **Total** | **3312** |
