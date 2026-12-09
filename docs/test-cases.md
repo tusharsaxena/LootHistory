@@ -324,7 +324,7 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (14)
+### test_compat_tooltip.lua (15)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
@@ -339,6 +339,7 @@ Total.
 - Compat tooltip: ModifierDown reads each key, false for anything else
 - Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil otherwise
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
+- Compat tooltip: CanonicalChord puts a chord's modifiers in the client's ALT, CTRL, SHIFT, META order
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
 ### test_compat_progress.lua (16)
@@ -1592,7 +1593,7 @@ Total.
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (16)
+### test_keybinding.lua (21)
 
 - keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
@@ -1610,6 +1611,11 @@ Total.
 - keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once
 - keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act
 - keybinding: the Open in Loot History button exists on a degraded install (no Launcher library)
+- keybinding: the repair moves a stored CTRL-ALT-L to ALT-CTRL-L and saves the set once
+- keybinding: the repair covers every binding of the addon and leaves canonical keys alone
+- keybinding: the repair never takes a chord another action holds
+- keybinding: in combat the repair waits for PLAYER_REGEN_ENABLED, then runs once
+- keybinding: addon:OnEnterWorld runs the repair, once per session
 
 ### test_slash.lua (50)
 
@@ -3795,7 +3801,7 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 14 |
+| test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
 | test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 11 |
@@ -3835,7 +3841,7 @@ Total.
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 16 |
+| test_keybinding.lua | 21 |
 | test_slash.lua | 50 |
 | test_slash_verbs.lua | 20 |
 | test_slash_degraded.lua | 17 |
@@ -3926,4 +3932,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3347** |
+| **Total** | **3353** |

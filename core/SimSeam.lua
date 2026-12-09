@@ -75,6 +75,8 @@ local PURE = {
   TooltipTint = true, FormatCount = true, IsSecret = true,
   -- Open in Loot History (#34, D28): the bound key's text is a UI read.
   ChordText = true, BindingKeyText = true,
+  -- The binding repair's chord order (SF 2026-12-10): a string helper, answering for nobody.
+  CanonicalChord = true,
   -- The gain feed's UI actions (#38, toast spec §3.2): a click, a sound and the alert suppression
   -- answer for nobody, and a simulation must never replay them.
   ModifiedLinkClick = true, PlayMediaSound = true, SuppressAlertEvents = true, RestoreAlertEvents = true,

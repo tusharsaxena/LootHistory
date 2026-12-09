@@ -76,6 +76,30 @@ function Compat.ChordText(chord, nameOf)
   return table.concat(parts, "-")
 end
 
+-- The client's own modifier order: a key press's chord is built ALT-CTRL-SHIFT-META-<key>, and a
+-- binding is matched by that string, so one stored in any other order never fires.
+local CANONICAL = { "ALT", "CTRL", "SHIFT", "META" }
+
+--- `chord` with its modifiers in the client's ALT, CTRL, SHIFT, META order (pure): `CTRL-ALT-L`
+--- reads `ALT-CTRL-L`, an already canonical chord comes back unchanged. nil for no chord. The
+--- binding repair in core/LauncherSetup.lua moves a key stored out of that order (SF 2026-12-10).
+--- @return string|nil
+function Compat.CanonicalChord(chord)
+  if type(chord) ~= "string" or chord == "" then return nil end
+  local held, base = {}, chord
+  for _ = 1, #CANONICAL do
+    local mod, rest = base:match("^(%u+)%-(.+)$")
+    if not (mod and MODIFIER_KEY[mod]) then break end
+    held[mod], base = true, rest
+  end
+  local parts = {}
+  for _, m in ipairs(CANONICAL) do
+    if held[m] then parts[#parts + 1] = m end
+  end
+  parts[#parts + 1] = base
+  return table.concat(parts, "-")
+end
+
 local function keyName(base)
   return type(GetBindingText) == "function" and plainText(GetBindingText(base)) or nil
 end

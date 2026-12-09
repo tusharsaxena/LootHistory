@@ -162,6 +162,9 @@ function addon:OnEnterWorld()
   -- The experience and skill baselines (#38, modules/Progress.lua) on every world entry, so a zone
   -- change or a login never reads as a gain. A no-op while no feed wants either.
   if NS.Progress and NS.Progress.Seed then NS.Progress:Seed() end
+  -- A key binding stored out of the client's modifier order moved to its canonical chord, once per
+  -- session and held for the combat edge (core/LauncherSetup.lua; SF 2026-12-10).
+  if NS.RepairBindingChords then NS.RepairBindingChords() end
   if NS.State.cleanupDone then return end
   NS.State.cleanupDone = true
   -- THROUGH NS.After, NOT C_Timer.After, and that is not a refactor for tidiness. Both of these
