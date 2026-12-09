@@ -51,18 +51,18 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | the P1 commit (`TS: P1 ...`) |
-| TS-2 | done | the P1 commit (`TS: P1 ...`) |
-| TS-3 | done | the P1 commit (`TS: P1 ...`) |
-| TS-4 | done | the P1 commit (`TS: P1 ...`) |
-| TS-5 | done | `TS: TS-5 ...` |
-| TS-6 | done | `TS: TS-6 ...` |
-| TS-7 | done | `TS: TS-7 ...` |
-| TS-8 | done | `TS: TS-8 and TS-9 ...` |
-| TS-9 | done | `TS: TS-8 and TS-9 ...` |
-| TS-12 | done | `TS: TS-12 ...` |
-| TS-13 | done | `TS: TS-13 and TS-14 ...` |
-| TS-14 | done | `TS: TS-13 and TS-14 ...` |
+| TS-1 | done | `cf6e352a` |
+| TS-2 | done | `cf6e352a` |
+| TS-3 | done | `cf6e352a` |
+| TS-4 | done | `cf6e352a` |
+| TS-5 | done | `55a58476` |
+| TS-6 | done | `1e821731` |
+| TS-7 | done | `4239d257` |
+| TS-8 | done | `948bf671` |
+| TS-9 | done | `948bf671` |
+| TS-12 | done | `5cff45ec` |
+| TS-13 | done | `26c00a8e` |
+| TS-14 | done | `26c00a8e` |
 
 ## Changes made while executing
 
@@ -82,3 +82,17 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
   written (the ledger rule).
 - **TS-13: the "Toast elements on WoW Forever" line is a new check, FOREVER-25,** not a line added to
   FOREVER-24, whose signed text stays unchanged and keeps its sign-off.
+
+## Finish
+
+- **Gate at the last fix:** luacheck 0/0 over 261 files; Retail 3332 passed, 0 failed, 2 skipped; WoW
+  Forever 3311 passed, 0 failed, 23 skipped (3334 cases, up from 3323).
+- **Rows left for later:** TS-10 and TS-11 (APPROVAL.md).
+- **Side findings left alone:** the simulated world has no `PlayerInCombat` provider, so no simulated
+  reputation change can read `KILL` (TS-9 above).
+- **Upstream items:** the two gap rows filed with the fix list (the Sim API document's host contract;
+  preview-mode's silence on fictional ids reaching a client read). TS-1 and TS-2 now guard the second
+  locally.
+- **Smoke rows owed:** TM-5, TIP-26, TOAST-38, SIM-17 and FOREVER-25, Results blank.
+- The next `/dev-copilot:bump-version` asks its Step 1b question; this bundle and its commits are the
+  evidence for a *Refreshed* answer.
