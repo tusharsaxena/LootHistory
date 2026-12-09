@@ -157,8 +157,11 @@ local ROWS = {
   -- about the window repeats the tab's own name. The simulator's step delay (the owner's simulator
   -- feedback, 2026-10-23) is a second subject again, so the window rows are `History window` --
   -- named after the window they shape (item 020, LOO-L03), so the heading cannot be read as the
-  -- export or copy window -- and the delay is `Simulator`. It lives here rather than on a tab of its own because a one-row tab is what
-  -- "no tab holds fewer than two controls" forbids (tests/test_schema.lua).
+  -- export or copy window -- and the delay is `Simulator`. It lives here, a *Simulator* subsection of
+  -- a schema-drawn General-page tab, rather than on a tab of its own: options-ui-§21 (v2.129.0) gives
+  -- the pacing row its own one-row tab only where the General page has no schema-drawn tab to carry
+  -- it, and "no tab holds fewer than two controls" holds everywhere else (options-ui-§13,
+  -- tests/test_schema.lua).
   { path = "settings.windowScale", default = PD.settings.windowScale, type = "number",
     min = 0.6, max = 1.6, step = 0.05, widget = "Slider",
     -- `step` is not decoration. `SetSliderValues(min, max, row.step or 1)` means a row with no

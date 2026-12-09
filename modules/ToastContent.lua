@@ -1097,7 +1097,8 @@ local HOVER = {
   [K.ITEM]       = function(p) if p.link then return "item", p.link end end,
   [K.APPEARANCE] = function(p) if p.link then return "item", p.link end end,
   [K.CURRENCY]   = function(p)
-    -- A sample's id is made up (test-sim TS-2): its own name and held over cap, never the client's.
+    -- A sample's id is made up (test-sim TS-2): its own name and held over cap, never the client's
+    -- (preview-mode, "MUST NOT hand an invented game-content id to the client", v2.129.0).
     if p.sample then
       local have, max = capNumbers(p)
       return "text", tostring(p.name or ""), have and (countAs(have, NOFMT) .. " / " .. countAs(max, NOFMT)) or nil

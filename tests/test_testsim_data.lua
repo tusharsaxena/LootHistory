@@ -5,6 +5,9 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 -- The test and sim mode re-look of 2026-12-09 (docs/test-sim/2026-12-09/, TS-1 to TS-12): each case
 -- pins one gap the fix list closed, so the sample data and the scenarios keep drawing what a player
 -- meets live. The cases that read a per-client list read it for the kit profile this run is.
+-- The TS-1 and TS-2 cases are this suite's half of preview-mode's "MUST NOT hand an invented
+-- game-content id to the client" (v2.129.0): its Conformance SHOULD, that no sample row's hover
+-- names an invented id to the client.
 
 local CLIENT = T.forever and "forever" or "retail"
 

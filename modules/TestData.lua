@@ -69,7 +69,8 @@ function TD.Describe(key)
 end
 
 --- Show test mode's sample tooltip for thing `key` (test-sim TS-1): a sample item's id is made up, and
---- a real item may share it, so its hover never reaches the client's item tooltip. Answers false,
+--- a real item may share it, so its hover never reaches the client's item tooltip (preview-mode, "MUST
+--- NOT hand an invented game-content id to the client", v2.129.0). Answers false,
 --- drawing nothing, when the key is not a sample item. `place` and `noHint` as
 --- BrowserTable.ShowSampleTooltip takes them.
 function TD.ShowSampleTooltip(owner, key, place, noHint)
