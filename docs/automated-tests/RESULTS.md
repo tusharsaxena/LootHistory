@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261209-221008`](20261209-221008/) | `24cb3dfc` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86255 | 13126 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261209-212624`](20261209-212624/) | `af43f8f6` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86251 | 13123 | 6.5 | 2.3 | 17 | 2 | **green** |
 | [`20261104-042200`](20261104-042200/) | `0b42d72` | clean | 1.5.0 | 0/0 | 162 | 1975/1/1976 | pass | 43403 | 6363 | 6.6 | 2.3 | 15 | 0 | **green** |
 | [`20261101-202413`](20261101-202413/) | `ed7a0d5` | clean | 1.5.0 | 0/0 | 160 | 1954/1/1955 | pass | 42924 | 6290 | 6.6 | 2.3 | 15 | 0 | **green** |
@@ -61,10 +62,10 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 ## Test suite
 
 **3348 cases** — 3346 passed, 0 failed, 2 skipped. The generated inventory
-[`20261209-212624/test-cases.md`](20261209-212624/test-cases.md) is the authority on which cases existed at this run;
+[`20261209-221008/test-cases.md`](20261209-221008/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **1976 → 3348** since the previous run.
+Unchanged from the previous run at 3348 cases.
 
 **2 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -81,30 +82,30 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **12 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261209-212624/perf.json`](20261209-212624/perf.json).
+[`20261209-221008/perf.json`](20261209-221008/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `scans/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `lootDroppedBracketed` | 2000 | 0.00379 | 0.00 | 0.0 |
-| `lootDroppedBare` | 2000 | 0.00366 | 0.00 | 0.0 |
-| `lootDroppedToasted` | 2000 | 0.29370 | 0.00 | 21877.3 |
-| `combatBagUpdate` | 5000 | 0.00057 | 0.00 | 0.0 |
-| `reconcileCleanBags` | 200 | 0.17717 | 1.00 | 118120.0 |
-| `tallyItemCold` | 1000 | 0.42149 | 0.00 | 102920.0 |
-| `tallyItemWarm` | 1000 | 0.29983 | 0.00 | 0.0 |
-| `tooltipBlockReplay` | 1000 | 0.85998 | 0.00 | 0.0 |
-| `repUnchanged` | 2000 | 0.00330 | 0.00 | 0.0 |
-| `toastMerge200` | 200 | 0.26317 | 0.00 | 20466.1 |
-| `toastContent200` | 200 | 0.02657 | 0.00 | 56.4 |
-| `farmGain` | 1000 | 0.00840 | 0.00 | 271.7 |
+| `lootDroppedBracketed` | 2000 | 0.00540 | 0.00 | 0.0 |
+| `lootDroppedBare` | 2000 | 0.00403 | 0.00 | 0.0 |
+| `lootDroppedToasted` | 2000 | 0.33487 | 0.00 | 21877.3 |
+| `combatBagUpdate` | 5000 | 0.00076 | 0.00 | 0.0 |
+| `reconcileCleanBags` | 200 | 0.22401 | 1.00 | 118120.0 |
+| `tallyItemCold` | 1000 | 0.50917 | 0.00 | 102920.0 |
+| `tallyItemWarm` | 1000 | 0.34125 | 0.00 | 0.0 |
+| `tooltipBlockReplay` | 1000 | 0.98357 | 0.00 | 0.0 |
+| `repUnchanged` | 2000 | 0.00426 | 0.00 | 0.0 |
+| `toastMerge200` | 200 | 0.26321 | 0.00 | 20466.1 |
+| `toastContent200` | 200 | 0.02536 | 0.00 | 56.4 |
+| `farmGain` | 1000 | 0.00814 | 0.00 | 271.7 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261209-212624`](20261209-212624/) — **this run's measurement, not its diff.** Max CCN **17** across 13123
-functions, **2** of them warned on; 23 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261209-221008`](20261209-221008/) — **this run's measurement, not its diff.** Max CCN **15** across 13126
+functions, **0** of them warned on; 23 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -116,8 +117,8 @@ cell is this file saying something crossed and nobody has ruled on it yet.
 
 | Function | CCN | Location | Disposition |
 |---|---|---|---|
-| `toggleTestPart` | 16 | `modules/ToastFeed.lua` | **Peel next (2026-12-09).** Newly crossed: CCN 16 over 20 NLOC at lines 387-406 ([`complexity.txt`](20261209-212624/complexity.txt)), grown by TS-7's edge state (`4239d257`). Dense guarding, not tangled control flow: four short-circuit chains (the edge re-entry test, the `BT and BT.PartStartRefusal and ...` probe, `(on and edge) and true or nil`, the status word) carry most of the count. It is above the release ceiling, so the next tag is blocked until it is at 15 or under. Seam: the two start refusals (no feed on, `PartStartRefusal`) into a named local that returns the refusal line. |
-| `(anonymous)` | 17 | `tests/test_testdata.lua` | **Peel next (2026-12-09).** Newly crossed: CCN 17 over 26 NLOC at lines 637-663 ([`complexity.txt`](20261209-212624/complexity.txt)), the case "the History sample ends with its fixed progress rows" (test-sim TS-5). Dense per-client expectations (`CLIENT == "forever" and x or y`) and short loop guards, not tangled control flow. The release gate counts test code too, so it also blocks the next tag. Seam: the trailing currency-and-gold pass and the roster check into named locals, like `assertSampleRepRow` beside it. |
+
+None.
 
 ### Files by `layout-§1` band
 
