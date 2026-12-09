@@ -384,20 +384,21 @@ local function switchToEdge(self)
   return true
 end
 
+-- Why a start is refused, or nil: no enabled feed, then BrowserTable.PartStartRefusal (combat, a
+-- running simulation). Named apart so toggleTestPart stays under CCN 15 (the release gate).
+local function testStartRefusal()
+  if not anyFeedEnabled() then return L["No toast feed is on. Turn one on in Settings > Toasts."] end
+  local BT = NS.BrowserTable
+  return BT and BT.PartStartRefusal and BT.PartStartRefusal() or nil
+end
+
 local function toggleTestPart(self, edge)
   if edge and self._testMode and not self._testEdge then return switchToEdge(self) end
   local on = not self._testMode
-  if on then
-    if not anyFeedEnabled() then
-      NS.Print(L["No toast feed is on. Turn one on in Settings > Toasts."])
-      return false
-    end
-    local BT = NS.BrowserTable
-    local why = BT and BT.PartStartRefusal and BT.PartStartRefusal()
-    if why then
-      NS.Print(why)
-      return false
-    end
+  local why = on and testStartRefusal()
+  if why then
+    NS.Print(why)
+    return false
   end
   self._testEdge = (on and edge) and true or nil
   self:SetTestMode(on)

@@ -634,6 +634,24 @@ local function assertSampleLookRow(r)
   assertTrue(type(r.sourceID) == "number" and r.quantity == 1 and r.vendorPrice == nil)
 end
 
+-- The currency and gold rows follow the progress rows (test-sim TS-5): every row after the last
+-- progress row is one. Named helpers like the two above (the release gate: CCN 15).
+local function assertSampleTailRows(data)
+  local last = 0
+  for i, r in ipairs(data) do if r.kind == "REPUTATION" or r.kind == "APPEARANCE" then last = i end end
+  assertEqual(data[last].kind, CLIENT == "forever" and "REPUTATION" or "APPEARANCE", "the progress rows' last")
+  for i = last + 1, #data do
+    assertTrue(data[i].kind == "CURRENCY" or data[i].kind == "GOLD", "only currency and gold rows after them")
+  end
+end
+-- The first two reputation rows belong to the first two sample characters.
+local function assertSampleRepOwners(reps)
+  local roster = NS.SampleCharacters()
+  if roster[2] then
+    assertEqual(reps[1].char, roster[1].fullName); assertEqual(reps[2].char, roster[2].fullName)
+  end
+end
+
 test("Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated", function()
   local data = NS.BrowserTable:BuildTestData()
   local reps, looks, renown = {}, {}, false
@@ -649,15 +667,6 @@ test("Test mode: the History sample ends with its fixed progress rows, Retail's 
   assertEqual(#reps, CLIENT == "forever" and 2 or 3)
   assertEqual(renown, CLIENT == "retail", "the renown row is Retail's")
   assertEqual(#looks, CLIENT == "forever" and 0 or 2, "appearances only where the feature is")
-  -- The currency and gold rows follow them (test-sim TS-5): every row after the last progress row is one.
-  local last = 0
-  for i, r in ipairs(data) do if r.kind == "REPUTATION" or r.kind == "APPEARANCE" then last = i end end
-  assertEqual(data[last].kind, CLIENT == "forever" and "REPUTATION" or "APPEARANCE", "the progress rows' last")
-  for i = last + 1, #data do
-    assertTrue(data[i].kind == "CURRENCY" or data[i].kind == "GOLD", "only currency and gold rows after them")
-  end
-  local roster = NS.SampleCharacters()
-  if roster[2] then
-    assertEqual(reps[1].char, roster[1].fullName); assertEqual(reps[2].char, roster[2].fullName)
-  end
+  assertSampleTailRows(data)
+  assertSampleRepOwners(reps)
 end)
