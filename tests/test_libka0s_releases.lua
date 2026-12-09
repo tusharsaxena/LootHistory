@@ -991,5 +991,21 @@ test("v1.130.0: the vendored minors and the kit revision match the release", fun
   assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
   assertEqual(mods("LibKa0s-Callout-1.0").Callout, 8)
   assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 4)
-  assertEqual(T.KIT_VERSION, 73)
+  assertTrue(T.KIT_VERSION >= 73) -- KIT_VERSION 74 since v1.130.1, pinned there
+end)
+
+-- v1.130.1 (2026-12-10, KC-AT-1 fixed upstream): the kit to 74 (run-automated-tests.sh reads perf rows wider
+-- than five columns). No LibStub minor moved, so every file stays at its v1.130.0 minor; the Options and Sim
+-- composites the v1.130.0 case pins are re-read here so a minor that moved unannounced fails this case too.
+test("v1.130.1: no vendored minor moved, and the kit is revision 74", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.130.1")
+    return lib.MODULES
+  end
+  local o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
+  local sim = mods("LibKa0s-Sim-1.0")
+  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
+  assertEqual(T.KIT_VERSION, 74)
 end)
