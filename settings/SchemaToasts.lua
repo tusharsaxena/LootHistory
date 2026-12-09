@@ -291,7 +291,10 @@ local function iconRows(out, fid)
     label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side." })
   needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
     label = "Opacity", tooltip = "How opaque the icon is." })
+  -- `needs` (OptionsCompose 22, LibKa0s v1.130.0; options-ui-§21): every composed border row ends with
+  -- " Needs Show icon.", like the rows above; the extra row writes its own fuller tail.
   add(out, O.BorderGroup{ prefix = P, fromSkin = "icon", page = PAGE, group = "Style", subgroup = "Icon",
+    needs = "Show icon",
     keys = { borderStyle = "iconBorderStyle", borderSize = "iconBorderSize", borderColor = "iconBorderColor",
       useClassColorBorder = "useClassColorIconBorder", borderStyleFromSkin = "iconBorderStyleFromSkin",
       borderColorFromSkin = "iconBorderColorFromSkin" },
@@ -366,7 +369,10 @@ local function countdownRows(out, fid)
   local P = prefix(fid)
   out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Countdown timer bar",
     tooltip = "A bar on each toast that runs down until it fades." })
+  -- `needs` (OptionsCompose 22; options-ui-§21): the bar block draws nothing without the bar, so each
+  -- composed row ends with its tail, like the shape rows below.
   add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
+    needs = "Countdown timer bar",
     defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
       "barColorFromSkin" }) }, fid)
   -- A predicate on the bar being OFF: a string disabledIf grays while its path is on (OptionsWidgets).
@@ -388,7 +394,7 @@ local function countdownRows(out, fid)
   r("Track", "barTrack", { type = "bool", label = "Background track",
     tooltip = "A dim strip behind the bar across the full width, so the time left reads against the whole." })
   add(out, O.ColorPair{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Track", key = "barTrackColor",
-    label = "Track color", hasAlpha = true,
+    label = "Track color", hasAlpha = true, needs = "Background track",
     defaults = defaultsOf(fid, { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" }) }, fid)
 end
 

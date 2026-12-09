@@ -433,6 +433,34 @@ test("Toasts page: Reset style to skin turns on exactly the feed's Style compani
   end)
 end)
 
+test("Toasts page: the composed blocks under a switch end every row with its Needs tail (options-ui-§21, LibKa0s v1.130.0)", function()
+  -- OptionsCompose 22's `needs`: the Icon border block does nothing without Show icon, the Countdown bar
+  -- block without Countdown timer bar, and the track color without Background track, so each composed
+  -- row's tooltip ends with that tail, once, like the host rows beside it. `extra` rows write their own.
+  -- red under: a block composed without `needs`, or the tail written through `tooltips`.
+  local P = prefix("main")
+  local want = {
+    ["Show icon"] = { "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder",
+      "iconBorderStyleFromSkin", "iconBorderColorFromSkin" },
+    ["Countdown timer bar"] = { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+      "barColorFromSkin" },
+    ["Background track"] = { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" },
+  }
+  for label, leaves in pairs(want) do
+    local tail = " Needs " .. label .. "."
+    for _, leaf in ipairs(leaves) do
+      local row = NS.Schema:FindRow(P .. leaf)
+      assertTrue(row ~= nil, leaf .. " is composed on the Loot feed")
+      local tip = tostring(row.tooltip)
+      assertEqual(tip:sub(-#tail), tail, leaf .. " ends with its Needs tail")
+      local _, n = tip:gsub(tail:gsub("%p", "%%%0"), "")
+      assertEqual(n, 1, leaf .. " carries the tail once")
+    end
+  end
+  local q = NS.Schema:FindRow(P .. "iconBorderByQuality")
+  assertEqual(select(2, tostring(q.tooltip):gsub("Needs", "")), 1, "the extra row keeps its own one tail")
+end)
+
 test("Toasts page: Reset feed resets only that feed", function()
   onPage("progress", "General", function()
     NS.Schema:Set(prefix("progress") .. "width", 444)

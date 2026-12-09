@@ -3218,7 +3218,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (28)
+### test_panel_toasts.lua (29)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -3239,6 +3239,7 @@ Total.
 - Toasts page: the Behavior tab draws On screen once, after Highlights and sounds, over its six rows
 - Toasts page: New feed turns on the next feed that is off and picks it; none left says so
 - Toasts page: Reset style to skin turns on exactly the feed's Style companions
+- Toasts page: the composed blocks under a switch end every row with its Needs tail (options-ui-§21, LibKa0s v1.130.0)
 - Toasts page: Reset feed resets only that feed
 - Toasts page: the Defaults restore all three feeds and the alert row
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
@@ -3896,7 +3897,7 @@ Total.
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 28 |
+| test_panel_toasts.lua | 29 |
 | test_panel_toast_layout.lua | 47 |
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
@@ -3924,4 +3925,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3345** |
+| **Total** | **3346** |
