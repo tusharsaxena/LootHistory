@@ -129,10 +129,15 @@ local function zoneTime(s, spec)
   end
 end
 
+-- New appearances where the client has them (test-sim TS-12): a fixed count, never a PRNG draw, so the
+-- seeded stream every later session reads does not move. WoW Forever's line is never drawn.
+local LOOKS = NS.Constants.FEATURE.appearances and 2 or 0
+
 local function activity(rng, s)
   local a = s.activity
   a.mobs, a.nodes, a.quests, a.containers = 20 + rng(80), rng(90), rng(6), rng(4)
   a.xp, a.deaths = rng(50) * 1000, rng(3) - 1
+  a.looks = LOOKS
 end
 
 -- One finished session from its spec, closed the way FarmModel.Close leaves one.

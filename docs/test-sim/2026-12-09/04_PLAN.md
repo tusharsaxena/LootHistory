@@ -60,7 +60,7 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
 | TS-7 | done | `TS: TS-7 ...` |
 | TS-8 | done | `TS: TS-8 and TS-9 ...` |
 | TS-9 | done | `TS: TS-8 and TS-9 ...` |
-| TS-12 | pending | |
+| TS-12 | done | `TS: TS-12 ...` |
 | TS-13 | pending | |
 | TS-14 | pending | |
 

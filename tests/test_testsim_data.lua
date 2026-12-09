@@ -210,3 +210,21 @@ test("Toast samples: the edge state shows a loss, a level-up and two caps, and /
   feeds[fid].enabled = was
   if not ok then error(err, 0) end
 end)
+
+-- ── TS-12: the farm sample's New appearances line on Retail ────────────────────────────────────
+
+test("Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever", function()
+  local FM = NS.FarmModel
+  local store = NS.FarmTestData.Build(os.time())
+  local looks = 0
+  for _, mine in pairs(store) do
+    for _, s in ipairs(mine.sessions) do looks = looks + FM.ActivityValue(s.activity, "looks") end
+  end
+  local running = FM.ActivityValue(NS.FarmTestData.Running(os.time()).activity, "looks")
+  if NS.Constants.FEATURE.appearances then
+    -- red under: the sample's activity never sets `looks`, so Retail's line reads 0.
+    assertTrue(looks > 0 and running > 0, "a New appearances count in every Retail sample session")
+  else
+    assertEqual(looks + running, 0, "WoW Forever has no appearances")
+  end
+end)
