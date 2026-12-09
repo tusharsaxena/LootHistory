@@ -21,7 +21,7 @@ so a relative path that resolved from one would be broken in the others.
 | `framework.lua` | The entry point: the resource guard, the registry, `Kit.skip`, `Kit.expose`, the suite loader and the runner |
 | `inventory.lua` | The suite inventory (`Kit.assertSuiteInventory`, the gate-rule table, the `## Documented deviations` reader and the decline matcher) and the path helpers it keys on, and the `--list` renderer, which `Kit.run` hands the registry (kit revision 38). `framework.lua` loads it from its own folder; nothing else does (kit revision 28). The `## Totals` table it prints counts only the cases that run: a declared skip is listed by name in its group and counted on a `\| Skipped \| N \|` row of its own, never in a count row or in **Total**, so Total equals the README badge (`testing-§5`; kit revision 38) |
 | `asserts.lua` | The assertions (`assertEqual` to `assertError`, `assertErrorMatches` and `assertLibraryConstant`) and the surface-parity gate (`setSurfaceSource`, `publicMembers`, `assertSurfaceParity`). `framework.lua` loads it from its own folder; nothing else does (kit revision 26) |
-| `secrets.lua` | The secret-value simulator: `Kit.secret`, `Kit.isSecret`, `Kit.reveal`, `Kit.SECRET_ERROR` and the opt-in `Kit.installSecretValue`, which sets the global `issecretvalue` and returns its restore. Nothing installs the global by default. `framework.lua` loads it from its own folder; nothing else does (kit revision 38) |
+| `secrets.lua` | The secret-value simulator: `Kit.secret`, `Kit.isSecret`, `Kit.reveal`, `Kit.SECRET_ERROR` and two opt-in installers, each returning its restore: `Kit.installSecretValue([env])`, which sets the global `issecretvalue` and, handed the mock table the loader reads first, that table's too (revision 73), and `Kit.installSecretType(env)`, which shadows `type` on that mock table alone so a wrapper answers its underlying type inside the addon's chunks (revision 73). Nothing installs either by default. All six are published by `Kit.expose`, never over a runner's own (revision 73). `framework.lua` loads it from its own folder; nothing else does (kit revision 38) |
 | `latch.lua` | The `slash-commands-§7` step-10 helper: `Kit.assertLatchHoldOrder(opts)` drives the two-hold latch in both orders (perf then disabled, disabled then perf) through injected seams (`lifecycle`, `perfHold`, `setEnabled`, `regSet`, optional `key` and `label`), asserts the addon stays stood down until the last hold is released and that it comes back with the registration set it went down with, compared by key, and restores state on failure. Published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 39) |
 | `loader.lua` | Headless source loading into the mocked environment; stamps the client profile on every mock set it builds an environment over (kit revision 52) |
 | `mock_base.lua` | The universal half of the WoW-API mock, and AceGUI's fake |
@@ -300,7 +300,9 @@ rule is two lists to keep whole, which is the divergence this file exists to end
 Every tracked `.lua`, `.md` and `.toc` file and `.luacheckrc`, minus `localization-§5`'s named
 exclusions, which live in `prose_lists.lua` beside the gate: vendored code (`libs/`, `tests/_kit/`),
 the frozen stores (`docs/audits/`, `docs/automated-tests/`, `docs/perf-analysis/`, `docs/reviews/`,
-`docs/revendor/`, and from revision 26 `docs/superpowers/` and `docs/investigations/`),
+`docs/revendor/`, from revision 26 `docs/superpowers/` and `docs/investigations/`, and from
+revision 73 `docs/seed-research/`, `docs/test-sim/` and `docs/settings-rework/`, the stores
+`documentation-§3` names frozen),
 `locales/enGB.lua` and the gate's own files. **From revision 26 three store-root files are read back
 out of those folders**, named file by file in `SCAN_BACK`: `docs/automated-tests/README.md`,
 `docs/automated-tests/RESULTS.md` and `docs/perf-analysis/README.md`. A store's dated bundles are

@@ -2603,7 +2603,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (37)
+### test_libka0s_releases.lua (38)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2642,6 +2642,7 @@ Total.
 - v1.126.0: the vendored minors and the kit revision match the release
 - v1.128.0: the vendored minors and the kit revision match the release
 - v1.129.0: the vendored minors and the kit revision match the release
+- v1.130.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3511,7 +3512,7 @@ Total.
 - lintconfig: every files[...] ignore is narrowed to a file or a name
 - lintconfig: no source file carries a bare inline luacheck ignore
 
-### test_prose.lua (15)
+### test_prose.lua (16)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
@@ -3527,6 +3528,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_vendor_sync.lua (3)
@@ -3858,7 +3860,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 37 |
+| test_libka0s_releases.lua | 38 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3894,7 +3896,7 @@ Total.
 | test_doc_structure.lua | 8 |
 | test_client_shape.lua | 9 |
 | test_lintconfig.lua | 4 |
-| test_prose.lua | 15 |
+| test_prose.lua | 16 |
 | test_vendor_sync.lua | 3 |
 | test_eol.lua | 2 |
 | test_layout_cap.lua | 13 |
@@ -3907,4 +3909,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3332** |
+| **Total** | **3334** |

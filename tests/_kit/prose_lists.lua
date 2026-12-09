@@ -75,11 +75,17 @@ local PUBLISHED_BRITISH, PUBLISHED_ALLOWED = 92, 33
 -- `docs/superpowers/` and `docs/investigations/` joined at kit revision 26: `documentation-§3`
 -- lists both as frozen stores, and through revision 25 the gate read them, so a consumer
 -- "corrected" a frozen spec's spelling into a non-word rather than leave the record alone.
+-- `docs/seed-research/`, `docs/test-sim/` and `docs/settings-rework/` joined at kit revision 73:
+-- `documentation-§3` has named the seed bundles frozen since standard v2.122.0, which the kit missed,
+-- and the bundles `/dev-copilot:wow-test-sim-mode-data` and `/dev-copilot:wow-settings-rework` write
+-- since v2.129.0, so a consumer no longer carries a local `skipDirs` waiver for any of them. None of
+-- the three has a store-root file rewritten in place, so `SCAN_BACK` below does not move.
 local SKIPPED_DIRS = {
     "libs/", "Libs/", "tests/_kit/",
     "docs/audits/", "docs/automated-tests/", "docs/perf-analysis/",
     "docs/reviews/", "docs/revendor/",
     "docs/superpowers/", "docs/investigations/",
+    "docs/seed-research/", "docs/test-sim/", "docs/settings-rework/",
 }
 
 -- The files the gate reads although they sit under a folder `SKIPPED_DIRS` names (kit revision

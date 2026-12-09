@@ -407,6 +407,23 @@ function()
         "an entry that suppressed nothing says so rather than reading as coverage")
 end)
 
+test("prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not",
+function()
+    -- Kit revision 73: documentation-§3 names all three stores frozen. Driven through the scan's
+    -- own sets, so a wider prefix (`docs/test` would hide docs/testing.md) is caught here too.
+    local body = "The run was " .. "analy" .. "sed by hand."
+    local tracked = {
+        "docs/seed-research/2026-11-28-retail/X.md", "docs/test-sim/2026-12-09/X.md",
+        "docs/settings-rework/2026-12-09/X.md", "docs/testing.md",
+    }
+    local skipFiles, skipDirs = exclusionSets({})
+    local paths = filterPaths(tracked, skipFiles, skipDirs, {})
+    Kit.assertEqual(table.concat(paths, ", "), "docs/testing.md",
+        "only the authored doc is read")
+    local hits = collect(paths, function() return body end, {})
+    Kit.assertEqual(#hits, 1, "and its spelling is still reported")
+end)
+
 test("prose self-test: a malformed waived is a failure, not a silence", function()
     -- The third key in the same table, and the silence `skipFiles` had just been cured of: the scan
     -- looks a waiver up by PATH and its words up by WORD, so either array form waives nothing at

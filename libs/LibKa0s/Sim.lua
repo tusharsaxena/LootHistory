@@ -109,7 +109,10 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- the step window's show/hide notification (SimPanel.lua), so a host stops wrapping ShowPanel; and
 -- panel.close (LIB-RNG-3), passed through, so `close = false` pins the panel without the host
 -- reaching into its frame.
-local MAJOR, MINOR = "LibKa0s-Sim-1.0", 7
+-- Minor 8 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): panel.close also
+-- takes the string "session", pinned only while a session runs (SimPanel minor 13, SimPanelRender
+-- minor 6), so a host stops pinning by hand around its start and stop. true and false are unchanged.
+local MAJOR, MINOR = "LibKa0s-Sim-1.0", 8
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -609,10 +612,25 @@ local OPTIONAL = {
 -- `store` (the panel position is session-only): OWNER_SCOPE C.7 and C.11.
 -- `onShown` (minor 7) is a notification, not a hook point into the window: a function, or absent.
 -- `close` (minor 7): false pins the panel, no close mark and no Escape close (preview-mode); a boolean.
+-- Minor 8: or the string "session", pinned only while a session runs (the `closeValue` kind below).
 local PANEL_FIELDS = {
   title = true, stepLabel = true, stepTip = true, startTip = true, stopTip = true, anchorTo = true, check = true,
-  onShown = "function", close = "boolean",
+  onShown = "function", close = "closeValue",
 }
+
+--- The panel field kinds that are not a bare Lua type: answer whether `v` is one, and its wording.
+local PANEL_KINDS = {
+  closeValue = { test = function(v) return type(v) == "boolean" or v == "session" end,
+    says = 'boolean or "session"' },
+}
+
+--- Whether `v` is a value of panel field kind `kind` (true: any value).
+local function panelValueOk(kind, v)
+  if kind == true then return true end
+  local special = PANEL_KINDS[kind]
+  if special then return special.test(v) end
+  return type(v) == kind
+end
 
 --- Raise, naming the descriptor field, unless d[key] has type `wanted`. Perf's required() style.
 local function required(d, key, wanted)
@@ -672,8 +690,10 @@ local function checkPanel(panel)
       error(("%s: New: descriptor.panel.%s is not a panel field (title, stepLabel, stepTip, startTip, "
         .. "stopTip, anchorTo, check, onShown, close)"):format(MAJOR, tostring(key)), 4)
     end
-    if kind ~= true and type(panel[key]) ~= kind then
-      error(("%s: New: descriptor.panel.%s must be a %s"):format(MAJOR, tostring(key), kind), 4)
+    if not panelValueOk(kind, panel[key]) then
+      local special = PANEL_KINDS[kind]
+      error(("%s: New: descriptor.panel.%s must be a %s"):format(MAJOR, tostring(key),
+        special and special.says or kind), 4)
     end
   end
 end

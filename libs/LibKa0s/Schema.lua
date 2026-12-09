@@ -648,7 +648,7 @@ function lib.New(_, descriptor)
 
   --- Reset one row through the seam: one `[Set]` line and one onChange, exactly as a player's write.
   --- `default == nil` means NO RESTORE and answers false with nothing written: with no default, a
-  --- reset does not reach the row (options-ui-§15's test mode reads this way). A row in
+  --- reset does not reach the row (a note row, or a session row a reset must leave alone). A row in
   --- `resetExempt` answers false ONLY WHILE A BRACKET IS OPEN, which is what makes it a sweep veto
   --- (launcher-§3's minimap row) while a named single-row reset still works. `instanceId` (minor
   --- 2) reaches Set, so an instanced host resets the instance it names.

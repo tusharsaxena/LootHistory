@@ -73,7 +73,10 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- Still minor 47 (LibKa0s#133, ISS-LK133 of the same run, one release): a tooltip body may be a
 -- function answering a string (THE BODY, read at hover, in O.AttachTooltip), for a row whose words
 -- depend on state the panel does not show. A string draws byte for byte as before.
-local WIDGETS_MINOR = 47
+-- Minor 48 (LG-08, G-38 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): O.Section takes
+-- opts.parent, an AceGUI container a bespoke editor draws into: the heading and its spacers go there,
+-- the page scroll is never made, and the top gap is drawn only with gapAbove. Without it, unchanged.
+local WIDGETS_MINOR = 48
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__widgetsMinor and lib.__widgetsMinor >= WIDGETS_MINOR
@@ -608,14 +611,23 @@ function lib.__AttachWidgets(O, d)
   --- `opts` is optional (minor 47): `opts.gapAbove = true` draws SECTION_TOP_SPACER above the
   --- heading even when ctx.lastGroup is nil, as on a hand-drawn page where no RenderRows has set
   --- it. One gap either way, never two.
+  ---
+  --- `opts.parent` (minor 48): an AceGUI container (anything with AddChild) a bespoke editor draws
+  --- into, options-ui-§7's U-05e "one Heading per subject through the library's Section". The gap,
+  --- the Heading and the bottom spacer go into it at the page's constants, O.EnsureScroll is never
+  --- called, and the top gap is drawn only with `gapAbove`: ctx.lastGroup tracks the page, not the
+  --- container. A parent with no AddChild is ignored and the heading goes on the page.
   function O.Section(ctx, label, opts)
-    local scroll = O.EnsureScroll(ctx)
+    local o = type(opts) == "table" and opts or nil
+    local parent = o and o.parent
+    if not (type(parent) == "table" and type(parent.AddChild) == "function") then parent = nil end
+    local scroll = parent or O.EnsureScroll(ctx)
     if not scroll then return end
 
     -- Only between sections, never above the first: a leading gap reads as a broken top margin.
-    if ctx.lastGroup ~= nil or (type(opts) == "table" and opts.gapAbove == true) then
-      O.AddSpacer(scroll, L.SECTION_TOP_SPACER)
-    end
+    local gap = o and o.gapAbove == true
+    if not parent and ctx.lastGroup ~= nil then gap = true end
+    if gap then O.AddSpacer(scroll, L.SECTION_TOP_SPACER) end
 
     local h = O.AceGUI:Create("Heading")
     h:SetText(label)

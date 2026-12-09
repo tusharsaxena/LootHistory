@@ -63,7 +63,7 @@ local W = LibStub("LibKa0s-Widgets-1.0", true)
 local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W then return end
 
-local SIM_PANEL_MINOR = 12
+local SIM_PANEL_MINOR = 13
 -- Minor 6: the panel is toplevel and re-raises a shown StaticPopup on show (frame-layering-§4).
 -- Minor 7: the panel and its buttons follow the skin owner (THE SKIN OWNER below; LK-09 of
 -- Ka0sAddonsCommonTasks docs/2026-10-25-SKINNING).
@@ -94,6 +94,9 @@ local SIM_PANEL_MINOR = 12
 -- is called once per edge of the window's own shown flag, whatever moved it (THE SHOWN EDGE below).
 -- Still minor 12 (LIB-RNG-3, same bundle): `d.panel.close` reaches the renderer, so `close = false`
 -- draws no close mark and keeps the frame off UISpecialFrames (SimPanelRender minor 5).
+-- Minor 13 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): `d.panel.close`
+-- reaches the renderer unchanged, the string "session" included, and under "session" the panel is
+-- pinned only while a session runs (THE SESSION PIN below, the renderer's SetPinned, minor 6).
 -- Paired on the SHELL's minor as well as this file's own, as SimTimeline.lua is.
 if lib.__panelMinor and lib.__panelMinor >= SIM_PANEL_MINOR
   and lib.__panelShellMinor == lib.MINOR then return end
@@ -617,6 +620,12 @@ local function title(P)
   return P.ctx.tr("PANEL_TITLE"):format(tostring(P.ctx.d.name))
 end
 
+--- `d.panel.close` as the renderer takes it: true when absent, else the value (false, true, "session").
+local function closeOf(d)
+  if type(d.panel) ~= "table" or d.panel.close == nil then return true end
+  return d.panel.close
+end
+
 --- The renderer for one instance, built on the first Show.
 local function renderer(P)
   if P.panel then return P.panel end
@@ -628,7 +637,8 @@ local function renderer(P)
     onClick = function(row) act(P, row) end,
     check = panelField(P, "check"),
     -- Minor 12 (LIB-RNG-3): false pins the panel. Not panelField, whose `and/or` turns false into nil.
-    close = type(d.panel) ~= "table" or d.panel.close ~= false,
+    -- Minor 13: forwarded unchanged, so "session" reaches the renderer; absent is true.
+    close = closeOf(d),
     tooltip = showTip,
     footer = footer(P),
   })
@@ -654,6 +664,22 @@ local function shownEdge(P)
   if not ok then P.ctx.debug("panel onShown failed: %s", tostring(err)) end
 end
 
+-- THE SESSION PIN (minor 13). Under `close = "session"` the panel is pinned (no close mark, off
+-- UISpecialFrames, so Escape leaves it) exactly while a session runs, and closable while idle: what
+-- KickCD did by hand through the frame's global name (its SIM-13). Synced on every transition this
+-- file hears, idempotently against the last answer, so the renderer's SetPinned runs once per edge:
+-- ShowPanel (before the first Show, so a panel the start builds is born pinned), HidePanel (the
+-- stand-down stop's hide), and the session listener (start, stop, every repaint). true and false
+-- never reach here: their pin is the build's.
+local function syncPin(P)
+  if not P.panel or closeOf(P.ctx.d) ~= "session" then return end
+  local want = P.ctx.session() ~= nil
+  if want == P.pinned then return end
+  if type(P.panel.SetPinned) ~= "function" then return end   -- a renderer older than minor 6
+  P.pinned = want
+  P.panel.SetPinned(want)
+end
+
 local function hookDrag(P, frame)
   if P.hooked or type(frame.HookScript) ~= "function" then return end
   P.hooked = true
@@ -670,6 +696,7 @@ local function installMembers(sim, P)
     if not frame then return false end
     hookDrag(P, frame)
     place(P, frame)
+    syncPin(P)                                     -- minor 13, before the Show
     panel.Show()
     shownEdge(P)
     return true
@@ -679,6 +706,7 @@ local function installMembers(sim, P)
     if not P.panel then return end
     P.panel.Hide()
     closeMenu()                                    -- no orphaned dropdown menu
+    syncPin(P)                                     -- minor 13: a stand-down stop unpins here
     shownEdge(P)
   end
 
@@ -710,12 +738,14 @@ end
 function lib.__AttachPanel(sim, ctx)
   if not lib.__StepPanel then return end   -- a copy with no renderer has no panel
   local first = ctx.d.scenarios.names[1]
-  local P = { sim = sim, ctx = ctx, choice = { scenario = first, size = 0 }, point = nil, wasShown = false }
+  local P = { sim = sim, ctx = ctx, choice = { scenario = first, size = 0 }, point = nil, wasShown = false,
+    pinned = false }   -- minor 13: a "session" panel is built unpinned (THE SESSION PIN)
   -- Repaint a shown panel. While a session runs the picker follows its scenario, so the preview
   -- after a stop is the scenario that just ran.
   function P.refresh()
     local session = ctx.session()
     if session and defOf(P, session.scenario) then P.choice.scenario = session.scenario end
+    syncPin(P)                                     -- minor 13: start and stop reach here
     if P.panel and P.panel.IsShown() then P.panel.Refresh() end
   end
   installMembers(sim, P)

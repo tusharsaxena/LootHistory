@@ -51,7 +51,10 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- attach line, no member: O.SkinPicker and O.HideSkinPicker are that file's.
 -- Minor 39 (LibKa0s#123, LK-123): lib:New attaches OptionsIconChooser.lua, the icon chooser row. One
 -- attach line, no member: O.IconChooser is that file's.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 40
+-- Minor 41 (LG-07, G-37 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): O.RefuseInCombat, the
+-- combat refusal published for a host-owned act the library cannot see (a confirmation's press and
+-- its OnAccept, options-ui-§2). The same function as O.__combatRefused, which stays.
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 41
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -535,6 +538,15 @@ function lib.New(_, d)
     end
     return true
   end
+
+  --- The same refusal, PUBLISHED (minor 41) for an act the host owns and the library cannot see: a
+  --- StaticPopup a settings-page control opens sits at DIALOG above the page's cover and can be
+  --- accepted mid-pull, past the write seam. The host asks on the press, before StaticPopup_Show, and
+  --- again at the top of OnAccept, and a true answer returns having written nothing:
+  ---   if O.RefuseInCombat("defaults", "macros") then return end
+  --- One gray notice per combat and one `Cfg` line per refused text, as the library's own refusals.
+  --- An alias, not a wrapper, so `O.__combatRefused` and every probe of it stay as they are.
+  O.RefuseInCombat = O.__combatRefused
 
   --- Put the cover up over one page. Raised above everything the page draws only while the page is
   --- on screen: a hidden page raises its own on the show that reaches coverOnShow below.

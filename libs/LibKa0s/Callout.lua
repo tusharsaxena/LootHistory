@@ -89,7 +89,13 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- Minor 6 (FU-LK-CALLOUT of Ka0sAddonsCommonTasks docs/2026-11-21-SYNC_FOLLOWUPS, layout-§1): the write
 -- route and the setting verbs moved, unchanged, to CalloutRoute.lua, and the sound to CalloutSound.lua;
 -- this file hands them its locals as `lib.__calloutKit`. No member and no behavior changes.
-local MAJOR, MINOR = "LibKa0s-Callout-1.0", 7
+-- Minor 8 (LG-10, G-16 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/): the tag line.
+-- `Show(what, { tag })`, `Countdown{ tag }` and a custom entry's `tag` (a non-empty string; anything
+-- else is ignored) draw it as a second, smaller line under the word, in the word's face and kind
+-- color, on the content frame, so it animates, holds and fades with the word; the voice still says
+-- the stock line. preview-mode (WowAddonStandards v2.129.0) has a test or simulated call-out carry
+-- the mode's tag in its own text. Without a tag nothing differs from minor 7.
+local MAJOR, MINOR = "LibKa0s-Callout-1.0", 8
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -238,6 +244,7 @@ local HEIGHT_FACTOR = 1.5                 -- the frame's height over the font si
 local FADE = 0.25                         -- seconds a call-out takes to fade at the end of its hold
 local HANDLE_GAP = 2
 local HANDLE_LEVEL = 10                   -- the drag strip's level over the frame's
+local TAG_SCALE = 0.45                    -- minor 8: the tag line's size over the word's
 
 -- ── small readers ────────────────────────────────────────────────────────────────────────────
 
@@ -613,6 +620,7 @@ end
 local function paint(S, kind)
   local r, g, b = colorOf(S, kind)
   S.text:SetTextColor(r, g, b, 1)
+  S.tagLine:SetTextColor(r, g, b, 1)   -- minor 8: the tag in the word's color
   S.halo:SetTextColor(glowColorOf(S, kind))
   S.halo:SetAlpha(get(S, "glow") and get(S, "glowIntensity") or 0)
 end
@@ -629,15 +637,20 @@ local function applyFace(S, path, size, flags)
     local shadow = get(S, "shadow") and { get(S, "shadowX"), get(S, "shadowY"), 0, 0, 0, 1 } or false
     facade.HudFont(S.text, { face = path, size = size, flags = flags, shadow = shadow,
       shadowFromSkin = get(S, "fontShadowFromSkin") })
+    facade.HudFont(S.tagLine, { face = path, size = math.max(1, math.floor(size * TAG_SCALE + 0.5)),
+      flags = flags, shadow = shadow, shadowFromSkin = get(S, "fontShadowFromSkin") })   -- minor 8
     facade.HudFont(S.halo, { face = path, size = size + thick, flags = "THICKOUTLINE", shadow = false,
       shadowFromSkin = false })
     return
   end
   setFont(S.text, path, size, flags)
   setFont(S.halo, path, size + thick, "THICKOUTLINE")
+  setFont(S.tagLine, path, math.max(1, math.floor(size * TAG_SCALE + 0.5)), flags)   -- minor 8
   local on = get(S, "shadow")
-  S.text:SetShadowOffset(on and get(S, "shadowX") or 0, on and get(S, "shadowY") or 0)
-  S.text:SetShadowColor(0, 0, 0, on and 1 or 0)
+  for _, fs in ipairs({ S.text, S.tagLine }) do
+    fs:SetShadowOffset(on and get(S, "shadowX") or 0, on and get(S, "shadowY") or 0)
+    fs:SetShadowColor(0, 0, 0, on and 1 or 0)
+  end
 end
 
 local function applyLook(S)
@@ -721,6 +734,8 @@ local function finishFade(S)
   S.frame:Hide()
   S.frame:SetAlpha(1)
   S.current = nil
+  S.tagLine:SetText("")   -- minor 8: the tag goes with the word
+  S.tagLine:Hide()
 end
 
 local function buildFade(S)
@@ -751,6 +766,11 @@ local function build(S)
   S.halo = content:CreateFontString(nil, "BACKGROUND")   -- placed by applyLook, at the glow's offset
   S.text = content:CreateFontString(nil, "OVERLAY")
   S.text:SetPoint("CENTER", content, "CENTER", 0, 0)
+  -- Minor 8: the tag line, under the word on the same content frame (so it animates and fades with
+  -- it), hidden until an entry carries a tag. ARTWORK: the word is OVERLAY, its halo BACKGROUND.
+  S.tagLine = content:CreateFontString(nil, "ARTWORK")
+  S.tagLine:SetPoint("TOP", S.text, "BOTTOM", 0, 0)
+  S.tagLine:Hide()
   S.clock = CreateFrame("Frame")   -- no parent: a hidden UI does not stop the countdown
   buildFade(S)
   buildHandle(S)
@@ -808,7 +828,8 @@ local function customEntry(spec)
   if spec.text == nil then return nil end
   return { text = tostring(spec.text), kind = KIND[spec.kind] and spec.kind or "info",
     sound = (nonEmpty(spec.sound) or finite(spec.sound)) and spec.sound or nil,
-    voice = spec.voice, hold = spec.hold, anim = spec.anim, key = spec.key }
+    voice = spec.voice, hold = spec.hold, anim = spec.anim, key = spec.key,
+    tag = nonEmpty(spec.tag) and spec.tag or nil }   -- minor 8
 end
 
 --- A stock key, a number from 1 to 20 (or its string), or a custom spec, as an entry; nil for none.
@@ -825,6 +846,7 @@ local function merge(entry, opts)
   if opts.hold ~= nil then entry.hold = opts.hold end
   if opts.anim ~= nil then entry.anim = opts.anim end
   if opts.voice == false then entry.voice = false end
+  if nonEmpty(opts.tag) then entry.tag = opts.tag end   -- minor 8
   return entry
 end
 
@@ -834,6 +856,8 @@ local function present(S, entry)
   S.current = entry
   S.text:SetText(entry.text)
   S.halo:SetText(entry.text)
+  S.tagLine:SetText(entry.tag or "")   -- minor 8: cleared by every present without one
+  S.tagLine:SetShown(entry.tag ~= nil)
   paint(S, entry.kind)
   stopAnims(S)
   S.frame:SetAlpha(1)
@@ -862,6 +886,7 @@ local function finishCountdown(S, cd)
   local finish = cd.finish
   if finish == nil then finish = "GO" end
   local entry = finish ~= false and entryFor(S, finish)
+  if entry and entry.tag == nil then entry.tag = cd.tag end   -- minor 8: the countdown's tag
   if entry then showHeld(S, entry) else startFade(S) end
   call(S, cd.onDone)
 end
@@ -873,7 +898,9 @@ local function stepCountdown(S, now)
   cd.last = n
   if n >= 1 then
     S.hideAt = nil   -- the number replaces a held Show (or the last finish); its hold goes with it
-    present(S, numberEntry(n))
+    local entry = numberEntry(n)
+    entry.tag = cd.tag   -- minor 8
+    present(S, entry)
     call(S, cd.onTick, n)
     return
   end
@@ -904,7 +931,9 @@ local METHODS = {}
 --- `spec.from` (at most 20; the default is 20) down to 1, then `spec.finish` (a stock key, a
 --- custom spec, or false for none; "GO" when nil). `spec.onTick(n)` is called as each number
 --- shows, `spec.onDone()` once at zero. A countdown already running is replaced. Answers false
---- (and does nothing) while suspended or for an endsAt that is not a number.
+--- (and does nothing) while suspended or for an endsAt that is not a number. From minor 8
+--- `spec.tag` (a non-empty string) is drawn under every number and the finish (a custom finish's
+--- own tag wins).
 function METHODS:Countdown(spec)
   local S = state(self)
   if S.suspended or type(spec) ~= "table" or not finite(spec.endsAt) then return false end
@@ -914,7 +943,7 @@ function METHODS:Countdown(spec)
   -- A held call-out keeps its hold: through a lead-in (endsAt more than `from` away) it fades on its
   -- own schedule, and the first number replaces it (stepCountdown clears the hold).
   S.cd = { endsAt = spec.endsAt, from = from, finish = spec.finish,
-    onTick = spec.onTick, onDone = spec.onDone }
+    onTick = spec.onTick, onDone = spec.onDone, tag = nonEmpty(spec.tag) and spec.tag or nil }
   wake(S)
   tick(S)
   return true
@@ -937,8 +966,9 @@ function METHODS:Running()
   return true, cd.last
 end
 
---- Show a stock key, a number 1-20, or a custom `{ text, kind, sound, voice = false, hold, anim }`.
---- `opts` may carry `hold`, `anim` and `voice = false`. It shows over a running countdown, whose
+--- Show a stock key, a number 1-20, or a custom `{ text, kind, sound, voice = false, hold, anim, tag }`.
+--- `opts` may carry `hold`, `anim`, `voice = false` and from minor 8 `tag`, the smaller line drawn
+--- under the word (a stock key keeps its voice line). It shows over a running countdown, whose
 --- next number replaces it. Answers false for nothing to show, or while suspended.
 function METHODS:Show(what, opts)
   local S = state(self)
@@ -1045,7 +1075,7 @@ function METHODS:Stats()
   return {
     built = S.frame ~= nil, shown = S.frame ~= nil and S.frame:IsShown() == true,
     running = cd ~= nil, number = cd and cd.last, endsAt = cd and cd.endsAt,
-    key = cur and cur.key, text = cur and cur.text, kind = cur and cur.kind,
+    key = cur and cur.key, text = cur and cur.text, kind = cur and cur.kind, tag = cur and cur.tag,
     awake = S.awake == true, suspended = S.suspended == true, locked = S.locked, logged = logged,
   }
 end

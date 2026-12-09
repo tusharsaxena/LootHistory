@@ -1,4 +1,4 @@
--- testkit/secrets.lua — the shared secret-value simulator (kit revision 38).
+-- testkit/secrets.lua — the shared secret-value simulator (kit revision 38; installers revision 73).
 --
 -- WHY. While WoW 12.0's combat restriction is active, many values the client hands an addon arrive
 -- as SECRET VALUES: tainted code may store one, pass it, put it in a table value and hand it to a
@@ -17,13 +17,25 @@
 --   Kit.reveal(v)             the plain value behind a wrapper; the identity on anything else. What a
 --                             native seam (a StatusBar, a formatter) may do, and what a suite uses to
 --                             assert what a widget was handed.
---   Kit.installSecretValue()  sets the global `issecretvalue` to a function answering Kit.isSecret,
+--   Kit.installSecretValue([env])
+--                             sets the global `issecretvalue` to a function answering Kit.isSecret,
 --                             and returns a restore function that puts back whatever global was there
---                             before, nil included. Call the restore in the case's teardown.
+--                             before, nil included. Call the restore in the case's teardown. Handed
+--                             `env`, the mock table the loader's env reads before `_G`, it sets
+--                             `env.issecretvalue` to the same function as well, and the restore puts
+--                             back both prior values (revision 73): a `_G`-only install is silent
+--                             wherever the mock defines the name.
+--   Kit.installSecretType(env)
+--                             sets `env.type` to a function answering the underlying type of a
+--                             wrapper (`type(Kit.reveal(v))`) and `type(v)` for anything else, and
+--                             returns a restore that puts back the env's prior `type`, absent
+--                             included. `env` is required and must be a table (revision 73).
 --
--- NOTHING INSTALLS `issecretvalue` BY DEFAULT. `mock_base.lua`'s build does not touch it, so a client
--- without the global stays modeled and no consumer's behavior changes on re-vendor. A suite that
--- wants the global asks for it.
+-- NOTHING INSTALLS BY DEFAULT. `mock_base.lua`'s build touches neither `issecretvalue` nor `type`,
+-- so a client without the global stays modeled and no consumer's behavior changes on re-vendor. A
+-- suite that wants either asks for it, and both install on the env the addon's chunks read, not on
+-- `_G` alone. `installSecretType` never touches `_G.type`: shadowing the global would hand the
+-- kit's own asserts "string" for a wrapper, and their next operation on it would hit a trap.
 --
 -- TRAPPED: `+ - * / % ^` with the secret on either side, unary `-`, `..` on either side, indexing,
 -- field assignment, calling, and `<`, `<=` and `==` between two wrappers. `..` is stricter than the
@@ -43,7 +55,8 @@
 --   * A COMPARISON BETWEEN A SECRET AND A PLAIN VALUE (`s < 5`) raises, but with Lua's own "attempt
 --     to compare" text: the VM rejects mixed operand types before any metamethod. Match the marker
 --     with two secrets.
---   * `type(s)` answers "table", where the client answers the underlying type.
+--   * `type(s)` answers "table", where the client answers the underlying type. A suite that needs
+--     the client's answer inside the addon's chunks installs `Kit.installSecretType(env)`.
 --   * A secret used as a table KEY is ordinary Lua and cannot be trapped.
 --
 -- ONE REGISTRY, PROCESS-WIDE. The registry of wrappers and their shared metatable live in
@@ -104,9 +117,32 @@ return function(Kit)
     return v
   end
 
-  function Kit.installSecretValue()
+  function Kit.installSecretValue(env)
+    local isv = function(v) return Kit.isSecret(v) end
     local before = rawget(_G, "issecretvalue")
-    rawset(_G, "issecretvalue", function(v) return Kit.isSecret(v) end)
-    return function() rawset(_G, "issecretvalue", before) end
+    rawset(_G, "issecretvalue", isv)
+    if type(env) ~= "table" then
+      return function() rawset(_G, "issecretvalue", before) end
+    end
+    local envBefore = rawget(env, "issecretvalue")
+    rawset(env, "issecretvalue", isv)
+    return function()
+      rawset(env, "issecretvalue", envBefore)
+      rawset(_G, "issecretvalue", before)
+    end
+  end
+
+  function Kit.installSecretType(env)
+    if type(env) ~= "table" then
+      error("Kit.installSecretType: env must be the mock table the loader reads (a table), got "
+        .. type(env) .. "; the kit never shadows _G.type", 2)
+    end
+    local rawType = type
+    local before = rawget(env, "type")
+    rawset(env, "type", function(v)
+      if registry[v] ~= nil then return rawType(registry[v].value) end
+      return rawType(v)
+    end)
+    return function() rawset(env, "type", before) end
   end
 end

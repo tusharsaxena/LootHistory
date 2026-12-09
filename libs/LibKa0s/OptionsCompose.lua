@@ -26,7 +26,7 @@
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib then return end
 
-local COMPOSE_MINOR = 21
+local COMPOSE_MINOR = 22
 -- Minor 8: O.StrataTooltip(values[, strings]), the one tooltip every player strata row carries
 -- (frame-layering-§1, options-ui-§16).
 -- Minor 9: MasterControls takes `notes`, `resetPositionTooltip` and `lockIsPreview`, the only ways a
@@ -82,6 +82,15 @@ local COMPOSE_MINOR = 21
 -- controls block (O.MasterControls and its file-level helpers) moved, unchanged, to
 -- OptionsComposeMaster.lua, attached from lib.__AttachCompose and handed this file's locals as
 -- `lib.__composeKit`. No member and no behavior changes.
+-- Minor 22 (LG-04, G-29 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): every group composer
+-- (ColorPair, PositionBlock, FontGroup, BorderGroup, BarGroup) takes `spec.needs = { label, where }`,
+-- or the shorthand `needs = "<label>"`, and appends options-ui-§21's dependent tail, " Needs <label>."
+-- or " Needs <label> (<where>).", to every row it emits, after `labels` / `defaults` / `tooltips` and
+-- after the class-color sentence on a swatch (THE DEPENDENT TAIL, below). `extra` rows and
+-- MasterControls take none, and no `disabledIf` is set. Without `needs` the rows are byte-identical.
+-- Also minor 22 (LG-05, G-47 of the same bundle): Font flags' From skin tooltip and the font and bar
+-- texture companions name the Skin tab as options-ui-§21's location, "the General page > Skin"; the
+-- border companion keeps its words (the Skin tab has no border override). Wording only.
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__composeMinor and lib.__composeMinor >= COMPOSE_MINOR
@@ -167,8 +176,11 @@ local FONT_FLAGS_SKIN = { [FLAGS_FROM_SKIN] = "From skin" }
 for k, v in pairs(FONT_FLAGS) do FONT_FLAGS_SKIN[k] = v end
 local FONT_FLAGS_SKIN_SORT = { FLAGS_FROM_SKIN }
 for _, k in ipairs(FONT_FLAGS_SORT) do FONT_FLAGS_SKIN_SORT[#FONT_FLAGS_SKIN_SORT + 1] = k end
-local FLAGS_SKIN_TIP = "Outline and monochrome rendering. From skin follows the Font outline setting on "
-  .. "this addon's Skin tab; any other choice is drawn as picked."
+-- The Skin tab's place is fixed (skinning-§3: a tab on the General page labeled Skin), so its
+-- options-ui-§21 location is a constant, and "the General page > Skin" is right whether or not the
+-- addon also has a General tab (minor 22, LG-05).
+local FLAGS_SKIN_TIP = "Outline and monochrome rendering. From skin follows Font outline on the General "
+  .. "page > Skin; any other choice is drawn as picked."
 
 -- General visibility is a DROPDOWN and not a boolean (options-ui-§15): a boolean can only ever
 -- answer two of the four, which is why every addon that shipped a "show only in combat" checkbox
@@ -261,6 +273,27 @@ local function withTooltip(row, tip)
   row.tooltip = tip
 end
 
+-- THE DEPENDENT TAIL (minor 22, options-ui-§21 *Dependent rows*). A composed group under a host
+-- switch (a flyout's colors under *Enable flyout*) does nothing while that switch is off, and §21 asks
+-- each such row to end its tooltip "Needs <label>.". The composed words are the library's
+-- (options-ui-§16, anti-pattern #106), so the host names the parent through `spec.needs` and the
+-- composer adds the sentence: `{ label = "<the parent's exact label>", where = "<Page> > <Tab>" }`,
+-- `where` only when the parent sits on another tab or page, or the bare label as a string. It is
+-- wording only: no `disabledIf`, which stays the host's separate act.
+
+--- The tail `spec.needs` asks for, or nil when it names no label (a nil, empty or non-string label,
+--- or no `needs` at all). A `where` that is not a non-empty string is no location.
+local function needsTail(spec)
+  local needs = spec.needs
+  local label, where = needs, nil
+  if type(needs) == "table" then label, where = needs.label, needs.where end
+  if type(label) ~= "string" or label == "" then return nil end
+  if type(where) == "string" and where ~= "" then
+    return " Needs " .. label .. " (" .. where .. ")."
+  end
+  return " Needs " .. label .. "."
+end
+
 --- Append one canonical row to `rows`, unless the caller omitted that leaf.
 ---
 --- Everything a caller can override is applied HERE and nowhere else — the path leaf, the label, the
@@ -275,25 +308,32 @@ end
 --- above); nothing else in this function looks at the bind.
 ---
 --- `spec.tooltips` (compose minor 10, options-ui-§16) is read here too, keyed by the canonical LEAF
---- exactly as `labels` is, never by a `keys` rename: see withTooltip below for what it does.
+--- exactly as `labels` is, never by a `keys` rename: see withTooltip below for what it does. Then
+--- `spec.needs` (minor 22) appends its tail to whatever tooltip that left (THE DEPENDENT TAIL).
+-- The caller's per-leaf label, default and tooltip, then the `needs` tail (emit's second half).
+local function decorate(spec, row, leaf)
+  local labels   = spec.labels or EMPTY
+  local tooltips = spec.tooltips or EMPTY
+  local defaults = spec.defaults or EMPTY
+  if labels[leaf]   ~= nil then row.label   = labels[leaf]   end
+  if defaults[leaf] ~= nil then row.default = defaults[leaf] end
+  withTooltip(row, tooltips[leaf])
+  local tail = needsTail(spec)
+  if tail and type(row.tooltip) == "string" then row.tooltip = row.tooltip .. tail end
+end
+
 local function emit(spec, rows, leaf, row)
   local omit = spec.omit or EMPTY
   if omit[leaf] then return nil end
 
-  local keys     = spec.keys or EMPTY
-  local labels   = spec.labels or EMPTY
-  local tooltips = spec.tooltips or EMPTY
-  local defaults = spec.defaults or EMPTY
-
+  local keys = spec.keys or EMPTY
   local key = row.path or ((spec.prefix or "") .. (keys[leaf] or leaf))
   if spec.bind then bindRow(spec.bind, row, key) else row.path = key end
   row.page     = spec.page
   row.group    = spec.group
   row.subgroup = spec.subgroup
   row.order    = (tonumber(spec.order) or 0) + (#rows * ORDER_STEP)
-  if labels[leaf]   ~= nil then row.label   = labels[leaf]   end
-  if defaults[leaf] ~= nil then row.default = defaults[leaf] end
-  withTooltip(row, tooltips[leaf])
+  decorate(spec, row, leaf)
 
   rows[#rows + 1] = row
   return row
@@ -401,12 +441,14 @@ local SKIN_PICK = { font = "Ka0s Prototype", borderStyle = "None", barTexture = 
 -- with and the companion's words.
 local FROM_SKIN = {
   font = { token = "hud.font", label = "Use the skin's font",
-    tooltip = "Draw this text in the skin's font. The font picker is not read while this is on." },
+    tooltip = "Draw this text in the skin's font. The font picker is not read while this is on. The skin "
+      .. "and its font are set on the General page > Skin." },
   borderStyle = { token = "bar.borderStyle", label = "Use the skin's border",
     tooltip = "Draw this border in the skin's border style. A skin with no border style of its own "
       .. "leaves it to the border picker and Show border." },
   barTexture = { token = "bar.texture", label = "Use the skin's texture",
-    tooltip = "Draw this bar in the skin's texture. The texture picker is not read while this is on." },
+    tooltip = "Draw this bar in the skin's texture. The texture picker is not read while this is on. The "
+      .. "skin and its texture are set on the General page > Skin." },
 }
 
 -- The two tokens a skin's None hands back to the player (Skin:Resolve, Skin minor 15).
@@ -671,8 +713,8 @@ function lib.__AttachCompose(O, d)
   --- a host calls directly for a standalone swatch.
   ---
   --- `spec` takes the common fields (prefix, page, group, subgroup, order, keys, labels, tooltips,
-  --- defaults, omit, classColor, extra; `tooltips` since compose minor 10, a swatch's override keeping
-  --- the class-color sentence after it) plus:
+  --- needs, defaults, omit, classColor, extra; `tooltips` since compose minor 10, a swatch's override
+  --- keeping the class-color sentence after it; `needs` since minor 22) plus:
   ---   key           string   the swatch's leaf. Defaults to "color".
   ---   companionKey  string   the companion's leaf. Defaults to "useClassColor<Key>".
   ---   label         string   the swatch's label. Defaults to "Color".

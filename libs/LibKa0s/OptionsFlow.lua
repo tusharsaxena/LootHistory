@@ -20,7 +20,10 @@ if not lib or not lib.__widgetsKit then return end
 -- Minor 1: the flow engine, moved here unchanged from OptionsWidgets.lua (its minor 39).
 -- Minor 2 (LibKa0s#59, ruling U-14): RenderRows' `opts.beforeGroup` and `opts.afterSubgroup`, which
 -- RenderSchema now takes too, and the schema `note` row, drawn by O.__renderNote.
-local FLOW_MINOR = 3
+-- Minor 4 (LG-09, G-39 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): a rendered row with no
+-- `subgroup` that follows a subsection in the same group is reported through geterrorhandler, once
+-- per group per render (THE STRAY ROW, at startSubgroup). The row still draws where it did.
+local FLOW_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__flowMinor and lib.__flowMinor >= FLOW_MINOR
   and lib.__flowShellMinor == lib.MINOR then return end
@@ -104,11 +107,36 @@ end
 ---
 --- ONE HEADING WIDGET IN THE COLLECTION: O.Section, the same AceGUI Heading every other header
 --- uses. A hand-rolled colored label standing in for it is anti-patterns #71.
+---
+--- A row with NO subgroup changes nothing here and the tracker stays set, so a no-subgroup row after
+--- a subsection draws under that subsection's heading. options-ui-§7 allows that only for a row
+--- BEFORE the first subsection (a leading master switch, or the note explaining it), where the
+--- tracker is still nil; the other case is reported by reportStray, below (minor 4).
 local function startSubgroup(O, ctx, row, flushRow)
   if not (row.subgroup and row.subgroup ~= ctx.lastSubgroup) then return end
   flushRow()
   O.Section(ctx, row.subgroup)
   ctx.lastSubgroup = row.subgroup
+end
+
+-- THE STRAY ROW (minor 4). A rendered row with no `subgroup` that follows a subsection in the same
+-- group draws under that subsection's heading, which options-ui-§7 forbids (only a leading master
+-- switch, or the note explaining it, may sit unheaded), and through minor 3 nothing said so: Loot
+-- History shipped six such rows. It is REPORTED, not refused, so no shipped layout moves: once per
+-- group per render, through geterrorhandler with the same guard OptionsScroll.lua's attach uses.
+-- A group boundary has already reset the tracker (startGroup), and a skipRender or shownWhen-hidden
+-- row is never drawn, so neither is a stray. ASCII only: the message can reach a player's chat.
+local function reportStray(ctx, row, reported)
+  if row.subgroup ~= nil or row.skipRender or ctx.lastSubgroup == nil then return end
+  local group = tostring(row.group)
+  if reported[group] then return end
+  reported[group] = true
+  local h = type(geterrorhandler) == "function" and geterrorhandler()
+  if type(h) ~= "function" then return end
+  h(("LibKa0s-Options: row '%s' in group '%s' has no subgroup but follows subsection '%s'; it draws "
+    .. "under that heading (options-ui section 7: only a leading master switch, or the note "
+    .. "explaining it, may sit unheaded)"):format(tostring(row.path or row.field or row.label or row.text),
+    group, tostring(ctx.lastSubgroup)))
 end
 
 --- Does `row` have to start a fresh line?
@@ -231,7 +259,8 @@ function lib.__AttachFlow(O, d, h)
   --   subgroup    a heading drawn INSIDE a group (options-ui-§7). `group` is what a tabbed page
   --               partitions its strip on; `subgroup` is what breaks one tab into named blocks
   --               when it mixes control types. Drawn even under `noHeadings`, which suppresses the
-  --               GROUP heading only.
+  --               GROUP heading only. Once a group has drawn a subsection, every later rendered row
+  --               of that group carries one: a row without is reported (minor 4, THE STRAY ROW).
   --   note        (`type = "note"`, minor 2) `text` drawn dim at full width on a line of its own. No
   --               path and no value: /list and both reset walks skip it, and the row's `group`,
   --               `subgroup`, `shownWhen` and `skipRender` read as on any other row.
@@ -353,7 +382,7 @@ function lib.__AttachFlow(O, d, h)
     -- rather than in the caller's tables. Consuming the caller's entries would make a second render
     -- of the same page \226\128\148 a unit switch, a ClearScroll + re-render \226\128\148 silently drop every inline
     -- button and every paired widget, for any host that hoisted its table to a file-level constant.
-    local firedAfter, firedPair, firedBefore, firedSub = {}, {}, {}, {}
+    local firedAfter, firedPair, firedBefore, firedSub, reported = {}, {}, {}, {}, {}
 
     local function flushRow()
       if pendingRow then
@@ -365,6 +394,7 @@ function lib.__AttachFlow(O, d, h)
 
     for i, row in ipairs(rows) do
       startGroup(O, ctx, row, flushRow, seams, firedBefore)
+      reportStray(ctx, row, reported)
       startSubgroup(O, ctx, row, flushRow)
 
       if not row.skipRender then

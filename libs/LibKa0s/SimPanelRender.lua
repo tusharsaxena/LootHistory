@@ -22,7 +22,12 @@ local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W or not lib.__panelKit then return end
 
 -- Minor 1: the renderer section, moved here unchanged from SimPanel.lua (its minor 9).
-local RENDER_MINOR = 5
+local RENDER_MINOR = 6
+-- Minor 6 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): `d.close` may be
+-- the string "session". The panel is built as a closable one (the close mark, on UISpecialFrames),
+-- and the answer's `SetPinned(active)` (THE SESSION PIN, below) hides or shows the close mark, re-lays
+-- the header marks so settings takes the corner while pinned, and takes the frame off UISpecialFrames
+-- or puts it back once. SimPanel minor 13 calls it on each session edge. true and false are unchanged.
 -- Minor 5 (LIB-RNG-3 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP/): under `d.close == false`
 -- the frame is not put on UISpecialFrames either, so Escape no longer closes a panel drawn with no close
 -- mark (preview-mode's pinned panel). Sim's `d.panel.close` reaches here through SimPanel minor 12.
@@ -195,7 +200,39 @@ local function buildChrome(frame, d, panel, showClose)
   end
 end
 
---- Build one step panel. Answers { Frame, Show, Hide, Toggle, IsShown, Refresh, Buttons }.
+--- Put `name` on UISpecialFrames once (`on`), or take every copy off it.
+local function setSpecial(name, on)
+  local list = UISpecialFrames
+  if type(list) ~= "table" then return end
+  for i = #list, 1, -1 do
+    if list[i] == name then
+      if on then return end
+      table.remove(list, i)
+    end
+  end
+  if on then table.insert(list, name) end
+end
+
+--- THE SESSION PIN (minor 6): pin (`active`) or unpin a `close = "session"` panel's frame. The close
+--- mark hides and, on a HeaderButtons strip, gives up its slot (`__shown = false`, which the strip's
+--- place step skips), so the re-lay puts settings in the corner; an owned panel's header is laid on
+--- the band again from the refilled `right` list. Escape follows it: off UISpecialFrames while
+--- pinned, back on, once, when not.
+local function pinFrame(frame, d, active)
+  local close = frame.closeButton
+  if close then
+    close.__shown = (not active) and nil or false
+    if active then close:Hide() else close:Show() end
+  end
+  local hb = frame.headerButtons
+  if type(hb) == "table" and type(hb.Relayout) == "function" then hb:Relayout() end
+  local S = frame.__skin
+  if S and S.Header and frame.__headerSpec then S.Header(frame, frame.__headerSpec) end
+  setSpecial(d.name, not active)
+end
+
+--- Build one step panel. Answers { Frame, Show, Hide, Toggle, IsShown, Refresh, Buttons,
+--- SetPinned }.
 local function StepPanel(d)
   checkDescriptor(d)
   local footer = footerOf(d)
@@ -328,7 +365,8 @@ local function StepPanel(d)
   local function adopt(S)
     core.ApplySkin(frame, nil, d.addonName)
     local right = frame.headerButtons and frame.headerButtons.right or { frame.closeButton }   -- minor 4
-    if S.Header then S.Header(frame, { title = frame.title, right = right }) end   -- minor 3
+    frame.__headerSpec = { title = frame.title, right = right }   -- minor 6: re-laid by the session pin
+    if S.Header then S.Header(frame, frame.__headerSpec) end   -- minor 3
     S.OnLooksChanged(function()
       fillPalette(pal, S)
       for _, b in ipairs(buttons) do setColor(b.cmd, pal.cmd) end
@@ -404,6 +442,16 @@ local function StepPanel(d)
     if not f then return end
     panel.Refresh()
     f:Show()
+  end
+
+  --- Minor 6: pin a `close = "session"` panel while `active`, unpin it otherwise. Idempotent; a no-op
+  --- before the build and for any other `close`, whose pin the build fixed.
+  local pinned = false
+  function panel.SetPinned(active)
+    active = active and true or false
+    if not frame or d.close ~= "session" or pinned == active then return end
+    pinned = active
+    pinFrame(frame, d, active)
   end
 
   function panel.Hide() if frame then frame:Hide() end end
