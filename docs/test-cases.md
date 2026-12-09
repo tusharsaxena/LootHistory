@@ -575,7 +575,7 @@ Total.
 - Filters: currency blacklist is independent of the item id lists
 - Filters: ClearList and ClearAll include the currency blacklist
 
-### test_auctionprice.lua (27)
+### test_auctionprice.lua (29)
 
 - AuctionPrice: GatherAll collects all captured keys into a nested map
 - AuctionPrice: Pick walks the priority list, first present wins
@@ -604,6 +604,8 @@ Total.
 - AuctionPrice: ReconcilePriority rewrites in place, keeping the same table
 - AuctionPrice: GetPriority creates the array on first use
 - AuctionPrice: MovePriorityWithin refuses a subset naming a tag the cascade does not carry
+- AuctionPrice: a replaced capture set is honored at once; the same table is grouped once
+- AuctionPrice: a capture set written through the schema is honored on the next gather
 
 ### test_collector.lua (53)
 
@@ -3821,7 +3823,7 @@ Total.
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 14 |
 | test_filters.lua | 19 |
-| test_auctionprice.lua | 27 |
+| test_auctionprice.lua | 29 |
 | test_collector.lua | 53 |
 | test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
@@ -3944,4 +3946,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3353** |
+| **Total** | **3355** |

@@ -298,3 +298,49 @@ test("AuctionPrice: MovePriorityWithin refuses a subset naming a tag the cascade
     assertEqual(NS.AuctionPrice:GetPriority()[1], "tsm:dbmarket", "the list is left alone")
     NS.db.profile.settings.auction = saved
   end)
+
+-- ── the grouped capture set is memoized on the capture table (SD-2, LOOTHISTORY-R-10) ──────────
+
+test("AuctionPrice: a replaced capture set is honored at once; the same table is grouped once", function()
+  -- wantedByProvider keeps one slot keyed by the capture table's identity, so a changed set must be a
+  -- new table (settings/PanelAuction.lua copies before it writes) and is then read at once.
+  -- red under: a memo keyed on anything that outlives the table (the old set keeps being fetched), or
+  -- one that never hits (tests/perf.lua's auctionGather would read 696 B again).
+  local fetched
+  withGlobals({ OEMarketInfo = function(_i, t) fetched = (fetched or 0) + 1; t.market = 51000; t.region = 53000 end,
+                Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 48000 end } } } },
+  function()
+    local first = { ["oribos:market"] = true }
+    NS.db.profile.settings.auction = { enabled = true, capture = first }
+    local m = NS.AuctionPrice:GatherAll(LINK, 210501)
+    assertEqual(m.oribos.market, 51000); assertEqual(m.auctionator, nil)
+    m = NS.AuctionPrice:GatherAll(LINK, 210501)
+    assertEqual(m.oribos.market, 51000, "the same table, the same set")
+    NS.db.profile.settings.auction.capture = { ["auctionator:minbuyout"] = true }
+    m = NS.AuctionPrice:GatherAll(LINK, 210501)
+    assertEqual(m.auctionator.minbuyout, 48000, "the new set is fetched")
+    assertEqual(m.oribos, nil, "the old set is not")
+    assertEqual(fetched, 2, "Oribos asked only while it was in the set")
+    NS.db.profile.settings.auction.capture = first
+    m = NS.AuctionPrice:GatherAll(LINK, 210501)
+    assertEqual(m.oribos.market, 51000, "back to the first table, its set again")
+  end)
+  NS.db.profile.settings.auction = nil
+end)
+
+test("AuctionPrice: a capture set written through the schema is honored on the next gather", function()
+  -- The real write path: the AH price tab's tick and `/lh set` both reach Schema:Set with a whole
+  -- table. red under: a Set that edits the stored table in place, which the memo would not see.
+  local saved = NS.Schema:Get("settings.auction.capture")
+  local ok, err = pcall(withGlobals, { OEMarketInfo = function(_i, t) t.market = 51000; t.region = 53000 end },
+    function()
+      NS.Schema:Set("settings.auction.capture", { ["oribos:market"] = true })
+      local m = NS.AuctionPrice:GatherAll(LINK, 210501)
+      assertEqual(m.oribos.market, 51000); assertEqual(m.oribos.region, nil)
+      NS.Schema:Set("settings.auction.capture", { ["oribos:region"] = true })
+      m = NS.AuctionPrice:GatherAll(LINK, 210501)
+      assertEqual(m.oribos.region, 53000, "the region key now"); assertEqual(m.oribos.market, nil)
+    end)
+  NS.Schema:Set("settings.auction.capture", saved)
+  if not ok then error(err, 0) end
+end)

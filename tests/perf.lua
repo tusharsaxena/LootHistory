@@ -27,17 +27,22 @@
 --   toastMerge200        20466.1 / 20610.1 -> 21700  a merge's repaint, mostly the library Feed's layout
 --   toastContent200         56.4           -> 60     the addon's template fill alone (scenario 7b)
 --   farmGain               271.7           -> 286    one packed log line per gain, a string by design
+-- auctionGather and auctionGatherPriced (scenario 9, SD-2) were added gated: 696.0 and 904.0 before
+-- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
+--   auctionGather            0.0           -> 0      the grouped capture set, memoized
+--   auctionGatherPriced    208.0           -> 220    one provider's sub-map and the outer map
 -- Every one scans nothing: the ScanContainers counter now stays wrapped to the end of the run, so a
 -- 0 pin is a real reading rather than an unwrapped counter.
 local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                        reconcileCleanBags = 124000, repUnchanged = 0,
                        lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
                        tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
-                       farmGain = 286 }
+                       farmGain = 286, auctionGather = 0, auctionGatherPriced = 220 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                          reconcileCleanBags = 1, repUnchanged = 0,
                          lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,
-                         tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0 }
+                         tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0,
+                         auctionGather = 0, auctionGatherPriced = 0 }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -247,6 +252,21 @@ do
   measure("farmGain", 1000, function() NS.Farm:OnGain(FARM_GAIN) end)
   if NS.Farm:Active() then NS.Farm:Finish("manual", os.time()) end
   g.farm = savedFarm
+end
+
+-- Scenario 9 — the AH price gather (SD-2, LOOTHISTORY-R-10): AuctionPrice:GatherAll with the default
+-- capture set, 1000 calls. With no pricing addon installed every provider fetch answers nil at its
+-- presence check and allocates nothing, so auctionGather is wantedByProvider's own grouping of the
+-- capture set, the cost R-10 deferred memoizing. auctionGatherPriced adds one provider (an Auctionator
+-- double answering a price) for scale: its fetch builds the sub-map and GatherAll the outer map, work
+-- every priced call does whatever the grouping costs.
+do
+  local AP, link = NS.AuctionPrice, "|cffffffff|Hitem:2589::::::::80:::::|h[Linen Cloth]|h|r"
+  measure("auctionGather", 1000, function() AP:GatherAll(link, 2589) end)
+  local savedAuctionator = mocks.Auctionator
+  mocks.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 1234 end } } }
+  measure("auctionGatherPriced", 1000, function() AP:GatherAll(link, 2589) end)
+  mocks.Auctionator = savedAuctionator
 end
 
 local function gate(r)

@@ -54,11 +54,19 @@ local function cfg()
   return capture, priority
 end
 
--- Group the capture set (tags) into { provider = { key = true } }.
--- Rebuilt per kept loot line rather than memoized, deliberately: LOOTHISTORY-R-10, dispositioned in
--- docs/combat-path-sweep.md ("The allocation that is not measured"). There is no perf harness here to
--- size the saving with, and the pcall'd provider fetches below dwarf the guess.
+-- Group the capture set (tags) into { provider = { key = true } }, memoized on the capture table
+-- itself (LOOTHISTORY-R-10, adopted SD-2 2026-12-10). tests/perf.lua's auctionGather measured the
+-- rebuild at 696 bytes per GatherAll with the default set, and GatherAll is no longer once per kept
+-- loot line: the Holdings tab prices every item row on each model build, the ledger every row it
+-- writes, and the toasts and the farm session their gains. With the memo the scenario reads 0.
+-- ONE SLOT, KEYED BY IDENTITY, and that is the whole invalidation: `settings.auction.capture` is
+-- replaced, never edited in place (settings/PanelAuction.lua copies it before a tick is written;
+-- Schema:Set, a profile switch, copy or reset and the shipped default each hand over another table),
+-- so a changed set is a different table and misses. The grouped table is read only, by the three
+-- fetchers below, which are this file's own; no third-party call ever sees it.
+local wantedFor, wantedMemo
 local function wantedByProvider(capture)
+  if capture == wantedFor then return wantedMemo end
   local out = {}
   for tag, on in pairs(capture) do
     if on then
@@ -66,6 +74,7 @@ local function wantedByProvider(capture)
       if prov and key then out[prov] = out[prov] or {}; out[prov][key] = true end
     end
   end
+  wantedFor, wantedMemo = capture, out
   return out
 end
 
