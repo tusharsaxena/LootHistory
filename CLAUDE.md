@@ -62,11 +62,11 @@ LibKa0s icons: all (icon browser).
 
 That is the Ka0s-owned shared library behind the chat printer, the debug console, the
 slash-command interface, the settings panel and the filter-bar dropdowns, vendored whole-folder
-into `libs/LibKa0s/` with its test kit under `tests/_kit/`. `media/icons/` ships whole too: the
+into `libs/LibKa0s/` with its test kit under `tests/_kit/`. `libs/LibKa0s/media/icons/` ships whole too: the
 Tooltip page's icon browser offers the player the full glyph catalog on its Glyphs tab (feedback
 round F22), the `all` that library-stack-§7 keeps for a player-facing chooser, as Ka0s Quick Comms
 declares. That line is what the tag's `tools/prune-icons.lua` (a no-op for `all`) and the vendor
-gate read, and the gate then holds `media/icons/` to the whole folder at the branch or tag, each
+gate read, and the gate then holds `libs/LibKa0s/media/icons/` to the whole folder at the branch or tag, each
 set's license files with it. The README's `## Credits` names the three icon sets that ship.
 
 The provenance line is not decoration. `tests/test_vendor_sync.lua` greps this file for it, resolves the tag

@@ -44,8 +44,8 @@ settings canvas with its tab strip and Master-controls composer, the settings sc
 bus message catalog, the spell-name compat reader, the shared drag-to-reorder list,
 the flat dropdowns, the Timeline's line chart, the toast feeds, the holdings tooltip block, the Tooltip page's icon picker and the skin engine (vendored at the tag the `CLAUDE.md` provenance line names). All libraries
 are **vendored** in `libs/` and committed (Ka0s Standard v2.0.0 — externals forbidden); LibKa0s is
-vendored **whole-folder**, because twenty-nine of its thirty majors resolve `LibKa0s-Core-1.0` before
-registering and a per-file copy is how cross-major skew gets manufactured.
+vendored **whole-folder**, because twenty-nine of its thirty-one majors resolve `LibKa0s-Core-1.0` before
+registering (every one but Core itself and Export, which resolves it only when its window is built) and a per-file copy is how cross-major skew gets manufactured.
 
 ---
 
