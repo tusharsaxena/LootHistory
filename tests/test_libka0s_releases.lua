@@ -587,7 +587,7 @@ test("v1.92.0: the vendored minors and the kit revision match the release", func
   local options = modules("LibKa0s-Options-1.0")
   assertEqual(options.OptionsRegistry, 5)
   assertTrue(options.OptionsWidgets >= 45) -- 46 since v1.105.0, pinned there
-  assertEqual(options.OptionsFlow, 3)
+  assertTrue(options.OptionsFlow >= 3) -- 4 since v1.130.0, pinned there
   assertTrue(options.OptionsTabs >= 16) -- 17 since v1.93.0, pinned there
   assertEqual(options.OptionsTabbed, 3)
   assertEqual(options.OptionsKeybinds, 8)
@@ -600,7 +600,7 @@ test("v1.93.0: the vendored minors and the kit revision match the release", func
   assertTrue(lib.MODULES.Options >= 38) -- 39 since v1.123.0, pinned there
   assertTrue(lib.MODULES.OptionsNav >= 6) -- 7 since v1.105.0, pinned there
   assertTrue(lib.MODULES.OptionsTabs >= 17) -- 18 since v1.124.0, pinned there
-  assertEqual(lib.MODULES.OptionsHeader, 1)
+  assertTrue(lib.MODULES.OptionsHeader >= 1) -- 2 since v1.130.0, pinned there
   assertTrue(T.mocks.LibStub("LibKa0s-Compat-1.0", true).MODULES.Compat >= 3) -- 4 since v1.105.0, pinned there
   assertTrue(T.mocks.LibStub("LibKa0s-Slash-1.0", true).MODULES.Slash >= 23) -- Slash 24 since v1.129.0, pinned there
   assertTrue(T.mocks.LibStub("LibKa0s-Launcher-1.0", true).MODULES.Launcher >= 9) -- 11 since v1.105.0, pinned there
@@ -680,7 +680,7 @@ test("v1.108.0: the vendored minors and the kit revision match the release", fun
   assertTrue(modules("LibKa0s-Core-1.0").Core >= 19) -- 20 since v1.112.0, pinned there
   assertTrue(callout.Callout >= 5) -- 6 since v1.109.0, pinned there
   assertTrue(callout.CalloutSettings >= 6) -- CalloutSettings 7 since v1.129.0, pinned there
-  assertEqual(arrow.WaypointArrow, 3)
+  assertTrue(arrow.WaypointArrow >= 3) -- 4 since v1.130.0, pinned there
   assertEqual(arrow.WaypointArrowSettings, 3)
   assertTrue(charts.Charts >= 3) -- Charts 4 since v1.129.0, pinned there
   assertEqual(charts.ChartsRender, 2)
@@ -715,8 +715,7 @@ test("v1.109.0: the vendored minors and the kit revision match the release", fun
   assertEqual(callout.CalloutSound, 1)
   assertTrue(skin.SkinPaintControls >= 20) -- 21 since v1.112.0, pinned there
   assertEqual(skin.SkinPaintNav, 1)
-  assertEqual(options.OptionsCompose, 21)
-  assertEqual(options.OptionsComposeMaster, 1)
+  assertTrue(options.OptionsCompose >= 21); assertTrue(options.OptionsComposeMaster >= 1) -- 22 and 2 since v1.130.0, pinned there
   assertTrue(T.KIT_VERSION >= 59) -- 60 since v1.110.0, pinned there
 end)
 
@@ -878,7 +877,7 @@ test("v1.124.1: the vendored minors and the kit revision match the release", fun
   -- FeedModel, FeedRow, FeedRowFit and FeedPreview moved one minor in v1.125.0, pinned there.
   assertTrue(feed.FeedModel >= 6); assertTrue(feed.FeedRow >= 5)
   assertTrue(feed.FeedRowFit >= 2); assertTrue(feed.FeedPreview >= 2)
-  assertEqual(mods("LibKa0s-Callout-1.0").Callout, 7)
+  assertTrue(mods("LibKa0s-Callout-1.0").Callout >= 7) -- 8 since v1.130.0, pinned there
   assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
@@ -953,13 +952,14 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   assertEqual(w.Widgets, 32); assertEqual(w.WidgetsDragHandle, 19)
   assertEqual(w.WidgetsCopyWindow, 8); assertEqual(w.WidgetsDragPlace, 3)
   local o = mods("LibKa0s-Options-1.0")
-  assertEqual(o.Options, 40); assertEqual(o.OptionsWidgets, 47); assertEqual(o.OptionsAppearance, 8)
+  assertTrue(o.Options >= 40); assertTrue(o.OptionsWidgets >= 47) -- 41 and 48 since v1.130.0, pinned there
+  assertEqual(o.OptionsAppearance, 8)
   assertEqual(o.OptionsMedia, 5); assertEqual(o.OptionsSkinPickerQueue, 2); assertEqual(o.OptionsIconChooser, 2)
   local ib = mods("LibKa0s-IconBrowser-1.0")
   assertEqual(ib.IconBrowser, 4); assertEqual(ib.IconBrowserLease, 1)
   assertEqual(mods("LibKa0s-Slash-1.0").Slash, 24)
   local sim = mods("LibKa0s-Sim-1.0")
-  assertEqual(sim.Sim, 7); assertEqual(sim.SimPanel, 12); assertEqual(sim.SimPanelRender, 5)
+  assertTrue(sim.Sim >= 7); assertTrue(sim.SimPanel >= 12); assertTrue(sim.SimPanelRender >= 5) -- 8, 13 and 6 since v1.130.0, pinned there
   local dl = mods("LibKa0s-DebugLog-1.0")
   assertEqual(dl.DebugLog, 24); assertEqual(dl.DebugLogDiagnostics, 17); assertEqual(dl.DebugLogGates, 2)
   assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 2)
@@ -969,5 +969,27 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-Toast-1.0").Toast, 5)
   local ex = mods("LibKa0s-Export-1.0")
   assertEqual(ex.Export, 1); assertEqual(ex.ExportWindow, 1)
-  assertEqual(T.KIT_VERSION, 72)
+  assertTrue(T.KIT_VERSION >= 72) -- KIT_VERSION 73 since v1.130.0, pinned there
+end)
+
+-- v1.130.0 (2026-12-09, the addon polish's library release, Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH
+-- LG list): Options 41 (O.RefuseInCombat), OptionsWidgets 48 (O.Section opts.parent), OptionsFlow 4 (a stray
+-- no-subgroup row is reported), OptionsHeader 2 (PageHeader layout), OptionsCompose 22 (`needs`, the skin
+-- tooltips' location), OptionsComposeMaster 2 (the Test mode row's default = false); Sim 8 / SimPanel 13 /
+-- SimPanelRender 6 (panel.close = "session"); Callout 8 (tag); WaypointArrow 4 (sampleStrip); the kit to 73
+-- (the secret installers, the prose gate's three skipped stores). No file added, no NEEDS_* floor raised.
+test("v1.130.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.130.0")
+    return lib.MODULES
+  end
+  local o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
+  assertEqual(o.OptionsHeader, 2); assertEqual(o.OptionsCompose, 22); assertEqual(o.OptionsComposeMaster, 2)
+  local sim = mods("LibKa0s-Sim-1.0")
+  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
+  assertEqual(mods("LibKa0s-Callout-1.0").Callout, 8)
+  assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 4)
+  assertEqual(T.KIT_VERSION, 73)
 end)

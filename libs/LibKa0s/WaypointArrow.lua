@@ -54,7 +54,13 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- shadow: `fontColorFromSkin` (default true; the facade's HudTextColor, Use class color ahead of it,
 -- the swatch while off) and `fontShadowFromSkin` (default true, handed to HudFont in place of the
 -- literal false that kept the Font shadow row the player's under every skin).
-local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 3
+-- Minor 4 (LG-11, G-20 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/): the sample's own
+-- TestStrip. With the descriptor's `sampleStrip` (true, the strip's text, or `{ text, icon }`) and a
+-- Widgets major that has TestStrip, ShowSample docks one on the frame (`kind = "test"`,
+-- `dock = "hud"`), and HideSample, Suspend and a take-down with no sample hide it, so the strip never
+-- shows over a real target (preview-mode, *Where the strip sits*; anti-pattern #97). Unset, nothing
+-- differs from minor 3. `SampleStrip()` answers it; `Stats().sampleStrip` whether it shows.
+local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -150,6 +156,7 @@ lib.STRINGS = { DISTANCE = "%d yd", DISTANCE_COMPACT = "%.1fk yd", SAMPLE = "Way
   MENU_SHARE_TIP = "Opens the chat box with a /way line for this waypoint. Press Enter to send it to the channel the box is set to, or edit it first. Nothing is sent until you do.",
   MENU_NO_MAP = "This waypoint has no map point to share or show.",
   MENU_COMBAT = "Not available in combat.",
+  SAMPLE_STRIP = "Test mode: the waypoint arrow shows a sample",   -- minor 4: the sample's strip
 }
 lib.MENU_ITEMS = { "clear", "share", "map", "lock", "reset" }   -- the stock items' ids, in order
 
@@ -876,6 +883,7 @@ end
 -- and nothing re-arms it on the way back, while a hidden frame runs no OnUpdate anyway.
 takeDown = function(S)
   if not S.frame then return end
+  if S.strip and not S.sample then S.strip:Hide() end   -- minor 4: the sample's strip goes with it
   closeMenu(S)
   if S.moving then onDragStop(S) end
   S.frame:SetScript("OnUpdate", nil)
@@ -1083,8 +1091,30 @@ function METHODS:Target()
   return t and t.spec or nil
 end
 
+--- Minor 4: the sample's TestStrip, built once on the frame when the descriptor's `sampleStrip` asks
+--- for it and the Widgets major has TestStrip; nil otherwise. Its text is `sampleStrip` itself (a
+--- string) or its `text` (a table, beside `icon`), else `d.strings.SAMPLE_STRIP`, else STRINGS'.
+local function stripOpts(S, spec)
+  local own = type(spec) == "table" and spec.text or spec
+  return { kind = "test", owner = S.d.skin or S.d.addon, dock = "hud", target = S.frame,
+    text = type(own) == "string" and own or word(S, "SAMPLE_STRIP"),
+    icon = type(spec) == "table" and spec.icon or nil }
+end
+
+local function sampleStrip(S)
+  local spec = S.d.sampleStrip
+  if S.strip or not (spec == true or type(spec) == "string" or type(spec) == "table") then return S.strip end
+  local W = resolve("LibKa0s-Widgets-1.0")
+  if not (W and type(W.TestStrip) == "function") then return nil end
+  local ok, strip = pcall(W.TestStrip, S.frame, stripOpts(S, spec))
+  if not ok then return debugOut(S, "sample strip failed: " .. tostring(strip)) end
+  S.strip = type(strip) == "table" and strip or nil
+  return S.strip
+end
+
 --- Test mode (preview-mode): the arrow at the sample distance and angle, `label` under it while it
---- cannot measure. A real target set before or during it waits under the sample.
+--- cannot measure. A real target set before or during it waits under the sample. From minor 4, with
+--- `d.sampleStrip`, the arrow carries its own TestStrip while the sample shows, so the host owes none.
 function METHODS:ShowSample(label)
   local S = state(self)
   if S.suspended then return false end
@@ -1092,20 +1122,27 @@ function METHODS:ShowSample(label)
   closeMenu(S)   -- its items were the real target's
   S.sample = { label = type(label) == "string" and label or type(own) == "string" and own or lib.STRINGS.SAMPLE }
   present(S)
+  local strip = sampleStrip(S)
+  if strip then strip:Show() end
   return true
 end
 
---- Test mode ended: the sample goes, and a real target is pointed at again.
+--- Test mode ended: the sample goes, and a real target is pointed at again (with the strip hidden
+--- first, minor 4).
 function METHODS:HideSample()
   local S = state(self)
   if not S.sample then return end
   S.sample = nil
+  if S.strip then S.strip:Hide() end
   closeMenu(S)   -- its items were the sample's
   if S.target then return present(S) end
   takeDown(S)
 end
 
 function METHODS:SampleShown() return state(self).sample ~= nil end
+
+--- Minor 4: the sample's TestStrip, or nil (no `d.sampleStrip`, not built yet, or no Widgets major).
+function METHODS:SampleStrip() return state(self).strip end
 
 --- Merge settings in: any key of `SETTINGS`. A value that is not valid reads as the default (never
 --- stored). A shown arrow takes them at once.
@@ -1248,6 +1285,7 @@ function METHODS:Stats()
     color = S.color and { S.color[1], S.color[2], S.color[3] } or nil,
     sample = S.sample ~= nil, target = S.target ~= nil, suspended = S.suspended == true,
     armed = S.frame ~= nil and S.frame:GetScript("OnUpdate") ~= nil,
+    sampleStrip = S.strip ~= nil and S.strip:IsShown() == true,   -- minor 4
   }
 end
 

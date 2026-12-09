@@ -374,6 +374,28 @@ test("Presets tab: Apply preset... asks; Accept keeps it, test mode off, every f
   if not ok then error(err, 0) end
 end)
 
+test("Presets tab: Apply preset... is refused in combat through the library, and its confirm tells the accept the page asked (options-ui-§2)", function()
+  -- red under: the press without O.RefuseInCombat (a confirm raised mid-pull), or TPr.Confirm called
+  -- without `panel`, so the accept could not refuse (tests/test_refuse_combat.lua pins the accept).
+  local popups = {}
+  local real, realCombat = M.StaticPopup_Show, M.InCombatLockdown
+  M.StaticPopup_Show = function(which, a, b, data) popups[#popups + 1] = { which, a, b, data }; return {} end
+  local ok, err = pcall(function()
+    onTab()
+    pick("expert")
+    M.InCombatLockdown = function() return true end
+    quietly(function() live("Button", APPLY_TEXT):__fire("OnClick") end)
+    M.InCombatLockdown = realCombat
+    assertEqual(#popups, 0, "no confirm is raised in combat")
+    live("Button", APPLY_TEXT):__fire("OnClick")
+    assertEqual(#popups, 1, "out of combat the press asks")
+    assertTrue(popups[1][4] and popups[1][4].panel == true, "the confirm carries panel = true")
+  end)
+  M.StaticPopup_Show, M.InCombatLockdown = real, realCombat
+  O.__combatHook(false)
+  if not ok then error(err, 0) end
+end)
+
 --- `v` as one comparable string, table keys sorted.
 local function ser(v)
   if type(v) ~= "table" then return tostring(v) end

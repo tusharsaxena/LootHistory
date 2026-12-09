@@ -41,11 +41,17 @@ local CELL_PAD = 4
 
 --- Show the tooltip descriptor `kind`, `a`, `b` for `owner`: "item" (a = link), "currency" (a = id),
 --- "text" (a = title, b = body) or "lines" (a = title, b = Compat.ShowLinesTooltip's rows). Answers
---- false, drawing nothing, while stood down or for an empty descriptor.
+--- false, drawing nothing, while stood down or for an empty descriptor. While the farm sample is up a
+--- sample item shows the sample tooltip (test-sim TS-1): its id is made up, so the client's tooltip
+--- would name another item.
 function FL.ShowTip(owner, kind, a, b)
   if NS.IsStoodDown() or a == nil then return false end
   local C = NS.Compat
-  if kind == "item" then return C.ShowItemTooltip(owner, a, "body") end
+  if kind == "item" then
+    local id = NS.State.testFarm and tostring(a):match("item:(%d+)")
+    if id and NS.TestData.ShowSampleTooltip(owner, "i:" .. id, "body", true) then return true end
+    return C.ShowItemTooltip(owner, a, "body")
+  end
   if kind == "currency" then return C.ShowCurrencyTooltip(owner, a, "body") end
   if kind == "text" then return C.ShowTextTooltip(owner, a, b, "body") end
   if kind == "lines" then return C.ShowLinesTooltip(owner, a, b, "body") end

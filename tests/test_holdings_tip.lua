@@ -568,9 +568,28 @@ end)
 test("HoldingsTip: the Include row names the client's account holder", function()
   local row = NS.Schema:FindRow("settings.tooltip.warband")
   assertEqual(row.label, T.forever and "Include the Account" or "Include the Warband")
-  assertEqual(row.page, "Tooltip"); assertEqual(row.group, "General"); assertEqual(row.subgroup, nil)
+  assertEqual(row.page, "Tooltip"); assertEqual(row.group, "General"); assertEqual(row.subgroup, "Lines")
   local cont = NS.Schema:FindRow("settings.tooltip.containers").tooltip
   assertEqual(cont:find("warband bank", 1, true) ~= nil, WARBAND_BANK == true)
+end)
+
+test("HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Display, each contiguous", function()
+  -- red under: a row after the lead switch with no subgroup (options-ui-§7: only the master switch sits
+  -- unheaded), a subgroup split by another (its heading draws twice), Show the Total line parted from its
+  -- 2-or-more rule again, or Only while holding back on a solo line (settings rework 2026-12-09, D4).
+  local order, runs, last = {}, 0, false
+  for _, row in ipairs(NS.Schema.Schema) do
+    if row.page == "Tooltip" and row.group == "General" then
+      order[#order + 1] = (row.subgroup or "-") .. ":" .. row.path:sub(#"settings.tooltip." + 1)
+      if row.subgroup ~= last then runs, last = runs + 1, row.subgroup end
+    end
+  end
+  assertEqual(table.concat(order, ","), table.concat({ "-:enabled", "Lines:containers", "Lines:warband",
+    "Lines:showTotal", "Lines:totalMin2", "Lines:showHint", "Display:modifier", "Display:separator",
+    "Display:headerSize" }, ","))
+  assertEqual(runs, 3, "the lead switch, then two contiguous subsections")
+  assertEqual(NS.Schema:FindRow("settings.tooltip.modifier").solo, nil, "pairs with Separator line")
+  assertEqual(NS.SchemaTooltip.LINES_SUBGROUP, "Lines"); assertEqual(NS.SchemaTooltip.DISPLAY_SUBGROUP, "Display")
 end)
 
 -- ── the hooks and the target ──────────────────────────────────────────────────────────────────

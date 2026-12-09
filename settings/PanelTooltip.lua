@@ -45,14 +45,19 @@ if type(StaticPopupDialogs) == "table" then
     text = "Put the tooltip's container order, hidden containers, icons, icon size and layout back to their defaults?",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function() TT.ResetLayout() end,
+    OnAccept = function()
+      if O.RefuseInCombat("reset", "tooltip layout") then return end   -- options-ui-§2
+      TT.ResetLayout()
+    end,
     timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
     preferredIndex = 3,
   }
 end
 
 --- The Reset tooltip layout button's click: asks first, or resets at once where nothing can ask.
+--- Refused in combat through the library first (options-ui-§2, LibKa0s Options 41); the accept asks again.
 function TT.ConfirmReset()
+  if O.RefuseInCombat("reset", "tooltip layout") then return end
   if type(StaticPopup_Show) == "function" then
     StaticPopup_Show("KA0S_LOOTHISTORY_RESET_TIP_LAYOUT")
   else

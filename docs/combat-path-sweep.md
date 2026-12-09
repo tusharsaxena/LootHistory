@@ -239,34 +239,37 @@ Auctionator, TSM and Oribos) that is exactly **four small tables per kept line**
 changes only when the player edits the Price sources table in settings. The obvious repair is to
 memoize it and refresh on a settings change.
 
-It is not being taken, and the reason is the exemption itself rather than an argument about size.
-**There is no `tests/perf.lua` here in which to add a scenario, and by the register's own terms
-there is not going to be one** — so the number that would decide this cannot be produced, and
-"four tables is cheap" would be the same unmeasured assertion the exemption exists to refuse. What is
+It was not taken while the exemption stood, and the reason was the exemption itself rather than an
+argument about size: there was no `tests/perf.lua` in which to add a scenario, so the number that
+would decide this could not be produced, and "four tables is cheap" would have been the same
+unmeasured assertion the exemption existed to refuse. The exemption ended on 2026-10-06 and
+`tests/perf.lua` exists now, but none of its scenarios measures `wantedByProvider`, so the number is
+still unproduced. What is
 already on that line makes the guess a bad bet in any case: `NS.Compat.GetItemExtras`
 (called from `lootLine`, `modules/Collector.lua`) walks a `C_TooltipInfo` build line by line, and `GatherAll` then makes
 one `pcall`ed call into every installed pricing addon. A memo would also buy real state — an
 invalidation path, and a cached table handed out to three third-party fetchers — against a saving
-nobody in this repo can size.
+nobody has sized yet.
 
 So it is left alone deliberately. `LOOTHISTORY-R-10`, 2026-09-08; the collection plan gates it on
-"a scenario that measures it, added first — otherwise skip", and that gate cannot open here.
+"a scenario that measures it, added first — otherwise skip". With `tests/perf.lua` in place that
+gate can open, and the scenario has not been written.
 
-**What re-opens it:** the exemption ending — the trigger on [performance.md](performance.md#what-re-arms-the-wiring) — which brings a harness with
-it, or `wantedByProvider` acquiring a caller that runs more often than once per kept loot line.
+**What re-opens it:** a `tests/perf.lua` scenario that measures it, or `wantedByProvider` acquiring
+a caller that runs more often than once per kept loot line.
 
-## What re-arming would reuse
+## What the harness reuses
 
-**The teardown machinery exists anyway, and it is the DISABLE path's.** `slash-commands-§7` builds
-the stand-down on the same seam performance-§6's suspend would have used, and this addon has that
+**The teardown machinery is the DISABLE path's.** `slash-commands-§7` builds
+the stand-down on the same seam performance-§6's suspend uses, and this addon has that
 seam: `core/LifecycleSetup.lua`'s `NS.StandDown` / `NS.StandUp`, behind one `LibKa0s-Lifecycle-1.0`
-latch. The latch takes named **holds**, and `NS.HOLD_PERF` is published and honored although nothing
-here takes it — so if this exemption is ever re-examined, arming the harness is a registration
-rather than a second teardown path written beside the first. A parallel lifecycle mechanism is the
-anti-pattern (`anti-patterns #85`), and declining the harness is not a license to grow one.
+latch. The latch takes named **holds**, and since the exemption ended LibKa0s-Perf's Suspend takes
+the `perf` hold (`NS.HOLD_PERF`; the `lifecycle` field of `core/PerfSetup.lua`'s descriptor), so
+arming the harness was a registration rather than a second teardown path written beside the first.
+A parallel lifecycle mechanism is the anti-pattern (`anti-patterns #85`).
 `tests/test_disabled.lua` drives both holds through the latch, so the invariant that matters —
-releasing one hold must not resurrect an addon the other is still holding down — is under test here
-today. See [disabled-state.md](disabled-state.md). `libs/LibKa0s/` is
-still vendored **whole** — `Perf.lua`, `PerfSampler.lua`, `PerfCommands.lua` and `PerfPanel.lua` included — because the folder is copied
-whole or not at all (library-stack-§7, anti-pattern #48), and `perf` stays a reserved verb
-(slash-commands-§2): it is simply never registered, so it can never come to mean anything else here.
+releasing one hold must not resurrect an addon the other is still holding down — is under test, and
+`tests/test_perf.lua` drives the `perf` hold through the harness. See [disabled-state.md](disabled-state.md). `libs/LibKa0s/` is
+vendored **whole** — `Perf.lua`, `PerfSampler.lua`, `PerfCommands.lua` and `PerfPanel.lua` included — because the folder is copied
+whole or not at all (library-stack-§7, anti-pattern #48), and `perf` is the reserved verb
+(slash-commands-§2), registered in `NS.COMMANDS` as `/lh perf`.

@@ -249,6 +249,42 @@ test("Panel: the History tab holds retention, the storage readout and the purge"
   homeTab(ctx)
 end)
 
+
+-- ── OptionsFlow 4's stray-row report stays silent (G-39, LibKa0s v1.130.0) ──────────────────
+
+test("Panel: no setting row draws as a stray under a subsection (OptionsFlow 4's report stays silent)", function()
+  -- OptionsFlow minor 4 reports, through geterrorhandler, a drawn row with no `subgroup` that follows
+  -- a subsection in the same group: it draws under that heading, which options-ui-§7 forbids. Toasts >
+  -- Behavior shipped six such rows until the 2026-12-09 settings rework (settings/SchemaToasts.lua's
+  -- ON_SCREEN_SUBGROUP). Two halves: the schema itself, every page's group in declaration order (per
+  -- feed on Toasts), and the library's own report over every General tab, rendered for real.
+  -- red under: a row without `subgroup` added after a subgrouped one in any group.
+  local seen, last, strays = {}, {}, {}
+  for _, row in ipairs(NS.Schema.Schema) do
+    local key = tostring(row.page) .. "/" .. tostring(row.feed or "") .. "/" .. tostring(row.group)
+    if not row.skipRender then
+      if row.subgroup ~= nil then
+        last[key] = row.subgroup
+      elseif last[key] ~= nil and not seen[key] then
+        seen[key] = true
+        strays[#strays + 1] = key .. ": " .. tostring(row.path) .. " after " .. tostring(last[key])
+      end
+    end
+  end
+  assertEqual(table.concat(strays, "; "), "", "a row with no subgroup follows a subsection")
+
+  local reports, realGet = {}, mocks.geterrorhandler
+  mocks.geterrorhandler = function() return function(msg) reports[#reports + 1] = tostring(msg) end end
+  local ok, err = pcall(function()
+    local ctx = NS.Panel.general
+    for i = 2, #STRIP do clickTab(mocks.__subcategories["General"], ctx, i) end
+    homeTab(ctx)
+  end)
+  mocks.geterrorhandler = realGet
+  if not ok then error(err, 0) end
+  assertEqual(table.concat(reports, " | "), "", "the library reported a stray row on a General tab")
+end)
+
 -- ── the History tab's live readout coalesces RecordAdded (LOOTHISTORY-R-03) ──────────────────
 --
 -- The defect issue #27 closed in the Browser and in Analytics, left behind on the third consumer.

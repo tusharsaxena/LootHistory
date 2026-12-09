@@ -263,14 +263,18 @@ if type(StaticPopupDialogs) == "table" then
     button1 = YES or "Yes",
     button2 = NO or "No",
     OnAccept = function(_, data)
-      if data then TLP.ResetKind(data.fid, data.kind); redraw() end
+      if not data or O.RefuseInCombat("reset", data.fid, data.kind) then return end   -- options-ui-§2
+      TLP.ResetKind(data.fid, data.kind); redraw()
     end,
     timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
     preferredIndex = 3,
   }
 end
 
-local function confirmResetKind(fid, kind)
+--- Reset <type> layout's press: refused in combat through the library (options-ui-§2, LibKa0s
+--- Options 41), then asks first, or resets at once where nothing can ask. The accept asks again.
+function TLP.ConfirmResetKind(fid, kind)
+  if O.RefuseInCombat("reset", fid, kind) then return end
   if type(StaticPopup_Show) == "function" then
     StaticPopup_Show("KA0S_LOOTHISTORY_RESET_TOAST_LAYOUT", L[KIND_LABEL[kind]]:lower(), nil, { fid = fid, kind = kind })
   else
@@ -289,7 +293,7 @@ local function copyAndReset(ctx, fid, kind)
       onClick = function() if TLP.CopyTo(fid, kind, copyTarget) then redraw() end end },
     { text = L["Reset %s layout"]:format(L[KIND_LABEL[kind]]:lower()),
       tooltip = L["Put this type's layout back to its default, as the toast looked before any edit. Asks first."],
-      onClick = function() confirmResetKind(fid, kind) end })
+      onClick = function() TLP.ConfirmResetKind(fid, kind) end })
 end
 
 --- Run `edit(layout, slotTable)` on the selected slot of the shown type and write the result.

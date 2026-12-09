@@ -8,8 +8,8 @@ local PD = NS.defaults.profile
 
 -- The Tooltip page's rows (#34b, spec docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md
 -- section 2; D33): the holdings block in item and currency tooltips (modules/HoldingsTip.lua). Two
--- tabs, General first (options-ui-§13): whether and when the block shows and what closes it, then how
--- each holder's containers are drawn. The six rows that lived under General > Interface > Holdings in
+-- tabs, General first (options-ui-§13): the lead switch, then Lines (which lines the block lists) and
+-- Display (when it shows and how it looks), then how each holder's containers are drawn. The six rows that lived under General > Interface > Holdings in
 -- tooltips moved here unchanged in path, so no profile migrates. Every row's default READS
 -- defaults/Profile.lua (savedvariables-§2), and every write sends the one reason, SETTINGS_CHANGED
 -- `tooltip`, which HoldingsTip's hot-path cache re-reads.
@@ -21,6 +21,10 @@ local PD = NS.defaults.profile
 local PAGE = "Tooltip"
 ST.PAGE = PAGE
 ST.TABS = { "General", "Containers" }
+-- The General tab's two subsections under its unheaded lead switch (options-ui-§7): which lines the
+-- block lists, then when and how it shows.
+local LINES, DISPLAY = "Lines", "Display"
+ST.LINES_SUBGROUP, ST.DISPLAY_SUBGROUP = LINES, DISPLAY
 
 -- The location clauses (options-ui-§21): the ledger switch is on the General PAGE (this page has a
 -- General tab of its own), and the Containers rows' parents are on this page's General tab.
@@ -58,7 +62,13 @@ end
 -- ── General ──────────────────────────────────────────────────────────────────────────────────
 
 local function generalRows(out)
-  local function r(leaf, spec) out[#out + 1] = row("General", leaf, spec) end
+  local function r(leaf, spec, sub)
+    spec.subgroup = sub
+    out[#out + 1] = row("General", leaf, spec)
+  end
+  -- The lead switch draws unheaded (options-ui-§7); every other row sits under Lines or Display
+  -- (settings rework 2026-12-09, D4). Each subgroup's rows stay contiguous, so no heading draws twice,
+  -- and the Total line sits beside the 2-or-more rule that qualifies it.
   r("enabled", { type = "bool", widget = "CheckBox", label = "Show holdings in item and currency tooltips",
     tooltip = "List who on your account holds the item or currency under the mouse, and how many. "
       .. NEEDS_LEDGER })
@@ -66,41 +76,41 @@ local function generalRows(out)
     tooltip = "Split each holder's count into bags, equipped, bank, mail and auction house"
       .. (C.FEATURE.warbandBank and ", and the warband bank" or "")
       .. ", each shown as an icon and a count. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, LINES)
   r("warband", { type = "bool", widget = "CheckBox", label = "Include the " .. C.ACCOUNT.holder,
     tooltip = "Add a line for what your " .. C.ACCOUNT.holder:lower() .. " holds"
       .. (C.FEATURE.warbandBank and ": the warband bank and account-wide currencies" or ": account-wide currencies")
       .. ". " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
-  r("totalMin2", { type = "bool", widget = "CheckBox", label = "Show the Total only with 2 or more holders",
-    tooltip = "Off: a Total line closes every block, even with one holder. " .. NEEDS_LEDGER .. " "
-      .. NEEDS_ENABLED,
-    disabledIf = offBlock })
-  r("modifier", { type = "string", widget = "Dropdown", values = C.TOOLTIP_MODIFIER_OPTIONS, solo = true,
-    label = "Only while holding",
-    tooltip = "Show the block only while this key is held. None: always. " .. NEEDS_LEDGER .. " "
-      .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, LINES)
   r("showTotal", { type = "bool", widget = "CheckBox", label = "Show the Total line",
     tooltip = "Close the block with the count over every holder. Show the Total only with 2 or more "
       .. "holders still applies. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, LINES)
+  r("totalMin2", { type = "bool", widget = "CheckBox", label = "Show the Total only with 2 or more holders",
+    tooltip = "Off: a Total line closes every block, even with one holder. " .. NEEDS_LEDGER .. " "
+      .. NEEDS_ENABLED,
+    disabledIf = offBlock }, LINES)
   -- The Open in Loot History hint (#34, D28).
   r("showHint", { type = "bool", widget = "CheckBox", label = "Show the \"open in Loot History\" hint",
     tooltip = "End an item's block with the key that opens it in Loot History. "
       .. "Shows nothing while Open in Loot History has no key (Ctrl-Alt-L by default; the General page > Keybindings). "
       .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, LINES)
+  r("modifier", { type = "string", widget = "Dropdown", values = C.TOOLTIP_MODIFIER_OPTIONS,
+    label = "Only while holding",
+    tooltip = "Show the block only while this key is held. None: always. " .. NEEDS_LEDGER .. " "
+      .. NEEDS_ENABLED,
+    disabledIf = offBlock }, DISPLAY)
   -- The separator and the header's size (#34b, D34, D35; modules/HoldingsTip.lua).
   r("separator", { type = "bool", widget = "CheckBox", label = "Separator line",
     tooltip = "Draw a thin line above the Loot History header, between the tooltip's own text and the "
       .. "block. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, DISPLAY)
   r("headerSize", { type = "number", widget = "Slider", min = C.TIP_HEADER_SIZE_MIN, max = C.TIP_HEADER_SIZE_MAX,
     step = 1, label = "Header size increase (px, 0 = same)",
     tooltip = "How many pixels larger than the tooltip's text the Loot History header is drawn. "
       .. "0: the same size. " .. NEEDS_LEDGER .. " " .. NEEDS_ENABLED,
-    disabledIf = offBlock })
+    disabledIf = offBlock }, DISPLAY)
 end
 
 -- ── Containers ───────────────────────────────────────────────────────────────────────────────

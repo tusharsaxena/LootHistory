@@ -579,8 +579,10 @@ test("Test mode: the History sample's items are the client's own names and item 
   for _, n in ipairs(NS.BrowserTable.TestSample.itemNames) do names[n] = true end
   assertEqual(#NS.BrowserTable.TestSample.itemNames, 30, "thirty items on each client")
   for _, r in ipairs(NS.BrowserTable:BuildTestData()) do
-    -- A reputation row names its faction, not an item (rep-appearance spec §6.1).
-    assertTrue(r.kind == "REPUTATION" or names[r.itemName], "a row names an item off the sample: " .. tostring(r.itemName))
+    -- A reputation row names its faction, not an item (rep-appearance spec §6.1); a currency or gold
+    -- row its currency or Gold (test-sim TS-5).
+    local notItem = r.kind == "REPUTATION" or r.kind == "CURRENCY" or r.kind == "GOLD"
+    assertTrue(notItem or names[r.itemName], "a row names an item off the sample: " .. tostring(r.itemName))
     if r.itemLevel then lo, hi = math.min(lo, r.itemLevel), math.max(hi, r.itemLevel) end
   end
   -- red under: one Retail list and Midnight's item levels (560 and up) on WoW Forever.
@@ -632,6 +634,24 @@ local function assertSampleLookRow(r)
   assertTrue(type(r.sourceID) == "number" and r.quantity == 1 and r.vendorPrice == nil)
 end
 
+-- The currency and gold rows follow the progress rows (test-sim TS-5): every row after the last
+-- progress row is one. Named helpers like the two above (the release gate: CCN 15).
+local function assertSampleTailRows(data)
+  local last = 0
+  for i, r in ipairs(data) do if r.kind == "REPUTATION" or r.kind == "APPEARANCE" then last = i end end
+  assertEqual(data[last].kind, CLIENT == "forever" and "REPUTATION" or "APPEARANCE", "the progress rows' last")
+  for i = last + 1, #data do
+    assertTrue(data[i].kind == "CURRENCY" or data[i].kind == "GOLD", "only currency and gold rows after them")
+  end
+end
+-- The first two reputation rows belong to the first two sample characters.
+local function assertSampleRepOwners(reps)
+  local roster = NS.SampleCharacters()
+  if roster[2] then
+    assertEqual(reps[1].char, roster[1].fullName); assertEqual(reps[2].char, roster[2].fullName)
+  end
+end
+
 test("Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated", function()
   local data = NS.BrowserTable:BuildTestData()
   local reps, looks, renown = {}, {}, false
@@ -647,9 +667,6 @@ test("Test mode: the History sample ends with its fixed progress rows, Retail's 
   assertEqual(#reps, CLIENT == "forever" and 2 or 3)
   assertEqual(renown, CLIENT == "retail", "the renown row is Retail's")
   assertEqual(#looks, CLIENT == "forever" and 0 or 2, "appearances only where the feature is")
-  assertEqual(data[#data].kind, CLIENT == "forever" and "REPUTATION" or "APPEARANCE", "the progress rows come last")
-  local roster = NS.SampleCharacters()
-  if roster[2] then
-    assertEqual(reps[1].char, roster[1].fullName); assertEqual(reps[2].char, roster[2].fullName)
-  end
+  assertSampleTailRows(data)
+  assertSampleRepOwners(reps)
 end)

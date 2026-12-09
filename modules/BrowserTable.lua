@@ -578,8 +578,10 @@ end
 
 -- Test mode's rows carry no item link (the sample's names are made up), so a hover gets a plain
 -- tooltip instead: the name in its quality color, "Type · SubType", the INFERRED note, a gray
--- "Test-mode sample" and the menu hint (no link, so nothing to shift-click).
-function BrowserTable.ShowSampleTooltip(owner, r)
+-- "Test-mode sample" and the menu hint (no link, so nothing to shift-click). The Holdings tab and the
+-- farm windows show it for a sample item too (NS.TestData.ShowSampleTooltip, test-sim TS-1): `place`
+-- is the Compat placement, and `noHint` drops the menu hint where the element has no menu.
+function BrowserTable.ShowSampleTooltip(owner, r, place, noHint)
   local qr, qg, qb = qualityColor(r.quality)
   local lines = { { r.itemName or "?", qr, qg, qb } }
   if r.itemType and r.itemType ~= "" then
@@ -588,8 +590,8 @@ function BrowserTable.ShowSampleTooltip(owner, r)
   end
   if r.confidence == "INFERRED" then lines[#lines + 1] = tipLine("Source inferred (uncertain).", "gtip.muted") end
   lines[#lines + 1] = tipLine("Test-mode sample", "gtip.muted")
-  lines[#lines + 1] = tipLine("Right-click for options", "gtip.muted")
-  return NS.Compat.ShowTintedTooltip(owner, lines)
+  if not noHint then lines[#lines + 1] = tipLine("Right-click for options", "gtip.muted") end
+  return NS.Compat.ShowTintedTooltip(owner, lines, place)
 end
 
 -- A data row whose Character cell is cut off gets the holder's whole name (owner ruling F2), beside
@@ -1187,14 +1189,14 @@ function BrowserTable:RowMenuItems(record)
     { label = "Blacklist item", icon = "ban",
       enabled = record.itemID ~= nil and NS.Util.RowKind(record) == C.Kind.ITEM, fn = function()
         if NS.Filters and NS.Filters:AddBlacklist(record.itemID) and NS.Format then
-          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Blacklist.",
+          NS.Format("blacklisted %s. Manage on the General page > Filters > Blacklist.",
             record.itemName or ("item " .. tostring(record.itemID)))
         end
       end },
     -- Blacklist this currency: stop recording future loots of this currency id. Point-in-time.
     { label = "Blacklist currency", icon = "ban", enabled = record.currencyID ~= nil, fn = function()
         if NS.Filters and NS.Filters:AddCurrencyBlacklist(record.currencyID) and NS.Format then
-          NS.Format("blacklisted %s. Manage in Settings > General > Filters > Currency blacklist.",
+          NS.Format("blacklisted %s. Manage on the General page > Filters > Currency blacklist.",
             record.itemName or ("currency " .. tostring(record.currencyID)))
         end
       end },

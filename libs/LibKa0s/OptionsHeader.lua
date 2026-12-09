@@ -19,7 +19,11 @@ if not lib then return end
 
 -- Minor 1: the header block and the secondary strip, moved here unchanged from OptionsTabs.lua (its
 -- minor 17).
-local HEADER_MINOR = 1
+-- Minor 2: O.PageHeader takes `spec.layout` ("Flow", "List" or "Fill") and hands the builder an
+-- AceGUI SimpleGroup the library parents, shows, sizes, re-flows and releases one render late, as a
+-- third argument, and returns it second (THE BAND'S GROUP, below; LG-06, G-36 of
+-- Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH). Without `layout` nothing moves.
+local HEADER_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -36,11 +40,69 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 
 local L = lib.LAYOUT
 
+-- THE BAND'S GROUP (minor 2). A library row widget (O.IconChooser, a RenderGrid make) draws only into
+-- an AceGUI container, and the band frame is a plain Frame, so five hosts bridged the two by hand: a
+-- SimpleGroup parented to the frame, sized, re-flowed on a resize and released at the next render,
+-- two of them shipping the in-game miss where AceGUI's pool hands back a SimpleGroup still HIDDEN
+-- from its last owner and nothing re-shows it. `layout` makes that bridge the library's.
+--
+-- RELEASED ONE RENDER LATE. The group a render drew is hidden by the next PageHeader on that page and
+-- held in one slot, and released by the one after, OnSizeChanged cleared first. A widget in the band
+-- whose own callback started the re-render (a create box's Enter) is therefore never pooled while
+-- that callback is still on the stack, and at most one hidden group waits. This lives here rather
+-- than in OptionsTabs.lua's releaseChrome so that file's minor does not move; the band frame the
+-- group sits on is hidden by releaseChrome either way.
+local LAYOUTS = { Flow = true, List = true, Fill = true }
+
 --- The header block and the secondary strip for instance `O`. `h` is OptionsTabs.lua's helper table.
 function lib.__AttachHeader(O, h)
   local print, skin, releaseChrome, releaseStaleBanner = h.print, h.skin, h.releaseChrome, h.releaseStaleBanner
   local releaseLedger, newTabButton, dressTab = h.releaseLedger, h.newTabButton, h.dressTab
   local frameWidth, drawChromeDivider, tabArtHeight = h.frameWidth, h.drawChromeDivider, h.tabArtHeight
+
+  --- Release a band group: its size hook first, so a pooled frame carries no closure over this ctx.
+  local function releaseGroup(group)
+    if group.frame and group.frame.SetScript then group.frame:SetScript("OnSizeChanged", nil) end
+    if O.AceGUI and O.AceGUI.Release then O.AceGUI:Release(group) end
+  end
+
+  --- Advance the page's two slots: release the group two renders old, hide and hold the last one.
+  local function rotateGroups(ctx)
+    local stale = rawget(ctx, "__staleHeaderGroup")
+    ctx.__staleHeaderGroup = nil
+    if stale then releaseGroup(stale) end
+    local live = rawget(ctx, "__headerGroup")
+    ctx.__headerGroup = nil
+    if live then
+      if live.frame then live.frame:Hide() end
+      ctx.__staleHeaderGroup = live
+    end
+  end
+
+  --- A SimpleGroup of `layout` filling `frame`, shown, sized, with a re-flow on resize that only the
+  --- page's live group answers. nil without AceGUI.
+  local function bandGroup(ctx, frame, layout)
+    if not (O.AceGUI and O.AceGUI.Create) then return nil end
+    local group = O.AceGUI:Create("SimpleGroup")
+    group:SetLayout(layout)
+    local gf = group.frame
+    gf:SetParent(frame)
+    gf:ClearAllPoints()
+    gf:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    gf:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    gf:Show()
+    local w = frame.GetWidth and frame:GetWidth()
+    if type(w) == "number" and w > 0 then group:SetWidth(w) end
+    gf:SetScript("OnSizeChanged", function(_, width)
+      if rawget(ctx, "__headerGroup") ~= group then return end
+      if type(width) == "number" and width > 0 and type(group.content) == "table" then
+        group.content.width = width
+      end
+      group:DoLayout()
+    end)
+    ctx.__headerGroup = group
+    return group
+  end
 
   --- A host-drawn block pinned above the tab strip and the scroll, in the band the page banner
   --- occupies (options-ui-§14). The library owns the band arithmetic; the host owns everything
@@ -53,8 +115,9 @@ function lib.__AttachHeader(O, h)
   --- reset, delete) are all page-wide. O.PageBanner draws exactly one Dropdown and is documented as
   --- the page's ONLY picker, so what is generalized here is the BAND, not the banner.
   ---
-  --- `spec` = { height = <number>, build = function(ctx, frame) end, divider = <boolean, default
-  --- true> }. Returns the frame, or nil having drawn nothing.
+  --- `spec` = { height = <number>, build = function(ctx, frame[, group]) end, divider = <boolean,
+  --- default true>, layout = <"Flow"|"List"|"Fill", minor 2> }. Returns the frame and the band's group
+  --- (nil without `layout`), or nil having drawn nothing.
   ---
   --- A page draws AT MOST ONE chrome block: this and O.PageBanner both release the chrome band and
   --- both write ctx.__bannerHeight, so the second call wins rather than stacking a second band. A
@@ -63,12 +126,29 @@ function lib.__AttachHeader(O, h)
   ---
   --- Draw it BEFORE the strip, for the reason PageBanner gives: the strip's reservation reads
   --- ctx.__bannerHeight, and called the other way round it would not know about it.
+  ---
+  --- `spec.layout` (minor 2): "Flow", "List" or "Fill". With it, and AceGUI present, the builder is
+  --- called as build(ctx, frame, group) with a SimpleGroup of that layout filling the frame, and the
+  --- call returns `frame, group`. Without it (or any other value) build(ctx, frame) as before and no
+  --- group; with it but no AceGUI, build(ctx, frame, nil). Feature-detect with
+  --- `lib.MODULES.OptionsHeader >= 2`.
+  -- The host's builder, pcall'd and reported (O.PageHeader's comment says why), handed the band's
+  -- group third only when `spec.layout` asked for one.
+  local function runBuilder(ctx, spec, frame, layout, group)
+    if type(spec.build) ~= "function" then return end
+    local ok, err
+    if layout then ok, err = pcall(spec.build, ctx, frame, group)
+    else ok, err = pcall(spec.build, ctx, frame) end
+    if not ok then print(lib.STRINGS.HEADER_FAILED:format(tostring(err))) end
+  end
+
   function O.PageHeader(ctx, spec)
     if not (ctx and ctx.chrome and spec) then return nil end
     local height = tonumber(spec.height)
     if not (height and height > 0) then return nil end
 
     releaseChrome(ctx)
+    rotateGroups(ctx)
 
     -- ONE FRAME PER PAGE (minor 4), from a pool of one held on the ctx, for the reason
     -- drawContentPanel gives for its panel: until minor 4 this was a CreateFrame per render, and
@@ -97,15 +177,15 @@ function lib.__AttachHeader(O, h)
     -- pcall'd and REPORTED, for the reason every host callback in this file is: the builder reaches
     -- into live addon state, and a raise inside the render pass would cost the strip and the whole
     -- page under it rather than the block.
-    if type(spec.build) == "function" then
-      local ok, err = pcall(spec.build, ctx, frame)
-      if not ok then print(lib.STRINGS.HEADER_FAILED:format(tostring(err))) end
-    end
+    local layout = LAYOUTS[spec.layout] and spec.layout or nil
+    local group = layout and bandGroup(ctx, frame, layout) or nil
+    runBuilder(ctx, spec, frame, layout, group)
+    if group then group:DoLayout() end
     -- After the builder, not before: a builder that makes a Dropdown of its own must not be handed
     -- back the banner's, which may still be running its callback (see releaseStaleBanner).
     releaseStaleBanner(ctx)
 
-    return frame
+    return frame, group
   end
 
   --- A SECONDARY tab strip, drawn inside the scroll as ordinary page content (options-ui-§13).

@@ -127,13 +127,20 @@ if type(StaticPopupDialogs) == "table" then
     text = "Put every setting of the %s back to its default?",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function(_, data) if data and data.fid then TP.ResetFeed(data.fid) end end,
+    OnAccept = function(_, data)
+      if not (data and data.fid) then return end
+      if O.RefuseInCombat("reset", data.fid) then return end   -- options-ui-§2: asked again on the accept
+      TP.ResetFeed(data.fid)
+    end,
     timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
     preferredIndex = 3,
   }
 end
 
-local function confirmReset(fid)
+--- Reset feed...'s press: refused in combat through the library (options-ui-§2, LibKa0s Options 41),
+--- then asks first, or resets at once where nothing can ask. The accept asks the refusal again.
+function TP.ConfirmReset(fid)
+  if O.RefuseInCombat("reset", fid) then return end
   local label = C.TOAST_FEED_LABEL[fid]:lower()
   if type(StaticPopup_Show) == "function" then
     StaticPopup_Show("KA0S_LOOTHISTORY_RESET_FEED", label, nil, { fid = fid })
@@ -160,7 +167,7 @@ local function bannerActs()
       onClick = guarded(function() TP.ToggleUnlock(fid) end) },
     { text = L["Reset feed\226\128\166"],
       tooltip = L["Put every setting of this feed back to its default. Asks first."],
-      onClick = function() confirmReset(fid) end },
+      onClick = function() TP.ConfirmReset(fid) end },
   }
 end
 

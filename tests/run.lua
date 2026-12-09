@@ -98,12 +98,12 @@ local SUITES = {
   -- The four independent test-mode parts and the Master controls test-all act (#50, F68, F69).
   -- After test_locks; it opens the History window and the farm panel and closes them again.
   "test_testmode",
-  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_views", "test_panel", "test_panel_filters", "test_panel_auction",
+  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_testsim_data", "test_views", "test_panel", "test_panel_filters", "test_panel_auction",
   -- The General page's Keybindings tab (options-ui-§20). After the panel suites, which build the page.
   "test_panel_keybinds",
   -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
   -- register and first show the page.
-  "test_panel_tooltip",
+  "test_panel_tooltip", "test_refuse_combat",
   -- The skin seam (core/SkinSetup.lua, skinning-§3): the owner, the appearance rows, the Appearance
   -- tab's place and one pick's single repaint. After the panel suites, which build the page; before
   -- test_profiles, and it leaves the harness on `Default` and the skin on Ka0s Default.
@@ -240,7 +240,7 @@ local SUITES = {
   "test_sim_world",
   -- modules/SimDrivers.lua, the event and hook drivers (LootHistory#37). After test_sim_world.
   "test_sim_drivers",
-  -- modules/SimScenario.lua end to end (LootHistory#37): the six scenarios through the real engine,
+  -- modules/SimScenario.lua end to end (LootHistory#37): the seven scenarios through the real engine,
   -- by step and by run, against the mock's solo answers (the DW-90 regression). After
   -- test_sim_drivers, with the addon brought up; every case stops its session.
   "test_sim_e2e",

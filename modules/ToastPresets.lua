@@ -349,13 +349,15 @@ function TPr.ApplyAndSay(id, from)
 end
 
 --- Ask first (StaticPopup), then apply on Accept. With no popup to draw, apply at once. `from` is
---- handed to TPr.ApplyAndSay on Accept.
-function TPr.Confirm(name, from)
+--- handed to TPr.ApplyAndSay on Accept. `panel` is true when the Toasts page's Presets tab asks: its
+--- accept is then refused in combat through the library (options-ui-§2); the slash verb and the
+--- preset window keep their own rule.
+function TPr.Confirm(name, from, panel)
   local id = TPr.Find(name)
   if not id then return false end
   local dialog = StaticPopupDialogs and StaticPopupDialogs[TPr.POPUP]
   if not (dialog and type(StaticPopup_Show) == "function") then return TPr.ApplyAndSay(id, from) end
-  StaticPopup_Show(TPr.POPUP, TPr.Label(id), nil, { name = id, from = from })
+  StaticPopup_Show(TPr.POPUP, TPr.Label(id), nil, { name = id, from = from, panel = panel or nil })
   return true
 end
 
@@ -387,7 +389,11 @@ if type(StaticPopupDialogs) == "table" then
       .. "they show and how they look."],
     button1 = L["Apply"],
     button2 = L["Cancel"],
-    OnAccept = function(_, data) if data and data.name then TPr.ApplyAndSay(data.name, data.from) end end,
+    OnAccept = function(_, data)
+      if not (data and data.name) then return end
+      if data.panel and NS.Options and NS.Options.RefuseInCombat("preset", data.name) then return end
+      TPr.ApplyAndSay(data.name, data.from)
+    end,
     timeout = 0, whileDead = true, hideOnEscape = true,
     preferredIndex = 3,
   }

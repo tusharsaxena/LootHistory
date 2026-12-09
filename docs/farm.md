@@ -144,7 +144,7 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
 - **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
   **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
   `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab (the session's
-  rows above them under **Session**). The four kinds gray out while the master switch is off, each
+  rows above them under **Session** and **Farm panel**). The four kinds gray out while the master switch is off, each
   tooltip ending *Needs Offer a farm session in instances.* The master switch
   off unregisters both events; the offer's `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays
   up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.

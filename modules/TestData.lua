@@ -31,21 +31,10 @@ local CLASSES = { "MAGE", "WARRIOR", "ROGUE", "PRIEST" }
 local TYPES = { "Armor", "Consumable", "Tradegoods", "Weapon", "Quest", "Gem", "Recipe" }
 local WARBAND_TYPES = { Tradegoods = true, Gem = true, Recipe = true }
 
--- Real currencies under their own names, so a hover's tooltip agrees with the row, one list per
--- client picked once (clients-§5). `account` marks the one the Warband holds. WoW Forever's are the
--- two the owner's characters hold there (Honor Points, Merchant's Favor); neither is known to be
--- account-wide, so its account holder holds none until a probe says otherwise.
-local CURRENCIES = ({
-  retail = {
-    { id = 3008, name = "Valorstones",        quality = 3 },
-    { id = 2815, name = "Resonance Crystals", quality = 3 },
-    { id = 2803, name = "Undercoin",          quality = 1, account = true },
-  },
-  forever = {
-    { id = 1792, name = "Honor Points",     quality = 1 },
-    { id = 3402, name = "Merchant's Favor", quality = 1 },
-  },
-})[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
+-- The client's sample currencies (BrowserTable.TestSample.currencies, test-sim TS-5): real ones under
+-- their own names, shared with the History sample's currency rows. Read at file load: this file loads
+-- below modules/BrowserTableTestData.lua.
+local CURRENCIES = NS.BrowserTable.TestSample.currencies
 
 local function sample() return NS.BrowserTable.TestSample end
 local function charKey(cls) return sample().charKey(cls) end
@@ -77,6 +66,18 @@ function TD.Describe(key)
     end
   end
   return nil
+end
+
+--- Show test mode's sample tooltip for thing `key` (test-sim TS-1): a sample item's id is made up, and
+--- a real item may share it, so its hover never reaches the client's item tooltip (preview-mode, "MUST
+--- NOT hand an invented game-content id to the client", v2.129.0). Answers false,
+--- drawing nothing, when the key is not a sample item. `place` and `noHint` as
+--- BrowserTable.ShowSampleTooltip takes them.
+function TD.ShowSampleTooltip(owner, key, place, noHint)
+  local d = TD.Describe(key)
+  if not (d and d.itemType ~= C.CURRENCY_TYPE) then return false end
+  return NS.BrowserTable.ShowSampleTooltip(owner, { itemName = d.name, quality = d.quality,
+    itemType = d.itemType, itemSubType = d.itemSubType }, place, noHint)
 end
 
 -- ── holdings ──

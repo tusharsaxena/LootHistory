@@ -17,7 +17,7 @@ local Kit = {}
 --- cannot answer on its own: *which* kit is a given consumer holding? Before this, "AbsorbTracker's
 --- kit is stale" was only reachable by diffing against this repo at the right commit. Now the
 --- consumer can say so itself, and its API document has a name.
-Kit.VERSION = 72
+Kit.VERSION = 73
 
 -- ── the resource guard (kit revision 23) ───────────────────────────────────────────────────────
 --
@@ -238,7 +238,7 @@ local function kitFolder()
 end
 
 local asserts = dofile(kitFolder() .. "asserts.lua")(Kit)
-dofile(kitFolder() .. "secrets.lua")(Kit)   -- Kit.secret and its siblings (kit revision 38)
+dofile(kitFolder() .. "secrets.lua")(Kit)   -- Kit.secret and its siblings (kit revision 38; installers 73)
 dofile(kitFolder() .. "latch.lua")(Kit)     -- Kit.assertLatchHoldOrder (kit revision 39)
 dofile(kitFolder() .. "bindings_xml.lua")(Kit)   -- Kit.assertBindingsXml, Kit.keybindThroughTab (kit revision 42)
 dofile(kitFolder() .. "glyphs.lua")(Kit)   -- Kit.assertDisplayGlyphs and its siblings (kit revision 45)
@@ -274,6 +274,13 @@ function Kit.expose(t)
   t.scanDisplayGlyphs    = Kit.scanDisplayGlyphs
   t.assertDisplayGlyphs  = Kit.assertDisplayGlyphs
   t.flushNotes           = Kit.flushNotes
+
+  -- The secret-value simulator (revision 73). Set only where the runner left the key empty, so a
+  -- runner that already threads its own `secret =` (or the kit table's) through keeps it.
+  for _, k in ipairs({ "SECRET_ERROR", "secret", "isSecret", "reveal", "installSecretValue",
+      "installSecretType" }) do
+    if t[k] == nil then t[k] = Kit[k] end
+  end
 
   -- The by-name form needs somewhere to look, and every harness in this collection that stubs a
   -- LIBRARY TABLE already has it: the mock it just built. Wired here rather than demanded of the

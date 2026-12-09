@@ -79,8 +79,10 @@
 -- if it changed during play (a Stop, or a Restart, from inside the host's play): no stamp, no
 -- STEP_LINE, no next tick.
 --
--- Every timer is the session's own `sim:After`, so it dies with the session. There is no schema
--- row for the step delay: a host passes a fixed constant or a function (OWNER_SCOPE C.11).
+-- Every timer is the session's own `sim:After`, so it dies with the session. The step delay is a
+-- host constant, `fn(step)`, or a function that reads the host's own profile row at call time
+-- (options-ui-§21's *Simulation step delay (seconds)*); the library reads no setting and a
+-- simulation writes none (OWNER_SCOPE C.11, narrowed).
 
 local lib = LibStub and LibStub("LibKa0s-Sim-1.0", true)
 if not lib then return end
@@ -444,8 +446,10 @@ end
 -- is closed answers `settling` after Step printed the gate's line, so that one is silent too.
 --
 -- Host wiring is one Slash-1.0 feature-verb row, `{"sim", desc, function(rest) NS.Sim:RunVerb(rest)
--- end}`, which the dispatcher refuses while the addon is disabled. Slash only: no launcher entry
--- and no key binding (OWNER_SCOPE C.11). Documented in docs/api/Sim, not enforced here.
+-- end}`, which the dispatcher refuses while the addon is disabled. It is one of three surfaces onto
+-- one handler, beside the launcher's Sim mode entry and the Master-controls Sim mode checkbox, and
+-- the simulator has no key binding (preview-mode, which supersedes OWNER_SCOPE C.11's reading of a
+-- lone verb). Documented in docs/api/Sim, not enforced here.
 
 local CONTROLS = { run = "Run", step = "Step", pause = "Pause", resume = "Resume", restart = "Restart", stop = "Stop" }
 local WHY = { notRunning = "NOT_RUNNING", building = "BUILDING", playing = "PLAYING", done = "DONE",

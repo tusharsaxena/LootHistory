@@ -187,7 +187,7 @@ function Toasts.SyncPreview(_, fid)
   local feed = feeds[fid]
   if not feed then return end
   if previewWanted(fid) and NS.ToastSample then
-    local list = NS.ToastSample.ForFeed(fid)
+    local list = NS.ToastSample.ForFeed(fid, Toasts._testMode and Toasts._testEdge)
     M.LiftPreview(fid, #list > 0 and #list or nil)
     feed:Refresh()
     feed:Preview(list)
@@ -220,6 +220,7 @@ end
 --- re-reads every part.
 function Toasts:SetTestMode(on)
   self._testMode = on and true or nil
+  if not on then self._testEdge = nil end   -- the edge state (test-sim TS-7) ends with the part
   local BT = NS.BrowserTable
   if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
   if not self._up then return end
@@ -373,33 +374,47 @@ end
 --- `/lh farm test` and `/lh tooltip test` flip theirs, printing `toast test on|off`. A start needs an
 --- enabled feed and is refused in combat or while a simulation runs (BrowserTable.PartStartRefusal);
 --- a stop always goes. The one-shot burst is the Toasts page's per-feed Test button (Toasts:Test).
-local function toggleTestPart(self)
-  local on = not self._testMode
-  if on then
-    if not anyFeedEnabled() then
-      NS.Print(L["No toast feed is on. Turn one on in Settings > Toasts."])
-      return false
-    end
-    local BT = NS.BrowserTable
-    local why = BT and BT.PartStartRefusal and BT.PartStartRefusal()
-    if why then
-      NS.Print(why)
-      return false
-    end
-  end
-  self:SetTestMode(on)
-  NS.Format("toast test %s", on and "on" or "off")
+--- With `edge` (`/lh toast test edge`, test-sim TS-7) the part shows the edge state's samples
+--- (ToastSample.ForFeed's `edge`): from off it starts there, from the plain samples it switches, and
+--- from the edge state it stops, printing `toast test edge on` or `toast test off`.
+local function switchToEdge(self)
+  self._testEdge = true
+  self:SetTestMode(true)
+  NS.Format("toast test %s", "edge on")
   return true
 end
 
---- The `toast` verb's body: `rest` is "unlock", "lock" or "test" (case-blind); anything else prints
---- the usage. With no feed on it says so.
+-- Why a start is refused, or nil: no enabled feed, then BrowserTable.PartStartRefusal (combat, a
+-- running simulation). Named apart so toggleTestPart stays under CCN 15 (the release gate).
+local function testStartRefusal()
+  if not anyFeedEnabled() then return L["No toast feed is on. Turn one on in Settings > Toasts."] end
+  local BT = NS.BrowserTable
+  return BT and BT.PartStartRefusal and BT.PartStartRefusal() or nil
+end
+
+local function toggleTestPart(self, edge)
+  if edge and self._testMode and not self._testEdge then return switchToEdge(self) end
+  local on = not self._testMode
+  local why = on and testStartRefusal()
+  if why then
+    NS.Print(why)
+    return false
+  end
+  self._testEdge = (on and edge) and true or nil
+  self:SetTestMode(on)
+  NS.Format("toast test %s", on and (edge and "edge on" or "on") or "off")
+  return true
+end
+
+--- The `toast` verb's body: `rest` is "unlock", "lock" or "test" (case-blind), `test` optionally
+--- followed by "edge"; anything else prints the usage. With no feed on it says so.
 function Toasts:RunVerb(rest)
-  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
-  if word == "test" then return toggleTestPart(self) end
+  local word, more = tostring(rest or ""):match("^%s*(%S*)%s*(%S*)")
+  word = word:lower()
+  if word == "test" then return toggleTestPart(self, more:lower() == "edge") end
   local act = TOAST_VERBS[word]
   if not act then
-    NS.Print(L["Usage: /lh toast unlock | lock | test"])
+    NS.Print(L["Usage: /lh toast unlock | lock | test [edge]"])
     return false
   end
   -- The enabled feeds; a lock also frees an unlocked feed that has since been turned off.

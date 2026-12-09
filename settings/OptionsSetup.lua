@@ -77,6 +77,10 @@ if not lib then
       NS.Print(NS.LIBKA0S_MISSING .. ", so the settings panel is unavailable.")
     end,
     RestoreDefaults = noop, RestoreAllDefaults = noop,
+    -- O.RefuseInCombat (LibKa0s v1.130.0, Options 41): the combat refusal a host-confirmed settings
+    -- act asks on its press and in its OnAccept (options-ui-§2). Without the library there is no
+    -- settings page to confirm from and no lock, so it never refuses.
+    RefuseInCombat = function() return false end,
     RefreshAllPanels = noop, RefreshScalars = noop, RefreshPanel = noop,
     PatchAlwaysShowScrollbar = noop,
     LSMValues = function() return function() return {} end end,

@@ -92,9 +92,29 @@ test("sim panel: the descriptor carries LootHistory's presentation fields and no
   for k in pairs(Host.PANEL) do keys[#keys + 1] = k end
   table.sort(keys)
   -- No button, no tooltip (OWNER_SCOPE C.7) and no store (C.11); onShown (Sim minor 7) refreshes settings.
-  assertEqual(table.concat(keys, ","), "anchorTo,check,onShown,startTip,stepLabel,stepTip,stopTip,title")
+  -- close = "session" (Sim minor 8): pinned while a session runs.
+  assertEqual(table.concat(keys, ","), "anchorTo,check,close,onShown,startTip,stepLabel,stepTip,stopTip,title")
   assertEqual(Host.PANEL.title(), "Ka0s Loot History - SIM")
   assertEqual(Host.PANEL.check, NS.Icon("confirm"), "the done tick is the catalog's confirm icon")
+end)
+
+test("sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)", function()
+  -- red under: no `close`, or `close = true`, which leaves the close mark and Escape on a running
+  -- session's only certain mark (preview-mode); `close = false`, which pins the idle panel too.
+  local function onEscape()
+    for _, name in ipairs(M.UISpecialFrames) do if name == "LootHistorySimPanel" then return true end end
+    return false
+  end
+  clean(function()
+    start("loot")
+    local f = panel()
+    assertTrue(f ~= nil and f:IsShown(), "the start shows the panel")
+    assertTrue(f.closeButton ~= nil and not f.closeButton:IsShown(), "no close mark while it runs")
+    assertFalse(onEscape(), "Escape leaves it while it runs")
+    Sim:Stop("stop")
+    assertTrue(f.closeButton:IsShown(), "idle: the close mark is back")
+    assertTrue(onEscape(), "idle: Escape closes it again")
+  end)
 end)
 
 test("sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)", function()
@@ -106,12 +126,15 @@ test("sim panel: anchorTo is the History window while it is shown, else nil (the
   end)
 end)
 
--- The loot scenario's Retail-only appearance step (rep-appearance spec §3.8, C.FEATURE.appearances):
--- one more row in the panel and one more step in the count there.
+-- The loot scenario's Retail-only appearance steps (rep-appearance spec §3.8, C.FEATURE.appearances;
+-- the removal test-sim TS-9's): two more rows in the panel and two more steps in the count there. The
+-- reputation loss (TS-9) is on both clients.
 local LOOKS = NS.Constants.FEATURE.appearances
-local LOOK_LABEL = LOOKS and ("Appearance: collect " .. Host.World.ITEMS.trinket.name .. "|") or ""
-local LOOK_STATE = LOOKS and "locked," or ""
-local LOOT_STEPS = LOOKS and 4 or 3
+local TRINKET = Host.World.ITEMS.trinket.name
+local REP_LABEL = "Reputation: lose standing with Booty Bay|"
+local LOOK_LABEL = LOOKS and ("Appearance: collect " .. TRINKET .. "|Appearance: remove " .. TRINKET .. "|") or ""
+local LOOK_STATE = "locked," .. (LOOKS and "locked,locked," or "")
+local LOOT_STEPS = LOOKS and 6 or 4
 
 -- ── rows ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -123,7 +146,8 @@ test("sim panel: idle, the rows preview the picked scenario's steps with their c
     local r = Sim:PanelRows()
     -- The kill is the client's own creature (LH-05: Retail's Rookery Bat, WoW Forever's Defias Thug).
     assertEqual(labels(r), "Start: Open world: kill, lockbox, quest|Kill: " .. Host.World.KILL_NPC.name .. "|"
-      .. "Lockbox: open " .. Host.World.ITEMS.cache.name .. "|Quest: turn in|" .. LOOK_LABEL .. "Stop simulation")
+      .. "Lockbox: open " .. Host.World.ITEMS.cache.name .. "|Quest: turn in|" .. REP_LABEL .. LOOK_LABEL
+      .. "Stop simulation")
     assertEqual(states(r), "ready,locked,locked,locked," .. LOOK_STATE .. "locked")
     assertEqual(r[1].command, "/lh sim start loot")
     assertEqual(r[2].command, "/lh sim step")

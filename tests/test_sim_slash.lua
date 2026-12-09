@@ -59,9 +59,9 @@ end)
 test("sim slash: bare `/lh sim` prints the status and the usage and opens the panel", function()
   clean(function()
     slash("sim")
-    -- The `key` scenario is Retail's (R2).
-    assertPrinted(T.forever and "Simulation: idle. Scenarios: loot, vendor, ah, bank, social."
-      or "Simulation: idle. Scenarios: loot, key, vendor, ah, bank, social.")
+    -- The `key` scenario is Retail's (R2); `craft` is test-sim TS-8's, on both.
+    assertPrinted(T.forever and "Simulation: idle. Scenarios: loot, vendor, ah, bank, social, craft."
+      or "Simulation: idle. Scenarios: loot, key, vendor, ah, bank, social, craft.")
     assertPrinted("/lh sim start <scenario> [size]: start a simulation.")
     assertPrinted("/lh sim loot [n]: n loot lines now, from a kill (1 to 10, default 3).", "the host's usage line")
     assertTrue(Sim:IsPanelShown())
@@ -124,7 +124,8 @@ test("sim slash: start, step, run, pause, resume, status, restart and stop each 
     slash("sim status")
     assertPrinted("Simulation: loot, seed ")
     -- The loot scenario's appearance step is Retail's (C.FEATURE.appearances).
-    assertPrinted(NS.Constants.FEATURE.appearances and "step 4 of 4, finished." or "step 3 of 3, finished.")
+    -- test-sim TS-9: the reputation loss on both clients, the appearance removed on Retail.
+    assertPrinted(NS.Constants.FEATURE.appearances and "step 6 of 6, finished." or "step 4 of 4, finished.")
     slash("sim restart")
     assertTrue(Sim:IsActive(), "restart")
     assertEqual(Sim:Status().pos, 0)

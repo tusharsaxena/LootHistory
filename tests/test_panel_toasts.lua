@@ -351,6 +351,54 @@ test("Toasts page: the Behavior tab draws Hide sources with the set picker (F28)
   end)
 end)
 
+test("Toasts rows: Behavior's subsections run Kinds, Details, Highlights and sounds, On screen, each contiguous", function()
+  -- red under: a Behavior row with no subgroup (it draws under the previous heading, as the six On screen
+  -- rows once drew under Highlights and sounds; settings rework 2026-12-09, D1), a subgroup split by another
+  -- (its heading draws twice), or the subsection or On screen order moved.
+  local P, subs, seen, onScreen, runs, last = prefix("main"), {}, {}, {}, 0, nil
+  for _, row in ipairs(feedRows("main")) do
+    if row.group == "Behavior" then
+      assertTrue(row.subgroup ~= nil, row.path .. " sits under a subsection")
+      if row.subgroup ~= last then runs, last = runs + 1, row.subgroup end
+      if not seen[row.subgroup] then seen[row.subgroup] = true; subs[#subs + 1] = row.subgroup end
+      if row.subgroup == ST.ON_SCREEN_SUBGROUP then onScreen[#onScreen + 1] = row.path:sub(#P + 1) end
+    end
+  end
+  assertEqual(table.concat(subs, ","), "Kinds on this feed,Details,Highlights and sounds,On screen")
+  assertEqual(runs, #subs, "every subsection's rows are contiguous")
+  assertEqual(table.concat(onScreen, ","), "shown,merge,showInCombat,clickThrough,pin,hoverTip")
+  -- D3: the toast threshold's label differs from Capture's Minimum quality; D2: Prices names its other-page parent.
+  assertEqual(NS.Schema:FindRow(P .. "minQuality").label, "Minimum toast quality")
+  local price = NS.Schema:FindRow(P .. "price").tooltip
+  assertTrue(price:find("Enable AH pricing with a price source ticked (the General page > AH price)", 1, true) ~= nil,
+    "options-ui-§21: the parent on another page, with its location")
+  assertTrue(price:find("Needs Items.", 1, true) ~= nil)
+end)
+
+test("Toasts page: the Behavior tab draws On screen once, after Highlights and sounds, over its six rows", function()
+  -- red under: the six rows drawn unheaded under Highlights and sounds, the heading drawn twice, or the
+  -- old Minimum quality label drawn on the toast threshold.
+  onPage("main", "Behavior", function(widgets)
+    local function indexOf(target)
+      for i, w in ipairs(widgets) do if w == target then return i end end
+    end
+    local heads, hl, os = 0, nil, nil
+    for i, w in ipairs(widgets) do
+      if w.type == "Heading" and w.text == "On screen" then heads = heads + 1; os = os or i end
+      if w.type == "Heading" and w.text == "Highlights and sounds" then hl = hl or i end
+    end
+    assertEqual(heads, 1, "On screen draws once")
+    assertTrue(hl ~= nil and os ~= nil and os > hl, "On screen follows Highlights and sounds")
+    for _, label in ipairs({ "Shown at once", "Merge repeats within (seconds, 0 = off)", "Show in combat",
+      "Click-through in combat", "Pin a row while hovered", "Show tooltip on hover" }) do
+      local at = indexOf(findByLabel(widgets, label))
+      assertTrue(at ~= nil and at > os, label .. " sits under On screen")
+    end
+    assertTrue(findByLabel(widgets, "Minimum toast quality") ~= nil, "the relabeled threshold is drawn")
+    assertTrue(findByLabel(widgets, "Minimum quality") == nil, "the old label is gone from Behavior")
+  end)
+end)
+
 test("Toasts page: New feed turns on the next feed that is off and picks it; none left says so", function()
   onPage("main", "General", function()
     -- F19: Loot and Progress both ship on, so the third feed is the one New feed turns on.
@@ -383,6 +431,34 @@ test("Toasts page: Reset style to skin turns on exactly the feed's Style compani
     assertEqual(stored("extra").width, 400, "a stored pick is left alone")
     assertEqual(stored("main").fontFromSkin, false, "another feed is left alone")
   end)
+end)
+
+test("Toasts page: the composed blocks under a switch end every row with its Needs tail (options-ui-§21, LibKa0s v1.130.0)", function()
+  -- OptionsCompose 22's `needs`: the Icon border block does nothing without Show icon, the Countdown bar
+  -- block without Countdown timer bar, and the track color without Background track, so each composed
+  -- row's tooltip ends with that tail, once, like the host rows beside it. `extra` rows write their own.
+  -- red under: a block composed without `needs`, or the tail written through `tooltips`.
+  local P = prefix("main")
+  local want = {
+    ["Show icon"] = { "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder",
+      "iconBorderStyleFromSkin", "iconBorderColorFromSkin" },
+    ["Countdown timer bar"] = { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
+      "barColorFromSkin" },
+    ["Background track"] = { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" },
+  }
+  for label, leaves in pairs(want) do
+    local tail = " Needs " .. label .. "."
+    for _, leaf in ipairs(leaves) do
+      local row = NS.Schema:FindRow(P .. leaf)
+      assertTrue(row ~= nil, leaf .. " is composed on the Loot feed")
+      local tip = tostring(row.tooltip)
+      assertEqual(tip:sub(-#tail), tail, leaf .. " ends with its Needs tail")
+      local _, n = tip:gsub(tail:gsub("%p", "%%%0"), "")
+      assertEqual(n, 1, leaf .. " carries the tail once")
+    end
+  end
+  local q = NS.Schema:FindRow(P .. "iconBorderByQuality")
+  assertEqual(select(2, tostring(q.tooltip):gsub("Needs", "")), 1, "the extra row keeps its own one tail")
 end)
 
 test("Toasts page: Reset feed resets only that feed", function()

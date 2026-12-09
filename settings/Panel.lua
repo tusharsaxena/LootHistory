@@ -132,9 +132,13 @@ local function renderHistory(ctx)
   rowFrame:AddChild(statsLabel)
 
   -- "Purge history…" — ellipsis: opens a confirm dialog.
+  -- Refused in combat through the library (options-ui-§2, LibKa0s Options 41): the popup sits above
+  -- the page's cover, so the press asks here and the accept asks again (settings/Slash.lua). `panel`
+  -- tells that accept the settings page raised it; `/lh purge` keeps its own rule.
   local purgeBtn = makePairButton("Purge history\226\128\166", function()
+    if O.RefuseInCombat("purge", "history") then return end
     if NS.SimBlocks("Purge") then return end
-    if type(StaticPopup_Show) == "function" then StaticPopup_Show("KA0S_LOOTHISTORY_PURGE")
+    if type(StaticPopup_Show) == "function" then StaticPopup_Show("KA0S_LOOTHISTORY_PURGE", nil, nil, { panel = true })
     elseif NS.Database and NS.Database.Purge then NS.Database:Purge() end
   end)
   rowFrame:AddChild(purgeBtn)
@@ -314,6 +318,8 @@ local function addClearAll(scroll, tab)
   local clearBtn = acquire("Button")
   clearBtn:SetText("Clear all\226\128\166"); clearBtn:SetRelativeWidth(0.30)
   clearBtn:SetCallback("OnClick", function()
+    -- Refused in combat on the press and again on the accept (options-ui-§2; settings/Slash.lua).
+    if O.RefuseInCombat("clear", tab.key) then return end
     if type(StaticPopup_Show) == "function" then
       StaticPopup_Show(tab.popup)
     elseif NS.Filters and NS.Filters.ClearList then

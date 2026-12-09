@@ -1458,7 +1458,7 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browsertable_testmode.lua (9)
+### test_browsertable_testmode.lua (10)
 
 - Test mode: ticking the box enters test mode and opens the History window
 - Test mode: unticking the box leaves it and never opens a closed window
@@ -1467,6 +1467,7 @@ Total.
 - Test mode: a refused start prints one line and leaves the box unticked
 - Test mode: a start in combat is refused from the player's combat flag, not the lockdown
 - Test mode: Reset all settings and /lh resetall both end it
+- Test mode: the bound set given false while every part is off does nothing and prints nothing (G-11)
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
@@ -1958,7 +1959,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (46)
+### test_holdings_tip.lua (47)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -1989,6 +1990,7 @@ Total.
 - HoldingsTip: ORDER draws the warband bank's tabs only where it is a feature, fourth (A11)
 - HoldingsTip: WoW Forever never builds the warband bank's mark and says Account
 - HoldingsTip: the Include row names the client's account holder
+- HoldingsTip: Tooltip > General runs the lead switch, then Lines, then Display, each contiguous
 - HoldingsTip: Enable installs one Item and one Currency post call, once
 - HoldingsTip: with no Currency data type, items still draw
 - HoldingsTip: its bus target is registered while up and gone after Disable
@@ -2168,6 +2170,18 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
+### test_testsim_data.lua (9)
+
+- Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
+- Toast samples: a sample's hover never names a client id
+- Test mode: the farm sample's zones are the client's own
+- Toast samples: the XP sample's level is one the client can reach
+- Test mode: the History sample carries the client's currencies and gold, in and out
+- Test mode: Insights' currency sections have data in test mode
+- Tooltip placeholder: the sample draws the Warband line, an aged count and every container its settings show
+- Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
+- Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
+
 ### test_views.lua (31)
 
 - Views: Save on each tab writes only that tab's slot
@@ -2202,7 +2216,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (57)
+### test_panel.lua (58)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2215,6 +2229,7 @@ Total.
 - Panel: Capture draws Loot, then the source picker, then Ledger
 - Panel: the Interface tab holds the two size sliders, and the minimap toggle is gone
 - Panel: the History tab holds retention, the storage readout and the purge
+- Panel: no setting row draws as a stray under a subsection (OptionsFlow 4's report stays silent)
 - Panel: a burst of RecordAdded collapses to ONE StorageStats pass
 - Panel: HistoryChanged still repaints the readout immediately
 - Panel: the readout carries the farm line, and FarmChanged repaints it only when a count moves (#39)
@@ -2339,6 +2354,16 @@ Total.
 - Tooltip editor: a swatch tick on the stand-down keeps the browser's openers grayed (IC-LH)
 - Schema: iconColors takes container -> rrggbb only
 - Tooltip page: the Containers note has the standard row gap under it (F35)
+
+### test_refuse_combat.lua (7)
+
+- refuse in combat: the instance carries the library's own refusal (Options 41)
+- refuse in combat: Purge history... refuses its press and its panel accept; /lh purge keeps its rule
+- refuse in combat: Clear all... refuses its press, and each list's accept clears nothing
+- refuse in combat: Reset all settings' accept is refused; out of combat it resets
+- refuse in combat: Reset feed..., a type's layout reset and Reset tooltip layout refuse press and accept
+- refuse in combat: the retention prune and the farm trim accepts take their No path
+- refuse in combat: the preset confirm's accept refuses when the Presets tab raised it, not the slash verb
 
 ### test_skinsetup.lua (15)
 
@@ -2590,7 +2615,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (37)
+### test_libka0s_releases.lua (38)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2629,6 +2654,7 @@ Total.
 - v1.126.0: the vendored minors and the kit revision match the release
 - v1.128.0: the vendored minors and the kit revision match the release
 - v1.129.0: the vendored minors and the kit revision match the release
+- v1.130.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -2897,7 +2923,7 @@ Total.
 - FarmOffer: the gear is Not now, then Settings on the Farm page
 - FarmOffer: this module's own hide and a UIParent hide are not answers
 - FarmOffer: the offer shows in combat (nothing on it is protected)
-- FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master
+- FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master
 
 ### test_farm_panel.lua (44)
 
@@ -3192,7 +3218,7 @@ Total.
 - ToastBlizz: no AlertFrame suppresses nothing and raises nothing
 - ToastBlizz: the alert event list is the three loot toasts AlertFrameMixin registers
 
-### test_panel_toasts.lua (26)
+### test_panel_toasts.lua (29)
 
 - Toasts rows: the Countdown tab holds the bar's switch, the canonical bar block and its look (F25)
 - Toasts page: registered as its own settings page, between General and Profiles
@@ -3209,8 +3235,11 @@ Total.
 - Toasts rows: a drag's nudge now lands through the Schema seam
 - Toasts page: the band's one row carries New feed, Test feed, Unlock and Reset feed; Style carries Reset style to skin (F32)
 - Toasts page: the Behavior tab draws Hide sources with the set picker (F28)
+- Toasts rows: Behavior's subsections run Kinds, Details, Highlights and sounds, On screen, each contiguous
+- Toasts page: the Behavior tab draws On screen once, after Highlights and sounds, over its six rows
 - Toasts page: New feed turns on the next feed that is off and picks it; none left says so
 - Toasts page: Reset style to skin turns on exactly the feed's Style companions
+- Toasts page: the composed blocks under a switch end every row with its Needs tail (options-ui-§21, LibKa0s v1.130.0)
 - Toasts page: Reset feed resets only that feed
 - Toasts page: the Defaults restore all three feeds and the alert row
 - Toasts page: the Unlock act unlocks the feed, and a refused unlock says so
@@ -3271,7 +3300,7 @@ Total.
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
-### test_panel_toast_presets.lua (20)
+### test_panel_toast_presets.lua (21)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3287,6 +3316,7 @@ Total.
 - Presets tab: a reset profile drops the snapshot rather than writing it over the reset (#47 P3)
 - Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
 - Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
+- Presets tab: Apply preset... is refused in combat through the library, and its confirm tells the accept the page asked (options-ui-§2)
 - Presets tab: Stop preview puts a customized feed back exactly, layouts and colors included (#50 F76)
 - Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps the preset whole (#50 F76)
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
@@ -3375,7 +3405,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (17)
+### test_sim_e2e.lua (19)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3389,7 +3419,9 @@ Total.
 - SimScenario: bank by run writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: social by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: social by run writes exactly its rows, no duplicates, holdings as the world
-- SimScenario: the client's scenarios (six on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
+- SimScenario: craft by step writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: craft by run writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: the client's scenarios (seven on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
 - SimScenario: key: the potion drunk in combat waits for the regen edge, and the gate stays open
 - SimScenario: the gate: Step while it is closed prints settling and does not advance; Run polls and resumes
 - SimScenario: the gate is closed by a pending flush, a settle hold and an out-of-combat deferral
@@ -3405,9 +3437,10 @@ Total.
 - SimStore: social: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: a sim farm session tallies exactly the scenario's gains into SimStores.farm only, released at stop
 
-### test_sim_panel.lua (30)
+### test_sim_panel.lua (31)
 
 - sim panel: the descriptor carries LootHistory's presentation fields and nothing else
+- sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)
 - sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)
 - sim panel: idle, the rows preview the picked scenario's steps with their commands and tips
 - sim panel: the rows track the timeline, and a run step's tip names the rows it recorded
@@ -3494,7 +3527,7 @@ Total.
 - lintconfig: every files[...] ignore is narrowed to a file or a name
 - lintconfig: no source file carries a bare inline luacheck ignore
 
-### test_prose.lua (15)
+### test_prose.lua (16)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
@@ -3510,6 +3543,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_vendor_sync.lua (3)
@@ -3794,7 +3828,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browsertable_testmode.lua | 9 |
+| test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
@@ -3813,19 +3847,21 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 46 |
+| test_holdings_tip.lua | 47 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
+| test_testsim_data.lua | 9 |
 | test_views.lua | 31 |
-| test_panel.lua | 57 |
+| test_panel.lua | 58 |
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
 | test_panel_tooltip.lua | 32 |
+| test_refuse_combat.lua | 7 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3840,7 +3876,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 37 |
+| test_libka0s_releases.lua | 38 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3861,22 +3897,22 @@ Total.
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 16 |
 | test_toast_blizz.lua | 8 |
-| test_panel_toasts.lua | 26 |
+| test_panel_toasts.lua | 29 |
 | test_panel_toast_layout.lua | 47 |
-| test_panel_toast_presets.lua | 20 |
+| test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 12 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 17 |
+| test_sim_e2e.lua | 19 |
 | test_sim_store.lua | 7 |
-| test_sim_panel.lua | 30 |
+| test_sim_panel.lua | 31 |
 | test_sim_slash.lua | 10 |
 | test_sim_checkbox.lua | 10 |
 | test_doc_structure.lua | 8 |
 | test_client_shape.lua | 9 |
 | test_lintconfig.lua | 4 |
-| test_prose.lua | 15 |
+| test_prose.lua | 16 |
 | test_vendor_sync.lua | 3 |
 | test_eol.lua | 2 |
 | test_layout_cap.lua | 13 |
@@ -3889,4 +3925,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3318** |
+| **Total** | **3346** |

@@ -15,7 +15,9 @@ local PD = NS.defaults.profile
 -- resets and the Defaults reach every feed as ordinary rows. One page-wide row (no `feed`) closes the
 -- set: hiding Blizzard's alert toasts, drawn under every feed's General tab (F28, options-ui-§14).
 --
--- `group` is the TAB (options-ui-§13): General, Style, Motion, Countdown, Behavior (F28). Every row's default
+-- `group` is the TAB (options-ui-§13): General, Layout, Style, Motion, Countdown, Behavior (F28; the Presets tab
+-- between General and Layout draws no row of its own, settings/PanelToasts.lua). Behavior's four subsections
+-- run Kinds on this feed, Details, Highlights and sounds, On screen. Every row's default
 -- READS defaults/Profile.lua (savedvariables-§2), and every write sends SETTINGS_CHANGED `toasts`,
 -- which the gain feed, the feeds and the alert hiding all hear.
 --
@@ -195,8 +197,8 @@ local function contentRows(out, fid)
   end
   -- Dependent on a boolean, so disabledIf, never shownWhen (options-ui-§22).
   r("Details", "price", { type = "string", values = C.TOAST_PRICE_OPTIONS, solo = true, label = "Prices",
-    tooltip = "The value line on item toasts. AH needs a pricing addon. Highest is the larger of the two. "
-      .. "Needs Items.",
+    tooltip = "The value line on item toasts. AH needs a pricing addon, and Enable AH pricing with a price "
+      .. "source ticked (the General page > AH price). Highest is the larger of the two. Needs Items.",
     disabledIf = off(P .. "kinds.item") })
   r("Details", "ilvl", { type = "bool", label = "Item level badge",
     tooltip = "Draw the item level over the icon of gear." })
@@ -205,7 +207,7 @@ local function contentRows(out, fid)
       .. (C.FEATURE.warbandBank and ", and the warband bank" or "") .. "." })
   r("Details", "source", { type = "bool", label = "Source tag",
     tooltip = "Where the gain came from: a kill, a quest, a vendor." })
-  r("Details", "minQuality", { type = "number", values = C.QUALITY_OPTIONS, label = "Minimum quality",
+  r("Details", "minQuality", { type = "number", values = C.QUALITY_OPTIONS, label = "Minimum toast quality",
     tooltip = "Items below this never toast here. Recording is not changed." })
   -- Host-drawn (settings/PanelToasts.lua, the Details subsection's afterSubgroup hook), the same set
   -- picker as settings.excludedSources: type = "table" draws nothing on the generic path. LAST of
@@ -289,7 +291,10 @@ local function iconRows(out, fid)
     label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side." })
   needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
     label = "Opacity", tooltip = "How opaque the icon is." })
+  -- `needs` (OptionsCompose 22, LibKa0s v1.130.0; options-ui-§21): every composed border row ends with
+  -- " Needs Show icon.", like the rows above; the extra row writes its own fuller tail.
   add(out, O.BorderGroup{ prefix = P, fromSkin = "icon", page = PAGE, group = "Style", subgroup = "Icon",
+    needs = "Show icon",
     keys = { borderStyle = "iconBorderStyle", borderSize = "iconBorderSize", borderColor = "iconBorderColor",
       useClassColorBorder = "useClassColorIconBorder", borderStyleFromSkin = "iconBorderStyleFromSkin",
       borderColorFromSkin = "iconBorderColorFromSkin" },
@@ -364,7 +369,10 @@ local function countdownRows(out, fid)
   local P = prefix(fid)
   out[#out + 1] = row(fid, "Countdown", nil, "timerBar", { type = "bool", label = "Countdown timer bar",
     tooltip = "A bar on each toast that runs down until it fades." })
+  -- `needs` (OptionsCompose 22; options-ui-§21): the bar block draws nothing without the bar, so each
+  -- composed row ends with its tail, like the shape rows below.
   add(out, O.BarGroup{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Bar", hasAlpha = true,
+    needs = "Countdown timer bar",
     defaults = defaultsOf(fid, { "barTexture", "barAlpha", "barColor", "useClassColorBar", "barTextureFromSkin",
       "barColorFromSkin" }) }, fid)
   -- A predicate on the bar being OFF: a string disabledIf grays while its path is on (OptionsWidgets).
@@ -386,12 +394,16 @@ local function countdownRows(out, fid)
   r("Track", "barTrack", { type = "bool", label = "Background track",
     tooltip = "A dim strip behind the bar across the full width, so the time left reads against the whole." })
   add(out, O.ColorPair{ prefix = P, page = PAGE, group = "Countdown", subgroup = "Track", key = "barTrackColor",
-    label = "Track color", hasAlpha = true,
+    label = "Track color", hasAlpha = true, needs = "Background track",
     defaults = defaultsOf(fid, { "barTrackColor", "useClassColorBarTrackColor", "barTrackColorFromSkin" }) }, fid)
 end
 
+-- How the feed behaves on screen: the Behavior tab's fourth subsection, after Highlights and sounds. Each row
+-- carries the subgroup, since a row with none would draw under the previous heading (settings rework
+-- 2026-12-09, D1; options-ui-§7).
+ST.ON_SCREEN_SUBGROUP = "On screen"
 local function behaviorRows(out, fid)
-  local function r(leaf, s) out[#out + 1] = row(fid, "Behavior", nil, leaf, s) end
+  local function r(leaf, s) out[#out + 1] = row(fid, "Behavior", ST.ON_SCREEN_SUBGROUP, leaf, s) end
   r("shown", { type = "number", min = 1, max = C.TOAST_SHOWN_MAX, step = 1, label = "Shown at once",
     tooltip = "The most toasts on screen; a new one past it drops the oldest." })
   r("merge", { type = "number", min = 0, max = 10, step = 0.5, label = "Merge repeats within (seconds, 0 = off)",

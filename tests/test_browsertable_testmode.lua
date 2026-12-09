@@ -175,6 +175,29 @@ test("Test mode: Reset all settings and /lh resetall both end it", function()
   end)
 end)
 
+test("Test mode: the bound set given false while every part is off does nothing and prints nothing (G-11)", function()
+  -- LibKa0s v1.130.0 (OptionsComposeMaster 2): the composed Test mode row declares default = false, so
+  -- every reset writes `false` through the row's set, test mode on or not. The set must take the VALUE:
+  -- false while every part is already off is no act at all, no SetAllTestMode, no chat line, so a
+  -- reset with test mode off says nothing about it.
+  -- red under: a set that toggles rather than takes the value, or one that stops "test mode" again.
+  local row = NS.Schema:FindRow("state.testMode")
+  assertTrue(row ~= nil, "the composed Test mode row is in the schema")
+  assertEqual(row.default, false, "declares default = false (the reset's value)")
+  assertTrue(row.sessionOnly == true, "and is session-only")
+  local BT = NS.BrowserTable
+  assertFalse(BT.AnyTestOn(), "every part starts off")
+  local calls, real = 0, BT.SetAllTestMode
+  BT.SetAllTestMode = function(...) calls = calls + 1; return real(...) end
+  T.mocks.__resetPrinted()
+  local ok, err = pcall(function() NS.Schema:Set("state.testMode", false) end)
+  BT.SetAllTestMode = real
+  if not ok then error(err, 0) end
+  assertEqual(calls, 0, "no SetAllTestMode for a value the parts already hold")
+  assertEqual(#T.mocks.__printed(), 0, "and no chat line")
+  assertFalse(BT.AnyTestOn(), "every part still off")
+end)
+
 -- The two LH-14 characterization cases on SetTestMode itself (review F-001 / LH-R-01), moved with
 -- the block they share withTestMode with.
 
@@ -218,7 +241,7 @@ test("Test mode: SetTestMode traces each act and falls back to a table Refresh",
       -- WoW Forever's sample lacks the two warband reasons' seed rows and their receiving halves (R1).
       -- WoW Forever's coverage seed walks its 35 sources (R1, R2; DECONSTRUCT kept, F1), Retail's 41
       -- (FISHING joined both, 2026-11-27; GATHERING both, farm mode #39, 2026-11-28).
-      "test mode on: " .. (T.forever and 300 or 311) .. " sample rows",
+      "test mode on: " .. (T.forever and 306 or 318) .. " sample rows",   -- test-sim TS-5: +currency and gold
       "test mode off (combat started)",
     }, "\n"))
   end)

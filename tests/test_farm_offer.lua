@@ -607,13 +607,24 @@ test("FarmOffer: the offer shows in combat (nothing on it is protected)", functi
   end)
 end)
 
-test("FarmOffer: the Farm page's General rows carry two subsections and the kinds need the master", function()
-  -- red under: the session rows unheaded (options-ui-§7), or a kind switch live-looking while the
-  -- master is off (options-ui-§21, §22).
+test("FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master", function()
+  -- red under: the session or panel rows unheaded (options-ui-§7), the panel rows back under Session
+  -- (settings rework 2026-12-09, D5), a subgroup split by another (its heading draws twice), or a kind
+  -- switch live-looking while the master is off (options-ui-§21, §22).
   local SF = NS.SchemaFarm
-  for _, leaf in ipairs({ "hudBasis", "pauseOnAFK", "idleMinutes", "showPanelOnStart", "keep" }) do
-    assertEqual(NS.Schema:FindRow("settings.farm." .. leaf).subgroup, "Session", leaf .. " subsection")
+  local order, runs, last = {}, 0, nil
+  for _, row in ipairs(NS.Schema.Schema) do
+    if row.page == "Farm" and row.group == "General" then
+      order[#order + 1] = row.subgroup .. ":" .. row.path:sub(#"settings.farm." + 1)
+      if row.subgroup ~= last then runs, last = runs + 1, row.subgroup end
+    end
   end
+  assertEqual(table.concat(order, ","), table.concat({ "Session:pauseOnAFK", "Session:idleMinutes",
+    "Session:keep", "Farm panel:showPanelOnStart", "Farm panel:panel.locked", "Farm panel:hudBasis",
+    "Farm panel:panel.minimized", "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid",
+    "Instances:offer.scenario", "Instances:offer.pvp" }, ","))
+  assertEqual(runs, 3, "Session, Farm panel and Instances, each contiguous")
+  assertEqual(SF.PANEL_SUBGROUP, "Farm panel")
   local master = NS.Schema:FindRow("settings.farm.offer.enabled")
   assertEqual(master.subgroup, "Instances")
   assertEqual(master.disabledIf, nil, "the master switch is never grayed")

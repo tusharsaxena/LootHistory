@@ -949,7 +949,8 @@ end
 --- The toast sub-tree: `preset [name]` is the presets' verb, every other word the feeds' own.
 local function runToast(verb, more)
   if verb == "preset" then return NS.ToastPresets.RunSlash(more) end
-  return NS.Toasts:RunVerb(verb)
+  -- `/lh test toast edge` hands `edge` on to the feeds' test (test-sim TS-7).
+  return NS.Toasts:RunVerb(verb .. " " .. tostring(more or ""))
 end
 
 local TARGETS = {
@@ -1048,7 +1049,7 @@ NS.COMMANDS = gateFeatureVerbs{
   -- Farm mode (#39, farm spec §8): start, pause, resume and finish a farm session (modules/Farm.lua).
   -- A feature verb, so the gate above refuses it while the addon is disabled. Bare toggles the
   -- companion panel (modules/FarmPanel.lua).
-  { "toast",    NS.L["Toast feeds: toast unlock | lock | test (the enabled feeds only); toast preset [name]"],
+  { "toast",    NS.L["Toast feeds: toast unlock | lock | test [edge] (the enabled feeds only); toast preset [name]"],
     function(rest)
       local word, more = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
       if word:lower() == "preset" then return runToast("preset", more) end

@@ -9,10 +9,12 @@ local FTD = NS.FarmTestData
 -- the Details window read it through Farm:ActiveStore() and their "test" references; no write path
 -- ever sees it (Farm:Rename and Farm:Delete refuse a test row), and the panel draws FTD.Running.
 --
--- The sessions: Isle of Dorn three times, the Ringing Deeps twice and Hallowfall once, each zone with
--- one best session per zone and subzone (FarmModel.BestPerZone at AH, gross), over six days. Each
+-- The sessions: the client's first zone three times, its second twice and its third once, each zone
+-- with one best session per zone and subzone (FarmModel.BestPerZone at AH, gross), over six days. Each
 -- files under a subzone (#51 F80: `subSec` per zone and subzone, `primarySubzone`, named for its
--- FarmModel.Place), Isle of Dorn two of them, so the zone and subzone pairs outnumber the zones. The
+-- FarmModel.Place), the first zone two of them, so the zone and subzone pairs outnumber the zones. The
+-- zones are each client's own, picked once (clients-§5, test-sim TS-3): Retail's from the History
+-- sample's Quel'Thalas and Tirisfal, WoW Forever's from the Alliance's leveling road. The
 -- three newest reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
 -- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
@@ -26,21 +28,29 @@ local LOG_LINES = 40
 local ITEMS_PER = 4
 local SOURCES = { "KILL", "GATHERING", "CONTAINER", "KILL" }
 
+-- The client's three zones: `a` with its two subzones, `b` and `c` with one each.
+local P = ({
+  retail = { a = "Eversong Woods", a1 = "Fairbreeze Village", a2 = "Falconwing Square",
+             b = "Isle of Quel'Danas", b1 = "Sun's Reach", c = "Tirisfal Glades", c1 = "Brill" },
+  forever = { a = "Westfall", a1 = "Sentinel Hill", a2 = "Moonbrook",
+              b = "Elwynn Forest", b1 = "Goldshire", c = "Duskwood", c1 = "Darkshire" },
+})[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
+
 -- class, days back, start hour and minute, zone and its subzone (then a second zone and its seconds),
 -- active and paused seconds, the AH gross total in whole gold.
 FTD.SESSIONS = {
-  { cls = "MAGE", days = 0, hour = 19, min = 2, zone = "Isle of Dorn", sub = "Rambleshire",
-    zone2 = "Ringing Deeps", sec2 = 1320, active = 4320, paused = 1020, gold = 1466 },
-  { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = "Ringing Deeps", sub = "Gundargaz",
+  { cls = "MAGE", days = 0, hour = 19, min = 2, zone = P.a, sub = P.a1,
+    zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466 },
+  { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = P.b, sub = P.b1,
     active = 2880, paused = 300, gold = 792 },
-  { cls = "MAGE", days = 3, hour = 18, min = 40, zone = "Isle of Dorn", sub = "Rambleshire",
+  { cls = "MAGE", days = 3, hour = 18, min = 40, zone = P.a, sub = P.a1,
     active = 7500, paused = 600, gold = 1750 },
-  { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = "Isle of Dorn", sub = "Freywold Village",
+  { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = P.a, sub = P.a2,
     active = 3600, paused = 0, gold = 700 },
-  { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = "Ringing Deeps", sub = "Gundargaz",
+  { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = P.b, sub = P.b1,
     active = 3000, paused = 240, gold = 600 },
-  { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = "Hallowfall", sub = "Mereldar",
-    zone2 = "Isle of Dorn", sec2 = 600, active = 5400, paused = 900, gold = 1100 },
+  { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = P.c, sub = P.c1,
+    zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100 },
 }
 
 local function sample() return NS.BrowserTable.TestSample end
@@ -119,10 +129,15 @@ local function zoneTime(s, spec)
   end
 end
 
+-- New appearances where the client has them (test-sim TS-12): a fixed count, never a PRNG draw, so the
+-- seeded stream every later session reads does not move. WoW Forever's line is never drawn.
+local LOOKS = NS.Constants.FEATURE.appearances and 2 or 0
+
 local function activity(rng, s)
   local a = s.activity
   a.mobs, a.nodes, a.quests, a.containers = 20 + rng(80), rng(90), rng(6), rng(4)
   a.xp, a.deaths = rng(50) * 1000, rng(3) - 1
+  a.looks = LOOKS
 end
 
 -- One finished session from its spec, closed the way FarmModel.Close leaves one.

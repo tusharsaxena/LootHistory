@@ -110,7 +110,10 @@ local function apply()
   if refused() then return end
   local id = shownPreset()
   if not id then return NS.Print(L["Pick a toast preset first."]) end
-  return TPr.Confirm(id, previewing() and "tab" or nil)
+  -- Refused in combat through the library (options-ui-§2, LibKa0s Options 41); `true` tells the
+  -- confirm's accept the settings page raised it, so it asks again (modules/ToastPresets.lua).
+  if O.RefuseInCombat("preset", id) then return end
+  return TPr.Confirm(id, previewing() and "tab" or nil, true)
 end
 
 local function stop()
