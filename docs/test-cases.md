@@ -2215,7 +2215,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (57)
+### test_panel.lua (58)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2228,6 +2228,7 @@ Total.
 - Panel: Capture draws Loot, then the source picker, then Ledger
 - Panel: the Interface tab holds the two size sliders, and the minimap toggle is gone
 - Panel: the History tab holds retention, the storage readout and the purge
+- Panel: no setting row draws as a stray under a subsection (OptionsFlow 4's report stays silent)
 - Panel: a burst of RecordAdded collapses to ONE StorageStats pass
 - Panel: HistoryChanged still repaints the readout immediately
 - Panel: the readout carries the farm line, and FarmChanged repaints it only when a count moves (#39)
@@ -3853,7 +3854,7 @@ Total.
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
 | test_views.lua | 31 |
-| test_panel.lua | 57 |
+| test_panel.lua | 58 |
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
@@ -3922,4 +3923,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3343** |
+| **Total** | **3344** |
