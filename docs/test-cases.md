@@ -2353,6 +2353,16 @@ Total.
 - Schema: iconColors takes container -> rrggbb only
 - Tooltip page: the Containers note has the standard row gap under it (F35)
 
+### test_refuse_combat.lua (7)
+
+- refuse in combat: the instance carries the library's own refusal (Options 41)
+- refuse in combat: Purge history... refuses its press and its panel accept; /lh purge keeps its rule
+- refuse in combat: Clear all... refuses its press, and each list's accept clears nothing
+- refuse in combat: Reset all settings' accept is refused; out of combat it resets
+- refuse in combat: Reset feed..., a type's layout reset and Reset tooltip layout refuse press and accept
+- refuse in combat: the retention prune and the farm trim accepts take their No path
+- refuse in combat: the preset confirm's accept refuses when the Presets tab raised it, not the slash verb
+
 ### test_skinsetup.lua (15)
 
 - Skin seam: the owner is the folder name, and NS.Skin is its facade
@@ -3287,7 +3297,7 @@ Total.
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
 
-### test_panel_toast_presets.lua (20)
+### test_panel_toast_presets.lua (21)
 
 - Presets tab: the Feed banner is not drawn on it, and is back on the other tabs (#47 P4)
 - Presets tab: second on the strip, right after General, labeled Presets (#47 P1)
@@ -3303,6 +3313,7 @@ Total.
 - Presets tab: a reset profile drops the snapshot rather than writing it over the reset (#47 P3)
 - Presets tab: the stand-down restores the preview and leaves every feed locked (#47 P3)
 - Presets tab: Apply preset... asks; Accept keeps it, test mode off, every feed locked; Cancel keeps the preview (#47 P3)
+- Presets tab: Apply preset... is refused in combat through the library, and its confirm tells the accept the page asked (options-ui-§2)
 - Presets tab: Stop preview puts a customized feed back exactly, layouts and colors included (#50 F76)
 - Presets tab: pick, Apply, confirm, leave the tab and close Settings keeps the preset whole (#50 F76)
 - Presets tab: opening the picker ends the tab's preview, and a tab pick ends the picker's (#47 P5)
@@ -3846,6 +3857,7 @@ Total.
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
 | test_panel_tooltip.lua | 32 |
+| test_refuse_combat.lua | 7 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
@@ -3883,7 +3895,7 @@ Total.
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 28 |
 | test_panel_toast_layout.lua | 47 |
-| test_panel_toast_presets.lua | 20 |
+| test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 12 |
@@ -3909,4 +3921,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3334** |
+| **Total** | **3342** |

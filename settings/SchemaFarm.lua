@@ -262,7 +262,12 @@ if type(StaticPopupDialogs) == "table" then
     text = "Keep %d sessions per character? This deletes %d saved sessions.",
     button1 = NS.L["Delete"],
     button2 = NS.L["Cancel"],
-    OnAccept = function(_, data) SF.ConfirmKeep(data.keep, true) end,
+    -- The confirm of a settings row's change: an accept that lands in combat is refused through the
+    -- library (options-ui-§2) and takes the Cancel path, so the last confirmed cap is back and no
+    -- session is deleted.
+    OnAccept = function(_, data)
+      SF.ConfirmKeep(data.keep, not NS.Options.RefuseInCombat("trim", "farm sessions"))
+    end,
     -- A newer value re-shows this popup with reason "override": not the player's Cancel.
     OnCancel = function(_, data, reason)
       if reason == "override" then return end

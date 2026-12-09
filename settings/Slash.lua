@@ -29,7 +29,11 @@ if type(StaticPopupDialogs) == "table" then
     text = "Delete ALL Ka0s Loot History records? This cannot be undone.",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function()
+    OnAccept = function(_, data)
+      -- Raised by the History tab's Purge history... (data.panel), its accept is refused in combat
+      -- through the library (options-ui-§2, LibKa0s Options 41): the popup sits above the page's
+      -- cover. `/lh purge` raises it with no data and keeps its own rule.
+      if data and data.panel and NS.Options.RefuseInCombat("purge", "history") then return end
       -- A confirm raised before a simulation started is refused too (modules/Sim.lua).
       if NS.SimBlocks("Purge") then return end
       if NS.Database and NS.Database.Purge then NS.Database:Purge() end
@@ -46,7 +50,15 @@ if type(StaticPopupDialogs) == "table" then
     text = "Shorten 'Keep history for' to %s? %s older records will be deleted. This cannot be undone.",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function(_, data) NS.Schema:ConfirmRetention(data.days, true) end,
+    -- The confirm of a settings row's change: an accept that lands in combat is refused through the
+    -- library (options-ui-§2) and takes the No path, so the previous retention is back and nothing
+    -- is deleted, now or at the next login.
+    OnAccept = function(_, data)
+      if NS.Options.RefuseInCombat("prune", "history") then
+        return NS.Schema:ConfirmRetention(data.days, false)
+      end
+      NS.Schema:ConfirmRetention(data.days, true)
+    end,
     -- StaticPopup_Show cancels a visible KA0S_LOOTHISTORY_PRUNE with reason "override" before it
     -- re-shows it for a newer value. That is not the player's No, so it restores nothing.
     OnCancel = function(_, data, reason)
@@ -77,7 +89,12 @@ if type(StaticPopupDialogs) == "table" then
     text = "Reset this profile to the addon's defaults? Everything you have configured or added in it is discarded — your other profiles are not affected.",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function() Sl:CliResetAll() end,
+    -- Raised only by the Master controls' Reset all settings (`/lh resetall` resets at once), so an
+    -- accept in combat is refused through the library (options-ui-§2).
+    OnAccept = function()
+      if NS.Options.RefuseInCombat("resetall", "profile") then return end
+      Sl:CliResetAll()
+    end,
     timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
     preferredIndex = 3,
   }
@@ -90,6 +107,7 @@ if type(StaticPopupDialogs) == "table" then
     button1 = YES or "Yes",
     button2 = NO or "No",
     OnAccept = function()
+      if NS.Options.RefuseInCombat("clear", "blacklist") then return end   -- options-ui-§2
       local n = (NS.Filters and NS.Filters.ClearList and NS.Filters:ClearList("blacklist")) or 0
       NS.Format("blacklist cleared (%d %s).", n, n == 1 and "id" or "ids")
     end,
@@ -101,6 +119,7 @@ if type(StaticPopupDialogs) == "table" then
     button1 = YES or "Yes",
     button2 = NO or "No",
     OnAccept = function()
+      if NS.Options.RefuseInCombat("clear", "whitelist") then return end   -- options-ui-§2
       local n = (NS.Filters and NS.Filters.ClearList and NS.Filters:ClearList("whitelist")) or 0
       NS.Format("whitelist cleared (%d %s).", n, n == 1 and "id" or "ids")
     end,
@@ -112,6 +131,7 @@ if type(StaticPopupDialogs) == "table" then
     button1 = YES or "Yes",
     button2 = NO or "No",
     OnAccept = function()
+      if NS.Options.RefuseInCombat("clear", "currencyBlacklist") then return end   -- options-ui-§2
       local n = (NS.Filters and NS.Filters.ClearList and NS.Filters:ClearList("currencyBlacklist")) or 0
       NS.Format("currency blacklist cleared (%d %s).", n, n == 1 and "id" or "ids")
     end,

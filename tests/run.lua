@@ -103,7 +103,7 @@ local SUITES = {
   "test_panel_keybinds",
   -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
   -- register and first show the page.
-  "test_panel_tooltip",
+  "test_panel_tooltip", "test_refuse_combat",
   -- The skin seam (core/SkinSetup.lua, skinning-§3): the owner, the appearance rows, the Appearance
   -- tab's place and one pick's single repaint. After the panel suites, which build the page; before
   -- test_profiles, and it leaves the harness on `Default` and the skin on Ka0s Default.

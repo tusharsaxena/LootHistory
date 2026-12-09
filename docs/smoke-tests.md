@@ -35,7 +35,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TM-1 to 5 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5) |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
-| COMBAT-1 to 8 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals |
+| COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 40 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
 | HIST-1 to 57 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin |
@@ -92,7 +92,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
   needs LOC.
 - Browser, table, Insights or export (`modules/Browser.lua`, `BrowserViews.lua`, `BrowserTable.lua`, `AnalyticsFormat.lua`,
   `Analytics.lua`, `AnalyticsCharts.lua`, `Export.lua`): HIST, INS, STATE-6, STATE-7 to STATE-16, COMBAT-1, COMBAT-2, COMBAT-6, COMBAT-7 and INSTALL-8.
-- Settings or schema: PANEL, SLASH, PROFILE, STATE-3, STATE-5, STATE-6, COMBAT-2, COMBAT-5, DIAG-9
+- Settings or schema: PANEL, SLASH, PROFILE, STATE-3, STATE-5, STATE-6, COMBAT-2, COMBAT-5, COMBAT-9, DIAG-9
   and FILT-1, plus CAP-22 to CAP-24 for a new capture row.
 - Filter lists (`modules/Filters.lua`, the Filters tab): FILT, PROFILE-5, CAP-22 to CAP-24.
 - Media or art (`core/MediaSetup.lua`, an `NS.Icon` call site, `libs/LibKa0s/media/`): HIST-5 to
@@ -764,6 +764,14 @@ window, box unticked. Result: pass (owner-marked 2026-10-10)
 
 **COMBAT-8. Diagnostics in combat.** Pull a dummy, `/lh diagnostics` in combat → no Lua error; a value
 the client hides prints as `<secret>` or `?`, and no `section <name> failed` line appears. Result: pass (owner-marked 2026-10-10)
+
+**COMBAT-9. A settings confirmation accepted in combat is refused (LibKa0s v1.130.0, options-ui-§2).** Out
+of combat, on General > History press **Purge history…** and leave the popup up; pull a dummy, then press
+**Yes** → nothing is purged, chat gets the one gray *settings are locked during combat* notice for the
+fight and no second line. Repeat with **Clear all…** on Filters, **Reset feed…** on Toasts and **Reset
+tooltip layout…** on Tooltip: nothing changes. Shorten **Keep history for** so its confirm shows, pull,
+press **Yes** → the old retention is back and no record is deleted. Leave combat → each act works again.
+Result:
 
 ## Capture, attribution and retention
 
