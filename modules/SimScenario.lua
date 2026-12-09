@@ -493,7 +493,7 @@ local LABELS = {
 }
 
 -- The `key` scenario only where the keystone is a feature (C.FEATURE.mythicPlus, clients-§4; ruling
--- R2): WoW Forever offers the other five. Its bonus-roll step goes with it.
+-- R2): WoW Forever offers the other six. Its bonus-roll step goes with it.
 local MYTHIC_PLUS = NS.Constants.FEATURE.mythicPlus
 for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft" }) do
   if not SC.defs[name] and (name ~= "key" or MYTHIC_PLUS) then
