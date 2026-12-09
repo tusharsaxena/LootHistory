@@ -1458,7 +1458,7 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browsertable_testmode.lua (9)
+### test_browsertable_testmode.lua (10)
 
 - Test mode: ticking the box enters test mode and opens the History window
 - Test mode: unticking the box leaves it and never opens a closed window
@@ -1467,6 +1467,7 @@ Total.
 - Test mode: a refused start prints one line and leaves the box unticked
 - Test mode: a start in combat is refused from the player's combat flag, not the lockdown
 - Test mode: Reset all settings and /lh resetall both end it
+- Test mode: the bound set given false while every part is off does nothing and prints nothing (G-11)
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
@@ -3826,7 +3827,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browsertable_testmode.lua | 9 |
+| test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
@@ -3923,4 +3924,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3344** |
+| **Total** | **3345** |
