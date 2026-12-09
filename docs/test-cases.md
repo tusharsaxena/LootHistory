@@ -842,7 +842,7 @@ Total.
 - ToastLayout: Proficiency is WoW Forever's, Expansion Retail's, each a client gate (#52 F92)
 - ToastLayout: money's Held by container is Retail's alone; Forever's money default draws without it (#52 F93)
 
-### test_toast_content.lua (66)
+### test_toast_content.lua (49)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -893,6 +893,9 @@ Total.
 - ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
+
+### test_toast_elements.lua (17)
+
 - ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)
 - ToastContent: Session total and Per hour read the running farm session's tally, per kind (#51 F82)
 - ToastContent: Change draws the x20 chip on items and currencies; Total draws money held (#51 F82)
@@ -1238,7 +1241,19 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser.lua (90)
+### test_browser_master.lua (9)
+
+- browser: master scale MULTIPLIES the per-window scale, it does not replace it
+- browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
+- browser: History's own lock is what the drag handler asks, for the window and the export modal
+- browser: General visibility answers all four modes against the combat state
+- browser: Show refuses while the visibility setting forbids it, and says why
+- browser: a combat transition re-applies visibility through the private event target
+- browser: 'Only out of combat' hides the window at the pull, before lockdown engages
+- browser: 'Only in combat' hides the window when combat ends
+- browser: History's lock gates the resize grip as well as the title-bar drag
+
+### test_browser.lua (81)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1293,15 +1308,6 @@ Total.
 - Browser.ResetWindow empties the persisted geometry carve-out
 - browser: a burst of RecordAdded collapses to ONE OnHistoryChanged
 - browser: HistoryChanged still repaints immediately
-- browser: master scale MULTIPLIES the per-window scale, it does not replace it
-- browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
-- browser: History's own lock is what the drag handler asks, for the window and the export modal
-- browser: General visibility answers all four modes against the combat state
-- browser: Show refuses while the visibility setting forbids it, and says why
-- browser: a combat transition re-applies visibility through the private event target
-- browser: 'Only out of combat' hides the window at the pull, before lockdown engages
-- browser: 'Only in combat' hides the window when combat ends
-- browser: History's lock gates the resize grip as well as the title-bar drag
 - browser: the History window resizes down to B:MinWidth() x SKIN.minH
 - browser: releasing the resize grip persists the window geometry
 - browser: a resize refreshes the table once, on release, not per size step
@@ -2222,7 +2228,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (58)
+### test_panel.lua (45)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2264,6 +2270,14 @@ Total.
 - Panel: the General Defaults click is PAGE-wide — it reaches the id-lists and the cascade
 - Panel: the General Defaults click does NOT move the window
 - Panel: the General Defaults click logs ONE [Set] reset profile line and no per-row [Set]
+- Panel: the landing page renders one label per slash command, through the ONE row formatter
+- Panel: the landing page shows the tagline
+- Panel: the landing page is drawn by the library's BuildLandingPage, logo and commands
+- Panel: Open refuses during combat and never defers-and-replays
+- Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
+
+### test_panel_ahtab.lua (13)
+
 - Panel: the AH price tab draws one reusable row slot per known price source
 - Panel: the price table's column headers are sentence case (item 020)
 - Panel: the pooled slots survive the tab strip — a second visit re-allocates nothing
@@ -2275,11 +2289,6 @@ Total.
 - Panel: a drag is one splice to index, and it repaints
 - Panel: the reorder controller is canceled at the TOP of the page render
 - Panel: toggling a source's Enabled box writes the capture set and repaints
-- Panel: the landing page renders one label per slash command, through the ONE row formatter
-- Panel: the landing page shows the tagline
-- Panel: the landing page is drawn by the library's BuildLandingPage, logo and commands
-- Panel: Open refuses during combat and never defers-and-replays
-- Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
 - Panel: the AH status colors are saturated, not muted
 - Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)
 
@@ -3820,7 +3829,8 @@ Total.
 | test_progress.lua | 18 |
 | test_toast_model.lua | 42 |
 | test_toast_layout.lua | 33 |
-| test_toast_content.lua | 66 |
+| test_toast_content.lua | 49 |
+| test_toast_elements.lua | 17 |
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
@@ -3830,7 +3840,8 @@ Total.
 | test_escrow.lua | 22 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser.lua | 90 |
+| test_browser_master.lua | 9 |
+| test_browser.lua | 81 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3863,7 +3874,8 @@ Total.
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
 | test_views.lua | 31 |
-| test_panel.lua | 58 |
+| test_panel.lua | 45 |
+| test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
