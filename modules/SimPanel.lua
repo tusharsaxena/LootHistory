@@ -17,6 +17,7 @@ local _, NS = ...
 --   anchorTo   the History window while it is shown (the panel docks beside it), else nil
 --   check      the catalog's `confirm` tick, the done mark (declared on the CLAUDE.md icons line)
 --   onShown    the settings refresh on every show and hide of the window (Sim minor 7, R7-SIM)
+--   close      "session": pinned while a session runs, closable while idle (Sim minor 8)
 -- No `button`, no `tooltip` (the library's own, OWNER_SCOPE C.7) and no `store`: the panel's
 -- position is session-only (C.11), held in the library instance's memory, so a simulation writes
 -- nothing to SavedVariables.
@@ -108,6 +109,12 @@ F.anchorTo = function()
   return nil
 end
 F.check = NS.Icon("confirm")
+-- THE SESSION PIN (Sim minor 8, LibKa0s v1.130.0; preview-mode, *MUST mark the session on screen*). The
+-- simulation strip rides the History window and the toast feeds, and the window closes mid-session (its
+-- close mark, Escape, `/lh`), so no strip is certain to stay up for the whole session. The step panel is
+-- the mark that must: while a session runs it draws no close mark and Escape leaves it; idle, it closes
+-- as before. Untick Sim mode or `/lh sim stop` ends the session and the pin with it.
+F.close = "session"
 -- THE BOX FOLLOWS THE WINDOW (R7-SIM). An open settings page re-reads Sim mode on every change of the
 -- window's shown flag, whichever route made it: the slash verb, the launcher, the box, HidePanel, or
 -- the window's own close button and Escape, which hide the frame directly. The library reports that

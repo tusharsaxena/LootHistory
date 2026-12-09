@@ -3434,9 +3434,10 @@ Total.
 - SimStore: social: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: a sim farm session tallies exactly the scenario's gains into SimStores.farm only, released at stop
 
-### test_sim_panel.lua (30)
+### test_sim_panel.lua (31)
 
 - sim panel: the descriptor carries LootHistory's presentation fields and nothing else
+- sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)
 - sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)
 - sim panel: idle, the rows preview the picked scenario's steps with their commands and tips
 - sim panel: the rows track the timeline, and a run step's tip names the rows it recorded
@@ -3902,7 +3903,7 @@ Total.
 | test_sim_drivers.lua | 14 |
 | test_sim_e2e.lua | 19 |
 | test_sim_store.lua | 7 |
-| test_sim_panel.lua | 30 |
+| test_sim_panel.lua | 31 |
 | test_sim_slash.lua | 10 |
 | test_sim_checkbox.lua | 10 |
 | test_doc_structure.lua | 8 |
@@ -3921,4 +3922,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3342** |
+| **Total** | **3343** |

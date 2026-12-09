@@ -92,9 +92,29 @@ test("sim panel: the descriptor carries LootHistory's presentation fields and no
   for k in pairs(Host.PANEL) do keys[#keys + 1] = k end
   table.sort(keys)
   -- No button, no tooltip (OWNER_SCOPE C.7) and no store (C.11); onShown (Sim minor 7) refreshes settings.
-  assertEqual(table.concat(keys, ","), "anchorTo,check,onShown,startTip,stepLabel,stepTip,stopTip,title")
+  -- close = "session" (Sim minor 8): pinned while a session runs.
+  assertEqual(table.concat(keys, ","), "anchorTo,check,close,onShown,startTip,stepLabel,stepTip,stopTip,title")
   assertEqual(Host.PANEL.title(), "Ka0s Loot History - SIM")
   assertEqual(Host.PANEL.check, NS.Icon("confirm"), "the done tick is the catalog's confirm icon")
+end)
+
+test("sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)", function()
+  -- red under: no `close`, or `close = true`, which leaves the close mark and Escape on a running
+  -- session's only certain mark (preview-mode); `close = false`, which pins the idle panel too.
+  local function onEscape()
+    for _, name in ipairs(M.UISpecialFrames) do if name == "LootHistorySimPanel" then return true end end
+    return false
+  end
+  clean(function()
+    start("loot")
+    local f = panel()
+    assertTrue(f ~= nil and f:IsShown(), "the start shows the panel")
+    assertTrue(f.closeButton ~= nil and not f.closeButton:IsShown(), "no close mark while it runs")
+    assertFalse(onEscape(), "Escape leaves it while it runs")
+    Sim:Stop("stop")
+    assertTrue(f.closeButton:IsShown(), "idle: the close mark is back")
+    assertTrue(onEscape(), "idle: Escape closes it again")
+  end)
 end)
 
 test("sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)", function()
