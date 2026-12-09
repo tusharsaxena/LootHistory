@@ -3389,7 +3389,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (17)
+### test_sim_e2e.lua (19)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3403,7 +3403,9 @@ Total.
 - SimScenario: bank by run writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: social by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: social by run writes exactly its rows, no duplicates, holdings as the world
-- SimScenario: the client's scenarios (six on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
+- SimScenario: craft by step writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: craft by run writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: the client's scenarios (seven on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
 - SimScenario: key: the potion drunk in combat waits for the regen edge, and the gate stays open
 - SimScenario: the gate: Step while it is closed prints settling and does not advance; Run polls and resumes
 - SimScenario: the gate is closed by a pending flush, a settle hold and an out-of-combat deferral
@@ -3883,7 +3885,7 @@ Total.
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 12 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 17 |
+| test_sim_e2e.lua | 19 |
 | test_sim_store.lua | 7 |
 | test_sim_panel.lua | 30 |
 | test_sim_slash.lua | 10 |
@@ -3904,4 +3906,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3329** |
+| **Total** | **3331** |

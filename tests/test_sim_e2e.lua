@@ -34,6 +34,7 @@ local EXPECT = {
     "IN ITEM:4865 x1 KILL @me",
     "IN REPUTATION x250 QUEST @me",
     "OUT ITEM:279287 x1 OTHER @me",
+    "OUT REPUTATION x25 OTHER @me",   -- the standing lost with Booty Bay (test-sim TS-9)
   },
   key = {
     "IN CURRENCY:3444 x15 MPLUS @me",
@@ -48,8 +49,11 @@ local EXPECT = {
     "IN GOLD x450 SELL @me",
     "IN ITEM:211880 x2 VENDOR @me",
     "IN ITEM:219946 x3 DISENCHANT @me",
+    -- The buyback (test-sim TS-8): the stack returns as a VENDOR gain, and its 450 copper joins the next
+    -- step's purchase on one BUY row, amended inside the ledger's coalesce window (core/Ledger.lua).
+    "IN ITEM:236761 x3 VENDOR @me",
     "OUT GOLD x18000 REPAIR @me",
-    "OUT GOLD x2500 BUY @me",
+    "OUT GOLD x2950 BUY @me",
     "OUT ITEM:236761 x3 SELL @me",
     "OUT ITEM:273796 x1 DECONSTRUCT @me",
     "OUT ITEM:279287 x1 DESTROY @me",
@@ -86,6 +90,23 @@ local EXPECT = {
     "OUT ITEM:237359 x11 ALT_MAIL @me me/bags>alt/mail",
   },
 }
+
+-- The craft scenario (test-sim TS-8): a node gathered, a potion crafted from two of its herbs and, on
+-- Retail (C.SOURCE_ABSENT lacks Milling and Prospecting there), herbs milled and ore prospected.
+-- red under: no craft scenario, so neither GATHERING nor CRAFT has a step. The craft's two herbs leave
+-- as CRAFT_REAGENT, and a milled or prospected stack as DECONSTRUCT, as a disenchanted item does.
+EXPECT.craft = {
+  "IN ITEM:211880 x1 CRAFT @me",
+  "IN ITEM:236761 x2 GATHERING @me",
+  "OUT ITEM:236761 x2 CRAFT_REAGENT @me",
+}
+if not NS.Constants.SOURCE_ABSENT.MILLING then
+  local craft = EXPECT.craft
+  craft[#craft + 1] = "IN ITEM:39151 x3 MILLING @me"
+  craft[#craft + 1] = "IN ITEM:774 x1 PROSPECTING @me"
+  craft[#craft + 1] = "OUT ITEM:236761 x5 DECONSTRUCT @me"
+  craft[#craft + 1] = "OUT ITEM:237359 x5 DECONSTRUCT @me"
+end
 
 -- WoW Forever has no warband bank (R1): its bank scenario is the character bank alone, so it writes
 -- the two MOVEs and no WARBAND_DEPOSIT / WITHDRAW row; and with no warband gold to draw, its seeded
@@ -124,6 +145,10 @@ local EXPECT_NO_LEDGER = {
 if NS.Constants.FEATURE.appearances then
   table.insert(EXPECT.loot, 1, "IN APPEARANCE x1 KILL @me")
   table.insert(EXPECT_NO_LEDGER.loot, 1, "IN APPEARANCE x1 KILL @me")
+  -- ...and the same look removed (test-sim TS-9), one OUT row. Its source read peeks the collect step's
+  -- corpse window, closed a moment before and still inside its stamp's life, so it reads KILL.
+  table.insert(EXPECT.loot, 2, "OUT APPEARANCE x1 KILL @me")
+  -- With gains and losses off no loss is written (the ledger rule), so the removal is not there.
 end
 
 -- The pins above name Retail's fixture ids; every scenario plays the same steps on both clients, so
@@ -239,6 +264,9 @@ local CHECKS = {
     local rep = find(rows, "IN REPUTATION x250 QUEST @me")
     assertEqual(rep.factionID, 72); assertEqual(rep.confidence, "CERTAIN")
     assertEqual(rep.sourceDetail and rep.sourceDetail.questID, 84000, "loot: the reputation's quest id")
+    -- red under: the quest's 1500 experience, short of the level (test-sim TS-9: the XP toast's level-up).
+    assertEqual(Host.world.xp.level, World.FIXTURE.xp.level + 1, "loot: the quest's experience passes the level")
+    assertEqual(find(rows, "OUT REPUTATION x25 OTHER @me").factionID, 21, "loot: the standing lost is Booty Bay's")
     if NS.Constants.FEATURE.appearances then
       local look = find(rows, "IN APPEARANCE x1 KILL @me")
       assertEqual(look.itemID, World.ITEMS.trinket.id); assertEqual(look.newLook, true, "loot: the first source is a new look")
@@ -299,16 +327,17 @@ end
 
 -- The `key` scenario is the keystone's (C.FEATURE.mythicPlus, R2): its cases are declared skips on
 -- WoW Forever, whose scenario list the case below pins without it.
-for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social" }) do
+for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft" }) do
   for _, mode in ipairs({ "step", "run" }) do
     test(("SimScenario: %s by %s writes exactly its rows, no duplicates, holdings as the world"):format(name, mode),
       function() playScenario(name, mode) end, name == "key" and T.RETAIL_ONLY or nil)
   end
 end
 
-test("SimScenario: the client's scenarios (six on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps", function()
+test("SimScenario: the client's scenarios (seven on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps", function()
   local sc = Host.SCENARIOS
-  assertEqual(table.concat(sc.names, ","), T.forever and "loot,vendor,ah,bank,social" or "loot,key,vendor,ah,bank,social")
+  -- red under: no craft scenario (test-sim TS-8).
+  assertEqual(table.concat(sc.names, ","), T.forever and "loot,vendor,ah,bank,social,craft" or "loot,key,vendor,ah,bank,social,craft")
   assertEqual(sc.defs.key == nil, T.forever, "the key scenario is Retail's")
   for _, name in ipairs(sc.names) do
     local def = sc.defs[name]

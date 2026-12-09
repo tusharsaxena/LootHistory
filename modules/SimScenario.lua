@@ -46,11 +46,15 @@ Host.SCENARIOS = SC
 --- below the default collection threshold (Ruined Pelt, on both); `dust` is an enchanting material
 --- (The War Within's Storm Dust; 1.x's Strange Dust); `potion` a combat consumable (the Algari
 --- Healing Potion; the Major Healing Potion). Real ids, so the live item reads answer for them.
+--- Retail's `pigment` and `gem` are what the craft scenario's mill and prospect yield (Alabaster
+--- Pigment, Malachite: long-standing ids on Retail); WoW Forever has neither deconstruct (R2).
 Host.SCENARIO_ITEMS = ({
   retail = {
-    junk   = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
-    dust   = { id = 219946, name = "Storm Dust", quality = 1, level = 80 },
-    potion = { id = 211880, name = "Algari Healing Potion", quality = 1, level = 80 },
+    junk    = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
+    dust    = { id = 219946, name = "Storm Dust", quality = 1, level = 80 },
+    potion  = { id = 211880, name = "Algari Healing Potion", quality = 1, level = 80 },
+    pigment = { id = 39151, name = "Alabaster Pigment", quality = 1, level = 1 },
+    gem     = { id = 774, name = "Malachite", quality = 2, level = 1 },
   },
   forever = {
     junk   = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
@@ -138,6 +142,10 @@ function OPS.combat(on) return D.Combat(on) end
 function OPS.open(name) return D.Open(name) end
 function OPS.close(name) return D.Close(name) end
 function OPS.cast(spell) return D.Cast(D.SPELLS[spell] or spell) end
+--- A craft from `reagents` ({ { key, qty } }) by recipe `recipeSpellID` (test-sim TS-8).
+function OPS.craft(recipeSpellID, reagents) return D.Craft("recipe", recipeSpellID, reagents) end
+--- Buy back merchant buyback slot `index`: `qty` of `key` for `price` copper (test-sim TS-8).
+function OPS.buyback(index, key, qty, price) return D.Buyback(index, key, qty, price) end
 function OPS.repair(cost) return D.Repair(cost) end
 function OPS.buy(index, key, qty, price) return D.Buy(index, key, qty, price) end
 function OPS.warbandGold(copper) return D.WarbandGold(copper) end
@@ -261,6 +269,11 @@ local CREST = World.FIXTURE.currencies[1][1]
 -- The faction the quest's reputation lands on (Stormwind, on both clients) and the trinket's
 -- appearance source (Retail's world only).
 local REP_FACTION = World.FIXTURE.factions[1][1]
+-- The faction the kill costs standing with (Booty Bay, on both clients; test-sim TS-9).
+local LOSS_FACTION = World.FIXTURE.factions[2][1]
+-- The quest's experience: what the seeded level still needs, and 1500 into the next (test-sim TS-9),
+-- so the XP toast meets a level-up.
+local XP_PAST_LEVEL = World.FIXTURE.xp.max - World.FIXTURE.xp.cur + 1500
 local LOOK_SOURCE = World.FIXTURE.appearances and World.FIXTURE.appearances[1][1]
 local B1, B2 = KEY.bosses[1], KEY.bosses[2]
 local NPC = World.KILL_NPC
@@ -287,9 +300,15 @@ STEPS.loot = {
     { { "use", "cache" }, { "loot", "herb", 2, { form = "pushed" } }, { "loot", "dust", 1, { form = "pushed" } } }),
   step("quest", L["Quest: turn in"],
     { L["hook:GetQuestReward, QUEST_TURNED_IN with money"], L["The reward's pushed CHAT_MSG_LOOT line"],
-      L["FACTION_STANDING_CHANGED: the quest's reputation"], L["PLAYER_XP_UPDATE: the quest's experience"] },
+      L["FACTION_STANDING_CHANGED: the quest's reputation"],
+      L["PLAYER_XP_UPDATE: the quest's experience, past the level (PLAYER_LEVEL_UP)"] },
     { { "questReward", 84000, 2, 9000 }, { "loot", "trinket", 1, { form = "pushed" } },
-      { "reputation", REP_FACTION, 250 }, { "xp", 1500 } }),
+      { "reputation", REP_FACTION, 250 }, { "xp", XP_PAST_LEVEL } }),
+  -- A standing lost (test-sim TS-9), for the toast's and History's loss. Out of combat it reads OTHER:
+  -- Reputation's KILL rule reads Compat.PlayerInCombat, which the world has no provider for (only the
+  -- refusal and the stop read it, modules/SimWorld.lua), so a simulated combat cannot make it a kill's.
+  step("reputation", L["Reputation: lose standing with %s"]:format(World.FIXTURE.factions[2][2]),
+    { L["FACTION_STANDING_CHANGED: a loss"] }, { { "reputation", LOSS_FACTION, -25 } }),
 }
 -- The appearance step only where appearances are a feature (C.FEATURE.appearances, clients-§4): the
 -- trinket's look joins the collection while a corpse's loot window is open, so the source read
@@ -299,6 +318,9 @@ if OPS.appearance then
   STEPS.loot[#STEPS.loot + 1] = step("appearance", L["Appearance: collect %s"]:format(World.ITEMS.trinket.name),
     { L["LOOT_OPENED (Creature GUID)"], L["TRANSMOG_COLLECTION_SOURCE_ADDED while the window is open"] },
     { { "lootOpened", "Creature", NPC.id, 1 }, { "appearance", LOOK_SOURCE }, { "lootClosed" } })
+  -- ...and the same look removed (test-sim TS-9): a refund takes the source back out of the collection.
+  STEPS.loot[#STEPS.loot + 1] = step("appearance", L["Appearance: remove %s"]:format(World.ITEMS.trinket.name),
+    { L["TRANSMOG_COLLECTION_SOURCE_REMOVED"] }, { { "appearance", LOOK_SOURCE, true } })
 end
 
 STEPS.key = {
@@ -336,6 +358,9 @@ STEPS.vendor = {
   step("open", L["Merchant: open"], { L["PLAYER_INTERACTION_MANAGER_FRAME_SHOW (Merchant)"] }, { { "open", "Merchant" } }),
   step("sell", L["Merchant: sell 3"], { L["hook:UseContainerItem, then the bags and the purse"] },
     { { "use", "herb", { consume = 3, sell = 450 } } }),
+  -- The sale bought back (test-sim TS-8): the buyback tab's one hook, its cost and the stack's return.
+  step("buyback", L["Merchant: buy back 3"], { L["hook:BuybackItem, then the bags and the purse"] },
+    { { "buyback", 1, "herb", 3, 450 } }),
   step("buy", L["Merchant: buy"], { L["hook:BuyMerchantItem, then a pushed CHAT_MSG_LOOT line"] },
     { { "buy", 1, "potion", 2, 2500 }, { "line", "potion", 2, "pushed" } }),
   step("destroy", L["Destroy: %s"]:format(World.ITEMS.cache.name), { L["hook:DeleteCursorItem, the bag burst"] },
@@ -404,6 +429,37 @@ STEPS.social = {
     { L["CURRENCY_DISPLAY_UPDATE, CURRENCY_TRANSFER_LOG_UPDATE"] }, { { "currencyTransfer", CREST, 20 } }),
 }
 
+-- The craft scenario (test-sim TS-8): the farm mode's node count and the deconstruct sources a player
+-- would want to watch. A Herb Gathering cast (2366, the vanilla seed Attribution matches on both
+-- clients) over a GameObject window is a node (GATHERING); a craft's product arrives on the client's
+-- "created" line (CRAFT) with its reagents leaving the bags. The recipe and the node ids are
+-- illustrative: nothing resolves them live. Mill and prospect only where those sources exist
+-- (C.SOURCE_ABSENT, ruling R2): each a cast, an Item window over the stack and the yield.
+local NODE, RECIPE, GATHER_SPELL = 381207, 370666, 2366
+STEPS.craft = {
+  step("gather", L["Gather: %s"]:format(World.ITEMS.herb.name),
+    { L["UNIT_SPELLCAST_SUCCEEDED (Herb Gathering), LOOT_OPENED (GameObject GUID)"],
+      L["The herbs' CHAT_MSG_LOOT line"] },
+    { { "cast", GATHER_SPELL }, { "lootOpened", "GameObject", NODE, 1 }, { "loot", "herb", 2 }, { "lootClosed" } }),
+  step("craft", L["Craft: %s"]:format(Host.SCENARIO_ITEMS.potion.name),
+    { L["hook:CraftRecipe, the reagents leaving the bags"], L["The product's created CHAT_MSG_LOOT line"] },
+    { { "craft", RECIPE, { { "herb", 2 } } }, { "loot", "potion", 1, { form = "created" } } }),
+}
+if not NS.Constants.SOURCE_ABSENT.MILLING then
+  STEPS.craft[#STEPS.craft + 1] = step("mill", L["Mill: %s"]:format(World.ITEMS.herb.name),
+    { L["UNIT_SPELLCAST_SUCCEEDED (Milling), LOOT_OPENED (Item GUID)"],
+      L["The pigment's CHAT_MSG_LOOT line, five herbs leaving the bags"] },
+    { { "cast", "milling" }, { "lootOpened", "Item", World.ITEMS.herb.id, 1 }, { "loot", "pigment", 3 },
+      { "remove", "herb", 5 }, { "lootClosed" } })
+end
+if not NS.Constants.SOURCE_ABSENT.PROSPECTING then
+  STEPS.craft[#STEPS.craft + 1] = step("prospect", L["Prospect: %s"]:format(World.ITEMS.ore.name),
+    { L["UNIT_SPELLCAST_SUCCEEDED (Prospecting), LOOT_OPENED (Item GUID)"],
+      L["The gem's CHAT_MSG_LOOT line, five ore leaving the bags"] },
+    { { "cast", "prospecting" }, { "lootOpened", "Item", World.ITEMS.ore.id, 1 }, { "loot", "gem", 1 },
+      { "remove", "ore", 5 }, { "lootClosed" } })
+end
+
 local function copyCall(call)
   local out = {}
   for i, v in ipairs(call) do
@@ -433,13 +489,13 @@ end
 local LABELS = {
   loot = L["Open world: kill, lockbox, quest"], key = L["Mythic+ key"], vendor = L["Merchant and disenchant"],
   ah = L["Auction House day"], bank = WARBAND_BANK and L["Bank and warband bank"] or L["Bank"],
-  social = L["Mail, trade and transfer"],
+  social = L["Mail, trade and transfer"], craft = L["Gather, craft and mill"],
 }
 
 -- The `key` scenario only where the keystone is a feature (C.FEATURE.mythicPlus, clients-§4; ruling
 -- R2): WoW Forever offers the other five. Its bonus-roll step goes with it.
 local MYTHIC_PLUS = NS.Constants.FEATURE.mythicPlus
-for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social" }) do
+for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft" }) do
   if not SC.defs[name] and (name ~= "key" or MYTHIC_PLUS) then
     SC.names[#SC.names + 1] = name
     SC.defs[name] = { label = LABELS[name], fixture = scenarioFixture(), steps = STEPS[name], timeline = timeline }
