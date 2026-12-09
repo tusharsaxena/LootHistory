@@ -32,7 +32,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | PANEL-1 to 28 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
-| TM-1 to 4 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's |
+| TM-1 to 5 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5) |
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 8 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals |
@@ -50,17 +50,17 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 25 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), and each row's chooser as the library's O.IconChooser (TIP-25, IC-LH) |
+| TIP-1 to 26 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| TOAST-1 to 37 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37) |
+| TOAST-1 to 38 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
 | FARM-1 to 42 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122) |
-| SIM-1 to 16 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel |
+| SIM-1 to 17 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
-| FOREVER-1 to 24 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23); then the toast elements' client gates: Proficiency, Expansion and money's Held by container (FOREVER-24) |
+| FOREVER-1 to 25 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23); then the toast elements' client gates: Proficiency, Expansion and money's Held by container (FOREVER-24), the XP sample's level (FOREVER-25) |
 
 ## Before you start
 
@@ -716,6 +716,23 @@ on Retail; the Timeline's legend names the same. `/lh test` off, then on again, 
 same names each time. TM-3's Holdings sentence now points here; its Rogue was this addon's own
 `Sampleshade`. Fail: a `Sampleshade`, `Sampletotem`, `Mockhex` or other name not listed here, a name
 that moves between runs, or a Lua error. Result:
+
+**TM-5. The samples' hovers, currency and gold rows, and zones are the client's own (test-sim TS-1,
+TS-2, TS-3, TS-5; docs/test-sim/2026-12-09/).** Client: both. `/lh test`. Open **Holdings** and hover an
+item line → the tooltip is the gray *Test-mode sample* tooltip naming the row's own item, never another
+item's tooltip. Open the **Farm** tab, open a sample session's **Details** and hover an item there → the
+same sample tooltip, without the right-click hint. On the toast feed, hover the currency toast → its own
+name and *1,910 / 2,000*, never a currency tooltip or an empty one. Open **History** → set **Type** to
+**Currency**: one gain of each sample currency (Retail: Valorstones, Resonance Crystals, Undercoin; WoW
+Forever: Honor Points, Merchant's Favor) and a spend of the first, each in its quality color, and
+hovering one shows that currency's own tooltip; clear Type → three Gold rows (a kill's 4g 82s 50c, a
+sale's 12g 50s, a repair's 8g 75s out). **Insights** → the CURRENCY block's four charts draw bars. The
+**Farm** tab's sessions name the client's own zones and subzones: Retail Eversong Woods (Fairbreeze
+Village, Falconwing Square), Isle of Quel'Danas (Sun's Reach) and Tirisfal Glades (Brill); WoW Forever
+Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskwood (Darkshire). Read each name
+against the client's own map and record any that does not exist. Fail: a client item or currency
+tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a zone
+or subzone the client does not have, or a Lua error. Result:
 
 ## Combat
 
@@ -2468,6 +2485,15 @@ pick or a clear written to another container after a drag, an opener turned live
 while off, a write or an open in combat, a hover
 without its reason, or a Lua error. Result:
 
+**TIP-26. The placeholder shows each setting's effect (test-sim TS-6).** Client: both. `/lh tooltip
+test` → the placeholder's block lists the player (worn, bags, bank and auctions counts), the alt (bags
+and mail) and, on Retail, a **Warband** line holding warband-bank tabs. Settings > Tooltip: untick
+**Include the Warband** → the Warband line goes and the Total drops by its count; tick it → it is back
+(on WoW Forever there is no Warband line either way). Tick **Show the age of old counts** → the alt's
+mail count turns gray with *3d* after it; untick → plain again. Untick each container's checkbox in
+turn → its mark and count leave the placeholder at once. Fail: a setting that does not change the
+placeholder, a Warband line on WoW Forever, or a Lua error. Result:
+
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
 per-holder table that matches the tooltip's lines. `/dump LootHistory.API.v1.Version()` → `1`. Fail: a
@@ -3078,6 +3104,16 @@ the skin (`/lh skin`, pick another one, then back) and change the feed's colors 
 and soft (its color may follow the skin). There is no setting for its width or strength. Fail: a glow
 as wide as the old one or as bright as before, a glow on a plain card, a glow that grows after a skin switch or a
 Refresh, or a Lua error. Result: PASS (owner, 2026-12-07)
+
+**TOAST-38. The edge state: a loss, a level-up and two caps (test-sim TS-7).** Client: both. With a
+feed showing reputation, experience, currency and skill-ups, `/lh toast test edge` → `toast test edge
+on`; the reputation toast is *Sample rival faction* losing 75 (the minus in the bad color), the XP toast
+reads *Level 71* (WoW Forever: *Level 41*) with no To go, and the currency and skill-up toasts read
+*Capped*. `/lh toast test` → `toast test off`, every sample gone. `/lh toast test`, then `/lh test toast
+edge` → the plain samples switch to the edge ones; `/lh toast test edge` again → `toast test off`. In
+combat `/lh toast test edge` is refused like `/lh toast test`. Fail: a gain where the loss should be, a
+progress percentage on the level-up, a To go count at a cap, the edge state left up after off, or a Lua
+error. Result:
 
 ## Toast presets
 
@@ -3798,6 +3834,18 @@ button and untick **Sim mode**, tick it again → it opens. In combat, `/lh sim 
 (*A simulation cannot start in combat.*) and no panel opens. On WoW Forever run `/lh sim start loot`
 alone. Fail: a start that plays with the panel closed, a refused start that opens it, or a Lua error.
 Result:
+
+**SIM-17. The craft scenario, the buyback and the loot scenario's new steps (test-sim TS-8, TS-9).**
+Client: both. `/lh sim start craft` → the step panel shows *Gather*, *Craft* and, on Retail, *Mill* and
+*Prospect*; History records the herbs as **Gathering**, the potion as **Crafted** with its two herbs out
+as a crafting reagent, and on Retail Alabaster Pigment as **Milling** and Malachite as **Prospecting**,
+each stack out as Disenchanted. With a farm session running the Activity's Nodes gathered reads 1.
+`/lh sim start vendor` → a *Merchant: buy back 3* step returns the sold herbs as **Vendor**. `/lh sim
+start loot` → the quest's experience shows a level-up toast, a *Reputation: lose standing with Booty
+Bay* step writes a loss row and a loss toast, and on Retail the appearance is collected and then removed
+(an appearance toast, then a loss row). SIM-3's signed text is unchanged; this check carries what the
+scenarios gained since. Fail: a step that errors, a Gathering, Crafted, Milling or Prospecting row
+missing or read as Other, a Mill or Prospect step on WoW Forever, or a Lua error. Result:
 
 ## Skins
 
@@ -4533,7 +4581,18 @@ when this client has the `bags-greenarrow` atlas, else the chevron glyph (#52 R1
 money's Held by container offered there, is in TOAST-33.) Fail: Expansion offered, Proficiency missing,
 money's Held by container on WoW Forever, Upgrade full with no arrow at all, or a Lua error. Result: PASS (owner, 2026-12-07)
 
+**FOREVER-25. The XP sample's level (test-sim TS-4).** Client: WoW Forever. `/lh toast test` with a
+feed showing experience → the XP sample reads level 40 (its *Level*
+prefix where the layout draws one), 49.8% of the level and 31,500 to go, never level 70. Fail: a level
+over 60, or a Lua error. Result:
+
 ## Pending sign-off
+
+Added by the test and sim mode re-look (docs/test-sim/2026-12-09/, 2026-12-09), awaiting the owner:
+TM-5, new (both clients: the samples' hovers, currency and gold rows, Insights' currency block and the
+farm zones), TIP-26, new (both: the placeholder's Warband line, aged count and containers), TOAST-38, new
+(both: the toast edge state), SIM-17, new (both: the craft scenario, the buyback and the loot scenario's
+loss, level-up and removal) and FOREVER-25, new (WoW Forever: the XP sample's level).
 
 Amended by the settings rework (docs/settings-rework/2026-12-09/, 2026-12-09), awaiting the owner, on
 both clients: TIP-6 (the Lines and Display subsections), TOAST-23 (the On screen subsection on Behavior)

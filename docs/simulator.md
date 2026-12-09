@@ -7,9 +7,13 @@ engine** against an invented world, solo and outside an instance. The edges are 
 seam's providers answer the world reads, and the drivers fire the client's events and play its
 hooked calls as `hook:<name>`. Everything between the edges is the live code, so a simulated row's
 source or reason is the one `Attribution`, the `Collector`, the `Reconciler` and `Ledger.PickReason`
-decided. The simulator never writes a row, a source or a reason itself. Six scenarios ship (`loot`,
-`key`, `vendor`, `ah`, `bank`, `social`); the four that record through the ledger refuse while
-`settings.trackLedger` is off. Nothing a simulation records is saved: the capture paths write
+decided. The simulator never writes a row, a source or a reason itself. Seven scenarios ship (`loot`,
+`key`, `vendor`, `ah`, `bank`, `social`, `craft`; six on WoW Forever, which has no `key`); the four that
+record through the ledger (`vendor`, `ah`, `bank`, `social`) refuse while `settings.trackLedger` is off.
+`craft` ("Gather, craft and mill", test-sim TS-8) gathers a node, crafts a potion and, on Retail, mills
+and prospects; `vendor` buys its sale back; `loot` passes a level, loses standing with Booty Bay and,
+on Retail, removes the look it collected (TS-9). A simulated reputation loss reads `OTHER`, never
+`KILL`: Reputation's kill rule reads `Compat.PlayerInCombat`, which the world does not provide. Nothing a simulation records is saved: the capture paths write
 session stores, and the History, Insights, Holdings and Timeline tabs read them while it runs. The
 library owns the seam, the session, the step machine, the verb grammar and the step panel, which
 every successful start shows (the typed start and restart, the panel's Start row and picker, a host's

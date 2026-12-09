@@ -61,8 +61,8 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
 | TS-8 | done | `TS: TS-8 and TS-9 ...` |
 | TS-9 | done | `TS: TS-8 and TS-9 ...` |
 | TS-12 | done | `TS: TS-12 ...` |
-| TS-13 | pending | |
-| TS-14 | pending | |
+| TS-13 | done | `TS: TS-13 and TS-14 ...` |
+| TS-14 | done | `TS: TS-13 and TS-14 ...` |
 
 ## Changes made while executing
 
@@ -80,3 +80,5 @@ TS-1, TS-2, TS-3, TS-4 (P1); TS-5, TS-6, TS-7, TS-8, TS-9 (P2); TS-12, TS-13, TS
   side finding, left alone. The appearance removal reads `KILL`: its source read peeks the collect
   step's corpse window, still inside its stamp's life. With gains and losses off neither loss is
   written (the ledger rule).
+- **TS-13: the "Toast elements on WoW Forever" line is a new check, FOREVER-25,** not a line added to
+  FOREVER-24, whose signed text stays unchanged and keeps its sign-off.

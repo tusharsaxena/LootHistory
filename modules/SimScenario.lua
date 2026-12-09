@@ -1,7 +1,7 @@
 local _, NS = ...
 
--- modules/SimScenario.lua: the simulator's six scenarios and its ledger gate (LootHistory#37;
--- Ka0sAddonsCommonTasks req-lh-sim.md §7, OWNER_SCOPE C.12).
+-- modules/SimScenario.lua: the simulator's seven scenarios (craft since test-sim TS-8) and its ledger
+-- gate (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §7, OWNER_SCOPE C.12).
 --
 -- ── WHAT A SCENARIO IS ───────────────────────────────────────────────────────────────────────
 --

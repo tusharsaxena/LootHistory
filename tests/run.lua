@@ -240,7 +240,7 @@ local SUITES = {
   "test_sim_world",
   -- modules/SimDrivers.lua, the event and hook drivers (LootHistory#37). After test_sim_world.
   "test_sim_drivers",
-  -- modules/SimScenario.lua end to end (LootHistory#37): the six scenarios through the real engine,
+  -- modules/SimScenario.lua end to end (LootHistory#37): the seven scenarios through the real engine,
   -- by step and by run, against the mock's solo answers (the DW-90 regression). After
   -- test_sim_drivers, with the addon brought up; every case stops its session.
   "test_sim_e2e",
