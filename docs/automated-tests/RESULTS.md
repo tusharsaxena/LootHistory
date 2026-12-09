@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261210-032728`](20261210-032728/) | `5019fc72` | clean | 1.5.0 | 0/0 | 265 | 3355/2/3357 | pass | 86577 | 13181 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261209-221008`](20261209-221008/) | `24cb3dfc` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86255 | 13126 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261209-212624`](20261209-212624/) | `af43f8f6` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86251 | 13123 | 6.5 | 2.3 | 17 | 2 | **green** |
 | [`20261104-042200`](20261104-042200/) | `0b42d72` | clean | 1.5.0 | 0/0 | 162 | 1975/1/1976 | pass | 43403 | 6363 | 6.6 | 2.3 | 15 | 0 | **green** |
@@ -61,18 +62,18 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**3348 cases** — 3346 passed, 0 failed, 2 skipped. The generated inventory
-[`20261209-221008/test-cases.md`](20261209-221008/test-cases.md) is the authority on which cases existed at this run;
+**3357 cases** — 3355 passed, 0 failed, 2 skipped. The generated inventory
+[`20261210-032728/test-cases.md`](20261210-032728/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Unchanged from the previous run at 3348 cases.
+Moved **3348 → 3357** since the previous run.
 
 **2 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
 
 ## Lint
 
-**0 warnings / 0 errors over 262 files** (`luacheck .`).
+**0 warnings / 0 errors over 265 files** (`luacheck .`).
 
 Read that figure with its scope attached: `.luacheckrc` excludes 5 path(s) from it — `libs/`, `docs/audits/`, `docs/reviews/`, `_dev/`, `tests/_kit/` —
 so nothing under them is in the count above. A `0/0` that never moves is partly a statement about
@@ -81,31 +82,33 @@ to whoever thinks to open `.luacheckrc`.
 
 ## Perf
 
-**12 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261209-221008/perf.json`](20261209-221008/perf.json).
+**14 scenarios** from `tests/perf.lua`; the measurements are in
+[`20261210-032728/perf.json`](20261210-032728/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `scans/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `lootDroppedBracketed` | 2000 | 0.00540 | 0.00 | 0.0 |
-| `lootDroppedBare` | 2000 | 0.00403 | 0.00 | 0.0 |
-| `lootDroppedToasted` | 2000 | 0.33487 | 0.00 | 21877.3 |
-| `combatBagUpdate` | 5000 | 0.00076 | 0.00 | 0.0 |
-| `reconcileCleanBags` | 200 | 0.22401 | 1.00 | 118120.0 |
-| `tallyItemCold` | 1000 | 0.50917 | 0.00 | 102920.0 |
-| `tallyItemWarm` | 1000 | 0.34125 | 0.00 | 0.0 |
-| `tooltipBlockReplay` | 1000 | 0.98357 | 0.00 | 0.0 |
-| `repUnchanged` | 2000 | 0.00426 | 0.00 | 0.0 |
-| `toastMerge200` | 200 | 0.26321 | 0.00 | 20466.1 |
-| `toastContent200` | 200 | 0.02536 | 0.00 | 56.4 |
-| `farmGain` | 1000 | 0.00814 | 0.00 | 271.7 |
+| `lootDroppedBracketed` | 2000 | 0.00386 | 0.00 | 0.0 |
+| `lootDroppedBare` | 2000 | 0.00393 | 0.00 | 0.0 |
+| `lootDroppedToasted` | 2000 | 0.29198 | 0.00 | 21181.3 |
+| `combatBagUpdate` | 5000 | 0.00057 | 0.00 | 0.0 |
+| `reconcileCleanBags` | 200 | 0.18740 | 1.00 | 118120.0 |
+| `tallyItemCold` | 1000 | 0.42479 | 0.00 | 102920.0 |
+| `tallyItemWarm` | 1000 | 0.29753 | 0.00 | 0.0 |
+| `tooltipBlockReplay` | 1000 | 0.86126 | 0.00 | 0.0 |
+| `repUnchanged` | 2000 | 0.00348 | 0.00 | 0.0 |
+| `toastMerge200` | 200 | 0.26078 | 0.00 | 19770.1 |
+| `toastContent200` | 200 | 0.02471 | 0.00 | 56.4 |
+| `farmGain` | 1000 | 0.00851 | 0.00 | 271.7 |
+| `auctionGather` | 1000 | 0.00072 | 0.00 | 0.0 |
+| `auctionGatherPriced` | 1000 | 0.00102 | 0.00 | 208.0 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261209-221008`](20261209-221008/) — **this run's measurement, not its diff.** Max CCN **15** across 13126
-functions, **0** of them warned on; 23 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261210-032728`](20261210-032728/) — **this run's measurement, not its diff.** Max CCN **15** across 13181
+functions, **0** of them warned on; 24 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -134,7 +137,7 @@ None.
 | 1000–1500 (on notice) | `settings/PanelToastLayout.lua` | 1151 | **Accepted (2026-12-09).** New in the band: 852 NLOC over 157 functions at an average CCN of 2.8 ([`complexity.txt`](20261209-212624/complexity.txt)). Declarative rows with one small handler each, so the length is the settings surface. On notice, the compliant state under `layout-§1`. Re-check at 1350 lines. |
 | 1000–1500 (on notice) | `settings/Schema.lua` | 1145 | **Accepted (2026-10-07).** New in the band: 1133 lines, but 561 NLOC over 107 functions at an average CCN of 2.8 ([`complexity.txt`](20261007-215451/complexity.txt)). It is the schema row table, which is declarative data with one small getter or setter per row, so its length is the settings surface, not tangle. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines; the seam then is the row table split by settings page. **Re-dispositioned (#34 M1.6, 2026-11-27).** The 1300 re-check fired at 1337: #34's five `settings.tooltip.*` rows, their options-ui-§21 dependency wording and `tooltipChanged`. Still declarative rows, one small handler each, so the length is the settings surface. Accepted at 1337; re-check at 1450, and peel along the same seam then. Recorded by hand in the review pass, not by a battery run. |
 | 1000–1500 (on notice) | `tests/test_attribution.lua` | 1073 | **Accepted (2026-12-09).** New in the band: 861 NLOC over 138 functions at an average CCN of 1.5 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
-| 1000–1500 (on notice) | `tests/test_browser.lua` | 1437 | **Peel next (2026-10-07).** New in the band and the largest authored file: 1459 lines, 41 under the cap, 1144 NLOC over 209 functions ([`complexity.txt`](20261007-215451/complexity.txt)). It already turned cases away: `LH-14` put its Character-option pins in `tests/test_widgets.lua` because adding them here would have crossed 1500. A test file has no runtime cost, but the next Browser change has no room, so it is peeled before it grows again. Seam: the timeline-ledger sections (P3 per-tab filters onward, from line 1020) into their own suite, the way `test_slash_degraded.lua` came out of `test_slash.lua`. Re-check at 1480 lines at the latest. **Peeled (`FX-LH-SIZE`, 2026-10-31).** The timeline-ledger sections moved verbatim to `tests/test_browser_filterbar.lua`, leaving 1018 lines. Re-check at 1300 lines; the next seam is the Master controls cases (from `-- ── Master controls`). **Re-check fired (2026-12-09).** 1437 at this run, past the 1300 re-check and 63 under the cap: Peel next, along the Master controls seam. |
+| 1000–1500 (on notice) | `tests/test_browser.lua` | 1259 | **Peel next (2026-10-07).** New in the band and the largest authored file: 1459 lines, 41 under the cap, 1144 NLOC over 209 functions ([`complexity.txt`](20261007-215451/complexity.txt)). It already turned cases away: `LH-14` put its Character-option pins in `tests/test_widgets.lua` because adding them here would have crossed 1500. A test file has no runtime cost, but the next Browser change has no room, so it is peeled before it grows again. Seam: the timeline-ledger sections (P3 per-tab filters onward, from line 1020) into their own suite, the way `test_slash_degraded.lua` came out of `test_slash.lua`. Re-check at 1480 lines at the latest. **Peeled (`FX-LH-SIZE`, 2026-10-31).** The timeline-ledger sections moved verbatim to `tests/test_browser_filterbar.lua`, leaving 1018 lines. Re-check at 1300 lines; the next seam is the Master controls cases (from `-- ── Master controls`). **Re-check fired (2026-12-09).** 1437 at this run, past the 1300 re-check and 63 under the cap: Peel next, along the Master controls seam. **Peeled (AT-2, SF 2026-12-10).** The Master controls cases moved verbatim to `tests/test_browser_master.lua` (202 lines), which runs just before this suite, leaving 1259. Re-check at 1350 lines; the next seam is the title-bar and lock-mark cases (from `-- ── The title-bar marks`). |
 | 1000–1500 (on notice) | `tests/test_browsertable.lua` | 1286 | **Accepted (2026-10-07).** New in the band: 1392 lines, 1130 NLOC over 149 functions ([`complexity.txt`](20261007-215451/complexity.txt)), grown by `LH-14`'s characterization cases. Its cases are grouped by concern under section rules. Re-check at 1450 lines; the seam then is the Test mode section (from `-- ── Test mode`) into its own suite. |
 | 1000–1500 (on notice) | `tests/test_compat.lua` | 1107 | **Accepted (2026-12-09).** New in the band: 918 NLOC over 193 functions at an average CCN of 1.3 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
 | 1000–1500 (on notice) | `tests/test_database.lua` | 1284 | **Accepted (2026-10-07).** New in the band: 1157 lines, 980 NLOC over 114 functions ([`complexity.txt`](20261007-215451/complexity.txt)), grown with the timeline ledger's migration and query cases and `LH-09`'s characterization pins. A test file has no runtime cost and its cases are grouped by concern. Re-check at 1300 lines, and peel the v13 migration cases into their own suite then. |
@@ -142,10 +145,11 @@ None.
 | 1000–1500 (on notice) | `tests/test_farm_details.lua` | 1101 | **Accepted (2026-12-09).** New in the band: 966 NLOC over 142 functions at an average CCN of 1.5 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
 | 1000–1500 (on notice) | `tests/test_farm_panel.lua` | 1197 | **Accepted (2026-12-09).** New in the band: 1037 NLOC over 195 functions at an average CCN of 1.3 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1350 lines. |
 | 1000–1500 (on notice) | `tests/test_farm_tab.lua` | 1075 | **Accepted (2026-12-09).** New in the band: 929 NLOC over 170 functions at an average CCN of 1.4 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
-| 1000–1500 (on notice) | `tests/test_panel.lua` | 1344 | **Accepted (2026-10-31).** Back in the band: it held *Accepted* at [`20260910-234511`](20260910-234511/), then sat below 1000 at [`20261009-191728`](20261009-191728/). 1080 lines, 750 NLOC over 73 functions ([`complexity.txt`](20261031-202125/complexity.txt)), one section per panel concern. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the AH price tab cases (from `-- ── the AH price tab`). **Re-check fired (2026-12-09).** 1344 at this run, past the 1300 re-check: Peel next, along the AH price tab seam. |
+| 1000–1500 (on notice) | `tests/test_libka0s_releases.lua` | 1011 | **Accepted (2026-12-10).** New in the band, crossed by the LibKa0s v1.130.1 re-vendor's release pin (`57c9e291`): one case per vendored tag, each a flat list of minor and kit-revision pins (the largest function CCN 4, [`complexity.txt`](20261210-032728/complexity.txt)), so the length is the tag count, not tangle. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the oldest tags' cases into their own suite, the way this file came out of `tests/test_libka0s.lua`. |
+| 1000–1500 (on notice) | `tests/test_panel.lua` | 1097 | **Accepted (2026-10-31).** Back in the band: it held *Accepted* at [`20260910-234511`](20260910-234511/), then sat below 1000 at [`20261009-191728`](20261009-191728/). 1080 lines, 750 NLOC over 73 functions ([`complexity.txt`](20261031-202125/complexity.txt)), one section per panel concern. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the AH price tab cases (from `-- ── the AH price tab`). **Re-check fired (2026-12-09).** 1344 at this run, past the 1300 re-check: Peel next, along the AH price tab seam. **Peeled (AT-2, SF 2026-12-10).** The AH price tab cases and the two AH cases at the file's foot moved verbatim to `tests/test_panel_ahtab.lua` (266 lines), leaving 1097. Re-check at 1300 lines; the next seam is the Farm page cases (from `-- ── the Farm page`). |
 | 1000–1500 (on notice) | `tests/test_panel_toast_layout.lua` | 1276 | **Accepted (2026-12-09).** New in the band: 1085 NLOC over 213 functions at an average CCN of 1.5 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1400 lines. |
 | 1000–1500 (on notice) | `tests/test_schema.lua` | 1095 | **Accepted (2026-12-09).** New in the band: 770 NLOC over 84 functions at an average CCN of 2.7 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
-| 1000–1500 (on notice) | `tests/test_toast_content.lua` | 1464 | **Peel next (2026-12-09).** New in the band and the largest authored file: 1464 lines, 36 under the cap, 1268 NLOC over 319 functions ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost, but the next toast-content change has no room, so it is peeled before it grows again: split the per-kind payload sections into their own suite. Re-check at 1480 lines at the latest. |
+| 1000–1500 (on notice) | `tests/test_toast_content.lua` | 1137 | **Peel next (2026-12-09).** New in the band and the largest authored file: 1464 lines, 36 under the cap, 1268 NLOC over 319 functions ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost, but the next toast-content change has no room, so it is peeled before it grows again: split the per-kind payload sections into their own suite. Re-check at 1480 lines at the latest. **Peeled (AT-2, SF 2026-12-10).** #51's element review and #52's element changes moved verbatim to `tests/test_toast_elements.lua` (444 lines), leaving 1137. Re-check at 1350 lines; the next seam is the layout rendering cases (from `-- ── rendering from the layout`). |
 | 1000–1500 (on notice) | `tests/test_toast_feed.lua` | 1340 | **Accepted (2026-12-09).** New in the band: 1174 NLOC over 234 functions at an average CCN of 1.6 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1450 lines. |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
