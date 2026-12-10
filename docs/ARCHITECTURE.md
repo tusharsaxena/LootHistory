@@ -60,7 +60,7 @@ loot toasts the `modules/Toast*.lua` family, farm mode the `modules/Farm*.lua` f
 `core/*Setup.lua` files are the LibKa0s seams, and a handful of TOC positions are load-bearing, each
 carrying a `LOAD-BEARING` comment (toc-file-§5).
 
-The addon serves Retail and WoW Forever from one codebase (`## Interface: 120105, 16001`). The
+The addon serves Retail and WoW Forever from one codebase (`## Interface: 120107, 16001`). The
 features that serve one client, or that each client has in a shape of its own, are declared in
 `C.FEATURE_CLIENTS` and `C.SOURCE_CLIENTS` (`core/Constants.lua`) and listed in the **per-client
 feature table** (clients-§4). That table, the module tour, the per-file roles, the directory tree, the
