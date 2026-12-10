@@ -23,7 +23,7 @@
 --     UnhookType(typeName, fn) ("Item", "Currency"; resolved BY NAME, absent where the enum lacks it)
 --     ItemID(data), CurrencyID(data), Writable(tip), IsComparison(tip), ShownItemID([tip]),
 --     LeftLine(tip, n), RightLine(tip, n), NumLines(tip)
---   Blocks:  NewBlock{ name, owner, onClear, colorOf, perf, perfKey } -> block, with
+--   Blocks:  NewBlock{ name, owner, onClear, colorOf, perf, perfKey, perfParent } -> block, with
 --     block:Guard(fn, ...), block:Marked(tip, key), block:Mark(tip, key), block:Unmark(tip),
 --     block:AppendRows(tip, rows, colorOf, n), block:Separator(tip, n, opts),
 --     block:LineFont(tip, fs, role, size), block:RestoreFonts(tip), block:Hang(tip, n, region, opts),
@@ -66,7 +66,7 @@
 -- tall, without Skin colors come from Ka0s Default's values below. No frames of its own, no events,
 -- no SavedVariables, no addon framework.
 
-local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 2
+local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -331,8 +331,13 @@ local function weak() return setmetatable({}, { __mode = "k" }) end
 ---   onClear  fn(tip), called once when a tooltip the block marked hides or clears, after the
 ---            block's own state on it was put back (under pcall).
 ---   colorOf  fn(token) -> r, g, b, a: the block's colors in place of the skin's.
----   perf     a table with `.on` and `.Note(key, ms)` (a host's Perf facade): Guard brackets its
----            call while `perf.on` is true. perfKey: the bucket, "tooltipBlock" by default.
+---   perf     a table with `.on` and `.Note(key, ms, parentKey)` (a host's Perf facade): Guard
+---            brackets its call while `perf.on` is true. perfKey: the bucket, "tooltipBlock" by
+---            default. perfParent (minor 3): the bucket the call runs inside, passed as Note's third
+---            argument; absent, `false`, Perf's "observed at top level" (PF-LK-02), so the capture
+---            observes the bucket's placement. A two-argument facade Note ignores it. The default
+---            is a claim the library cannot check: a host whose Guard can be reached from inside one
+---            of its own brackets (a scan tooltip filled in a bag-scan bucket) MUST name perfParent.
 --- @return table block
 function lib.NewBlock(spec)
   if type(spec) ~= "table" or type(spec.name) ~= "string" or spec.name == "" then
@@ -347,13 +352,17 @@ function lib.NewBlock(spec)
     lib.__blocks[spec.name] = b
   end
   b.owner, b.onClear, b.colorOf = spec.owner, spec.onClear, spec.colorOf
-  b.perf, b.perfKey = spec.perf, spec.perfKey or "tooltipBlock"
+  if spec.perfParent ~= nil and spec.perfParent ~= false and type(spec.perfParent) ~= "string" then
+    error(MAJOR .. ": NewBlock's perfParent must be a bucket key (a string) or false", 2)
+  end
+  b.perf, b.perfKey, b.perfParent = spec.perf, spec.perfKey or "tooltipBlock", spec.perfParent or false
   return setmetatable(b, lib.__blockMeta)
 end
 
 --- Run fn(...) unless this block is already running one (rule 2): answers fn's first result, or
 --- false for a call that arrived while the block was busy. The busy flag is released before an error
---- is raised again. With `perf` and `perf.on`, the call is bracketed into perf.Note(perfKey, ms).
+--- is raised again. With `perf` and `perf.on`, the call is bracketed into
+--- perf.Note(perfKey, ms, perfParent), perfParent `false` (top level) unless the spec named one.
 function B:Guard(fn, ...)
   if self.busy then return false end
   local perf = self.perf
@@ -361,7 +370,9 @@ function B:Guard(fn, ...)
   self.busy = true
   local ok, res = pcall(fn, ...)
   self.busy = false
-  if t0 and type(perf.Note) == "function" then perf.Note(self.perfKey, debugprofilestop() - t0) end
+  if t0 and type(perf.Note) == "function" then
+    perf.Note(self.perfKey, debugprofilestop() - t0, self.perfParent or false)
+  end
   if not ok then error(res, 0) end
   return res
 end

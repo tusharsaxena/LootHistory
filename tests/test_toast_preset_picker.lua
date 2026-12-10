@@ -6,7 +6,8 @@
 -- up), the order before the skin picker (login shows it at once and arms no skin start; the skin
 -- picker answers "held" while it is up), the combat hold, a pick previewing (one snapshot, the preset
 -- written, toast test mode on), Not now / the close mark / Escape restoring the feeds, the test mode
--- and the lock, Apply keeping the preview (and, on an on-demand showing, asking first), this addon's
+-- and the lock (and on the first-run showing the close mark, Escape and the gear then applying the
+-- simplest preset, Simple: PF-PR-LH), Apply keeping the preview (and, on an on-demand showing, asking first), this addon's
 -- own hides not marking it seen, the gear, and a profile switch restoring into the profile it opened on.
 --
 -- Runs after tests/test_toast_presets.lua, with the addon brought up. Every case puts the feeds back,
@@ -181,22 +182,52 @@ test("Preset picker: a pick previews it; Not now restores the feeds, test mode a
   assertEqual(#calls, 1, "then offers the skin picker")
 end))
 
-test("Preset picker: Escape and the close mark are Not now", around(function(calls)
-  local before = line()
+test("Preset picker: on a new profile Escape and the close mark apply the simplest preset (PF-PR-LH)", around(function(calls)
+  -- red under: a first-run close that restores the preview and writes nothing, so a player who just
+  -- closes the window is left with no chosen preset (owner, 2026-12-10). Not now stays a keep.
   local f = NS.MaybeShowToastPresetPicker()
   f.dd.onSelect("intermediate")
   f:Hide()   -- Escape, through UISpecialFrames: the client hides it, then runs its OnHide
-  f:__fire("OnHide")
-  assertEqual(line(), before, "Escape restores")
+  local out = quietly(function() f:__fire("OnHide") end)
+  assertEqual(TPr.Match(), "simple", "Escape applies Simple")
+  assertFalse(testMode(), "with the test mode it found")
+  assertEqual(next(NS.State.toastUnlocked), nil, "and the lock it found")
   assertEqual(NS.Schema:Get(SEEN), true)
+  assertEqual(out[#out], NS.PREFIX .. " Toast preset applied: Simple.", "it says so")
+  TPr.Apply("advanced")
   NS.Schema:Set(SEEN, false)
   f = NS.MaybeShowToastPresetPicker()
+  quietly(function() f.close:__fire("OnClick") end)
+  assertFalse(shown())
+  assertEqual(TPr.Match(), "simple", "the close mark applies Simple, with no pick too")
+  assertEqual(NS.Schema:Get(SEEN), true)
+  assertEqual(#calls, 2, "each close then offers the skin picker")
+end))
+
+test("Preset picker: Not now on a new profile keeps the feeds it found", around(function()
+  -- red under: the default preset applied by the picker's own skip, which is a deliberate keep.
+  local before = line()
+  local f = NS.MaybeShowToastPresetPicker()
+  f.dd.onSelect("expert")
+  f.notNow:__fire("OnClick")
+  assertEqual(line(), before, "Not now restores and writes no preset")
+  assertEqual(NS.Schema:Get(SEEN), true)
+end))
+
+test("Preset picker: an on-demand showing's Escape and close mark restore, as Not now", around(function()
+  -- red under: the first-run default reaching an existing profile through `/lh toast preset`.
+  NS.Schema:Set(SEEN, true)
+  local before = line()
+  local f = NS.ShowToastPresetPicker()
+  f.dd.onSelect("intermediate")
+  f:Hide()
+  f:__fire("OnHide")
+  assertEqual(line(), before, "Escape restores")
+  f = NS.ShowToastPresetPicker()
   f.dd.onSelect("intermediate")
   f.close:__fire("OnClick")
   assertFalse(shown())
   assertEqual(line(), before, "the close mark restores")
-  assertEqual(NS.Schema:Get(SEEN), true)
-  assertEqual(#calls, 2)
 end))
 
 test("Preset picker: the first-run Apply keeps the pick, asks nothing and marks it seen", around(function(calls)
@@ -319,13 +350,12 @@ test("Preset picker: the gear marks it seen and opens Settings, with no skin pic
   local realOpen, opened = O.OpenOptionsPanel, {}
   O.OpenOptionsPanel = function(page) opened[#opened + 1] = page or "?" end
   local ok, err = pcall(function()
-    local before = line()
     local f = NS.MaybeShowToastPresetPicker()
     assertTrue(f.settings ~= nil, "a settings mark")
     f.dd.onSelect("expert")
     f.settings:__fire("OnClick")
     assertFalse(shown())
-    assertEqual(line(), before, "the gear restores, as Not now")
+    assertEqual(TPr.Match(), "simple", "it applies the simplest preset, as the close mark (PF-PR-LH)")
     assertEqual(NS.Schema:Get(SEEN), true, "and marks it seen")
     assertEqual(#calls, 0, "no skin picker over the panel")
     assertEqual(opened[1], "Toasts", "Settings opens on the Toasts page")

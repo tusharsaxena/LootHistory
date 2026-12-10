@@ -3155,15 +3155,18 @@ Presets.* It sits centered across, three quarters of the way up the screen, abov
 drag it by its body → it moves. No skin picker shows while it is up. Fail: the skin picker over it or
 instead of it, a clipped line, or a Lua error. Result:
 
-**PRESET-2. A pick previews; Not now, the close mark and Escape put it back (F62).** Client: both. On
+**PRESET-2. A pick previews; Not now puts it back, the close mark and Escape apply Simple on a new profile (F62, PF-PR-LH).** Client: both. On
 `PresetA` with the picker up, pick **Expert - 3 feeds** → the sample toasts appear on three feeds at
 once (Loot bottom right, Progress top center, the Wallet left of Loot), *On your screen now. Nothing is
 saved until Apply.* shows and **Test mode: on**. Pick **Simple - 1 feed** → one feed. Click **Toasts:
 locked** → it reads **Toasts: unlocked** and the feeds show their drag anchors. Press **Not now** → the
 window closes, the feeds go back to Advanced's two, test mode is off, the feeds are locked again, and
 the skin picker shows next. `/reload` → neither picker shows. Repeat on a fresh profile `PresetB` with
-the close mark and with Escape → the same. Fail: a preview left on screen, test mode or an unlock left
-behind, the picker offered again after the close, or a Lua error. Result:
+the close mark and with Escape → the preview goes, test mode is off and the feeds locked as before, but
+then the feeds become **Simple**'s one feed and chat reads `[LH] Toast preset applied: Simple.` (a new
+profile closed with no choice gets the simplest preset, PF-PR-LH; Not now keeps what it found). Fail: a
+preview left on screen, test mode or an unlock left behind, the close leaving Advanced's two feeds, the
+picker offered again after the close, or a Lua error. Result:
 
 **PRESET-3. The first-run Apply keeps the pick, asks nothing (F62).** Client: both. New profile
 `PresetC`, pick **Expert**, press **Apply** → no confirm, the window closes, chat reads `[LH] Toast
@@ -3190,13 +3193,15 @@ apply without the confirm, the preview left under the confirm, or a Lua error. R
 profile `PresetD` in combat on a target dummy (Settings > Profiles opens out of combat; enter combat
 first, then `/lh profile PresetD`) → no window until combat ends, then the preset picker, and the skin
 picker only after its close. (b) On a fresh profile with the picker up and a preset picked, click the
-gear → the preview is restored, the window closes, Settings opens on the Toasts page's Presets tab, and no skin
-picker shows over it; `/reload` → the preset picker is not offered again, the skin picker is. (c) With
+gear → the preview is restored, then the feeds become **Simple**'s one feed and chat reads `[LH] Toast
+preset applied: Simple.` (the gear closes a new profile's picker with no choice, PF-PR-LH), the window
+closes, Settings opens on the Toasts page's Presets tab, and no skin picker shows over it; `/reload` →
+the preset picker is not offered again, the skin picker is. (c) With
 the picker up and a preset picked, `/lh disable` → the window closes and the preview is restored;
 `/lh enable` and `/reload` → it is offered again. (d) With the picker up on profile `PresetE` and Expert
 picked, `/lh profile Default` → `Default`'s feeds are its own, and switching back to `PresetE` shows
 its feeds as they were before the pick, with the picker offered again. Fail: a skin picker over the
-settings panel, a preview saved into a profile, the picker marked seen by a stand-down or a switch, or a
+settings panel, the gear leaving Advanced's two feeds, a preview saved into a profile, the picker marked seen by a stand-down or a switch, or a
 Lua error. Result:
 
 **PRESET-7. `/lh toast preset <name>` and its alias ask first (F63).** Client: both. On `Default`,

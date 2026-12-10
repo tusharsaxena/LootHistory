@@ -477,6 +477,35 @@ test("Skin picker: a profile switch with a preview pending wears the new profile
   if db.DeleteProfile then pcall(db.DeleteProfile, db, "PickerProbe", true) end
 end))
 
+test("Skin picker: a new profile's picker closed with no choice leaves the client's default skin (PF-LK-04)", onWindow(function()
+  -- The owner's ruling of 2026-12-10 (LibKa0s v1.131.0, OptionsSkinPicker 13): a player who only
+  -- closes the window still wears the client's default, WoW Forever on Forever and Ka0s Default on
+  -- Retail. This addon's profile default is NS.DEFAULT_SKIN (Skin:DefaultSkin()), so its `get` never
+  -- answers no skin and the library's settle has nothing to write; the close's put-back is what leaves
+  -- the default worn. red under: a profile default that is not the client's, or a close that keeps
+  -- the previewed skin.
+  local db, want = NS.db, T.forever and "forever" or "ka0s"
+  assertEqual(NS.DEFAULT_SKIN, want, "the client's default skin")
+  NS.HideSkinPicker()
+  db:SetProfile("PickerProbe")
+  NS.HideToastPresetPicker()
+  NS.HideSkinPicker()
+  NS.Schema:Set(PRESET_PATH, true)
+  NS.Schema:Set(PATH, false)
+  assertEqual(stored(), want, "a new profile stores the client's default")
+  local f = NS.MaybeShowSkinPicker()
+  assertTrue(f ~= nil and f:IsShown(), "the new profile shows the picker")
+  pickRow(f, "obsidian")
+  assertEqual(worn(), "obsidian", "the pick is previewed")
+  f.close:__fire("OnClick")
+  assertFalse(f:IsShown(), "the close control closes the window")
+  assertEqual(worn(), want, "closing with no choice wears the client's default")
+  assertEqual(stored(), want, "and the profile still stores it")
+  assertEqual(NS.Schema:Get(PATH), true, "the close counts as seen")
+  db:SetProfile("Default")
+  if db.DeleteProfile then pcall(db.DeleteProfile, db, "PickerProbe", true) end
+end))
+
 -- ── the eye's window, a store moved under a preview, and the stand-down (LH-01 review) ───────
 
 test("Skin picker: the eye raises the picker over the History window it opens", onWindow(function(f)
