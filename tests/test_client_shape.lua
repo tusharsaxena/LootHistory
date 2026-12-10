@@ -51,14 +51,14 @@ test("Client shape: the TOC carries the Retail and WoW Forever numbers and no lo
   -- Retail · Forever (clients-§2, toc-file-§3): one unsuffixed TOC with both numbers, no gate.
   -- red under: the Retail number alone, or an AllowLoadGameType / ExcludeLoadGameType line
   local f = tocFields()
-  assertEqual(f.Interface, "120105, 16001")
+  assertEqual(f.Interface, "120107, 16001")
   assertTrue(f.AllowLoadGameType == nil and f.ExcludeLoadGameType == nil,
     "no load-gating line on a Retail · Forever addon")
 end)
 
 test("Client shape: the Forever number arms the kit's missing-globals scan for both clients", function()
   local CG = dofile(ROOT .. "/tests/_kit/client_globals.lua")
-  -- red under: `## Interface: 120105` alone (the scan then checks the live set only)
+  -- red under: `## Interface: 120107` alone (the scan then checks the live set only)
   assertEqual(table.concat(CG.clientsFromToc(read("LootHistory.toc")), ","), "live,forever")
 end)
 
@@ -70,7 +70,7 @@ test("Client shape: the README names both clients in its H1, its WoW badge and i
   -- badge, then one plain sentence closing the description. red under: the Midnight-only badge, a
   -- single-client H1, the sentence left opening the description, or the port-pending sentence
   assertTrue(readme:find("^# Loot History %(Retail and Forever%)\r?\n") ~= nil, "the H1 names both clients")
-  assertTrue(readme:find("![WoW](https://img.shields.io/badge/WoW-Midnight_12.1.5_and_Forever_1.60.1-purple)",
+  assertTrue(readme:find("![WoW](https://img.shields.io/badge/WoW-Midnight_12.1.7_and_Forever_1.60.1-purple)",
     1, true) ~= nil, "the dual-client badge")
   local desc = readme:match("%-green%)\r?\n(.-)\r?\n## ")
   assertTrue(desc ~= nil and desc:find("\r?\n\r?\nSupports Retail and WoW Forever%.\r?\n$") ~= nil, tostring(desc))
@@ -86,7 +86,7 @@ test("Client shape: the CLAUDE.md gate and DEPENDENCIES.md name both suite runs"
     assertTrue(body:find("KA0S_KIT_CLIENT=forever lua tests/run.lua", 1, true) ~= nil,
       rel .. " names the WoW Forever run")
   end
-  assertTrue(read("DEPENDENCIES.md"):find("## Interface: 120105, 16001", 1, true) ~= nil,
+  assertTrue(read("DEPENDENCIES.md"):find("## Interface: 120107, 16001", 1, true) ~= nil,
     "DEPENDENCIES.md quotes the TOC's two numbers")
 end)
 

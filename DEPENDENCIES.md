@@ -13,7 +13,7 @@ or a documented command. Nothing is listed on a hunch.
 ## 1. Runtime (in-game) — what a player needs
 
 **World of Warcraft: Retail or WoW Forever.** One unsuffixed `LootHistory.toc` carries both
-numbers, `## Interface: 120105, 16001` (Retail 12.1.5 Midnight, WoW Forever 1.60.1), and no
+numbers, `## Interface: 120107, 16001` (Retail 12.1.5 Midnight, WoW Forever 1.60.1), and no
 load-gating line (toc-file-§3, the roster's `Retail · Forever`). Evidence: the TOC's first line,
 mirrored by the README's `[wow]` badge in its badge row and pinned by `tests/test_client_shape.lua`.
 What one client lacks (the warband bank, Mythic+ and the sources WoW Forever has no content for) is
