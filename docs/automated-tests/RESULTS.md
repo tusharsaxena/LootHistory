@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261210-233335`](20261210-233335/) | `f0594cda` | clean | 1.5.0 → 2.0.0 | 0/0 | 265 | 3359/2/3361 | pass | 86645 | 13189 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261210-032728`](20261210-032728/) | `5019fc72` | clean | 1.5.0 | 0/0 | 265 | 3355/2/3357 | pass | 86577 | 13181 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261209-221008`](20261209-221008/) | `24cb3dfc` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86255 | 13126 | 6.5 | 2.3 | 15 | 0 | **green** |
 | [`20261209-212624`](20261209-212624/) | `af43f8f6` | clean | 1.5.0 | 0/0 | 262 | 3346/2/3348 | pass | 86251 | 13123 | 6.5 | 2.3 | 17 | 2 | **green** |
@@ -62,11 +63,11 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**3357 cases** — 3355 passed, 0 failed, 2 skipped. The generated inventory
-[`20261210-032728/test-cases.md`](20261210-032728/test-cases.md) is the authority on which cases existed at this run;
+**3361 cases** — 3359 passed, 0 failed, 2 skipped. The generated inventory
+[`20261210-233335/test-cases.md`](20261210-233335/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **3348 → 3357** since the previous run.
+Moved **3357 → 3361** since the previous run.
 
 **2 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -83,31 +84,31 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **14 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261210-032728/perf.json`](20261210-032728/perf.json).
+[`20261210-233335/perf.json`](20261210-233335/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `scans/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `lootDroppedBracketed` | 2000 | 0.00386 | 0.00 | 0.0 |
-| `lootDroppedBare` | 2000 | 0.00393 | 0.00 | 0.0 |
-| `lootDroppedToasted` | 2000 | 0.29198 | 0.00 | 21181.3 |
-| `combatBagUpdate` | 5000 | 0.00057 | 0.00 | 0.0 |
-| `reconcileCleanBags` | 200 | 0.18740 | 1.00 | 118120.0 |
-| `tallyItemCold` | 1000 | 0.42479 | 0.00 | 102920.0 |
-| `tallyItemWarm` | 1000 | 0.29753 | 0.00 | 0.0 |
-| `tooltipBlockReplay` | 1000 | 0.86126 | 0.00 | 0.0 |
-| `repUnchanged` | 2000 | 0.00348 | 0.00 | 0.0 |
-| `toastMerge200` | 200 | 0.26078 | 0.00 | 19770.1 |
-| `toastContent200` | 200 | 0.02471 | 0.00 | 56.4 |
-| `farmGain` | 1000 | 0.00851 | 0.00 | 271.7 |
-| `auctionGather` | 1000 | 0.00072 | 0.00 | 0.0 |
-| `auctionGatherPriced` | 1000 | 0.00102 | 0.00 | 208.0 |
+| `lootDroppedBracketed` | 2000 | 0.00714 | 0.00 | 0.0 |
+| `lootDroppedBare` | 2000 | 0.00726 | 0.00 | 0.0 |
+| `lootDroppedToasted` | 2000 | 0.51844 | 0.00 | 21181.3 |
+| `combatBagUpdate` | 5000 | 0.00084 | 0.00 | 0.0 |
+| `reconcileCleanBags` | 200 | 0.37508 | 1.00 | 118120.0 |
+| `tallyItemCold` | 1000 | 0.76073 | 0.00 | 102920.0 |
+| `tallyItemWarm` | 1000 | 0.55332 | 0.00 | 0.0 |
+| `tooltipBlockReplay` | 1000 | 1.59833 | 0.00 | 0.0 |
+| `repUnchanged` | 2000 | 0.00660 | 0.00 | 0.0 |
+| `toastMerge200` | 200 | 0.46919 | 0.00 | 19770.1 |
+| `toastContent200` | 200 | 0.04147 | 0.00 | 56.4 |
+| `farmGain` | 1000 | 0.01495 | 0.00 | 271.7 |
+| `auctionGather` | 1000 | 0.00110 | 0.00 | 0.0 |
+| `auctionGatherPriced` | 1000 | 0.00164 | 0.00 | 208.0 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261210-032728`](20261210-032728/) — **this run's measurement, not its diff.** Max CCN **15** across 13181
+Current as of [`20261210-233335`](20261210-233335/) — **this run's measurement, not its diff.** Max CCN **15** across 13189
 functions, **0** of them warned on; 24 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
@@ -145,7 +146,7 @@ None.
 | 1000–1500 (on notice) | `tests/test_farm_details.lua` | 1101 | **Accepted (2026-12-09).** New in the band: 966 NLOC over 142 functions at an average CCN of 1.5 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
 | 1000–1500 (on notice) | `tests/test_farm_panel.lua` | 1197 | **Accepted (2026-12-09).** New in the band: 1037 NLOC over 195 functions at an average CCN of 1.3 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1350 lines. |
 | 1000–1500 (on notice) | `tests/test_farm_tab.lua` | 1075 | **Accepted (2026-12-09).** New in the band: 929 NLOC over 170 functions at an average CCN of 1.4 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
-| 1000–1500 (on notice) | `tests/test_libka0s_releases.lua` | 1011 | **Accepted (2026-12-10).** New in the band, crossed by the LibKa0s v1.130.1 re-vendor's release pin (`57c9e291`): one case per vendored tag, each a flat list of minor and kit-revision pins (the largest function CCN 4, [`complexity.txt`](20261210-032728/complexity.txt)), so the length is the tag count, not tangle. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the oldest tags' cases into their own suite, the way this file came out of `tests/test_libka0s.lua`. |
+| 1000–1500 (on notice) | `tests/test_libka0s_releases.lua` | 1030 | **Accepted (2026-12-10).** New in the band, crossed by the LibKa0s v1.130.1 re-vendor's release pin (`57c9e291`): one case per vendored tag, each a flat list of minor and kit-revision pins (the largest function CCN 4, [`complexity.txt`](20261210-032728/complexity.txt)), so the length is the tag count, not tangle. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the oldest tags' cases into their own suite, the way this file came out of `tests/test_libka0s.lua`. |
 | 1000–1500 (on notice) | `tests/test_panel.lua` | 1097 | **Accepted (2026-10-31).** Back in the band: it held *Accepted* at [`20260910-234511`](20260910-234511/), then sat below 1000 at [`20261009-191728`](20261009-191728/). 1080 lines, 750 NLOC over 73 functions ([`complexity.txt`](20261031-202125/complexity.txt)), one section per panel concern. A test file has no runtime cost. Re-check at 1300 lines; the seam then is the AH price tab cases (from `-- ── the AH price tab`). **Re-check fired (2026-12-09).** 1344 at this run, past the 1300 re-check: Peel next, along the AH price tab seam. **Peeled (AT-2, SF 2026-12-10).** The AH price tab cases and the two AH cases at the file's foot moved verbatim to `tests/test_panel_ahtab.lua` (266 lines), leaving 1097. Re-check at 1300 lines; the next seam is the Farm page cases (from `-- ── the Farm page`). |
 | 1000–1500 (on notice) | `tests/test_panel_toast_layout.lua` | 1276 | **Accepted (2026-12-09).** New in the band: 1085 NLOC over 213 functions at an average CCN of 1.5 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1400 lines. |
 | 1000–1500 (on notice) | `tests/test_schema.lua` | 1095 | **Accepted (2026-12-09).** New in the band: 770 NLOC over 84 functions at an average CCN of 2.7 ([`complexity.txt`](20261209-212624/complexity.txt)). A test file has no runtime cost and its cases are grouped by concern. On notice, the compliant state under `layout-§1`. Re-check at 1300 lines. |
