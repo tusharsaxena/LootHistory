@@ -2512,7 +2512,7 @@ again over another item → that item. Log in once while in combat (or `/reload`
 character with the old chord: nothing changes until the fight ends, then the key works. On a character
 that has another action on Ctrl-Alt-L, that action keeps the key and Open in Loot History shows none.
 Fail: the key doing nothing, a Lua error, a *Key bindings can be changed after combat* line, or
-another action's Ctrl-Alt-L taken. Result:
+another action's Ctrl-Alt-L taken. Result: pass (owner-marked 2026-12-10: the key now opens the item)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -5008,6 +5008,6 @@ for a while, buy a stack of arrows or bullets from a vendor, and loot ammo if yo
 gets no row for any of it (no Loss as shots are spent, no Gain or Buy). Untick it and fire again → the
 Loss rows come back. On Retail the box is there, unticked. Result:
 
-Added by the side-findings run (SF 2026-12-10), awaiting the owner: TIP-27, new, on both clients
+Added by the side-findings run (SF 2026-12-10), signed off by the owner on 2026-12-10: TIP-27, new, on both clients
 (the Open in Loot History key, which shipped as `CTRL-ALT-L` and never fired, now `ALT-CTRL-L`, with
 the stored chord repaired at login).
