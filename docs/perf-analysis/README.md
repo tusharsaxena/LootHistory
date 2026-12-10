@@ -13,11 +13,14 @@ rather than from when the bundle was written.
 
 | File | What it is |
 |---|---|
-| `report.md` | The text report the client printed after `/lh perf finish` |
+| `report.md` | The text report the client printed after `/lh perf finish`, plus the run's lifecycle log lines (`run started`, `armed`, `RECORDING`, `ENDED`, `SUSPENDED`, `RESUMED`), which confirm the arms were combat-gated and arm B was suspended |
 | `dump.json` | The JSON dump, byte for byte as copied out of the client |
 | `ANALYSIS.md` | The write-up, per the standards repo's `PERF_ANALYSIS.md` playbook |
 
 Bundles are never edited and never pruned.
+
+The store is standing and cumulative, not tied to one investigation, so captures compare across
+addon versions and clients (Retail and WoW Forever; the record's `interface` says which).
 
 ## Record schema
 
@@ -39,3 +42,4 @@ battery in [`automated-tests/`](../automated-tests/RESULTS.md).
 | Stamp | Addon version | Label | What it measured | Bundle |
 |---|---|---|---|---|
 | 20261007-104651 | 1.4.0 | `2026-10-07 10:46` | Protection Paladin, five-player party in Murder Row; 48.6 s / 52.7 s arms; 0.014 ms of addon Lua per second of combat, 99.7% `spellCast`; frame-time delta +0.57 ms/frame, unresolved (pull-to-pull variance); `ledgerEvent` fired once, so in-combat ledger traffic was not exercised | [20261007-104651](20261007-104651/ANALYSIS.md) |
+| 20261210-121019 | 1.5.0 | `2026-12-10 12:08` | First capture on **WoW Forever** (interface 16001). Solo level-48 Hunter in Desolace; 40.2 s / 33.4 s arms; 0.00075 ms of addon Lua per second of combat (two `spellCast`, two `ledgerEvent`); frame-time delta +0.08 ms/frame, unresolved; 12 of 14 declared buckets never fired, since looting happened between pulls, outside both arms | [20261210-121019](20261210-121019/ANALYSIS.md) |
