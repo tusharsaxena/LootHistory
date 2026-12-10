@@ -37,6 +37,8 @@ local CLASSIFIED = {
   TooltipTint = "pure", FormatCount = "pure", IsSecret = "pure",
   -- Open in Loot History (#34, D28): the bound key's text
   ChordText = "pure", BindingKeyText = "pure",
+  -- the binding repair's chord order (SF 2026-12-10)
+  CanonicalChord = "pure",
   LiveItemCounts = "wrapped", CurrencyQuantity = "wrapped", ModifierDown = "wrapped", ClassColor = "wrapped",
   -- guarded: the two members that change client state (they expand and collapse currency and
   -- reputation headers)

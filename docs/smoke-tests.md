@@ -50,7 +50,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 26 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26) |
+| TIP-1 to 27 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 38 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's strip, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38) |
@@ -732,7 +732,7 @@ Village, Falconwing Square), Isle of Quel'Danas (Sun's Reach) and Tirisfal Glade
 Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskwood (Darkshire). Read each name
 against the client's own map and record any that does not exist. Fail: a client item or currency
 tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a zone
-or subzone the client does not have, or a Lua error. Result:
+or subzone the client does not have, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Combat
 
@@ -771,7 +771,7 @@ of combat, on General > History press **Purge history…** and leave the popup u
 fight and no second line. Repeat with **Clear all…** on Filters, **Reset feed…** on Toasts and **Reset
 tooltip layout…** on Tooltip: nothing changes. Shorten **Keep history for** so its confirm shows, pull,
 press **Yes** → the old retention is back and no record is deleted. Leave combat → each act works again.
-Result:
+Result: pass (owner-marked 2026-12-10)
 
 ## Capture, attribution and retention
 
@@ -2280,7 +2280,7 @@ Untick **Show the Total only with 2 or more holders** → a Total line under a o
 Untick **Show the Total line** → no Total line, even with two holders. Set **Only while holding** to
 **Shift** → no block until Shift is held, and it appears while held. Put each back. Fail: a row out of
 that order or under the wrong heading, a heading drawn twice, or a row that changes nothing until a
-reload. Result:
+reload. Result: pass (owner-marked 2026-12-10)
 
 **TIP-7. Off means off.** Client: both. Untick **Track holdings and losses** → no block on any
 tooltip; tick it → the block is back. `/lh disable` → no block; `/lh enable` → back. Fail: a block
@@ -2500,7 +2500,19 @@ and mail) and, on Retail, a **Warband** line holding warband-bank tabs. Settings
 (on WoW Forever there is no Warband line either way). Tick **Show the age of old counts** → the alt's
 mail count turns gray with *3d* after it; untick → plain again. Untick each container's checkbox in
 turn → its mark and count leave the placeholder at once. Fail: a setting that does not change the
-placeholder, a Warband line on WoW Forever, or a Lua error. Result:
+placeholder, a Warband line on WoW Forever, or a Lua error. Result: pass (owner-marked 2026-12-10)
+
+**TIP-27. Ctrl-Alt-L opens the item, on a binding set that held the old chord (SF 2026-12-10).**
+Client: both. On the character where the owner found Ctrl-Alt-L did nothing (its binding set still
+holds the `CTRL-ALT-L` the addon first shipped), log in out of combat. Options → Keybindings → Ka0s
+Loot History → **Open in Loot History** still shows Ctrl-Alt-L. Hover an item in your bags and press
+Ctrl-Alt-L → the History window opens on the Holdings tab with that item in Search and its row open,
+and the holdings block's hint still reads "Ctrl-Alt-L: open in Loot History". `/reload` and press it
+again over another item → that item. Log in once while in combat (or `/reload` mid-fight) on a
+character with the old chord: nothing changes until the fight ends, then the key works. On a character
+that has another action on Ctrl-Alt-L, that action keeps the key and Open in Loot History shows none.
+Fail: the key doing nothing, a Lua error, a *Key bindings can be changed after combat* line, or
+another action's Ctrl-Alt-L taken. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -2698,7 +2710,7 @@ profession skill-up each toast. Fail: no Appearances row on the page, or a kind 
 quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
 currency** off and loot a currency → it toasts and writes no row. On the Toasts page set the Main
 feed's **Minimum toast quality** (Behavior › Details) to Rare → the Common item no longer toasts. Fail: the capture switch
-hiding the toast, or the feed's own floor not applied. Result:
+hiding the toast, or the feed's own floor not applied. Result: pass (owner-marked 2026-12-10)
 
 **TOAST-5. A repeat merges in place and pulses.** Client: both. Loot the same item twice within three
 seconds → one card whose count rises to `x2`, which pulses and does not slide in again. Loot it again
@@ -2784,7 +2796,7 @@ pop-up shows (the hiding is off by default). Tick **Loot and money alert toasts*
 next such reward shows no Blizzard pop-up, only the feed. Untick it → Blizzard's pop-up is back. Tick it
 again, then `/lh disable` → Blizzard's pop-up is back while disabled; `/lh enable` → hidden again. On
 WoW Forever, record `/lh probe` FOREVER-T1 first. Fail: a pop-up hidden with the box off or the
-addon disabled. Result:
+addon disabled. Result: pass (owner-marked 2026-12-10)
 
 **TOAST-16. Test mode.** Client: both. Tick **Test mode** on Master controls → each enabled feed shows
 the sample cards of the kinds it takes, one per kind, under a *Test mode* strip (F13, #43's F41): money,
@@ -2849,7 +2861,7 @@ while hovered | Show tooltip on hover. Turn **Show tooltip on hover** off there 
 and Pin still holds. With **Click-through in combat** on, in combat a
 hover shows nothing. Fail: a hover that lets the card fade with Pin on, a tooltip at the cursor, one
 left on screen after the card is gone, another addon's tooltip hidden by leaving a card, or the six
-On screen rows drawn under Highlights and sounds. Result:
+On screen rows drawn under Highlights and sounds. Result: pass (owner-marked 2026-12-10)
 **TOAST-24. The Countdown tab (F25; #43 F48).** Client: both. Settings > Toasts, pick the Loot feed, open the
 new **Countdown** tab (between Motion and Behavior; Motion no longer has the switch). With
 **Countdown timer bar** on and test mode up: untick **Use the skin's texture** and **Use the skin's
@@ -3121,7 +3133,7 @@ reads *Level 71* (WoW Forever: *Level 41*) with no To go, and the currency and s
 edge` → the plain samples switch to the edge ones; `/lh toast test edge` again → `toast test off`. In
 combat `/lh toast test edge` is refused like `/lh toast test`. Fail: a gain where the loss should be, a
 progress percentage on the level-up, a To go count at a cap, the edge state left up after off, or a Lua
-error. Result:
+error. Result: pass (owner-marked 2026-12-10)
 
 ## Toast presets
 
@@ -3465,7 +3477,7 @@ enter an instance → no offer. Tick it again, untick **Dungeons** → a dungeon
 raid still asks. On WoW Forever, check a dungeon, a raid and a battleground (it has no delves or
 scenarios). Switch the addon off with `/lh disable` inside an instance → no offer (a shown one closes); `/lh enable` there
 → it asks (unless that instance was answered). Fail: an offer with its switch off, or while the addon
-is disabled. Result:
+is disabled. Result: pass (owner-marked 2026-12-10)
 
 **FARM-25. Coin icons (F7).** Client: both. Start a session, loot coin and a few items, then open the
 farm panel, **Details** (Items, Money, Costs and Log), the sessions list, a finished session's summary
@@ -3853,13 +3865,13 @@ start loot` → the quest's experience shows a level-up toast, a *Reputation: lo
 Bay* step writes a loss row and a loss toast, and on Retail the appearance is collected and then removed
 (an appearance toast, then a loss row). SIM-3's signed text is unchanged; this check carries what the
 scenarios gained since. Fail: a step that errors, a Gathering, Crafted, Milling or Prospecting row
-missing or read as Other, a Mill or Prospect step on WoW Forever, or a Lua error. Result:
+missing or read as Other, a Mill or Prospect step on WoW Forever, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 **SIM-18. A running session's step panel is pinned (LibKa0s v1.130.0, Sim 8).** Client: both. `/lh sim
 start loot` → the step panel shows with no close mark (the settings gear sits in the corner); close the
 History window and press Escape → the panel stays. `/lh sim stop` → the close mark is back and Escape
 closes the panel. Fail: a close mark or an Escape close while the session runs, or no close mark on the
-idle panel. Result:
+idle panel. Result: pass (owner-marked 2026-12-10)
 
 ## Skins
 
@@ -4598,7 +4610,7 @@ money's Held by container on WoW Forever, Upgrade full with no arrow at all, or 
 **FOREVER-25. The XP sample's level (test-sim TS-4).** Client: WoW Forever. `/lh toast test` with a
 feed showing experience → the XP sample reads level 40 (its *Level*
 prefix where the layout draws one), 49.8% of the level and 31,500 to go, never level 70. Fail: a level
-over 60, or a Lua error. Result:
+over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
 
@@ -4613,6 +4625,12 @@ both clients: TIP-6 (the Lines and Display subsections), TOAST-23 (the On screen
 and FARM-24 (Session split from the new Farm panel subsection) rewritten, each owing a new sign-off;
 TOAST-4 (the toast floor reads Minimum toast quality) and TOAST-15 (the alert row is on General, not
 Behavior) step paths updated, and the Loot toasts intro's strip names Presets.
+
+On 2026-12-10 the owner reported that the LootHistory checks of the 2026-12-09 addon polish
+(Ka0sAddonsCommonTasks `docs/2026-12-09-ADDON_POLISH/SMOKE.md`) passed. Passed, recorded on each
+`Result:` line as `pass (owner-marked 2026-12-10)`: TIP-6, TOAST-23, FARM-24, TOAST-4 and TOAST-15 (the
+settings rework above), TM-5, TIP-26, TOAST-38, SIM-17 and FOREVER-25 (the test and sim mode re-look
+above), COMBAT-9 and SIM-18.
 
 Added by the LibKa0s v1.129.0 re-vendor's Export adoption (RV-LootHistory, ISS-LK122, 2026-12-08), awaiting the
 owner, on both clients: HIST-57, new (the library's export modal on History and Insights: the Format picker,
@@ -4989,3 +5007,7 @@ General › Capture › Loot shows **Ignore ammunition and thrown weapons**, tic
 for a while, buy a stack of arrows or bullets from a vendor, and loot ammo if you find any → History
 gets no row for any of it (no Loss as shots are spent, no Gain or Buy). Untick it and fire again → the
 Loss rows come back. On Retail the box is there, unticked. Result:
+
+Added by the side-findings run (SF 2026-12-10), awaiting the owner: TIP-27, new, on both clients
+(the Open in Loot History key, which shipped as `CTRL-ALT-L` and never fired, now `ALT-CTRL-L`, with
+the stored chord repaired at login).

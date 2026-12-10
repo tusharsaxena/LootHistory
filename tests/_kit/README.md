@@ -109,6 +109,11 @@ about it are load-bearing:
   ratified no-combat-path exemption, naming the file it came from, and `RESULTS.md`'s Perf section
   points at `docs/performance.md`. A register the runner cannot read exits 2 before any suite runs.
   `KA0S_PERF_EXEMPT=1` records reason (2) only in a repo that has no register.
+- **A perf scenario row is a name, a numeric iteration count and the measurements** (kit revision
+  74). A five-column row is read as it always was. A wider row counts when every field after the
+  count is a number, and `RESULTS.md`'s Perf table is as wide as its widest row, each column named
+  by the `scenario  iters ...` header line. Through revision 73 only five-column rows counted, so a
+  host that printed a sixth column recorded 0 scenarios and an empty table.
 - **An empty watch-list table prints its header row and separator, then `None.`** under a blank
   line (`automated-tests-§4` and the playbook's Step 3). Revision 25 printed `None.` in place of the
   header, and revisions 26 to 29 printed the header alone; from kit revision 30 it is both. The

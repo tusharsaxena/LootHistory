@@ -16,26 +16,33 @@
 -- why beside it; a rise is the finding.
 -- repUnchanged (scenario 6, rep-appearance spec §3.4) is the fourth zero: a reputation event that
 -- changes nothing allocates nothing.
+--
+-- THE SEVEN THAT WERE RECORDED ONLY (AT-2, SF 2026-12-10). Each now has a ceiling and a scan pin,
+-- from the 2026-12-10 figures on both kit clients (Retail / WoW Forever where they differ), the larger
+-- plus about 5% where the scenario does real work, and the zero itself where it measures zero:
+--   lootDroppedToasted  21877.3 / 22021.3 -> 23200  the toast row built or merged and repainted (#44)
+--   tallyItemCold      102920.0 / 102536.0 -> 108100 a 200-holder entry built from the store per call
+--   tallyItemWarm            0.0           -> 0      the live overlay over the cached entry (#34)
+--   tooltipBlockReplay       0.0           -> 0      the replay path (tests/test_holdings_tip.lua pins it)
+--   toastMerge200        20466.1 / 20610.1 -> 21700  a merge's repaint, mostly the library Feed's layout
+--   toastContent200         56.4           -> 60     the addon's template fill alone (scenario 7b)
+--   farmGain               271.7           -> 286    one packed log line per gain, a string by design
+-- auctionGather and auctionGatherPriced (scenario 9, SD-2) were added gated: 696.0 and 904.0 before
+-- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
+--   auctionGather            0.0           -> 0      the grouped capture set, memoized
+--   auctionGatherPriced    208.0           -> 220    one provider's sub-map and the outer map
+-- Every one scans nothing: the ScanContainers counter now stays wrapped to the end of the run, so a
+-- 0 pin is a real reading rather than an unwrapped counter.
 local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
-                       reconcileCleanBags = 124000, repUnchanged = 0 }
+                       reconcileCleanBags = 124000, repUnchanged = 0,
+                       lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
+                       tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
+                       farmGain = 286, auctionGather = 0, auctionGatherPriced = 220 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
-                         reconcileCleanBags = 1, repUnchanged = 0 }
--- RECORDED, NOT GATED (spec docs/superpowers/specs/2026-11-27-34-tooltip-holdings-design.md, 9.2):
--- the holdings tally over a 200-holder store, cold (a cache miss per call) and warm, and the
--- tooltip block's replay path. They carry no ceiling; the headless suite pins the replay's zero
--- (tests/test_holdings_tip.lua), and these rows are the orientation numbers beside it.
--- farmGain (#39, farm spec §11.2) is recorded the same way: each tallied gain appends one packed log
--- line, a string by design, so its bytes are the log's growth and not a leak; the suite pins the
--- tally rules (tests/test_farm_model.lua) and the bucket's nesting (tests/test_perf.lua).
--- lootDroppedToasted (#44, measured 2026-12-07) is scenario 1's dropped line with the toast feeds on:
--- the gated line still reaches the toasts, which build or merge a row (about 17 KB per line), work the
--- player asked for. Recorded beside the zeros so a rise is seen, never gated.
--- toastContent200 (scenario 7b) is the content half of scenario 7 alone: the feed's content call
--- (ToastContent.Content) filling one row spec 200 times, no Feed and no library row layout, so
--- toastMerge200 minus it is the library's share. Recorded the same way.
-local RECORDED_ONLY = { tallyItemCold = true, tallyItemWarm = true, tooltipBlockReplay = true,
-                        toastMerge200 = true, toastContent200 = true, farmGain = true,
-                        lootDroppedToasted = true }
+                         reconcileCleanBags = 1, repUnchanged = 0,
+                         lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,
+                         tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0,
+                         auctionGather = 0, auctionGatherPriced = 0 }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -134,7 +141,7 @@ check("zero-overhead: dropped loot line, capture off", bracketed.bytesPerIter <=
 
 -- Scenario 1b — the same dropped line with the toast feeds listening (#44): the gated line reaches
 -- GainFeed and builds or merges a toast. Real work behind the player's own toasts, so recorded, not
--- gated (see RECORDED_ONLY). The feeds are cleared after, so scenario 7 starts from empty.
+-- gated until AT-2 gave it a ceiling (see BYTE_CEILING). The feeds are cleared after, so scenario 7 starts from empty.
 check("harness: a toast feed listens for items", NS.GainFeed.on and NS.GainFeed.wants.ITEM)
 measure("lootDroppedToasted", 2000, function() NS.Collector:OnChatMsgLoot(nil, line) end)
 for _, fid in ipairs(NS.Constants.TOAST_FEEDS) do
@@ -159,7 +166,6 @@ NS.Reconciler.dirty = {}
 measure("reconcileCleanBags", 200, function()
   NS.Reconciler:MarkDirty("bags"); NS.Reconciler:Flush()
 end)
-NS.Scanner.ScanContainers = baseScan
 
 -- Scenario 4 — the holdings tally (#34) over a 200-holder saved store: a cold T:Item builds the
 -- entry from the store each call; a warm one composes the live overlay over the cached entry.
@@ -202,7 +208,7 @@ NS.Reputation:ResetState()
 
 -- Scenario 7 — the toast feed's merge path (#38, toast spec §10.3): the same item gain pushed 200 times
 -- into the Main feed with merging on, so every push after the first merges into one live row and
--- repaints it. Recorded, not gated: the repaint builds the row's strings, and the claim the suite
+-- repaints it. Gated on a ceiling, not a zero (AT-2): the repaint builds the row's strings, and the claim the suite
 -- pins is the merge's own zero allocation (tests/test_toast_model.lua), not the paint's.
 local TOAST_GAIN = { kind = "ITEM", dir = "IN", id = 6948, qty = 1, quality = 1, name = "Hearthstone",
                      link = "|cffffffff|Hitem:6948::::::::80:::::|h[Hearthstone]|h|r" }
@@ -217,7 +223,7 @@ end
 -- `content` closure, filling one live row's spec for the same item 200 times, its quantity up by one
 -- each call as a merge raises it (so the count strings are new each time, as they are in scenario 7),
 -- the spec and its three lines wiped between calls as the Feed wipes them. No Feed, no library row layout: what this costs is
--- the addon's template fill, and toastMerge200 minus it is the library row's. Recorded, not gated.
+-- the addon's template fill, and toastMerge200 minus it is the library row's. Gated on its ceiling (AT-2).
 do
   local spec, lines = {}, { {}, {}, {} }
   local payload = {}
@@ -234,7 +240,7 @@ end
 
 -- Scenario 8 — one farm gain (#39, farm spec §11.2, bucket farmGain): an item gain from a kill with
 -- its row's prices, through Farm:OnGain into an open session on a scratch farm store, the path the
--- GAIN receiver runs inside gainSend. Recorded, not gated (see RECORDED_ONLY).
+-- GAIN receiver runs inside gainSend. Gated on its ceiling (AT-2, see BYTE_CEILING).
 local FARM_GAIN = { kind = "ITEM", dir = "IN", id = 2589, qty = 1, quality = 1, source = "KILL", origin = "chat",
                     link = "|cffffffff|Hitem:2589::::::::80:::::|h[Linen Cloth]|h|r",
                     record = { vendorPrice = 13 } }
@@ -248,6 +254,21 @@ do
   g.farm = savedFarm
 end
 
+-- Scenario 9 — the AH price gather (SD-2, LOOTHISTORY-R-10): AuctionPrice:GatherAll with the default
+-- capture set, 1000 calls. With no pricing addon installed every provider fetch answers nil at its
+-- presence check and allocates nothing, so auctionGather is wantedByProvider's own grouping of the
+-- capture set, the cost R-10 deferred memoizing. auctionGatherPriced adds one provider (an Auctionator
+-- double answering a price) for scale: its fetch builds the sub-map and GatherAll the outer map, work
+-- every priced call does whatever the grouping costs.
+do
+  local AP, link = NS.AuctionPrice, "|cffffffff|Hitem:2589::::::::80:::::|h[Linen Cloth]|h|r"
+  measure("auctionGather", 1000, function() AP:GatherAll(link, 2589) end)
+  local savedAuctionator = mocks.Auctionator
+  mocks.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 1234 end } } }
+  measure("auctionGatherPriced", 1000, function() AP:GatherAll(link, 2589) end)
+  mocks.Auctionator = savedAuctionator
+end
+
 local function gate(r)
   local ceiling, want = BYTE_CEILING[r.name], SCANS_PER_ITER[r.name]
   check(r.name .. ": bytes under the ceiling", ceiling ~= nil and r.bytesPerIter <= ceiling,
@@ -255,9 +276,8 @@ local function gate(r)
   check(r.name .. ": scans pinned", want ~= nil and math.abs(r.scansPerIter - want) < 1e-9,
     ("%.2f scans/iter, pinned at %s"):format(r.scansPerIter, tostring(want)))
 end
-for _, r in ipairs(results) do
-  if not RECORDED_ONLY[r.name] then gate(r) end
-end
+for _, r in ipairs(results) do gate(r) end
+NS.Scanner.ScanContainers = baseScan
 
 -- The report. Five columns, exactly: tests/_kit/run-automated-tests.sh counts scenarios as the
 -- five-field rows under this header, up to the first blank line.

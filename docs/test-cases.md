@@ -324,7 +324,7 @@ Total.
 - CompatClient: a degraded install reads the container groups and the bank as the library does
 - CompatClient: ClientBuild answers GetBuildInfo's version and build, nil without it
 
-### test_compat_tooltip.lua (14)
+### test_compat_tooltip.lua (15)
 
 - Compat tooltip: IsSecret answers a boolean, true only for a secret
 - Compat tooltip: TooltipTint wraps text in the token's components, no byte typed
@@ -339,6 +339,7 @@ Total.
 - Compat tooltip: ModifierDown reads each key, false for anything else
 - Compat tooltip: ClassColor answers RAID_CLASS_COLORS' components, nil otherwise
 - Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's display name
+- Compat tooltip: CanonicalChord puts a chord's modifiers in the client's ALT, CTRL, SHIFT, META order
 - Compat tooltip: BindingKeyText names the first bound key, nil while unbound
 
 ### test_compat_progress.lua (16)
@@ -574,7 +575,7 @@ Total.
 - Filters: currency blacklist is independent of the item id lists
 - Filters: ClearList and ClearAll include the currency blacklist
 
-### test_auctionprice.lua (27)
+### test_auctionprice.lua (29)
 
 - AuctionPrice: GatherAll collects all captured keys into a nested map
 - AuctionPrice: Pick walks the priority list, first present wins
@@ -603,6 +604,8 @@ Total.
 - AuctionPrice: ReconcilePriority rewrites in place, keeping the same table
 - AuctionPrice: GetPriority creates the array on first use
 - AuctionPrice: MovePriorityWithin refuses a subset naming a tag the cascade does not carry
+- AuctionPrice: a replaced capture set is honored at once; the same table is grouped once
+- AuctionPrice: a capture set written through the schema is honored on the next gather
 
 ### test_collector.lua (53)
 
@@ -841,7 +844,7 @@ Total.
 - ToastLayout: Proficiency is WoW Forever's, Expansion Retail's, each a client gate (#52 F92)
 - ToastLayout: money's Held by container is Retail's alone; Forever's money default draws without it (#52 F93)
 
-### test_toast_content.lua (66)
+### test_toast_content.lua (49)
 
 - ToastContent: an item's badge is its level, read once and only while the feed shows it
 - ToastContent: reputation draws its delta, its standing as the prefix and its progress
@@ -892,6 +895,9 @@ Total.
 - ToastContent: the icon's own edge in the skin's icon border color, class color first (F47)
 - Compat: IconResolves refuses a bad value and a texture the client cannot load (F46)
 - ToastContent: the farm rate on a money toast reads in full g/s/c (#46 F64)
+
+### test_toast_elements.lua (17)
+
 - ToastContent: To go reads what is left before the cap, the next standing or the next level (#51 F82)
 - ToastContent: Session total and Per hour read the running farm session's tally, per kind (#51 F82)
 - ToastContent: Change draws the x20 chip on items and currencies; Total draws money held (#51 F82)
@@ -1237,7 +1243,19 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser.lua (90)
+### test_browser_master.lua (9)
+
+- browser: master scale MULTIPLIES the per-window scale, it does not replace it
+- browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
+- browser: History's own lock is what the drag handler asks, for the window and the export modal
+- browser: General visibility answers all four modes against the combat state
+- browser: Show refuses while the visibility setting forbids it, and says why
+- browser: a combat transition re-applies visibility through the private event target
+- browser: 'Only out of combat' hides the window at the pull, before lockdown engages
+- browser: 'Only in combat' hides the window when combat ends
+- browser: History's lock gates the resize grip as well as the title-bar drag
+
+### test_browser.lua (81)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1292,15 +1310,6 @@ Total.
 - Browser.ResetWindow empties the persisted geometry carve-out
 - browser: a burst of RecordAdded collapses to ONE OnHistoryChanged
 - browser: HistoryChanged still repaints immediately
-- browser: master scale MULTIPLIES the per-window scale, it does not replace it
-- browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
-- browser: History's own lock is what the drag handler asks, for the window and the export modal
-- browser: General visibility answers all four modes against the combat state
-- browser: Show refuses while the visibility setting forbids it, and says why
-- browser: a combat transition re-applies visibility through the private event target
-- browser: 'Only out of combat' hides the window at the pull, before lockdown engages
-- browser: 'Only in combat' hides the window when combat ends
-- browser: History's lock gates the resize grip as well as the title-bar drag
 - browser: the History window resizes down to B:MinWidth() x SKIN.minH
 - browser: releasing the resize grip persists the window geometry
 - browser: a resize refreshes the table once, on release, not per size step
@@ -1592,7 +1601,7 @@ Total.
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (16)
+### test_keybinding.lua (21)
 
 - keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
@@ -1610,6 +1619,11 @@ Total.
 - keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once
 - keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act
 - keybinding: the Open in Loot History button exists on a degraded install (no Launcher library)
+- keybinding: the repair moves a stored CTRL-ALT-L to ALT-CTRL-L and saves the set once
+- keybinding: the repair covers every binding of the addon and leaves canonical keys alone
+- keybinding: the repair never takes a chord another action holds
+- keybinding: in combat the repair waits for PLAYER_REGEN_ENABLED, then runs once
+- keybinding: addon:OnEnterWorld runs the repair, once per session
 
 ### test_slash.lua (50)
 
@@ -2216,7 +2230,7 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 
-### test_panel.lua (58)
+### test_panel.lua (45)
 
 - Panel: the parent category and its four sub-pages are registered
 - Panel: registration is idempotent
@@ -2258,6 +2272,14 @@ Total.
 - Panel: the General Defaults click is PAGE-wide — it reaches the id-lists and the cascade
 - Panel: the General Defaults click does NOT move the window
 - Panel: the General Defaults click logs ONE [Set] reset profile line and no per-row [Set]
+- Panel: the landing page renders one label per slash command, through the ONE row formatter
+- Panel: the landing page shows the tagline
+- Panel: the landing page is drawn by the library's BuildLandingPage, logo and commands
+- Panel: Open refuses during combat and never defers-and-replays
+- Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
+
+### test_panel_ahtab.lua (13)
+
 - Panel: the AH price tab draws one reusable row slot per known price source
 - Panel: the price table's column headers are sentence case (item 020)
 - Panel: the pooled slots survive the tab strip — a second visit re-allocates nothing
@@ -2269,11 +2291,6 @@ Total.
 - Panel: a drag is one splice to index, and it repaints
 - Panel: the reorder controller is canceled at the TOP of the page render
 - Panel: toggling a source's Enabled box writes the capture set and repaints
-- Panel: the landing page renders one label per slash command, through the ONE row formatter
-- Panel: the landing page shows the tagline
-- Panel: the landing page is drawn by the library's BuildLandingPage, logo and commands
-- Panel: Open refuses during combat and never defers-and-replays
-- Panel: a WRAPPED strip reserves the same band and the same row offsets on every tab
 - Panel: the AH status colors are saturated, not muted
 - Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)
 
@@ -2615,7 +2632,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (38)
+### test_libka0s_releases.lua (39)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2655,6 +2672,7 @@ Total.
 - v1.128.0: the vendored minors and the kit revision match the release
 - v1.129.0: the vendored minors and the kit revision match the release
 - v1.130.0: the vendored minors and the kit revision match the release
+- v1.130.1: no vendored minor moved, and the kit is revision 74
 
 ### test_surface_parity.lua (27)
 
@@ -3794,7 +3812,7 @@ Total.
 | test_compat.lua | 80 |
 | test_compat_routing.lua | 4 |
 | test_compat_client.lua | 10 |
-| test_compat_tooltip.lua | 14 |
+| test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
 | test_compat_farm.lua | 8 |
 | test_tooltip_place.lua | 11 |
@@ -3805,7 +3823,7 @@ Total.
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 14 |
 | test_filters.lua | 19 |
-| test_auctionprice.lua | 27 |
+| test_auctionprice.lua | 29 |
 | test_collector.lua | 53 |
 | test_reputation.lua | 30 |
 | test_appearance.lua | 23 |
@@ -3813,7 +3831,8 @@ Total.
 | test_progress.lua | 18 |
 | test_toast_model.lua | 42 |
 | test_toast_layout.lua | 33 |
-| test_toast_content.lua | 66 |
+| test_toast_content.lua | 49 |
+| test_toast_elements.lua | 17 |
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 36 |
@@ -3823,7 +3842,8 @@ Total.
 | test_escrow.lua | 22 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser.lua | 90 |
+| test_browser_master.lua | 9 |
+| test_browser.lua | 81 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3834,7 +3854,7 @@ Total.
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 16 |
+| test_keybinding.lua | 21 |
 | test_slash.lua | 50 |
 | test_slash_verbs.lua | 20 |
 | test_slash_degraded.lua | 17 |
@@ -3856,7 +3876,8 @@ Total.
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
 | test_views.lua | 31 |
-| test_panel.lua | 58 |
+| test_panel.lua | 45 |
+| test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
@@ -3876,7 +3897,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 38 |
+| test_libka0s_releases.lua | 39 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3925,4 +3946,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3346** |
+| **Total** | **3355** |

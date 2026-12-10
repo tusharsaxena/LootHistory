@@ -226,37 +226,45 @@ the ones that can run in combat are bracketed.
 The reconcile itself (`Reconciler:Flush`: scan, plan, hold or commit) never runs in combat, so it is
 not a perf bucket. `tests/perf.lua` scenario 3 bounds it at one container scan per dirty group.
 
-## The allocation that is not measured, and stays that way
+## The allocation that was not measured, now measured and memoized
 
 The other half of the Insights widget-pool story in [browser.md](browser.md#widget-pools-are-recycled-and-that-is-tested),
 written down because a silent skip reads exactly like an oversight.
 
-`wantedByProvider` (`modules/AuctionPrice.lua`) regroups the capture set into
-`{ provider = { key = true } }` on every call, and `GatherAll` calls it — once per **kept**
-loot line, the `CHAT_MSG_LOOT` row above. It allocates one `out` table plus one sub-map per
-provider named in the set: on the shipped default (`C.AUCTION_CAPTURE_DEFAULT` in `core/Constants.lua`, seven keys across
-Auctionator, TSM and Oribos) that is exactly **four small tables per kept line**, from a set that
-changes only when the player edits the Price sources table in settings. The obvious repair is to
-memoize it and refresh on a settings change.
+`wantedByProvider` (`modules/AuctionPrice.lua`) regrouped the capture set into
+`{ provider = { key = true } }` on every `GatherAll` call: one `out` table plus one sub-map per
+provider named in the set, which on the shipped default (`C.AUCTION_CAPTURE_DEFAULT` in
+`core/Constants.lua`, seven keys across Auctionator, TSM and Oribos) is four small tables per call,
+from a set that changes only when the player edits the Price sources table in settings.
 
-It was not taken while the exemption stood, and the reason was the exemption itself rather than an
-argument about size: there was no `tests/perf.lua` in which to add a scenario, so the number that
-would decide this could not be produced, and "four tables is cheap" would have been the same
-unmeasured assertion the exemption existed to refuse. The exemption ended on 2026-10-06 and
-`tests/perf.lua` exists now, but none of its scenarios measures `wantedByProvider`, so the number is
-still unproduced. What is
-already on that line makes the guess a bad bet in any case: `NS.Compat.GetItemExtras`
-(called from `lootLine`, `modules/Collector.lua`) walks a `C_TooltipInfo` build line by line, and `GatherAll` then makes
-one `pcall`ed call into every installed pricing addon. A memo would also buy real state — an
-invalidation path, and a cached table handed out to three third-party fetchers — against a saving
-nobody has sized yet.
+`LOOTHISTORY-R-10` (2026-09-08) deferred memoizing it, gated on "a scenario that measures it, added
+first — otherwise skip": while the `performance-§12` exemption stood there was no `tests/perf.lua`
+to produce the number, and "four tables is cheap" would have been the unmeasured assertion the
+exemption existed to refuse. The exemption ended on 2026-10-06, and **SD-2 (side findings,
+2026-12-10) added the scenario and decided on its number.** `tests/perf.lua` scenario 9,
+`auctionGather`, calls `GatherAll` with the default set and no pricing addon installed, so every
+fetch answers nil at its presence check and the bytes are the grouping alone: **696.0 bytes per
+call** on both kit clients. `auctionGatherPriced`, one provider answering a price, read 904.0, the
+208 between them being the fetch's sub-map and the outer map, work any priced call does.
 
-So it is left alone deliberately. `LOOTHISTORY-R-10`, 2026-09-08; the collection plan gates it on
-"a scenario that measures it, added first — otherwise skip". With `tests/perf.lua` in place that
-gate can open, and the scenario has not been written.
+The other re-open trigger had already fired as well: `GatherAll` is no longer called once per kept
+loot line. The Holdings tab prices every item row on each model build (`enrich`,
+`modules/HoldingsTab.lua`), the ledger every row it writes (`modules/Reconciler.lua`), and the
+toasts and the farm session their gains (`modules/ToastContent.lua`, `modules/Farm.lua`), so a
+Holdings build over a few hundred items paid a few hundred regroupings.
 
-**What re-opens it:** a `tests/perf.lua` scenario that measures it, or `wantedByProvider` acquiring
-a caller that runs more often than once per kept loot line.
+**So the memo is adopted.** One slot, keyed by the capture table's identity: the stored
+`settings.auction.capture` is replaced and never edited in place (`settings/PanelAuction.lua` copies
+it before a tick is written; `Schema:Set`, a profile switch, copy or reset and the shipped default
+each hand over another table), so a changed set is a different table and misses, and no bus target
+or invalidation path is needed. The grouped table is read only by the three provider fetchers in the
+same file, never by a third-party call. After it, `auctionGather` reads **0.0** and
+`auctionGatherPriced` 208.0; both are gated in `tests/perf.lua` (ceilings 0 and 220), and
+`tests/test_auctionprice.lua` pins that a replaced set, written directly or through `Schema:Set`, is
+honored on the next gather.
+
+**What re-opens it:** a write that edits the capture table in place (the memo would then serve the
+old set), or `auctionGather` reading above 0.
 
 ## What the harness reuses
 

@@ -68,7 +68,7 @@ than the bare body, and pins both at zero with **nothing listening**: no toast f
 session, so `GainFeed.on` is false for those two rows and restored after. Since the toasts (#38) a
 gated line still reaches `GainFeed`, because toasts show what capture leaves out; with a toast feed
 on, the line builds or merges a toast. That is real work the player asked for, recorded as
-`lootDroppedToasted` below rather than gated (#44, measured 2026-12-07). Scenario 2 pins an in-combat `BAG_UPDATE` storm at zero bytes and zero scans. Scenario 6 sends a `FACTION_STANDING_CHANGED` whose standing did not move through the bracketed
+`lootDroppedToasted` below under a ceiling of its own rather than a zero (#44, measured 2026-12-07; ceiling AT-2, 2026-12-10). Scenario 2 pins an in-combat `BAG_UPDATE` storm at zero bytes and zero scans. Scenario 6 sends a `FACTION_STANDING_CHANGED` whose standing did not move through the bracketed
 `Reputation:OnStandingChanged`, which must allocate nothing either.
 
 | Scenario | Bytes/iter ceiling | Scans/iter | Measured 2026-10-31 |
@@ -78,13 +78,22 @@ on, the line builds or merges a toast. That is real work the player asked for, r
 | `combatBagUpdate` (2) | 0 | 0 | 0.0 |
 | `reconcileCleanBags` (3) | 124000 | 1 | 118120.0 |
 | `repUnchanged` (6) | 0 | 0 | 0.0 (2026-11-28) |
+| `lootDroppedToasted` (1b) | 23200 | 0 | 21877.3 (2026-12-10; WoW Forever 22021.3) |
+| `tallyItemCold` (4) | 108100 | 0 | 102920.0 (2026-12-10; WoW Forever 102536.0) |
+| `tallyItemWarm` (4) | 0 | 0 | 0.0 (2026-12-10) |
+| `tooltipBlockReplay` (5) | 0 | 0 | 0.0 (2026-12-10) |
+| `toastMerge200` (7) | 21700 | 0 | 20466.1 (2026-12-10; WoW Forever 20610.1) |
+| `toastContent200` (7b) | 60 | 0 | 56.4 (2026-12-10) |
+| `farmGain` (8) | 286 | 0 | 271.7 (2026-12-10) |
+| `auctionGather` (9) | 0 | 0 | 0.0 (2026-12-10; 696.0 before the memo) |
+| `auctionGatherPriced` (9) | 220 | 0 | 208.0 (2026-12-10; 904.0 before the memo) |
 
-Seven scenarios are **recorded, not gated** (`RECORDED_ONLY`). `lootDroppedToasted` (1b, #44) is
-scenario 1's dropped line with the default toast feeds on: about 17 KB per line on 2026-12-07, the
-toast row built or merged and repainted. The others are the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so it carries no byte ceiling; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `toastContent200` (7b) splits that figure: it calls `ToastContent.Content`, the call behind each feed's `content` closure, for the same item 200 times with its quantity up by one per call as a merge raises it, and no Feed. On 2026-12-08 it measured 56.4 bytes per paint against `toastMerge200`'s 15810.1, so the addon's template fill is well under 1% of a merge's repaint and the rest is the library Feed's row layout. That half is LibKa0s's to shrink, a request to the library's Feed rather than local work. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (271.7 bytes per gain measured by `tests/perf.lua` on 2026-12-08; the newest automated-test bundle, 20261104-042200, predates the scenario, so the next release bundle's `perf.json` is where the figure is recorded next), so it carries no ceiling either; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
+Every scenario is gated: fourteen rows, each with a bytes ceiling and a scan pin. Scenario 9 (`auctionGather`, `auctionGatherPriced`; SD-2, 2026-12-10) measures `AuctionPrice:GatherAll` with the default capture set, with no pricing addon and then with one answering a price; it measured `wantedByProvider`'s regrouping at 696 bytes per call, on which that grouping was memoized (`LOOTHISTORY-R-10`, [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized)), and both rows are gated at the memoized figures. Until AT-2 (side findings, 2026-12-10) seven of them were **recorded, not gated** (a `RECORDED_ONLY` set that is gone now); they gained their ceilings from the 2026-12-10 figures on both kit clients, the larger plus about 5% where the scenario does real work and the zero itself where it measures zero, and their scan pins at 0 once the `ScanContainers` counter stayed wrapped to the end of the run (before, it was put back after scenario 3, so a later 0 was never a reading). What each measures: `lootDroppedToasted` (1b, #44) is
+scenario 1's dropped line with the default toast feeds on: about 17 KB per line on 2026-12-07 and 21.9 KB on 2026-12-10, the
+toast row built or merged and repainted. The others are the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so its ceiling is that figure plus 5% rather than a zero; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `toastContent200` (7b) splits that figure: it calls `ToastContent.Content`, the call behind each feed's `content` closure, for the same item 200 times with its quantity up by one per call as a merge raises it, and no Feed. On 2026-12-08 it measured 56.4 bytes per paint against `toastMerge200`'s 15810.1 (20466.1 on 2026-12-10), so the addon's template fill is well under 1% of a merge's repaint and the rest is the library Feed's row layout. That half is LibKa0s's to shrink, a request to the library's Feed rather than local work. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (271.7 bytes per gain, unchanged from 2026-12-08 to 2026-12-10), so its ceiling is that figure plus 5%; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
 
 The ceilings are pinned numbers in `tests/perf.lua`, with the reason beside them. Scenario 3 is the
-one that does real work: an unchanged pass over 216 occupied slots, behind the debounce and never
+scan that does real work: an unchanged pass over 216 occupied slots, behind the debounce and never
 in combat.
 
 A full collect before each scenario halves an oversized Lua stack, so the next deep call regrows it

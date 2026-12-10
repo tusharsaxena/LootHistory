@@ -53,6 +53,9 @@ read_globals = {
   -- block's TooltipDataProcessor, shopping tooltips and CreateFont are LibKa0s-TooltipBlock-1.0's
   -- reads now (TB-LH), inside the vendored library.
   "GetBindingKey", "GetBindingText",
+  -- core/LauncherSetup.lua's NS.RepairBindingChords only (SF 2026-12-10): a key stored out of the
+  -- client's modifier order moved to its canonical chord.
+  "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
   -- The Tooltip page's Icon color swatches hide the picker they opened (F22; settings/PanelTooltip.lua).
   "ColorPickerFrame",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",

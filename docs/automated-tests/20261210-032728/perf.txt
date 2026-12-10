@@ -1,0 +1,52 @@
+PASS  harness: NS.Perf is the live instance, not the stub
+PASS  zero-overhead: dropped loot line, capture off  (0.0 B/iter bracketed vs 0.0 bare)
+PASS  harness: a toast feed listens for items
+PASS  lootDroppedBracketed: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  lootDroppedBracketed: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  lootDroppedBare: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  lootDroppedBare: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  lootDroppedToasted: bytes under the ceiling  (21181.3 B/iter, ceiling 23200)
+PASS  lootDroppedToasted: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  combatBagUpdate: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  combatBagUpdate: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  reconcileCleanBags: bytes under the ceiling  (118120.0 B/iter, ceiling 124000)
+PASS  reconcileCleanBags: scans pinned  (1.00 scans/iter, pinned at 1)
+PASS  tallyItemCold: bytes under the ceiling  (102920.0 B/iter, ceiling 108100)
+PASS  tallyItemCold: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  tallyItemWarm: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  tallyItemWarm: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  tooltipBlockReplay: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  tooltipBlockReplay: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  repUnchanged: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  repUnchanged: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  toastMerge200: bytes under the ceiling  (19770.1 B/iter, ceiling 21700)
+PASS  toastMerge200: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  toastContent200: bytes under the ceiling  (56.4 B/iter, ceiling 60)
+PASS  toastContent200: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  farmGain: bytes under the ceiling  (271.7 B/iter, ceiling 286)
+PASS  farmGain: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  auctionGather: bytes under the ceiling  (0.0 B/iter, ceiling 0)
+PASS  auctionGather: scans pinned  (0.00 scans/iter, pinned at 0)
+PASS  auctionGatherPriced: bytes under the ceiling  (208.0 B/iter, ceiling 220)
+PASS  auctionGatherPriced: scans pinned  (0.00 scans/iter, pinned at 0)
+
+Ka0s Loot History — offline perf  (v1.5.0, label 'side-findings')
+
+scenario                    iters     ms/iter scans/iter  bytes/iter
+lootDroppedBracketed         2000     0.00386       0.00         0.0
+lootDroppedBare              2000     0.00393       0.00         0.0
+lootDroppedToasted           2000     0.29198       0.00     21181.3
+combatBagUpdate              5000     0.00057       0.00         0.0
+reconcileCleanBags            200     0.18740       1.00    118120.0
+tallyItemCold                1000     0.42479       0.00    102920.0
+tallyItemWarm                1000     0.29753       0.00         0.0
+tooltipBlockReplay           1000     0.86126       0.00         0.0
+repUnchanged                 2000     0.00348       0.00         0.0
+toastMerge200                 200     0.26078       0.00     19770.1
+toastContent200               200     0.02471       0.00        56.4
+farmGain                     1000     0.00851       0.00       271.7
+auctionGather                1000     0.00072       0.00         0.0
+auctionGatherPriced          1000     0.00102       0.00       208.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
+wrote docs/automated-tests/20261210-032728/perf.json

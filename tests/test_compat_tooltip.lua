@@ -252,6 +252,20 @@ test("Compat tooltip: ChordText writes modifiers Ctrl, Alt, Shift then the key's
   assertNil(C().ChordText("")); assertNil(C().ChordText(nil))
 end)
 
+test("Compat tooltip: CanonicalChord puts a chord's modifiers in the client's ALT, CTRL, SHIFT, META order",
+  function()
+    -- The client builds a key press's chord in that one order and matches a binding by its string,
+    -- so a binding stored as CTRL-ALT-L never fires (SF 2026-12-10). red under: an order other than
+    -- the client's, a dropped modifier, a minus key mangled, or a non-chord answered as a chord.
+    assertEqual(C().CanonicalChord("CTRL-ALT-L"), "ALT-CTRL-L", "the shipped default's order, repaired")
+    assertEqual(C().CanonicalChord("ALT-CTRL-L"), "ALT-CTRL-L", "already canonical: unchanged")
+    assertEqual(C().CanonicalChord("SHIFT-META-CTRL-ALT-F9"), "ALT-CTRL-SHIFT-META-F9")
+    assertEqual(C().CanonicalChord("SHIFT-CTRL-NUMPAD1"), "CTRL-SHIFT-NUMPAD1")
+    assertEqual(C().CanonicalChord("L"), "L", "no modifier")
+    assertEqual(C().CanonicalChord("SHIFT--"), "SHIFT--", "a minus key survives")
+    assertNil(C().CanonicalChord("")); assertNil(C().CanonicalChord(nil)); assertNil(C().CanonicalChord(7))
+  end)
+
 test("Compat tooltip: BindingKeyText names the first bound key, nil while unbound", function()
   local cmd = "CLICK LootHistoryOpenItem:LeftButton"
   assertNil(C().BindingKeyText(cmd), "nothing bound yet")

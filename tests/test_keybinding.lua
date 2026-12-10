@@ -19,9 +19,11 @@ local FARM_TOGGLE = "LootHistoryToggleFarm"
 local FARM_SF     = "LootHistoryFarmStartFinish"
 local FARM_TOGGLE_BINDING = "CLICK " .. FARM_TOGGLE .. ":LeftButton"
 local FARM_SF_BINDING     = "CLICK " .. FARM_SF .. ":LeftButton"
--- Open in Loot History (#34, D28): fourth, in the same category, with the default key CTRL-ALT-L
--- (the owner-ratified launcher-§6 deviation, docs/ARCHITECTURE.md -> Documented deviations).
-local OPEN_ITEM_DEFAULT = "CTRL-ALT-L"
+-- Open in Loot History (#34, D28): fourth, in the same category, with the default key Ctrl-Alt-L
+-- (the owner-ratified launcher-§6 deviation, docs/ARCHITECTURE.md -> Documented deviations), written
+-- in the client's modifier order, ALT-CTRL-L: the client matches a key press by the chord string it
+-- builds in that order, so the CTRL-ALT-L this shipped with never fired (SF 2026-12-10).
+local OPEN_ITEM_DEFAULT = "ALT-CTRL-L"
 local OPEN_ITEM = "LootHistoryOpenItem"
 local OPEN_ITEM_BINDING = "CLICK " .. OPEN_ITEM .. ":LeftButton"
 
@@ -44,7 +46,7 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two 
   -- then clicks nothing and every player's saved key is lost), a `default` key, or NS.BINDINGS and
   -- the file disagreeing.
   -- The one ratified default (launcher-§6 deviation row): Open in Loot History, and only it, carries
-  -- default="CTRL-ALT-L". The kit's check fails any default, so it reads a copy with that single
+  -- default="ALT-CTRL-L". The kit's check fails any default, so it reads a copy with that single
   -- attribute taken out; every other binding still goes through it untouched.
   -- red under: the default gone or changed, a default on any other binding, or a second default.
   local text0 = readBindings()
@@ -54,7 +56,10 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two 
     if d then
       n = n + 1
       assertTrue(tag:find(OPEN_ITEM_BINDING, 1, true) ~= nil, "only Open in Loot History has a default")
-      assertEqual(d, OPEN_ITEM_DEFAULT, "its default is CTRL-ALT-L")
+      assertEqual(d, OPEN_ITEM_DEFAULT, "its default is ALT-CTRL-L")
+      -- red under: a default whose modifiers are out of the client's order (the shipped CTRL-ALT-L):
+      -- the client stores it, GetBindingKey answers it and the hint names it, but no press matches it.
+      assertEqual(NS.Compat.CanonicalChord(d), d, "the default is in the client's modifier order")
     end
   end
   assertEqual(n, 1, "exactly one ratified default")
@@ -327,4 +332,117 @@ test("keybinding: the Open in Loot History button exists on a degraded install (
   local b = mocks.__namedFrames[OPEN_ITEM]
   assertTrue(b ~= nil, "no " .. OPEN_ITEM .. " on the degraded path")
   assertEqual(type(b:GetScript("OnClick")), "function", "it has its click handler")
+end)
+
+-- ── The stored-chord repair (SF 2026-12-10) ─────────────────────────────────────────────────────
+--
+-- Open in Loot History shipped with default="CTRL-ALT-L". The client stored that string as given,
+-- so GetBindingKey answered it and the tooltip hint read "Ctrl-Alt-L", but a key press builds its
+-- chord as ALT-CTRL-L and no press ever matched: the key did nothing. Fixing the default does not
+-- reach a player whose binding set already holds the old string, so NS.RepairBindingChords moves
+-- any of this addon's keys stored out of the client's modifier order to its canonical chord, once
+-- per session from addon:OnEnterWorld, out of combat (SetBinding and SaveBindings are refused in
+-- combat), and never over a key another action holds.
+
+--- Run `fn()` on a clean binding set, the repair's once-per-session latch reset, then put both back.
+local function withBindings(fn)
+  local live, set = M.__bindingLive, M.__bindingSet
+  local saved, writes = M.__savedBindingSets, M.__bindingWrites
+  M.__bindingLive = { keys = {}, actions = {} }
+  M.__savedBindingSets, M.__bindingWrites = {}, {}
+  NS.__bindingRepairDone = nil
+  local ok, err = pcall(fn)
+  M.__bindingLive, M.__bindingSet = live, set
+  M.__savedBindingSets, M.__bindingWrites = saved, writes
+  NS.__bindingRepairDone = nil
+  if not ok then error(err, 0) end
+end
+
+test("keybinding: the repair moves a stored CTRL-ALT-L to ALT-CTRL-L and saves the set once", function()
+  -- red under: no repair (the stale chord stays and the key keeps doing nothing), the stale string
+  -- left bound beside the new one, the wrong command bound, or no save (the fix lasts one session).
+  withBindings(function()
+    M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+    M.__savedBindingSets = {}
+    assertEqual(NS.RepairBindingChords(), 1, "one key moved")
+    assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "ALT-CTRL-L", "bound in the client's order")
+    assertEqual(M.GetBindingAction("CTRL-ALT-L"), "", "the stale string is unbound")
+    assertEqual(M.GetBindingAction("ALT-CTRL-L"), OPEN_ITEM_BINDING, "the press reaches the button")
+    assertEqual(#M.__savedBindingSets, 1, "the set is saved once")
+    assertEqual(M.__savedBindingSets[1], M.__bindingSet, "the current set")
+  end)
+end)
+
+test("keybinding: the repair covers every binding of the addon and leaves canonical keys alone", function()
+  -- red under: a repair keyed on Open in Loot History alone, or one that rewrites (and saves) a key
+  -- already in order.
+  withBindings(function()
+    M.SetBinding("SHIFT-CTRL-F", FARM_TOGGLE_BINDING)
+    M.SetBinding("ALT-SHIFT-H", BINDING)
+    M.__savedBindingSets, M.__bindingWrites = {}, {}
+    assertEqual(NS.RepairBindingChords(), 1, "only the out-of-order key")
+    assertEqual(M.GetBindingKey(FARM_TOGGLE_BINDING), "CTRL-SHIFT-F")
+    assertEqual(M.GetBindingKey(BINDING), "ALT-SHIFT-H", "a canonical key is untouched")
+    NS.__bindingRepairDone = nil
+    M.__savedBindingSets, M.__bindingWrites = {}, {}
+    assertEqual(NS.RepairBindingChords(), 0, "nothing left to move")
+    assertEqual(#M.__bindingWrites, 0, "no write")
+    assertEqual(#M.__savedBindingSets, 0, "no save")
+  end)
+end)
+
+test("keybinding: the repair never takes a chord another action holds", function()
+  -- red under: a repair that unbinds the player's own ALT-CTRL-L binding to make room.
+  withBindings(function()
+    M.SetBinding("ALT-CTRL-L", "TOGGLEWORLDMAP")
+    M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+    M.__savedBindingSets = {}
+    assertEqual(NS.RepairBindingChords(), 0, "nothing moved")
+    assertEqual(M.GetBindingAction("ALT-CTRL-L"), "TOGGLEWORLDMAP", "the player's binding stands")
+    assertEqual(#M.__savedBindingSets, 0, "no save")
+  end)
+end)
+
+test("keybinding: in combat the repair waits for PLAYER_REGEN_ENABLED, then runs once", function()
+  -- red under: a SetBinding in combat (refused, and the repair lost), or a held repair that never runs.
+  withBindings(function()
+    M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+    local real = M.InCombatLockdown
+    M.InCombatLockdown = function() return true end
+    local ok, err = pcall(function()
+      M.__bindingRefusals = {}
+      assertEqual(NS.RepairBindingChords(), 0, "held in combat")
+      assertEqual(#M.__bindingRefusals, 0, "no refused write")
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "CTRL-ALT-L", "still the stale chord")
+      M.InCombatLockdown = function() return false end
+      M.__fireEvent("PLAYER_REGEN_ENABLED")
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "ALT-CTRL-L", "repaired on the combat edge")
+      M.SetBinding("ALT-CTRL-L", nil)
+      M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+      M.__fireEvent("PLAYER_REGEN_ENABLED")
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "CTRL-ALT-L", "the one-shot target is gone")
+    end)
+    M.InCombatLockdown = real
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("keybinding: addon:OnEnterWorld runs the repair, once per session", function()
+  -- red under: a repair nothing calls (the fix would reach no player), or one that runs on every
+  -- zone change.
+  withBindings(function()
+    local after, done = NS.After, NS.State.cleanupDone
+    NS.After = function() end
+    local ok, err = pcall(function()
+      M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+      NS.addon:OnEnterWorld()
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "ALT-CTRL-L", "the login repairs the stored chord")
+      M.SetBinding("ALT-CTRL-L", nil)
+      M.SetBinding("CTRL-ALT-L", OPEN_ITEM_BINDING)
+      NS.addon:OnEnterWorld()
+      assertEqual(M.GetBindingKey(OPEN_ITEM_BINDING), "CTRL-ALT-L", "a zone change repairs nothing more")
+    end)
+    NS.After, NS.State.cleanupDone = after, done
+    if not ok then error(err, 0) end
+  end)
 end)

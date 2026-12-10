@@ -461,32 +461,49 @@ if wants perf; then
         printf '%s\n' "$raw" | emit perf.txt
         # The scenario table opens with a `scenario  iters  ms/iter ...` header and runs until the
         # first blank line. Counting the header itself (or any `##`) is how this silently reported
-        # "1 scenario" for a six-row table, so the rows are counted structurally: five fields, with
-        # the iteration count numeric.
-        PERF_SCENARIOS=$(printf '%s\n' "$raw" | awk '
+        # "1 scenario" for a six-row table, so the rows are counted structurally: a name, a numeric
+        # iteration count, then the measurements. Five fields is the shape most hosts print, and is
+        # read as it always was. A wider row counts only when every field after the count is a
+        # number (kit revision 74): through revision 73 the rule was five fields exactly, so a
+        # host that printed a sixth column (KickCD's `book/iter`) recorded 0 scenarios and an empty
+        # table over a run that measured all seven.
+        PERF_ROW='
+            function isrow(   i) {
+                if (NF < 5 || $2 !~ /^[0-9]+$/) return 0
+                if (NF == 5) return 1
+                for (i = 3; i <= NF; i++)
+                    if ($i !~ /^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$/) return 0
+                return 1
+            }'
+        PERF_SCENARIOS=$(printf '%s\n' "$raw" | awk "$PERF_ROW"'
             /^[[:space:]]*scenario[[:space:]]+iters/ { intable=1; next }
             intable && NF==0 { intable=0 }
-            intable && NF==5 && $2 ~ /^[0-9]+$/ { n++ }
+            intable && isrow() { n++ }
             END { print n+0 }')
         [ -z "$PERF_SCENARIOS" ] && PERF_SCENARIOS=0
         # The same structural read, kept as a TABLE rather than a count. The header line supplies
-        # the column names, so a repo whose `tests/perf.lua` reports a different fifth column is
-        # rendered correctly without this script knowing what that column is -- nothing here is a
-        # hardcoded list, and there is no figure in it this run did not produce.
-        PERF_TABLE=$(printf '%s\n' "$raw" | awk '
+        # the column names, so a repo whose `tests/perf.lua` reports a different fifth column, or a
+        # sixth, is rendered correctly without this script knowing what that column is -- nothing
+        # here is a hardcoded list, and there is no figure in it this run did not produce. The table
+        # is as wide as its widest row; a five-column table renders byte for byte as it did through
+        # kit revision 73. A header name the header line does not supply is left blank, never
+        # invented, and so is a cell a narrower row does not have.
+        PERF_TABLE=$(printf '%s\n' "$raw" | awk "$PERF_ROW"'
             /^[[:space:]]*scenario[[:space:]]+iters/ { intable=1; hdr=$0; next }
             intable && NF==0 { intable=0 }
-            intable && NF==5 && $2 ~ /^[0-9]+$/ { rows[++n] = $0 }
+            intable && isrow() { rows[++n] = $0; if (NF > w) w = NF }
             END {
                 if (n == 0) exit
-                split(hdr, h, " ")
+                hn = split(hdr, h, " ")
                 line = "|"; rule = "|"
-                for (i = 1; i <= 5; i++) { line = line " `" h[i] "` |"; rule = rule "---|" }
+                for (i = 1; i <= w; i++) {
+                    line = line (i <= hn ? " `" h[i] "` |" : "  |"); rule = rule "---|"
+                }
                 print line; print rule
                 for (r = 1; r <= n; r++) {
-                    split(rows[r], f, " ")
+                    fn = split(rows[r], f, " ")
                     out = "| `" f[1] "` |"
-                    for (i = 2; i <= 5; i++) out = out " " f[i] " |"
+                    for (i = 2; i <= w; i++) out = out (i <= fn ? " " f[i] " |" : "  |")
                     print out
                 }
             }')
