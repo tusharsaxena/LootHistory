@@ -580,7 +580,7 @@ test("v1.92.0: the vendored minors and the kit revision match the release", func
   assertEqual(slash.SlashParse, 2)
   assertTrue(modules("LibKa0s-Launcher-1.0").Launcher >= 8) -- 9 since v1.93.0, pinned there
   local perf = modules("LibKa0s-Perf-1.0")
-  assertTrue(perf.Perf >= 16) -- Perf 17 since v1.129.0, pinned there
+  assertTrue(perf.Perf >= 16) -- Perf 17 since v1.129.0; 18 since v1.131.0, pinned there
   assertEqual(perf.PerfSampler, 1)
   assertEqual(perf.PerfCommands, 1)
   assertTrue(perf.PerfPanel >= 13) -- 14 since v1.105.0, pinned there
@@ -641,7 +641,7 @@ test("v1.105.0: the vendored minors and the kit revision match the release", fun
   assertEqual(debugLog.DebugLogWindow, 5)
   assertTrue(options.OptionsWidgets >= 46) -- OptionsWidgets 47 since v1.129.0, pinned there
   assertEqual(options.OptionsNav, 7)
-  assertEqual(options.OptionsSkinPicker, 12)
+  assertTrue(options.OptionsSkinPicker >= 12) -- 13 since v1.131.0, pinned there
   assertTrue(options.OptionsSkinPickerQueue >= 1) -- OptionsSkinPickerQueue 2 since v1.129.0, pinned there
   assertTrue(browser.IconBrowserWindow >= 2) -- 3 since v1.112.0, pinned there
   assertTrue(browser.IconBrowser >= 2) -- 3 since v1.123.0, pinned there
@@ -954,7 +954,8 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   local o = mods("LibKa0s-Options-1.0")
   assertTrue(o.Options >= 40); assertTrue(o.OptionsWidgets >= 47) -- 41 and 48 since v1.130.0, pinned there
   assertEqual(o.OptionsAppearance, 8)
-  assertEqual(o.OptionsMedia, 5); assertEqual(o.OptionsSkinPickerQueue, 2); assertEqual(o.OptionsIconChooser, 2)
+  assertEqual(o.OptionsMedia, 5); assertEqual(o.OptionsIconChooser, 2)
+  assertTrue(o.OptionsSkinPickerQueue >= 2) -- 3 since v1.131.0, pinned there
   local ib = mods("LibKa0s-IconBrowser-1.0")
   assertEqual(ib.IconBrowser, 4); assertEqual(ib.IconBrowserLease, 1)
   assertEqual(mods("LibKa0s-Slash-1.0").Slash, 24)
@@ -962,7 +963,7 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   assertTrue(sim.Sim >= 7); assertTrue(sim.SimPanel >= 12); assertTrue(sim.SimPanelRender >= 5) -- 8, 13 and 6 since v1.130.0, pinned there
   local dl = mods("LibKa0s-DebugLog-1.0")
   assertEqual(dl.DebugLog, 24); assertEqual(dl.DebugLogDiagnostics, 17); assertEqual(dl.DebugLogGates, 2)
-  assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 2)
+  assertTrue(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock >= 2) -- 3 since v1.131.0, pinned there
   assertEqual(mods("LibKa0s-ForeverDB-1.0").ForeverDB, 6)
   assertEqual(mods("LibKa0s-Recipes-1.0").Recipes, 2)
   assertEqual(mods("LibKa0s-Feed-1.0").FeedRow, 8)
@@ -1007,5 +1008,23 @@ test("v1.130.1: no vendored minor moved, and the kit is revision 74", function()
   assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
   local sim = mods("LibKa0s-Sim-1.0")
   assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
+  assertTrue(T.KIT_VERSION >= 74) -- the v1.131.0 case pins the kit, still 74
+end)
+
+-- v1.131.0 (2026-12-10, the perf findings remediation, Ka0sAddonsCommonTasks
+-- docs/2026-12-10-PERF_FINDINGS_REMEDIATION): Perf 18 (an empty bucket table reports "(no bucket fired)",
+-- PF-LK-01), TooltipBlock 3 (block:Guard passes perf.Note a parent, false = observed at top level,
+-- PF-LK-02), OptionsSkinPicker 13 / OptionsSkinPickerQueue 3 (a skin picker closed with no choice leaves the
+-- client's default skin, PF-LK-04). The kit stays at 74; no file added, no NEEDS_* floor raised.
+test("v1.131.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.131.0")
+    return lib.MODULES
+  end
+  assertEqual(mods("LibKa0s-Perf-1.0").Perf, 18)
+  assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 3)
+  local o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.OptionsSkinPicker, 13); assertEqual(o.OptionsSkinPickerQueue, 3)
   assertEqual(T.KIT_VERSION, 74)
 end)

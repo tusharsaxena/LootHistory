@@ -2426,7 +2426,7 @@ Total.
 - Skin outline: the stored mode is applied with the skin
 - Skin outline: a profile switch applies the incoming profile's mode, and back
 
-### test_skin_picker.lua (37)
+### test_skin_picker.lua (38)
 
 - Skin picker: pickerSeen defaults to false, a skip-render row on the Skin tab
 - Skin picker: the spec names this owner, its seams, the Skin tab and the eye
@@ -2446,6 +2446,7 @@ Total.
 - Skin picker: the other addon's Apply to all dismisses this queued picker, seen and skinned
 - Skin picker: this addon's own hide takes a queued picker out of the queue, unseen
 - Skin picker: a profile switch with a preview pending wears the new profile's skin
+- Skin picker: a new profile's picker closed with no choice leaves the client's default skin (PF-LK-04)
 - Skin picker: the eye raises the picker over the History window it opens
 - Skin picker: a close after the store moved under a preview wears the stored skin
 - Skin picker: the stand-down with a preview pending puts the old skin back, unsaved, unseen
@@ -2632,7 +2633,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (39)
+### test_libka0s_releases.lua (40)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2673,6 +2674,7 @@ Total.
 - v1.129.0: the vendored minors and the kit revision match the release
 - v1.130.0: the vendored minors and the kit revision match the release
 - v1.130.1: no vendored minor moved, and the kit is revision 74
+- v1.131.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3888,7 +3890,7 @@ Total.
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
 | test_skin_outline.lua | 10 |
-| test_skin_picker.lua | 37 |
+| test_skin_picker.lua | 38 |
 | test_skin_verb.lua | 4 |
 | test_skin_chrome.lua | 11 |
 | test_skin_table.lua | 8 |
@@ -3899,7 +3901,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 39 |
+| test_libka0s_releases.lua | 40 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3948,4 +3950,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3357** |
+| **Total** | **3359** |

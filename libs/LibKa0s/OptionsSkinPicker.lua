@@ -4,10 +4,9 @@
 -- lib.SKIN_PICKER_STRINGS; the one queue every Ka0s addon's picker shares, lib.__pickerQueue, is
 -- OptionsSkinPickerQueue.lua's.
 --
--- A fourteenth file of the Options major (minor 1), guarded with the same multi-file idiom as
--- OptionsAppearance.lua; Options minor 34 attaches it. It loads after OptionsAppearance.lua and
--- reuses that file's reload popup (lib.__appearanceReload), its words for it, and its other owners
--- and one owner's skin copy (lib.__skinOthers, lib.__copySkinTo).
+-- A fourteenth file of the Options major (minor 1), guarded with the same multi-file idiom as OptionsAppearance.lua;
+-- Options minor 34 attaches it. It loads after OptionsAppearance.lua and reuses that file's reload popup
+-- (lib.__appearanceReload), its words for it, its other owners and one owner's copy (lib.__skinOthers, lib.__copySkinTo).
 --
 -- WHAT IT DRAWS, top to bottom, in one window at least 308 wide, its center 75% of the way up the
 -- screen (re-anchored on every show, so it sits clear of the middle, where most addons' main windows
@@ -41,13 +40,14 @@
 --     (lib.__copySkinTo with lib.__copySettings, the Skin tab's copy, LK-A3), one reload popup
 --     naming every addon that needs one, then this window closes and every queued picker is
 --     dismissed (its `spec.onClose` runs; it never shows).
--- The close control and Escape dismiss WITHOUT saving: a pending preview is put back (Skin:SetChoice
--- to the owner's stored choice as it reads NOW, through spec.get, no write: only the unsaved preview
--- is undone, so a skin the Skin tab or a profile change stored while the window was up stays, and
--- whatever the rows previewed, see OptionsSkinPickerRows.lua), then the window closes. Every close route (Apply, the close control, the gear, Escape,
--- O.HideSkinPicker) calls `spec.onClose` once, where the host records that the picker was seen.
--- Apply, Apply to all, the gear and a pick are refused in combat and leave the window up; the close
--- control and Escape still close it, and the preview put back is no write.
+-- The close control and Escape dismiss WITHOUT saving: a pending preview is put back (Skin:SetChoice to the
+-- owner's stored choice as it reads NOW, through spec.get, no write: only the unsaved preview is undone, so
+-- a skin the Skin tab or a profile change stored meanwhile stays, and whatever the rows previewed, see
+-- OptionsSkinPickerRows.lua), then the window closes. Every close route (Apply, the close control, the
+-- gear, Escape, O.HideSkinPicker) calls `spec.onClose` once, where the host records that the picker was
+-- seen; all but O.HideSkinPicker first settle a store holding no skin on the client's default (minor 13,
+-- OptionsSkinPickerQueue.lua). Apply, Apply to all, the gear and a pick are refused in combat and leave the
+-- window up; the close control and Escape still close it: the put-back is no write, the settle waits out combat.
 --
 -- ONE WINDOW ACROSS ADDONS, and never shown mid-combat by the queue: lib.__pickerQueue, the one
 -- queue every Ka0s addon's picker shares, lives in OptionsSkinPickerQueue.lua (peeled at minor 12),
@@ -117,12 +117,10 @@ if not lib then return end
 -- combat it shows nothing and prints VERB_COMBAT on every call (never through O.__combatRefused,
 -- which prints once per combat), with one Cfg line through the descriptor's `debug`; queued, it
 -- prints VERB_QUEUED; with no picker to show, VERB_UNAVAILABLE and a Cfg line naming the cause.
--- The row and the disabled refusal are the host's (slash-commands-§3: the verb table lives in the
--- addon).
+-- The row and the disabled refusal are the host's (slash-commands-§3: the verb table lives in the addon).
 -- Minor 4 (LK-F04 of Ka0sAddonsCommonTasks docs/2026-10-31-FONT_PICKERS_AND_SKIN_FACES, the owner's
 -- item 4): APPLY_ALL_TIP says "that skin's default font and texture", the Skin tab's wording.
--- Still minor 4 (LK-A2 of the same run, the owner's blank Azeroth row): see A ROW'S NAME NEVER STAYS
--- BLANK above.
+-- Still minor 4 (LK-A2 of the same run, the owner's blank Azeroth row): see A ROW'S NAME NEVER STAYS BLANK.
 -- Still minor 4 (LK-A3 of the same run): see THE ROWS, OptionsSkinPickerRows.lua. The window is 308 wide, not 280; the
 -- open list is T8, over the window, where it grew the window; Apply to all carries the scope, font,
 -- texture and outline; and the APPLY, APPLY_ALL and SETTINGS tips say so. Its review: dropFocus(), the
@@ -141,17 +139,17 @@ if not lib then return end
 -- Minor 9 (SG-L3 of the same bundle): O.SkinNotice, the one-time announcement that skins exist.
 -- Once per account, keyed by lib.SKIN_NOTICE_VERSION: the first addon to ask in a session claims it
 -- and shows the picker, every other addon records the version in its own store and stays quiet.
--- Minor 10 (R5-L3 and R5-L4, the owner's item 6, of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND5): the
--- title and the close mark sit on the band S.Shell lays (the facade's Header) at y 0, not TOP-anchored at -8
--- and -6; the open list closes on a press outside it and its dropdown button, the window's own body, title,
--- eye and gear included (AN OUTSIDE PRESS CLOSES THE LIST, at buildList).
+-- Minor 10 (R5-L3 and R5-L4, the owner's item 6, of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND5): the title and
+-- the close mark sit on the band S.Shell lays (the facade's Header) at y 0, not TOP-anchored at -8 and -6; the open list
+-- closes on a press outside it and its dropdown button, the window's own included (AN OUTSIDE PRESS CLOSES THE LIST).
 -- Minor 11 (R6-L1 of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND6, the owner's images 62, 63, 66):
 -- spec.preview, the preview contract (THE PREVIEW, at the eye); moved within v1.85.0's local cut, as minor 10 was vendored.
 -- Minor 12: the queue's section and its header notes moved out, unchanged, to
 -- OptionsSkinPickerQueue.lua (LK-P1 of Ka0sAddonsCommonTasks docs/2026-11-16-LIBKA0S_ISSUES_75_PLUS,
 -- the seam CLAUDE.md's band census named); this file reads it through lib.__pickerQueueKit. Still 12
 -- (LK-92B, LibKa0s#92; SR-L1): the toolbar's tips attach above their control (LibKa0s-Tooltip-1.0).
-local PICKER_MINOR = 12
+-- Minor 13 (PF-LK-04): a close settles a store with no skin on DefaultSkin(), the queue file's minor 3.
+local PICKER_MINOR = 13
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__pickerMinor and lib.__pickerMinor >= PICKER_MINOR
   and lib.__pickerShellMinor == lib.MINOR then return end
@@ -870,6 +868,7 @@ function lib.__AttachSkinPicker(O, d)
     setOpen(false, p)
     releaseControls(p)
     revert(p)
+    if queueKit().settleDefault then queueKit().settleDefault(p) end   -- minor 13; clears p.quiet
     previewRestore(p)
     safeCall(p.spec.onClose)
     local cur = queueKit().queue().current
@@ -1355,6 +1354,7 @@ function lib.__AttachSkinPicker(O, d)
   --- and its window, when it is the one up, hides, `spec.onClose` running as for any close.
   function O.HideSkinPicker()
     queueKit().dropWaiting(O)
+    if P and P.shown then P.quiet = true end   -- the host's own close settles no default (minor 13)
     hide()
   end
 

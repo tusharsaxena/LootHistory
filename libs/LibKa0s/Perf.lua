@@ -34,7 +34,7 @@ local lifecycle = LibStub and LibStub("LibKa0s-Lifecycle-1.0", true)
 local NEEDS_LIFECYCLE = 1
 if not lifecycle or (lifecycle.MINOR or 0) < NEEDS_LIFECYCLE then return end   -- module absent
 
-local MAJOR, MINOR = "LibKa0s-Perf-1.0", 17
+local MAJOR, MINOR = "LibKa0s-Perf-1.0", 18
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -239,8 +239,8 @@ local function addFpsLines(add, f)
   end
 end
 
--- Buckets in declared order, indented by nesting depth. `secs` is the ACTIVE seconds only: no
--- bucket can accrue while suspended, so including that arm would understate every rate.
+-- Buckets in declared order, indented by nesting depth; an empty table says "(no bucket fired)" so it
+-- is not read as a cut-off paste (P18). `secs` is the ACTIVE seconds: nothing accrues suspended.
 local function addBucketLines(add, P, record, secs)
   local function depthOf(key)
     local n, parent = 0, record.buckets[key] and record.buckets[key].within or P.BUCKET_WITHIN[key]
@@ -252,12 +252,12 @@ local function addBucketLines(add, P, record, secs)
 
   add("")
   add("%-14s %8s %10s %10s %9s", "bucket", "calls", "total ms", "ms/s", "max ms")
+  if next(record.buckets) == nil then add("(no bucket fired)") end
   for _, key in ipairs(P.BUCKET_ORDER) do
     local b = record.buckets[key]
     if b then
-      local name = ("  "):rep(depthOf(key)) .. key
-      add("%-14s %8d %10.2f %10.3f %9.3f",
-          name, b.calls, b.totalMs, secs > 0 and (b.totalMs / secs) or 0, b.maxMs)
+      add("%-14s %8d %10.2f %10.3f %9.3f", ("  "):rep(depthOf(key)) .. key,
+          b.calls, b.totalMs, secs > 0 and (b.totalMs / secs) or 0, b.maxMs)
     end
   end
 end
