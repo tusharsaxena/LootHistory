@@ -41,7 +41,9 @@ local _, NS = ...
 -- on (NS.Toasts:SetTestMode, the toast half of `/lh test`), so the real feeds show samples where they
 -- will sit. Apply keeps it, turns test mode off and locks the feeds; Not now, the close mark, Escape
 -- and this addon's own hides restore the snapshot and put back the test mode and the lock they found
--- (the lock through NS.Toasts:SetUnlocked, the seam `/lh toast unlock` drives). The mechanics are
+-- (the lock through NS.Toasts:SetUnlocked, the seam `/lh toast unlock` drives). On the first-run
+-- showing the close mark, Escape and the gear then write the simplest preset, Simple (PF-PR-LH: a new
+-- profile closed with no choice still gets a preset; Not now, the skip, keeps what it found). The mechanics are
 -- NS.ToastPresets' preview helpers, shared with the Toasts page's Presets tab (#47); the two never
 -- both hold a preview: opening this window ends the tab's, and a pick on the tab takes this one down.
 --
@@ -72,6 +74,9 @@ local SEEN_PATH = "settings.toasts.presetPickerSeen"
 local WIDTH, PAD, ROW_H, GAP = 300, 14, 22, 8
 local NOT_NOW_W = 90
 local SKIN_SHARE = 0.75   -- the skin picker's spot: its center 75 % of the way up UIParent
+-- The preset a first-run close with no choice writes (PF-PR-LH): Simple, the fewest feeds and kinds
+-- (one feed: items, money and currencies, Common and better) that still shows the player's loot.
+local DEFAULT_PRESET = "simple"
 
 -- The window's session state. `sel` is the preset the dropdown shows (nil: none matches); `picked`
 -- whether the player chose one since it opened; `snap` the feeds before the first pick (nil while
@@ -132,11 +137,25 @@ local function finish()
   if not toSettings and NS.MaybeShowSkinPicker then NS.MaybeShowSkinPicker() end
 end
 
---- Not now, the close mark, Escape, the gear: the preview restored, the found state back.
+--- Not now (and an on-demand showing's close mark, Escape and gear): the preview restored, the found
+--- state back.
 local function dismiss()
   restorePreview()
   putBackFound()
   finish()
+end
+
+--- The close mark, Escape and the gear. On the first-run showing (a new or reset profile) they are a
+--- close with no choice made, so after the restore the simplest preset is written (DEFAULT_PRESET,
+--- PF-PR-LH, owner 2026-12-10: a player who just closes the window still gets a preset). Not now is
+--- the picker's deliberate skip and keeps what it found; an on-demand showing's close is Not now.
+local function close()
+  if not state.firstRun then return dismiss() end
+  restorePreview()
+  putBackFound()
+  local ok = TPr.Apply(DEFAULT_PRESET)
+  finish()
+  if ok then NS.Print(L["Toast preset applied: %s."]:format(L[NS.ToastPresets.Label(DEFAULT_PRESET)])) end
 end
 
 --- Apply. Nothing picked keeps what is there. The first-run showing keeps the preview with no question;
@@ -219,11 +238,11 @@ local function plainClose(parent, onClick)
   return b
 end
 
---- The gear: the window down as Not now (its latch set, no skin picker over the panel), then
+--- The gear: the window down as the close mark (its latch set, no skin picker over the panel), then
 --- Settings on the Toasts page's Presets tab (#47).
 local function openSettings()
   toSettings = true
-  dismiss()
+  close()
   toSettings = false
   local TP = NS.ToastsPage
   if TP and TP.ctx and NS.ToastPresetsTab then TP.ctx.activeTab = NS.ToastPresetsTab.KEY end
@@ -232,15 +251,15 @@ local function openSettings()
 end
 
 local function buildMarks(f)
-  local close = function() dismiss() end
+  local onClose = function() close() end
   local hb = NS.MakeHeaderButtons and NS.MakeHeaderButtons(f, { frame = f, point = "TOPRIGHT", y = -6,
-    close = close, settings = openSettings,
+    close = onClose, settings = openSettings,
     makeClose = function(parent, onClick) return NS.MakeCloseButton(parent, onClick) or plainClose(parent, onClick) end })
   if hb then
     f.close, f.settings = hb.close, hb.settings
     return hb.right
   end
-  f.close = NS.MakeCloseButton(f, close) or plainClose(f, close)
+  f.close = NS.MakeCloseButton(f, onClose) or plainClose(f, onClose)
   f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -6)
   return { f.close }
 end
@@ -285,7 +304,7 @@ local function build()
   -- still shown, and a hide this file makes itself is not the player's: neither is a close.
   f:SetScript("OnHide", function(self)
     if closing or (self.IsShown and self:IsShown()) then return end
-    dismiss()
+    close()
   end)
   if NS.ApplySkin then NS.ApplySkin(f) end
   buildBody(f)

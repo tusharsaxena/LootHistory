@@ -3162,8 +3162,11 @@ saved until Apply.* shows and **Test mode: on**. Pick **Simple - 1 feed** → on
 locked** → it reads **Toasts: unlocked** and the feeds show their drag anchors. Press **Not now** → the
 window closes, the feeds go back to Advanced's two, test mode is off, the feeds are locked again, and
 the skin picker shows next. `/reload` → neither picker shows. Repeat on a fresh profile `PresetB` with
-the close mark and with Escape → the same. Fail: a preview left on screen, test mode or an unlock left
-behind, the picker offered again after the close, or a Lua error. Result:
+the close mark and with Escape → the preview goes, test mode is off and the feeds locked as before, but
+then the feeds become **Simple**'s one feed and chat reads `[LH] Toast preset applied: Simple.` (a new
+profile closed with no choice gets the simplest preset, PF-PR-LH; Not now keeps what it found). Fail: a
+preview left on screen, test mode or an unlock left behind, the close leaving Advanced's two feeds, the
+picker offered again after the close, or a Lua error. Result:
 
 **PRESET-3. The first-run Apply keeps the pick, asks nothing (F62).** Client: both. New profile
 `PresetC`, pick **Expert**, press **Apply** → no confirm, the window closes, chat reads `[LH] Toast

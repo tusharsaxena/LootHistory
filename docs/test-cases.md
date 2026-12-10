@@ -3206,14 +3206,16 @@ Total.
 - ToastPresets: the golden render holds both clients, and each client's money draws Held by container only with a warband bank (#52 F93, PL1)
 - ToastPresets: the golden render puts the profile's own feeds back (#52 F94)
 
-### test_toast_preset_picker.lua (16)
+### test_toast_preset_picker.lua (18)
 
 - Preset picker: due while presetPickerSeen is false and the addon stands up
 - Preset picker: it shows when due, and the skin picker waits behind it
 - Preset picker: login shows it at once and arms no skin start while it is due
 - Preset picker: in combat a start waits for PLAYER_REGEN_ENABLED, and the skin picker with it
 - Preset picker: a pick previews it; Not now restores the feeds, test mode and lock
-- Preset picker: Escape and the close mark are Not now
+- Preset picker: on a new profile Escape and the close mark apply the simplest preset (PF-PR-LH)
+- Preset picker: Not now on a new profile keeps the feeds it found
+- Preset picker: an on-demand showing's Escape and close mark restore, as Not now
 - Preset picker: the first-run Apply keeps the pick, asks nothing and marks it seen
 - Preset picker: an on-demand Apply restores the preview and asks first
 - Preset picker: /lh toast preset with no name opens it
@@ -3916,7 +3918,7 @@ Total.
 | test_toast_test.lua | 16 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
-| test_toast_preset_picker.lua | 16 |
+| test_toast_preset_picker.lua | 18 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
 | test_panel_toast_layout.lua | 47 |
@@ -3946,4 +3948,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3355** |
+| **Total** | **3357** |

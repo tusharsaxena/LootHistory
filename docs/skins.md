@@ -48,7 +48,9 @@ facade with this addon as its **owner**.
   window up or its combat-held start). Every close the player makes sets the key through the Schema
   seam and then offers the skin picker, but the gear, which opens Settings on the Toasts page. A pick
   previews (one snapshot, the preset written in one batch, toast test mode on); Not now, the close mark,
-  Escape and this addon's own hides restore it and put back the test mode and lock they found. Those
+  Escape and this addon's own hides restore it and put back the test mode and lock they found (on the
+  first-run showing the close mark, Escape and the gear then write the simplest preset, Simple:
+  PF-PR-LH). Those
   hides are the stand-down, every profile event (first, beside `NS.HideSkinPicker`) and AceDB's
   `OnProfileShutdown` / `OnDatabaseShutdown`, both bound in `NS.BindLifecycle`, so a switch restores
   into the profile the window opened on. The Toasts page's Presets tab (#47) previews through the same
