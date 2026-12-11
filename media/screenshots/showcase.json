@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "addon": {
+    "name": "Loot History",
+    "tagline": "Every item you loot, and where it came from",
+    "accent": "#3a8dde"
+  },
+  "shots": [
+    {
+      "id": "01-hero",
+      "file": "01-hero.png",
+      "skin": "ka0s",
+      "setup": [
+        "On Retail (Appearance rows and the Warband are Retail-only)",
+        "Hide your name (/console UnitNameOwn 0) and move the chat frame out of the way",
+        "/lh test",
+        "/lh toggle if the History window is not open; stay on the History tab"
+      ],
+      "shows": "The History window on its test rows under the amber strip, with the sample toasts and the farm window around it; only sample characters, no chat"
+    },
+    {
+      "id": "02-history",
+      "file": "02-history.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, toasts and farm window out of the way (/lh test history alone also works)",
+        "Hover one Kill row so its item tooltip shows beside the window"
+      ],
+      "shows": "The History tab: the filter bar, search box, Group by, the table with its Source and value columns, the hovered row's tooltip and the Export button"
+    },
+    {
+      "id": "03-insights",
+      "file": "03-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 02",
+        "Open the Insights tab"
+      ],
+      "shows": "The top of the Insights tab on the sample data: the stat and highlight cards, then the Loot By Character and Loot By Source sections"
+    },
+    {
+      "id": "04-timeline",
+      "file": "04-timeline.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 02",
+        "Open the Timeline tab, chart gold",
+        "Hover one day so its numbers show"
+      ],
+      "shows": "The Timeline chart: the thick Total line, one line per sample character and the Warband, the daily gained and lost bars, and the hover readout"
+    },
+    {
+      "id": "05-toasts",
+      "file": "05-toasts.png",
+      "skin": "ka0s",
+      "setup": [
+        "Hide your name and other players' names (/console UnitNameOwn 0, UnitNameFriendlyPlayerName 0)",
+        "/lh toast test, a few times so both feeds fill",
+        "Close the History window"
+      ],
+      "shows": "The Loot and Progress feeds in the world, several sample cards each: an item with its count and value, money, a reputation gain, a glowing upgrade; no names or chat in the crop"
+    },
+    {
+      "id": "06-farm",
+      "file": "06-farm.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh farm test"
+      ],
+      "shows": "The farm panel on its sample session: zone, clock, vendor and auction value with per hour, the Gross / Net switch, and the money, loot, costs and activity lists"
+    }
+  ],
+  "slides": [
+    {
+      "id": "01-hero",
+      "layout": "title",
+      "shot": "01-hero",
+      "crop": "auto",
+      "kicker": "LOOT TRACKING",
+      "headline": [
+        "Every drop,",
+        "on the record"
+      ],
+      "body": "It records every item you pick up and works out where it came from:\na kill, a chest, the mailbox, the auction house.\nAccount-wide, with toasts and farm sessions on top."
+    },
+    {
+      "id": "02-history",
+      "layout": "callouts",
+      "shot": "02-history",
+      "crop": "auto",
+      "kicker": "HISTORY",
+      "headline": [
+        "All your loot,",
+        "one table"
+      ],
+      "body": "Sort, filter and group every item, currency and gold change\nyour characters have recorded.",
+      "callouts": [
+        {
+          "title": "Filter bar",
+          "text": "Date, quality, type, source, zone or character",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Group by",
+          "text": "Fold rows together by any column",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Source",
+          "text": "Kill, chest, quest, mail, auction and more",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Value",
+          "text": "Vendor or auction price on the day it dropped",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Export",
+          "text": "CSV, TSV, Markdown or plain text",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03-insights",
+      "layout": "callouts",
+      "shot": "03-insights",
+      "crop": "auto",
+      "kicker": "INSIGHTS",
+      "headline": [
+        "Where the",
+        "value comes from"
+      ],
+      "body": "The same log broken down by source, value, quality and character,\nwith currency, reputation and appearances of their own.",
+      "callouts": [
+        {
+          "title": "Highlights",
+          "text": "Totals and the best drops at the top",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "By character",
+          "text": "Which alt brings in the most",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "By source",
+          "text": "What kills, chests and quests are worth",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Same filters",
+          "text": "Narrow it by date, zone or quality",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "04-timeline",
+      "layout": "callouts",
+      "shot": "04-timeline",
+      "crop": "auto",
+      "kicker": "TIMELINE",
+      "headline": [
+        "Your gold",
+        "over time"
+      ],
+      "body": "Chart gold, a currency or an item day by day,\nfor the whole account or one character at a time.",
+      "callouts": [
+        {
+          "title": "Pick what to chart",
+          "text": "Gold, a currency or an item",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Total line",
+          "text": "The whole account, drawn thick",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Per character",
+          "text": "A line each, plus the Warband",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Daily bars",
+          "text": "What came in and went out each day",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "05-toasts",
+      "layout": "strip",
+      "shot": "05-toasts",
+      "crop": "auto",
+      "kicker": "LOOT TOASTS",
+      "headline": [
+        "See it",
+        "as it drops"
+      ],
+      "body": "A card slides in for each thing you gain: items, money, currency,\nreputation, appearances, experience and skill-ups.",
+      "callouts": [
+        {
+          "title": "Loot feed",
+          "text": "Items, money and currency",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Progress feed",
+          "text": "Reputation, experience and skill-ups",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Count and value",
+          "text": "How many you hold and what it's worth",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Upgrades glow",
+          "text": "With the item levels it gains you",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "06-farm",
+      "layout": "callouts",
+      "shot": "06-farm",
+      "crop": "auto",
+      "kicker": "FARM SESSIONS",
+      "headline": [
+        "What a run",
+        "earns per hour"
+      ],
+      "body": "/lh farm start times a farming run. The clock stops when you go idle,\nand every saved run is on the Farm tab.",
+      "callouts": [
+        {
+          "title": "The clock",
+          "text": "Green running, yellow paused, orange idle",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Per hour",
+          "text": "Vendor and auction value, money included",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Gross or Net",
+          "text": "Takes repairs, buys and deposits off",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "The run",
+          "text": "Money, loot, costs and what you did",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-skins",
+      "layout": "skins",
+      "kicker": "SKINS",
+      "headline": [
+        "Nine skins,",
+        "one click"
+      ],
+      "body": "The History window, toasts, farm panel and debug console follow the skin.\nPreview each one with /lh skin before you apply it."
+    }
+  ],
+  "skins": {
+    "surface": "the History window in test mode (/lh skin turns test mode on while the window is closed)",
+    "shots": {
+      "ka0s": "skin-ka0s.png",
+      "obsidian": "skin-obsidian.png",
+      "azeroth": "skin-azeroth.png",
+      "glass": "skin-glass.png",
+      "contrast": "skin-contrast.png",
+      "ember": "skin-ember.png",
+      "wow": "skin-wow.png",
+      "midnight": "skin-midnight.png",
+      "forever": "skin-forever.png"
+    }
+  }
+}
