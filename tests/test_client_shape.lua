@@ -70,8 +70,10 @@ test("Client shape: the README names both clients in its H1, its WoW badge and i
   -- badge, then one plain sentence closing the description. red under: the Midnight-only badge, a
   -- single-client H1, the sentence left opening the description, or the port-pending sentence
   assertTrue(readme:find("^# Loot History %(Retail and Forever%)\r?\n") ~= nil, "the H1 names both clients")
-  assertTrue(readme:find("![WoW](https://img.shields.io/badge/WoW-Midnight_12.1.7_and_Forever_1.60.1-purple)",
-    1, true) ~= nil, "the dual-client badge")
+  assertTrue(readme:find("![Interface](https://img.shields.io/badge/Midnight-12.1.7-purple)",
+    1, true) ~= nil, "the Retail badge")
+  assertTrue(readme:find("![Interface](https://img.shields.io/badge/Forever-1.60.1-brown)",
+    1, true) ~= nil, "the Forever badge")
   local desc = readme:match("%-green%)\r?\n(.-)\r?\n## ")
   assertTrue(desc ~= nil and desc:find("\r?\n\r?\nSupports Retail and WoW Forever%.\r?\n$") ~= nil, tostring(desc))
   assertTrue(readme:find("support is planned", 1, true) == nil, "no port-pending sentence left")
