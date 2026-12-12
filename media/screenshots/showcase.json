@@ -484,5 +484,73 @@
   "capture": {
     "commit": "bfb8cde015ac05b32fb8e09f908bd8ed8ade2d40",
     "date": "2026-12-12"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1607560,
+      "date": "2026-12-12",
+      "images": [
+        {
+          "id": 2385465,
+          "file": "showcase.gif",
+          "title": "Loot History: Every item you loot, and where it came from",
+          "url": "https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif"
+        },
+        {
+          "id": 2385466,
+          "file": "01-hero.jpg",
+          "title": "Every item, every source",
+          "url": "https://media.forgecdn.net/attachments/2385/466/loothistory-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 2385467,
+          "file": "02-insights.jpg",
+          "title": "Your loot, broken down",
+          "url": "https://media.forgecdn.net/attachments/2385/467/loothistory-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 2385468,
+          "file": "03-timeline.jpg",
+          "title": "Chart anything over time",
+          "url": "https://media.forgecdn.net/attachments/2385/468/loothistory-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 2385469,
+          "file": "04-toasts.jpg",
+          "title": "Every gain, as it lands",
+          "url": "https://media.forgecdn.net/attachments/2385/469/loothistory-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 2385470,
+          "file": "05-farm.jpg",
+          "title": "What your farm earns per hour",
+          "url": "https://media.forgecdn.net/attachments/2385/470/loothistory-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 2385471,
+          "file": "06-farm-sessions.jpg",
+          "title": "Every run, compared",
+          "url": "https://media.forgecdn.net/attachments/2385/471/loothistory-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 2385472,
+          "file": "07-holdings.jpg",
+          "title": "All you own, in one list",
+          "url": "https://media.forgecdn.net/attachments/2385/472/loothistory-showcase-07-jpg.jpg"
+        },
+        {
+          "id": 2385473,
+          "file": "08-farm-insights.jpg",
+          "title": "Where farming pays best",
+          "url": "https://media.forgecdn.net/attachments/2385/473/loothistory-showcase-08-jpg.jpg"
+        },
+        {
+          "id": 2385474,
+          "file": "09-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2385/474/loothistory-showcase-09-jpg.jpg"
+        }
+      ]
+    }
   }
 }

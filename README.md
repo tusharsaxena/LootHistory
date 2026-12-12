@@ -8,6 +8,8 @@
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-3359%2F3359_passing-green)
 
+![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
+
 Loot History is a passive loot tracker for World of Warcraft. It records every item you pick up and works out where it came from: a kill, a chest, the mailbox, the auction house. Open its window to read back your loot, or its **Insights** tab to see it broken down by source, value and quality. As you play, toasts pop up for what you just gained, and farm mode times a farming run and tells you what it earned per hour.
 
 The history is account-wide: every character writes to and reads from the same log, and it survives reloads and logouts. You pick a minimum quality, and anything below it is ignored. Each item is filed under one of these sources:
@@ -35,17 +37,41 @@ Supports Retail and WoW Forever.
 
 ## Screenshots
 
-**_History browser_**
+**_Every item, every source_**
 
-![History browser](https://media.forgecdn.net/attachments/1936/681/loothistory-screenshot-01-png.png)
+![Every item, every source](https://media.forgecdn.net/attachments/2385/466/loothistory-showcase-01-jpg.jpg)
 
-![History browser](https://media.forgecdn.net/attachments/1936/682/loothistory-screenshot-02-png.png)
+**_Your loot, broken down_**
 
-**_Insights panel_**
+![Your loot, broken down](https://media.forgecdn.net/attachments/2385/467/loothistory-showcase-02-jpg.jpg)
 
-![Insights panel](https://media.forgecdn.net/attachments/1936/683/loothistory-screenshot-03-png.png)
+**_Chart anything over time_**
 
-![Insights panel](https://media.forgecdn.net/attachments/1936/684/loothistory-screenshot-04-png.png)
+![Chart anything over time](https://media.forgecdn.net/attachments/2385/468/loothistory-showcase-03-jpg.jpg)
+
+**_Every gain, as it lands_**
+
+![Every gain, as it lands](https://media.forgecdn.net/attachments/2385/469/loothistory-showcase-04-jpg.jpg)
+
+**_What your farm earns per hour_**
+
+![What your farm earns per hour](https://media.forgecdn.net/attachments/2385/470/loothistory-showcase-05-jpg.jpg)
+
+**_Every run, compared_**
+
+![Every run, compared](https://media.forgecdn.net/attachments/2385/471/loothistory-showcase-06-jpg.jpg)
+
+**_All you own, in one list_**
+
+![All you own, in one list](https://media.forgecdn.net/attachments/2385/472/loothistory-showcase-07-jpg.jpg)
+
+**_Where farming pays best_**
+
+![Where farming pays best](https://media.forgecdn.net/attachments/2385/473/loothistory-showcase-08-jpg.jpg)
+
+**_Nine skins, one click_**
+
+![Nine skins, one click](https://media.forgecdn.net/attachments/2385/474/loothistory-showcase-09-jpg.jpg)
 
 ## Usage
 
