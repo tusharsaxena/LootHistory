@@ -54,10 +54,31 @@
       "file": "05-farm.png",
       "skin": "ka0s",
       "setup": [
-        "/lh farm test",
-        "/lh farm to show the panel if it is hidden"
+        "/lh test",
+        "/lh farm to show the farm panel",
+        "open the Farm sessions list beside it"
       ],
-      "shows": "The farm panel: zone, clock, vendor and auction value with the take per hour, and the money, loot and cost lines"
+      "shows": "The farm panel and the Farm sessions list side by side"
+    },
+    {
+      "id": "06-holdings",
+      "file": "06-holdings.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh toggle",
+        "click the Holdings tab"
+      ],
+      "shows": "The Holdings tab: every item held across the account, with quantity, AH price and value"
+    },
+    {
+      "id": "07-farm-insights",
+      "file": "07-farm-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh toggle",
+        "click the Farm tab, then Insights"
+      ],
+      "shows": "The Farm tab's Insights: session totals, value per hour by session, the By zone table and top items"
     }
   ],
   "slides": [
@@ -226,7 +247,121 @@
       ]
     },
     {
-      "id": "06-skins",
+      "id": "06-farm-sessions",
+      "layout": "callouts",
+      "shot": "05-farm",
+      "kicker": "FARM SESSIONS",
+      "headline": [
+        "Every run,",
+        "kept and compared"
+      ],
+      "body": "Finished runs are saved by zone with their time and take,\nand a star marks the best per hour in each zone.",
+      "crop": "auto",
+      "callouts": [
+        {
+          "title": "Zone and time",
+          "text": "Where you farmed, and for how long",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Take per hour",
+          "text": "Auction value per hour of play",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Best run",
+          "text": "A star on the best per hour in its zone",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-holdings",
+      "layout": "callouts",
+      "shot": "06-holdings",
+      "kicker": "HOLDINGS",
+      "headline": [
+        "Everything you own,",
+        "in one list"
+      ],
+      "body": "Bags, bank, mail, gear and the auction house for every character,\nwith quantities, prices and what it's all worth.",
+      "crop": "auto",
+      "callouts": [
+        {
+          "title": "Filters",
+          "text": "Group, search and narrow the list",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Totals",
+          "text": "How many you hold, account-wide",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Value",
+          "text": "Priced from your auction addon",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "08-farm-insights",
+      "layout": "callouts",
+      "shot": "07-farm-insights",
+      "kicker": "FARM INSIGHTS",
+      "headline": [
+        "Where your farming",
+        "pays best"
+      ],
+      "body": "Your saved runs added up: time farmed, total value and gold per hour,\nranked by zone with the items that earned the most.",
+      "crop": "auto",
+      "callouts": [
+        {
+          "title": "Totals",
+          "text": "Sessions, time, value and per hour",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Per session",
+          "text": "Value per hour for every run",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "By zone",
+          "text": "Each zone's take and its best hour",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "09-skins",
       "layout": "skins",
       "headline": [
         "Nine skins,",
