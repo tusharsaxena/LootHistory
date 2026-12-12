@@ -989,7 +989,8 @@ test("v1.130.0: the vendored minors and the kit revision match the release", fun
   assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
   assertEqual(o.OptionsHeader, 2); assertEqual(o.OptionsCompose, 22); assertEqual(o.OptionsComposeMaster, 2)
   local sim = mods("LibKa0s-Sim-1.0")
-  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
+  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13)
+  assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
   assertEqual(mods("LibKa0s-Callout-1.0").Callout, 8)
   assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 4)
   assertTrue(T.KIT_VERSION >= 73) -- KIT_VERSION 74 since v1.130.1, pinned there
@@ -1007,7 +1008,8 @@ test("v1.130.1: no vendored minor moved, and the kit is revision 74", function()
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
   local sim = mods("LibKa0s-Sim-1.0")
-  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13); assertEqual(sim.SimPanelRender, 6)
+  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13)
+  assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
   assertTrue(T.KIT_VERSION >= 74) -- the v1.131.0 case pins the kit, still 74
 end)
 
@@ -1026,5 +1028,17 @@ test("v1.131.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 3)
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.OptionsSkinPicker, 13); assertEqual(o.OptionsSkinPickerQueue, 3)
+  assertEqual(T.KIT_VERSION, 74)
+end)
+
+-- v1.131.1 (2026-12-12, the owner's KickCD report): SimPanelRender 7 (under close = "session" the stop's
+-- unpin gives the step panel's close mark its header slot back, so settings no longer sits over it once a
+-- session has run). No other minor moved; the kit stays at 74.
+test("v1.131.1: SimPanelRender is 7 and no other Sim minor moved", function()
+  local lib = T.mocks.LibStub("LibKa0s-Sim-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Sim-1.0 missing: re-vendor v1.131.1")
+  local sim = lib.MODULES
+  assertEqual(sim.Sim, 8); assertEqual(sim.SimTimeline, 3); assertEqual(sim.SimPanel, 13)
+  assertEqual(sim.SimPanelRender, 7)
   assertEqual(T.KIT_VERSION, 74)
 end)
