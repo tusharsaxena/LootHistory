@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 1,
+  "addon": {
+    "name": "Loot History",
+    "tagline": "Every item you loot, and where it came from",
+    "accent": "#2a8fe0"
+  },
+  "shots": [
+    {
+      "id": "01-history",
+      "file": "01-history.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh test",
+        "/lh toggle to open the History window",
+        "stay on the History tab, no filters set"
+      ],
+      "shows": "The History window's History tab: the filter bar and a full table of sample rows with their sources, values and characters"
+    },
+    {
+      "id": "02-insights",
+      "file": "02-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh test",
+        "/lh toggle to open the History window",
+        "click the Insights tab"
+      ],
+      "shows": "The Insights tab: loot broken down by source, value, quality and character"
+    },
+    {
+      "id": "03-timeline",
+      "file": "03-timeline.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh test",
+        "/lh toggle to open the History window",
+        "click the Timeline tab and chart gold"
+      ],
+      "shows": "The Timeline tab charting an item: the Total line, a line per character and the daily gained and lost bars"
+    },
+    {
+      "id": "04-toasts",
+      "file": "04-toasts.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh toast test",
+        "wait until several cards show in the Loot feed"
+      ],
+      "shows": "The Loot feed with several toast cards: items with count, source, value and an item-level upgrade, plus a money card"
+    },
+    {
+      "id": "05-farm",
+      "file": "05-farm.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh test",
+        "/lh farm to show the farm panel",
+        "open the Farm sessions list beside it"
+      ],
+      "shows": "The farm panel and the Farm sessions list side by side"
+    },
+    {
+      "id": "06-holdings",
+      "file": "06-holdings.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh toggle",
+        "click the Holdings tab"
+      ],
+      "shows": "The Holdings tab: every item held across the account, with quantity, AH price and value"
+    },
+    {
+      "id": "07-farm-insights",
+      "file": "07-farm-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "/lh toggle",
+        "click the Farm tab, then Insights"
+      ],
+      "shows": "The Farm tab's Insights: session totals, value per hour by session, the By zone table and top items"
+    }
+  ],
+  "slides": [
+    {
+      "id": "01-hero",
+      "layout": "title",
+      "shot": "01-history",
+      "kicker": "LOOT TRACKER",
+      "headline": [
+        "Every item,",
+        "every source"
+      ],
+      "body": "A passive loot log for your whole account: kills, chests, mail, the auction house\nand more, each with its source, value and the character who got it.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ]
+    },
+    {
+      "id": "02-insights",
+      "layout": "callouts",
+      "shot": "02-insights",
+      "kicker": "INSIGHTS",
+      "headline": [
+        "Your loot,",
+        "broken down"
+      ],
+      "body": "See what came in and what went out, and why:\nrecords, value and best drops, then every gain and loss by its reason.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "callouts": [
+        {
+          "title": "At a glance",
+          "text": "Records, value, best drop and busiest day",
+          "target": [
+            0.897,
+            0.215
+          ]
+        },
+        {
+          "title": "Net take",
+          "text": "Gold gained and lost, and what's left",
+          "target": [
+            0.664,
+            0.489
+          ]
+        },
+        {
+          "title": "By reason",
+          "text": "Each source's gains against its losses",
+          "target": [
+            0.915,
+            0.619
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03-timeline",
+      "layout": "callouts",
+      "shot": "03-timeline",
+      "kicker": "TIMELINE",
+      "headline": [
+        "Chart anything",
+        "over time"
+      ],
+      "body": "Gold, a currency or any item, day by day:\na Total line, a line per character and the daily gains and losses.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "callouts": [
+        {
+          "title": "Total",
+          "text": "Everything you hold, summed",
+          "target": [
+            0.867,
+            0.375
+          ]
+        },
+        {
+          "title": "Per character",
+          "text": "A line for each, named below",
+          "target": [
+            0.47,
+            0.952
+          ]
+        },
+        {
+          "title": "Gained and lost",
+          "text": "Daily bars under the lines",
+          "target": [
+            0.93,
+            0.881
+          ]
+        }
+      ]
+    },
+    {
+      "id": "04-toasts",
+      "layout": "callouts",
+      "shot": "04-toasts",
+      "kicker": "LOOT TOASTS",
+      "headline": [
+        "Every gain,",
+        "as it lands"
+      ],
+      "body": "A card slides in for each item, coin, currency and reputation:\nhow many you got and hold, where from, and what it's worth.",
+      "crop": [
+        2100,
+        477,
+        384,
+        427
+      ],
+      "callouts": [
+        {
+          "title": "Money and currency",
+          "text": "How much, your new total and where from",
+          "target": [
+            0.993,
+            0.035
+          ]
+        },
+        {
+          "title": "Reputation",
+          "text": "Standing gained, with the faction's progress",
+          "target": [
+            0.993,
+            0.304
+          ]
+        },
+        {
+          "title": "Upgrade",
+          "text": "Item levels over what you wear",
+          "target": [
+            0.993,
+            0.885
+          ]
+        }
+      ]
+    },
+    {
+      "id": "05-farm",
+      "layout": "callouts",
+      "shot": "05-farm",
+      "kicker": "FARM MODE",
+      "headline": [
+        "What your farm",
+        "earns per hour"
+      ],
+      "body": "Time a farming run and watch its value add up,\nwith gold per hour, costs and every item it brought in.",
+      "crop": [
+        48,
+        576,
+        384,
+        557
+      ],
+      "callouts": [
+        {
+          "title": "Per hour",
+          "text": "Vendor and auction take per hour",
+          "target": [
+            0.917,
+            0.269
+          ]
+        },
+        {
+          "title": "The session",
+          "text": "Money, vendor, AH and costs, total and per hour",
+          "target": [
+            0.969,
+            0.481
+          ]
+        },
+        {
+          "title": "Activity",
+          "text": "Every mob, node, quest and drop counted",
+          "target": [
+            0.495,
+            0.885
+          ]
+        }
+      ]
+    },
+    {
+      "id": "06-farm-sessions",
+      "layout": "callouts",
+      "shot": "05-farm",
+      "kicker": "FARM SESSIONS",
+      "headline": [
+        "Every run,",
+        "compared"
+      ],
+      "body": "Finished runs are saved by zone with their time and take,\nand a star marks the best per hour in each zone.",
+      "crop": [
+        434,
+        576,
+        624,
+        408
+      ],
+      "callouts": [
+        {
+          "title": "Gross or net",
+          "text": "Net takes off repairs, vendor buys and fees",
+          "target": [
+            0.984,
+            0.181
+          ]
+        },
+        {
+          "title": "Best run",
+          "text": "A star on the best per hour in its zone",
+          "target": [
+            0.942,
+            0.328
+          ]
+        },
+        {
+          "title": "Take per hour",
+          "text": "Auction value per hour of play",
+          "target": [
+            0.91,
+            0.434
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-holdings",
+      "layout": "callouts",
+      "shot": "06-holdings",
+      "kicker": "HOLDINGS",
+      "headline": [
+        "All you own,",
+        "in one list"
+      ],
+      "body": "Bags, bank, mail, gear and the auction house for every character,\nwith quantities, prices and what it's all worth.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "callouts": [
+        {
+          "title": "Filters",
+          "text": "Group, search and narrow the list",
+          "target": [
+            0.9976,
+            0.113
+          ]
+        },
+        {
+          "title": "Value",
+          "text": "Priced from your auction addon",
+          "target": [
+            0.978,
+            0.552
+          ]
+        },
+        {
+          "title": "Totals",
+          "text": "How many you hold",
+          "target": [
+            0.882,
+            0.604
+          ]
+        }
+      ]
+    },
+    {
+      "id": "08-farm-insights",
+      "layout": "callouts",
+      "shot": "07-farm-insights",
+      "kicker": "FARM INSIGHTS",
+      "headline": [
+        "Where farming",
+        "pays best"
+      ],
+      "body": "Your saved runs added up: time farmed, total value and gold per hour,\nranked by zone with the items that earned the most.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "callouts": [
+        {
+          "title": "Totals",
+          "text": "Sessions, time, value and best per hour",
+          "target": [
+            0.93,
+            0.252
+          ]
+        },
+        {
+          "title": "Per session",
+          "text": "Value per hour for every run",
+          "target": [
+            0.706,
+            0.393
+          ]
+        },
+        {
+          "title": "By zone",
+          "text": "Each zone's take and its best hour",
+          "target": [
+            0.974,
+            0.515
+          ]
+        }
+      ]
+    },
+    {
+      "id": "09-skins",
+      "layout": "skins",
+      "headline": [
+        "Nine skins,",
+        "one click"
+      ],
+      "body": "The History window, toasts, farm panel and settings\nall wear the skin, and each profile keeps its own.",
+      "kicker": "SKINS"
+    }
+  ],
+  "skins": {
+    "surface": "the History window in test mode (/lh test, /lh toggle) on the History tab: select each skin in /lh skin and press Apply, close the picker, then capture",
+    "shots": {
+      "ka0s": "skin-ka0s.png",
+      "obsidian": "skin-obsidian.png",
+      "azeroth": "skin-azeroth.png",
+      "glass": "skin-glass.png",
+      "contrast": "skin-contrast.png",
+      "ember": "skin-ember.png",
+      "wow": "skin-wow.png",
+      "midnight": "skin-midnight.png",
+      "forever": "skin-forever.png"
+    },
+    "crop": {
+      "ka0s": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "obsidian": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "azeroth": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "glass": [
+        885,
+        301,
+        1670,
+        838
+      ],
+      "contrast": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "ember": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "wow": [
+        880,
+        296,
+        1680,
+        847
+      ],
+      "midnight": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "forever": [
+        884,
+        300,
+        1672,
+        840
+      ]
+    }
+  },
+  "capture": {
+    "commit": "bfb8cde015ac05b32fb8e09f908bd8ed8ade2d40",
+    "date": "2026-12-12"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1607560,
+      "date": "2026-12-12",
+      "images": [
+        {
+          "id": 2385465,
+          "file": "showcase.gif",
+          "title": "Loot History: Every item you loot, and where it came from",
+          "url": "https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif"
+        },
+        {
+          "id": 2385466,
+          "file": "01-hero.jpg",
+          "title": "Every item, every source",
+          "url": "https://media.forgecdn.net/attachments/2385/466/loothistory-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 2385467,
+          "file": "02-insights.jpg",
+          "title": "Your loot, broken down",
+          "url": "https://media.forgecdn.net/attachments/2385/467/loothistory-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 2385468,
+          "file": "03-timeline.jpg",
+          "title": "Chart anything over time",
+          "url": "https://media.forgecdn.net/attachments/2385/468/loothistory-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 2385469,
+          "file": "04-toasts.jpg",
+          "title": "Every gain, as it lands",
+          "url": "https://media.forgecdn.net/attachments/2385/469/loothistory-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 2385470,
+          "file": "05-farm.jpg",
+          "title": "What your farm earns per hour",
+          "url": "https://media.forgecdn.net/attachments/2385/470/loothistory-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 2385471,
+          "file": "06-farm-sessions.jpg",
+          "title": "Every run, compared",
+          "url": "https://media.forgecdn.net/attachments/2385/471/loothistory-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 2385472,
+          "file": "07-holdings.jpg",
+          "title": "All you own, in one list",
+          "url": "https://media.forgecdn.net/attachments/2385/472/loothistory-showcase-07-jpg.jpg"
+        },
+        {
+          "id": 2385473,
+          "file": "08-farm-insights.jpg",
+          "title": "Where farming pays best",
+          "url": "https://media.forgecdn.net/attachments/2385/473/loothistory-showcase-08-jpg.jpg"
+        },
+        {
+          "id": 2385474,
+          "file": "09-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2385/474/loothistory-showcase-09-jpg.jpg"
+        }
+      ]
+    }
+  }
+}
