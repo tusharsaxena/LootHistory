@@ -22,7 +22,10 @@ local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W or not lib.__panelKit then return end
 
 -- Minor 1: the renderer section, moved here unchanged from SimPanel.lua (its minor 9).
-local RENDER_MINOR = 6
+local RENDER_MINOR = 7
+-- Minor 7 (the owner's KickCD report, 2026-12-12): the session pin's unpin gives the close mark its
+-- slot on the header strip back. Minor 6 set `close.__shown` to false at the stop as well as at the
+-- start, so once a session had run, the idle panel laid settings in the corner over its close mark.
 -- Minor 6 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): `d.close` may be
 -- the string "session". The panel is built as a closable one (the close mark, on UISpecialFrames),
 -- and the answer's `SetPinned(active)` (THE SESSION PIN, below) hides or shows the close mark, re-lays
@@ -221,7 +224,9 @@ end
 local function pinFrame(frame, d, active)
   local close = frame.closeButton
   if close then
-    close.__shown = (not active) and nil or false
+    -- Minor 7: an explicit branch. `(not active) and nil or false` is false both ways (`x and nil`
+    -- is never truthy), so every unpin left the shown close mark without its slot.
+    if active then close.__shown = false else close.__shown = nil end
     if active then close:Hide() else close:Show() end
   end
   local hb = frame.headerButtons
