@@ -37,7 +37,7 @@
         "/lh toggle to open the History window",
         "click the Timeline tab and chart gold"
       ],
-      "shows": "The Timeline tab: the Total line, a line per character and the daily gained and lost bars"
+      "shows": "The Timeline tab charting an item: the Total line, a line per character and the daily gained and lost bars"
     },
     {
       "id": "04-toasts",
@@ -88,11 +88,16 @@
       "shot": "01-history",
       "kicker": "LOOT TRACKER",
       "headline": [
-        "Every item you loot,",
-        "and where it came from"
+        "Every item,",
+        "every source"
       ],
       "body": "A passive loot log for your whole account: kills, chests, mail, the auction house\nand more, each with its source, value and the character who got it.",
-      "crop": "auto"
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ]
     },
     {
       "id": "02-insights",
@@ -103,31 +108,36 @@
         "Your loot,",
         "broken down"
       ],
-      "body": "See what your loot came from, what it was worth and who got it,\nby source, value, quality and character.",
-      "crop": "auto",
+      "body": "See what came in and what went out, and why:\nrecords, value and best drops, then every gain and loss by its reason.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
       "callouts": [
         {
-          "title": "By source",
-          "text": "Kills, chests, quests and the rest",
+          "title": "At a glance",
+          "text": "Records, value, best drop and busiest day",
           "target": [
-            0.5,
-            0.5
+            0.897,
+            0.215
           ]
         },
         {
-          "title": "By value",
-          "text": "Vendor or auction price, whichever is higher",
+          "title": "Net take",
+          "text": "Gold gained and lost, and what's left",
           "target": [
-            0.5,
-            0.5
+            0.664,
+            0.489
           ]
         },
         {
-          "title": "By character",
-          "text": "Every character on the account",
+          "title": "By reason",
+          "text": "Each source's gains against its losses",
           "target": [
-            0.5,
-            0.5
+            0.915,
+            0.619
           ]
         }
       ]
@@ -138,34 +148,39 @@
       "shot": "03-timeline",
       "kicker": "TIMELINE",
       "headline": [
-        "Watch your gold",
+        "Chart anything",
         "over time"
       ],
-      "body": "Chart gold, a currency or an item day by day:\na Total line, a line per character and the daily gains and losses.",
-      "crop": "auto",
+      "body": "Gold, a currency or any item, day by day:\na Total line, a line per character and the daily gains and losses.",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
       "callouts": [
         {
           "title": "Total",
           "text": "Everything you hold, summed",
           "target": [
-            0.5,
-            0.5
+            0.867,
+            0.375
           ]
         },
         {
           "title": "Per character",
-          "text": "A line for each, plus the Warband",
+          "text": "A line for each, named below",
           "target": [
-            0.5,
-            0.5
+            0.47,
+            0.952
           ]
         },
         {
           "title": "Gained and lost",
           "text": "Daily bars under the lines",
           "target": [
-            0.5,
-            0.5
+            0.93,
+            0.881
           ]
         }
       ]
@@ -176,34 +191,39 @@
       "shot": "04-toasts",
       "kicker": "LOOT TOASTS",
       "headline": [
-        "Everything you gain,",
+        "Every gain,",
         "as it lands"
       ],
       "body": "A card slides in for each item, coin, currency and reputation:\nhow many you got and hold, where from, and what it's worth.",
-      "crop": "auto",
+      "crop": [
+        2100,
+        477,
+        384,
+        427
+      ],
       "callouts": [
         {
-          "title": "Count and held",
-          "text": "What you got and now hold",
+          "title": "Money and currency",
+          "text": "How much, your new total and where from",
           "target": [
-            0.5,
-            0.5
+            0.993,
+            0.035
           ]
         },
         {
-          "title": "Source and value",
-          "text": "Where it came from, what it's worth",
+          "title": "Reputation",
+          "text": "Standing gained, with the faction's progress",
           "target": [
-            0.5,
-            0.5
+            0.993,
+            0.304
           ]
         },
         {
           "title": "Upgrade",
           "text": "Item levels over what you wear",
           "target": [
-            0.5,
-            0.5
+            0.993,
+            0.885
           ]
         }
       ]
@@ -218,30 +238,35 @@
         "earns per hour"
       ],
       "body": "Time a farming run and watch its value add up,\nwith gold per hour, costs and every item it brought in.",
-      "crop": "auto",
+      "crop": [
+        48,
+        576,
+        384,
+        557
+      ],
       "callouts": [
         {
           "title": "Per hour",
           "text": "Vendor and auction take per hour",
           "target": [
-            0.5,
-            0.5
+            0.917,
+            0.269
           ]
         },
         {
-          "title": "Gross or net",
-          "text": "Net takes off repairs and fees",
+          "title": "The session",
+          "text": "Money, vendor, AH and costs, total and per hour",
           "target": [
-            0.5,
-            0.5
+            0.969,
+            0.481
           ]
         },
         {
-          "title": "The run",
-          "text": "Money, loot, costs and activity",
+          "title": "Activity",
+          "text": "Every mob, node, quest and drop counted",
           "target": [
-            0.5,
-            0.5
+            0.495,
+            0.885
           ]
         }
       ]
@@ -253,33 +278,38 @@
       "kicker": "FARM SESSIONS",
       "headline": [
         "Every run,",
-        "kept and compared"
+        "compared"
       ],
       "body": "Finished runs are saved by zone with their time and take,\nand a star marks the best per hour in each zone.",
-      "crop": "auto",
+      "crop": [
+        434,
+        576,
+        624,
+        408
+      ],
       "callouts": [
         {
-          "title": "Zone and time",
-          "text": "Where you farmed, and for how long",
+          "title": "Gross or net",
+          "text": "Net takes off repairs, vendor buys and fees",
           "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "Take per hour",
-          "text": "Auction value per hour of play",
-          "target": [
-            0.5,
-            0.5
+            0.984,
+            0.181
           ]
         },
         {
           "title": "Best run",
           "text": "A star on the best per hour in its zone",
           "target": [
-            0.5,
-            0.5
+            0.942,
+            0.328
+          ]
+        },
+        {
+          "title": "Take per hour",
+          "text": "Auction value per hour of play",
+          "target": [
+            0.91,
+            0.434
           ]
         }
       ]
@@ -290,34 +320,39 @@
       "shot": "06-holdings",
       "kicker": "HOLDINGS",
       "headline": [
-        "Everything you own,",
+        "All you own,",
         "in one list"
       ],
       "body": "Bags, bank, mail, gear and the auction house for every character,\nwith quantities, prices and what it's all worth.",
-      "crop": "auto",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
       "callouts": [
         {
           "title": "Filters",
           "text": "Group, search and narrow the list",
           "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "Totals",
-          "text": "How many you hold, account-wide",
-          "target": [
-            0.5,
-            0.5
+            0.9976,
+            0.113
           ]
         },
         {
           "title": "Value",
           "text": "Priced from your auction addon",
           "target": [
-            0.5,
-            0.5
+            0.978,
+            0.552
+          ]
+        },
+        {
+          "title": "Totals",
+          "text": "How many you hold",
+          "target": [
+            0.882,
+            0.604
           ]
         }
       ]
@@ -328,34 +363,39 @@
       "shot": "07-farm-insights",
       "kicker": "FARM INSIGHTS",
       "headline": [
-        "Where your farming",
+        "Where farming",
         "pays best"
       ],
       "body": "Your saved runs added up: time farmed, total value and gold per hour,\nranked by zone with the items that earned the most.",
-      "crop": "auto",
+      "crop": [
+        884,
+        300,
+        1672,
+        840
+      ],
       "callouts": [
         {
           "title": "Totals",
-          "text": "Sessions, time, value and per hour",
+          "text": "Sessions, time, value and best per hour",
           "target": [
-            0.5,
-            0.5
+            0.93,
+            0.252
           ]
         },
         {
           "title": "Per session",
           "text": "Value per hour for every run",
           "target": [
-            0.5,
-            0.5
+            0.706,
+            0.393
           ]
         },
         {
           "title": "By zone",
           "text": "Each zone's take and its best hour",
           "target": [
-            0.5,
-            0.5
+            0.974,
+            0.515
           ]
         }
       ]
@@ -383,6 +423,66 @@
       "wow": "skin-wow.png",
       "midnight": "skin-midnight.png",
       "forever": "skin-forever.png"
+    },
+    "crop": {
+      "ka0s": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "obsidian": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "azeroth": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "glass": [
+        885,
+        301,
+        1670,
+        838
+      ],
+      "contrast": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "ember": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "wow": [
+        880,
+        296,
+        1680,
+        847
+      ],
+      "midnight": [
+        884,
+        300,
+        1672,
+        840
+      ],
+      "forever": [
+        884,
+        300,
+        1672,
+        840
+      ]
     }
+  },
+  "capture": {
+    "commit": "bfb8cde015ac05b32fb8e09f908bd8ed8ade2d40",
+    "date": "2026-12-12"
   }
 }
