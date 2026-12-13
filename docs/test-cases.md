@@ -964,7 +964,7 @@ Total.
 - ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
-### test_farm_model.lua (36)
+### test_farm_model.lua (37)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -994,6 +994,7 @@ Total.
 - FarmModel costs: copper by reason and currency spent, each logged; nothing for no amount
 - FarmModel NoteMob: each corpse once, the ring evicts the oldest at 257, MobSet rebuilds
 - FarmModel BestPerZone: the best gross rate per zone, 60 s eligible, a tie to the earlier
+- FarmModel BestOverall: the one best rate across zones, by position, BestPerZone's rule (#53)
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
 - FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
@@ -1935,12 +1936,12 @@ Total.
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
 - Insights layout: without LibKa0s-Charts-1.0 the tab says so and draws nothing
 
-### test_holdingstab.lua (40)
+### test_holdingstab.lua (46)
 
 - HoldingsTab: model lists things collapsed by default
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
-- HoldingsTab: container and age formatting
+- HoldingsTab: age formatting
 - HoldingsTab: tab is registered after History, Insights and Timeline, before Farm
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
@@ -1957,7 +1958,13 @@ Total.
 - HoldingsTab: the gold line reads Gold with no subtype, quality, iLvl or AH price
 - HoldingsTab: stripes alternate per thing and an expanded thing's holders keep its stripe
 - HoldingsTab: header sorts by every column and a second click flips the direction
-- HoldingsTab: columns hide right to left as the pane narrows; Name, Total and Value stay
+- HoldingsTab: columns drop as the pane narrows: iLvl, Last seen, Value, then the rarest location; Name and Total stay (#56)
+- HoldingsTab: the column set per client: a location per container, no Quality, Type, SubType or AH price (#56)
+- HoldingsTab: an item line sums each location over its holders; holder lines carry their own, and both add up to Total (#56)
+- HoldingsTab: only the locations someone holds appear, and iLvl only with gear listed (#56)
+- HoldingsTab: a holder line's Value is its share; Last seen sits on holder lines, and on a thing line only under Character (#56)
+- HoldingsTab: a location column and Last seen sort the list (#56)
+- HoldingsTab: the pane binds a location cell per column: a count, a dash where none is, blank for gold (#56)
 - HoldingsTab: hovering a thing shows the right tooltip for an item, a currency and gold
 - HoldingsTab: the pane's rows hover and leave through the tooltip; the header holds exactly the column labels
 - HoldingsTab: a row's and a header cell's tooltips open beside the window
@@ -3101,6 +3108,18 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
+### test_farm_sessions.lua (9)
+
+- FarmSessions: Vendor / AH writes its row; totals, headers and both stars follow in all four pairs (#53)
+- FarmSessions: the blue star is the one best of the sessions listed, so the zone filter moves it (#53)
+- FarmSessions: the star column draws gold, then blue beside it; the hints explain both (#53)
+- FarmSessions: By zone nests subzones under their zone, each header with its totals (#53)
+- FarmSessions: a header click folds its group and a second unfolds it; the fold keeps a zone's subzones (#53)
+- FarmSessions: By day and By week run newest first; a week starts on Monday (#53)
+- FarmSessions: GroupEntries is pure over its rows; none answers them as they are (#53)
+- FarmSessions: the test sample shows both stars on different rows (#53)
+- FarmSessions: the Farm Insights best tile is the blue-starred session, its star drawn (#53)
+
 ### test_farm_insights_view.lua (14)
 
 - FarmInsights tab: its own header tab after Farm, built the first time it shows
@@ -3873,7 +3892,7 @@ Total.
 | test_toast_elements.lua | 17 |
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
-| test_farm_model.lua | 36 |
+| test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3904,7 +3923,7 @@ Total.
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
-| test_holdingstab.lua | 40 |
+| test_holdingstab.lua | 46 |
 | test_holdings_tip.lua | 48 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
@@ -3950,6 +3969,7 @@ Total.
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
 | test_farm_tab.lua | 43 |
+| test_farm_sessions.lua | 9 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
@@ -3986,4 +4006,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3387** |
+| **Total** | **3403** |

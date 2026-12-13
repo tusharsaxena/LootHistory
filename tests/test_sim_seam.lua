@@ -27,7 +27,7 @@ local CLASSIFIED = {
   InteractionType = "pure",
   ShowItemTooltip = "pure", ShowCurrencyTooltip = "pure", ShowTextTooltip = "pure",
   ShowAmountTooltip = "pure", ShowLinesTooltip = "pure", ShowTintedTooltip = "pure", HideTooltip = "pure",
-  HideTooltipFor = "pure",
+  HideTooltipFor = "pure", AppendTooltipLine = "pure",
   ShowLineTooltip = "pure", OwnTooltip = "pure", PlaceTooltip = "pure",
   HookUseContainerItem = "pure", HookGetQuestReward = "pure", HookSecure = "pure", HookSecureMember = "pure",
   -- the holdings tooltip (#34): the formatters are pure, with core/CompatClient.lua's IsSecret (the

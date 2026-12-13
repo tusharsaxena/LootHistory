@@ -47,7 +47,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | DIAG-1 to 33 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
 | ICON-1 to 8 | [Vendored icons](#vendored-icons) | both | Every mark the pruned LibKa0s icon folder must still draw (the `LibKa0s icons:` declaration), the History window's lock marks (ICON-7) and the holdings tooltip's container marks (ICON-8) |
 | DEGRADED-1 to 15 | [Degraded install](#degraded-install) | both | LibKa0s missing from the install; the title badge as the only mode marker |
-| LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
+| LED-1 to 17 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open, the LH-56 location columns, narrow window and export |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
 | TIP-1 to 29 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
@@ -2104,6 +2104,44 @@ opens the comparison further right. Hover a column header → its title and desc
 the window, level with the header, not under it. Drag the window against the screen's right edge →
 they open outside its left edge. Fail: a tooltip at the cursor, one on top of the window, or a
 header's hanging below the header. Result:
+
+**LED-15. Holdings: who holds how many, and where (LH-56, LootHistory#56).** Client: both (Retail has
+a **Warband bank** column, WoW Forever none). `/lh show` → **Holdings**, Character filter widened to
+every character, a trade good two characters hold in different places (Thick Leather, say, in one
+character's bags and bank and another's mail). The header reads **Name**, then only the locations
+someone holds for the listed things (from **Bags · Bank · Warband bank · Mail · Auctions · Equipped**),
+then **Total · Value · Last seen**; no Quality, Type, SubType or AH price column. The item row shows
+each location's sum across holders, and those add up to Total. Click it → one class-colored line per
+holder, indented, with that holder's count under each location (a dim dash where it has none), its
+count, its share of the value and **Last seen** (`3 h`, `1 d`; gray once a day old), every number
+under a header that names it. Hover the item row → its own tooltip, ending with an **AH price** line
+when an AH price source answers (none without one). Hover a column header → its title and
+description. Click **Bags**, **Bank** and **Last seen** → each sorts, a second click flips it. Set
+Group to **Character** → each holder's group lists the item with that holder's own locations and Last
+seen. Fail: Quality/Type/SubType/AH price columns, gray numbers under another column, a location
+column nobody uses, location cells that do not add up to Total, or a Lua error.
+Result:
+
+**LED-16. Holdings: iLvl only for gear, and the narrow window (LH-56).** Client: both. Holdings, search
+a piece of gear you hold (equipped or in bags) → an **iLvl** column appears with its item level; search
+a trade good instead → the iLvl column is gone. Clear the search, then drag the window's grip to the
+minimum width → columns step aside in this order as it narrows: iLvl, Last seen, Value, then the
+rarest locations (Auctions, Mail, Equipped, Warband bank, Bank, Bags); Name and Total always stay
+readable, and nothing overlaps or runs past the scroll bar. Widen it again → they come back. Switch the
+skin (`/lh skin`) through two skins → the dashes, ages and holder colors repaint. Fail: an iLvl
+column for a trade good, a cut-off or overlapping cell at the minimum width, a column that does not
+come back, or a Lua error.
+Result:
+
+**LED-17. Holdings export keeps the full flat form (LH-56).** Client: both. Holdings, any filter →
+**Export** → **Current View** → CSV → the header reads Name, iLvl, Quality, Type, SubType, AH price,
+then every location this client has (Bags, Bank, Warband bank on Retail only, Mail, Auctions,
+Equipped), then Total and Value, even for locations nobody uses; an item's location cells are numbers
+(`0` where none is), gold's and a currency's blank. **Current View, per character** → Holder, then
+the same location columns holding that holder's counts, then Count and Scanned. This replaces the
+single Containers column HIST-59 describes. Fail: a missing location column, a holder row showing the
+item's sums, a Containers column, or coin icons in a cell.
+Result:
 
 ## Ledger capture (timeline ledger Phase 2)
 

@@ -822,7 +822,7 @@ The CSV/Insights export (`modules/Export.lua`) serializes on top of this seam. S
 |---|---|---|
 | Timeline, Holdings over time | `TimelineModel.ExportBook` | `Date` (epoch raw), one per shown line in legend order, `Total` last |
 | Timeline, Flows | `TimelineModel.ExportBook` | `Date`, `In`, `Out` |
-| Holdings | `HoldingsTab.ExportTable` | `Group` (grouped only), `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, `Total`, `Value`; per character adds `Holder`, `Count`, `Containers`, `Scanned` (epoch raw) |
+| Holdings | `HoldingsTab.ExportTable` | `Group` (grouped only), `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, one column per location (`Bags`, `Bank`, `Warband bank` on Retail only, `Mail`, `Auctions`, `Equipped`: the thing's sums, `0` where none is, blank for gold and currencies), `Total`, `Value`; per character the locations move after `Holder` and carry that holder's counts, then `Count` and `Scanned` (epoch raw). The full flat form whatever the pane shows (LH-56) |
 | Farm sessions | `FarmTab.ExportTable` | `Date` (epoch raw), `Name`, `Character` (Name-Realm), `Zone`, `Active` (seconds raw), `Total`, the rate (`Gross/h`), `Best` |
 | Farm Insights | `FarmInsightsView.ExportBook` | Summary (`Label`, `Value`), By zone, Top items, Money |
 | Farm Details | `FarmDetails.ExportTable` / `ExportBook` | each tab's own columns (Items, Money, Currencies, Costs, Activity, Log) |

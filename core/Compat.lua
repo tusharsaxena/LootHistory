@@ -796,6 +796,19 @@ function Compat.ShowTintedTooltip(owner, lines, place)
   return showPlaced(tt, owner, place)
 end
 
+-- One "label .... value" line added to the tooltip already shown (gtip.body / gtip.value), then the
+-- tooltip re-shown so it grows to fit; Tip.FollowGrowth keeps it placed. The Holdings tab's item
+-- rows add their AH price under the item's own tooltip this way (LH-56). False with no tooltip.
+function Compat.AppendTooltipLine(label, value)
+  local tt = tooltip("AddDoubleLine")
+  if not (tt and label) then return false end
+  local lr, lg, lb = tip("gtip.body")
+  local vr, vg, vb = tip("gtip.value")
+  tt:AddDoubleLine(label, value or "", lr, lg, lb, vr, vg, vb)
+  if tt.Show then tt:Show() end
+  return true
+end
+
 function Compat.HideTooltip()
   local tt = tooltip("Hide")
   if tt then tt:Hide() end

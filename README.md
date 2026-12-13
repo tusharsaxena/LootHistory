@@ -6,7 +6,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3387%2F3387_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3403%2F3403_passing-green)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
 
@@ -80,6 +80,8 @@ There's nothing to set up: Loot History records from the moment you log in. A ne
 Open the History window with **Show window**, `/lh toggle`, or a key you bind to **Toggle history browser** under Options > Keybindings > Ka0s Loot History (it has none until you pick one). Drag it by its title bar, size it from the bottom-right corner, and lock it with the padlock in the title bar. `/lh lock` and `/lh unlock` (or **Lock frame** on Master controls) lock the window, the toasts and the farm panel together. The window has six tabs: History, History Insights, Timeline, Holdings, Farm and Farm Insights. On History, click a header to sort, and narrow the rows with the filter bar (date, quality, type, source, zone, character and more), the search box and **Group by**. Each tab keeps its own filters, and only a view you **Save** survives to your next session; **Clear** goes back to it and **Reset** forgets it. Shift-click a row to link it in chat, or right-click it for **Show in Timeline**, **Blacklist item** and **Delete**. Blacklisting skips future loots of the item but keeps the row, so delete that too if you want it gone.
 
 History Insights breaks your loot down by source, value, quality and character, with sections for currency, reputation and, on Retail, the appearances each character collected. Timeline charts gold, a currency or an item over time: a Total line, a line per character and the Warband (the Account on WoW Forever), with daily gained and lost bars. **Keep Timeline history for**, on the settings' History tab, sets how long it remembers. Every tab has an **Export** button that writes all your data or just the current view as CSV, TSV, Markdown or plain text (History's rows as CSV or TSV only). It opens a box with the text selected for you to copy with Ctrl+C.
+
+Holdings shows who holds how many of each thing, and where: a column for each place (bags, bank, mail, auctions, worn gear and, on Retail, the warband bank), then the total, its value and how long ago each character was last seen. Click an item to list its holders; hover it for its tooltip and AH price. Only the places someone uses appear, and on a narrow window the extra columns step aside so Name and Total stay.
 
 Item and currency tooltips also get a **Loot History: Holdings** block: a line per character, plus the Warband, with counts for bags, worn gear, bank, mail, auction house and, on Retail, the warband bank. Your own counts are live; an alt's are from the last time it played. Press **Open in Loot History** over a tooltip (`Ctrl-Alt-L`, unless you already use that key) to open the Holdings tab on that item. The block needs **Track holdings and losses**, and the **Tooltip** settings page turns it off, shows it only while a modifier is held, or changes its lines and layout. From chat, `/lh holdings ore` lists your ten biggest holdings with "ore" in the name, in the debug window.
 

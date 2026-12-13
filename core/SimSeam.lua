@@ -66,7 +66,7 @@ local PURE = {
   BankerKind = true, UnreadyBankContainers = true,
   ShowItemTooltip = true, ShowCurrencyTooltip = true, ShowTextTooltip = true, ShowAmountTooltip = true,
   ShowLinesTooltip = true, ShowTintedTooltip = true, ShowLineTooltip = true, HideTooltip = true,
-  HideTooltipFor = true,
+  HideTooltipFor = true, AppendTooltipLine = true,
   OwnTooltip = true, PlaceTooltip = true,
   HookUseContainerItem = true, HookGetQuestReward = true, HookSecure = true, HookSecureMember = true,
   -- The holdings tooltip (#34): the formatters answer for nobody; IsSecret is the secret test they
