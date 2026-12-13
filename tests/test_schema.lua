@@ -730,11 +730,12 @@ local PARTITION = {
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
   -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 43 (its 36
   -- less width, gap and the layouts table, then #43's Icon group, F47: Show icon, Zoom, Opacity, the
-  -- icon's border block of six and Use the quality color, Icon size moved into it: 129); Motion 7;
+  -- icon's border block of six and Use the quality color, Icon size moved into it: 129; #57's Use the
+  -- item's icon: 132); Motion 7;
   -- Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
-  -- 28 + 3 + 129 + 21 + 45 + 81 = 307.
+  -- 28 + 3 + 132 + 21 + 45 + 81 = 310.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 129 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },

@@ -59,6 +59,8 @@ read_globals = {
   -- The Tooltip page's Icon color swatches hide the picker they opened (F22; settings/PanelTooltip.lua).
   "ColorPickerFrame",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",
+  -- Compat.ItemIcon's fallbacks behind C_Item (#57, core/CompatGain.lua), each feature-detected.
+  "GetItemInfoInstant", "GetItemIcon",
   "GameTooltip", "GetCursorPosition", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   "FauxScrollFrame_Update", "FauxScrollFrame_GetOffset", "FauxScrollFrame_OnVerticalScroll",
   "CreateAtlasMarkup", "CreateTextureMarkup",
@@ -105,6 +107,8 @@ files["tests/"] = {
     "_G.ITEM_ACCOUNTBOUND_UNTIL_EQUIP", "_G.ITEM_BIND_TO_ACCOUNT_UNTIL_EQUIP",
     -- The spell-name ladder's rungs, planted by tests/test_compat.lua's GetSpellName cases.
     "_G.C_Spell", "_G.GetSpellInfo",
+    -- The item icon chain's global rungs, planted by tests/test_toast_item_icon.lua (#57).
+    "_G.GetItemInfoInstant", "_G.GetItemIcon",
     -- Swapped for a recording stand-in by tests/test_diagnostics.lua, which proves the report never
     -- reads the keystone API (debug-logging-§14: the report reads stored context only).
     "_G.C_ChallengeMode",

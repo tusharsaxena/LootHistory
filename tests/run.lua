@@ -207,6 +207,10 @@ local SUITES = {
   -- strip, peeled out of test_toast_feed. After it, with the addon brought up; every case clears what it
   -- showed.
   "test_toast_test",
+  -- The item's own icon on item and appearance toasts (#57): the client fallback chain, the setting,
+  -- the samples and the wait for an item not loaded yet. After test_toast_test, with the addon
+  -- brought up; every case puts back what it swapped.
+  "test_toast_item_icon",
   -- The toast presets (#46 F61, F63's slash half): the data, the apply in one batch, match, snapshot
   -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
   -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.

@@ -121,6 +121,89 @@ function Toasts.OnGain(_, g)
   end
 end
 
+-- ── The item icon wait (#57) ─────────────────────────────────────────────────────────────────
+
+-- A toast whose item the client has not loaded shows the question mark (an appearance its kind's
+-- icon) until the data arrives. The content asks for the data and registers the row here
+-- (Toasts.AwaitItemIcon); GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT for that item repaints it in
+-- place through the Feed's Repaint (no hold restart, no move). The two events fire for every item the
+-- client loads, so they are registered on the private target `__icon` only while a row waits, and
+-- unregistered when the last one is let go: its item arrived, or its toast is gone. An item is asked
+-- for at most C.TOAST_ICON_TRIES times until the stand-down, so an item whose data arrives with no
+-- icon cannot loop through request, repaint and request again.
+local iconWait = {}    -- itemID -> { [fid] = { [key] = true } }
+local iconTries = {}   -- itemID -> requests sent since the stand-up
+local iconOn = false
+Toasts._iconWait, Toasts._iconTries = iconWait, iconTries   -- tests only
+
+local function stopIconWait()
+  wipe(iconWait)
+  if iconOn and Toasts.__icon then Toasts.__icon:UnregisterAllEvents() end
+  iconOn = false
+end
+
+local repaintList = {}
+
+--- An item's data arrived (`itemID`): its waiting rows repaint, and every waiting row whose toast is
+--- gone is let go; the events go when none is left.
+local function onItemData(_, itemID)
+  itemID = tonumber(itemID)
+  local n = 0
+  for id, byFeed in pairs(iconWait) do
+    for fid, keys in pairs(byFeed) do
+      local feed = feeds[fid]
+      for key in pairs(keys) do
+        local live = feed ~= nil and feed:Get(key) ~= nil
+        if live and id == itemID then
+          n = n + 1
+          repaintList[n] = fid
+          n = n + 1
+          repaintList[n] = key
+        end
+        if id == itemID or not live then keys[key] = nil end
+      end
+      if next(keys) == nil then byFeed[fid] = nil end
+    end
+    if next(byFeed) == nil then iconWait[id] = nil end
+  end
+  if next(iconWait) == nil then stopIconWait() end
+  -- After the walk: a repaint whose icon is still missing registers its row again.
+  for i = 1, n, 2 do
+    local feed = feeds[repaintList[i]]
+    if feed then feed:Repaint(repaintList[i + 1]) end
+    repaintList[i], repaintList[i + 1] = nil, nil
+  end
+end
+
+--- The content's ask (#57): row `key` on feed `fid` shows item `itemID`, whose icon the client cannot
+--- answer yet. The item's data is requested once per wait, and the row repaints when it arrives.
+--- Answers whether the row now waits.
+function Toasts.AwaitItemIcon(fid, key, itemID)
+  if key == nil or type(itemID) ~= "number" or not feeds[fid] then return false end
+  local byFeed = iconWait[itemID]
+  local keys = byFeed and byFeed[fid]
+  if keys and keys[key] then return true end
+  local tries = iconTries[itemID] or 0
+  if tries >= C.TOAST_ICON_TRIES then return false end
+  if not iconOn then
+    Toasts.__icon = Toasts.__icon or NS.NewBusTarget()
+    if not Toasts.__icon then return false end
+    local a = NS.SafeRegisterEvent(Toasts.__icon, "GET_ITEM_INFO_RECEIVED", onItemData, NS.RejectedEvents)
+    local b = NS.SafeRegisterEvent(Toasts.__icon, "ITEM_DATA_LOAD_RESULT", onItemData, NS.RejectedEvents)
+    if not (a or b) then return false end
+    iconOn = true
+  end
+  if not byFeed then
+    byFeed = {}
+    iconWait[itemID] = byFeed
+    iconTries[itemID] = tries + 1
+    NS.Compat.RequestItemData(itemID)
+  end
+  if not keys then keys = {}; byFeed[fid] = keys end
+  keys[key] = true
+  return true
+end
+
 -- ── Clicks (§8.5) ────────────────────────────────────────────────────────────────────────────
 
 --- The Feed's onClick (a right-click dismiss and an unlocked left button never reach here). Shift or
@@ -517,6 +600,8 @@ end
 --- keeps a combat Hold and click-through, so both are ended here too: a stand-down in combat must not
 --- come back up holding every gain (the emptied waiting list drains nothing).
 function Toasts:Disable()
+  stopIconWait()
+  wipe(iconTries)
   if self.__gain then self.__gain:UnregisterAllMessages() end
   if self.__ev then self.__ev:UnregisterAllMessages() end
   NS.UnregisterRows("Toasts")

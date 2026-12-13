@@ -3195,6 +3195,19 @@ Total.
 - Toasts: every sample toast carries TEST in its title line (LibKa0s#135 RV130-SF-1)
 - Toasts: a gain pushed while a simulation runs carries SIM; a real one, even in test mode, none
 
+### test_toast_item_icon.lua (10)
+
+- Compat.ItemIcon: the chain in order, each read missing in turn (#57)
+- Compat.ItemIDOf and RequestItemData (#57)
+- Toast icon: an item draws its own icon, the question mark only when none resolves (#57)
+- Toast icon: an appearance draws the icon of the item that taught it (#57)
+- Toast icon: Use the item's icon off draws the generic icons (#57)
+- Toast icon: the samples draw real icons, and the generic ones with the setting off (#57)
+- Toast icon: Use the item's icon is a per-feed row under Show icon, on by default (#57)
+- Toast icon: a waiting row repaints when its item's data arrives, and the events go (#57)
+- Toast icon: a gone toast is let go, and an item is asked for a bounded number of times (#57)
+- Toast icon: the stand-down drops the wait and its events (#57)
+
 ### test_toast_presets.lua (21)
 
 - ToastPresets: four presets, in the picker's order, each with its label and feed count
@@ -3936,6 +3949,7 @@ Total.
 | test_farm_insights_view.lua | 13 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
+| test_toast_item_icon.lua | 10 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 18 |
@@ -3968,4 +3982,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3373** |
+| **Total** | **3383** |

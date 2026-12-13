@@ -53,6 +53,8 @@ local CLASSIFIED = {
   PlayerXP = "wrapped", ProfessionSkills = "wrapped", CurrencyCap = "wrapped", ItemEquipInfo = "wrapped",
   ItemLevelOf = "wrapped", EquippedLink = "wrapped", IsMountItem = "wrapped", IsUncollectedLook = "wrapped",
   CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped", IconResolves = "wrapped",
+  -- #57: the toast icon's link parse is pure; the item data request is a client read, wrapped
+  ItemIDOf = "pure", RequestItemData = "wrapped",
   -- #52 F88's atlas list: whether the client resolves an atlas, a client read like IconResolves
   AtlasExists = "wrapped",
   -- the toast layouts' element reads (feedback round F18): client reads, wrapped like their neighbors

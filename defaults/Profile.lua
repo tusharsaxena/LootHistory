@@ -28,7 +28,9 @@ local function feed(over)
     width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 0,
     -- The toast icon's look (#43, F47): shown, today's 7% crop, opaque, the skin's edge; the edge's own
     -- style is the canonical border block on its `icon…` leaves, plus Use the quality color.
-    iconShow = true, iconZoom = 0.07, iconAlpha = 1,
+    -- Use the item's icon (#57): an item or appearance toast draws its item's own icon; off, an item
+    -- the generic bag (C.TOAST_KIND_ICON.ITEM) and an appearance its kind's icon.
+    iconShow = true, itemIcon = true, iconZoom = 0.07, iconAlpha = 1,
     iconBorderStyle = "Solid", iconBorderSize = 1, iconBorderColor = { r = 0, g = 0, b = 0, a = 1 },
     useClassColorIconBorder = false, iconBorderStyleFromSkin = true, iconBorderColorFromSkin = true,
     iconBorderByQuality = false,

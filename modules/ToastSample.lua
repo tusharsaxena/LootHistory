@@ -68,7 +68,8 @@ local SAMPLES = {
     source = "QUEST", sampleSession = { 1250 } },
 
   { sample = "appearance", kind = K.APPEARANCE, dir = "IN", id = 900006, qty = 1, name = L["Sample appearance"],
-    quality = 4, source = "KILL", newLook = true, sampleType = L["Plate"], sampleSlot = L["Chest"] },
+    quality = 4, icon = ICON .. "INV_Chest_Plate16", source = "KILL", newLook = true, sampleType = L["Plate"],
+    sampleSlot = L["Chest"] },
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = XP.level, cur = XP.cur, max = XP.max, sampleRested = 12000,
     source = "KILL", sampleSession = { 182000, 410000 } },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
