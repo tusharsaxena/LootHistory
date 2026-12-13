@@ -99,7 +99,7 @@ confirm. The scope matrix is in [schema.md](schema.md#reset-semantics).
 ## How the settings got into a profile
 
 Before schema v9 every setting lived in `db.global` beside the history. The v8→v9 migration
-(`moveSettingsToProfile`, `core/Database.lua`) runs once, at load, before anything reads a profile:
+(`moveSettingsToProfile`, `core/DatabaseMigrations.lua`) runs once, at load, before anything reads a profile:
 it copies the stored `settings` block, the three id lists and `savedView` from `db.global` into the
 raw `Default` profile (creating it if absent) and clears them from global. A stored table is laid
 over whatever the profile already holds, so a value the account stored wins and a key it never
