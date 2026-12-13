@@ -244,11 +244,16 @@ local function thingPasses(d, filter, text)
     and setPasses(filter.itemSubType, d.itemSubType)
 end
 
+-- `filter.thing` (a thing key, "i:<id>") narrows the answer to exactly that thing and sets the text
+-- aside (#55): the Open in Loot History binding's id filter, so Thick Leather never also lists
+-- Thick Leather Ammo Pouch, and two items sharing a name (ranks on Forever) stay apart.
 function Holdings:Search(filter)
   filter = filter or {}
   local holderSet = (filter.char and next(filter.char)) and filter.char or nil
-  local text = filter.text and filter.text ~= "" and filter.text:lower() or nil
+  local only = type(filter.thing) == "string" and filter.thing or nil
+  local text = not only and filter.text and filter.text ~= "" and filter.text:lower() or nil
   local seen, links = heldThings(self:ActiveStore())
+  if only then seen = { [only] = seen[only] } end
   local out = {}
   for key in pairs(seen) do
     local kind, id = NS.Ledger.ParseThingKey(key)

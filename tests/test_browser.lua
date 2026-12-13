@@ -1244,7 +1244,7 @@ test("B:ShowHolding shows, selects Holdings, searches the item's name and opens 
   H.Describe = function(_, key) return { name = key == "i:7" and "Apple" or "?" } end
   local ok, err = pcall(function()
     assertTrue(B:ShowHolding(7))
-    assertEqual(table.concat(seen, ","), "show,tab:Holdings,search:Apple/all,expand:i:7")
+    assertEqual(table.concat(seen, ","), "show,tab:Holdings,search:Apple (exact)/all,expand:i:7")
     seen = {}
     assertTrue(B:ShowHolding(nil))
     assertEqual(table.concat(seen, ","), "show,tab:Holdings", "no item: the tab as it was")

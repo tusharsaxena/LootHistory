@@ -426,6 +426,10 @@ function B:CaptureView()
   captureFilters(dd, v)
   v.date   = (dd and dd.date._value) or "all"
   v.search = (self._search and self._search:GetText()) or ""
+  -- The Open in Loot History id filter (#55) rides along while it is on the bar, so a tab switch
+  -- parks and restores it; Search then holds its "<name> (exact)" label. SaveView strips it.
+  local thing = self.activeFilter and self.activeFilter.thing
+  if thing then v.thingKey = thing end
   local spec = B._tabSpec(B:ActiveTab())
   if spec and spec.captureView then spec.captureView(v) end
   return v
@@ -464,7 +468,13 @@ function resolveInto(f, view)
   end
   applyQualityFloor(f)
   if view.date and view.date ~= "all" then f.from = NS.Util.RangeFrom(view.date) end
-  if view.search and view.search ~= "" then f.text = view.search end
+  -- A view carrying the id filter (#55) narrows to exactly that thing; its Search text is only the
+  -- readable label, never a substring filter.
+  if type(view.thingKey) == "string" then
+    f.thing, f.text = view.thingKey, nil
+  elseif view.search and view.search ~= "" then
+    f.text = view.search
+  end
 end
 
 -- Apply a view to the ACTIVE tab. A tab spec with `applyView` owns its group and sort (Holdings);
@@ -476,6 +486,9 @@ function B:ApplyView(view, scope)
   if spec and spec.applyView then spec.applyView(view) else applyTableState(view) end
   local dd = self._dd
   if dd then applyDropdowns(dd, view); self:SyncGroupControl() end   -- a tab with its own group keeps it
+  -- The id filter's label (#55) is set BEFORE the box's text, so the box's own OnTextChanged echo of
+  -- it is recognized (modules/BrowserFilterBar.lua onSearchText) and does not drop the filter.
+  self._exactLabel = (type(view.thingKey) == "string" and view.search ~= "") and view.search or nil
   if self._search then self._search:SetText(view.search or "") end
   resolveInto(self.activeFilter, view)
   -- Character scope resets to `scope`: "all", an explicit selection set (a parked tab's, P11), or
@@ -507,7 +520,14 @@ function B:SaveView()
   end
   local p = NS.db.profile
   if type(p.savedViews) ~= "table" then p.savedViews = {} end
-  p.savedViews[B:ActiveTab()] = self:CaptureView()
+  local v = self:CaptureView()
+  -- The Open in Loot History id filter is transient (#55): a saved view keeps the item's plain name
+  -- as an ordinary substring search instead of the "(exact)" label and the key.
+  if v.thingKey then
+    local d = NS.Holdings and NS.Holdings.Describe and NS.Holdings:Describe(v.thingKey)
+    v.thingKey, v.search = nil, (d and d.name) or ""
+  end
+  p.savedViews[B:ActiveTab()] = v
   NS.Format("%s view saved as default.", B:ActiveTab())
 end
 
@@ -534,12 +554,17 @@ function B:ClearFilters()
 end
 
 -- The Open in Loot History binding's press (#34, D28): History opened on the Holdings tab. Given an
--- item id, the item's name goes in Search and its row is opened (every holder's copy under a holder
--- group mode), never toggled, so a row already open stays open. The tab's other filters could hide
+-- item id, the tab narrows to exactly that item by its id (#55: a name in Search would also list
+-- every item whose name contains it, Thick Leather Ammo Pouch under Thick Leather), Search reads
+-- "<name> (exact)", and typing in Search, Clear or Reset go back to the ordinary substring search.
+-- Its row is opened (every holder's copy under a holder group mode), never toggled, so a row already
+-- open stays open. The tab's other filters could hide
 -- the item (a quality or type pick, or the Current character scope when only an alt or the warband
 -- holds it), so they are cleared and the scope widened to every character; its group and sort stay.
 -- With no id the tab opens as it was. Show refuses while stood down or hidden by the visibility
 -- setting; answers whether the tab opened.
+B.EXACT_SUFFIX = " (exact)"
+
 function B:ShowHolding(itemID)
   self:Show()
   self:SelectTab("Holdings")
@@ -550,7 +575,7 @@ function B:ShowHolding(itemID)
   if d and d.name then
     local view = self:CaptureView()
     for i = 1, #VIEW_FILTERS do view[VIEW_FILTERS[i][1]] = {} end
-    view.date, view.search = "all", d.name
+    view.date, view.search, view.thingKey = "all", d.name .. B.EXACT_SUFFIX, key
     self:ApplyView(view, "all")
   end
   if NS.HoldingsTab and NS.HoldingsTab.ExpandThing then NS.HoldingsTab:ExpandThing(key) end

@@ -1933,7 +1933,7 @@ Total.
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
 - Insights layout: without LibKa0s-Charts-1.0 the tab says so and draws nothing
 
-### test_holdingstab.lua (37)
+### test_holdingstab.lua (40)
 
 - HoldingsTab: model lists things collapsed by default
 - HoldingsTab: expanding a thing adds one line per holder
@@ -1972,6 +1972,9 @@ Total.
 - HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
+- Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)
+- B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
+- Save never stores the binding's id filter: the view keeps the plain name (#55)
 
 ### test_holdings_tip.lua (48)
 
@@ -3884,7 +3887,7 @@ Total.
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
-| test_holdingstab.lua | 37 |
+| test_holdingstab.lua | 40 |
 | test_holdings_tip.lua | 48 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
@@ -3965,4 +3968,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3370** |
+| **Total** | **3373** |

@@ -50,7 +50,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 14 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 28 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28) |
+| TIP-1 to 29 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 39 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39) |
@@ -2299,8 +2299,8 @@ tab's for that item, never 0. Fail: a bank count of 0, or none. Result:
 **TIP-10. Open in Loot History.** Client: both. Options → Keybindings → Ka0s Loot History lists **Open
 in Loot History** fourth, bound to **Ctrl-Alt-L** on a character that had nothing on that chord (on one that
 did, it shows no key and the old binding is kept). Hover an item two
-characters hold and press the key → the History window opens on the Holdings tab with the item's name
-in Search and its row open. Press it again → the row stays open. Set Group to Character and press it
+characters hold and press the key → the History window opens on the Holdings tab with
+**<name> (exact)** in Search, that item alone listed (TIP-29) and its row open. Press it again → the row stays open. Set Group to Character and press it
 → every holder's copy is open. Hover a spell or nothing and press it → the Holdings tab opens as it
 was. Shift-click an item into chat, click the link and press the key over the pinned link → that item.
 In combat the window still opens. With the addon disabled, one press prints the disabled line and
@@ -2519,6 +2519,15 @@ the placeholder's first holder line (worn, bags, bank and auctions) reads **Samp
 color, not your character's name; on WoW Forever it reads **Sampleself Mockmirror**. The alt's line is
 still the sample alt. `/lh test tooltip` ends it. Fail: your character's name or realm anywhere on the
 placeholder, a line in another class's color, or a Lua error. Result:
+
+**TIP-29. Open in Loot History lists exactly the item (LH-55, LootHistory#55).** Client: both. Hold
+Thick Leather and a Thick Leather Ammo Pouch (or any item whose name starts another held item's
+name). Hover Thick Leather and press Ctrl-Alt-L → the Holdings tab lists one row, Thick Leather, open,
+and Search reads **Thick Leather (exact)**. Switch to History and back → still the one row. Type
+*Thick Leather* in Search by hand → both rows. Press the key again, then Clear → the tab's own view,
+no id filter left behind. Press it again, Save, then Clear → Search reads *Thick Leather* and both rows
+show (Save keeps the plain name, never the id filter). Fail: the Ammo Pouch listed after the press, Search empty or reading
+the plain name, a typed search still showing one row, or a Lua error. Result:
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -4652,6 +4661,10 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the 2026-12-13 issue batch (LH-55, LootHistory#55, 2026-12-14), awaiting the owner, on both
+clients: TIP-29, new (the Open in Loot History binding lists exactly the item), and TIP-10, amended
+(Search reads the item's name with **(exact)**).
 
 Added by the 2026-12-13 issue batch (LH-58, LootHistory#58, 2026-12-14), awaiting the owner, on both
 clients: FARM-43, new (Fish caught counts each catch once, with or without a loot window).

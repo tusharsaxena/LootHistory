@@ -698,7 +698,8 @@ end
 -- row here. Gold is a thing this tab lists, so it is offered too. A pick puts the name in Search.
 function HT.Suggest(text)
   local f = NS.Browser:CurrentFilter("Holdings")
-  f.text = (text or ""):match("^%s*(.-)%s*$")
+  -- Typed text replaces the Open in Loot History id filter (#55), so it never narrows the offer.
+  f.text, f.thing = (text or ""):match("^%s*(.-)%s*$"), nil
   local items = {}
   for _, t in ipairs(NS.Holdings:Search(f)) do
     items[#items + 1] = { text = t.name, value = t.key, color = NS.Browser._qualityColorOrNil(t.quality) }

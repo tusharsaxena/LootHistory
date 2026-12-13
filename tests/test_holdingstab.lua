@@ -693,7 +693,10 @@ test("B:ShowHolding on the real window opens Holdings searched by the item's nam
       local ok, err = pcall(function()
         assertTrue(B:ShowHolding(7), "the tab opened")
         assertEqual(B:ActiveTab(), "Holdings")
-        assertEqual(B:CurrentFilter("Holdings").text, NS.Holdings:Describe("i:7").name, "Search names the item")
+        local f = B:CurrentFilter("Holdings")
+        assertEqual(f.thing, "i:7", "the id filter names the item (#55)")
+        assertEqual(f.text, nil, "no substring search under the id filter")
+        assertEqual(B._search:GetText(), NS.Holdings:Describe("i:7").name .. " (exact)", "Search reads the label")
         assertTrue(HT.expanded["i:7"], "its row is open")
         HT.expanded = {}
         B:SetSearchText("")
@@ -724,7 +727,7 @@ test("B:ShowHolding clears the Holdings filters that would hide the item, and ke
       local f = B:CurrentFilter("Holdings")
       assertEqual(f.quality, nil, "the quality pick is cleared")
       assertEqual(f.char, nil, "every character")
-      assertEqual(f.text, NS.Holdings:Describe("i:7").name)
+      assertEqual(f.thing, "i:7")
       assertEqual(HT.groupBy, "quality", "the group stays")
       local found = false
       local rows = HT:Rows()
@@ -735,6 +738,112 @@ test("B:ShowHolding clears the Holdings filters that would hide the item, and ke
       assertTrue(found, "the item's row is on the list")
     end)
     HT.expanded, HT.groupBy = saved, savedGroup
+    B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+    if not ok then error(err, 0) end
+  end)
+end)
+
+-- ── #55: the binding's id filter, not a name substring ────────────────────────────────────────────
+
+-- Apple (7) and Apple Pie (8): one name a prefix of the other, as Thick Leather and Thick Leather
+-- Ammo Pouch are in the issue. The items are named through Compat.GetItemInfo, put back after `fn`.
+local function withPrefixPair(fn)
+  local C = NS.Compat
+  local savedInfo = C.GetItemInfo
+  local names = { [7] = "Apple", [8] = "Apple Pie" }
+  C.GetItemInfo = function(x)
+    local id = tonumber(tostring(x):match("item:(%d+)") or x)
+    return nil, names[id], 1
+  end
+  local ok, err = pcall(function()
+    keep(function()
+      NS.db.global.holdings = {}
+      NS.Holdings:ApplyContainer("A-Realm", "bags", { [7] = 2, [8] = 1 },
+        { [7] = "|Hitem:7|h[Apple]|h", [8] = "|Hitem:8|h[Apple Pie]|h" }, 100)
+      fn()
+    end)
+  end)
+  C.GetItemInfo = savedInfo
+  if not ok then error(err, 0) end
+end
+
+local function listedThings(HT)
+  local keys, rows = {}, HT:Rows()
+  for i = 1, HT:VisibleRowCount() do
+    local l = rows[i] and rows[i].line
+    if l and l.kind == "thing" then keys[#keys + 1] = l.key end
+  end
+  table.sort(keys)
+  return table.concat(keys, ",")
+end
+
+test("Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)", function()
+  withPrefixPair(function()
+    local only = NS.Holdings:Search({ thing = "i:7", text = "Pie" })
+    assertEqual(#only, 1, "one thing")
+    assertEqual(only[1].key, "i:7", "the thing itself, the text set aside")
+    assertEqual(#NS.Holdings:Search({ text = "Apple" }), 2, "a typed name matches both")
+    assertEqual(#NS.Holdings:Search({ thing = "i:99" }), 0, "a thing nobody holds lists nothing")
+  end)
+end)
+
+test("B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)",
+  function()
+    -- red under: the name in Search (Apple Pie listed under Apple), a box echo of the label that drops
+    -- the filter, or a typed search / Clear that leaves the id filter behind.
+    withPrefixPair(function()
+      local HT, B = NS.HoldingsTab, NS.Browser
+      local saved = HT.expanded
+      HT.expanded = {}
+      local ok, err = pcall(function()
+        assertTrue(B:ShowHolding(7), "the tab opened")
+        assertEqual(listedThings(HT), "i:7", "only the item, not Apple Pie")
+        assertTrue(HT.expanded["i:7"], "its row is open")
+        -- The box echoing its own label (the client fires OnTextChanged from SetText) keeps the filter.
+        B._onSearchText("Apple (exact)")
+        assertEqual(B:CurrentFilter().thing, "i:7", "the echo keeps the id filter")
+        -- A tab switch parks and restores it.
+        B:SelectTab("History"); B:SelectTab("Holdings")
+        assertEqual(B:CurrentFilter().thing, "i:7", "parked with the tab")
+        assertEqual(listedThings(HT), "i:7")
+        -- Typing replaces it with the ordinary substring search.
+        assertTrue(B:SetSearchText("Apple"), "the filter changed")
+        local f = B:CurrentFilter()
+        assertEqual(f.thing, nil, "typing drops the id filter")
+        assertEqual(f.text, "Apple")
+        assertEqual(listedThings(HT), "i:7,i:8", "a typed name matches both")
+        -- Clear and Reset drop it too.
+        B:ShowHolding(7)
+        B:ClearFilters()
+        assertEqual(B:CurrentFilter().thing, nil, "Clear drops the id filter")
+        B:ShowHolding(7)
+        B:ResetView(true)
+        assertEqual(B:CurrentFilter().thing, nil, "Reset drops the id filter")
+        -- An emptied box drops it.
+        B:ShowHolding(7)
+        B:SetSearchText("")
+        assertEqual(B:CurrentFilter().thing, nil, "an empty box drops the id filter")
+      end)
+      HT.expanded = saved
+      B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+      if not ok then error(err, 0) end
+    end)
+  end)
+
+test("Save never stores the binding's id filter: the view keeps the plain name (#55)", function()
+  withPrefixPair(function()
+    local B = NS.Browser
+    local p = NS.db.profile
+    local savedViews = NS.Util.DeepCopy(p.savedViews)
+    local ok, err = pcall(function()
+      B:ShowHolding(7)
+      B:SaveView()
+      local v = p.savedViews.Holdings
+      assertEqual(v.thingKey, nil, "no transient key in the saved view")
+      assertEqual(v.search, "Apple", "the plain name, a substring search")
+      assertEqual(B:CurrentFilter().thing, "i:7", "saving leaves the live filter on the bar")
+    end)
+    p.savedViews = savedViews
     B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
     if not ok then error(err, 0) end
   end)
