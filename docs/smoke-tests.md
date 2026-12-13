@@ -3,7 +3,7 @@
 These are the in-client checks the headless suite cannot make: real `CHAT_MSG_LOOT` capture, the
 History window, the settings panel, the minimap button, combat locks and what the client draws. The
 pure logic is covered by `lua tests/run.lua` and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (see [testing.md](testing.md)). Run the
-suite on the live Retail client (Midnight 12.1.5, Interface 120105) and on WoW Forever (1.60.1,
+suite on the live Retail client (Midnight 12.1.7, Interface 120107) and on WoW Forever (1.60.1,
 Interface 16001) before tagging a release, after a `## Interface:` bump and after a `libs/` refresh; run the themes a change touches before calling that
 change done (see *Which themes to run* below). **Fully exit and restart the WoW client after
 checking out the branch** (new font and texture files are not seen by `/reload`); later steps may

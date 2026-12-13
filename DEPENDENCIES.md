@@ -13,7 +13,7 @@ or a documented command. Nothing is listed on a hunch.
 ## 1. Runtime (in-game) — what a player needs
 
 **World of Warcraft: Retail or WoW Forever.** One unsuffixed `LootHistory.toc` carries both
-numbers, `## Interface: 120107, 16001` (Retail 12.1.5 Midnight, WoW Forever 1.60.1), and no
+numbers, `## Interface: 120107, 16001` (Retail 12.1.7 Midnight, WoW Forever 1.60.1), and no
 load-gating line (toc-file-§3, the roster's `Retail · Forever`). Evidence: the TOC's first line,
 mirrored by the README's `[wow]` badge in its badge row and pinned by `tests/test_client_shape.lua`.
 What one client lacks (the warband bank, Mythic+ and the sources WoW Forever has no content for) is
@@ -120,9 +120,10 @@ python3 --version        # 3.8+ <- the seed tool and its cases
 - Packaging is done by the **CurseForge packager** from `.pkgmeta`, which pulls no externals —
   `.pkgmeta`'s header comment states plainly that libraries are vendored in-tree and shipped as-is. Nothing is
   fetched or compiled at package time.
-- The art under `media/` (`media/logos/*.tga|jpg|png`, `media/screenshots/*.png`, and the skin screenshots and showcases under
-  `media/screenshots/skins/`, made with LibKa0s's `tools/skin_gallery.py`) is committed
-  **assets, not dependencies**: nothing regenerates it, so no image tooling is needed. This addon
+- The art under `media/` (`media/logos/*.tga|jpg|png`, and the CurseForge showcase under `media/screenshots/`:
+  the captures in `captures/`, the rendered slides and GIF in `showcase/` and the shot list
+  `showcase.json`, made by the dev-copilot plugin's `/dev-copilot:wow-screenshot-showcase`) is committed
+  **assets, not dependencies**: nothing in this repo regenerates it, so no image tooling is needed here. This addon
   ships **no font and no icons of its own** — both arrive inside the vendored LibKa0s payload
   (`libs/LibKa0s/media/`), whose provenance and licenses are that library's to carry.
 - The generated docs are produced by tools already listed above —
