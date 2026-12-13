@@ -1973,7 +1973,7 @@ Total.
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
 
-### test_holdings_tip.lua (47)
+### test_holdings_tip.lua (48)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -2022,6 +2022,7 @@ Total.
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
+- HoldingsTip: while a simulation runs the player's own line reads as the sample "you" (LibKa0s#138)
 
 ### test_holdings_tip_paint.lua (25)
 
@@ -2195,6 +2196,13 @@ Total.
 - Tooltip placeholder: the sample draws the Warband line, an aged count and every container its settings show
 - Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 - Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
+
+### test_sample_you.lua (4)
+
+- SampleYou: the library's sample "you" for this client, with the player's real class
+- HolderLabel: while a simulation runs the player's own key reads as the sample "you"; keys stay real
+- Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
+- Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
 
 ### test_views.lua (31)
 
@@ -3873,7 +3881,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 47 |
+| test_holdings_tip.lua | 48 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3881,6 +3889,7 @@ Total.
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
+| test_sample_you.lua | 4 |
 | test_views.lua | 31 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
@@ -3952,4 +3961,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3361** |
+| **Total** | **3366** |

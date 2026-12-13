@@ -991,7 +991,12 @@ local SUMMARY_SOURCES = { { label = "Source", tip = "The three sources the most 
   { label = "Value", width = 110, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
   { label = "Share", width = 56, align = "RIGHT", tip = "Its part of everything the session earned." } }
 
-local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+-- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
+local function charName(char)
+  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
+  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
+end
 
 local function colorByte(v) return math.floor(v * 255 + 0.5) end
 

@@ -121,7 +121,12 @@ end
 -- The totals in gold, silver and copper ("1,466<g> 12<s>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
-local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+-- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
+local function charName(char)
+  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
+  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
+end
 
 local function starText(e)
   if not e.best then return "" end

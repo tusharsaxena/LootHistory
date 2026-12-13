@@ -148,6 +148,24 @@ function NS.SampleCrowd(n, seed)
   return Sim.SampleCrowd(SAMPLE_CLIENT, n, seed)
 end
 
+--- The sample "you" (LibKa0s#138, Sim minor 9, LibKa0s v1.132.0): the row that stands for the player
+--- wherever test mode or a simulation would draw the player's own name, the caller's own copy. Only the
+--- name and realm are the sample's; the class is the player's real one (the owner's ruling of
+--- 2026-12-13). No spec is passed: this addon draws none. nil without the library (or a Sim older than 9).
+function NS.SampleYou()
+  if not (Sim and Sim.SampleYouAs) then return nil end
+  local cf = NS.Compat.PlayerClassFile and NS.Compat.PlayerClassFile()
+  return Sim.SampleYouAs(SAMPLE_CLIENT, type(cf) == "string" and cf or nil, nil)
+end
+
+--- The sample "you" as a holder key, the shape NS.Util.PlayerKey gives on this client (`Name-Realm`
+--- on Retail, "First Surname" on WoW Forever); nil without the library. A label only: every key,
+--- store and "is this me" test keeps the real NS.Util.PlayerKey().
+function NS.SampleYouKey()
+  local you = NS.SampleYou()
+  return you and you.fullName or nil
+end
+
 -- ── the reference stubs (LibKa0s tests/test_sim_stub.lua) ────────────────────────────────────
 
 local NEEDS_LINE = "The simulator needs LibKa0s-Sim-1.0."

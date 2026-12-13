@@ -74,7 +74,12 @@ local function localized(cols)
   return out
 end
 
-local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+-- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
+local function charName(char)
+  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
+  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
+end
 
 local function placeName(place)
   if place == nil or place == "" then return L["Unknown"] end

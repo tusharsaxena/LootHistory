@@ -394,7 +394,8 @@ buildArrows()
 local function holderLabel(holder)
   if holder == NS.Constants.WARBAND_HOLDER then return NS.Constants.ACCOUNT.holder, NS.SkinRGB("sem.warbandAlt") end
   local e = NS.Holdings:View(holder)
-  return holder, NS.Analytics._classColor(e and e.meta and e.meta.classFile)
+  -- The drawn name: the sample "you" for the player's own key while a simulation runs (LibKa0s#138).
+  return NS.LedgerFormat.HolderLabel(holder), NS.Analytics._classColor(e and e.meta and e.meta.classFile)
 end
 
 -- Gold counts are copper and read as coins; everything else is a plain count.
