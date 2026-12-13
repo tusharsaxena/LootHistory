@@ -762,6 +762,56 @@ test("Browser: tab registry orders History, Insights, then registered tabs", fun
   assertEqual(names[1], "History"); assertEqual(names[2], "Insights")
 end)
 
+test("Browser: the Insights tab reads History Insights; its key stays Insights (#54)", function()
+  -- red under: the label renamed by renaming the key (every saved "Insights" view would be orphaned),
+  -- or the button, the Export title or the tab line still reading the key.
+  local labels = {}
+  for i, n in ipairs(B:Tabs()) do labels[i] = B:TabLabel(n) end
+  assertEqual(table.concat(labels, ","), "History,History Insights,Timeline,Holdings,Farm,Farm Insights")
+  assertTrue(B._tabSpec("Insights") ~= nil, "the key is unchanged")
+  assertEqual(B:TabLabel("Nope"), "Nope", "an unknown name reads as itself")
+  -- The Export title and the button read the label: a labeled test tab stands in for Insights, whose
+  -- pane this file cannot build.
+  local title
+  B:RegisterTab{ name = "ZLabel", label = "Z Label Tab", order = 98, build = function() end,
+    export = function(t) title = t end }
+  local ok, err = pcall(withSettings, { visibility = "always" }, function()
+    B:Show()
+    assertEqual(B:GetWindow().tabs.Insights.label:GetText(), "History Insights")
+    assertEqual(B:GetWindow().tabs.ZLabel.label:GetText(), "Z Label Tab")
+    B:SelectTab("ZLabel")
+    B:OpenExport()
+    assertEqual(title, "Export Z Label Tab")
+    B:SelectTab("History")
+    B:Hide()
+  end)
+  B:_UnregisterTabForTest("ZLabel")
+  if not ok then error(err, 0) end
+end)
+
+test("Browser: six tabs fit the minimum window width at their labels' widths (#54)", function()
+  -- red under: fixed 90 px buttons (History Insights cut off) or a strip wider than the window.
+  local ok, err = pcall(withSettings, { visibility = "always" }, function()
+    B:Show()
+    local tabs = B:GetWindow().tabs
+    -- A generous 8 px per character, wider than any skin's tab font draws.
+    local saved = {}
+    for name, tab in pairs(tabs) do
+      saved[name] = rawget(tab.label, "GetUnboundedStringWidth")
+      tab.label.GetUnboundedStringWidth = function(fs) return #(fs:GetText() or "") * 8 end
+    end
+    B:RelayoutTabs()
+    local w = tabs.Insights:GetWidth()
+    assertEqual(w, #"History Insights" * 8 + 24, "sized to its label")
+    assertEqual(tabs.Farm:GetWidth(), 90, "a short label keeps the stock width")
+    assertTrue(B:TabStripWidth() <= B:MinWidth() - 12, "the strip fits the minimum window inside its insets")
+    for name, tab in pairs(tabs) do tab.label.GetUnboundedStringWidth = saved[name] end
+    B:RelayoutTabs()
+    B:Hide()
+  end)
+  if not ok then error(err, 0) end
+end)
+
 test("Browser: a registered tab builds lazily and refreshes on select", function()
   -- Registered AFTER the window may already exist (earlier cases opened it), so this also pins the
   -- late path: the pane and tab button are created on the fly.

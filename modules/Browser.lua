@@ -240,6 +240,13 @@ local FILTERBAR_H, FILTER_GAP = 46, 8
 
 function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end; return out end
 function B:ActiveTab() return lastTab end
+-- What a tab's button, its Export title and its debug line call it: the spec's `label`, else its
+-- name. The name is the tab's stable key (saved views, SelectTab, CurrentFilter), so a renamed tab
+-- keeps its key and nobody's saved view moves (#54: "Insights" reads History Insights).
+function B:TabLabel(name)
+  local spec = tabSpecs[name]
+  return (spec and spec.label) or tostring(name)
+end
 -- A registered tab's spec (nil for none): how modules/BrowserViews.lua reads the registry this file owns.
 function B._tabSpec(name) return tabSpecs[name] end
 
@@ -322,10 +329,19 @@ function B:SelectTab(name)
   if tabSpecs[name].refresh then tabSpecs[name].refresh() end
   B:UpdateFooter()
   B:UpdateDbSize()
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", tostring(name)) end
+  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabLabel(name)) end
 end
 
--- Strip on first call, missing buttons, then every button placed by index (late tabs re-flow it).
+-- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: six tabs,
+-- "History Insights" among them, fit the minimum window in every skin's font; TabStripWidth pins it).
+local TAB_W, TAB_PAD, TAB_GAP = 90, 24, 4
+local function tabWidth(tab)
+  local fs = tab.label
+  local w = fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth()) or 0
+  return math.max(TAB_W, math.ceil(tonumber(w) or 0) + TAB_PAD)
+end
+
+-- Strip on first call, missing buttons, then every button placed left to right (late tabs re-flow it).
 local function LayoutTabButtons()
   local strip = frame.tabStrip
   if not strip then
@@ -335,12 +351,13 @@ local function LayoutTabButtons()
     strip:SetHeight(SKIN.tabStripH)
     frame.tabStrip, frame.tabs = strip, {}
   end
-  for i, name in ipairs(tabOrder) do
+  local x = 0
+  for _, name in ipairs(tabOrder) do
     local tab = frame.tabs[name]
     if not tab then
-      tab = CreateFrame("Button", nil, strip); tab:SetSize(90, SKIN.tabStripH)
+      tab = CreateFrame("Button", nil, strip); tab:SetSize(TAB_W, SKIN.tabStripH)
       tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-      tab.label:SetPoint("CENTER"); tab.label:SetText(name)
+      tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(name))
       tab:SetScript("OnClick", function() B:SelectTab(name) end)
       -- The skin's Tab: backing, edge, underline and label, repainted by the library on a switch.
       -- SelectTab moves the selection. The tokens are tab.*, drawn for this backing, so tab.text
@@ -349,9 +366,25 @@ local function LayoutTabButtons()
       NS.Skin.Tab(tab, { text = tab.label, selected = name == lastTab })
       frame.tabs[name] = tab
     end
-    tab:ClearAllPoints(); tab:SetPoint("LEFT", (i - 1) * 94, 0)
+    local w = tabWidth(tab)
+    tab:SetWidth(w)
+    tab:ClearAllPoints(); tab:SetPoint("LEFT", x, 0)
+    x = x + w + TAB_GAP
   end
+  strip.used = x - TAB_GAP
 end
+
+--- The tab strip's drawn width (every button and the gaps between them), 0 before the window is built.
+function B:TabStripWidth()
+  return frame and frame.tabStrip and frame.tabStrip.used or 0
+end
+
+--- Lay the tab buttons out again at their labels' current widths: a skin's font moves them, so a
+--- skin switch re-runs it.
+function B:RelayoutTabs()
+  if frame and frame.tabStrip then LayoutTabButtons() end
+end
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() B:RelayoutTabs() end) end
 
 -- Meant for file load, before the window is built; a later call creates the pane + button on the spot.
 function B:RegisterTab(spec)
@@ -472,12 +505,12 @@ end
 -- other (modules/Sim.lua refuses a start in test mode; BrowserTable refuses test mode while one
 -- runs), so at most one strip shows. A strip takes room, so the body below the title bar moves down
 -- by its BodyOffset while it shows and back up when it goes (relayBody).
--- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition. The Farm tab
--- shows the farm part's sample (#51, F77), so on that tab the farm part alone turns the strip on
+-- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition. The farm tabs
+-- show the farm part's sample (#51, F77), so on them the farm part alone turns the strip on
 -- too; B:SelectTab and B:OnFarmSampleChanged call this, so the mark follows the tab and the part.
 local function testShown()
   if NS.BrowserTable and NS.BrowserTable.testMode then return true end
-  return lastTab == "Farm" and NS.State ~= nil and NS.State.testFarm ~= nil
+  return B.FARM_TABS[lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
 end
 
 function B:UpdateTestStrip()
@@ -559,7 +592,9 @@ B:RegisterTab{ name = "History", order = 10,
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
-B:RegisterTab{ name = "Insights", order = 20,
+-- History Insights (#54): the label is the new name, the key stays "Insights", so the saved views keyed
+-- by it, every CurrentFilter("Insights") and the [Insights] debug lines need no migration.
+B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,

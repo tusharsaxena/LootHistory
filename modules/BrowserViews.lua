@@ -17,7 +17,9 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- Per-tab filters (spec §8.0). The bar is one window-wide singleton; a tab that does not honor a
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
--- Insights). Keys are B._dd's keys plus "search" and "export".
+-- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
+-- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing);
+-- the controls it keeps stay where they are, so the bar still never reflows.
 local GRAY_ALPHA = 0.4
 
 function B._filterHonored(spec, key)
@@ -27,19 +29,21 @@ end
 
 -- SetEnabled where the widget has it (Buttons: the dropdowns, Export); Enable/Disable otherwise
 -- (an EditBox), so a grayed control also stops taking input rather than only looking dim.
-local function setHonored(ctl, on)
+local function setHonored(ctl, on, hide)
   if not ctl then return end
   if ctl.SetEnabled then ctl:SetEnabled(on)
   elseif on and ctl.Enable then ctl:Enable()
   elseif not on and ctl.Disable then ctl:Disable() end
-  if ctl.SetAlpha then ctl:SetAlpha(on and 1 or GRAY_ALPHA) end
+  if ctl.SetAlpha then ctl:SetAlpha((on or hide) and 1 or GRAY_ALPHA) end
+  if ctl.SetShown then ctl:SetShown(on or not hide) end
 end
 
 function B:ApplyTabFilters(name)
   local spec = B._tabSpec(name)
-  for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key)) end
-  setHonored(self._search, B._filterHonored(spec, "search"))
-  setHonored(self._exportBtn, B._filterHonored(spec, "export"))
+  local hide = spec ~= nil and spec.hideUnhonored == true
+  for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key), hide) end
+  setHonored(self._search, B._filterHonored(spec, "search"), hide)
+  setHonored(self._exportBtn, B._filterHonored(spec, "export"), hide)
   -- The Search box's suggestion list belongs to the tab that filled it: a switch closes it, and the
   -- next keystroke asks the new tab (B:Suggest).
   if self._autocomplete then self._autocomplete:Close() end
@@ -212,11 +216,15 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- Whether `tab` shows a test-mode sample: every tab under the history part, and the Farm tab under
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and the Farm Insights tab.
+local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
+B.FARM_TABS = FARM_TABS
+
+-- Whether `tab` shows a test-mode sample: every tab under the history part, and the farm tabs under
 -- the farm part too (#51, F77), whose sample sessions belong to the sample's characters.
 local function previewing(tab)
   if NS.BrowserTable and NS.BrowserTable.testMode then return true end
-  return tab == "Farm" and NS.State ~= nil and NS.State.testFarm ~= nil
+  return FARM_TABS[tab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
 end
 
 local function initialFor(tab)
@@ -224,16 +232,17 @@ local function initialFor(tab)
   return savedViewOrStock(tab), "current"
 end
 
---- The farm part of test mode published or cleared its sample (#51, F77): the Farm tab's parked
---- state goes, and a Farm tab on the bar opens again on its opening state (every character while the
+--- The farm part of test mode published or cleared its sample (#51, F77): the farm tabs' parked
+--- states go, and a farm tab on the bar opens again on its opening state (every character while the
 --- sample shows, so no sample session hides behind "Current").
 function B:OnFarmSampleChanged()
-  live.Farm = nil
-  -- The Farm tab's Test mark follows the farm part (#51, F77 review).
+  for tab in pairs(FARM_TABS) do live[tab] = nil end
+  -- The farm tabs' Test mark follows the farm part (#51, F77 review).
   self:UpdateTestStrip()
-  if not (B:GetWindow() and B:ActiveTab() == "Farm") then return end
+  local active = B:ActiveTab()
+  if not (B:GetWindow() and FARM_TABS[active]) then return end
   self:RefreshFilterOptions()
-  self:ApplyView(initialFor("Farm"))
+  self:ApplyView(initialFor(active))
 end
 
 function B._forgetLive(tab)
@@ -582,11 +591,11 @@ function B:ShowHolding(itemID)
   return true
 end
 
--- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
--- Insights"). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Route the Export button to the active tab's modal (issue #15), titled after the tab's label ("Export
+-- History Insights", #54). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
-  local title = "Export " .. tostring(B:ActiveTab())
+  local title = "Export " .. B:TabLabel(B:ActiveTab())
   local s = B._tabSpec(B:ActiveTab())
   if s and s.export then return s.export(title) end
 end

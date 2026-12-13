@@ -1160,7 +1160,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 24
+- Database: a fresh store at schemaVersion 0 walks every step to 25
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1255,7 +1255,7 @@ Total.
 - browser: 'Only in combat' hides the window when combat ends
 - browser: History's lock gates the resize grip as well as the title-bar drag
 
-### test_browser.lua (81)
+### test_browser.lua (83)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1317,6 +1317,8 @@ Total.
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
 - Browser: tab registry orders History, Insights, then registered tabs
+- Browser: the Insights tab reads History Insights; its key stays Insights (#54)
+- Browser: six tabs fit the minimum window width at their labels' widths (#54)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting
 - Browser: the default view floors items at the minimum-quality setting
@@ -2207,7 +2209,7 @@ Total.
 - Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
 - Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
 
-### test_views.lua (31)
+### test_views.lua (32)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2240,6 +2242,7 @@ Total.
 - Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
+- Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
 
 ### test_panel.lua (45)
 
@@ -3054,7 +3057,7 @@ Total.
 
 ### test_farm_tab.lua (43)
 
-- FarmTab: registered at order 50, after Timeline and Holdings
+- FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights
 - FarmTab: honors Search, Character, Zone and Export; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
@@ -3098,19 +3101,20 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_insights_view.lua (13)
+### test_farm_insights_view.lua (14)
 
-- FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
-- FarmInsights view: the switch is part of the tab's saved view
+- FarmInsights tab: its own header tab after Farm, built the first time it shows
+- FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters
+- FarmInsights tab: the Measure is part of the tab's saved view, apart from the Farm tab's
 - FarmInsights view: tiles, tables and the trend over every character's sessions
-- FarmInsights view: the shared Character, Zone and Search filters narrow it
+- FarmInsights view: the tab's Character, Zone and Search filters narrow it
 - FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
 - FarmInsights view: the trend's scale and its average line's height
 - FarmInsights view: on Net with the costs above the earnings the average line hides
 - FarmInsights view: the average line draws above the trend's columns
 - FarmInsights view: no sessions to sum shows the empty line alone
-- FarmInsights view: a By zone row's click filters the tab to that zone and subzone
-- FarmInsights view: the best tile's click opens that session's summary
+- FarmInsights view: a By zone row's click opens the Farm tab filtered to that zone and subzone
+- FarmInsights view: the best tile's click opens the Farm tab on its zone and its summary
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
 - export views: Farm insights book has Summary, By zone, Top items, Money
 
@@ -3877,7 +3881,7 @@ Total.
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
-| test_browser.lua | 81 |
+| test_browser.lua | 83 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
@@ -3910,7 +3914,7 @@ Total.
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
 | test_sample_you.lua | 4 |
-| test_views.lua | 31 |
+| test_views.lua | 32 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -3946,7 +3950,7 @@ Total.
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
 | test_farm_tab.lua | 43 |
-| test_farm_insights_view.lua | 13 |
+| test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
 | test_toast_item_icon.lua | 10 |
@@ -3982,4 +3986,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3383** |
+| **Total** | **3387** |
