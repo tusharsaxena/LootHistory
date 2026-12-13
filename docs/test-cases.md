@@ -2633,7 +2633,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (41)
+### test_libka0s_releases.lua (42)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2676,6 +2676,7 @@ Total.
 - v1.130.1: no vendored minor moved, and the kit is revision 74
 - v1.131.0: the vendored minors and the kit revision match the release
 - v1.131.1: SimPanelRender is 7 and no other Sim minor moved
+- v1.132.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3902,7 +3903,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 41 |
+| test_libka0s_releases.lua | 42 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3951,4 +3952,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3360** |
+| **Total** | **3361** |

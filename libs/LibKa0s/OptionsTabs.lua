@@ -66,7 +66,9 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- moved out, unchanged, to OptionsHeader.lua (the seam CLAUDE.md's census named); no behavior change.
 -- Minor 18 (Ka0s Loot History feedback round 2, F32): O.PageBanner holds up to FOUR `acts` beside the
 -- picker, U-08d's cap moved from three; still one row of equal cells (options-ui-§14).
-local TABS_MINOR = 18
+-- Minor 19 (LK-TABS of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH, PrettyChat#21): a tab spec's
+-- `muted`, a grayed label applied after the measurement, so the strip's geometry never moves.
+local TABS_MINOR = 19
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__tabsMinor and lib.__tabsMinor >= TABS_MINOR
@@ -178,6 +180,10 @@ local PANEL_SEAM_U = 0.64
 -- Per-state geometry, all of it OPie's. The label rides 2px higher on the selected tab, and the
 -- dark backing stops 3px lower, so a selected tab reads as standing slightly proud of the row.
 local TAB_LABEL_Y = { [false] = 6,   [true] = 8   }
+-- A muted tab's label alpha (minor 19). An alpha and not a color, because a skin owner's paint
+-- colors the label (`tab.text`, `tab.onText`) and would put any color back, while no paint touches
+-- the label's own alpha; so the dim holds on every skin and across a skin switch.
+local TAB_MUTED_ALPHA = 0.5
 local TAB_BG_TOP  = { [false] = -15, [true] = -12 }
 -- The hover glow and the selected glow are the same gradient at different heights; which of the
 -- two is visible is a color-texture toggle, not a Show/Hide, because they live on different
@@ -360,13 +366,27 @@ end
 
 --- The other half of how the two states differ: the selected tab lifts its label 2px and brightens
 --- the font. Applied AFTER the label has been measured, never before.
-local function setTabFont(b, active)
+---
+--- A MUTED tab (minor 19, the spec's `muted`) is grayed here too, after the measurement for the same
+--- reason: unselected it takes the client's disabled small font, and in either state its label is
+--- dimmed to TAB_MUTED_ALPHA. The selected one keeps the selected font, so it still reads as the
+--- selected tab (a gray escape in the label would make it read as unselected). The alpha is set on
+--- every dress, 1 when not muted, because a pooled button may have been a muted tab a moment ago.
+local function setTabFont(b, active, muted)
   local fs = b.GetFontString and b:GetFontString()
   if fs and fs.SetPoint then
     if fs.ClearAllPoints then fs:ClearAllPoints() end
     fs:SetPoint("BOTTOM", 0, TAB_LABEL_Y[active])
   end
-  if active then b:SetNormalFontObject(_G.GameFontHighlightSmall) end
+  if active then
+    b:SetNormalFontObject(_G.GameFontHighlightSmall)
+  elseif muted then
+    b:SetNormalFontObject(_G.GameFontDisableSmall or _G.GameFontNormalSmall)
+  end
+  -- On the label this file made (setTabLabel), never on what GetFontString answers: where that is
+  -- not a FontString (an inert stub answers the button), the alpha would dim the whole tab.
+  local label = b.__ka0sTabLabel
+  if label and label.SetAlpha then label:SetAlpha(muted and TAB_MUTED_ALPHA or 1) end
 end
 
 --- The page's content box (options-ui-§13): the client's inner-frame art, spanning the content
@@ -791,7 +811,7 @@ function lib.__AttachTabs(O, d)
     -- the unselected atlas, so neither can move when the player clicks a different tab.
     setTabLabel(b, tab.label)
     local width = labelWidth(b.GetFontString and b:GetFontString())
-    setTabFont(b, active)
+    setTabFont(b, active, tab.muted == true)
     dressTabArt(b, active)
     skinTab(b, active)
 
@@ -1020,8 +1040,10 @@ function lib.__AttachTabs(O, d)
 
   --- A pinned tab strip in the page's chrome band (options-ui-§13). One tab per section.
   ---
-  --- `spec` = { tabs = { { key, label, tooltip } }, value, onSelect }. Returns the buttons in
-  --- tab order, or nil having drawn nothing.
+  --- `spec` = { tabs = { { key, label, tooltip, muted } }, value, onSelect }. Returns the buttons in
+  --- tab order, or nil having drawn nothing. `muted = true` (minor 19) grays the tab's label and
+  --- changes nothing else: the tab is placed, measured, selectable and clickable as ever. The strip
+  --- reads it at render time, so a host whose muted state changes redraws the strip.
   function O.TabStrip(ctx, spec)
     spec = lib.__GateTabSpec(spec)   -- minor 16: tabs for another client are never built
     if not (ctx and ctx.chrome and spec and type(spec.tabs) == "table" and #spec.tabs > 0) then

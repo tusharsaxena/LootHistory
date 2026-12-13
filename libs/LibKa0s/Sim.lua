@@ -112,7 +112,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- Minor 8 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): panel.close also
 -- takes the string "session", pinned only while a session runs (SimPanel minor 13, SimPanelRender
 -- minor 6), so a host stops pinning by hand around its start and stop. true and false are unchanged.
-local MAJOR, MINOR = "LibKa0s-Sim-1.0", 8
+-- Minor 9 (LibKa0s#138): SAMPLE_YOU, SampleYou and SampleYouAs, the sample "you" a test or sim draws
+-- for the player, so no capture shows the real character's name or realm.
+local MAJOR, MINOR = "LibKa0s-Sim-1.0", 9
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -438,6 +440,55 @@ function lib.Sample(client)
     out[i] = c
   end
   return out
+end
+
+-- -- THE SAMPLE "YOU" (minor 9, LibKa0s#138) --------------------------------------------------
+--
+-- One row per client that stands for the player wherever a test mode, a sim or a showcase would
+-- name them, so no capture carries the real character's name or realm. The owner's ruling of
+-- 2026-12-13 (Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH/, LK-138): only the name and realm
+-- come from the sample; the class and spec stay the player's real ones, so the row has none and
+-- SampleYouAs takes the real pair. A host swaps at the display edge, never in a self-detection key
+-- (an "is this me" compare keeps the real name). The convention above binds it; it is nobody among
+-- the five or the crowd. Read-only by contract, as SAMPLE is.
+
+lib.SAMPLE_YOU = {
+  retail = { name = "Sampleself", realm = "Samplerealm", fullName = "Sampleself-Samplerealm" },
+  forever = { name = "Sampleself", surname = "Mockmirror", realm = "Samplerealm", fullName = "Sampleself Mockmirror" },
+}
+
+local function copyYou(client)
+  local c = {}
+  for k, v in pairs(lib.SAMPLE_YOU[client]) do c[k] = v end
+  return c
+end
+
+--- A copy of one client's sample "you", which the caller owns: `name`, `realm`, `fullName`, and
+--- Forever's `surname`. No class or spec: those stay the player's (SampleYouAs). `client` as
+--- Sample takes it.
+--- @param client string|nil
+--- @return table
+function lib.SampleYou(client)
+  return copyYou(clientOf(client, "SampleYou"))
+end
+
+--- The player's display identity in a test or sim: SampleYou(client)'s name and realm with the
+--- player's REAL `classFile` and spec, the spec as the client keys it (Retail's `specID`, Forever's
+--- talent `tree`). Either may be nil, and is then absent from the row. A copy the caller owns.
+--- @param client string|nil
+--- @param classFile string|nil
+--- @param spec number|nil
+--- @return table
+function lib.SampleYouAs(client, classFile, spec)
+  client = clientOf(client, "SampleYouAs")
+  if classFile ~= nil and type(classFile) ~= "string" then
+    error("SampleYouAs: classFile must be a string or nil, got " .. tostring(classFile), 2)
+  end
+  if spec ~= nil and type(spec) ~= "number" then error("SampleYouAs: spec must be a number or nil, got " .. tostring(spec), 2) end
+  local c = copyYou(client)
+  c.classFile = classFile
+  c[client == "forever" and "tree" or "specID"] = spec
+  return c
 end
 
 -- -- THE CROWD (minor 5, LibKa0s#104) ---------------------------------------------------------

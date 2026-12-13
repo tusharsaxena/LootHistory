@@ -69,6 +69,31 @@
 --                badge, so hover-out and every skin switch repaint it. `false`/nil puts `icon.tint`
 --                back; a token the owner's skin cannot answer (or no skin owner) rests in `icon.tint`.
 --
+-- ── THE MINIMIZE MARK AND THE FOLD (minor 5, LibKa0s#137) ──────────────────────────────────────
+--
+-- Multi Meters drew the collection's one minimize control by hand (its HeaderControls' ladder, its
+-- ApplyMinimized, its grip handover with the lock). LibKa0s#137 moves it here, opt-in, so any window
+-- (the HUDs first) can carry it without copying that code:
+--
+--   THE MARK     `spec.minimize = { fold, get, onClick, shown, tip, expandTip }` on HeaderButtons: a
+--                stock extra keyed "minimize", inward of settings (left to right EXTRAS . MINIMIZE .
+--                SETTINGS . CLOSE, Multi Meters' order). Two states, two faces: the `minimise` art
+--                (glyph "-") while expanded, the `expand` art (glyph "+") while folded, and the tip
+--                says what a click does ("Minimize window" / "Expand window"). `btn:SetMinimized(on)`
+--                swaps both; `btn:GetMinimized()` reads it. It is an ordinary HeaderButton otherwise,
+--                so it is painted, hovered, recorded for the skin switch and replayed by S.Header
+--                exactly as every other extra (`hb.right`), never by a path of its own.
+--   THE FOLD     `lib.Fold(frame, spec)`: collapse a window to its header and back. Folding stores the
+--                expanded height, sets the frame to the header's height (unless `resize = false`, a
+--                host such as Multi Meters that re-pins its own anchors in `onFold`), hides the body
+--                and the resize grip, and calls `onFold(host, folded, changed)`. The frame itself is
+--                never hidden and never made unmovable, so the header still drags it. The state is
+--                the host's: `get(host)` and `set(host, folded)`, the lock pattern, so it persists in
+--                the host's profile. A window with secure children (`secure = true`) refuses a fold or
+--                an expand under InCombatLockdown() with one line (`onRefuse`, else UIErrorsFrame); any
+--                other window folds in combat. The grip has two authors (the fold and the host's
+--                lock): it shows only while expanded and `gripShown(host)` agrees.
+--
 -- A file of the Widgets major, paired on the shell's minor with the same multi-file idiom as
 -- WidgetsCopyWindow.lua. Depends on LibStub and the Widgets shell; Core, Media, Skin and Tooltip are
 -- resolved at call time, and each is optional.
@@ -85,7 +110,11 @@ if not lib then return end
 -- (`SetShownState`, `GetShownState`, `spec.onLayout`, `hb:Relayout()`); HEADER gains BADGE and BADGE_ART;
 -- `SetArt(icon, texCoord)` and `GetArt()` swap an art mark's face and crop at run time (review fix).
 -- Minor 4 (Ka0s Loot History #45, F50): a mark's rest tint (`SetTint`, `GetTint`).
-local HEADER_MINOR = 4
+-- Minor 5 (LK-137 of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH, LibKa0s#137): the stock
+-- minimize mark (`spec.minimize`, `hb.minimize`, `btn:SetMinimized`, `btn:GetMinimized`) and the fold
+-- helper `lib.Fold(frame, spec)`; HEADER_STRINGS gains MINIMIZE_TIP, EXPAND_TIP, MINIMIZE_GLYPH,
+-- EXPAND_GLYPH and FOLD_COMBAT.
+local HEADER_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -104,7 +133,10 @@ local BADGE, BADGE_ART = 16, 10
 lib.HEADER = { SIZE = SIZE, ART = ART, PAD = PAD, GAP = GAP, BADGE = BADGE, BADGE_ART = BADGE_ART }
 
 --- The strip's own words, keyed for a host's `spec.L` override (rawget, as every library string).
-lib.HEADER_STRINGS = { SETTINGS_TIP = "Open settings", SETTINGS_GLYPH = "*" }
+lib.HEADER_STRINGS = { SETTINGS_TIP = "Open settings", SETTINGS_GLYPH = "*",
+  -- the minimize mark's two states and the fold's combat refusal (minor 5): Multi Meters' words
+  MINIMIZE_TIP = "Minimize window", EXPAND_TIP = "Expand window", MINIMIZE_GLYPH = "-", EXPAND_GLYPH = "+",
+  FOLD_COMBAT = "Can't minimize or expand this window in combat." }
 
 -- Ka0s Default's `icon.tint` and `text.link` (SR-L3), for a window with no registered skin owner.
 local REST = { 0.7, 0.7, 0.72 }
@@ -316,6 +348,23 @@ local function setShownState(self, on)
   if changed and type(hb) == "table" and type(hb.Relayout) == "function" then hb:Relayout() end
 end
 
+--- `btn:SetMinimized(on)` (minor 5), the minimize mark's two states: folded, the `expand` art (else
+--- the EXPAND glyph) and the expand tip; expanded, the `minimise` art (else the MINIMIZE glyph) and
+--- the minimize tip. Repainted at once, and an open tooltip re-reads its words.
+local function setMinimized(self, on)
+  local down = on and true or false
+  local w = self.__minWords or {}
+  self.__minimized = down
+  self.__tip = down and w.expand or w.minimize
+  if self.icon then
+    setArt(self, down and "expand" or "minimise")
+  elseif self.label then
+    self.label:SetText((down and w.expandGlyph or w.minimizeGlyph) or "")
+  end
+  paint(self, self.__hot == true)
+  if self.__hot then showTip(self) end
+end
+
 --- One header mark (minor 1): a SIZE-square Button with `spec.icon`'s art at ART, out of the owner's
 --- copy; without the art, `spec.label` as a word `spec.width` wide, else `spec.glyph`. Painted by the
 --- one path above; `spec.tip` (also `b.__tip`, read on each hover) is its tooltip. Minor 3: `badge`
@@ -416,6 +465,43 @@ local function buildClose(bar, spec)
   return tipClose(make(bar, onClose, spec.owner), spec)
 end
 
+--- Call `fn(...)` under pcall (minor 5): its first answer, or nil with the error handed to the
+--- client's handler, so a host callback that raises never breaks the click that ran it.
+local function call(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local ok, a = pcall(fn, ...)
+  if ok then return a end
+  if type(geterrorhandler) == "function" then geterrorhandler()(a) end
+  return nil
+end
+
+--- The minimize mark (minor 5), or nil when `spec.minimize` is not a table: the stock `minimise` /
+--- `expand` art with the `-` / `+` glyphs under it, its words from `spec.minimize` or `spec.L`. A click
+--- runs `minimize.onClick(btn, button)` when the host gave one, else toggles `minimize.fold`; the
+--- first face reads the fold, else `minimize.get()`.
+local function buildMinimize(bar, spec)
+  local m = spec.minimize
+  if type(m) ~= "table" then return nil end
+  local fold = type(m.fold) == "table" and rawget(m.fold, "__isFold") == true and m.fold or nil
+  local words = { minimize = m.tip or text(spec, "MINIMIZE_TIP"), expand = m.expandTip or text(spec, "EXPAND_TIP"),
+    minimizeGlyph = text(spec, "MINIMIZE_GLYPH"), expandGlyph = text(spec, "EXPAND_GLYPH") }
+  local onClick = m.onClick
+  local b = lib.HeaderButton(bar, { owner = spec.owner, icon = "minimise", glyph = words.minimizeGlyph,
+    tip = words.minimize, shown = m.shown, onClick = function(btn, button)
+      if type(onClick) == "function" then return onClick(btn, button) end
+      if fold then fold:Toggle() end
+    end })
+  if not b then return nil end
+  b.__minWords = words
+  b.SetMinimized = setMinimized
+  b.GetMinimized = function(self) return self.__minimized == true end
+  local down
+  if fold then down = fold:IsFolded() else down = call(m.get) end
+  setMinimized(b, down)
+  if fold then fold:Attach(b) end
+  return b
+end
+
 --- The settings mark, or nil for a companion (minor 2) or where the window opted out (`settings =
 --- false`, with its reason).
 local function buildSettings(bar, spec)
@@ -492,6 +578,12 @@ end
 ---   hideOnSettings frame    optional: hidden before settings opens (a FULLSCREEN window)
 ---   settingsTip    string   optional: the settings mark's tooltip (default HEADER_STRINGS.SETTINGS_TIP)
 ---   closeTip       string   optional: the close mark's tooltip (default Tooltip's CloseTip(owner), "Close")
+---   minimize       table    optional (minor 5): the stock minimize mark, inward of settings, keyed
+---                           "minimize": { fold = a lib.Fold controller (the click toggles it and it
+---                           keeps the face), get = fn() -> folded (the first face, without a fold),
+---                           onClick = fn(btn, button) (replaces the fold's toggle), shown = false
+---                           (built hidden), tip, expandTip (the two tooltips) }. Faces: `minimise`
+---                           art or MINIMIZE_GLYPH expanded, `expand` art or EXPAND_GLYPH folded.
 ---   extras         table    { { key, icon, label, width, glyph, tip, onClick, badge, texCoord,
 ---                           shown }, ... }, left to right; every mark shows its `tip` (`tips = false`
 ---                           is retired, accepted unread); `badge`, `texCoord` and `shown` (minor 3)
@@ -505,7 +597,8 @@ end
 ---   frame          frame    the window; `frame.headerButtons` is set to the answer (else `bar`'s)
 ---   L              table    optional locale override, keyed to HEADER_STRINGS (and CLOSE_TIP)
 ---
---- @return table  { close, settings, extras = { [key] = btn }, order = { keys, left to right },
+--- @return table  { close, settings, minimize (minor 5, or nil), extras = { [key] = btn },
+---                  order = { keys, left to right },
 ---                  offsets = { [key] = x from the corner, negative }, right = { { frame, x }, ... }
 ---                  outermost first for S.Header, optOut = the reason or nil,
 ---                  companion = true for a companion (minor 2), else nil,
@@ -517,9 +610,14 @@ function lib.HeaderButtons(bar, spec)
   local hb = newAnswer(spec)
   hb.settings = buildSettings(bar, spec)
   hb.close = buildClose(bar, spec)
+  hb.minimize = buildMinimize(bar, spec)
   local list = {}
   if hb.close then list[1] = { key = "close", btn = hb.close } end
   if hb.settings then list[#list + 1] = { key = "settings", btn = hb.settings } end
+  if hb.minimize then
+    hb.minimize.__strip = hb
+    list[#list + 1] = { key = "minimize", btn = hb.minimize }
+  end
   local extras = type(spec.extras) == "table" and spec.extras or {}
   for i = #extras, 1, -1 do
     local x = extras[i]
@@ -539,4 +637,155 @@ function lib.HeaderButtons(bar, spec)
   local host = spec.frame or bar
   if type(host) == "table" then host.headerButtons = hb end
   return hb
+end
+
+-- ── the fold (minor 5, LibKa0s#137) ─────────────────────────────────────────────────────────────
+
+local FOLD = {}
+FOLD.__index = FOLD
+
+--- `v` as a usable height: a finite number above zero that is not a secret, else nil.
+local function readable(v)
+  if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+  if type(v) ~= "number" or v ~= v or v <= 0 or v == math.huge then return nil end
+  return v
+end
+
+local function inCombat() return type(InCombatLockdown) == "function" and InCombatLockdown() == true end
+
+--- Whether this window may not fold now: it hosts secure children and the client is in combat.
+local function barred(fold)
+  local secure = fold.spec.secure
+  if type(secure) == "function" then secure = call(secure, fold.host) end
+  return secure == true and inCombat()
+end
+
+--- Say the combat refusal once: the host's `onRefuse(host, words)`, else the client's error line.
+local function refuse(fold)
+  local spec = fold.spec
+  local words = text(spec, "FOLD_COMBAT")
+  if type(spec.onRefuse) == "function" then return call(spec.onRefuse, fold.host, words) end
+  local ui = UIErrorsFrame
+  if type(ui) == "table" and type(ui.AddMessage) == "function" then ui:AddMessage(words, 1, 0.1, 0.1) end
+end
+
+--- `spec.body`: one frame, or a list of them.
+local function eachBody(body, fn)
+  if type(body) ~= "table" then return end
+  if type(body.SetShown) == "function" or type(body.Hide) == "function" then return fn(body) end
+  for _, f in ipairs(body) do if type(f) == "table" then fn(f) end end
+end
+
+local function show(f, on)
+  if type(f.SetShown) == "function" then return f:SetShown(on) end
+  if on then f:Show() else f:Hide() end
+end
+
+--- The height the window takes folded: `spec.header` (a number or fn(host, frame)), else nil.
+local function headerHeight(fold)
+  local h = fold.spec.header
+  if type(h) == "function" then h = call(h, fold.host, fold.frame) end
+  return readable(h)
+end
+
+--- Resize for `down`: folding remembers the height it leaves (unless it already is the header's)
+--- and takes the header's; expanding a window this fold shrank gives the remembered height back.
+local function resize(fold, down)
+  local f = fold.frame
+  if fold.spec.resize == false or type(f.SetHeight) ~= "function" then return end
+  if down then
+    local h = headerHeight(fold)
+    if not h then return end
+    local cur = type(f.GetHeight) == "function" and readable(f:GetHeight()) or nil
+    if cur and math.abs(cur - h) > 0.5 then fold.__expanded = cur end
+    return f:SetHeight(h)
+  end
+  if fold.__laid == true and fold.__expanded then f:SetHeight(fold.__expanded) end
+end
+
+--- Lay the window out for `down`: the height, the body, the grip, the mark, then `onFold`.
+local function lay(fold, down)
+  local spec = fold.spec
+  local changed = fold.__laid ~= down
+  resize(fold, down)
+  eachBody(spec.body, function(f) show(f, not down) end)
+  local grip = spec.grip
+  if type(grip) == "table" then
+    local want = not down
+    if want and type(spec.gripShown) == "function" then want = call(spec.gripShown, fold.host) ~= false end
+    show(grip, want)
+  end
+  fold.__laid = down
+  local mark = fold.mark
+  if type(mark) == "table" and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
+  call(spec.onFold, fold.host, down, changed)
+end
+
+--- `fold:IsFolded()`: the host's state (`get(host)`), else the fold's own.
+function FOLD:IsFolded()
+  if type(self.spec.get) == "function" then return call(self.spec.get, self.host) and true or false end
+  return self.__folded == true
+end
+
+--- `fold:Apply()`: lay the window out from the state, writing nothing (a host re-applying its config
+--- calls it last, so a re-laid body or height is folded again). Answers false, laying nothing, while
+--- a secure window is in combat.
+function FOLD:Apply()
+  if barred(self) then return false end
+  lay(self, self:IsFolded())
+  return true
+end
+
+--- `fold:Set(folded)`: write the state through `set(host, folded)` and lay it out. A secure window in
+--- combat refuses with one line and answers false; otherwise answers true.
+function FOLD:Set(folded)
+  local down = folded and true or false
+  if barred(self) then
+    refuse(self)
+    return false
+  end
+  self.__folded = down
+  call(self.spec.set, self.host, down)
+  lay(self, down)
+  return true
+end
+
+--- `fold:Toggle()`: Set the opposite of IsFolded.
+function FOLD:Toggle() return self:Set(not self:IsFolded()) end
+
+--- `fold:Attach(mark)`: the minimize mark this fold keeps the face of (HeaderButtons does this).
+function FOLD:Attach(mark)
+  self.mark = mark
+  if type(mark) == "table" and type(mark.SetMinimized) == "function" then mark:SetMinimized(self:IsFolded()) end
+end
+
+--- `fold:ExpandedHeight()`: the height the last fold left, nil before one; a host saving its size
+--- while folded saves this instead of the header's height.
+function FOLD:ExpandedHeight() return self.__expanded end
+
+--- Fold a window to its header and back (minor 5, LibKa0s#137). Nothing is laid out until the first
+--- `Apply`, `Set` or `Toggle`; a host applies once after building the window.
+---
+---   header     number|fn  the folded height, or fn(host, frame) -> it (the band and its edges)
+---   body       frame|list hidden while folded (the body, a column-header strip, a notice)
+---   grip       frame      the resize grip: hidden while folded, shown expanded when `gripShown` agrees
+---   gripShown  fn         optional: gripShown(host) -> false keeps the grip hidden expanded (a lock)
+---   get, set   fn         the state in the host's profile: get(host) -> folded, set(host, folded)
+---   host       any        handed to every callback (default: the frame)
+---   secure     bool|fn    true (or fn(host) -> true) when the window hosts secure children: fold and
+---                         expand are refused under InCombatLockdown()
+---   onRefuse   fn         optional: onRefuse(host, words) says the refusal (default: UIErrorsFrame)
+---   onFold     fn         optional: onFold(host, folded, changed) after every lay-out
+---   resize     bool       false: the fold sets no height (the host lays its geometry in onFold)
+---   L          table      optional locale override, keyed to HEADER_STRINGS (FOLD_COMBAT)
+---
+--- @param frame table  the window
+--- @param spec table
+--- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight; nil without a frame
+function lib.Fold(frame, spec)
+  if type(frame) ~= "table" then return nil end
+  spec = type(spec) == "table" and spec or {}
+  local host = spec.host
+  if host == nil then host = frame end
+  return setmetatable({ __isFold = true, frame = frame, spec = spec, host = host }, FOLD)
 end

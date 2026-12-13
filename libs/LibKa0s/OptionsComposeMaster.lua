@@ -24,11 +24,13 @@
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib or type(lib.__composeKit) ~= "table" then return end
 
-local MASTER_MINOR = 2
+local MASTER_MINOR = 3
 -- Minor 1: the Master controls block of compose minor 20, moved unchanged (compose minor 21).
 -- Minor 2: the Test mode row declares `default = false`, so Reset all settings ends test mode
 -- (options-ui-§15); `spec.defaults.testMode` still overrides it (LG-03, G-11 of Ka0sAddonsCommonTasks
 -- docs/2026-12-09-ADDON_POLISH/).
+-- Minor 3: LOCK_PREVIEW_TIP names both unlocked views preview-mode allows, placeholder content or the
+-- player's own content (LibKa0s#135, PanelMaster S-2: Panel Master shows the player's panels).
 -- Paired on the SHELL's minor as well as this file's own, as OptionsCompose.lua is.
 if lib.__masterMinor and lib.__masterMinor >= MASTER_MINOR
   and lib.__masterShellMinor == lib.MINOR then return end
@@ -45,8 +47,9 @@ local VISIBILITY_VALUES, VISIBILITY_SORT = kit.VISIBILITY_VALUES, kit.VISIBILITY
 
 -- The Lock frame tooltip for an addon whose unlocked view IS its test mode (compose minor 9,
 -- options-ui-§15). The standard quotes this sentence, so it is written once, here, and a host
--- passes `lockIsPreview` rather than a copy of it.
-local LOCK_PREVIEW_TIP = "Stop the frame being dragged. While it is unlocked the display shows placeholder content, so it can be seen and placed; this is the addon's test mode."
+-- passes `lockIsPreview` rather than a copy of it. It covers both unlocked views preview-mode
+-- allows (minor 3): placeholder content, or the player's own content with its edit chrome.
+local LOCK_PREVIEW_TIP = "Stop the frame being dragged. While it is unlocked the display shows placeholder content, or your own content, so it can be seen and placed; this is the addon's test mode."
 
 --- `text` with the host's one-sentence note after it, or `text` alone when the note is not a
 --- non-empty string. The note never replaces the canonical words; it only follows them.
