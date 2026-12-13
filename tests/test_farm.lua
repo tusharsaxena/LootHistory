@@ -114,7 +114,8 @@ test("Farm: with no session nothing is registered; Start registers all of it, Fi
     local s = F:Start()
     assertTrue(s ~= nil and F:Active() == s, "Start opened a session in the store")
     assertTrue(NS.db.global.farm[me()].active == s, "in this character's entry")
-    assertEqual(farmRows(), "PLAYER_DEAD,PLAYER_FLAGS_CHANGED,ZONE_CHANGED,ZONE_CHANGED_INDOORS,ZONE_CHANGED_NEW_AREA")
+    assertEqual(farmRows(), "CHAT_MSG_COMBAT_XP_GAIN,PLAYER_DEAD,PLAYER_FLAGS_CHANGED,PLAYER_TARGET_CHANGED,ZONE_CHANGED,"
+      .. "ZONE_CHANGED_INDOORS,ZONE_CHANGED_NEW_AREA")
     assertTrue(F._live == true and F._hook ~= nil, "live, with the write hook")
     assertTrue(NS.GainFeed._farm == NS.Constants.FARM.GAIN_KINDS, "SetFarm(C.FARM.GAIN_KINDS)")
     assertTrue(F._tick ~= nil, "the idle ticker is armed")

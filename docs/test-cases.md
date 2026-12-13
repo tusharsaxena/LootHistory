@@ -361,7 +361,7 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (8)
+### test_compat_farm.lua (12)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
@@ -371,6 +371,10 @@ Total.
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
+- CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
+- CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
+- CompatFarm UnitGUIDName (LH-FK): both as plain strings, else nil; a secret never answered
+- CompatFarm XPGainFormats (LH-FK): the client's own formats that it has, none hard-coded
 
 ### test_tooltip_place.lua (11)
 
@@ -2885,7 +2889,7 @@ Total.
 
 - Dispatch: every capture registration comes from NS.EVENT_ROWS and the (target, event) set equals the pre-refactor snapshot
 - Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts
-- Dispatch: the farm session's five rows register on its own targets while a session is open, and go at finish
+- Dispatch: the farm session's seven rows register on its own targets while a session is open, and go at finish
 - Dispatch: registered follows Enable/Disable, including trackLedger off
 - Dispatch: DeliverAll calls exactly the registered rows in order and isolates a raising row
 - Dispatch: a real event goes through NS.Deliver, and RealEventFilter answering true consumes it
@@ -3021,7 +3025,7 @@ Total.
 ### test_farm_details.lua (41)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
-- FarmDetails: six tabs in order, Items first, each tab its own list
+- FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list
 - FarmDetails: Items reads both prices per unit and in total, AH desc, n/a with no AH price
 - FarmDetails: Money shares, Costs by reason then currency, Currencies by quantity
 - FarmDetails: Costs carries the ledger-off note while capture cannot see costs
@@ -3059,8 +3063,37 @@ Total.
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 - farm details: the Export button opens the modal titled for the shown tab
-- farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book
+- farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book
 - farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
+
+### test_farm_kills.lua (26)
+
+- FarmKills: a kill packs and unpacks whole; a bar or tab in the name cannot break the line
+- FarmKills: places are indexed per session; a kill's place reads back its zone and subzone
+- FarmKills: the record is capped as the log is: batch trims while open, exact at Finish, absolute numbers kept
+- FarmKills: FarmModel.Close trims the kills to KILL_CAP, and a session saved before LH-FK has none
+- FarmKills: AoE loot splits each slot between its corpses by the quantity each put in it
+- FarmKills: a slot whose quantities the client did not say goes whole to its corpses in order
+- FarmKills: a Kill gain with no window lands on an Unknown creature record, so every one has a kill
+- FarmKills: the experience line before the loot names the kill, and the loot window joins it
+- FarmKills: the experience line after the loot lands on the newest looted kill of that name
+- FarmKills: an experience line and a loot window too far apart are two kills
+- FarmKills: the experience line parses through the client's formats: plain, group bonus, rested
+- FarmKills: a positional format (another locale's word order) still finds the name and the number
+- FarmKills: each kill's value is its items at AH (the vendor price standing in) plus its money
+- FarmKills: the strip's totals and rates: kills, looted, money, items, XP and value per kill
+- FarmKills: grouping by mob, subzone, zone and 10-minute block sums each group
+- FarmKills: a group's top drops rank by value
+- Farm (LH-FK): a kill window's corpses and their gains make the Kills record; its totals equal the Items and Money tabs' Kill parts
+- Farm (LH-FK): the corpse's name comes from the target; the experience line joins it
+- Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing
+- Farm (LH-FK): the experience line arrives through its event row while a session is open
+- FarmKills tab: the strip, Group by Mob by default, a click unfolds a group's kills newest first
+- FarmKills tab: None lists every kill newest first; the pick is the window's saved state; Subzone retitles the column
+- FarmKills tab: a group's tooltip lists its top drops and its share; a kill's, what that corpse gave
+- FarmKills tab: the note says what cannot be seen, how many are shown, or that an old session kept none
+- FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
+- FarmKills: test mode's sample sessions carry kills that add up to their Kill items and money
 
 ### test_farm_tab.lua (43)
 
@@ -3871,7 +3904,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 8 |
+| test_compat_farm.lua | 12 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
@@ -3968,6 +4001,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
+| test_farm_kills.lua | 26 |
 | test_farm_tab.lua | 43 |
 | test_farm_sessions.lua | 9 |
 | test_farm_insights_view.lua | 14 |
@@ -4006,4 +4040,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3403** |
+| **Total** | **3433** |

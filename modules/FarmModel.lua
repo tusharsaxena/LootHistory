@@ -75,6 +75,7 @@ function M.New(now, id, char, classFile, zone, subzone)
     zone = zone, zoneSince = now, zoneSec = {}, zoneOrder = {}, subzone = subzone, subSec = {},
     items = {}, money = {}, currencies = {}, costs = {}, costCurrencies = {},
     activity = newActivity(), log = {}, logDropped = 0, mobRing = {}, mobPos = 0,
+    kills = {}, killsDropped = 0,   -- the Kills tab's record (LH-FK, modules/FarmKills.lua)
   }
   if zone ~= "" then s.zoneSec[zone], s.zoneOrder[1] = 0, zone end
   markStretch(s, now)
@@ -266,8 +267,8 @@ local OPEN_ONLY = { "runningSince", "pauseReason", "resumeOnLoad", "wasRunning",
 --- Finish's pure half at `at`: the clock banked, then false when the log is empty (F6: the caller
 --- discards it). Otherwise the end stamps, the primary zone (else the current zone, else
 --- `fallbackZone`, else "Unknown") and its primary subzone (#51 F80), the name (its Place) unless
---- renamed, the totals snapshot, the log trimmed to LOG_CAP and the open-only fields cleared; answers
---- true.
+--- renamed, the totals snapshot, the log trimmed to LOG_CAP (the kills to KILL_CAP, LH-FK) and the
+--- open-only fields cleared; answers true.
 function M.Close(s, reason, at, fallbackZone)
   M.Bank(s, at)
   if #s.log == 0 then return false end
@@ -279,6 +280,7 @@ function M.Close(s, reason, at, fallbackZone)
   if s.name == "" then s.name = M.Place(s) end
   s.totals = M.Totals(s)
   M.TrimLog(s, true)
+  if s.kills and NS.FarmKills then NS.FarmKills.Trim(s, true) end   -- LH-FK: KILL_CAP, as the log
   for _, k in ipairs(OPEN_ONLY) do s[k] = nil end
   return true
 end

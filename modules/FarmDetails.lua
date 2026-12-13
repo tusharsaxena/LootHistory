@@ -11,8 +11,8 @@ local L = NS.L
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §7.3, §7.4; mockups #39 "Details window"
 -- and "Summary at Finish").
 --
---   LootHistoryFarmDetails   six tabs (Items, Money, Currencies, Costs, Activity, Log), each one
---                            FarmList; resizable, the size ticks relaying the columns only and the
+--   LootHistoryFarmDetails   seven tabs (Items, Money, Currencies, Costs, Activity, Kills, Log), each
+--                            one FarmList (Kills, LH-FK, is modules/FarmKillsView.lua's two); resizable, the size ticks relaying the columns only and the
 --                            rebind and the save running once, on release; the Log binds only the
 --                            visible slice of up to 2000 lines
 --   LootHistoryFarmSummary   the finished session at a glance (the post-farm screen, F9): the HUD with
@@ -41,12 +41,14 @@ local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 920, 420, 760, 300
 FD.DEFAULT_W, FD.DEFAULT_H, FD.MIN_W, FD.MIN_H = DEFAULT_W, DEFAULT_H, MIN_W, MIN_H
 local MONEY_W, SIGNED_MONEY_W = 110, 114
 local SUMMARY_W = 380
-local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 90, 10, 18
+-- TAB_W fits seven tabs and the Export button in the 740 px the minimum leaves (LH-FK: 8 x 84 + 7 x 4).
+local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 84, 10, 18
 local COALESCE = 0.25
 local BTN_W, BTN_H = 72, 20
 local TOP_N = 3
 
-FD.TABS = { "Items", "Money", "Currencies", "Costs", "Activity", "Log" }
+FD.TABS = { "Items", "Money", "Currencies", "Costs", "Activity", "Kills", "Log" }
+local KILLS = "Kills"   -- the Kills tab (LH-FK) is modules/FarmKillsView.lua's, not a SPECS list
 
 -- The reasons a SAVED session's window can be touched by (an open session's moves on every one).
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
@@ -154,7 +156,7 @@ end
 -- The Log tab's value measure: AH value (F3 retired the Headline value setting).
 local function measureOf() return "ah" end
 
--- ── the six tabs' rows (pure over the session) ───────────────────────────────────────────────
+-- ── the tabs' rows (pure over the session; Kills is modules/FarmKills.lua's) ─────────────────
 
 --- Items: one entry per item, with both per-unit prices, both totals and the largest source.
 function FD.ItemRows(s)
@@ -551,6 +553,10 @@ end
 --- Tab `tab` of session `s` as an Export table with its localized columns: `rows` when given (the
 --- tab's list, in the player's sort), else the tab's model rows (the Log newest first).
 function FD.ExportTable(s, tab, rows)
+  if tab == KILLS then
+    local f = details
+    return s and NS.FarmKillsView.ExportTable(s, f and f.lists[KILLS]) or nil
+  end
   local spec = SPECS[tab]
   if not (s and spec) then return nil end
   local fields = (tab == "Log") and logExportFields(s, measureOf()) or EXPORT_FIELDS[tab] or {}
@@ -681,6 +687,10 @@ local function detailsState()
   return s.farm.details
 end
 
+--- `settings.farm.details`, the window's named non-setting state (geometry, and the Kills tab's Group
+--- by pick, `killsGroup`, LH-FK), created on demand.
+FD.DetailsState = detailsState
+
 local function saveGeometry()
   local point, _, _, x, y = details:GetPoint(1)
   local d = detailsState()
@@ -737,8 +747,8 @@ local function buildTabs(f)
     NS.Skin.Tab(tab, { text = tab.label, selected = i == 1 })
     f.tabs[name] = tab
   end
-  -- Export at the strip's right end (LibKa0s#122): the six tabs take 564 of the 740 px the window's
-  -- minimum leaves, so a tab-wide button always fits.
+  -- Export at the strip's right end (LibKa0s#122): the seven tabs take 612 of the 740 px the window's
+  -- minimum leaves (LH-FK), so a tab-wide button always fits.
   f.exportBtn = NS.Browser.MakeFlatButton(strip, L["Export"], TAB_W, TAB_H, function() FD:OpenExport() end,
     { icon = "spreadsheet" })
   f.exportBtn:SetPoint("RIGHT", strip, "RIGHT", 0, 0)
@@ -755,6 +765,11 @@ local function listFor(name)
   if f.lists[name] then return f.lists[name] end
   local pane = CreateFrame("Frame", nil, f.host)
   pane:SetAllPoints(f.host)
+  if name == KILLS then
+    f.panes[name] = pane
+    f.lists[name] = NS.FarmKillsView.New(pane, FD.ContentWidth)
+    return f.lists[name]
+  end
   local spec = {}
   for k, v in pairs(SPECS[name]) do spec[k] = v end
   spec.empty = L[spec.empty]
@@ -864,6 +879,8 @@ local function paintNote(f, s)
     text = L["Costs come from the loss rows History records. Needs Track holdings and losses and Record gold (the General page > Capture)."]
   elseif f.tab == "Log" and (s.logDropped or 0) > 0 then
     text = (L["Showing the most recent %s lines."]):format(FarmModel.Grouped(C.FARM.LOG_CAP))
+  elseif f.tab == KILLS then
+    text = NS.FarmKillsView.Note(s)
   end
   f.note:SetText(text or "")
   f.note:SetShown(text ~= nil)
@@ -876,7 +893,9 @@ local function bindTab(f, s)
   -- A tab built (or last shown) at another size takes this one's columns: a resize relays only the
   -- shown tab, so the others are fitted here, on their next bind.
   list:Relayout()
-  if f.tab == "Log" then
+  if f.tab == KILLS then
+    list:Show(s)
+  elseif f.tab == "Log" then
     logCtx.s, logCtx.measure, logCtx.line = s, measureOf(), nil
     f.logRows = logRows(s, f.logRows or {})
     list:SetData(f.logRows)
@@ -920,13 +939,13 @@ end
 --- Switch the Details window to tab `name`.
 function FD:SelectTab(name)
   local f = details
-  if not (f and SPECS[name]) then return end
+  if not (f and (SPECS[name] or name == KILLS)) then return end
   f.tab = name
   for _, t in ipairs(FD.TABS) do NS.Skin.SetTabSelection(f.tabs[t], t == name) end
   self:Refresh()
 end
 
---- The Export button: the modal titled for the shown tab, with This tab and All tabs (a six-table
+--- The Export button: the modal titled for the shown tab, with This tab and All tabs (a seven-table
 --- book). Refused while the window shows no session.
 function FD:OpenExport()
   local f = details
@@ -938,7 +957,7 @@ function FD:OpenExport()
   local tab = f.tab
   -- A built sortable tab exports in the player's sort; the Log and an unbuilt tab read the model.
   local function rowsOf(name)
-    local list = name ~= "Log" and f.lists[name]
+    local list = name ~= "Log" and name ~= KILLS and f.lists[name]
     return list and list:SortRows(ROWS[name](s)) or nil
   end
   return NS.Export:Open({ title = L["Export"] .. " " .. L[tab], anchorTo = f, datasets = {

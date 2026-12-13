@@ -67,6 +67,7 @@ local function exercise()
       gain.qty, gain.source = 5, "KILL"
       NS.GainFeed:SendChat(gain)
       NS.Farm:OnLootWindow("FISHING", 1)
+      NS.Farm:OnXPLine("Kobold Miner dies, you gain 45 experience.")   -- LH-FK: farmKill
     end)
     if NS.Farm:Active() then NS.Farm:Finish("manual", os.time()) end
     NS.GainFeed:ResetState()
@@ -80,7 +81,7 @@ end
 
 test("perf: the buckets are declared in report order", function()
   assertEqual(table.concat(NS.Perf.BUCKET_ORDER, ","), "lootLine,currencyLine,moneyLine,spellCast,ledgerEvent,tooltipBlock,repEvent,appearanceEvent,"
-    .. "gainSend,toastPaint,xpEvent,skillScan,farmGain,farmWindow")
+    .. "gainSend,toastPaint,xpEvent,skillScan,farmGain,farmWindow,farmKill")
 end)
 
 test("perf: every declared bucket is reached by a real bracket", function()

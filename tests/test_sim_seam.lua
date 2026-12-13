@@ -63,6 +63,8 @@ local CLASSIFIED = {
   EquipSlotName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
   HookLogoutFamily = "pure", CoinMarkup = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  -- The Kills tab's reads (LH-FK): a slot's kind and item, a unit's GUID and name, the XP formats.
+  LootSlotInfo = "wrapped", UnitGUIDName = "wrapped", XPGainFormats = "wrapped",
   -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)
   CurrentInstance = "wrapped",
   -- wrapped: answered live until a provider is set

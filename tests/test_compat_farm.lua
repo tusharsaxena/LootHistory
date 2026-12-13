@@ -185,3 +185,64 @@ test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never com
     assertEqual(cm(T.secret(5)), "0" .. COPPER)
   end)
 end)
+
+-- ── the Kills tab's reads (LH-FK) ────────────────────────────────────────────────────────────
+
+test("CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one", function()
+  -- red under: the quantities dropped, so an AoE slot's loot could not be split between its corpses
+  local out, qty = {}, {}
+  with(M, SECRETS, function()
+    with(M, { GetLootSourceInfo = function() return "Creature-0-1-2-3-11-A", 2, "Creature-0-1-2-3-12-B", T.secret(1) end },
+      function()
+        assertEqual(C().LootSourceGUIDs(1, out, qty), 2)
+        assertEqual(qty[1], 2, "corpse A put two in the slot")
+        assertEqual(qty[2], nil, "a secret quantity is not answered")
+      end)
+  end)
+end)
+
+test("CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret", function()
+  with(M, { GetLootSlotType = function(slot) return ({ 1, 2, 3, 0 })[slot] end,
+    GetLootSlotLink = function(slot) if slot == 1 then return "|cff1eff00|Hitem:212001::::|h[Bracers]|h|r" end end },
+    function()
+      local kind, id = C().LootSlotInfo(1)
+      assertEqual(kind, "item")
+      assertEqual(id, 212001)
+      assertEqual(C().LootSlotInfo(2), "money")
+      assertEqual(C().LootSlotInfo(3), "currency")
+      assertEqual(C().LootSlotInfo(4), nil, "an empty slot")
+    end)
+  with(M, { GetLootSlotType = NIL }, function() assertEqual(C().LootSlotInfo(1), nil, "absent API") end)
+  with(M, SECRETS, function()
+    with(M, { GetLootSlotType = function() return T.secret(1) end }, function()
+      assertEqual(C().LootSlotInfo(1), nil, "a secret kind")
+    end)
+  end)
+end)
+
+test("CompatFarm UnitGUIDName (LH-FK): both as plain strings, else nil; a secret never answered", function()
+  with(M, { UnitGUID = function() return "Creature-0-1-2-3-4567-ABC" end, UnitName = function() return "Kobold Miner" end },
+    function()
+      local guid, name = C().UnitGUIDName("target")
+      assertEqual(guid, "Creature-0-1-2-3-4567-ABC")
+      assertEqual(name, "Kobold Miner")
+    end)
+  with(M, { UnitGUID = function() return nil end }, function() assertEqual(C().UnitGUIDName("target"), nil, "no target") end)
+  with(M, SECRETS, function()
+    with(M, { UnitGUID = function() return T.secret("Creature-0-1-2-3-4567-ABC") end,
+      UnitName = function() return "Kobold Miner" end }, function()
+      assertEqual(C().UnitGUIDName("target"), nil, "a secret GUID")
+    end)
+    with(M, { UnitGUID = function() return "Creature-0-1-2-3-4567-ABC" end,
+      UnitName = function() return T.secret("Kobold Miner") end }, function()
+      assertEqual(C().UnitGUIDName("target"), nil, "a secret name")
+    end)
+  end)
+end)
+
+test("CompatFarm XPGainFormats (LH-FK): the client's own formats that it has, none hard-coded", function()
+  with(M, { COMBATLOG_XPGAIN_FIRSTPERSON = "%s stirbt, Ihr bekommt %d Erfahrung.",
+    COMBATLOG_XPGAIN_FIRSTPERSON_GROUP = NIL, COMBATLOG_XPGAIN_EXHAUSTION1 = NIL }, function()
+    assertEqual(table.concat(C().XPGainFormats(), "|"), "%s stirbt, Ihr bekommt %d Erfahrung.")
+  end)
+end)

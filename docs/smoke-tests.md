@@ -56,7 +56,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 40 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 49 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53) |
+| FARM-1 to 54 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK) |
 | SIM-1 to 19 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -3898,6 +3898,59 @@ star colors follow the skin. Fail: two blue stars, none, a blue star that stays 
 filter, an Insights best tile naming another session, or a Lua error.
 Result:
 
+**FARM-50. The Kills tab: a kill farm with loot (LH-FK).** Client: both. `/lh farm start` → kill and
+loot ten or so mobs of two or three kinds, one at a time → `/lh farm finish` → **Details** → the tabs
+read Items, Money, Currencies, Costs, Activity, **Kills**, Log, all on the strip with **Export** at its
+end. **Kills** → the strip reads Kills with a per-hour rate, Looted, Money, Items, XP with a per-hour
+rate, Value and Per kill; Kills and Looted match the kills you made. Each mob's row (Group by **Mob**,
+the default) shows its kills, items, money, XP, value and value per kill, and its name is the mob's,
+never "Unknown creature". Add the Money column in your head → it equals the Money tab's **Kill** row;
+add the Items column → it equals the Items tab's Kill quantities. Hover a mob's row → its top drops and
+its share of the session's value; click it → its kills unfold under it, newest first, each with its
+time and subzone; hover one → what that corpse dropped, its money and its experience. Fail: a kill
+missing or counted twice, a total that disagrees with the Items or Money tab, a wrong mob name, a tab
+cut off the strip, or a Lua error.
+Result:
+
+**FARM-51. The Kills tab: AoE loot splits between the corpses (LH-FK).** Client: both. With a session
+open, pull three or more mobs, kill them together and loot them in one window (Retail's area loot, or
+the corpses close enough on Forever to loot one after another inside the same few seconds) →
+**Details** → **Kills**, Group by **None** → one row per corpse, each with only what that corpse
+dropped (hover each → its own items and money), none of them holding the whole window. Skin or mine
+one of those corpses → its row gains the skinning loot and no new row appears. Fail: one row holding
+every corpse's loot, a new kill row for the skinning window, or a Lua error.
+Result:
+
+**FARM-52. The Kills tab: an unlooted kill worth experience (LH-FK).** Client: both, on a character
+below the level cap. With a session open, kill a mob worth experience and do **not** loot it (or kill
+one with nothing to loot) → **Details** → **Kills** → the kill is listed with its name and experience,
+its Items cell reads **not looted**, and the strip's Looted count is one below Kills. Kill and loot
+another of the same mob → its row has both its loot and its experience (one row, not two). Read the
+note under the tab → it says a kill neither looted nor worth experience is not listed (on Retail, that
+the combat log is closed to addons). Fail: the unlooted kill missing, a looted kill split into an
+experience row and a loot row, or a Lua error.
+Result:
+
+**FARM-53. The Kills tab: Group by (LH-FK).** Client: both. `/lh farm test` → History → **Farm** →
+open any sample session's Details → **Kills** → **Group by**: **None** lists every kill newest first
+with Time, Mob, Subzone, Items, Money, XP and Value; **Mob** groups by mob (the first column titled
+Mob); **Subzone** and **Zone** group by place (the column retitled); **10-minute block** groups the
+session into 10-minute stretches, each row reading its start and end. In each grouping the rows sort by
+Per kill, a column header click re-sorts them, and a click unfolds a group. Close the window and open
+another session's Details → **Kills** keeps the last pick; `/reload` → still kept. A session saved
+before this change → the tab is empty and its note reads "This session was saved before kills were
+recorded." Fail: a grouping whose totals differ from the strip, a pick that is lost, or a Lua error.
+Result:
+
+**FARM-54. The Kills tab: Export (LH-FK).** Client: both. Any session's Details → **Kills**, Group by
+**Mob** → **Export** → **This tab** → one row per mob with Mob, Kills, Items, Money, XP, Value and Per
+kill, each money cell plain gold, silver and copper with a raw copper column beside it, no coin icons.
+Group by **None** → Export → one row per kill with Time, Mob, Subzone, Items (an unlooted kill reads
+"not looted"), Money, XP and Value. **All tabs** → the book carries a Kills table that follows the
+tab's Group by. Fail: an export that ignores the grouping, coin markup in a cell, a missing Kills
+table, or a Lua error.
+Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -4812,6 +4865,10 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the 2026-12-13 issue batch (LH-FK, 2026-12-14), awaiting the owner, on both clients:
+FARM-50 to FARM-54, new (the Details window's Kills tab: a kill farm with loot, AoE loot, an unlooted
+kill worth experience, Group by and Export).
 
 Added by the 2026-12-13 issue batch (LH-57, LootHistory#57, 2026-12-14), awaiting the owner, on both
 clients: TOAST-40, new (the item's own icon on item and appearance toasts, and **Use the item's icon**).

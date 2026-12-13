@@ -360,6 +360,10 @@ C.BLIZZ_ALERT_EVENTS = { "SHOW_LOOT_TOAST", "SHOW_LOOT_TOAST_UPGRADE", "SHOW_LOO
 C.FARM = {
   STALE_SEC = 1800, INTENT_TTL = 30, IDLE_TICK = 30,
   LOG_CAP = 2000, LOG_BATCH = 100, MOB_RING = 256, MIN_RATE_SEC = 60,
+  -- The Kills tab's record (LH-FK, modules/FarmKills.lua): KILL_CAP/KILL_BATCH cap it as the log is
+  -- capped; KILL_MATCH_SEC is how far apart an experience line and its corpse's loot window may be
+  -- and still be one kill; KILL_CLAIM_SEC how long a kill window's slots wait for their loot lines.
+  KILL_CAP = 2000, KILL_BATCH = 100, KILL_MATCH_SEC = 120, KILL_CLAIM_SEC = 60,
   PRICE_DELAY = 1, PRICE_BATCH = 20, PRICE_TRIES = 5,
   -- The OUT gold reasons a session counts as its costs (D19, §5.6).
   COST_REASONS = { REPAIR = true, BUY = true, AH_POST_FEE = true },

@@ -530,7 +530,8 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   `locked` the `settings.farm.panel.locked` row, both written only through `Schema:Set`. A profile reset brings it back with the rest of the profile, and every profile event
   re-reads it (`FP:AdoptProfile`, fanned out from `B:AdoptProfile`).
 - **`NS.db.profile.settings.farm.details`**, the farm Details window's `{ point, x, y, w, h }` (#39,
-  farm spec §4.5). `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and
+  farm spec §4.5), and since LH-FK its Kills tab's **Group by** pick, `killsGroup` (`"none"`, `"mob"`, the
+  default when absent, `"subzone"`, `"zone"` or `"block"`), window state like the geometry and no schema row. `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and
   the resize grip's release (`onResizeStop`) store it, never a size tick. A profile reset brings it
   back with the rest of the profile, and `FD:AdoptProfile` (fanned out from `B:AdoptProfile`)
   re-reads it.
@@ -649,6 +650,9 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
                rep = { [factionID] = { name, delta } }, xp, skill = { [lineID] = { name, from, to } },
                looks, currency, deaths },
   log = { "<t>|<k>|<fields>", ... }, logDropped,   -- packed lines, oldest first, at most 2,000 once finished
+  kills = { "<t>|<npc>|<name>|<place>|<copper>|<xp>|<looted>|<id:qty;...>", ... }, killsDropped,  -- LH-FK, the
+                                     -- Kills tab: one per kill, oldest first, at most 2,000 once finished
+  killPlaces = { "zone\tsubzone", ... },       -- LH-FK: the places a kill's <place> indexes
   totals = { money, vendor, ah, costs },           -- written once at finish
   mobRing = { guid, ... }, mobPos,                 -- the open session only
 }
@@ -658,7 +662,8 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   backfilled by AceDB, so `schemaVersion` did not move for them (the v11 precedent). The subzone
   fields (#51 F80) are additive too, and the session's `v` stays 1: a session saved before them has no
   `subSec` or `primarySubzone` and reads as its zone alone, and an open one starts banking subzones
-  at its first read.
+  at its first read. The kill fields (LH-FK) are additive the same way: a session saved before them has
+  no `kills`, its Kills tab is empty with a note, and nothing is backfilled.
 - **Writers.** `NS.Farm` (`modules/Farm.lua`) alone: start, the tallies, the edges, finish, the cap
   trim, and `Farm:Rename` / `Farm:Delete` (the Farm tab's and the sessions list's row menu, through
   their popups, and the Session summary's **Discard…** button, `FD:SummaryDiscard`, through

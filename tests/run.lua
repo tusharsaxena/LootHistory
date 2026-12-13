@@ -192,6 +192,10 @@ local SUITES = {
   -- modules/FarmDetails.lua (#39): the Details window's six tabs, resize and Log, and the summary's
   -- golden text. After test_farm_panel, with the addon brought up; every case hides both windows.
   "test_farm_details",
+  -- modules/FarmKills.lua and modules/FarmKillsView.lua (LH-FK): the Kills record, its attribution,
+  -- the experience line, the groups, the tab and its export. After test_farm_details, with the addon
+  -- brought up; every case closes its session and hides the Details window.
+  "test_farm_kills",
   -- modules/FarmTab.lua and the panel's sessions list (#39): the Farm tab's filters, rows, view and
   -- routes, the Rename and Delete popups, the test sample. After test_farm_details, with the addon
   -- brought up; every case closes the windows it opened.

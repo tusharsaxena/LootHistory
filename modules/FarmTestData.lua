@@ -15,6 +15,7 @@ local FTD = NS.FarmTestData
 -- FarmModel.Place), the first zone two of them, so the zone and subzone pairs outnumber the zones. The
 -- zones are each client's own, picked once (clients-§5, test-sim TS-3): Retail's from the History
 -- sample's Quel'Thalas and Tirisfal, WoW Forever's from the Alliance's leveling road. The
+-- Each carries kills too (LH-FK, `fillKills`), so the Details window's Kills tab shows in test mode. The
 -- three newest reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
 -- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
@@ -140,6 +141,57 @@ local function activity(rng, s)
   a.looks = LOOKS
 end
 
+-- The Kills tab's sample (LH-FK): each session's kills, built from what it already holds, never a PRNG
+-- draw (the seeded stream every later session reads does not move). KILLS_LOOTED corpses share the
+-- session's Kill-source items (round robin) and its Kill money, so the tab's totals equal the Items
+-- and Money tabs' Kill parts; KILLS_XP_ONLY more are seen by the experience line alone, not looted.
+-- The mobs are each client's own (clients-§5).
+local KILLS_LOOTED, KILLS_XP_ONLY = 12, 2
+local MOBS = ({
+  retail = { { 15274, "Mana Wyrm" }, { 15271, "Springpaw Cub" }, { 15298, "Tender" } },
+  forever = { { 116, "Defias Bandit" }, { 114, "Harvest Watcher" }, { 126, "Murloc Coastrunner" } },
+})[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
+
+local function addKillItem(r, id, qty)
+  for _, e in ipairs(r.items) do
+    if e[1] == id then e[2] = e[2] + qty; return end
+  end
+  r.items[#r.items + 1] = { id, qty }
+end
+
+local function fillKills(s, spec)
+  local FK = NS.FarmKills
+  local n = KILLS_LOOTED + KILLS_XP_ONLY
+  local step, xpEach = math.floor(spec.active / (n + 1)), math.floor((s.activity.xp or 0) / n)
+  local recs = {}
+  for i = 1, n do
+    local mob = MOBS[1 + i % #MOBS]
+    local second = spec.zone2 and i > n / 2 and i % 3 == 0
+    local place = second and FK.PlaceIndex(s, spec.zone2, "") or FK.PlaceIndex(s, spec.zone, spec.sub)
+    recs[i] = { t = i * step, npc = mob[1], name = mob[2], place = place, copper = 0, xp = xpEach,
+      looted = i <= KILLS_LOOTED, items = {} }
+  end
+  local ids, turn = {}, 0
+  for id, it in pairs(s.items) do
+    if it.src.KILL then ids[#ids + 1] = id end
+  end
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    local left = s.items[id].src.KILL
+    while left > 0 do
+      local qty = math.min(left, 1 + (id + turn) % 3)
+      turn = turn + 1
+      addKillItem(recs[1 + (turn - 1) % KILLS_LOOTED], id, qty)
+      left = left - qty
+    end
+  end
+  local money = s.money.KILL or 0
+  local each = math.floor(money / KILLS_LOOTED)
+  for i = 1, KILLS_LOOTED do recs[i].copper = each + (i == 1 and money - each * KILLS_LOOTED or 0) end
+  s.kills, s.killsDropped = {}, 0
+  for i, r in ipairs(recs) do s.kills[i] = FK.Pack(r) end
+end
+
 -- One finished session from its spec, closed the way FarmModel.Close leaves one.
 local function session(rng, now, spec, id)
   local FM = NS.FarmModel
@@ -150,6 +202,7 @@ local function session(rng, now, spec, id)
   fillLog(rng, s, spec, picks)
   zoneTime(s, spec)
   activity(rng, s)
+  fillKills(s, spec)
   s.activeSec = spec.active
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"
   s.primaryZone, s.primarySubzone = spec.zone, spec.sub

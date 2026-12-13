@@ -82,5 +82,6 @@ NS.Perf = lib:New({
     -- loot-window tally (Attribution's notification) at top level.
     { key = "farmGain", within = "gainSend" },
     { key = "farmWindow" },
+    { key = "farmKill" },       -- Farm:OnXPLine (LH-FK): the experience line that names a kill, in combat
   },
 })

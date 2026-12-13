@@ -31,6 +31,8 @@ local floor = math.floor
 -- Runtime-only state, keyed by the session table and never written into it (§4.2): the corpse set,
 -- the items still waiting for a price (itemID -> attempts so far), and the open session's totals.
 local mobSets = setmetatable({}, { __mode = "k" })
+-- The Kills tab's runtime (LH-FK, NS.FarmKills.NewRuntime): corpse map, window claims, names.
+local killRts = setmetatable({}, { __mode = "k" })
 local priceQueue = setmetatable({}, { __mode = "k" })
 local totalsCache = setmetatable({}, { __mode = "k" })
 
@@ -121,8 +123,20 @@ local function mobSet(s)
 end
 
 local function forget(s)
-  mobSets[s], priceQueue[s], totalsCache[s] = nil, nil, nil
+  mobSets[s], priceQueue[s], totalsCache[s], killRts[s] = nil, nil, nil, nil
 end
+
+local function killRt(s)
+  local rt = killRts[s]
+  if not rt then
+    rt = NS.FarmKills.NewRuntime()
+    killRts[s] = rt
+  end
+  return rt
+end
+
+--- The Kills tab's runtime state for session `s` (a test seam).
+function Farm:KillRuntime(s) return killRt(s) end
 
 -- ── the clock's edges (§5.2) ─────────────────────────────────────────────────────────────────
 
@@ -278,6 +292,14 @@ function Farm:OnGain(g)
   local vu, au = rowPrices(g)
   local tallied, needs = FarmModel.ApplyGain(s, g, now, vu, au)
   if not tallied then return end
+  -- A kill's item or money lands on its corpse's record (LH-FK).
+  if g.source == C.SourceType.KILL then
+    if g.kind == "ITEM" then
+      NS.FarmKills.OnItem(s, killRt(s), now, g.id, g.qty)
+    elseif g.kind == "GOLD" then
+      NS.FarmKills.OnMoney(s, killRt(s), now, g.qty)
+    end
+  end
   s.lastGainAt, s.lastSeen = now, now
   dirty(s)
   resumeOnTally(self, s, now)
@@ -325,20 +347,52 @@ local function onWrite(row, delta) Farm:OnWrite(row, delta) end
 
 -- ── loot windows, containers and quests (§5.7, Attribution's notifications) ────────────────
 
-local scratch = {}
+local scratch, qtyScratch = {}, {}
+
+-- The creature names the target and the mouseover give right now (LH-FK): the corpse being looted is
+-- usually one of them.
+local function noteUnitNames(rt)
+  local Compat = NS.Compat
+  for _, unit in ipairs({ "target", "mouseover" }) do
+    local guid, name = Compat.UnitGUIDName(unit)
+    if guid then
+      local kind, npc = Compat.DecodeGUID(guid)
+      if kind == "Creature" or kind == "Vehicle" then NS.FarmKills.NoteName(rt, npc, name) end
+    end
+  end
+end
 
 -- Every creature GUID of every slot, each corpse once (AoE loot carries several per slot; a skinning
--- window repeats a corpse already counted, F11).
+-- window repeats a corpse already counted, F11). The window's corpses and what each slot holds go to
+-- the Kills record (LH-FK) too, so the loot lines that follow land on their corpse.
 local function countMobs(s, n)
   local Compat, set, any = NS.Compat, mobSet(s), false
+  local corpses, seen, slots = {}, {}, {}
   for slot = 1, n or 0 do
-    for i = 1, Compat.LootSourceGUIDs(slot, scratch) do
+    for i = #qtyScratch, 1, -1 do qtyScratch[i] = nil end
+    local entry = { guids = {}, qty = {} }
+    entry.kind, entry.id = Compat.LootSlotInfo(slot)
+    for i = 1, Compat.LootSourceGUIDs(slot, scratch, qtyScratch) do
       local guid = scratch[i]
       if not Compat.IsSecret(guid) then
-        local kind = Compat.DecodeGUID(guid)
-        if (kind == "Creature" or kind == "Vehicle") and FarmModel.NoteMob(s, set, guid) then any = true end
+        local kind, npc = Compat.DecodeGUID(guid)
+        if kind == "Creature" or kind == "Vehicle" then
+          if FarmModel.NoteMob(s, set, guid) then any = true end
+          if not seen[guid] then
+            seen[guid] = true
+            corpses[#corpses + 1] = { guid = guid, npc = npc }
+          end
+          entry.guids[#entry.guids + 1] = guid
+          entry.qty[#entry.guids] = qtyScratch[i]
+        end
       end
     end
+    slots[slot] = entry
+  end
+  if #corpses > 0 then
+    local rt = killRt(s)
+    noteUnitNames(rt)
+    if NS.FarmKills.OnWindow(s, rt, time(), corpses, slots) > 0 then any = true end
   end
   return any
 end
@@ -427,6 +481,33 @@ function Farm:OnZone()
   if FarmModel.SetZone(s, zone, time(), subzone) then self:Changed("gain") end
 end
 
+--- CHAT_MSG_COMBAT_XP_GAIN (LH-FK): a line that names the mob ("%s dies, you gain %d experience.",
+--- read through the client's own localized formats) goes on that kill's record, or makes one, not
+--- looted. A secret line, or one naming no mob (a quest's), changes nothing. Bracketed `farmKill`.
+function Farm:OnXPLine(msg)
+  local t0 = Perf.on and debugprofilestop()
+  local s = self:Active()
+  if s and not closedToGains(s) and msg ~= nil and not NS.Compat.IsSecret(msg) then
+    self._xpPatterns = self._xpPatterns or NS.FarmKills.XPPatterns(NS.Compat.XPGainFormats())
+    local name, xp = NS.FarmKills.ParseXP(msg, self._xpPatterns)
+    if name and NS.FarmKills.OnXP(s, killRt(s), time(), name, xp) then
+      s.lastSeen = time()
+      self:Changed("gain")
+    end
+  end
+  if t0 then Perf.Note("farmKill", debugprofilestop() - t0) end
+end
+
+--- PLAYER_TARGET_CHANGED (LH-FK): a creature target's name, so its corpse is named when looted.
+function Farm:OnTarget()
+  local s = self:Active()
+  if not s then return end
+  local guid, name = NS.Compat.UnitGUIDName("target")
+  if not guid then return end
+  local kind, npc = NS.Compat.DecodeGUID(guid)
+  if kind == "Creature" or kind == "Vehicle" then NS.FarmKills.NoteName(killRt(s), npc, name) end
+end
+
 function Farm:OnDeath()
   local s = self:Active()
   if not s then return end
@@ -459,6 +540,8 @@ NS.EventRow("Farm", "farm", "ZONE_CHANGED_NEW_AREA", function() Farm:OnZone() en
 NS.EventRow("Farm", "farm", "ZONE_CHANGED", function() Farm:OnZone() end)
 NS.EventRow("Farm", "farm", "ZONE_CHANGED_INDOORS", function() Farm:OnZone() end)
 NS.EventRow("Farm", "farm", "PLAYER_DEAD", function() Farm:OnDeath() end)
+NS.EventRow("Farm", "farm", "CHAT_MSG_COMBAT_XP_GAIN", function(_, msg) Farm:OnXPLine(msg) end)
+NS.EventRow("Farm", "farm", "PLAYER_TARGET_CHANGED", function() Farm:OnTarget() end)
 NS.EventRow("Farm", "farmUnit", "PLAYER_FLAGS_CHANGED", function(_, unit) Farm:OnFlags(unit) end, "player")
 
 -- ── the logout intent (§5.4) ─────────────────────────────────────────────────────────────────
@@ -937,12 +1020,12 @@ local function countOf(t)
   return n
 end
 
---- One session's estimated SavedVariables bytes (§4.6).
+--- One session's estimated SavedVariables bytes (§4.6; 50 per kill record, LH-FK).
 function Farm.EstimateBytes(s)
   local subs = 0
   for _, by in pairs(s.subSec or {}) do subs = subs + countOf(by) end
   local small = countOf(s.currencies) + countOf(s.costs) + countOf(s.zoneSec) + subs
-  return 256 + 60 * #(s.log or {}) + 90 * countOf(s.items) + 40 * small
+  return 256 + 60 * #(s.log or {}) + 50 * #(s.kills or {}) + 90 * countOf(s.items) + 40 * small
 end
 
 --- The saved store's size: { sessions, bytes } over every character, open sessions included.
