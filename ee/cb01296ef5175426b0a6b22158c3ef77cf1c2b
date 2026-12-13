@@ -1,0 +1,15 @@
+LH-REV independent review, feat/2026-12-13-issue-batch (master..eecb0129), 2026-12-14.
+Verdict: PASS after one fix. Every item meets its spec and owner ruling except where noted.
+
+Vendor: libs/LibKa0s and tests/_kit byte-identical to LibKa0s v1.132.0 (git archive). Provenance line v1.132.0; icons "all (icon browser)" full folder; no sounds line, so no media/sounds (correct: no line means none).
+
+Findings:
+1. CONFIRMED, FIXED (eecb0129): LH-FK Kills tab Group by stored straight in settings.farm.details as named non-setting state, but a control chooses it (architecture-§5), and schema.md called FarmDetails its only writer. Now the skipRender row settings.farm.killsGroup (default mob), written through Schema:Set; tests and docs follow.
+2. CONFIRMED, FIXED (eecb0129): performance.md and combat-path-sweep.md said the XP patterns are built once per session and matched once; in fact they are built once per load, tried longest first, plus a back-scan over KILL_MATCH_SEC.
+3. NEEDS OWNER (not changed): LH-56 ruling lists Keyring (Forever) and Reagent bank (Retail) columns; the stored split folds both into Bags (C.BAG_IDS), so there are no such columns. Splitting them is a Holdings scan and schema change. The implementer recorded this in the commit; the owner should accept it or file it.
+4. DISMISSED: LH-53 Group by flattened to No groups / By zone / By day / By week (not Date with a Day/Week sub-choice). A recorded decision, same function.
+5. DISMISSED: LH-FK XP-first kills whose corpse name is unknown (no target or mouseover) make a second, looted record. A known limit of name matching; FARM-52 covers the unlooted case.
+6. DISMISSED (nit): FK.ParseXP builds a capture table per pattern tried, and FK.OnXP unpacks recent records, in combat. Inside the farmKill ceiling the perf suite pins.
+Checked and clean: LH-58 one count per catch on both paths; LH-55 id filter, echo, Save strip, Clear and typing; LH-57 icon chain feature-detected and secret-safe, the event wait registered only while a row waits, unregistered at stand-down; LH-54 label/key split, v25 migration idempotent, hideUnhonored; LH-53 BestOverall shared with Farm Insights; RV-LH sample "you" at the display edge only, TEST/SIM tags; LH-16 smoke row only. Secret checks on every new client read (GUID, name, loot slot, XP line). New events are only live while a farm session is open. No file over 1500 lines. US English. Every smoke row has an empty Result.
+
+Gate (HEAD eecb0129): Retail 3433 passed / 0 failed / 2 skipped; Forever 3412 passed / 0 failed / 23 skipped; ka0s-bounded luacheck 0 warnings / 0 errors in 272 files; seeds pytest 17 passed.
