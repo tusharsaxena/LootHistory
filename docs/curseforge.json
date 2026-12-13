@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "categories": {
+    "main": "Bags & Inventory",
+    "additional": []
+  },
+  "flags": {
+    "allowComments": true,
+    "unlisted": false,
+    "projectPages": false,
+    "thirdPartyDistribution": true,
+    "automaticPackaging": true
+  },
+  "wiki": "",
+  "donation": null,
+  "socials": [],
+  "relations": [
+    {
+      "project": "EllesmereUI",
+      "type": "Optional Dependency"
+    }
+  ],
+  "logo": {
+    "sha256": "2bea9a3e00842935bc77a07323711bb9f8db85246ed2449654a095e7e4acdb3b",
+    "date": "2026-12-13"
+  }
+}

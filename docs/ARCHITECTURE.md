@@ -354,6 +354,7 @@ same-topic spec stay as they are, and a new mockup goes in `research/`, a new pl
 |---|---|
 | `browser.md` | The standalone History window: table, filter bar, menus, and the Insights tab |
 | `combat-path-sweep.md` | The whole-repo event/timer inventory with per-fire work (kept as the event census; it no longer backs an exemption) |
+| `curseforge.json` | The CurseForge-only project settings (categories, flags, relations, logo hash) that `/dev-copilot:wow-update-curseforge-project` manages; absent keys are unmanaged |
 | `disabled-state.md` | What *off* means here: the lifecycle latch and its holds, what stands down, what survives as setup, and the conformance suite |
 | `farm.md` | Farm mode (#39): the session model and store, the clock rules (F2, F3), the logout, reload and stale rules with the hook evidence, what a session counts and from where, costs, storage and caps, and the simulator's and test mode's behavior |
 | `frame-layering.md` | Every strata and frame level the addon writes, by the standard's tiers, the relative bands and the library-owned windows' layers (spilled from `## Frame layering`) |
