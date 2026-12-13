@@ -1157,6 +1157,31 @@ function TC.Content(fid, spec, payload)
   end
 end
 
+-- ── the mode tag (preview-mode, the toast and call-out bullet, v2.129.0; LibKa0s#135 RV130-SF-1) ──
+
+--- The mode's tag toast payload `p` carries in its own text, and its color token: TEST on a sample (test
+--- mode's and the unlock preview's sticky samples, the Test act's copies), SIM on a gain pushed while a
+--- simulation ran (`simTag`, stamped at the push, modules/ToastFeed.lua), nil on a real toast, even one
+--- shown while test mode is on. A toast carries no strip: the tag is the marker.
+function TC.ModeTag(p)
+  if type(p) ~= "table" then return nil end
+  if p.sample then return NS.L["TEST"], "sem.warn" end
+  if p.simTag then return NS.L["SIM"], "sem.info" end
+  return nil
+end
+
+--- Lead row `spec`'s title line with `p`'s mode tag in its color and " · " (TC.ModeTag), the title's
+--- first piece with it, so a title cut to fit (F17) keeps the tag. A real toast is left as it is.
+function TC.ApplyModeTag(spec, p)
+  local tag, tok = TC.ModeTag(p)
+  if not tag then return end
+  local t = colored(token(tok), tag)
+  if spec.title == nil or spec.title == "" then spec.title = t; return end
+  spec.title = t .. " \194\183 " .. spec.title
+  local parts = spec.titleParts
+  if parts and parts[1] then parts[1] = t .. " \194\183 " .. parts[1] end
+end
+
 -- ── the Layout editor's preview (F20, round 2's F34) ─────────────────────────────────────────
 
 local preview, previewLines = {}, { {}, {}, {} }

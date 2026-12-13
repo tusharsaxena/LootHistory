@@ -12,19 +12,23 @@ closed issue [LIBKA0S-17](https://github.com/tusharsaxena/LootHistory/issues/22)
 is noted under [ARCHITECTURE.md § Documented deviations](ARCHITECTURE.md#documented-deviations).
 **Re-run the sweep before trusting this page.**
 
-## Why `CHAT_MSG_LOOT` stays inside criterion (a)
+## Why `CHAT_MSG_LOOT` stayed inside criterion (a)
 
-**(a) — no combat path.** The addon owns **no `OnUpdate` handler and no repeating ticker**, and no
-event handler doing more than occasional work while the player is in combat. The second half of that
-is affirmed here explicitly rather than left to be read off a table, because it is the one place
-criterion (a) could plausibly fail: `CHAT_MSG_LOOT` fires mid-fight, and on a line it keeps it does
-a `C_TooltipInfo` tooltip build (`Compat.ScanBound`) and a `pcall` into every installed pricing
-addon. It does not fail, and the reason is in the code rather than in the adjective —
-`Collector:ShouldRecord` (called from `lootLine`, `modules/Collector.lua`) runs **before** any of that work, and `lootLine`
-returns on its refusal, so every line the filters drop, which on the shipped rare-and-above default is nearly all
-chat loot traffic, costs a pattern match and a threshold comparison. What reaches the tooltip build
-is a few kept items per boss kill, not a few per frame. The whole-repo sweep below is the rest of
-the evidence; the claim without it is an assertion.
+*Historical: this is the case the retired exemption rested on, kept in the past tense. The addon has
+since gained two on-demand `OnUpdate` handlers (the farm windows, counted in the sweep below), so
+criterion (a) no longer holds as written.*
+
+**(a) — no combat path.** When the exemption stood, the addon owned **no `OnUpdate` handler and no
+repeating ticker**, and no event handler doing more than occasional work while the player was in
+combat. The second half of that was affirmed here explicitly rather than left to be read off a table,
+because it was the one place criterion (a) could plausibly fail: `CHAT_MSG_LOOT` fires mid-fight, and
+on a line it keeps it does a `C_TooltipInfo` tooltip build (`Compat.ScanBound`) and a `pcall` into
+every installed pricing addon. It did not fail, and the reason was in the code rather than in the
+adjective — `Collector:ShouldRecord` (called from `lootLine`, `modules/Collector.lua`) runs **before**
+any of that work, and `lootLine` returns on its refusal, so every line the filters drop, which on the
+shipped rare-and-above default is nearly all chat loot traffic, costs a pattern match and a threshold
+comparison. What reaches the tooltip build is a few kept items per boss kill, not a few per frame. The
+whole-repo sweep below was the rest of the evidence; the claim without it was an assertion.
 
 ## The sweep — `RegisterEvent` / `SetScript("OnUpdate"` / `C_Timer`
 

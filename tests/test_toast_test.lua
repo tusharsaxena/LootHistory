@@ -87,17 +87,18 @@ local function has(log, entry)
   return false
 end
 
-test("Toasts: test mode previews each enabled feed's samples under the test strip; off clears both", function()
+test("Toasts: test mode previews each enabled feed's samples with no feed strip; off clears them", function()
+  -- red under: the feed strip (LibKa0s#135 RV130-SF-1: a toast carries its tag in its own text, never a strip).
   local f, log = stripFake()
   withFake(f, function()
     Toasts:SetTestMode(true)
     local n = #NS.ToastSample.ForFeed("main")
     assertTrue(has(log, "Preview:" .. n), "one sticky sample per kind the feed shows")
-    assertTrue(has(log, "Strip:test:Test mode"), "the test strip")
     for i = #log, 1, -1 do log[i] = nil end
     Toasts:SetTestMode(false)
-    assertTrue(has(log, "ClearPreview")); assertTrue(has(log, "Strip:nil:nil"), "the strip hidden")
+    assertTrue(has(log, "ClearPreview"))
   end)
+  for _, e in ipairs(log) do assertTrue(not e:find("^Strip:"), "no feed strip: " .. e) end
   assertEqual(Toasts._testMode, nil)
 end)
 
@@ -370,20 +371,51 @@ test("Toasts: a Test push carries the sample's own values, so it draws what the 
   assertTrue(by.currency and by.currency.sampleCap ~= nil, "the currency's cap")
 end)
 
-test("Toasts: the sim strip wins over the test strip while a session runs", function()
-  local f, log = stripFake()
+--- What feed `fid`'s content call paints into a fresh row spec for payload `p`: the title line.
+local function paintedTitle(fid, p)
+  local spec = { lines = { {}, {}, {} } }
+  Toasts._descriptor(fid).content(spec, p, "k")
+  return spec.title or ""
+end
+
+local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+test("Toasts: every sample toast carries TEST in its title line (LibKa0s#135 RV130-SF-1)", function()
+  -- red under: a sample toast with no tag of its own (preview-mode, the toast bullet, v2.129.0).
+  for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
+    local t = plain(paintedTitle("main", pair[2]))
+    assertTrue(t:find("^TEST") ~= nil, "the preview's " .. tostring(pair[2].sample) .. ": " .. t)
+  end
+  local f = stripFake()
+  local pushed = {}
+  f.Push = function(_, _, p) pushed[#pushed + 1] = p; return "new" end
+  withFake(f, function() Toasts:Test("main") end)
+  assertTrue(#pushed > 0, "the Test act pushed")
+  for _, p in ipairs(pushed) do
+    assertTrue(plain(paintedTitle("main", p)):find("^TEST") ~= nil, "the Test act's " .. tostring(p.sample))
+  end
+end)
+
+test("Toasts: a gain pushed while a simulation runs carries SIM; a real one, even in test mode, none", function()
   local savedSim = NS.Sim.IsActive
-  local ok, err = pcall(withFake, f, function()
-    Toasts:SetTestMode(true)
-    NS.Sim.IsActive = function() return true end
-    Toasts.SyncStrips()
-    assertEqual(log[#log], "Strip:sim:Sim mode")
+  withFeeds({ main = { enabled = true, kinds = ALL_KINDS } }, function()
+    local ok, err = pcall(function()
+      Toasts:SetTestMode(true)
+      NS.bus:SendMessage(NS.MSG.GAIN, item(900778, 1, 3))
+      NS.Sim.IsActive = function() return true end
+      NS.bus:SendMessage(NS.MSG.GAIN, item(900777, 1, 3))
+      NS.Sim.IsActive = savedSim
+      local real = feed("main"):Get(NS.ToastModel.Key(item(900778, 1, 3)))
+      local sim = feed("main"):Get(NS.ToastModel.Key(item(900777, 1, 3)))
+      assertTrue(real ~= nil and sim ~= nil, "both gains reached Main")
+      assertEqual(sim.simTag, true, "the simulated gain's payload is stamped")
+      assertEqual(real.simTag, nil, "the real one is not")
+      assertTrue(plain(paintedTitle("main", sim)):find("^SIM") ~= nil, "SIM on the simulated gain")
+      local rt = plain(paintedTitle("main", real))
+      assertTrue(not rt:find("TEST") and not rt:find("SIM"), "no tag on a real gain in test mode: " .. rt)
+    end)
     NS.Sim.IsActive = savedSim
-    Toasts.SyncStrips()
-    assertEqual(log[#log], "Strip:test:Test mode", "the test strip back when the session ends")
     Toasts:SetTestMode(false)
+    if not ok then error(err, 0) end
   end)
-  NS.Sim.IsActive = savedSim
-  Toasts._testMode = nil
-  if not ok then error(err, 0) end
 end)

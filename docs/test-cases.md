@@ -3169,9 +3169,9 @@ Total.
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
 
-### test_toast_test.lua (16)
+### test_toast_test.lua (17)
 
-- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
+- Toasts: test mode previews each enabled feed's samples with no feed strip; off clears them
 - Toasts: test mode leaves a disabled feed alone
 - Toasts: the master test act drives the feeds, and combat start ends both (#50, F68)
 - Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
@@ -3186,7 +3186,8 @@ Total.
 - Toasts: Disable drops the test lift
 - Toasts: a Test push is a copy, never the shared sample
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
-- Toasts: the sim strip wins over the test strip while a session runs
+- Toasts: every sample toast carries TEST in its title line (LibKa0s#135 RV130-SF-1)
+- Toasts: a gain pushed while a simulation runs carries SIM; a real one, even in test mode, none
 
 ### test_toast_presets.lua (21)
 
@@ -3928,7 +3929,7 @@ Total.
 | test_farm_tab.lua | 43 |
 | test_farm_insights_view.lua | 13 |
 | test_toast_feed.lua | 58 |
-| test_toast_test.lua | 16 |
+| test_toast_test.lua | 17 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 18 |
@@ -3961,4 +3962,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3366** |
+| **Total** | **3367** |

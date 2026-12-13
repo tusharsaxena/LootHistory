@@ -22,8 +22,8 @@ library owns the seam, the session, the step machine, the verb grammar and the s
 every successful start shows (the typed start and restart, the panel's Start row and picker, a host's
 own `Sim:Start`; Sim 5, LibKa0s v1.113.0, held by `tests/test_sim_panel.lua`, FB2-LH-01) and pins
 while a session runs: no close mark and no Escape until the session ends, both back on the idle panel
-(`close = "session"`, Sim 8, LibKa0s v1.130.0), because the strips ride the History window and the toast
-feeds, either of which can go mid-session; this
+(`close = "session"`, Sim 8, LibKa0s v1.130.0), because the strips ride the History window (the toast
+feeds carry no strip: each simulated toast reads **SIM** in its own title, LibKa0s#135), which can go mid-session; this
 addon owns the world, the drivers, the scenarios, the store swap, the refusals and the marker, and
 keeps its own fields on `NS.SimHost` and `NS.SimStores`, never on the library instance. The data
 path is in [data-flow.md](data-flow.md#simulator); the design is

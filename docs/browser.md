@@ -385,7 +385,7 @@ The same switch fills the **Holdings** and **Timeline** tabs (timeline-ledger P6
 
 Test mode is session-only: it resets on `/reload` and is never persisted (Standard debug-logging-§5, same rule as the debug flag). It stays on until something turns it off (the box, `/lh test`, combat, **Reset all settings** or `/lh resetall`) and does not depend on any lock; closing the window leaves it on.
 
-The master act reaches the **toast feeds** (#38) through their own part, `NS.Toasts:SetTestMode(on)` (before #50 the history switch called it; F68 moved that fan-out to the master act). On, each enabled feed shows one sticky sample toast per kind it takes, through the same present and paint path a real gain takes, under the Feed's test strip, which reads *Test mode* (a running simulation's *Sim mode* strip wins over it); off, or at the start of combat, the samples and the strip go. Real gains still toast during test mode.
+The master act reaches the **toast feeds** (#38) through their own part, `NS.Toasts:SetTestMode(on)` (before #50 the history switch called it; F68 moved that fan-out to the master act). On, each enabled feed shows one sticky sample toast per kind it takes, through the same present and paint path a real gain takes, each leading its title with the localized **TEST** tag (a toast carries its mode's tag in its own text and no feed wears a strip, preview-mode v2.129.0, LibKa0s#135 RV130-SF-1; a gain pushed while a simulation runs reads **SIM**); off, or at the start of combat, the samples go. Real gains still toast during test mode, untagged.
 
 ## Opened from a toast (`B:ShowGain`)
 

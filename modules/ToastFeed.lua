@@ -23,10 +23,10 @@ local Perf = NS.Perf
 --   * the combat rows "Toasts" (registered while any feed is enabled): lock, click-through, hold;
 --   * unlock and drag (session state, NS.State.toastUnlocked), the drag's nudge written through
 --     the Schema seam, the sample preview while an unlocked feed is empty;
---   * test mode (the samples and the test strip on each enabled feed), the per-feed Test act (one
---     toast per kind, lifting the Shown at once cap while they are up, #43's F41; test mode's and the
---     unlock's samples lift it too) and the sim strip,
---     which wins over the test strip while a session runs;
+--   * test mode (the samples on each enabled feed), the per-feed Test act (one toast per kind, lifting
+--     the Shown at once cap while they are up, #43's F41; test mode's and the unlock's samples lift it
+--     too); no feed carries a strip: each sample toast draws TEST in its own title and a gain pushed
+--     while a simulation runs SIM (TC.ApplyModeTag; LibKa0s#135 RV130-SF-1, preview-mode v2.129.0);
 --   * the settings listener (`__ev`): the config snapshot dropped and every feed Refresh()ed.
 --
 -- Nothing here draws or ticks. The containers are the Feed's; the descriptor asks for C.LAYERS'
@@ -45,6 +45,7 @@ local function prefix(fid) return "settings.toasts.feeds." .. fid .. "." end
 local function paint(fid, spec, p, key)
   local t0 = Perf.on and debugprofilestop()
   local res = TC.Content(fid, spec, p, key)
+  if res ~= false then TC.ApplyModeTag(spec, p) end   -- TEST or SIM in the title (RV130-SF-1)
   if t0 then Perf.Note("toastPaint", debugprofilestop() - t0, NS.GainFeed.sending and "gainSend" or false) end
   return res
 end
@@ -100,6 +101,9 @@ local function pushInto(fid, feed, cfg, g)
   local key = M.Key(g)
   if not key then return nil end
   local p = M.NewPayload(g)
+  -- A gain pushed while a simulation runs is the engine's: its toast carries SIM in its own title for as
+  -- long as it shows (TC.ModeTag; LibKa0s#135 RV130-SF-1), the session's end included.
+  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then p.simTag = true end
   local res = feed:Push(key, p)
   if res == "new" then
     playHighlight(fid, cfg, p)
@@ -172,7 +176,7 @@ function Toasts:SetUnlocked(fid, on)
   return unlocked
 end
 
--- ── Test mode, the Test act and the strips (§8.7) ────────────────────────────────────────────
+-- ── Test mode and the Test act (§8.7) ────────────────────────────────────────────
 
 --- Whether feed `fid` shows the sticky samples now: test mode on an enabled feed, or an unlocked one.
 local function previewWanted(fid)
@@ -198,25 +202,9 @@ function Toasts.SyncPreview(_, fid)
   end
 end
 
---- The strip an enabled feed carries: the sim's while a session runs (it wins), else test mode's.
-local function stripFor(fid)
-  if not M.Config(fid).enabled then return nil end
-  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then return "sim", L["Sim mode"] end
-  if Toasts._testMode then return "test", L["Test mode"] end
-  return nil
-end
-
---- Every feed's strip set from the state it reflects; a feed with none hides it.
-function Toasts.SyncStrips()
-  for _, fid in ipairs(C.TOAST_FEEDS) do
-    local feed = feeds[fid]
-    if feed then feed:SetStrip(stripFor(fid)) end
-  end
-end
-
 --- Test mode's toast part (#50, F68: on its own, from the preset picker's toggle, or through
---- BrowserTable:SetAllTestMode): each enabled feed shows one sticky sample per kind under the test
---- strip; off clears both. Live gains still push. The settings panel repaints, so the Test mode box
+--- BrowserTable:SetAllTestMode): each enabled feed shows one sticky sample per kind, each tagged
+--- TEST in its title; off clears them. Live gains still push. The settings panel repaints, so the Test mode box
 --- re-reads every part.
 function Toasts:SetTestMode(on)
   self._testMode = on and true or nil
@@ -225,7 +213,6 @@ function Toasts:SetTestMode(on)
   if BT and BT.RepaintTestAll then BT.RepaintTestAll() end
   if not self._up then return end
   for _, fid in ipairs(C.TOAST_FEEDS) do self:SyncPreview(fid) end
-  self:SyncStrips()
 end
 
 local testUp = {}             -- fid -> { [payload] = key }: the Test act's toasts not yet closed
@@ -487,7 +474,7 @@ end
 
 --- A settings write or a profile switch: the snapshot dropped, every feed re-reads its getters, and
 --- the combat rows follow the enabled set. A feed turned on or off in test mode gains or loses its
---- samples and its strip.
+--- samples.
 function Toasts:RefreshConfig()
   M.Rebuild()
   for _, fid in ipairs(C.TOAST_FEEDS) do
@@ -497,7 +484,6 @@ function Toasts:RefreshConfig()
   if self._testMode then
     for _, fid in ipairs(C.TOAST_FEEDS) do self:SyncPreview(fid) end
   end
-  self.SyncStrips()
 end
 
 --- Stand-up (core/LifecycleSetup.lua, after the Timeline): the three feeds built once (later Enables
@@ -521,16 +507,9 @@ function Toasts:Enable()
     end)
   end
   self:SyncRows()
-  -- The sim strip follows a session's start and end. modules/Sim.lua loads below this file, so the
-  -- listener is added here, once; it fires on every step too, and SetStrip of the same strip is cheap.
-  if not self._simListen and NS.Sim and NS.Sim.AddListener then
-    self._simListen = true
-    NS.Sim:AddListener(function() if Toasts._up then Toasts.SyncStrips() end end)
-  end
   if self._testMode then
     for _, fid in ipairs(C.TOAST_FEEDS) do self:SyncPreview(fid) end
   end
-  self.SyncStrips()
 end
 
 --- Stand-down (slash-commands-§7): the GAIN receiver, the listener and the combat rows gone, and every feed Clear()ed
