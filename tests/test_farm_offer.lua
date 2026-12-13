@@ -621,7 +621,7 @@ test("FarmOffer: the Farm page's General rows carry three subsections and the ki
   end
   assertEqual(table.concat(order, ","), table.concat({ "Session:pauseOnAFK", "Session:idleMinutes",
     "Session:keep", "Farm panel:showPanelOnStart", "Farm panel:panel.locked", "Farm panel:hudBasis",
-    "Farm panel:sessionsPrice", "Farm panel:sessionsGroup", "Farm panel:panel.minimized", "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid",
+    "Farm panel:sessionsPrice", "Farm panel:sessionsGroup", "Farm panel:killsGroup", "Farm panel:panel.minimized", "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid",
     "Instances:offer.scenario", "Instances:offer.pvp" }, ","))
   assertEqual(runs, 3, "Session, Farm panel and Instances, each contiguous")
   assertEqual(SF.PANEL_SUBGROUP, "Farm panel")

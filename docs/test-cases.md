@@ -3089,7 +3089,7 @@ Total.
 - Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing
 - Farm (LH-FK): the experience line arrives through its event row while a session is open
 - FarmKills tab: the strip, Group by Mob by default, a click unfolds a group's kills newest first
-- FarmKills tab: None lists every kill newest first; the pick is the window's saved state; Subzone retitles the column
+- FarmKills tab: None lists every kill newest first; the pick is its schema row; Subzone retitles the column
 - FarmKills tab: a group's tooltip lists its top drops and its share; a kill's, what that corpse gave
 - FarmKills tab: the note says what cannot be seen, how many are shown, or that an old session kept none
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None

@@ -10,7 +10,7 @@ local L = NS.L
 --
 --   the strip      Kills (and per hour), Looted, Money, Items, XP (and per hour), Value, Per kill
 --   Group by       a dropdown: None, Mob (the default), Subzone, Zone, 10-minute block. The pick is
---                  the Details window's named non-setting state, `settings.farm.details.killsGroup`
+--                  the skipRender row `settings.farm.killsGroup`, written through Schema:Set
 --   the table      None: one row per kill (Time, Mob, Subzone, Items, Money, XP, Value), newest
 --                  first. Grouped: one row per group (the group, Kills, Items, Money, XP, Value, Per
 --                  kill), sortable; a click unfolds its kills under it, newest first
@@ -37,11 +37,17 @@ local function FM() return NS.FarmModel end
 local VALID = {}
 for _, m in ipairs(NS.FarmKills.GROUP_MODES) do VALID[m] = true end
 
-local function state() return NS.FarmDetails.DetailsState() end
+local KILLS_GROUP_PATH = "settings.farm.killsGroup"
 
---- The Group by pick: "none", "mob" (the default), "subzone", "zone" or "block".
+local function farmSettings()
+  local p = NS.db and NS.db.profile and NS.db.profile.settings
+  return (p and p.farm) or {}
+end
+
+--- The Group by pick: "none", "mob" (the default), "subzone", "zone" or "block" (the
+--- `settings.farm.killsGroup` row: a control chooses it, so it is a row, architecture-§5).
 function FKV.Mode()
-  local v = state().killsGroup
+  local v = farmSettings().killsGroup
   return VALID[v] and v or "mob"
 end
 
@@ -267,10 +273,10 @@ end
 --- The list the pick shows.
 function View:Current() return self.mode == "none" and self.flat or self.grouped end
 
---- Switch Group by to `v` (stored as the window's state), then draw the session again.
+--- Switch Group by to `v` (written through the schema), then draw the session again.
 function View:SetMode(v)
   if not VALID[v] then return end
-  state().killsGroup = v
+  if FKV.Mode() ~= v then NS.Schema:Set(KILLS_GROUP_PATH, v) end
   self.mode, self.expanded = v, {}
   if self.s then self:Show(self.s) end
 end

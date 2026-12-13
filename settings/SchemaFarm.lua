@@ -48,6 +48,9 @@ SF.PRICE_OPTIONS = { { value = "vendor", text = "Vendor" }, { value = "ah", text
 -- The sessions list's grouping (#53): none, by zone (its subzones nested), by day, by week.
 SF.GROUP_OPTIONS = { { value = "none", text = "No groups" }, { value = "zone", text = "By zone" },
   { value = "day", text = "By day" }, { value = "week", text = "By week" } }
+-- The Details window's Kills tab grouping (LH-FK): modules/FarmKills.lua's GROUP_MODES and labels.
+SF.KILLS_GROUP_OPTIONS = { { value = "none", text = "None" }, { value = "mob", text = "Mob" },
+  { value = "subzone", text = "Subzone" }, { value = "zone", text = "Zone" }, { value = "block", text = "10-minute block" } }
 
 -- General is three subjects, so each has its subsection heading (options-ui-§7): how a session counts
 -- and how many are kept, then the farm panel (its auto-show, its lock and its HUD basis; settings rework
@@ -148,6 +151,11 @@ local function generalRows(out)
   r(SF.PANEL_SUBGROUP, "sessionsGroup", { type = "string", widget = "Dropdown", values = SF.GROUP_OPTIONS,
     skipRender = true, label = "Sessions list groups",
     tooltip = "How the Sessions list groups its rows: not at all, by zone with its subzones nested, by day or by week." })
+  -- The Details window's Kills tab grouping (LH-FK): its Group by dropdown writes it, so it is a row
+  -- (architecture-§5), drawn on the tab rather than here.
+  r(SF.PANEL_SUBGROUP, "killsGroup", { type = "string", widget = "Dropdown", values = SF.KILLS_GROUP_OPTIONS,
+    skipRender = true, label = "Kills tab groups",
+    tooltip = "How the session Details window's Kills tab groups its kills: not at all, by mob, subzone, zone or 10-minute block." })
   -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
   -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which
   -- write it through Schema:Set; nothing on this page draws it, so it is skipRender.

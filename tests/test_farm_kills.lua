@@ -44,8 +44,8 @@ end
 --- Run `body()` on a scratch farm and history store with time() at T0; close and hide what is open.
 local function world(body)
   local g, p = NS.db.global, NS.db.profile.settings.farm
-  local saved = { g.farm, g.history, g.daily, p.details }
-  g.farm, g.history, g.daily, p.details = {}, {}, {}, {}
+  local saved = { g.farm, g.history, g.daily, p.details, p.killsGroup }
+  g.farm, g.history, g.daily, p.details, p.killsGroup = {}, {}, {}, {}, nil
   clock.t = T0
   M.__fireTimers()
   local ok, err
@@ -60,7 +60,7 @@ local function world(body)
     end)
   end)
   NS.GainFeed:ResetState()
-  g.farm, g.history, g.daily, p.details = saved[1], saved[2], saved[3], saved[4]
+  g.farm, g.history, g.daily, p.details, p.killsGroup = saved[1], saved[2], saved[3], saved[4], saved[5]
   if not ok then error(err, 0) end
 end
 
@@ -494,13 +494,14 @@ test("FarmKills tab: the strip, Group by Mob by default, a click unfolds a group
   end)
 end)
 
-test("FarmKills tab: None lists every kill newest first; the pick is the window's saved state; Subzone retitles the column", function()
+test("FarmKills tab: None lists every kill newest first; the pick is its schema row; Subzone retitles the column", function()
   world(function()
     FD:Open(save(finished()))
     FD:SelectTab("Kills")
     local v = view()
     v:SetMode("none")
-    assertEqual(NS.db.profile.settings.farm.details.killsGroup, "none", "stored as the Details window's state")
+    assertEqual(NS.db.profile.settings.farm.killsGroup, "none", "stored in its schema row")
+    assertEqual(NS.db.profile.settings.farm.details.killsGroup, nil, "never as window state")
     local list = v:Current()
     assertTrue(list == v.flat)
     assertEqual(#list:Visible(), 5)

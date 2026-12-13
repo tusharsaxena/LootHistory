@@ -403,6 +403,7 @@ settings.farm.hideZero | bool | false | nil | nil | nil
 settings.farm.hudBasis | string | "gross" | nil | nil | nil
 settings.farm.idleMinutes | number | 5 | 0 | 30 | 1
 settings.farm.keep | number | 100 | 0 | 500 | 10
+settings.farm.killsGroup | string | "mob" | nil | nil | nil
 settings.farm.offer.enabled | bool | true | nil | nil | nil
 settings.farm.offer.party | bool | true | nil | nil | nil
 settings.farm.offer.pvp | bool | true | nil | nil | nil

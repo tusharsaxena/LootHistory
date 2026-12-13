@@ -89,6 +89,7 @@ db.profile = {
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,   -- the HUD's Gross / Net (F2)
       showPanelOnStart = true, hideZero = false,
       sessionsPrice = "ah", sessionsGroup = "none",   -- the sessions list's price and grouping (#53)
+      killsGroup = "mob",      -- the Details window's Kills tab grouping (LH-FK)
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },  -- the instance offer (D37)
       activity = {...},        --   the 14 activity lines' switches (currency and deaths ship off)
       panel = { minimized = false, locked = false }, details = {},  -- the panel's two rows, plus its and the
@@ -467,6 +468,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.hudBasis` | General (Farm panel) | Dropdown | `"gross"` | **Show in the HUD**: `gross` or `net` (net takes costs off), feedback round F2. The Gross / Net switches on the farm panel's HUD, the sessions list and the summary write it through `Schema:Set` (`FP:SetBasis`); the HUD's two boxes, the sessions list's totals, rates and star, the summary and the finish chat line all read it. Schema v17 carried the retired `headlineBasis` into it. The retired **Headline value** (`headlineValue`, F3) has no row: the HUD shows vendor and AH value side by side, the sessions list and the summary rank by AH value, and the Farm tab's Measure starts at AH. |
 | `settings.farm.sessionsPrice` | General (Farm panel) | Dropdown | `"ah"` | **Sessions list price** (#53): `vendor` or `ah`, the price the docked sessions list values items at (its totals, rates, headers and both stars). The list's Vendor / AH switch writes it through `Schema:Set` (`FP:SetSessionsPrice`, `modules/FarmSessions.lua`). An item with no AH price counts at its vendor price (`FarmModel.Totals`, F8), so on WoW Forever with no AH addon both read the same. Money is not offered here (the Farm tab's Measure has it). Per profile; a new key with a default, so no migration. |
 | `settings.farm.sessionsGroup` | General (Farm panel) | none (`skipRender`) | `"none"` | **Sessions list groups** (#53): `none`, `zone` (subzones nested), `day` or `week`. Its control is the sessions list's Group dropdown (`FP:SetSessionsGroup`), which writes it through `Schema:Set`; a row because a control chooses it (`architecture-§5`). Which groups are folded is the window's own state, not saved. |
+| `settings.farm.killsGroup` | General (Farm panel) | none (`skipRender`) | `"mob"` | **Kills tab groups** (LH-FK): `none`, `mob`, `subzone`, `zone` or `block` (10 minutes). Its control is the session Details window's Kills tab **Group by** dropdown (`View:SetMode`, `modules/FarmKillsView.lua`), which writes it through `Schema:Set`; a row because a control chooses it (`architecture-§5`). Which groups are unfolded is the tab's own state, not saved. Per profile; a new key with a default, so no migration. |
 | `settings.farm.panel.minimized` | General (Farm panel) | none (`skipRender`) | `false` | **Farm panel minimized**: the companion panel's minimized view. Its control is the panel's own minimize mark and a title-bar double-click (`FP:ToggleMinimized`, `modules/FarmPanel.lua`), which write it through `Schema:Set`; the row's `onChange` repaints the mark and the view (`FP:OnMinimizedChanged`), so `/lh set` reaches the same repaint. A row because a control chooses it (`architecture-§5`); the panel's point beside it is named non-setting state. |
 | `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
 | `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): instance kind `party`, Mythic+ and Timewalking included. |
@@ -477,7 +479,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary's Activity table. |
 
 `tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 14 with the skipRender
-minimized and sessionsGroup rows, Activity 15).
+minimized, sessionsGroup and killsGroup rows, General 15; Activity 15).
 
 ### State outside the rows
 
@@ -530,8 +532,8 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   `locked` the `settings.farm.panel.locked` row, both written only through `Schema:Set`. A profile reset brings it back with the rest of the profile, and every profile event
   re-reads it (`FP:AdoptProfile`, fanned out from `B:AdoptProfile`).
 - **`NS.db.profile.settings.farm.details`**, the farm Details window's `{ point, x, y, w, h }` (#39,
-  farm spec §4.5), and since LH-FK its Kills tab's **Group by** pick, `killsGroup` (`"none"`, `"mob"`, the
-  default when absent, `"subzone"`, `"zone"` or `"block"`), window state like the geometry and no schema row. `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and
+  farm spec §4.5). Its Kills tab's **Group by** pick is not here: a control chooses it, so it is the
+  `settings.farm.killsGroup` row (LH-FK). `modules/FarmDetails.lua` is its only writer: the title bar's `OnDragStop` and
   the resize grip's release (`onResizeStop`) store it, never a size tick. A profile reset brings it
   back with the rest of the profile, and `FD:AdoptProfile` (fanned out from `B:AdoptProfile`)
   re-reads it.

@@ -687,8 +687,7 @@ local function detailsState()
   return s.farm.details
 end
 
---- `settings.farm.details`, the window's named non-setting state (geometry, and the Kills tab's Group
---- by pick, `killsGroup`, LH-FK), created on demand.
+--- `settings.farm.details`, the window's named non-setting state (its geometry), created on demand.
 FD.DetailsState = detailsState
 
 local function saveGeometry()

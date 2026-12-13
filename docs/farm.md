@@ -333,8 +333,8 @@ GUID, never the GUID.
 
 **The tab.** A strip on top: Kills and kills per hour, Looted, Money, Items, XP and XP per hour, Value
 and Value per kill (items at AH, vendor standing in, plus money; the panel's price rule). Then **Group
-by**: None, Mob (the default), Subzone, Zone or 10-minute block. The pick is the Details window's own
-state, `settings.farm.details.killsGroup`, kept with its size and place; it is no setting. Grouped,
+by**: None, Mob (the default), Subzone, Zone or 10-minute block. The pick is the skipRender row
+`settings.farm.killsGroup`, written through `Schema:Set` (a control chooses it, `architecture-§5`). Grouped,
 each row is a group (its label, Kills, Items, Money, XP, Value, Per kill), sorted by Per kill and
 sortable by any column; a click unfolds its kills under it, newest first. Under None, one row per kill:
 time, mob, subzone, items (the count and up to three quality swatches, or `none` / `not looted`),
