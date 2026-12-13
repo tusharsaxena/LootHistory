@@ -237,6 +237,11 @@ while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
 
 - a fishing window counts a fish, and a gathering window (a node inside a Herb Gathering or Mining
   cast's `C.GATHERING_TTL`, ruling F1) a node, one per window, so each tap of a multi-tap node counts;
+- a catch with no loot window (WoW Forever's catch, or autoloot with no window) counts a fish too
+  (LH-58, #58): Attribution's cast path (`fishingCatch`) calls `Farm:OnFishingCatch` on the catch's
+  first loot line only. `State.fishingCaught` marks it counted until the next Fishing cast, so the
+  catch's further lines, and a loot window for the same catch inside their grace, add nothing. Fish
+  caught counts catches, not fish quantity: a catch of junk or a crate is still a catch;
 - a kill window counts each distinct corpse: every slot's `LootSourceGUIDs` pairs, so an AoE loot of
   three corpses counts three, and a corpse seen before (a skinning window on it) counts nothing. The
   corpse set is remembered across a reload in a ring of `C.FARM.MOB_RING` (256) GUIDs;

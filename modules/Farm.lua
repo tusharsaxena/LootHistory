@@ -17,8 +17,8 @@ local C = NS.Constants
 --   the edges          Start / Pause / Resume / Finish, the verbs, Suspend at PLAYER_LOGOUT, Restore
 --                      at the first stand-up, the logout intent (§5.4)
 --   the tallies        gains (NS.MSG.GAIN, bucket farmGain), costs (Database:OnWrite), loot windows,
---                      containers and quests (Attribution's notifications, bucket farmWindow), zones,
---                      deaths, AFK, the deferred price pass (§5.5-§5.8)
+--                      windowless catches (LH-58), containers and quests (Attribution's notifications,
+--                      bucket farmWindow), zones, deaths, AFK, the deferred price pass (§5.5-§5.8)
 --   the bus            NS.MSG.FARM_CHANGED, sent on every edge and tally (receivers coalesce)
 --
 -- THE LIFECYCLE EVENTS AND LOGOUT HOOKS ARE NOT CAPTURE ROWS. PLAYER_LOGOUT, PLAYER_CAMPING,
@@ -386,6 +386,15 @@ end
 function Farm:OnLootWindow(source, n)
   local t0 = Perf.on and debugprofilestop()
   self:CountWindow(source, n)
+  if t0 then Perf.Note("farmWindow", debugprofilestop() - t0) end
+end
+
+--- A Fishing catch with no loot window (Attribution's fishingCatch, LH-58: WoW Forever, or autoloot
+--- with no window), told once per catch on its first loot line. One fish, as a FISHING window counts.
+--- Bracketed `farmWindow`, the loot-window path's bucket.
+function Farm:OnFishingCatch()
+  local t0 = Perf.on and debugprofilestop()
+  self:CountWindow("FISHING", 0)
   if t0 then Perf.Note("farmWindow", debugprofilestop() - t0) end
 end
 

@@ -496,6 +496,94 @@ test("Farm: fishing, gathering, chest and item windows count; the hook stamp and
   end)
 end)
 
+-- LH-58 (LootHistory#58): Fish caught counts catches, one per catch, whether the catch opened a loot
+-- window or landed with none (the Forever cast path, autoloot). The owner's capture read 2 of 7.
+--- Run `body(A)` with the clock at 0, the client saying no window is fishing loot, and every context
+--- (and the per-catch flag) cleared before and after.
+local function fishing(body)
+  local A, S = NS.Attribution, NS.State
+  local saved = { M.__now, M.IsFishingLoot, M.GetNumLootItems, M.GetLootSourceInfo }
+  local function clear() A:ResetContexts(); S.fishingUntil, S.fishingCaught = nil, nil end
+  clear()
+  M.__now = 1000
+  M.IsFishingLoot = function() return false end
+  local ok, err = pcall(body, A)
+  clear()
+  M.__now, M.IsFishingLoot, M.GetNumLootItems, M.GetLootSourceInfo = saved[1], saved[2], saved[3], saved[4]
+  if not ok then error(err, 0) end
+end
+
+local function cast(A) A:OnSpellSucceeded(nil, "player", "c", 7620) end   -- Fishing
+
+--- A catch that lands with no loot window: `lines` loot lines, each a second apart.
+local function windowless(A, lines)
+  M.__now = M.__now + 3
+  for _ = 1, lines do
+    assertEqual(A:Consume(), "FISHING", "a windowless catch's line is FISHING")
+    M.__now = M.__now + 1
+  end
+end
+
+--- A catch through a loot window of `lines` slots, then its lines.
+local function windowed(A, lines)
+  M.__now = M.__now + 3
+  with(M, { IsFishingLoot = function() return true end, GetNumLootItems = function() return lines end,
+            GetLootSourceInfo = function() return nil end }, function()
+    A:OnLootOpened()
+  end)
+  for _ = 1, lines do assertEqual(A:Consume(), "FISHING", "a window catch's line is FISHING") end
+end
+
+test("Farm: a windowless catch counts one fish, however many lines it lands (LH-58)", function()
+  world(function()
+    fishing(function(A)
+      local s = F:Start()
+      cast(A); windowless(A, 1)
+      assertEqual(s.activity.fish, 1, "a windowless catch counts 1")
+      cast(A); windowless(A, 3)
+      assertEqual(s.activity.fish, 2, "a three-line catch counts 1")
+      M.__now = M.__now + NS.Constants.LOOT_LINE_GRACE
+      assertEqual(A:Consume(), "OTHER", "past the grace the catch is over")
+      assertEqual(s.activity.fish, 2, "and a later line counts nothing")
+    end)
+  end)
+end)
+
+test("Farm: a window catch and its lines count one fish, in either order (LH-58)", function()
+  world(function()
+    fishing(function(A)
+      local s = F:Start()
+      cast(A); windowed(A, 2)
+      assertEqual(s.activity.fish, 1, "a window catch plus its lines counts 1")
+      -- a client that sends the catch's lines first and its window after: still one catch
+      cast(A); windowless(A, 1)
+      M.__now = M.__now - 1
+      with(M, { IsFishingLoot = function() return true end, GetNumLootItems = function() return 1 end,
+                GetLootSourceInfo = function() return nil end }, function()
+        A:OnLootOpened()
+      end)
+      assertEqual(s.activity.fish, 2, "lines then the same catch's window count 1")
+    end)
+  end)
+end)
+
+test("Farm: a session of mixed catches counts each catch once (LH-58, the owner's capture)", function()
+  world(function()
+    fishing(function(A)
+      local s = F:Start()
+      -- 7 catches, 2 through a window: the capture that read Fish caught 2
+      for i = 1, 7 do
+        cast(A)
+        if i == 2 or i == 5 then windowed(A, 1) else windowless(A, i % 2 + 1) end
+      end
+      assertEqual(s.activity.fish, 7)
+      F:Finish("manual", clock.t)
+      cast(A); windowless(A, 1)
+      assertEqual(s.activity.fish, 7, "no live session: a catch tells no one")
+    end)
+  end)
+end)
+
 test("Farm: Attribution's notifications reach the session only while it is live", function()
   world(function()
     local calls = 0

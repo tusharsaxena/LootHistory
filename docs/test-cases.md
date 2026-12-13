@@ -2882,7 +2882,7 @@ Total.
 - Dispatch: Record appearances off unregisters the two TRANSMOG rows and on restores them
 - Dispatch: the reputation row follows Record reputation OR the gain feed, and the Progress rows the feed
 
-### test_farm.lua (37)
+### test_farm.lua (40)
 
 - Farm: with no session nothing is registered; Start registers all of it, Finish takes it all down
 - Farm: Start while a session is open refuses on one line
@@ -2904,6 +2904,9 @@ Total.
 - Farm: a KILL window counts each corpse once, AoE included; a skinning window adds nothing
 - Farm: the corpse ring evicts the oldest at 257
 - Farm: fishing, gathering, chest and item windows count; the hook stamp and its window count once
+- Farm: a windowless catch counts one fish, however many lines it lands (LH-58)
+- Farm: a window catch and its lines count one fish, in either order (LH-58)
+- Farm: a session of mixed catches counts each catch once (LH-58, the owner's capture)
 - Farm: Attribution's notifications reach the session only while it is live
 - Farm: a quest turned in counts and logs its title, or `Quest <id>` without one
 - Farm: the zone and death rows bank zones and count deaths; manual pauses still count deaths
@@ -3922,7 +3925,7 @@ Total.
 | test_probe.lua | 20 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
-| test_farm.lua | 37 |
+| test_farm.lua | 40 |
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
@@ -3962,4 +3965,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3367** |
+| **Total** | **3370** |

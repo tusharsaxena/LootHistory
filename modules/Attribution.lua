@@ -199,10 +199,20 @@ end
 -- logged, then the catch's loot line ~20 s later with no LOOT_OPENED between): a line with no fresh
 -- context inside a Fishing cast's FISHING_TTL is the catch. Any fresher stamp (a kill's window, a
 -- vendor, mail) outranks it, in Consume. The catch's own further lines share it for LOOT_LINE_GRACE.
+--
+-- Farm mode counts the catch here (LH-58, LootHistory#58), on its first line only: State.fishingCaught
+-- marks the catch counted until the next cast clears it (noteFishing), so the catch's further lines do
+-- not count again. A catch through a loot window counts in OnLootOpened instead, which clears
+-- fishingUntil, so this never fires after it. Allocation-free: the CHAT_MSG_LOOT hot path.
 local function fishingCatch(now)
   local fishing = State.fishingUntil
   if not (fishing and fishing >= now) then return false end
   State.fishingUntil = math.min(fishing, now + Constants.LOOT_LINE_GRACE)
+  if not State.fishingCaught then
+    State.fishingCaught = true
+    local F = NS.Farm
+    if F and F._live then F:OnFishingCatch() end
+  end
   return true
 end
 
@@ -278,11 +288,11 @@ local function notifyFarmWindow(source, n)
   if F and F._live then F:OnLootWindow(source, n) end
 end
 
--- Stamp a classified window, open its line coverage and tell the farm session.
-local function classify(self, n, source, detail)
+-- Stamp a classified window, open its line coverage and tell the farm session (unless `counted`).
+local function classify(self, n, source, detail, counted)
   self:Stamp(source, detail, Constants.Confidence.CERTAIN, "LOOT_OPENED")
   self:OpenLootWindow(n, source, detail, Constants.Confidence.CERTAIN)
-  notifyFarmWindow(source, n)
+  if not counted then notifyFarmWindow(source, n) end
 end
 
 -- LOOT_OPENED: stamp from the first slot's source GUID (all slots in one window share a source
@@ -306,8 +316,12 @@ function Attribution:OnLootOpened()
   -- it (noteFishing) and the window's first slot has no source or the bobber's GameObject. A creature's
   -- or an item's window is never a catch, however soon after a cast.
   if NS.Compat.IsFishingLoot() or self:FishingArmed() then
-    State.fishingUntil = nil
-    classify(self, n, Constants.SourceType.FISHING, nil)
+    -- A window after the same catch's windowless lines (still inside their grace) was counted there
+    -- already (LH-58): one catch, one fish.
+    local untilT = State.fishingUntil
+    local counted = State.fishingCaught and untilT and untilT >= GetTime()
+    State.fishingUntil, State.fishingCaught = nil, nil
+    classify(self, n, Constants.SourceType.FISHING, nil, counted)
     return
   end
   -- A node (farm mode #39, ruling F1): a GameObject window inside a Herb Gathering or Mining cast's
@@ -527,7 +541,7 @@ local function noteFishing(self, spellID)
   end
   if not hit then return end
   if NS.IsStoodDown and NS.IsStoodDown() then return end
-  State.fishingUntil = GetTime() + Constants.FISHING_TTL
+  State.fishingUntil, State.fishingCaught = GetTime() + Constants.FISHING_TTL, nil
   if NS.State.debug and NS.Debug then NS.Debug("Cast", "fishing cast %s: the next catch is FISHING", tostring(spellID)) end
 end
 
@@ -744,7 +758,7 @@ function Attribution:ResetContexts()
   local S = NS.State
   S.lootContext, S.lootWindow, S.encounter, S.keystone = nil, nil, nil, nil
   S.outContext, S.pendingMail, S.soldMail, S.tradeTarget, S.craftUntil = nil, nil, nil, nil, nil
-  S.mailTaken, S.gatheringUntil = nil, nil
+  S.mailTaken, S.gatheringUntil, S.fishingCaught = nil, nil, nil
   for k in pairs(S.scopes) do S.scopes[k] = nil end
   for k in pairs(S.pendingPost) do S.pendingPost[k] = nil end
 end
