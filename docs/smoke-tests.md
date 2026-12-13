@@ -36,7 +36,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
-| CAP-1 to 40 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
+| CAP-1 to 41 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
 | HIST-1 to 61 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
@@ -941,6 +941,17 @@ spell of either id), none of them a deconstruct. Disenchant an item, mill with D
 Midnight Milling, and prospect with Algari or Midnight Prospecting → **Disenchant**, **Milling** and
 **Prospecting** as before, and the deconstructed item's loss reads **Deconstructed**. Fail: any of
 them unattributed. Result: PASS (owner, 2026-11-25)
+
+**CAP-41. An item-returning refund: capture the line (LH-16, LootHistory#16).** Client: both. Today only
+the currency refund is confirmed (CAP-11); the item refund path is kept unconfirmed. `/lh debug on`, buy
+something whose price is an **item** rather than a currency or gold (a vendor that takes a token or a
+reagent as payment), then sell it back inside the buyback timer so the item comes back to your bags.
+Write down, on this line: the exact chat line the client printed for the returned item, and whether the
+debug console logged a `[Loot] <item> … src=REFUND conf=CERTAIN` line for it (the loot channel) or
+nothing (another event). Open the Browser → the returned item's row should read **Refund**, Certain,
+and not Vendor or Other. Pass: the row reads Refund, Certain. If no row appears or it reads anything
+else, record the line you saw: issue #16 then decides whether the loot-path refund handling stays or
+goes. Result:
 
 **CUR-1. A hidden tracking currency never writes its own row (P7).** Loot a currency the client also
 tracks under a hidden id (the 2026-10-06 report: **Nebulous Voidcore**, hidden 3513 beside listed
@@ -4865,6 +4876,10 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the 2026-12-13 issue batch (LH-16, LootHistory#16, 2026-12-14), awaiting the owner, on both
+clients: CAP-41, new (capture an item-returning refund: its chat line, its event and its row). #16
+stays open until the line is recorded.
 
 Added by the 2026-12-13 issue batch (LH-FK, 2026-12-14), awaiting the owner, on both clients:
 FARM-50 to FARM-54, new (the Details window's Kills tab: a kill farm with loot, AoE loot, an unlooted
