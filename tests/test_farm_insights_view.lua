@@ -157,7 +157,8 @@ test("FarmInsights view: tiles, tables and the trend over every character's sess
     -- AH, gross: 1,800g money plus 3 x 10 apples at 50s.
     assertEqual(T.coinLetters(tile("value")), "1,815g")
     assertEqual(T.coinLetters(tile("rate")), "726g")
-    assertEqual(T.coinLetters(tile("best")), "905g", "Alt's hour in Rambleshire")
+    -- The blue star before the rate (#53): the sessions list's best overall.
+    assertEqual(T.coinLetters(tile("best")), NS.FarmTab.Star(NS.FarmTab.STAR_BLUE) .. " 905g", "Alt's hour in Rambleshire")
     assertTrue(FV.trendStrip:IsShown(), "the trend")
     assertTrue(FV.avgLine:IsShown(), "with its average")
     assertTrue(FV.zoneTable:IsShown() and FV.itemTable:IsShown() and FV.moneyTable:IsShown())

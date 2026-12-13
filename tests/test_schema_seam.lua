@@ -411,6 +411,8 @@ settings.farm.offer.scenario | bool | true | nil | nil | nil
 settings.farm.panel.locked | bool | false | nil | nil | nil
 settings.farm.panel.minimized | bool | false | nil | nil | nil
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
+settings.farm.sessionsGroup | string | "none" | nil | nil | nil
+settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil

@@ -16,7 +16,8 @@ and test mode do with it.
 | `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
-| `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
+| `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`). |
+| `modules/FarmSessions.lua` | The panel's docked sessions list (`LootHistoryFarmSessions`), peeled out of `FarmPanel.lua` for #53: its tool row (zone filter, Group dropdown, Vendor / AH and Gross / Net switches), its groups and its stars. It extends `NS.FarmPanel`. |
 | `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
@@ -380,26 +381,58 @@ state's token). Smoke FARM-26 to FARM-29 and FARM-38.
 
 ## The sessions list and the summary (F9)
 
-**The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
-row: the zone filter on the left, a library dropdown listing **All zones** and then every place
-(zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
-(`FP.SessionZones`, sorted), and a Gross / Net switch on
-the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
-pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
-whose zone has no session left reads as All zones again. The columns are Date, Zone (`Zone -
-Subzone`, the zone alone with no subzone), Active, AH total, AH /h and the best-per-hour star, one
-per zone and subzone. A session saved before #51 has no subzone, so it is its zone's own place: it
-takes no star from a subzoned session in the same zone, nor gives one. The footer's star hint reads
-"marks the best per hour in its zone and subzone", and the Farm tab's Zone column, its Zone filter
+**The sessions list** (`LootHistoryFarmSessions`, `modules/FarmSessions.lua`, 534 x 353, docked to the
+panel) opens on a tool row: on the left the zone filter, a library dropdown listing **All zones** and
+then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
+(`FP.SessionZones`, sorted), and the **Group** dropdown (#53: No groups, By zone, By day, By week,
+`settings.farm.sessionsGroup`); on the right the **Vendor / AH** switch (#53,
+`settings.farm.sessionsPrice`, AH by default) and the Gross / Net switch (`FarmHud.Switch`, writing the
+same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
+given its own pair of halves. The zone pick is the window's own state for the play session
+(`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
+The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
+total and per hour (**AH total** / **AH /h**, or **Vendor total** / **Vendor /h**; the AH total's header
+hover says an item with no AH price counts at its vendor price, `FarmModel.Totals`, F8, so on WoW
+Forever with no AH addon the two prices read the same) and the star column. Money stays out of this
+list's switch (the issue's call); the Farm tab's Measure still offers it. The summary a row opens shows
+the Vendor value and Auction value boxes side by side, so it needs no switch of its own.
+
+The star column draws a **gold** star on each zone and subzone's best per hour (`FarmModel.BestPerZone`)
+and a **blue** one (`sem.info`, #53) on the one best of all the sessions listed (`FarmModel.BestOverall`:
+after the zone filter, at the list's price and basis, from `MIN_RATE_SEC` active seconds, a tie to the
+earlier session). The overall best is always its place's best too, so that row carries both, gold
+first so the gold stars keep one column, blue beside it (`FT.Star`); the column is 36 px for the pair.
+The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Farm Insights
+**best per hour** tile reads the same `FarmModel.BestOverall` and draws the blue star before its rate,
+so the tile and the star always name one session. Exported, a blue-starred row's Best reads `best
+overall`. A session saved before #51 has no subzone, so it is its zone's own place: it
+takes no star from a subzoned session in the same zone, nor gives one. The footer's star line reads
+"<gold> best per hour in its zone and subzone. <blue> best per hour of all the sessions listed", and the Farm tab's Zone column, its Zone filter
 (`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. A Farm-tab saved view whose Zone pick was saved before #51 holds a bare zone
 name, so it matches only that zone's sessions with no subzone (those saved before #51); sessions
 saved since file under `Zone - Subzone` and fall outside it until the view is saved again with the
 new pick. Zone is the flexible
 column, so it takes the spare width and
 cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
-the Details window's are. Every second row is striped. Two hint lines close the window (click for
-the summary, double-click for the record, right-click to rename or delete, the star). On an install
-without the library's dropdown the filter is not drawn and the list shows every zone.
+the Details window's are. Every second row is striped. Three hint lines close the window (click for
+the summary, double-click for the record; right-click to rename or delete, a header click folds; the
+two stars). On an install without the library's dropdown neither dropdown is drawn and the list shows
+every zone, ungrouped.
+
+**Groups** (#53). Grouped, the list lays its sorted rows out under header rows (`FarmList`'s
+`arrange`, `FP.GroupEntries`): each header is drawn on the `list.header.bg` band in
+`list.header.text`, a chevron (right folded, down open), its label and its session count across Date
+and Zone, then its active time, total and per hour (the total over the time, a dash under
+`MIN_RATE_SEC`) in those columns, at the list's price and basis. **By zone** runs the zones A to Z;
+under each, its sessions with no subzone first, then each subzone as a header of its own, indented one
+step, A to Z. **By day** and **By week** run newest first; a day is the Date column's label (with the
+year when it is not this one), a week "Week of <Monday>". The list's sort holds within each group, and
+the zone filter applies before grouping. A header click folds or unfolds its group
+(`FP:ToggleSessionsGroup`, `FarmList`'s `onGroupClick`): the fold is the window's own state
+(`FP.sessionsCollapsed`, keyed by the mode and the group), and a folded zone keeps its subzones' folds.
+A header has no tooltip and opens nothing. `FarmList:Data()` answers the rows alone, never a header.
+The layout runs on each `SetData` or fold, never on a scroll: the bind still touches only the visible
+slice.
 
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
@@ -492,7 +525,7 @@ reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` d
 | Details > Log | a line | `FD.LogTip`: an item or appearance line its item, a currency line or currency cost the currency, a reputation, experience or skill line a short text tooltip, a copper cost a short line; money, quest, death, zone and pause lines none, since the row says it all |
 | Sessions list, Farm tab | a row | `FT.RowTip`: the session's name over its zone, character (in its class color), date, start and end times, active time, and Vendor and AH per hour on the list's basis |
 
-The click hint is not in a row's tooltip any more: the sessions list's two hint lines and the Farm
+The click hint is not in a row's tooltip any more: the sessions list's hint lines and the Farm
 tab's header band carry it. Smoke FARM-32.
 
 ## Storage and caps

@@ -31,7 +31,7 @@ local L = NS.L
 --              minimize picks it, and a pause never writes `settings.farm.panel.minimized`
 --   none       "No farm session running."; Start · Sessions
 -- Details and Sessions are drawn only once their windows exist (modules/FarmDetails.lua; the sessions
--- list below), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
+-- list, modules/FarmSessions.lua), so no button here is ever dead. Details is a toggle (F5): drawn pressed while the
 -- Details window shows, and a second press hides it.
 --
 -- THE STATE COLOR (F6): the HUD's badge and the History window's title-bar stopwatch (tinted, #45 F50)
@@ -45,10 +45,9 @@ local L = NS.L
 -- button opens it, so its header is close alone (B:MakeTitleMarks' companion form). It is docked to
 -- the panel's right edge and moves with it (its title bar drags the panel), closes with it, and sits
 -- on C.LAYERS.STRATA.WINDOW (HIGH, the owner's call, §11.3) beside it. The pair is one tooltip group
--- (LibKa0s-Tooltip-1.0 SetGroup), so a row's tooltip opens outside both. It lists this character's
--- saved sessions in Farm:ActiveStore(), newest first, through FarmList, at AH value (F3) on the HUD's
--- basis (F2), under a zone filter and its own Gross / Net switch on the same row (F9); the row half (columns, clicks, the menu and the popups) is modules/FarmTab.lua's, read
--- at call time.
+-- (LibKa0s-Tooltip-1.0 SetGroup), so a row's tooltip opens outside both. Its code is
+-- modules/FarmSessions.lua (peeled out for #53, which added its price switch, groups and blue star);
+-- this file reaches it through FP:SessionsWindow() and FP:SessionsShown() at call time.
 --
 -- Refresh: a full paint on FARM_CHANGED and SETTINGS_CHANGED, coalesced (0.25 s) on the panel's own
 -- bus target; a 1 Hz OnUpdate repaints the clock and the rates, set on show only while the session
@@ -58,6 +57,7 @@ local L = NS.L
 -- are schema rows (`settings.farm.panel.minimized`, `settings.farm.hudBasis`), written through Schema:Set.
 
 local WIDTH, TITLE_H, PAD = 320, 30, 12
+FP.TITLE_H = TITLE_H   -- the docked sessions list's title bar is this tall too (modules/FarmSessions.lua)
 local TICK = 1                 -- the OnUpdate's repaint period, seconds
 local COALESCE = 0.25          -- FARM_CHANGED / SETTINGS_CHANGED repaint window
 local DOUBLE_CLICK = 0.35      -- two title-bar presses this close toggle minimized
@@ -69,7 +69,9 @@ local DEFAULT_POINT = { point = "LEFT", x = 40, y = 60 }   -- clear of a default
 local BASIS_PATH = "settings.farm.hudBasis"
 
 local frame
-local sessions   -- the docked sessions list, built on its first show
+-- The docked sessions list (modules/FarmSessions.lua, #53) is read through FP:SessionsWindow(), at call
+-- time: nil before its first show.
+local function sessions() return FP.SessionsWindow and FP:SessionsWindow() or nil end
 
 local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
@@ -280,6 +282,8 @@ local function savePosition()
   p.point, p.x, p.y = point, px, py
 end
 
+FP._savePosition = savePosition   -- the docked sessions list's title drags the panel (modules/FarmSessions.lua)
+
 local function restorePosition()
   local p = panelState()
   local at = p.point and p or DEFAULT_POINT
@@ -440,7 +444,7 @@ local function ensureFrame()
   f:HookScript("OnHide", function()
     NS.CloseMenu()
     f:SetScript("OnUpdate", nil)
-    if sessions then sessions:Hide() end
+    if sessions() then sessions():Hide() end
     debug("farm panel hidden")
   end)
   NS.Browser:ApplySkin(f, nil, { noTopBar = true })
@@ -716,7 +720,7 @@ end
 local function takeDown()
   frame:Hide()
   frame:SetScript("OnUpdate", nil)
-  if sessions then sessions:Hide() end
+  if sessions() then sessions():Hide() end
 end
 
 local function reveal()
@@ -860,7 +864,7 @@ end
 --- The master rows moved (B:OnSettingsChanged): chrome, the lock mark, visibility.
 function FP:OnChromeChanged()
   if frame then NS.Browser:ApplyChrome(frame) end
-  if sessions then NS.Browser:ApplyChrome(sessions) end
+  if sessions() then NS.Browser:ApplyChrome(sessions()) end
   self:PaintLockMark()
   self:ApplyVisibility()
 end
@@ -871,7 +875,7 @@ function FP:AdoptProfile()
   if not frame then return end
   restorePosition()
   NS.Browser:ApplyChrome(frame)
-  if sessions then NS.Browser:ApplyChrome(sessions) end
+  if sessions() then NS.Browser:ApplyChrome(sessions()) end
   self:PaintLockMark()
   self:PaintMinimizeMark()
   if frame:IsShown() then self:Refresh() end
@@ -888,262 +892,12 @@ function FP:OpenDetails()
   if NS.FarmDetails and NS.FarmDetails.Open then NS.FarmDetails:Open(nil) end
 end
 
--- ── the sessions list (§7.2, M4.4; reworked in the feedback round, F9) ───────────────────────
---
--- Under the title, a tool row: the zone filter (a library dropdown, "All zones" then every primary
--- zone this character's saved sessions have) on the left, the Gross / Net switch (FarmHud.Switch,
--- the same `settings.farm.hudBasis` row as the HUD's) on the right. Then the list: Date, Zone (the
--- flexible column, so it takes the spare width and cuts with an ellipsis only when narrow), Active,
--- AH total, AH /h and the best-per-zone star, every second row striped (FarmList). Two hint lines
--- close the window. The zone pick is the window's own state for the session (not a setting): a
--- pick whose zone has no session left reads as All zones again.
-
--- 520 wide since #46 F64 (was 440): the two money columns hold a full g/s/c value and Zone keeps
--- room for a full zone name.
-local SESSIONS_W, SESSIONS_H = 520, 340
-local SESSION_KEYS = { "date", "zone", "active", "total", "rate", "star" }
--- AH total and AH /h fit a full g/s/c value, 12,345g 67s 89c (#46 F64); Zone takes the rest.
-local SESSION_WIDTHS = { 52, nil, 44, 110, 110, 22 }
-local SESSION_LABELS = { total = "AH total", rate = "AH /h" }
-local TOOL_H, HINT_H, ZONE_W = 22, 13, 170
-local ALL_ZONES = "\0all"         -- the dropdown's All zones value: no zone name can be it
-local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
-FP.SESSIONS_HINT = { "Click a row for its summary; double-click for its full record.",
-  "Right-click to rename or delete. %s marks the best per hour in its zone and subzone." }
-
-FP.sessionsZone = nil   -- the zone filter's pick, nil for All zones
-
-local function sessionsBar(f)
-  local bar = CreateFrame("Frame", nil, f)
-  bar:SetPoint("TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", -1, -1)
-  bar:SetHeight(TITLE_H)
-  bar:EnableMouse(true)
-  bar:RegisterForDrag("LeftButton")
-  -- Docked: a drag on its title moves the panel it hangs from, under the same lock.
-  bar:SetScript("OnDragStart", function()
-    if FP.IsLocked() then return end
-    frame:StartMoving()
-  end)
-  bar:SetScript("OnDragStop", function()
-    frame:StopMovingOrSizing()
-    savePosition()
-  end)
-  f.titleBar = bar
-  local title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("CENTER")
-  title:SetText(L["Farm sessions"])
-  f.title = title
-  NS.Skin.TitleBar(bar)
-  -- A companion: close alone.
-  local marks = NS.Browser:MakeTitleMarks(bar, f, function() FP:HideSessions() end, true, nil)
-  NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
-end
-
---- The zone filter's pick (nil: All zones).
-function FP:SetSessionsZone(zone)
-  FP.sessionsZone = (zone ~= nil and zone ~= ALL_ZONES) and zone or nil
-  debug("farm sessions zone -> %s", tostring(FP.sessionsZone))
-  self:RefreshSessions()
-end
-
--- The tool row: the zone filter left (none on an install without the library's dropdown: the
--- list then shows every zone), the switch right.
-local function sessionsTools(f)
-  local tools = CreateFrame("Frame", nil, f)
-  tools:SetHeight(TOOL_H)
-  f.tools = tools
-  local dd = NS.MakeDropdown(tools, ZONE_W)
-  if dd then
-    dd:SetHeight(20)
-    dd:ClearAllPoints()
-    dd:SetPoint("LEFT", tools, "LEFT", 0, 0)
-    dd.onSelect = function(v) FP:SetSessionsZone(v) end
-  end
-  f.zoneFilter = dd
-  f.seg = FarmHud.Switch(tools, function(v) FP:SetBasis(v) end, 0)
-  f.hints = {}
-  for i = 1, #FP.SESSIONS_HINT do
-    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    NS.Skin.Font(fs)
-    fs:SetJustifyH("LEFT")
-    fs:SetWordWrap(false)
-    fs:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
-    fs:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8 + (#FP.SESSIONS_HINT - i) * HINT_H)
-    f.hints[i] = fs
-  end
-end
-
-local function paintHints(f)
-  local r, g, b = NS.SkinColor("sem.gold")
-  local star = NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
-  for i, fs in ipairs(f.hints) do
-    fs:SetText(L[FP.SESSIONS_HINT[i]]:format(star))
-    tint(fs, "text.disabled")
-  end
-end
-
---- Place the tool row and the list under the title (and a mode strip, while one shows), the hint
---- lines under the list.
-function FP:LayoutSessions()
-  local f = sessions
-  if not f then return end
-  local top = TITLE_H + 6
-  for _, strip in ipairs({ f.simStrip, f.testStrip }) do
-    if strip and strip:IsShown() and strip.BodyOffset then top = top + (strip:BodyOffset() or 0) end
-  end
-  f.tools:ClearAllPoints()
-  f.tools:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -top)
-  f.tools:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -top)
-  f.host:ClearAllPoints()
-  f.host:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(top + TOOL_H + 6))
-  f.host:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8 + #f.hints * HINT_H + 4)
-  if f.list then f.list:Relayout() end
-end
-
-local function tooltipGroup()
-  local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
-  if Tip and Tip.SetGroup then Tip.SetGroup(frame, function() return { sessions } end) end
-end
-
-local function ensureSessions()
-  if sessions then return sessions end
-  local FT = NS.FarmTab
-  -- Parented to UIParent, not the panel, so the master scale applies once (B:ApplyChrome on each).
-  local f = CreateFrame("Frame", "LootHistoryFarmSessions", UIParent, "BackdropTemplate")
-  sessions = f
-  f:SetSize(SESSIONS_W, SESSIONS_H)
-  -- The read tier (frame-layering-§1 T4 WINDOW, HIGH), one above the panel it docks to (§11.3).
-  f:SetFrameStrata(C.LAYERS.STRATA.WINDOW)
-  f:SetToplevel(true)
-  f:EnableMouse(true)
-  f:SetClampedToScreen(true)
-  f:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, 0)
-  sessionsBar(f)
-  f.simStrip = NS.Browser.MakeSimStrip(f, function() FP:LayoutSessions() end)
-  -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
-  f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, function() FP:LayoutSessions() end,
-    function() FP:SetTestMode(false) end)
-  sessionsTools(f)
-  f.host = CreateFrame("Frame", nil, f)
-  f:HookScript("OnHide", function() debug("farm sessions hidden") end)
-  NS.Browser:ApplySkin(f, nil, { noTopBar = true })
-  NS.Browser:ApplyChrome(f)
-  FP:LayoutSessions()
-  f.list = NS.FarmList.New(f.host, {
-    columns = FT.Columns(SESSION_KEYS, SESSION_WIDTHS, SESSION_LABELS),
-    sortKey = "date", sortAsc = false,
-    -- The host is anchored, not sized: the list is handed the width it spans (the window less its
-    -- 8 px sides), as the Details window's lists are (F8).
-    width = function() return (f:GetWidth() or SESSIONS_W) - 16 end,
-    empty = L["No saved farm sessions yet."],
-    onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, tip = FT.RowTip,
-  })
-  f:Hide()
-  tooltipGroup()
-  return f
-end
-
--- The sessions the list shows, each as { s, char }: this character's saved sessions in
--- Farm:ActiveStore(), or in test mode every sample session, whose characters are the History
--- sample's and never this one (#51, F77).
-local function mySessions()
-  local store, out = NS.Farm:ActiveStore(), {}
-  local test = NS.FarmTab.StoreKind() == "test"
-  for char, mine in pairs(store) do
-    if test or char == NS.Util.PlayerKey() then
-      for _, s in ipairs(mine.sessions or {}) do out[#out + 1] = { s = s, char = char } end
-    end
-  end
-  return out
-end
-
---- The zone filter's choices: the places (zone and subzone, FarmModel.Place, #51 F80) of the sessions
---- the list shows, sorted, each once.
-function FP.SessionZones()
-  local seen, out = {}, {}
-  for _, e in ipairs(mySessions()) do
-    local z = FarmModel.Place(e.s)
-    if z ~= "" and not seen[z] then seen[z] = true; out[#out + 1] = z end
-  end
-  table.sort(out)
-  return out
-end
-
---- This character's saved sessions in Farm:ActiveStore() (every sample session in test mode, F77)
---- in the zone filter's zone (every zone
---- when none is picked), as list entries at AH value (F3) on the HUD's basis (F2), each zone's best
---- starred. A pick no session has any more is dropped first.
-function FP.SessionEntries()
-  local FT = NS.FarmTab
-  local kind = FT.StoreKind()
-  local zone = FP.sessionsZone
-  if zone then
-    local found = false
-    for _, z in ipairs(FP.SessionZones()) do found = found or z == zone end
-    if not found then FP.sessionsZone, zone = nil, nil end
-  end
-  local basis = FP.Basis()
-  local out = {}
-  for _, m in ipairs(mySessions()) do
-    if not zone or FarmModel.Place(m.s) == zone then out[#out + 1] = FT.Entry(m.s, kind, m.char, "ah", basis) end
-  end
-  return FT.MarkBest(out, "ah", basis)
-end
-
-local function paintZoneFilter(f)
-  local dd = f.zoneFilter
-  if not dd then return end
-  local opts = { { value = ALL_ZONES, label = L["All zones"] } }
-  for _, z in ipairs(FP.SessionZones()) do opts[#opts + 1] = { value = z, label = z } end
-  dd:SetOptions(opts)
-  dd:SelectValue(FP.sessionsZone or ALL_ZONES)
-end
-
---- Repaint the sessions list: its strips, the tool row and its rows.
-function FP:RefreshSessions()
-  local f = sessions
-  if not f then return end
-  local kind = NS.FarmTab.StoreKind()
-  if f.simStrip then f.simStrip:SetShown(kind == "sim") end
-  if f.testStrip then f.testStrip:SetShown(kind == "test") end
-  self:LayoutSessions()
-  local entries = FP.SessionEntries()
-  paintZoneFilter(f)
-  FarmHud.PaintSwitch(f.seg, FP.Basis())
-  paintHints(f)
-  f.list:SetData(entries)
-end
-
---- Show the sessions list beside the panel (the panel must be up; it closes with it).
-function FP:ShowSessions()
-  if not self:IsShown() then return end
-  ensureSessions():Show()
-  self:RefreshSessions()
-  debug("farm sessions shown")
-end
-
-function FP:HideSessions()
-  if sessions then sessions:Hide() end
-end
-
-function FP:SessionsShown() return sessions ~= nil and sessions:IsShown() end
-
---- The panel's Sessions button.
-function FP:ToggleSessions()
-  if self:SessionsShown() then return self:HideSessions() end
-  return self:ShowSessions()
-end
-
---- The sessions list frame (a test seam), nil before its first show.
-function FP:SessionsWindow() return sessions end
-
 -- ── the bus (lifecycle steps, core/LifecycleSetup.lua) ───────────────────────────────────────
 
 local function onChanged()
   FP:PaintStateMarks()
   if frame and frame:IsShown() and FP._refresh then FP._refresh() end
-  if sessions and sessions:IsShown() and FP._refreshSessions then FP._refreshSessions() end
+  if FP:SessionsShown() and FP._refreshSessions then FP._refreshSessions() end
 end
 
 --- Stand-up: the panel's own bus target, FARM_CHANGED and SETTINGS_CHANGED, both coalesced.

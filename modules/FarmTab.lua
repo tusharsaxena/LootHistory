@@ -60,11 +60,12 @@ end
 function FT.Entry(s, kind, char, measure, basis)
   local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, basis or "gross")
   return { s = s, ref = { store = kind, char = char, id = s.id }, total = total,
-    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, basis = basis or "gross" }
+    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, overall = false, basis = basis or "gross" }
 end
 
 --- Mark each place's best entry (zone and subzone, #51 F80: FarmModel.BestPerZone over the sessions
---- listed, at `measure` on `basis`, gross when nil). A
+--- listed, at `measure` on `basis`, gross when nil), and the one best of them all (#53:
+--- FarmModel.BestOverall, the blue star, `overall`). A
 --- session id is unique only within its character, and the tab lists every character, so the model
 --- reads a proxy per entry whose id is the entry's index.
 function FT.MarkBest(entries, measure, basis)
@@ -76,7 +77,8 @@ function FT.MarkBest(entries, measure, basis)
       startedAt = s.startedAt, items = s.items, money = s.money, costs = s.costs }
   end
   local best = FarmModel.BestPerZone(proxies, measure, basis)
-  for i, e in ipairs(entries) do e.best = best[i] == true end
+  local top = FarmModel.BestOverall(proxies, measure, basis)
+  for i, e in ipairs(entries) do e.best, e.overall = best[i] == true, i == top end
   return entries
 end
 
@@ -116,10 +118,19 @@ local function charName(char)
   return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
 end
 
-local function starText(e)
-  if not e.best then return "" end
-  local r, g, b = NS.SkinColor("sem.gold")
+--- The star glyph in `token`'s color (sem.gold: the best in its place; sem.info: the best overall, #53).
+function FT.Star(token)
+  local r, g, b = NS.SkinColor(token)
   return NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
+end
+FT.STAR_GOLD, FT.STAR_BLUE = "sem.gold", "sem.info"
+
+-- The gold star first, so it keeps its place down the column, then the blue one beside it (#53: the
+-- overall best is always its place's best as well, so both meanings show on that row).
+local function starText(e)
+  local out = e.best and FT.Star(FT.STAR_GOLD) or ""
+  if e.overall then out = out .. (out ~= "" and " " or "") .. FT.Star(FT.STAR_BLUE) end
+  return out
 end
 
 --- The list columns by key, as FarmList column specs (the two lists pick and size their own). Each
@@ -140,8 +151,9 @@ FT.COLUMNS = {
     tip = "Money looted plus the items at the column's price. Net takes the session's costs off." },
   rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateCoins(e.rate) end,
     sort = function(e) return e.rate or -1 end, tip = "The total per active hour." },
-  star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end,
-    tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone and subzone." },
+  star = { key = "star", label = "", align = "LEFT", text = starText,
+    sort = function(e) return (e.overall and 2 or 0) + (e.best and 1 or 0) end, tipTitle = "Best",
+    tip = "Gold: the best per hour of the sessions listed in this zone and subzone. Blue: the best per hour of all the sessions listed." },
 }
 
 -- ── export (LibKa0s#122) ──
@@ -159,7 +171,10 @@ FT.COLUMNS.total.export = function(e) return plainMoney(e.total) end
 FT.COLUMNS.total.raw = function(e) return round(e.total) end
 FT.COLUMNS.rate.export = function(e) return plainMoney(e.rate) end
 FT.COLUMNS.rate.raw = function(e) return round(e.rate) end
-FT.COLUMNS.star.export = function(e) return e.best and "best" or "" end
+FT.COLUMNS.star.export = function(e)
+  if e.overall then return "best overall" end
+  return e.best and "best" or ""
+end
 -- The session's name is searched (FT.Matches) but not a list column; the export carries it.
 local NAME_COLUMN = { key = "name", label = "Name", export = function(e) return e.s.name or "" end }
 local EXPORT_KEYS = { "date", "name", "char", "zone", "active", "total", "rate", "star" }
@@ -335,7 +350,7 @@ end
 
 local TAB_KEYS = { "date", "char", "zone", "active", "total", "rate", "star" }
 -- Total and Gross/h fit a full g/s/c value ("12,345g 67s 89c") unscaled down to a 600 px pane (#46 F64).
-local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 24 }
+local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 36 }   -- the star column holds both stars (#53)
 
 local function measureLabel()
   return L["Measure"] .. ": " .. L[MEASURE_WORD[FT.Measure()] or "AH"]

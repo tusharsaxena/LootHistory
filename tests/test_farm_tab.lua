@@ -353,7 +353,7 @@ test("FarmTab: zone and subzone pairs: the Zone column, the filters, the star an
     NS.FarmPanel.sessionsZone = "Isle of Dorn - Rambleshire"
     assertEqual(#NS.FarmPanel.SessionEntries(), 2, "the docked filter narrows to the pair")
     NS.FarmPanel.sessionsZone = nil
-    assertTrue(NS.FarmPanel.SESSIONS_HINT[2]:find("its zone and subzone", 1, true) ~= nil, "the footer's wording")
+    assertTrue(NS.FarmPanel.SESSIONS_HINT[3]:find("its zone and subzone", 1, true) ~= nil, "the footer's wording")
     local _, _, lines = FT.RowTip(rows[1])
     assertEqual(lines[1].text, "Isle of Dorn - Rambleshire", "the tooltip's Zone line")
     local rRef = { store = "live", char = me(), id = 1 }
@@ -931,9 +931,10 @@ test("FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone
     local sum = 0
     for _, w in ipairs(list.widths) do sum = sum + w end
     assertEqual(sum, list:TableWidth() - NS.FarmList.BAR_W, "the columns fill the table")
-    assertEqual(#f.hints, 2)
+    assertEqual(#f.hints, 3)
     assertTrue(f.hints[1]:GetText():find("summary", 1, true) ~= nil)
-    assertTrue(f.hints[2]:GetText():find("best per hour", 1, true) ~= nil)
+    assertTrue(f.hints[2]:GetText():find("fold", 1, true) ~= nil, "the group headers' click (#53)")
+    assertTrue(f.hints[3]:GetText():find("best per hour", 1, true) ~= nil)
   end)
 end)
 

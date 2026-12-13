@@ -170,7 +170,9 @@ function FV.TileText(t)
     time = FarmModel.Short(t.sec),
     value = FarmModel.GoldCoins(t.value),
     rate = FarmModel.RateCoins(t.rate),
-    best = FarmModel.RateCoins(best and best.rate),
+    -- The sessions list's blue star (#53): the same session, by the same rule (FarmModel.BestOverall).
+    best = best and (NS.FarmTab.Star(NS.FarmTab.STAR_BLUE) .. " " .. FarmModel.RateCoins(best.rate))
+      or FarmModel.RateCoins(nil),
   }
 end
 

@@ -258,6 +258,10 @@ modules\FarmHud.lua
 # all three must be above. Reaches NS.Farm, NS.FarmDetails, NS.Browser and NS.Pool at call time only (it
 # builds its frame lazily).
 modules\FarmPanel.lua
+# LOAD-BEARING POSITION: the panel's docked sessions list (#53, peeled out of modules\FarmPanel.lua);
+# extends NS.FarmPanel, and binds NS.FarmModel and NS.FarmHud as file-scope upvalues at load, so all
+# three must be above. Reaches NS.FarmTab, NS.FarmList, NS.SchemaFarm, NS.Farm and NS.Browser at call time only.
+modules\FarmSessions.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues at load; both must
 # be above. Reaches NS.Farm, NS.FarmPanel (SubLine, PaintDetailsButton, PaintStateMarks), NS.Browser and NS.MakeResizable at call time only
 # (it builds both windows lazily).

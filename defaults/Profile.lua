@@ -167,6 +167,8 @@ NS.defaults.profile = {
     farm = {
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
+      -- The sessions list's price and grouping (#53): AH and no groups, the list as it was.
+      sessionsPrice = "ah", sessionsGroup = "none",
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,

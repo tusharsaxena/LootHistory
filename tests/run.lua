@@ -196,6 +196,10 @@ local SUITES = {
   -- routes, the Rename and Delete popups, the test sample. After test_farm_details, with the addon
   -- brought up; every case closes the windows it opened.
   "test_farm_tab",
+  -- modules/FarmSessions.lua's #53 half: the sessions list's Vendor / AH switch, the blue star, the
+  -- groups and the Insights best tile. After test_farm_tab, with the addon brought up; every case
+  -- closes the windows it opened and puts the list's rows back.
+  "test_farm_sessions",
   -- modules/FarmInsightsView.lua and the Farm tab's Sessions / Insights switch (#48). After
   -- test_farm_tab, with the addon brought up; every case closes the windows it opened.
   "test_farm_insights_view",

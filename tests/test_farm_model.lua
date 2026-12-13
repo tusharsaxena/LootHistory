@@ -512,6 +512,25 @@ test("FarmModel BestPerZone: the best gross rate per zone, 60 s eligible, a tie 
   assertEqual(table.concat(got, ","), "2,3,6", "2 out-rates 1; 3 ties 4 and is earlier; 5 is under a minute")
 end)
 
+test("FarmModel BestOverall: the one best rate across zones, by position, BestPerZone's rule (#53)", function()
+  -- red under: a best per zone answered, an id instead of a position, or a sub-minute session counted.
+  local function done(id, zone, sec, money, startedAt)
+    return { id = id, primaryZone = zone, activeSec = sec, startedAt = startedAt or id,
+             totals = { money = money, vendor = 0, ah = 0, costs = 300 } }
+  end
+  local list = {
+    done(1, "Isle of Dorn", 3600, 1000), done(1, "Ringing Deeps", 1800, 900),
+    done(3, "Hallowfall", 59, 999999), done(4, "Isle of Dorn", 1800, 900, 0),
+  }
+  local at, rate = FM().BestOverall(list, "money")
+  assertEqual(at, 4, "1800 per hour twice: the earlier start wins; the sub-minute one is out")
+  assertEqual(rate, 1800)
+  at, rate = FM().BestOverall(list, "money", "net")
+  assertEqual(at, 4, "net keeps the order here")
+  assertEqual(rate, 1200)
+  assertEqual(FM().BestOverall({ done(1, "Isle of Dorn", 10, 5) }, "money"), nil, "no rate, no best")
+end)
+
 -- ── activity lines (§6) ─────────────────────────────────────────────────────────────────────
 
 local ALL_ON = { mobs = true, items = true, nodes = true, fish = true, quests = true, questRewards = true,

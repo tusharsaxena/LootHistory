@@ -613,6 +613,21 @@ function M.BestPerZone(sessions, measure, basis)
   return ids
 end
 
+--- The single best session of `sessions` (#53, the sessions list's blue star and the Farm Insights
+--- best tile): its position in the array and its rate, at `measure` per hour on `basis` (gross when
+--- nil), by BestPerZone's rule (eligible from MIN_RATE_SEC active seconds, a tie to the earlier
+--- session). The position, not the id, since a list of every character repeats ids. nil when no
+--- session has a rate. A session's zone plays no part, so the overall best is always its place's best
+--- too, where it has a place.
+function M.BestOverall(sessions, measure, basis)
+  local at, top = nil, nil
+  for i, s in ipairs(sessions) do
+    local rate = rateOf(s, measure, basis)
+    if rate and beats(s, rate, top) then at, top = i, { s = s, rate = rate } end
+  end
+  return at, top and top.rate
+end
+
 -- ── the instance offer (D37) ─────────────────────────────────────────────────────────────────
 
 --- The instance kinds the offer asks in, each to the `settings.farm.offer` switch that governs it

@@ -25,8 +25,14 @@ local FL = NS.FarmList
 --   empty                the line shown with no rows
 --   onClick(entry, button, row), onDoubleClick(entry, row), onSort(key, asc)
 --   tip(entry)           the row's hover (F23): answers a tooltip descriptor (FL.ShowTip's kind, a, b)
+--   arrange(rows)        optional grouping (#53): the sorted rows in, the display list out, which may
+--                        hold group header entries (`group = true`, with `label`, `depth`, `collapsed`)
+--                        between the rows; nil keeps the display list the rows
+--   groupSpan            the key of the last column a header's label spans (default: the flexible one)
+--   onGroupClick(entry, button)   a header row's click (its collapse toggle)
 -- }
--- A column's `tip` is its header's one-line explanation (`tipTitle` names a column with no label).
+-- A column's `tip` is its header's one-line explanation (`tipTitle` names a column with no label), and
+-- its `groupText(header)` the header row's cell there (a group's totals), blank when it has none.
 --
 -- Binds nothing at load: NS.Pool, NS.Skin and the FauxScrollFrame globals are read at call time.
 
@@ -225,34 +231,46 @@ local function before(asc)
   end
 end
 
---- Sort the data on the current sort column (no-op for a fixed-order list or an unknown column).
-function List:Sort()
+-- Sort `rows` in place on the current sort column (no-op for a fixed-order list or an unknown column).
+local function sortRows(self, rows)
   local col = self.sortKey and column(self, self.sortKey)
   if self.spec.sortable == false or not col then return end
   local dec = {}
-  for i, e in ipairs(self.data) do dec[i] = { e = e, v = sortValue(col, e), i = i } end
+  for i, e in ipairs(rows) do dec[i] = { e = e, v = sortValue(col, e), i = i } end
   table.sort(dec, before(self.sortAsc))
-  for i, d in ipairs(dec) do self.data[i] = d.e end
+  for i, d in ipairs(dec) do rows[i] = d.e end
+end
+
+--- Sort the rows on the current sort column, then lay out the display list: the rows themselves, or
+--- with spec.arrange (#53) the rows under their group headers, sorted within each group.
+function List:Sort()
+  self.rows = self.rows or self.data
+  sortRows(self, self.rows)
+  self.data = self.spec.arrange and self.spec.arrange(self.rows) or self.rows
 end
 
 --- Every row the list holds, sorted, not just the visible slice List:Visible answers (an export
---- carries the data, not the viewport; LibKa0s#122). The list's own table: read, never written.
-function List:Data() return self.data or {} end
+--- carries the data, not the viewport; LibKa0s#122), and never a group header. The list's own table:
+--- read, never written.
+function List:Data() return self.rows or self.data or {} end
 
 --- Sort `entries` in place on this list's sort column and direction, leaving the list's own rows
 --- alone, and answer them: the Farm tab's All Data export reads in the order Current View does.
 function List:SortRows(entries)
-  local saved = self.data
-  self.data = entries or {}
-  self:Sort()
-  local out = self.data
-  self.data = saved
-  return out
+  entries = entries or {}
+  sortRows(self, entries)
+  return entries
 end
 
---- Replace the rows: sorted, then the visible slice bound.
+--- Replace the rows: sorted, arranged, then the visible slice bound.
 function List:SetData(entries)
-  self.data = entries or {}
+  self.rows = entries or {}
+  self:Sort()
+  self:Bind()
+end
+
+--- Lay the display list out again from the rows it holds (a group collapsed or expanded) and bind.
+function List:Rearrange()
   self:Sort()
   self:Bind()
 end
@@ -279,13 +297,18 @@ end
 local function rowScripts(self, row)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(r, button)
-    if r.entry and self.spec.onClick then self.spec.onClick(r.entry, button, r) end
+    local e = r.entry
+    if e and e.group then
+      if self.spec.onGroupClick then self.spec.onGroupClick(e, button, r) end
+      return
+    end
+    if e and self.spec.onClick then self.spec.onClick(e, button, r) end
   end)
   row:SetScript("OnDoubleClick", function(r)
-    if r.entry and self.spec.onDoubleClick then self.spec.onDoubleClick(r.entry, r) end
+    if r.entry and not r.entry.group and self.spec.onDoubleClick then self.spec.onDoubleClick(r.entry, r) end
   end)
   row:SetScript("OnEnter", function(r)
-    if r.entry and self.spec.tip then FL.ShowTip(r, self.spec.tip(r.entry)) end
+    if r.entry and not r.entry.group and self.spec.tip then FL.ShowTip(r, self.spec.tip(r.entry)) end
   end)
   row:SetScript("OnLeave", function(r) FL.HideTip(r) end)
 end
@@ -315,7 +338,51 @@ local function buildRow(self)
   return row
 end
 
+-- The column index a group header's label runs through: spec.groupSpan's, else the flexible column's.
+local function spanIndex(self)
+  local want = self.spec.groupSpan or self.flexKey
+  for i, col in ipairs(self.spec.columns) do
+    if col.key == want then return i end
+  end
+  return 1
+end
+
+FL.GROUP_INDENT = 12   -- a nested header's label, per depth
+
+-- A group header row (#53): the chevron (right collapsed, down expanded, in the header color), the
+-- label and its count across the columns up to groupSpan, then each later column's groupText.
+local function bindGroup(self, row, entry)
+  local span, x = spanIndex(self), 0
+  local hr, hg, hb = NS.SkinColor("list.header.text")
+  for i, col in ipairs(self.spec.columns) do
+    local fs, w = row.cells[i], self.widths[i]
+    fs:ClearAllPoints()
+    if i == 1 then
+      local indent = (entry.depth or 0) * FL.GROUP_INDENT
+      local spanW = 0
+      for j = 1, span do spanW = spanW + (self.widths[j] or 0) end
+      fs:SetPoint("LEFT", row, "LEFT", CELL_PAD + indent, 0)
+      fs:SetWidth(math.max(1, spanW - 2 * CELL_PAD - indent))
+      local arrow = entry.collapsed
+        and NS.IconMarkup("chevron-right", "Interface\\Buttons\\UI-PlusButton-Up", 0, hr, hg, hb)
+        or NS.IconMarkup("chevron-down", "Interface\\Buttons\\UI-MinusButton-Up", 0, hr, hg, hb)
+      fs:SetText(arrow .. "  " .. (entry.label or "") .. "  " .. (NS.SkinEscape("text.disabled") or "")
+        .. "(" .. (entry.count or 0) .. ")|r")
+      fs:SetTextColor(hr, hg, hb)
+    elseif i <= span then
+      fs:SetText("")
+    else
+      fs:SetPoint("LEFT", row, "LEFT", x + CELL_PAD, 0)
+      fs:SetWidth(w - 2 * CELL_PAD)
+      fs:SetText(col.groupText and col.groupText(entry) or "")
+      fs:SetTextColor(hr, hg, hb)
+    end
+    x = x + w
+  end
+end
+
 local function bindCells(self, row, entry)
+  if entry.group then return bindGroup(self, row, entry) end
   local x = 0
   for i, col in ipairs(self.spec.columns) do
     local fs, w = row.cells[i], self.widths[i]
@@ -357,9 +424,10 @@ function List:Bind()
     row:SetPoint("TOP", self.rowHost, "TOP", 0, -(i - 1) * self.rowH)
     row.entry = entry
     -- Striped by the entry's place in the data, not on screen, so a scroll keeps each row's band.
-    row.striped = (offset + i) % 2 == 0
-    row.stripe:SetColorTexture(NS.SkinColor("list.stripe"))
-    row.stripe:SetShown(row.striped)
+    -- A group header (#53) sits on the header band's color, every one, so it reads as a heading.
+    row.striped = entry.group ~= true and (offset + i) % 2 == 0
+    row.stripe:SetColorTexture(NS.SkinColor(entry.group and "list.header.bg" or "list.stripe"))
+    row.stripe:SetShown(row.striped or entry.group == true)
     row.hl:SetColorTexture(NS.SkinColor("list.hover"))
     bindCells(self, row, entry)
     self.visible[i] = entry
