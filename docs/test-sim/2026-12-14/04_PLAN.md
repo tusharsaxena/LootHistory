@@ -25,6 +25,11 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   span now rides on `BrowserTable.TestSample.ilvl`). Three items in ten have no AH price, as in the
   History sample. `HoldingsTab`'s `enrich` reads it while `NS.State.testHoldings` is up and never
   reaches the client then.
+- **TS-2:** `World.OpenLoot` takes an optional per-slot list (`{ kind, id, guids, qty }`); the world's
+  `LootSlotInfo`, `LootSourceGUID(s)` (with the quantity table) and `UnitGUIDName` answer from it and
+  from `w.target`, and nothing where the world does not say. `D.Target(npc, name)` sets the target and
+  fires `PLAYER_TARGET_CHANGED`; the `loot` kill step and the `key` boss kills call it first, so the
+  step counts do not move. `XPGainFormats` stays live (recorded in `modules/SimWorld.lua`'s header).
 
 ## Rows left for later
 
@@ -34,8 +39,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | this commit |
-| TS-2 | open | |
+| TS-1 | done | `c6665700` |
+| TS-2 | done | this commit |
 | TS-3 | open | |
 | TS-4 | open | |
 | TS-5 | open | |

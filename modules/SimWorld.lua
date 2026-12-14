@@ -15,7 +15,10 @@ local _, NS = ...
 --   inbox[i]           { sender, subject, money, items = { { itemID, link, count } } }
 --   sendMail           { items = { [itemID] = n }, money } or nil (the staged Send Mail frame)
 --   owned[i]           { itemID, link, quantity, status = "active" | "sold" }
---   loot               { guid, n } or nil (the open loot window)
+--   loot               { guid, n, slots } or nil (the open loot window); slots[i], when the window
+--                      says (test-sim 2026-12-14 TS-2), is { kind = "item"|"money", id, guids, qty }:
+--                      the slot's kind and item, its corpses and each one's share
+--   target             { npc, name } or nil (the player's target, a creature)
 --   instance           { party, keystone, zone, subzone, mapID }
 --   combat, targeting  booleans     trade { target }, quest { id, title }, transfer { currencyID,
 --                                   quantity, toKey }, each nil when absent
@@ -39,7 +42,9 @@ local _, NS = ...
 -- provider runs only while a session is active (the seam's rule) and answers from the world. The
 -- item, spell and currency reads and PlayerClassFile have no provider: the simulated player is the
 -- real player, so live is right. InInstance, InGroup and PlayerInCombat have none either: only the
--- refusal and the automatic stop read them, through NS.SimSeam:Live.
+-- refusal and the automatic stop read them, through NS.SimSeam:Live. XPGainFormats has none on
+-- purpose (test-sim 2026-12-14 TS-2): it answers the client's own COMBATLOG_XPGAIN_* format strings,
+-- which hold no player state, and a simulated experience line is written in those same formats.
 --
 -- Nothing here calls the capture engine or writes a row: the drivers (modules/SimDrivers.lua)
 -- change this world and fire the client's events, and the engine decides the rest.
@@ -347,7 +352,10 @@ function World.SetAppearance(w, sourceID, collected)
   return a
 end
 
-function World.OpenLoot(w, guid, n) w.loot = { guid = guid, n = n or 1 } end
+--- Open a loot window of `n` slots from `guid`. `slots` (optional, test-sim 2026-12-14 TS-2) says
+--- what each slot holds and from which corpses: { { kind, id, guids, qty } }; without it every slot
+--- is `guid`'s and its kind unknown.
+function World.OpenLoot(w, guid, n, slots) w.loot = { guid = guid, n = n or 1, slots = slots } end
 function World.CloseLoot(w) w.loot = nil end
 function World.SetCombat(w, on) w.combat = on == true end
 function World.SetTrade(w, target) w.trade = target and { target = target } or nil end
@@ -563,19 +571,54 @@ local function inventoryItem(w, slot)
   return e.itemID, e.link
 end
 
-local function lootSourceGUID(w, slot)
+-- The open window's slot `slot` as the world says it ({ kind, id, guids, qty }), or nil.
+local function lootSlot(w, slot)
   local l = w.loot
-  if l and slot and slot >= 1 and slot <= l.n then return l.guid end
-  return nil
+  if not (l and slot and slot >= 1 and slot <= l.n) then return nil, nil end
+  return l, l.slots and l.slots[slot]
 end
 
--- Every GUID of one slot (core/CompatFarm.lua): the world's window has one source per slot.
-local function lootSourceGUIDs(w, slot, out)
-  local guid = lootSourceGUID(w, slot)
-  local k = guid and 1 or 0
-  if guid then out[1] = guid end
+local function lootSourceGUID(w, slot)
+  local l, e = lootSlot(w, slot)
+  if e and e.guids then return e.guids[1] end
+  return l and l.guid or nil
+end
+
+-- Every GUID of one slot and, into `qty` when the caller passes it, each one's share of the slot
+-- (core/CompatFarm.lua; test-sim 2026-12-14 TS-2): the window's own list where it says one, else its
+-- one source with no quantity.
+local function lootSourceGUIDs(w, slot, out, qty)
+  local _, e = lootSlot(w, slot)
+  local k = 0
+  if e and e.guids then
+    for i, guid in ipairs(e.guids) do
+      out[i] = guid
+      if qty then qty[i] = e.qty and e.qty[i] or nil end
+      k = i
+    end
+  else
+    local guid = lootSourceGUID(w, slot)
+    if guid then out[1], k = guid, 1 end
+  end
   for i = #out, k + 1, -1 do out[i] = nil end
   return k
+end
+
+-- Compat.LootSlotInfo's answer for the world's window: the slot's kind and, for an item, its id;
+-- nothing where the window does not say (test-sim 2026-12-14 TS-2).
+local function lootSlotInfo(w, slot)
+  local _, e = lootSlot(w, slot)
+  if not e then return nil end
+  if e.kind == "item" then return "item", e.id end
+  return e.kind
+end
+
+-- Compat.UnitGUIDName's answer: the world's target, a creature, for "target"; nothing for any other
+-- unit (the world has no mouseover) or with no target (test-sim 2026-12-14 TS-2).
+local function unitGUIDName(w, unit)
+  local t = w.target
+  if unit ~= "target" or not t then return nil end
+  return ("Creature-0-3767-2552-11111-%d-0000ABCDEF"):format(t.npc), t.name
 end
 
 local function itemLocationID(w, loc)
@@ -713,6 +756,10 @@ local PROVIDERS = {
   { "LootSourceGUIDs", lootSourceGUIDs },
   { "IsPlayerAFK", function() return false end },
   { "QuestTitle", function(w, id) return w.quest and w.quest.id == id and w.quest.title or nil end },
+  -- The Kills tab's reads (LH-FK; test-sim 2026-12-14 TS-2): each slot's kind and item, and the
+  -- world's target, so a simulated kill is named and its slots claimed from the world, never live.
+  { "LootSlotInfo", lootSlotInfo },
+  { "UnitGUIDName", unitGUIDName },
 }
 if NS.Constants.FEATURE.appearances then
   PROVIDERS[#PROVIDERS + 1] = { "AppearanceSource", appearanceSource }

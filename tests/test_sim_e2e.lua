@@ -439,3 +439,32 @@ function()
   H.settle()
   if not ok then error(err, 0) end
 end)
+
+-- ── test-sim 2026-12-14 TS-2: a farm session open during a simulation reads the world ──────────
+
+test("SimScenario: a farm session open during loot records the kill by its name, never the live client's", function()
+  local FK = NS.FarmKills
+  H.withClient(function()
+    H.withQueue(function()
+      H.settle()
+      assertTrue(Sim:Start({ scenario = "loot", seed = 7 }))
+      local ok, err = pcall(function()
+        assertTrue(NS.Farm:Start() ~= nil, "a farm session opens in the simulated store")
+        assertTrue(Sim:Step() ~= nil, "the kill step plays")
+        local s = NS.Farm:Active()
+        local names = {}
+        for _, line in ipairs(s.kills or {}) do
+          local k = FK.Unpack(line)
+          names[#names + 1] = FK.DisplayName(k.name, k.npc)
+        end
+        -- red under: no UnitGUIDName provider and no target step, so "Unknown creature (id N)".
+        assertEqual(table.concat(names, ","), World.KILL_NPC.name, "one kill, named by the world's target")
+      end)
+      Sim:Stop("stop")
+      H.settle()
+      if NS.FarmPanel and NS.FarmPanel.Hide then NS.FarmPanel:Hide() end
+      if not ok then error(err, 0) end
+    end)
+  end)
+  assertEqual(NS.Farm:Active(), nil, "the simulated session went with its store")
+end)

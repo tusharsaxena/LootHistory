@@ -133,6 +133,7 @@ function OPS.money(copper) return D.Money(copper) end
 function OPS.currency(id, qty) return D.Currency(id, qty) end
 function OPS.lootOpened(kind, id, n) return D.LootOpened(kind, id, n) end
 function OPS.lootClosed() return D.LootClosed() end
+function OPS.target(npc, name) return D.Target(npc, name) end
 function OPS.zone(fields) return D.Zone(fields) end
 function OPS.keyStart(mapID, level) return D.KeyStart(mapID, level) end
 function OPS.keyCompleted() return D.KeyCompleted() end
@@ -293,7 +294,7 @@ STEPS.loot = {
     { L["LOOT_OPENED (Creature GUID)"], L["Two CHAT_MSG_LOOT lines, one before its bag burst and one after"],
       L["A poor item under the threshold, then CHAT_MSG_MONEY"],
       L["SKILL_LINES_CHANGED: Mining rises a rank"] },
-    { { "lootOpened", "Creature", NPC.id, 4 }, { "loot", "herb", 1 }, { "loot", "ore", 3, { bagsFirst = true } },
+    { { "target", NPC.id, NPC.name }, { "lootOpened", "Creature", NPC.id, 4 }, { "loot", "herb", 1 }, { "loot", "ore", 3, { bagsFirst = true } },
       { "loot", "junk", 1 }, { "money", 12345 }, { "lootClosed" }, { "skill", 186, 1 } }),
   step("container", L["Lockbox: open %s"]:format(World.ITEMS.cache.name),
     { L["hook:UseContainerItem on a lootable slot"], L["Two pushed CHAT_MSG_LOOT lines"] },
@@ -333,13 +334,15 @@ STEPS.key = {
     { { "combat", true }, { "encounterStart", B1.encounter, B1.name }, { "use", "potion", { consume = 1 } } }),
   step("kill", L["Kill: %s"]:format(B1.name),
     { L["ENCOUNTER_END (success), PLAYER_REGEN_ENABLED"], L["LOOT_OPENED (Creature GUID), CHAT_MSG_LOOT"] },
-    { { "encounterEnd", B1.encounter, B1.name }, { "combat", false }, { "lootOpened", "Creature", B1.npc, 1 },
+    { { "encounterEnd", B1.encounter, B1.name }, { "combat", false }, { "target", B1.npc, B1.name },
+      { "lootOpened", "Creature", B1.npc, 1 },
       { "loot", "trinket", 1 }, { "lootClosed" } }),
   step("pull", L["Pull: %s"]:format(B2.name), { L["Combat on, ENCOUNTER_START"] },
     { { "combat", true }, { "encounterStart", B2.encounter, B2.name }, { "use", "potion", { consume = 1 } } }),
   step("kill", L["Kill: %s"]:format(B2.name),
     { L["ENCOUNTER_END (success), PLAYER_REGEN_ENABLED"], L["LOOT_OPENED (Creature GUID), CHAT_MSG_LOOT"] },
-    { { "encounterEnd", B2.encounter, B2.name }, { "combat", false }, { "lootOpened", "Creature", B2.npc, 1 },
+    { { "encounterEnd", B2.encounter, B2.name }, { "combat", false }, { "target", B2.npc, B2.name },
+      { "lootOpened", "Creature", B2.npc, 1 },
       { "loot", "ore", 2 }, { "lootClosed" } }),
   step("keyDone", L["Key: completed"], { L["CHALLENGE_MODE_COMPLETED"] }, { { "keyCompleted" } }),
   step("chest", L["Chest: end of the key"],

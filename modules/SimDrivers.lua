@@ -200,6 +200,16 @@ function D.LootOpened(kind, id, n)
   return fire("LOOT_OPENED", true, kind == "Item")
 end
 
+--- The player targets creature `npc` named `name` (nil: clears the target), then
+--- PLAYER_TARGET_CHANGED (test-sim 2026-12-14 TS-2): a farm session's Kills record names its corpse
+--- from the target, read through the world's UnitGUIDName.
+function D.Target(npc, name)
+  local w = world()
+  if not w then return 0 end
+  w.target = npc and { npc = npc, name = name } or nil
+  return fire("PLAYER_TARGET_CHANGED")
+end
+
 --- The window closes. No capture row listens to LOOT_CLOSED; only the world changes.
 function D.LootClosed()
   local w = world()

@@ -32,6 +32,8 @@ local REQ_KEYS = {
   "PlayerXP", "ProfessionSkills", "ListSkillLines", "CurrencyCap",
   -- The farm session's reads (#39, farm spec §11.6).
   "LootSourceGUIDs", "IsPlayerAFK", "QuestTitle",
+  -- The Kills tab's reads (LH-FK; test-sim 2026-12-14 TS-2).
+  "LootSlotInfo", "UnitGUIDName",
 }
 if NS.Constants.FEATURE.appearances then
   REQ_KEYS[#REQ_KEYS + 1] = "AppearanceSource"
@@ -203,7 +205,7 @@ local ARGS = {
   GetMailHeader = { 1 }, ItemLocationID = { { bagID = 0, slotIndex = 1 } }, ContainerItemHasLoot = { 0, 1 },
   LootSourceGUID = { 1 }, FactionSnapshot = { 72 }, AppearanceSource = { 900001 }, IsNewLook = { 800001, 900001 },
   ProfessionSkills = { {} }, ListSkillLines = { {} }, CurrencyCap = { 3008 },
-  LootSourceGUIDs = { 1, { "stale", "tail" } }, QuestTitle = { 4242 },
+  LootSourceGUIDs = { 1, { "stale", "tail" } }, QuestTitle = { 4242 }, LootSlotInfo = { 1 }, UnitGUIDName = { "target" },
 }
 
 local function shapeWorld(w)
@@ -222,7 +224,9 @@ local function shapeWorld(w)
   w.instance = { party = true, keystone = 12, zone = "Z", subzone = "S", mapID = 77 }
   w.trade = { target = ALT }
   w.transfer = { currencyID = 3008, quantity = 1, toKey = ALT }
-  w.loot = { guid = "Creature-0-3767-2552-11111-1234-0000ABCDEF", n = 2 }
+  w.loot = { guid = "Creature-0-3767-2552-11111-1234-0000ABCDEF", n = 2,
+    slots = { { kind = "item", id = 210796, guids = { "Creature-0-3767-2552-11111-1234-0000ABCDEF" } } } }
+  w.target = { npc = 1234, name = "Kobold" }
   w.canViewBank = false                                   -- the live mock answers true
   w.factions, w.factionOrder = {}, {}
   World.AddFaction(w, 72, "Stormwind", "base", 5, 3500)
@@ -258,6 +262,8 @@ local WORLD_ANSWERS = {
   ListSkillLines = '{1={186={max=75,name="Mining",rank=7}},n=1}',
   CurrencyCap = "{1=5,2=100,4=false,n=4}",
   LootSourceGUIDs = "{1=1,n=1}", IsPlayerAFK = "{1=false,n=1}", QuestTitle = '{1="Q",n=1}',
+  LootSlotInfo = '{1="item",2=210796,n=2}',
+  UnitGUIDName = '{1="Creature-0-3767-2552-11111-1234-0000ABCDEF",2="Kobold",n=2}',
 }
 
 local function answers()
@@ -358,5 +364,49 @@ test("SimWorld: the holdings tooltip's and API's live reads stay real while a se
     assertEqual(NS.API.v1.Money(me), real, "the API reads the real one")
   end)
   M.C_Item.GetItemCount = count
+  if not ok then error(err, 0) end
+end)
+
+-- ── test-sim 2026-12-14 TS-2: a simulation's farm reads answer the world ───────────────────────
+
+test("SimWorld: the farm reads answer the world: each slot's kind and item, the world's target, each GUID's quantity", function()
+  local C = NS.Compat
+  -- The live client's answers, which a session must never read: a coin slot and a target named Live.
+  local saved = { rawget(M, "GetLootSlotType"), rawget(M, "GetLootSlotLink"), rawget(M, "UnitGUID"), rawget(M, "UnitName") }
+  rawset(M, "GetLootSlotType", function() return 2 end)
+  rawset(M, "GetLootSlotLink", function() return nil end)
+  rawset(M, "UnitGUID", function() return "Creature-0-1-2-3-99999-LIVE" end)
+  rawset(M, "UnitName", function() return "Live" end)
+  local ok, err = pcall(withSession, function()
+    assertTrue(Sim:Start({ scenario = "lhworld", seed = 5 }))
+    local w = Host.world
+    local a, b = "Creature-0-3767-2552-11111-15274-0000ABCDEF", "Creature-0-3767-2552-11111-15271-0000ABCDEF"
+    World.OpenLoot(w, a, 3, {
+      { kind = "item", id = World.ITEMS.herb.id, guids = { a, b }, qty = { 2, 3 } },
+      { kind = "item", id = World.ITEMS.ore.id, guids = { b }, qty = { 1 } },
+      { kind = "money", guids = { a }, qty = { 450 } },
+    })
+    w.target = { npc = 15274, name = "Mana Wyrm" }
+    -- red under: no LootSlotInfo or UnitGUIDName provider, so both answer the live client.
+    local kind, id = C.LootSlotInfo(1)
+    assertEqual(kind, "item"); assertEqual(id, World.ITEMS.herb.id, "slot 1's item is the world's")
+    assertEqual(C.LootSlotInfo(3), "money", "slot 3 is the world's coin")
+    local guid, name = C.UnitGUIDName("target")
+    assertEqual(name, "Mana Wyrm", "the target is the world's")
+    assertEqual(select(2, C.DecodeGUID(guid)), 15274, "its GUID names the world's creature")
+    assertEqual(C.UnitGUIDName("mouseover"), nil, "the world has no mouseover")
+    -- red under: lootSourceGUIDs ignoring the quantity table.
+    local out, qty = { "stale", "tail", "more" }, {}
+    assertEqual(C.LootSourceGUIDs(1, out, qty), 2, "slot 1 has both corpses")
+    assertEqual(table.concat(out, ","), a .. "," .. b, "in slot order, the stale tail wiped")
+    assertEqual(qty[1], 2); assertEqual(qty[2], 3, "each corpse's share of the slot")
+    assertEqual(C.LootSourceGUID(2), b, "the singular read answers the slot's first corpse")
+    World.CloseLoot(w)
+    w.target = nil
+    assertEqual(C.LootSlotInfo(1), nil, "no window, no slot")
+    assertEqual(C.UnitGUIDName("target"), nil, "no target")
+  end)
+  rawset(M, "GetLootSlotType", saved[1]); rawset(M, "GetLootSlotLink", saved[2])
+  rawset(M, "UnitGUID", saved[3]); rawset(M, "UnitName", saved[4])
   if not ok then error(err, 0) end
 end)
