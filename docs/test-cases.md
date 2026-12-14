@@ -1474,6 +1474,11 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
+### test_browser_fold.lua (2)
+
+- History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
+- History fold (characterization): a title-bar drag saves the window's own width and height
+
 ### test_browsertable_testmode.lua (10)
 
 - Test mode: ticking the box enters test mode and opens the History window
@@ -3067,6 +3072,11 @@ Total.
 - farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book
 - farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
 
+### test_farm_details_fold.lua (2)
+
+- Details fold (characterization): the open window shows its tab strip, list host and grip
+- Details fold (characterization): a title-bar drag saves the window's own width and height
+
 ### test_farm_kills.lua (26)
 
 - FarmKills: a kill packs and unpacks whole; a bar or tab in the name cannot break the line
@@ -3939,6 +3949,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
+| test_browser_fold.lua | 2 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
@@ -4002,6 +4013,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
+| test_farm_details_fold.lua | 2 |
 | test_farm_kills.lua | 26 |
 | test_farm_tab.lua | 43 |
 | test_farm_sessions.lua | 9 |
@@ -4041,4 +4053,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3434** |
+| **Total** | **3438** |
