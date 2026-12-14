@@ -419,6 +419,28 @@ test("Farm (LH-FK): the corpse's name comes from the target; the experience line
   end)
 end)
 
+-- test-sim 2026-12-14 TS-9: AoE looting runs in Retail combat, where a corpse GUID can arrive secret.
+test("Farm (LH-FK): a kill window whose corpse GUID is secret makes no record and no claim; the plain corpse still counts", function()
+  world(function()
+    local s = F:Start()
+    local A, B = corpse(1001, 1), corpse(1002, 2)
+    local restore = T.installSecretValue(M)
+    local ok, err = pcall(function()
+      with(M, lootWindow({ { "item", 2589, { T.secret(A), 2, B, 1 } } }), function()
+        -- red under: countMobs decoding the GUID before its Compat.IsSecret test (strsplit on a secret raises).
+        F:OnLootWindow("KILL", 1)
+      end)
+    end)
+    restore()
+    if not ok then error(err, 0) end
+    assertEqual(s.activity.mobs, 1, "only the plain corpse counts")
+    assertEqual(#s.kills, 1, "one record, the plain corpse's")
+    assertEqual(kill(s, 1).npc, 1002)
+    sendItem(2589, 1)
+    assertEqual(itemsOf(kill(s, 1)), "2589x1", "the plain corpse's claim takes its share")
+  end)
+end)
+
 test("Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing", function()
   world(function()
     F:OnXPLine("Black Ravager dies, you gain 168 experience.")

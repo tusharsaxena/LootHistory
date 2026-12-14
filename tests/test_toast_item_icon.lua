@@ -185,6 +185,26 @@ test("Toast icon: Use the item's icon off draws the generic icons (#57)", functi
   assertTrue(NS.ToastLayout.ICON_KINDS[K.ITEM] == nil, "an item never takes a layout's fixed-icon pick")
 end)
 
+-- test-sim 2026-12-14 TS-9: a loot toast runs in Retail combat, where an icon read can answer a secret.
+test("Compat.ItemIcon: each read answering a secret falls through to the next, and all secret is nil", function()
+  local restoreValue = T.installSecretValue(M)
+  local restoreType = T.installSecretType(M)   -- type() answers a secret's underlying type, as the client does
+  local ok, err = pcall(function()
+    local S = T.secret
+    -- red under: plainIcon without its IsSecret test (a secret number compared with 0 raises).
+    withReads({ byID = function() return S(11) end, cInstant = function(id) return id, "Armor", "Plate", "", S(22) end,
+                gInstant = NONE, getIcon = function() return 44 end }, function()
+      assertEqual(NS.Compat.ItemIcon(7), 44, "two secret answers, then the plain one")
+    end)
+    withReads({ byID = function() return S(11) end, cInstant = function(id) return id, "Armor", "Plate", "", S(22) end,
+                gInstant = NONE, getIcon = function() return S(44) end }, function()
+      assertEqual(NS.Compat.ItemIcon(7), nil, "every read secret: no icon, so the toast draws its fallback")
+    end)
+  end)
+  restoreType(); restoreValue()
+  if not ok then error(err, 0) end
+end)
+
 test("Toast icon: the samples draw real icons, and the generic ones with the setting off (#57)", function()
   local TS = NS.ToastSample
   local itemS, lookS = TS.ForKind(K.ITEM), TS.ForKind(K.APPEARANCE)

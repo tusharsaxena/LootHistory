@@ -46,6 +46,10 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   between Bags and Auctions and the ROGUE's item 6 between Bags and Bank, half each way; the mail scan
   is 30 hours old, the auction scan 3. `tests/test_testdata.lua`'s holdings checksum is re-pinned; the
   daily checksum did not move.
+- **TS-9:** both cases are suite-only pins of guards that already hold, so they pass on arrival; each
+  was seen red by removing its guard for the run (`countMobs`'s `Compat.IsSecret` test: the mock's
+  `strsplit` raises on the secret; `plainIcon`'s: with `T.installSecretType`, the secret compares with
+  0 and raises), then the guard was put back untouched.
 
 ## Rows left for later
 
@@ -62,8 +66,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | TS-5 | done | `f3591cc9` |
 | TS-6 | done | `f8f474e1` |
 | TS-7 | done | `3eef6187` |
-| TS-8 | done | this commit |
-| TS-9 | open | |
+| TS-8 | done | `98d6caea` |
+| TS-9 | done | this commit |
 | TS-10 | open | |
 | TS-11 | open | |
 
