@@ -230,9 +230,11 @@ test("FarmInsights: the test sample draws a full Insights view (/lh test)", func
   -- red under: a sample whose sessions carry no items or no rate (an Insights view of dashes).
   local store = NS.FarmTestData.Build(T0)
   local m = FI().Build(FI().Collect(store, "test", {}, matches), "ah", "gross")
-  assertEqual(m.count, 6)
-  assertEqual(#m.trend.points, 6, "every sample session has a rate")
-  assertEqual(#m.zones, 4, "the first zone's two subzones, the second's and the third's (test-sim TS-3)")
+  assertEqual(m.count, NS.FarmTestData.COUNT)
+  assertEqual(#m.trend.points, NS.FarmTestData.COUNT, "every sample session has a rate")
+  -- The first zone's two subzones, the second's and the third's (test-sim TS-3), and the second zone's
+  -- own place, the seventh session's (test-sim 2026-12-14 TS-5).
+  assertEqual(#m.zones, 5, "five places")
   assertTrue(#m.items >= 4, "the sample's items")
   assertTrue(m.tiles.rate ~= nil and m.tiles.best ~= nil)
   assertEqual(m.tiles.best.e.s.primarySubzone, NS.FarmTestData.SESSIONS[1].sub, "the 1,221g/h session is best")

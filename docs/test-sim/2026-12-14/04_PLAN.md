@@ -35,6 +35,9 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   creatures are `FarmTestData.MOBS`, now published; the fish is Raw Brilliant Smallfish (6291) on both
   clients. The bobber is GameObject 35591. Start and finish go through `Farm:Start` and
   `Farm:FinishVerb`, so the finish opens the session's summary as a player's finish does.
+- **TS-5:** the seventh session is `FarmTestData.EXTRA` (ROGUE, today 13:20, the second zone, no
+  subzone, 25 minutes, 180 gold, no fish), built after the six from seed `0x0FA4E5EE`;
+  `FarmTestData.COUNT` (seven) is what the count cases read now.
 
 ## Rows left for later
 
@@ -47,8 +50,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | TS-1 | done | `c6665700` |
 | TS-2 | done | `dc56d5d6` |
 | TS-3 | done | `c5c5f791` |
-| TS-4 | done | this commit |
-| TS-5 | open | |
+| TS-4 | done | `475de29c` |
+| TS-5 | done | this commit |
 | TS-6 | open | |
 | TS-7 | open | |
 | TS-8 | open | |
@@ -69,3 +72,7 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   left the live client's next unsourced or GameObject window reading as a catch for up to
   `FISHING_TTL` (30 s) after the stop. Pinned by "the farm scenario's stop leaves no Fishing cast armed
   for the live client".
+- **TS-5: the seventh session wears a gold star of its own.** A session with no subzone is its zone's
+  own place (`FarmModel.BestPerZone`, #51 F80), and the seventh is that place's only session, so it is
+  that place's best. The six sessions' stars and the blue star do not move, which is what the fix list
+  meant by "neither star moves"; the mockup case drops the seventh before pinning its three rows.

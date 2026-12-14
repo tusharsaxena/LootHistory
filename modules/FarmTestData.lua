@@ -55,6 +55,16 @@ FTD.SESSIONS = {
     zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100, fish = 3 },
 }
 
+-- The seventh session (test-sim 2026-12-14 TS-5), built after the six from its own seed so they stay
+-- byte-identical: today, before the first session, in the client's second zone with NO subzone, short
+-- and well below that zone's best. So By day shows today holding two sessions, and By zone a session
+-- straight under its zone (its place's only one, so its own gold star; the blue star stays put).
+FTD.EXTRA = { cls = "ROGUE", days = 0, hour = 13, min = 20, zone = P.b, sub = nil,
+  active = 1500, paused = 0, gold = 180, fish = 0 }
+local EXTRA_SEED = 0x0FA4E5EE
+--- How many sessions FTD.Build makes: the six, then the seventh.
+FTD.COUNT = #FTD.SESSIONS + 1
+
 local function sample() return NS.BrowserTable.TestSample end
 
 -- `days` back from `now`'s calendar day, at hour:min local time.
@@ -124,7 +134,11 @@ local function zoneTime(s, spec)
   local second = spec.zone2 and spec.sec2 or 0
   local first = spec.active - second
   s.zoneSec, s.zoneOrder = { [spec.zone] = first }, { spec.zone }
-  s.subSec = { [spec.zone] = { [spec.sub] = first - NO_SUB_SEC, [""] = NO_SUB_SEC } }
+  if spec.sub then
+    s.subSec = { [spec.zone] = { [spec.sub] = first - NO_SUB_SEC, [""] = NO_SUB_SEC } }
+  else
+    s.subSec = { [spec.zone] = { [""] = first } }   -- no subzone at all (FTD.EXTRA)
+  end
   if spec.zone2 then
     s.zoneSec[spec.zone2], s.zoneOrder[2] = second, spec.zone2
     s.subSec[spec.zone2] = { [""] = second }
@@ -171,7 +185,7 @@ local function fillKills(s, spec)
   for i = 1, n do
     local mob = MOBS[1 + i % #MOBS]
     local second = spec.zone2 and i > n / 2 and i % 3 == 0
-    local place = second and FK.PlaceIndex(s, spec.zone2, "") or FK.PlaceIndex(s, spec.zone, spec.sub)
+    local place = second and FK.PlaceIndex(s, spec.zone2, "") or FK.PlaceIndex(s, spec.zone, spec.sub or "")
     recs[i] = { t = i * step, npc = mob[1], name = mob[2], place = place, copper = 0, xp = xpEach,
       looted = i <= KILLS_LOOTED, items = {} }
   end
@@ -211,7 +225,7 @@ local function session(rng, now, spec, id)
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"
   s.primaryZone, s.primarySubzone = spec.zone, spec.sub
   s.name = FM.Place(s)
-  s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or spec.sub
+  s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or (spec.sub or "")
   s.totals = FM.Totals(s)
   s.runningSince, s.mobRing, s.mobPos, s.lastSeen, s.subTrail = nil, nil, nil, nil, nil
   return s
@@ -246,5 +260,10 @@ function FTD.Build(now)
     mine.sessions[#mine.sessions + 1] = session(rng, now, spec, mine.nextId)
     mine.nextId = mine.nextId + 1
   end
+  local key = sample().charKey(FTD.EXTRA.cls)
+  local mine = store[key] or { sessions = {}, nextId = 1 }
+  store[key] = mine
+  mine.sessions[#mine.sessions + 1] = session(sample().rng(EXTRA_SEED), now, FTD.EXTRA, mine.nextId)
+  mine.nextId = mine.nextId + 1
   return store
 end

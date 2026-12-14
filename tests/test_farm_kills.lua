@@ -595,5 +595,5 @@ test("FarmKills: test mode's sample sessions carry kills that add up to their Ki
       assertEqual(FK.Summary(entries, s.activeSec).looted, 12)
     end
   end
-  assertEqual(n, #NS.FarmTestData.SESSIONS)
+  assertEqual(n, NS.FarmTestData.COUNT)
 end)

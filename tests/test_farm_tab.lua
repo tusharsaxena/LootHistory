@@ -184,8 +184,12 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
-    assertEqual(#rows, 6, "six sample sessions")
+    assertEqual(#rows, NS.FarmTestData.COUNT, "seven sample sessions (the seventh: test-sim 2026-12-14 TS-5)")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
+    -- The seventh (FarmTestData.EXTRA) falls today before the first, so it is the second newest: drop
+    -- it, and the mockup's three rows are the three newest again.
+    local extra = table.remove(rows, 2)
+    assertEqual(extra.s.primarySubzone, nil, "the seventh session, with no subzone")
     -- The zone names are the client's own (test-sim TS-3): read off the sample's specs, not pinned here.
     local S = NS.FarmTestData.SESSIONS
     local function place(i) return S[i].zone .. " - " .. S[i].sub end
@@ -201,6 +205,7 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
       assertTrue(e.s.endedAt ~= nil and e.s.runningSince == nil, "finished")
     end
     assertEqual(zones[S[1].zone], 3); assertEqual(zones[S[2].zone], 2); assertEqual(zones[S[6].zone], 1)
+    assertTrue(extra.best, "the seventh is its place's only session, so its own star")
     assertEqual(stars, 4, "one best session per zone and subzone (#51 F80): " .. S[4].sub .. " has its own")
     assertTrue(cell(rows[1], "star"):find(NS.Icon("star"), 1, true) ~= nil, "the star is the catalog's mark")
   end)
@@ -595,16 +600,18 @@ test("FarmTestData: several days, zones and subzones, a star, each session a sub
   for _, mine in pairs(store) do
     for _, s in ipairs(mine.sessions) do
       n = n + 1
-      assertTrue(type(s.primarySubzone) == "string" and s.primarySubzone ~= "", "session " .. n .. " has a subzone")
+      -- The seventh session files straight under its zone, with no subzone (test-sim 2026-12-14 TS-5).
+      local extra = s.primarySubzone == nil
+      assertTrue(extra or (type(s.primarySubzone) == "string" and s.primarySubzone ~= ""), "session " .. n .. " has a subzone")
       assertEqual(NS.FarmModel.PrimarySubzone(s, s.primaryZone), s.primarySubzone, "its subzone seconds agree")
       assertEqual(s.name, NS.FarmModel.Place(s), "named for its zone and subzone")
       days[FM.DayLabel(s.startedAt)] = true
       zones[s.primaryZone] = true
-      subzones[s.primaryZone .. "/" .. s.primarySubzone] = true
+      if not extra then subzones[s.primaryZone .. "/" .. s.primarySubzone] = true end
     end
   end
   local function count(t) local c = 0 for _ in pairs(t) do c = c + 1 end return c end
-  assertEqual(n, #NS.FarmTestData.SESSIONS)
+  assertEqual(n, NS.FarmTestData.COUNT)
   assertTrue(count(days) >= 5, "several days")
   assertTrue(count(zones) >= 3, "several zones")
   assertTrue(count(subzones) > count(zones), "more than one subzone in a zone")
@@ -630,11 +637,11 @@ test("FarmPanel: /lh farm test alone fills the panel, the docked list, the Farm 
     assertTrue(FP:SessionsShown(), "the docked list opens with it")
     M.__fireTimers()
     local list = FP:SessionsWindow().list
-    assertEqual(#list.data, #NS.FarmTestData.SESSIONS, "the docked list holds the sample sessions")
+    assertEqual(#list.data, NS.FarmTestData.COUNT, "the docked list holds the sample sessions")
     assertTrue(stars(list.data) >= 1, "with a star")
     assertEqual(list.data[1].ref.store, "test")
     assertTrue(FP:SessionsWindow().testStrip:IsShown(), "marked Test")
-    assertEqual(#FT.list.data, #NS.FarmTestData.SESSIONS, "the Farm tab holds them too, every character's")
+    assertEqual(#FT.list.data, NS.FarmTestData.COUNT, "the Farm tab holds them too, every character's")
     -- A row opens the summary and Details on a sample session, each marked Test.
     local e = list.data[1]
     FT.RowClick(e, "LeftButton")
@@ -721,7 +728,7 @@ test("FarmPanel: windows the player opened stay open through farm test mode and 
     FP:Show(); FP:ShowSessions()
     FD:OpenSummary(ref)
     chat(function() FP:SetTestMode(true) end)
-    assertEqual(#FP:SessionsWindow().list.data, #NS.FarmTestData.SESSIONS, "the sample while on")
+    assertEqual(#FP:SessionsWindow().list.data, NS.FarmTestData.COUNT, "the sample while on")
     chat(function() FP:SetTestMode(false) end)
     assertTrue(FP:IsShown(), "the player's panel stays")
     assertTrue(FP:SessionsShown(), "the player's list stays")
