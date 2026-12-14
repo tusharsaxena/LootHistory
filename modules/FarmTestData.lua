@@ -38,20 +38,21 @@ local P = ({
 })[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
 
 -- class, days back, start hour and minute, zone and its subzone (then a second zone and its seconds),
--- active and paused seconds, the AH gross total in whole gold.
+-- active and paused seconds, the AH gross total in whole gold, and the fish caught (test-sim 2026-12-14
+-- TS-4: a fixed count, never a PRNG draw, so the seeded stream does not move; one session has none).
 FTD.SESSIONS = {
   { cls = "MAGE", days = 0, hour = 19, min = 2, zone = P.a, sub = P.a1,
-    zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466 },
+    zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466, fish = 9 },
   { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = P.b, sub = P.b1,
-    active = 2880, paused = 300, gold = 792 },
+    active = 2880, paused = 300, gold = 792, fish = 0 },
   { cls = "MAGE", days = 3, hour = 18, min = 40, zone = P.a, sub = P.a1,
-    active = 7500, paused = 600, gold = 1750 },
+    active = 7500, paused = 600, gold = 1750, fish = 14 },
   { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = P.a, sub = P.a2,
-    active = 3600, paused = 0, gold = 700 },
+    active = 3600, paused = 0, gold = 700, fish = 4 },
   { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = P.b, sub = P.b1,
-    active = 3000, paused = 240, gold = 600 },
+    active = 3000, paused = 240, gold = 600, fish = 6 },
   { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = P.c, sub = P.c1,
-    zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100 },
+    zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100, fish = 3 },
 }
 
 local function sample() return NS.BrowserTable.TestSample end
@@ -134,11 +135,11 @@ end
 -- seeded stream every later session reads does not move. WoW Forever's line is never drawn.
 local LOOKS = NS.Constants.FEATURE.appearances and 2 or 0
 
-local function activity(rng, s)
+local function activity(rng, s, spec)
   local a = s.activity
   a.mobs, a.nodes, a.quests, a.containers = 20 + rng(80), rng(90), rng(6), rng(4)
   a.xp, a.deaths = rng(50) * 1000, rng(3) - 1
-  a.looks = LOOKS
+  a.looks, a.fish = LOOKS, spec.fish or 0
 end
 
 -- The Kills tab's sample (LH-FK): each session's kills, built from what it already holds, never a PRNG
@@ -204,7 +205,7 @@ local function session(rng, now, spec, id)
   fillGains(rng, s, spec.gold * GOLD, picks)
   fillLog(rng, s, spec, picks)
   zoneTime(s, spec)
-  activity(rng, s)
+  activity(rng, s, spec)
   fillKills(s, spec)
   s.activeSec = spec.active
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"

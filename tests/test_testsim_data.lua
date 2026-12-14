@@ -281,3 +281,20 @@ test("Test mode: the Holdings tab's iLvl, Value and AH price come from the sampl
   NS.TestData.Publish(nil)
   if not ok then error(err, 0) end
 end)
+
+-- ── 2026-12-14 TS-4: the farm sample's Fish caught has a count ─────────────────────────────────
+
+test("Test mode: the farm sample's Fish caught has a count, and one session none", function()
+  local FM = NS.FarmModel
+  local counts, zero = 0, 0
+  for _, mine in pairs(NS.FarmTestData.Build(os.time())) do
+    for _, s in ipairs(mine.sessions) do
+      local n = FM.ActivityValue(s.activity, "fish")
+      if n > 0 then counts = counts + 1 else zero = zero + 1 end
+    end
+  end
+  -- red under: the sample's activity never sets `fish`, so every session's Fish caught reads 0.
+  assertTrue(counts >= 2, "sessions with a Fish caught count: " .. counts)
+  assertTrue(zero >= 1, "a session with none, so the zero state stays visible")
+  assertTrue(FM.ActivityValue(NS.FarmTestData.Running(os.time()).activity, "fish") > 0, "the panel's running sample")
+end)
