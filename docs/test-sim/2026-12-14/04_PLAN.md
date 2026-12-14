@@ -38,6 +38,10 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 - **TS-5:** the seventh session is `FarmTestData.EXTRA` (ROGUE, today 13:20, the second zone, no
   subzone, 25 minutes, 180 gold, no fish), built after the six from seed `0x0FA4E5EE`;
   `FarmTestData.COUNT` (seven) is what the count cases read now.
+- **TS-6:** the oldest sample session (the sixth spec, `noKills`) carries no `kills`; the newest (the
+  first spec, `unknown`, so the panel's running sample too) gives its lowest Kill item's first unit to
+  an npc 0 record; in every session with kills the items spread over eleven of the twelve looted
+  corpses, so the twelfth is money only.
 
 ## Rows left for later
 
@@ -51,8 +55,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | TS-2 | done | `dc56d5d6` |
 | TS-3 | done | `c5c5f791` |
 | TS-4 | done | `475de29c` |
-| TS-5 | done | this commit |
-| TS-6 | open | |
+| TS-5 | done | `f3591cc9` |
+| TS-6 | done | this commit |
 | TS-7 | open | |
 | TS-8 | open | |
 | TS-9 | open | |

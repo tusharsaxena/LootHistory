@@ -39,10 +39,12 @@ local P = ({
 
 -- class, days back, start hour and minute, zone and its subzone (then a second zone and its seconds),
 -- active and paused seconds, the AH gross total in whole gold, and the fish caught (test-sim 2026-12-14
--- TS-4: a fixed count, never a PRNG draw, so the seeded stream does not move; one session has none).
+-- TS-4: a fixed count, never a PRNG draw, so the seeded stream does not move; one session has none);
+-- `unknown` gives the session an Unknown creature record and `noKills` saves it before kills were
+-- recorded (TS-6).
 FTD.SESSIONS = {
   { cls = "MAGE", days = 0, hour = 19, min = 2, zone = P.a, sub = P.a1,
-    zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466, fish = 9 },
+    zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466, fish = 9, unknown = true },
   { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = P.b, sub = P.b1,
     active = 2880, paused = 300, gold = 792, fish = 0 },
   { cls = "MAGE", days = 3, hour = 18, min = 40, zone = P.a, sub = P.a1,
@@ -52,7 +54,7 @@ FTD.SESSIONS = {
   { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = P.b, sub = P.b1,
     active = 3000, paused = 240, gold = 600, fish = 6 },
   { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = P.c, sub = P.c1,
-    zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100, fish = 3 },
+    zone2 = P.a, sec2 = 600, active = 5400, paused = 900, gold = 1100, fish = 3, noKills = true },
 }
 
 -- The seventh session (test-sim 2026-12-14 TS-5), built after the six from its own seed so they stay
@@ -177,7 +179,16 @@ local function addKillItem(r, id, qty)
   r.items[#r.items + 1] = { id, qty }
 end
 
+-- The Kills tab's edge states (test-sim 2026-12-14 TS-6), fixed, never PRNG draws: a `noKills` session
+-- carries no `kills` at all (saved before LH-FK: the tab's note over an empty list); the last looted
+-- corpse takes money only (a looted kill with no item); in an `unknown` session one Kill item's first
+-- unit lands on an npc 0 record, what FK.OnItem makes for a Kill gain no corpse claimed ("Unknown
+-- creature"). The Kill parts still sum to the Items and Money tabs' Kill parts.
 local function fillKills(s, spec)
+  if spec.noKills then
+    s.kills, s.killsDropped = nil, nil
+    return
+  end
   local FK = NS.FarmKills
   local n = KILLS_LOOTED + KILLS_XP_ONLY
   local step, xpEach = math.floor(spec.active / (n + 1)), math.floor((s.activity.xp or 0) / n)
@@ -194,12 +205,18 @@ local function fillKills(s, spec)
     if it.src.KILL then ids[#ids + 1] = id end
   end
   table.sort(ids)
+  local stray = spec.unknown and ids[1] or nil
   for _, id in ipairs(ids) do
     local left = s.items[id].src.KILL
+    if id == stray then
+      recs[#recs + 1] = { t = n * step + 1, npc = 0, name = "", place = FK.PlaceIndex(s, spec.zone, spec.sub or ""),
+        copper = 0, xp = 0, looted = true, items = { { id, 1 } } }
+      left = left - 1
+    end
     while left > 0 do
       local qty = math.min(left, 1 + (id + turn) % 3)
       turn = turn + 1
-      addKillItem(recs[1 + (turn - 1) % KILLS_LOOTED], id, qty)
+      addKillItem(recs[1 + (turn - 1) % (KILLS_LOOTED - 1)], id, qty)
       left = left - qty
     end
   end
