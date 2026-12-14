@@ -61,8 +61,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | TS-4 | done | `475de29c` |
 | TS-5 | done | `f3591cc9` |
 | TS-6 | done | `f8f474e1` |
-| TS-7 | done | this commit |
-| TS-8 | open | |
+| TS-7 | done | `3eef6187` |
+| TS-8 | done | this commit |
 | TS-9 | open | |
 | TS-10 | open | |
 | TS-11 | open | |

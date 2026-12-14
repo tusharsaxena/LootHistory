@@ -199,6 +199,22 @@ test("Toast icon: the samples draw real icons, and the generic ones with the set
   end)
 end)
 
+test("Toast icon: the edge state draws the no-icon look: the question mark and the kind icon (test-sim 2026-12-14 TS-8)", function()
+  local edge = {}
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    for _, pair in ipairs(NS.ToastSample.ForFeed(fid, true)) do edge[pair[2].sample] = pair[2] end
+  end
+  local itemS, lookS = edge.upgrade, edge.appearance
+  assertTrue(itemS ~= nil and lookS ~= nil, "both icon-bearing samples are in the edge state")
+  withMain({ itemIcon = true }, function()
+    -- red under: the edge samples keep INV_Sword_04 and INV_Chest_Plate16.
+    assertEqual(TC().PreviewSpec("main", itemS).icon, C.TOAST_ICON_UNKNOWN, "an item whose icon never resolved")
+    assertEqual(TC().PreviewSpec("main", lookS).icon, C.TOAST_KIND_ICON.APPEARANCE, "an appearance draws its kind icon")
+  end)
+  -- The default set keeps its real icons.
+  assertTrue(NS.ToastSample.ForKind(K.ITEM).icon ~= nil and NS.ToastSample.ForKind(K.APPEARANCE).icon ~= nil)
+end)
+
 test("Toast icon: Use the item's icon is a per-feed row under Show icon, on by default (#57)", function()
   local P = "settings.toasts.feeds.main."
   local row = NS.Schema:FindRow(P .. "itemIcon")
