@@ -1,6 +1,7 @@
 local _, NS = ...
 
--- modules/SimScenario.lua: the simulator's seven scenarios (craft since test-sim TS-8) and its ledger
+-- modules/SimScenario.lua: the simulator's eight scenarios (craft since test-sim TS-8, farm since the
+-- 2026-12-14 re-look's TS-3; seven on WoW Forever, which has no `key`) and its ledger
 -- gate (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §7, OWNER_SCOPE C.12).
 --
 -- ── WHAT A SCENARIO IS ───────────────────────────────────────────────────────────────────────
@@ -48,8 +49,11 @@ Host.SCENARIOS = SC
 --- Healing Potion; the Major Healing Potion). Real ids, so the live item reads answer for them.
 --- Retail's `pigment` and `gem` are what the craft scenario's mill and prospect yield (Alabaster
 --- Pigment, Malachite: long-standing ids on Retail); WoW Forever has neither deconstruct (R2).
+--- `fish` is the farm scenario's catch (Raw Brilliant Smallfish, a long-standing id on both clients;
+--- test-sim 2026-12-14 TS-3).
 Host.SCENARIO_ITEMS = ({
   retail = {
+    fish    = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
     junk    = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
     dust    = { id = 219946, name = "Storm Dust", quality = 1, level = 80 },
     potion  = { id = 211880, name = "Algari Healing Potion", quality = 1, level = 80 },
@@ -57,6 +61,7 @@ Host.SCENARIO_ITEMS = ({
     gem     = { id = 774, name = "Malachite", quality = 2, level = 1 },
   },
   forever = {
+    fish   = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
     junk   = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
     dust   = { id = 10940, name = "Strange Dust", quality = 1, level = 60 },
     potion = { id = 13446, name = "Major Healing Potion", quality = 1, level = 60 },
@@ -134,6 +139,20 @@ function OPS.currency(id, qty) return D.Currency(id, qty) end
 function OPS.lootOpened(kind, id, n) return D.LootOpened(kind, id, n) end
 function OPS.lootClosed() return D.LootClosed() end
 function OPS.target(npc, name) return D.Target(npc, name) end
+function OPS.xpLine(name, xp) return D.XPLine(name, xp) end
+--- A kill window over `npcs`' corpses; `slots` as D.KillWindow takes them, an item slot naming its
+--- fixture key, resolved against the world here (test-sim 2026-12-14 TS-3).
+function OPS.killWindow(npcs, slots)
+  local w, resolved = world(), {}
+  for i, s in ipairs(slots) do
+    resolved[i] = { kind = s[1], id = s[2] and World.Spec(w, s[2]).id or nil, shares = s[3] }
+  end
+  return D.KillWindow(npcs, resolved)
+end
+-- The farm session's start and finish, through the farm verbs' own handlers (test-sim 2026-12-14 TS-3):
+-- during a simulation they open and close a session in the simulated store (NS.SimStores.farm).
+function OPS.farmStart() if NS.Farm:Start() then return 1 end return 0 end
+function OPS.farmFinish() NS.Farm:FinishVerb(); return 1 end
 function OPS.zone(fields) return D.Zone(fields) end
 function OPS.keyStart(mapID, level) return D.KeyStart(mapID, level) end
 function OPS.keyCompleted() return D.KeyCompleted() end
@@ -463,6 +482,45 @@ if not NS.Constants.SOURCE_ABSENT.PROSPECTING then
       { "remove", "ore", 5 }, { "lootClosed" } })
 end
 
+-- The farm scenario (test-sim 2026-12-14 TS-3): a farm session's kills, experience lines and fishing,
+-- for the sessions list, Farm Insights, the Details window's Kills tab and Fish caught. The creatures are
+-- the farm sample's own (FarmTestData.MOBS: each client's), so test mode and a simulation name the same
+-- ones. The kill window holds two corpses sharing the herb slot by quantity, the ore from the second
+-- and the coin from the first; each corpse's experience line follows it. A third mob dies to the
+-- experience line alone (not looted). A Fishing cast (7620) whose two loot lines arrive with no window
+-- (WoW Forever's usual shape, Retail's autoloot one) is one catch; a cast over the bobber's window is
+-- another. The catches play before the kill, so no kill window's spare slot or short-lived stamp is
+-- still fresh to claim the windowless catch's lines. Records through the Collector, not the ledger, so it plays with gains and
+-- losses off too.
+local MOB = NS.FarmTestData.MOBS
+local FISHING_SPELL, BOBBER = 7620, 35591
+STEPS.farm = {
+  step("farm", L["Farm: start"], { L["The farm verbs' start: a session opens in the simulated store"] },
+    { { "farmStart" } }),
+  step("fish", L["Fish: a catch with no window"],
+    { L["UNIT_SPELLCAST_SUCCEEDED (Fishing)"], L["Two CHAT_MSG_LOOT lines and no LOOT_OPENED: one catch"] },
+    { { "cast", FISHING_SPELL }, { "loot", "fish", 1 }, { "loot", "fish", 3 } }),
+  step("fish", L["Fish: a catch with a window"],
+    { L["UNIT_SPELLCAST_SUCCEEDED (Fishing), LOOT_OPENED (the bobber)"], L["The fish's CHAT_MSG_LOOT line"] },
+    { { "cast", FISHING_SPELL }, { "lootOpened", "GameObject", BOBBER, 1 }, { "loot", "fish", 2 },
+      { "lootClosed" } }),
+  step("kill", L["Kill: %s and %s"]:format(MOB[1][2], MOB[2][2]),
+    { L["PLAYER_TARGET_CHANGED twice: both mobs named"],
+      L["LOOT_OPENED over two corpses: one slot shared by quantity, one each, coin"],
+      L["The window's CHAT_MSG_LOOT and CHAT_MSG_MONEY lines"],
+      L["CHAT_MSG_COMBAT_XP_GAIN for each corpse"] },
+    { { "target", MOB[1][1], MOB[1][2] }, { "target", MOB[2][1], MOB[2][2] },
+      { "killWindow", { MOB[1][1], MOB[2][1] },
+        { { "item", "herb", { 2, 3 } }, { "item", "ore", { 0, 1 } }, { "money", nil, { 450, 0 } } } },
+      { "loot", "herb", 5 }, { "loot", "ore", 1 }, { "money", 450 }, { "lootClosed" },
+      { "xpLine", MOB[1][2], 120 }, { "xpLine", MOB[2][2], 110 } }),
+  step("xp", L["Experience: %s"]:format(MOB[3][2]),
+    { L["CHAT_MSG_COMBAT_XP_GAIN with no loot window: a kill not looted"] },
+    { { "target", nil }, { "xpLine", MOB[3][2], 95 } }),
+  step("farm", L["Farm: finish"], { L["The farm verbs' finish: the session joins the simulated store's lists"] },
+    { { "farmFinish" } }),
+}
+
 local function copyCall(call)
   local out = {}
   for i, v in ipairs(call) do
@@ -493,12 +551,13 @@ local LABELS = {
   loot = L["Open world: kill, lockbox, quest"], key = L["Mythic+ key"], vendor = L["Merchant and disenchant"],
   ah = L["Auction House day"], bank = WARBAND_BANK and L["Bank and warband bank"] or L["Bank"],
   social = L["Mail, trade and transfer"], craft = L["Gather, craft and mill"],
+  farm = L["Farm: kills and fishing"],
 }
 
 -- The `key` scenario only where the keystone is a feature (C.FEATURE.mythicPlus, clients-§4; ruling
--- R2): WoW Forever offers the other six. Its bonus-roll step goes with it.
+-- R2): WoW Forever offers the other seven. Its bonus-roll step goes with it.
 local MYTHIC_PLUS = NS.Constants.FEATURE.mythicPlus
-for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft" }) do
+for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft", "farm" }) do
   if not SC.defs[name] and (name ~= "key" or MYTHIC_PLUS) then
     SC.names[#SC.names + 1] = name
     SC.defs[name] = { label = LABELS[name], fixture = scenarioFixture(), steps = STEPS[name], timeline = timeline }

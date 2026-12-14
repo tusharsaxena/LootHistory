@@ -86,6 +86,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Usage: /lh toast unlock | lock | test [edge]"            the toast verb's usage line
 --   "TEST" / "SIM"                                             the mode tag leading a sample's or a
 --                                                             simulated toast's title (LibKa0s#135)
+-- and the simulator's farm scenario (modules/SimScenario.lua, test-sim 2026-12-14 TS-3; %s = a creature,
+-- whose name never goes through this table) --
+--   "Farm: kills and fishing"                                 the scenario's label in the picker
+--   "Farm: start" / "Farm: finish" / "Kill: %s and %s" / "Experience: %s"
+--   "Fish: a catch with no window" / "Fish: a catch with a window"   its steps (each step's tip lines too)
 -- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
 --   "New look" / "New source"                                  an appearance's New look element
 --   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)

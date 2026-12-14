@@ -151,6 +151,9 @@ local MOBS = ({
   retail = { { 15274, "Mana Wyrm" }, { 15271, "Springpaw Cub" }, { 15298, "Tender" } },
   forever = { { 116, "Defias Bandit" }, { 114, "Harvest Watcher" }, { 126, "Murloc Coastrunner" } },
 })[NS.Compat.ClientKey() == "forever" and "forever" or "retail"]
+-- Shared with the simulator's farm scenario (modules/SimScenario.lua, test-sim 2026-12-14 TS-3), so test
+-- mode and a simulation name the same creatures.
+FTD.MOBS = MOBS
 
 local function addKillItem(r, id, qty)
   for _, e in ipairs(r.items) do

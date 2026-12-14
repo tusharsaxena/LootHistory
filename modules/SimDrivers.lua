@@ -200,6 +200,38 @@ function D.LootOpened(kind, id, n)
   return fire("LOOT_OPENED", true, kind == "Item")
 end
 
+--- A kill window over several corpses (test-sim 2026-12-14 TS-3): `npcs` the creatures' ids, in slot
+--- order, and `slots` what each slot holds, { kind, id, shares } with `shares[i]` corpse i's quantity
+--- (or copper) in it, 0 or nil when it put none there. The world's window says it all (its
+--- LootSlotInfo and LootSourceGUIDs), then LOOT_OPENED as D.LootOpened fires it.
+function D.KillWindow(npcs, slots)
+  local w = world()
+  if not w then return 0 end
+  local guids, open = {}, {}
+  for i, npc in ipairs(npcs) do guids[i] = D.GUID("Creature", npc) end
+  for i, s in ipairs(slots) do
+    local e = { kind = s.kind, id = s.id, guids = {}, qty = {} }
+    for j, n in ipairs(s.shares or {}) do
+      if (n or 0) > 0 then
+        e.guids[#e.guids + 1] = guids[j]
+        e.qty[#e.guids] = n
+      end
+    end
+    open[i] = e
+  end
+  World.OpenLoot(w, guids[1], #open, open)
+  return fire("LOOT_OPENED", true, false)
+end
+
+--- The client's experience line for killing `name` for `xp` (test-sim 2026-12-14 TS-3), in its own
+--- COMBATLOG_XPGAIN_FIRSTPERSON format, the one Compat.XPGainFormats hands the parser.
+function D.XPLine(name, xp)
+  if not world() then return 0 end
+  local fmt = type(COMBATLOG_XPGAIN_FIRSTPERSON) == "string" and COMBATLOG_XPGAIN_FIRSTPERSON
+    or "%s dies, you gain %d experience."
+  return chat("CHAT_MSG_COMBAT_XP_GAIN", fmt:format(name, xp))
+end
+
 --- The player targets creature `npc` named `name` (nil: clears the target), then
 --- PLAYER_TARGET_CHANGED (test-sim 2026-12-14 TS-2): a farm session's Kills record names its corpse
 --- from the target, read through the world's UnitGUIDName.

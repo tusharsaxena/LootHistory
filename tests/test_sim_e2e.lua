@@ -108,6 +108,17 @@ if not NS.Constants.SOURCE_ABSENT.MILLING then
   craft[#craft + 1] = "OUT ITEM:237359 x5 DECONSTRUCT @me"
 end
 
+-- The farm scenario (test-sim 2026-12-14 TS-3): the kill window's herbs and ore, the windowed and the
+-- windowless catch, all through the Collector. Filled in by the first run below.
+EXPECT.farm = {
+  "IN GOLD x450 KILL @me",
+  "IN ITEM:236761 x5 KILL @me",
+  "IN ITEM:237359 x1 KILL @me",
+  "IN ITEM:6291 x1 FISHING @me",   -- the windowless catch's two lines
+  "IN ITEM:6291 x2 FISHING @me",   -- the windowed catch
+  "IN ITEM:6291 x3 FISHING @me",
+}
+
 -- WoW Forever has no warband bank (R1): its bank scenario is the character bank alone, so it writes
 -- the two MOVEs and no WARBAND_DEPOSIT / WITHDRAW row; and with no warband gold to draw, its seeded
 -- world's stacks come out of the stream differently, so the bags' stack sizes are its own. Named in
@@ -287,6 +298,30 @@ local CHECKS = {
     assertEqual(find(rows, "IN ITEM:219946 x2 ROLL @me").confidence, C, "key: the won roll is CERTAIN")
     assertEqual(NS.State.keystone, nil, "key: the keystone context is cleared after the zone-out")
   end,
+  -- The farm scenario's finished session (test-sim 2026-12-14 TS-3). red under: no farm scenario.
+  farm = function()
+    local FK, mobs = NS.FarmKills, NS.FarmTestData.MOBS
+    local mine = NS.SimStores.farm[NS.Util.PlayerKey()]
+    assertTrue(mine ~= nil and mine.active == nil, "farm: the session finished")
+    local s = mine.sessions[#mine.sessions]
+    assertTrue(NS.Farm:ActiveStore() == NS.SimStores.farm, "farm: the lists read the simulated store")
+    local kills = {}
+    for _, line in ipairs(s.kills or {}) do
+      local k = FK.Unpack(line)
+      local items = {}
+      for _, e in ipairs(k.items) do items[#items + 1] = e[1] .. "x" .. e[2] end
+      kills[#kills + 1] = ("%s %s xp%d %dc %s"):format(FK.DisplayName(k.name, k.npc), k.looted and "looted" or "not-looted",
+        k.xp, k.copper, table.concat(items, "+"))
+    end
+    local herb, ore = World.ITEMS.herb.id, World.ITEMS.ore.id
+    assertEqual(table.concat(kills, " | "), table.concat({
+      ("%s looted xp120 450c %dx2"):format(mobs[1][2], herb),
+      ("%s looted xp110 0c %dx3+%dx1"):format(mobs[2][2], herb, ore),
+      ("%s not-looted xp95 0c "):format(mobs[3][2]),
+    }, " | "), "farm: two named kills split by quantity, and one not looted")
+    assertEqual(s.activity.fish, 2, "farm: a windowed and a windowless catch, one fish each")
+    assertEqual(s.activity.mobs, 2, "farm: the window's two corpses")
+  end,
   bank = function()
     local we = NS.Holdings:Get(NS.Constants.WARBAND_HOLDER)
     assertTrue(we.meta.genesis ~= nil and we.meta.partial == false, "bank: the warband's genesis, complete once read")
@@ -327,17 +362,18 @@ end
 
 -- The `key` scenario is the keystone's (C.FEATURE.mythicPlus, R2): its cases are declared skips on
 -- WoW Forever, whose scenario list the case below pins without it.
-for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft" }) do
+for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft", "farm" }) do
   for _, mode in ipairs({ "step", "run" }) do
     test(("SimScenario: %s by %s writes exactly its rows, no duplicates, holdings as the world"):format(name, mode),
       function() playScenario(name, mode) end, name == "key" and T.RETAIL_ONLY or nil)
   end
 end
 
-test("SimScenario: the client's scenarios (seven on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps", function()
+test("SimScenario: the client's scenarios (eight on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps", function()
   local sc = Host.SCENARIOS
-  -- red under: no craft scenario (test-sim TS-8).
-  assertEqual(table.concat(sc.names, ","), T.forever and "loot,vendor,ah,bank,social,craft" or "loot,key,vendor,ah,bank,social,craft")
+  -- red under: no craft scenario (test-sim TS-8), no farm scenario (test-sim 2026-12-14 TS-3).
+  assertEqual(table.concat(sc.names, ","), T.forever and "loot,vendor,ah,bank,social,craft,farm"
+    or "loot,key,vendor,ah,bank,social,craft,farm")
   assertEqual(sc.defs.key == nil, T.forever, "the key scenario is Retail's")
   for _, name in ipairs(sc.names) do
     local def = sc.defs[name]
@@ -350,6 +386,13 @@ test("SimScenario: the client's scenarios (seven on Retail, no key on Forever), 
       assertTrue(type(s.calls) == "table" and #s.calls > 0, name .. " step " .. i .. " drives something")
     end
   end
+end)
+
+test("SimScenario: the farm scenario's stop leaves no Fishing cast armed for the live client", function()
+  H.run("farm", "step", function() end)
+  -- red under: Attribution:ResetContexts leaving State.fishingUntil, so the next real GameObject or
+  -- unsourced window inside FISHING_TTL reads as a catch (test-sim 2026-12-14 TS-3).
+  assertEqual(NS.State.fishingUntil, nil, "the windowless catch's Fishing arm went with the session")
 end)
 
 test("SimScenario: key: the potion drunk in combat waits for the regen edge, and the gate stays open", function()

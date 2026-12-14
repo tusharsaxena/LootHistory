@@ -60,8 +60,8 @@ test("sim slash: bare `/lh sim` prints the status and the usage and opens the pa
   clean(function()
     slash("sim")
     -- The `key` scenario is Retail's (R2); `craft` is test-sim TS-8's, on both.
-    assertPrinted(T.forever and "Simulation: idle. Scenarios: loot, vendor, ah, bank, social, craft."
-      or "Simulation: idle. Scenarios: loot, key, vendor, ah, bank, social, craft.")
+    assertPrinted(T.forever and "Simulation: idle. Scenarios: loot, vendor, ah, bank, social, craft, farm."
+      or "Simulation: idle. Scenarios: loot, key, vendor, ah, bank, social, craft, farm.")
     assertPrinted("/lh sim start <scenario> [size]: start a simulation.")
     assertPrinted("/lh sim loot [n]: n loot lines now, from a kill (1 to 10, default 3).", "the host's usage line")
     assertTrue(Sim:IsPanelShown())

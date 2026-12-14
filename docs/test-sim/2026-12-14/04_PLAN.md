@@ -30,6 +30,11 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   from `w.target`, and nothing where the world does not say. `D.Target(npc, name)` sets the target and
   fires `PLAYER_TARGET_CHANGED`; the `loot` kill step and the `key` boss kills call it first, so the
   step counts do not move. `XPGainFormats` stays live (recorded in `modules/SimWorld.lua`'s header).
+- **TS-3:** the `farm` scenario's steps run in this order: start, the windowless catch, the windowed
+  catch, the kill window, the experience-only kill, finish (see *Changes made while executing*). The
+  creatures are `FarmTestData.MOBS`, now published; the fish is Raw Brilliant Smallfish (6291) on both
+  clients. The bobber is GameObject 35591. Start and finish go through `Farm:Start` and
+  `Farm:FinishVerb`, so the finish opens the session's summary as a player's finish does.
 
 ## Rows left for later
 
@@ -40,8 +45,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | Row | Status | Commit |
 |---|---|---|
 | TS-1 | done | `c6665700` |
-| TS-2 | done | this commit |
-| TS-3 | open | |
+| TS-2 | done | `dc56d5d6` |
+| TS-3 | done | this commit |
 | TS-4 | open | |
 | TS-5 | open | |
 | TS-6 | open | |
@@ -53,4 +58,14 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 
 ## Changes made while executing
 
-None yet.
+- **TS-3: the catches play before the kill, and the catches' stacks differ.** Played after the kill, the
+  windowless catch's lines were taken by the kill window's spare slot and its short-lived stamp (the
+  engine's own rules, `CONTEXT_TTL` and `LOOT_LINE_GRACE`), so by step they read KILL. In game a cast
+  comes seconds after any window; in a scenario the next step can play at once. The windowless catch
+  brings one and then three fish and the windowed catch two, so no row repeats (the e2e suite's
+  no-duplicate check).
+- **TS-3: `Attribution:ResetContexts` now clears `State.fishingUntil`.** The simulator calls it at start
+  and stop, and it cleared the gathering cast's window but not the Fishing cast's, so a simulated cast
+  left the live client's next unsourced or GameObject window reading as a catch for up to
+  `FISHING_TTL` (30 s) after the stop. Pinned by "the farm scenario's stop leaves no Fishing cast armed
+  for the live client".
