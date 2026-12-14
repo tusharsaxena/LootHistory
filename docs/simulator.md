@@ -7,12 +7,22 @@ engine** against an invented world, solo and outside an instance. The edges are 
 seam's providers answer the world reads, and the drivers fire the client's events and play its
 hooked calls as `hook:<name>`. Everything between the edges is the live code, so a simulated row's
 source or reason is the one `Attribution`, the `Collector`, the `Reconciler` and `Ledger.PickReason`
-decided. The simulator never writes a row, a source or a reason itself. Seven scenarios ship (`loot`,
-`key`, `vendor`, `ah`, `bank`, `social`, `craft`; six on WoW Forever, which has no `key`); the four that
+decided. The simulator never writes a row, a source or a reason itself. Eight scenarios ship (`loot`,
+`key`, `vendor`, `ah`, `bank`, `social`, `craft`, `farm`; seven on WoW Forever, which has no `key`); the four that
 record through the ledger (`vendor`, `ah`, `bank`, `social`) refuse while `settings.trackLedger` is off.
 `craft` ("Gather, craft and mill", test-sim TS-8) gathers a node, crafts a potion and, on Retail, mills
 and prospects; `vendor` buys its sale back; `loot` passes a level, loses standing with Booty Bay and,
-on Retail, removes the look it collected (TS-9). A simulated reputation loss reads `OTHER`, never
+on Retail, removes the look it collected (TS-9). `farm` ("Farm: kills and fishing", test-sim 2026-12-14
+TS-3) starts a farm session, catches two fish (one with no loot window, one with a fishing-bobber window,
+both read as `FISHING`), loots two targeted kills from one AoE window (a shared herb, ore and coin split
+between the corpses) whose experience lines join them, takes an experience line from a third mob it never
+loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Its catches play
+before the kill, because a catch with no window is read through the spare loot context a kill window
+leaves. The world answers the Kills tab's reads too (TS-2): `LootSlotInfo` (each slot's kind and item),
+`LootSourceGUIDs` (each corpse's share) and `UnitGUIDName` (the target's name), and the `loot` and `key`
+scenarios target each kill first, so a farm session open during them records the kill by its name. The
+experience line's format strings (`XPGainFormats`) stay live: they are the client's own globals, and the
+line the drivers fire is built from them. A simulated reputation loss reads `OTHER`, never
 `KILL`: Reputation's kill rule reads `Compat.PlayerInCombat`, which the world does not provide. Nothing a simulation records is saved: the capture paths write
 session stores, and the History, Insights, Holdings and Timeline tabs read them while it runs. Every
 label those tabs, the Farm tab and the holdings tooltip draw for the player's own key reads as the library's

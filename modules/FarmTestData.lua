@@ -3,20 +3,22 @@ NS.FarmTestData = NS.FarmTestData or {}
 local FTD = NS.FarmTestData
 
 -- modules/FarmTestData.lua — test mode's farm part (#39, farm spec §12.3; #51 F77): `FTD.Build(now)`
--- answers a session-only store in db.global.farm's shape, six finished sessions over the History
+-- answers a session-only store in db.global.farm's shape, seven finished sessions over the History
 -- sample's characters (BrowserTable.TestSample.charKey), which the farm part (FarmPanel:SetTestMode)
 -- puts in NS.State.testFarm. The Farm tab, the panel's docked sessions list, the Session summary and
 -- the Details window read it through Farm:ActiveStore() and their "test" references; no write path
 -- ever sees it (Farm:Rename and Farm:Delete refuse a test row), and the panel draws FTD.Running.
 --
--- The sessions: the client's first zone three times, its second twice and its third once, each zone
--- with one best session per zone and subzone (FarmModel.BestPerZone at AH, gross), over six days. Each
+-- The sessions: the client's first zone three times, its second three times (the seventh, TS-5, filed
+-- under no subzone) and its third once, with one best session per zone and subzone (FarmModel.BestPerZone
+-- at AH, gross), over six days, today twice. Each of the six
 -- files under a subzone (#51 F80: `subSec` per zone and subzone, `primarySubzone`, named for its
 -- FarmModel.Place), the first zone two of them, so the zone and subzone pairs outnumber the zones. The
 -- zones are each client's own, picked once (clients-§5, test-sim TS-3): Retail's from the History
--- sample's Quel'Thalas and Tirisfal, WoW Forever's from the Alliance's leveling road. The
--- Each carries kills too (LH-FK, `fillKills`), so the Details window's Kills tab shows in test mode. The
--- three newest reproduce the mockup's
+-- sample's Quel'Thalas and Tirisfal, WoW Forever's from the Alliance's leveling road. Each session but
+-- the oldest carries kills too (LH-FK, `fillKills`), so the Details window's Kills tab shows in test
+-- mode, with its edge states (TS-6), and each its Fish caught (TS-4). The three newest of the six
+-- reproduce the mockup's
 -- "Saved sessions" rows (mockups.html, #39): today 1:12 for 1,466g (1,221g/h), two days back 0:48
 -- for 792g (990g/h), three days back 2:05 for 1,750g (840g/h). Each carries 40 log lines.
 --

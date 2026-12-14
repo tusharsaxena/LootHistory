@@ -24,7 +24,7 @@ and test mode do with it.
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration, its band (Measure, hint, Gross / Net) and the pane, built the first time it shows ([Insights](#insights-48)). |
-| `modules/FarmTestData.lua` | Test mode's six sample sessions. |
+| `modules/FarmTestData.lua` | Test mode's seven sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows on 2026-12-08, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
@@ -635,12 +635,18 @@ sim session tallying exactly the gains the feed sent.
 **Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
 which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
 samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
-alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: six
-finished sessions over the History sample's characters, over six days, in Isle of Dorn three times,
-the Ringing Deeps twice and Hallowfall once, each filed under a subzone (`subSec` and
-`primarySubzone`, named for its place, #51 F80; Isle of Dorn two of them, so four stars) and carrying
-40 log lines and 14 kills (twelve looted, sharing out its Kill items and money, and two seen by
-the experience line alone; LH-FK), built from a fixed seed so two builds for one time are equal. The
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: seven
+finished sessions over the History sample's characters, over six days, in the client's own zones
+(Retail Eversong Woods three times, Isle of Quel'Danas three times and Tirisfal Glades once; WoW
+Forever Westfall, Elwynn Forest and Duskwood the same), six filed under a subzone (`subSec` and
+`primarySubzone`, named for its place, #51 F80; the first zone two of them) and carrying 40 log lines,
+a Fish caught count (one session none; test-sim 2026-12-14 TS-4) and 14 kills (twelve looted, sharing
+out its Kill items and money, and two seen by the experience line alone; LH-FK), built from a fixed seed
+so two builds for one time are equal. The seventh (TS-5, its own seed) is today's second session, in the
+second zone with no subzone, so the list's **By day** group holds two and **By zone** lists a session
+straight under its zone. The Kills tab's edge states show too (TS-6): the oldest session carries no
+kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
+creature** record, and in each the last looted corpse takes money only. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
