@@ -1,0 +1,8 @@
+TS review (independent, 2026-12-15): PASS, no fixes.
+Gate re-run at dd88641f: Retail 3464 passed 0 failed (2 skipped); WoW Forever 3443 passed 0 failed (23 skipped); luacheck 0/0 over 274 files. test-cases.md matches --list; README badge 3464 right.
+- TS-1: Holdings enrich reads TestData.Worth while State.testHoldings is up; the sample tooltip's AH line reads the same l.ahUnit; no made-up id reaches GearItemLevel/GetItemSellPrice/GatherAll.
+- TS-2/TS-3: SimWorld providers LootSlotInfo/UnitGUIDName and LootSourceGUIDs' qty match core/CompatFarm.lua signatures; farm scenario goes through Farm:Start/FinishVerb into the sim store; ids 6291, 7620 (in FISHING_IDS), bobber 35591 and FTD.MOBS valid on each client; the scenario is not gated (it plays on both).
+- TS-4..TS-7: fixed literals/post-pass, EXTRA built from its own seed; the six sessions and the Holdings PRNG stream don't move.
+- TS-8: the edge copy clears the icons; ownItemIcon already returns nil for p.sample, so no invented id goes to Compat.ItemIcon or AwaitItemIcon.
+- Fold: History and Details carry TEST or SIM in the title badge when folded (existing cases, rows 54-56); no new window.
+- Smoke TM-6, TOAST-41, SIM-20: Results blank. No edits under libs/ or tests/_kit/; CRLF intact in every touched file; code files under 1500 lines.
