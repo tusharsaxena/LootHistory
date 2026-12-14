@@ -712,6 +712,9 @@ local folded, expandedHeight
 -- the window by its top edge, NS.Browser.PinTop). A folded window saves the height it expands to,
 -- never its title bar's (MIN-LH: a fold never changes the saved size).
 local function saveGeometry()
+  -- Folded, pinned by its top first: a drag's release re-anchors the bar to the nearest screen point,
+  -- and a bottom point saved with the expanded height would open the window higher (LH-M6REV).
+  if folded() then NS.Browser.PinTop(details) end
   local point, _, rel, x, y = details:GetPoint(1)
   local d = detailsState()
   d.point, d.rel, d.x, d.y = point, rel ~= point and rel or nil, x, y

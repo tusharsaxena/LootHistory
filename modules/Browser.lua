@@ -212,6 +212,10 @@ local folded, expandedHeight
 -- changes the saved size).
 local function SaveWindow()
   if not frame then return end
+  -- A drag's release re-anchors the window to the screen point nearest it (BOTTOMRIGHT low on the
+  -- screen), measured on the folded bar; pinned by its top first, the saved point is the expanded
+  -- window's own, so a /reload does not open it a body's height higher (LH-M6REV).
+  if folded() then B.PinTop(frame) end
   local point, _, rel, x, y = frame:GetPoint(1)
   NS.db.profile.settings.window = {
     point = point, rel = rel ~= point and rel or nil, x = x, y = y,

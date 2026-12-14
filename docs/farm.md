@@ -302,7 +302,7 @@ strip gives way to a title badge (`details.modeBadge`, the simulation's or test 
 is the skipRender row `settings.farm.detailsFolded` (default `false`), written by the mark through
 `Schema:Set` (`FD:ToggleFold`); its onChange lays the window (`FD:ApplyFold`) and `FD:AdoptProfile`
 re-lays it on a profile event. A fold never changes `settings.farm.details`: the window is pinned by its
-top edge (`NS.Browser.PinTop`) and given its folded height by `onFold`, a title-bar drag while folded
+top edge (`NS.Browser.PinTop`) and given its folded height by `onFold`, a title-bar drag while folded (pinned by its top first, LH-M6REV)
 saves the height it expands to, and the grip's release saves nothing and rebinds nothing while folded.
 **A fold is not a hide**: the window stays shown, so the panel's **Details** toggle (`FD:IsShown`) stays
 pressed. No secure children, so it folds in combat. The summary window carries no minimize mark.

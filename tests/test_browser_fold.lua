@@ -139,6 +139,41 @@ test("History fold: a fold never writes settings.window; a drag while folded sav
   end)
 end)
 
+--- Give `f` a live one-point anchor: GetPoint answers the last SetPoint, starting at `start`, so a
+--- re-anchor (the client's drag release, or B.PinTop) is read back. Returns the restore function.
+local function liveAnchor(f, start)
+  local cur = start
+  local setPoint, rawGet, rawSet = f.SetPoint, rawget(f, "GetPoint"), rawget(f, "SetPoint")
+  rawset(f, "GetPoint", function() return cur[1], cur[2], cur[3], cur[4], cur[5] end)
+  rawset(f, "SetPoint", function(self, point, rel, relPoint, x, y)
+    cur = { point, rel, relPoint, x, y }
+    return setPoint(self, point, rel, relPoint, x, y)
+  end)
+  return function(to) cur = to end, function() rawset(f, "GetPoint", rawGet); rawset(f, "SetPoint", rawSet) end
+end
+
+test("History fold: a drag released low on the screen saves the expanded window's top, not the bar's bottom", function()
+  -- The client re-anchors a dragged frame to the screen point nearest it (the owner's saved History
+  -- window reads BOTTOMRIGHT). Saved as the folded bar's bottom with the expanded height, a /reload
+  -- would open the window a body's height higher. red under: SaveWindow reading the bar's bottom anchor.
+  withWindow(function(f)
+    local s = NS.db.profile.settings
+    s.window = { point = "CENTER", x = 0, y = 0, w = 1200, h = 640 }
+    local moveTo, restore = liveAnchor(f, { "CENTER", UIParent, "CENTER", 0, 0 })
+    local ok, err = pcall(function()
+      click(f)
+      moveTo({ "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -59, 100 })   -- the drag's release
+      f.titleBar:__fire("OnDragStop")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+    assertEqual(s.window.point, "TOPRIGHT", "the saved point is the window's top")
+    assertEqual(s.window.rel, "BOTTOMRIGHT")
+    assertEqual(s.window.y, 100 + foldedHeight(), "the folded bar's top")
+    assertEqual(s.window.h, 640)
+  end)
+end)
+
 test("History fold: the window is pinned by its top edge, so the title bar stays put", function()
   -- A CENTER anchor 640 tall becomes TOP on the same UIParent point, 320 higher: the title bar's
   -- place. red under: a fold that shrinks the window about its center.

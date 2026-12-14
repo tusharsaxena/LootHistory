@@ -1474,13 +1474,14 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browser_fold.lua (9)
+### test_browser_fold.lua (10)
 
 - History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
 - History fold (characterization): a title-bar drag saves the window's own width and height
 - History fold: the stock minimize mark sits inward of settings, and an older profile starts expanded
 - History fold: the mark folds the window to its title bar and a second click expands it
 - History fold: a fold never writes settings.window; a drag while folded saves the expanded height
+- History fold: a drag released low on the screen saves the expanded window's top, not the bar's bottom
 - History fold: the window is pinned by its top edge, so the title bar stays put
 - History fold: the row is the state; /lh set and a profile switch lay it
 - History fold: no secure children, so the window folds in combat
@@ -3079,13 +3080,14 @@ Total.
 - farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book
 - farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
 
-### test_farm_details_fold.lua (7)
+### test_farm_details_fold.lua (8)
 
 - Details fold (characterization): the open window shows its tab strip, list host and grip
 - Details fold (characterization): a title-bar drag saves the window's own width and height
 - Details fold: the stock minimize mark sits inward of settings; the summary carries none
 - Details fold: the mark folds the window to its title bar, a fold is not a hide, and it expands back
 - Details fold: a fold never writes the saved geometry; a drag while folded saves the expanded height
+- Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)
 - Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
 - Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM
 
@@ -3961,7 +3963,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browser_fold.lua | 9 |
+| test_browser_fold.lua | 10 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
@@ -4025,7 +4027,7 @@ Total.
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
-| test_farm_details_fold.lua | 7 |
+| test_farm_details_fold.lua | 8 |
 | test_farm_kills.lua | 26 |
 | test_farm_tab.lua | 43 |
 | test_farm_sessions.lua | 9 |
@@ -4065,4 +4067,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3450** |
+| **Total** | **3452** |

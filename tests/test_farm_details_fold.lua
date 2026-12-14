@@ -128,6 +128,39 @@ test("Details fold: a fold never writes the saved geometry; a drag while folded 
   end)
 end)
 
+--- Give `f` a live one-point anchor: GetPoint answers the last SetPoint, starting at `start`, so a
+--- re-anchor (the client's drag release, or B.PinTop) is read back. Returns the restore function.
+local function liveAnchor(f, start)
+  local cur = start
+  local setPoint, rawGet, rawSet = f.SetPoint, rawget(f, "GetPoint"), rawget(f, "SetPoint")
+  rawset(f, "GetPoint", function() return cur[1], cur[2], cur[3], cur[4], cur[5] end)
+  rawset(f, "SetPoint", function(self, point, rel, relPoint, x, y)
+    cur = { point, rel, relPoint, x, y }
+    return setPoint(self, point, rel, relPoint, x, y)
+  end)
+  return function(to) cur = to end, function() rawset(f, "GetPoint", rawGet); rawset(f, "SetPoint", rawSet) end
+end
+
+test("Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)", function()
+  -- red under: saveGeometry reading the folded bar's bottom anchor with the expanded height.
+  withDetails(function(f)
+    local p = NS.db.profile.settings.farm
+    p.details = { point = "CENTER", x = 0, y = 0, w = 900, h = 520 }
+    local moveTo, restore = liveAnchor(f, { "CENTER", UIParent, "CENTER", 0, 0 })
+    local ok, err = pcall(function()
+      click(f)
+      moveTo({ "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 40, 80 })   -- the drag's release
+      f.titleBar:__fire("OnDragStop")
+    end)
+    restore()
+    if not ok then error(err, 0) end
+    assertEqual(p.details.point, "TOPLEFT", "the saved point is the window's top")
+    assertEqual(p.details.rel, "BOTTOMLEFT")
+    assertEqual(p.details.y, 80 + foldedHeight(f), "the folded bar's top")
+    assertEqual(p.details.h, 520)
+  end)
+end)
+
 test("Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat", function()
   withDetails(function(f)
     NS.Schema:Set("settings.farm.detailsFolded", true)
