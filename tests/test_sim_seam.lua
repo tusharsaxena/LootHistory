@@ -27,7 +27,7 @@ local CLASSIFIED = {
   InteractionType = "pure",
   ShowItemTooltip = "pure", ShowCurrencyTooltip = "pure", ShowTextTooltip = "pure",
   ShowAmountTooltip = "pure", ShowLinesTooltip = "pure", ShowTintedTooltip = "pure", HideTooltip = "pure",
-  HideTooltipFor = "pure",
+  HideTooltipFor = "pure", AppendTooltipLine = "pure",
   ShowLineTooltip = "pure", OwnTooltip = "pure", PlaceTooltip = "pure",
   HookUseContainerItem = "pure", HookGetQuestReward = "pure", HookSecure = "pure", HookSecureMember = "pure",
   -- the holdings tooltip (#34): the formatters are pure, with core/CompatClient.lua's IsSecret (the
@@ -53,6 +53,8 @@ local CLASSIFIED = {
   PlayerXP = "wrapped", ProfessionSkills = "wrapped", CurrencyCap = "wrapped", ItemEquipInfo = "wrapped",
   ItemLevelOf = "wrapped", EquippedLink = "wrapped", IsMountItem = "wrapped", IsUncollectedLook = "wrapped",
   CurrencyLink = "wrapped", CurrencyIcon = "wrapped", ItemIcon = "wrapped", IconResolves = "wrapped",
+  -- #57: the toast icon's link parse is pure; the item data request is a client read, wrapped
+  ItemIDOf = "pure", RequestItemData = "wrapped",
   -- #52 F88's atlas list: whether the client resolves an atlas, a client read like IconResolves
   AtlasExists = "wrapped",
   -- the toast layouts' element reads (feedback round F18): client reads, wrapped like their neighbors
@@ -61,6 +63,8 @@ local CLASSIFIED = {
   EquipSlotName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
   HookLogoutFamily = "pure", CoinMarkup = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  -- The Kills tab's reads (LH-FK): a slot's kind and item, a unit's GUID and name, the XP formats.
+  LootSlotInfo = "wrapped", UnitGUIDName = "wrapped", XPGainFormats = "wrapped",
   -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)
   CurrentInstance = "wrapped",
   -- wrapped: answered live until a provider is set

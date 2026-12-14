@@ -27,6 +27,10 @@
 --   toastMerge200        20466.1 / 20610.1 -> 21700  a merge's repaint, mostly the library Feed's layout
 --   toastContent200         56.4           -> 60     the addon's template fill alone (scenario 7b)
 --   farmGain               271.7           -> 286    one packed log line per gain, a string by design
+-- farmGain re-pinned by LH-FK (2026-12-14): a Kill gain now also repacks its kill record (the Kills
+-- tab), one more packed string per gain; the hot record spares the unpack and the split allocates no
+-- table. 350.8 on both clients (the new ceiling approved by the owner, 2026-12-14):
+--   farmGain               350.8           -> 368    the log line and the kill record's repack
 -- auctionGather and auctionGatherPriced (scenario 9, SD-2) were added gated: 696.0 and 904.0 before
 -- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
 --   auctionGather            0.0           -> 0      the grouped capture set, memoized
@@ -37,7 +41,7 @@ local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagU
                        reconcileCleanBags = 124000, repUnchanged = 0,
                        lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
                        tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
-                       farmGain = 286, auctionGather = 0, auctionGatherPriced = 220 }
+                       farmGain = 368, auctionGather = 0, auctionGatherPriced = 220 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                          reconcileCleanBags = 1, repUnchanged = 0,
                          lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,

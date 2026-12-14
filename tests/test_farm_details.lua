@@ -104,6 +104,14 @@ local function mockFinished(id)
   s.activity.quality = { [0] = 2, [1] = 308, [2] = 1 }
   s.log = { FM.Pack(10, "i", 210930, 5, "GATHERING"), FM.Pack(20, "m", 31200, "KILL"),
             FM.Pack(30, "o", "REPAIR", 90000, 0, 0), FM.Pack(40, "q", 7001, "A Glint of Ore") }
+  -- Three kills (LH-FK), two mobs: the Kills tab's rows.
+  local K = NS.FarmKills
+  local place = K.PlaceIndex(s, "Isle of Dorn", "Fungal Folly")
+  s.kills = { K.Pack({ t = 100, npc = 214001, name = "Kobold Miner", place = place, copper = 1961000, xp = 0,
+      looted = true, items = { { 212001, 1 } } }),
+    K.Pack({ t = 160, npc = 214002, name = "Cave Bat", place = place, copper = 0, xp = 0, looted = true,
+      items = { { 212002, 2 } } }),
+    K.Pack({ t = 220, npc = 0, name = "Kobold Miner", place = place, copper = 0, xp = 300, looted = false }) }
   s.endedAt, s.endReason = start + 89 * 60, "manual"
   s.primaryZone, s.name = "Isle of Dorn", "Isle of Dorn"
   s.totals = FM.Totals(s)
@@ -120,6 +128,12 @@ local function save(s)
 end
 
 local function dw() return FD:DetailsWindow() end
+-- Tab `name`'s list as shown: the Kills tab (LH-FK) holds two, and shows the one its Group by picks.
+local function shownList(name)
+  local list = dw().lists[name]
+  if list and list.Current then return list:Current() end
+  return list
+end
 local function sw() return FD:SummaryWindow() end
 
 local function cells(list, col)
@@ -145,7 +159,7 @@ test("FarmDetails: settings and close, not a companion; on WINDOW; the title nam
     assertTrue(f:IsShown())
     local hb = f.headerButtons
     assertTrue(hb ~= nil, "the marks are W.HeaderButtons'")
-    assertEqual(table.concat(hb.order, ","), "settings,close")
+    assertEqual(table.concat(hb.order, ","), "minimize,settings,close", "the stock minimize mark (MIN-LH)")
     assertEqual(hb.companion, nil, "a secondary window, not a companion")
     assertTrue(f.settingsButton ~= nil and f.closeButton ~= nil)
     local O, opened = NS.Options, {}
@@ -163,11 +177,11 @@ test("FarmDetails: settings and close, not a companion; on WINDOW; the title nam
   end)
 end)
 
-test("FarmDetails: six tabs in order, Items first, each tab its own list", function()
+test("FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list", function()
   world(function()
     FD:Open(save(mockFinished()))
     local f = dw()
-    assertEqual(table.concat(FD.TABS, ","), "Items,Money,Currencies,Costs,Activity,Log")
+    assertEqual(table.concat(FD.TABS, ","), "Items,Money,Currencies,Costs,Activity,Kills,Log")
     for _, name in ipairs(FD.TABS) do assertTrue(f.tabs[name] ~= nil, "a tab button for " .. name) end
     assertEqual(f.tab, "Items")
     for _, name in ipairs(FD.TABS) do
@@ -330,7 +344,7 @@ test("FarmDetails: every tab stripes every second row, by its place in the data"
     FD:Open(save(s))
     for _, name in ipairs(FD.TABS) do
       FD:SelectTab(name)
-      local list = dw().lists[name]
+      local list = shownList(name)
       local n = #list:Visible()
       assertTrue(n >= 2, name .. " binds two rows or more")
       for i = 1, n do
@@ -403,7 +417,7 @@ test("FarmDetails: every tab's columns fit the table at the minimum size and at 
       f:SetSize(size[1], size[2])
       for _, name in ipairs(FD.TABS) do
         FD:SelectTab(name)
-        assertFits(f.lists[name], name .. " at " .. size[1])
+        assertFits(shownList(name), name .. " at " .. size[1])
       end
     end
     -- Built wide, shrunk to the minimum on another tab: Money fits when it comes back.
@@ -521,7 +535,8 @@ test("FarmDetails: at the minimum width every money column fits a full g/s/c val
   -- 90 px Log value), a name column under 160 px, or the tab strip running past the window.
   local full, cost = NS.FarmModel.Coins(T.FULL_MONEY), NS.FarmModel.Coins(-T.FULL_MONEY)
   local MONEY = { Items = { vu = full, vendor = full, au = full, ah = full }, Money = { amount = full },
-    Costs = { text = cost }, Log = { value = cost } }
+    Costs = { text = cost }, Log = { value = cost },
+    Kills = { copper = full, value = full, perKill = full } }
   world(function()
     local s = mockFinished()
     s.currencies = { [3008] = { qty = 120, src = { KILL = 100 } } }
@@ -531,7 +546,7 @@ test("FarmDetails: at the minimum width every money column fits a full g/s/c val
     FD:RelayoutShown()
     for _, name in ipairs(FD.TABS) do
       FD:SelectTab(name)
-      local list = f.lists[name]
+      local list = shownList(name)
       assertFits(list, name .. " at the minimum")
       local sum = 0
       for i, col in ipairs(list.spec.columns) do
@@ -551,6 +566,7 @@ test("FarmDetails: at the minimum width every money column fits a full g/s/c val
     end
     local tabW = f.tabs[FD.TABS[1]]:GetWidth()   -- the tabs sit side by side, 4 px apart
     assertTrue(#FD.TABS * (tabW + 4) - 4 <= FD.ContentWidth(), "the tab strip fits the window")
+    assertTrue((#FD.TABS + 1) * (tabW + 4) <= FD.ContentWidth(), "and the Export button after it (LH-FK: seven tabs)")
   end)
 end)
 
@@ -937,8 +953,8 @@ test("FarmDetails: an item row shows its item, a currency row its currency, ever
     tipSpy.assertBody(tipSpy(function() rowAt(items, 1):__fire("OnEnter") end), rowAt(items, 1), "an Items row")
     for _, name in ipairs(FD.TABS) do
       FD:SelectTab(name)
-      for i, col in ipairs(dw().lists[name].spec.columns) do
-        local h = hover(dw().lists[name].headCells[i])
+      for i, col in ipairs(shownList(name).spec.columns) do
+        local h = hover(shownList(name).headCells[i])
         assertTrue(has(h, "AddLine(" .. col.label .. ")") and #h > #("SetOwner AddLine(" .. col.label .. ") Hide"),
           name .. " > " .. col.label .. " explains itself: " .. h)
       end
@@ -1059,7 +1075,7 @@ test("farm details: the Export button opens the modal titled for the shown tab",
   end)
 end)
 
-test("farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book", function()
+test("farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book", function()
   world(function()
     FD:Open(save(mockFinished()))
     FD:SelectTab("Items")
@@ -1076,7 +1092,7 @@ test("farm details: This tab exports the six tabs' rows in display order; All ta
     local book = view.datasets[2].get()
     local titles = {}
     for i, t in ipairs(book.tables) do titles[i] = t.title end
-    assertEqual(table.concat(titles, ","), "Items,Money,Currencies,Costs,Activity,Log")
+    assertEqual(table.concat(titles, ","), "Items,Money,Currencies,Costs,Activity,Kills,Log")
     local costs = serialize(book.tables[4], "csv")
     assertTrue(costs:find("-9g 0s 0c,-90000", 1, true) ~= nil, "a copper cost, signed, raw")
   end)

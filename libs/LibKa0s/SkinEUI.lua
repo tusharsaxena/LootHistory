@@ -64,7 +64,11 @@ if not lib then return end   -- the shell refused (no Core, or below its floor):
 -- accent, and `bar.bg`, `cover.dim`, `bar.border` and `icon.border` follow the panel color.
 -- Then (R4-L3 of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND4, still minor 4): `icon.outline`
 -- follows it as `icon.border` does, the panel color at half brightness.
-local EUI_MINOR = 4
+-- Minor 5 (LK-EUI of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH, PremadeGroupsFilterExtension#28):
+-- a Checkbox hands EllesmereUI `borderInset` (a number) and `hover` (a number, or `true` as
+-- EllesmereUI's own 0.18 alpha), the two keys its Checkbox reads beside `stockCheck`, so a box
+-- smaller than its button wears EllesmereUI's border on the box and not on the button's edge.
+local EUI_MINOR = 5
 if lib.__euiMinor and lib.__euiMinor >= EUI_MINOR
   and lib.__euiShellMinor == lib.MINOR then return end
 lib.__euiMinor      = EUI_MINOR
@@ -97,13 +101,24 @@ for _, name in ipairs(NATIVE_LIST) do NATIVE[name] = true end
 local OPTIONAL = { SetTabSelection = true }
 local GETTERS = { "GetAccentColor", "GetPanelColor", "GetFont" }
 
+-- EllesmereUI's own Checkbox hover alpha (its Group Finder pack's), for the library's `hover = true`.
+local EUI_CHECK_HOVER = 0.18
+
+local function number(x) if type(x) == "number" then return x end end
+local function checkHover(x)
+  if type(x) == "number" then return x end
+  if x == true then return EUI_CHECK_HOVER end
+end
+
 -- The option keys EllesmereUI reads, per primitive; every other key of an options table is the
--- library's own and is stripped.
+-- library's own and is stripped. A key whose entry is a function keeps what the function answers
+-- (nil drops it): EllesmereUI does arithmetic on those values, and a library value of another type
+-- would raise inside its primitive and stop it painting the owner (minor 5).
 local ALLOWED = {
   Shell = { noBorder = true, noTopBar = true, bottomBar = true },
   Panel = { inset = true, noBorder = true, noBg = true },
   EditBox = { padInput = true, noBorder = true },
-  Checkbox = { stockCheck = true },
+  Checkbox = { stockCheck = true, borderInset = number, hover = checkHover },
 }
 
 -- The tokens EllesmereUI's getters drive while it paints an owner; every other token is Ka0s
@@ -244,7 +259,9 @@ local function strip(name, v)
   if not allowed then return nil end
   local out
   for k, x in pairs(v) do
-    if allowed[k] then
+    local rule = allowed[k]
+    if type(rule) == "function" then x = rule(x) end
+    if rule and x ~= nil then
       out = out or {}
       out[k] = x
     end

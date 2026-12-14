@@ -17,14 +17,20 @@ NS.Compat = NS.Compat or {}
 local Compat = NS.Compat
 
 -- One loot slot's GUIDs, written into `out` from index 1. GetLootSourceInfo answers
--- guid1, qty1, guid2, qty2, ...: an AoE loot slot carries one pair per corpse.
-local function writeGUIDs(out, ...)
+-- guid1, qty1, guid2, qty2, ...: an AoE loot slot carries one pair per corpse. `qty`, when given,
+-- takes each GUID's quantity (the copper, for a coin slot) at the same index (nil for a secret or a
+-- non-number).
+local function writeGUIDs(out, qty, ...)
   local k = 0
   for i = 1, select("#", ...), 2 do
     local guid = select(i, ...)
     if guid ~= nil then
       k = k + 1
       out[k] = guid
+      if qty then
+        local n = select(i + 1, ...)
+        qty[k] = (not Compat.IsSecret(n) and type(n) == "number") and n or nil
+      end
     end
   end
   return k
@@ -32,12 +38,63 @@ end
 
 --- Every source GUID of loot slot `slot`, written into `out[1..k]`; the tail a previous call left
 --- is wiped. Answers k (0 when the API is absent or the slot has no source). A GUID may be a secret:
---- the caller asks Compat.IsSecret before it decodes one.
-function Compat.LootSourceGUIDs(slot, out)
+--- the caller asks Compat.IsSecret before it decodes one. `qty` (optional, LH-FK) takes each GUID's
+--- quantity at the same index; a caller that passes it wipes it first.
+function Compat.LootSourceGUIDs(slot, out, qty)
   local k = 0
-  if type(GetLootSourceInfo) == "function" then k = writeGUIDs(out, GetLootSourceInfo(slot)) end
+  if type(GetLootSourceInfo) == "function" then k = writeGUIDs(out, qty, GetLootSourceInfo(slot)) end
   for i = #out, k + 1, -1 do out[i] = nil end
   return k
+end
+
+-- GetLootSlotType's answers (Enum.LootSlotType: None 0, Item 1, Money 2, Currency 3), as words.
+local SLOT_KIND = { [1] = "item", [2] = "money", [3] = "currency" }
+
+--- Loot slot `slot`'s kind, "item", "money" or "currency" (nil when the API is absent or the slot
+--- empty), and for an item its itemID from GetLootSlotLink (LH-FK: the kill a slot's loot came from).
+function Compat.LootSlotInfo(slot)
+  if type(GetLootSlotType) ~= "function" then return nil end
+  local t = GetLootSlotType(slot)
+  if Compat.IsSecret(t) then return nil end
+  local kind = SLOT_KIND[t]
+  if kind ~= "item" then return kind end
+  local link = type(GetLootSlotLink) == "function" and GetLootSlotLink(slot) or nil
+  if Compat.IsSecret(link) or type(link) ~= "string" then return kind end
+  return kind, tonumber(link:match("item:(%d+)"))
+end
+
+--- `unit`'s GUID and name when both are plain strings, else nil (LH-FK: the name of the creature a
+--- corpse was, from the target and the mouseover). A secret is never answered.
+function Compat.UnitGUIDName(unit)
+  if type(UnitGUID) ~= "function" or type(UnitName) ~= "function" then return nil end
+  local guid = UnitGUID(unit)
+  if guid == nil or Compat.IsSecret(guid) or type(guid) ~= "string" then return nil end
+  local name = UnitName(unit)
+  if name == nil or Compat.IsSecret(name) or type(name) ~= "string" or name == "" then return nil end
+  return guid, name
+end
+
+-- The client's experience-line formats, each "%s dies, you gain %d experience." with what it adds
+-- (a group bonus, a raid penalty, rested experience), read by name at call time. A name the client
+-- lacks reads nil and is skipped.
+local function xpFormatValues()
+  return { COMBATLOG_XPGAIN_FIRSTPERSON, COMBATLOG_XPGAIN_FIRSTPERSON_GROUP, COMBATLOG_XPGAIN_FIRSTPERSON_RAID,
+    COMBATLOG_XPGAIN_EXHAUSTION1, COMBATLOG_XPGAIN_EXHAUSTION1_GROUP, COMBATLOG_XPGAIN_EXHAUSTION1_RAID,
+    COMBATLOG_XPGAIN_EXHAUSTION2, COMBATLOG_XPGAIN_EXHAUSTION2_GROUP, COMBATLOG_XPGAIN_EXHAUSTION2_RAID,
+    COMBATLOG_XPGAIN_EXHAUSTION4, COMBATLOG_XPGAIN_EXHAUSTION4_GROUP, COMBATLOG_XPGAIN_EXHAUSTION4_RAID,
+    COMBATLOG_XPGAIN_EXHAUSTION5, COMBATLOG_XPGAIN_EXHAUSTION5_GROUP, COMBATLOG_XPGAIN_EXHAUSTION5_RAID }
+end
+local XP_FORMAT_COUNT = 15
+
+--- The client's own localized experience-line formats that name the mob (COMBATLOG_XPGAIN_*), the
+--- ones it has, never hard-coded English (LH-FK). An empty list when it has none.
+function Compat.XPGainFormats()
+  local vals, out = xpFormatValues(), {}
+  for i = 1, XP_FORMAT_COUNT do
+    local v = vals[i]
+    if type(v) == "string" and v ~= "" then out[#out + 1] = v end
+  end
+  return out
 end
 
 --- UnitIsAFK("player") as a plain boolean; nil when the API is absent or the answer is a secret or

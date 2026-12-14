@@ -71,20 +71,22 @@ local function beats(rate, s, best)
   return (s.startedAt or 0) < (best.e.s.startedAt or 0)
 end
 
--- One pass: each entry's value and rate, the money sums and the best session.
+-- One pass: each entry's value and rate and the money sums; then the best session, by the one rule
+-- the sessions list's blue star reads (FarmModel.BestOverall, #53), so the two always agree.
 local function measureEntries(entries, measure, basis)
   local sum = { money = 0, vendor = 0, ah = 0, costs = 0 }
-  local sec, best, rows = 0, nil, {}
+  local sec, rows, sessions = 0, {}, {}
   for i, e in ipairs(entries) do
     local t = totalsOf(e.s)
     for k in pairs(sum) do sum[k] = sum[k] + (t[k] or 0) end
     local active = e.s.activeSec or 0
     local value = FarmModel.Value(t, measure, basis)
-    local rate = rateOf(value, active)
-    rows[i] = { e = e, value = value, rate = rate, sec = active }
+    rows[i] = { e = e, value = value, rate = rateOf(value, active), sec = active }
     sec = sec + active
-    if rate and beats(rate, e.s, best) then best = { e = e, rate = rate } end
+    sessions[i] = e.s
   end
+  local at, rate = FarmModel.BestOverall(sessions, measure, basis)
+  local best = at and { e = entries[at], rate = rate } or nil
   return sum, sec, best, rows
 end
 

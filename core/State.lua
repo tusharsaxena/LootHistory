@@ -6,6 +6,7 @@ local State = NS.State
 -- Shape: { source, detail, confidence, expires }
 State.lootContext = nil
 State.fishingUntil = nil   -- GetTime() a Fishing cast keeps the next loot window a catch until
+State.fishingCaught = nil  -- true once farm mode counted the cast's windowless catch (LH-58); the next cast clears it
 State.gatheringUntil = nil -- GetTime() a Herb Gathering or Mining cast keeps the next GameObject window a node until (#39)
 -- The loot window whose lines are still to land: { source, detail, confidence, left, expires }.
 State.lootWindow = nil

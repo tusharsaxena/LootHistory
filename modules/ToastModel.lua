@@ -87,6 +87,7 @@ local function fillConfig(c, f)
   -- (the skin not drawing it) in the skin's icon border color, which the content resolves per paint so
   -- a skin switch's repaint reads the new one. The class color comes first and rides the style.
   c.iconShow, c.iconByQuality = f.iconShow ~= false, f.iconBorderByQuality == true
+  c.itemIcon = f.itemIcon ~= false   -- Use the item's icon (#57), on unless switched off
   c.iconEdgeSkin = f.iconBorderStyleFromSkin == false and f.iconBorderColorFromSkin ~= false
     and f.useClassColorIconBorder ~= true
 end
@@ -107,7 +108,7 @@ function M.Config(fid)
     fillKinds(nil, c.kinds)
     wipe(c.hideSources)
     c.hl, c.colors = {}, {}
-    c.iconShow, c.iconByQuality, c.iconEdgeSkin = true, false, false
+    c.iconShow, c.iconByQuality, c.iconEdgeSkin, c.itemIcon = true, false, false, true
   end
   c.fresh = true
   return c

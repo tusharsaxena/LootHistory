@@ -399,10 +399,12 @@ settings.farm.activity.quests | bool | true | nil | nil | nil
 settings.farm.activity.rep | bool | true | nil | nil | nil
 settings.farm.activity.skill | bool | true | nil | nil | nil
 settings.farm.activity.xp | bool | true | nil | nil | nil
+settings.farm.detailsFolded | bool | false | nil | nil | nil
 settings.farm.hideZero | bool | false | nil | nil | nil
 settings.farm.hudBasis | string | "gross" | nil | nil | nil
 settings.farm.idleMinutes | number | 5 | 0 | 30 | 1
 settings.farm.keep | number | 100 | 0 | 500 | 10
+settings.farm.killsGroup | string | "mob" | nil | nil | nil
 settings.farm.offer.enabled | bool | true | nil | nil | nil
 settings.farm.offer.party | bool | true | nil | nil | nil
 settings.farm.offer.pvp | bool | true | nil | nil | nil
@@ -411,6 +413,8 @@ settings.farm.offer.scenario | bool | true | nil | nil | nil
 settings.farm.panel.locked | bool | false | nil | nil | nil
 settings.farm.panel.minimized | bool | false | nil | nil | nil
 settings.farm.pauseOnAFK | bool | true | nil | nil | nil
+settings.farm.sessionsGroup | string | "none" | nil | nil | nil
+settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil
@@ -444,6 +448,7 @@ settings.tooltip.totalMin2 | bool | true | nil | nil | nil
 settings.tooltip.warband | bool | true | nil | nil | nil
 settings.trackLedger | bool | true | nil | nil | nil
 settings.visibility | string | "always" | nil | nil | nil
+settings.windowFolded | bool | false | nil | nil | nil
 settings.windowLocked | bool | false | nil | nil | nil
 settings.windowScale | number | 1 | 0.6 | 1.6 | 0.05
 state.debugConsole | bool | false | nil | nil | nil
@@ -517,10 +522,11 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.sim.stepDelay",
-    "Show transfers by default follows Timeline lines on Interface; History's lock closes the block (F67)")
+    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.sim.stepDelay",
+    "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
+      .. "close the block (F67, MIN-LH)")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
-                          "settings.showTransfers", "settings.windowLocked" }) do
+                          "settings.showTransfers", "settings.windowLocked", "settings.windowFolded" }) do
     assertEqual(row(path).subgroup, "History window", path .. " subsection")
   end
   assertEqual(row("settings.windowScale").tooltip,

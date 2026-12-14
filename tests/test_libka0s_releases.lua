@@ -461,7 +461,7 @@ test("v1.85.0: the vendored minors and the kit revision match the release", func
   assertTrue(skin.SkinPaint >= 18) -- 19 since v1.90.0 (pixel edges), pinned there
   assertTrue(skin.SkinPaintExtras >= 17) -- 18 since v1.90.0 (P.pxEdge), pinned there
   assertTrue(skin.SkinPaintControls >= 17) -- 17 since R4-L4 (opts.hud); 18 since v1.105.0, pinned there
-  assertEqual(skin.SkinEUI, 4)
+  assertTrue(skin.SkinEUI >= 4) -- 5 since v1.132.0, pinned there
   assertTrue(skin.SkinAce >= 9) -- SkinAce 10 since v1.129.0, pinned there
   local widgets = modules("LibKa0s-Widgets-1.0")
   assertTrue(widgets.Widgets >= 22) -- 23 since v1.89.0 (cascading menus), pinned there
@@ -638,7 +638,7 @@ test("v1.105.0: the vendored minors and the kit revision match the release", fun
   assertTrue(widgets.WidgetsBar >= 1) -- 2 since v1.108.0, pinned there
   assertTrue(debugLog.DebugLog >= 23) -- DebugLog 24 since v1.129.0, pinned there
   assertTrue(debugLog.DebugLogDiagnostics >= 11) -- 12 since v1.114.0, pinned there
-  assertEqual(debugLog.DebugLogWindow, 5)
+  assertTrue(debugLog.DebugLogWindow >= 5) -- 6 since v1.133.0, pinned there
   assertTrue(options.OptionsWidgets >= 46) -- OptionsWidgets 47 since v1.129.0, pinned there
   assertEqual(options.OptionsNav, 7)
   assertTrue(options.OptionsSkinPicker >= 12) -- 13 since v1.131.0, pinned there
@@ -861,7 +861,8 @@ test("v1.124.0: the vendored minors and the kit revision match the release", fun
   assertTrue(feed.MODULES.Feed >= 3); assertTrue(feed.MODULES.FeedModel >= 5); assertTrue(feed.MODULES.FeedRow >= 4)
   assertTrue(feed.MODULES.FeedRowFit >= 1); assertTrue(feed.MODULES.FeedInput >= 2); assertTrue(feed.MODULES.FeedPreview >= 1)
   assertTrue(type(feed.PreviewRow) == "function", "Feed.PreviewRow")
-  assertEqual(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs, 18)
+  -- OptionsTabs 19 since v1.132.0, pinned there
+  assertTrue(T.mocks.LibStub("LibKa0s-Options-1.0", true).MODULES.OptionsTabs >= 18)
   assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
 
@@ -902,7 +903,7 @@ end)
 test("v1.126.0: the vendored minors and the kit revision match the release", function()
   local W = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
   assertTrue(W ~= nil and type(W.MODULES) == "table", "Widgets missing: re-vendor v1.126.0")
-  assertEqual(W.MODULES.WidgetsHeader, 4)
+  assertTrue(W.MODULES.WidgetsHeader >= 4) -- 5 since v1.132.0, pinned there
   assertTrue(W.MODULES.Widgets >= 31) -- Widgets 32 since v1.129.0, pinned there
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.126.0")
@@ -987,9 +988,10 @@ test("v1.130.0: the vendored minors and the kit revision match the release", fun
   end
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
-  assertEqual(o.OptionsHeader, 2); assertEqual(o.OptionsCompose, 22); assertEqual(o.OptionsComposeMaster, 2)
+  assertEqual(o.OptionsHeader, 2); assertEqual(o.OptionsCompose, 22)
+  assertTrue(o.OptionsComposeMaster >= 2) -- 3 since v1.132.0, pinned there
   local sim = mods("LibKa0s-Sim-1.0")
-  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13)
+  assertTrue(sim.Sim >= 8); assertEqual(sim.SimPanel, 13) -- Sim 9 since v1.132.0, pinned there
   assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
   assertEqual(mods("LibKa0s-Callout-1.0").Callout, 8)
   assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 4)
@@ -1008,7 +1010,7 @@ test("v1.130.1: no vendored minor moved, and the kit is revision 74", function()
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.Options, 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4)
   local sim = mods("LibKa0s-Sim-1.0")
-  assertEqual(sim.Sim, 8); assertEqual(sim.SimPanel, 13)
+  assertTrue(sim.Sim >= 8); assertEqual(sim.SimPanel, 13) -- Sim 9 since v1.132.0, pinned there
   assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
   assertTrue(T.KIT_VERSION >= 74) -- the v1.131.0 case pins the kit, still 74
 end)
@@ -1024,11 +1026,11 @@ test("v1.131.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.131.0")
     return lib.MODULES
   end
-  assertEqual(mods("LibKa0s-Perf-1.0").Perf, 18)
+  assertTrue(mods("LibKa0s-Perf-1.0").Perf >= 18) -- 19 since v1.132.0, pinned there
   assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 3)
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.OptionsSkinPicker, 13); assertEqual(o.OptionsSkinPickerQueue, 3)
-  assertEqual(T.KIT_VERSION, 74)
+  assertTrue(T.KIT_VERSION >= 74) -- 75 since v1.132.0, pinned there
 end)
 
 -- v1.131.1 (2026-12-12, the owner's KickCD report): SimPanelRender 7 (under close = "session" the stop's
@@ -1038,7 +1040,40 @@ test("v1.131.1: SimPanelRender is 7 and no other Sim minor moved", function()
   local lib = T.mocks.LibStub("LibKa0s-Sim-1.0", true)
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Sim-1.0 missing: re-vendor v1.131.1")
   local sim = lib.MODULES
-  assertEqual(sim.Sim, 8); assertEqual(sim.SimTimeline, 3); assertEqual(sim.SimPanel, 13)
+  assertTrue(sim.Sim >= 8) -- Sim 9 since v1.132.0, pinned there
+  assertEqual(sim.SimTimeline, 3); assertEqual(sim.SimPanel, 13)
   assertEqual(sim.SimPanelRender, 7)
-  assertEqual(T.KIT_VERSION, 74)
+  assertTrue(T.KIT_VERSION >= 74) -- 75 since v1.132.0, pinned there
+end)
+
+-- v1.132.0 (2026-12-13, the library half of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH): OptionsTabs 19
+-- (a muted tab), OptionsComposeMaster 3 (the Lock frame preview sentence), WidgetsHeader 5 (the minimize mark
+-- and W.Fold), the new WidgetsFramePick 1 (the frame picker), SkinEUI 5, Sim 9 (the sample "you",
+-- SampleYou / SampleYouAs, LibKa0s#138), Perf 19 (a capture names its client); the kit to 75 (the real-name
+-- check, T.assertNoRealName). One file added, no NEEDS_* floor raised.
+test("v1.132.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.132.0")
+    return lib.MODULES
+  end
+  local o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.OptionsTabs, 19); assertEqual(o.OptionsComposeMaster, 3)
+  local w = mods("LibKa0s-Widgets-1.0")
+  assertEqual(w.WidgetsHeader, 5); assertEqual(w.WidgetsFramePick, 1)
+  assertEqual(mods("LibKa0s-Skin-1.0").SkinEUI, 5)
+  assertEqual(mods("LibKa0s-Sim-1.0").Sim, 9)
+  assertEqual(mods("LibKa0s-Perf-1.0").Perf, 19)
+  assertEqual(T.KIT_VERSION, 75)
+  assertEqual(type(T.assertNoRealName), "function")
+end)
+
+-- v1.133.0 (2026-12-14, the library half of the M6 minimize rollout, Ka0sAddonsCommonTasks
+-- docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md, ruling D9): DebugLogWindow 6 (the debug console takes the
+-- stock minimize mark and one W.Fold, LK-139, LibKa0s#139). The kit stays at 75; no file added, no floor raised.
+test("v1.133.0: the vendored minors and the kit revision match the release", function()
+  local lib = T.mocks.LibStub("LibKa0s-DebugLog-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-DebugLog-1.0 missing: re-vendor v1.133.0")
+  assertEqual(lib.MODULES.DebugLogWindow, 6)
+  assertEqual(T.KIT_VERSION, 75)
 end)

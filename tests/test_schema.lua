@@ -719,9 +719,11 @@ end)
 -- still rows, still writable from `/lh set`, and still counted here — the panel-side truth is
 -- tests/test_panel.lua's business.
 local PARTITION = {
-  -- The Farm page (#39, D23): the session's five settings, the panel's skipRender minimized state and
-  -- the instance offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 12 }, { "Activity", 15 } },
+  -- The Farm page (#39, D23): the session's five settings, the sessions list's price and its skipRender
+  -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
+  -- skipRender folded state (MIN-LH) and the instance offer's five (D37), then the
+  -- fourteen activity lines and Hide lines that read 0.
+  ["Farm"] = { { "General", 16 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
@@ -730,18 +732,20 @@ local PARTITION = {
   -- §13/§14): General 9 each (enabled, the six placement rows, width and gap) plus the page-wide alert
   -- row; Layout 1 each (the layouts table, drawn by the tab's editor, N3.3b: 3); Style 43 (its 36
   -- less width, gap and the layouts table, then #43's Icon group, F47: Show icon, Zoom, Opacity, the
-  -- icon's border block of six and Use the quality color, Icon size moved into it: 129); Motion 7;
+  -- icon's border block of six and Use the quality color, Icon size moved into it: 129; #57's Use the
+  -- item's icon: 132); Motion 7;
   -- Countdown 15 (F25); Behavior 27 (the old Content tab's 21, then its own 6).
-  -- 28 + 3 + 129 + 21 + 45 + 81 = 307.
+  -- 28 + 3 + 132 + 21 + 45 + 81 = 310.
   ["Toasts"] = {
-    { "General", 28 }, { "Layout", 3 }, { "Style", 129 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
+    { "General", 28 }, { "Layout", 3 }, { "Style", 132 }, { "Motion", 21 }, { "Countdown", 45 }, { "Behavior", 81 },
   },
   ["General"] = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
-    -- History's own lock (#50, F67) closes the History window block.
-    { "Interface", 6 }, { "History", 2 },
+    -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
+    -- History window block.
+    { "Interface", 7 }, { "History", 2 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all

@@ -44,7 +44,13 @@ read_globals = {
   "Auctionator", "TSM_API", "OEMarketInfo",   -- third-party AH-pricing addon globals (presence-gated)
   "ITEM_ACCOUNTBOUND_UNTIL_EQUIP", "ITEM_BNETACCOUNTBOUND", "ITEM_BIND_TO_BNETACCOUNT",
   "ITEM_ACCOUNTBOUND", "ITEM_SOULBOUND", "RETRIEVING_ITEM_INFO",
-  "GetLootSourceInfo", "GetNumLootItems", "IsFishingLoot", "GetInboxHeaderInfo", "TakeInboxItem", "AutoLootMailItem",
+  "GetLootSourceInfo", "GetLootSlotType", "GetLootSlotLink", "GetNumLootItems", "IsFishingLoot", "GetInboxHeaderInfo", "TakeInboxItem", "AutoLootMailItem",
+  -- core/CompatFarm.lua's XPGainFormats only (LH-FK): the experience lines that name the mob.
+  "COMBATLOG_XPGAIN_FIRSTPERSON", "COMBATLOG_XPGAIN_FIRSTPERSON_GROUP", "COMBATLOG_XPGAIN_FIRSTPERSON_RAID",
+  "COMBATLOG_XPGAIN_EXHAUSTION1", "COMBATLOG_XPGAIN_EXHAUSTION1_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION1_RAID",
+  "COMBATLOG_XPGAIN_EXHAUSTION2", "COMBATLOG_XPGAIN_EXHAUSTION2_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION2_RAID",
+  "COMBATLOG_XPGAIN_EXHAUSTION4", "COMBATLOG_XPGAIN_EXHAUSTION4_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION4_RAID",
+  "COMBATLOG_XPGAIN_EXHAUSTION5", "COMBATLOG_XPGAIN_EXHAUSTION5_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION5_RAID",
   "GetQuestReward", "GetQuestID",
   "BuyMerchantItem", "GetMerchantItemLink", "GetTitleText", "AUCTION_HOUSE",
   "InCombatLockdown", "UnitAffectingCombat", "IsInInstance", "IsInGroup", "hooksecurefunc", "strsplit", "strjoin", "strtrim", "SpellIsTargeting",
@@ -59,6 +65,8 @@ read_globals = {
   -- The Tooltip page's Icon color swatches hide the picker they opened (F22; settings/PanelTooltip.lua).
   "ColorPickerFrame",
   "CombatLogGetCurrentEventInfo", "GetDetailedItemLevelInfo",
+  -- Compat.ItemIcon's fallbacks behind C_Item (#57, core/CompatGain.lua), each feature-detected.
+  "GetItemInfoInstant", "GetItemIcon",
   "GameTooltip", "GetCursorPosition", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   "FauxScrollFrame_Update", "FauxScrollFrame_GetOffset", "FauxScrollFrame_OnVerticalScroll",
   "CreateAtlasMarkup", "CreateTextureMarkup",
@@ -105,6 +113,8 @@ files["tests/"] = {
     "_G.ITEM_ACCOUNTBOUND_UNTIL_EQUIP", "_G.ITEM_BIND_TO_ACCOUNT_UNTIL_EQUIP",
     -- The spell-name ladder's rungs, planted by tests/test_compat.lua's GetSpellName cases.
     "_G.C_Spell", "_G.GetSpellInfo",
+    -- The item icon chain's global rungs, planted by tests/test_toast_item_icon.lua (#57).
+    "_G.GetItemInfoInstant", "_G.GetItemIcon",
     -- Swapped for a recording stand-in by tests/test_diagnostics.lua, which proves the report never
     -- reads the keystone API (debug-logging-§14: the report reads stored context only).
     "_G.C_ChallengeMode",

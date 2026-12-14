@@ -17,7 +17,9 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- Per-tab filters (spec §8.0). The bar is one window-wide singleton; a tab that does not honor a
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
--- Insights). Keys are B._dd's keys plus "search" and "export".
+-- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
+-- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing);
+-- the controls it keeps stay where they are, so the bar still never reflows.
 local GRAY_ALPHA = 0.4
 
 function B._filterHonored(spec, key)
@@ -27,19 +29,21 @@ end
 
 -- SetEnabled where the widget has it (Buttons: the dropdowns, Export); Enable/Disable otherwise
 -- (an EditBox), so a grayed control also stops taking input rather than only looking dim.
-local function setHonored(ctl, on)
+local function setHonored(ctl, on, hide)
   if not ctl then return end
   if ctl.SetEnabled then ctl:SetEnabled(on)
   elseif on and ctl.Enable then ctl:Enable()
   elseif not on and ctl.Disable then ctl:Disable() end
-  if ctl.SetAlpha then ctl:SetAlpha(on and 1 or GRAY_ALPHA) end
+  if ctl.SetAlpha then ctl:SetAlpha((on or hide) and 1 or GRAY_ALPHA) end
+  if ctl.SetShown then ctl:SetShown(on or not hide) end
 end
 
 function B:ApplyTabFilters(name)
   local spec = B._tabSpec(name)
-  for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key)) end
-  setHonored(self._search, B._filterHonored(spec, "search"))
-  setHonored(self._exportBtn, B._filterHonored(spec, "export"))
+  local hide = spec ~= nil and spec.hideUnhonored == true
+  for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key), hide) end
+  setHonored(self._search, B._filterHonored(spec, "search"), hide)
+  setHonored(self._exportBtn, B._filterHonored(spec, "export"), hide)
   -- The Search box's suggestion list belongs to the tab that filled it: a switch closes it, and the
   -- next keystroke asks the new tab (B:Suggest).
   if self._autocomplete then self._autocomplete:Close() end
@@ -212,11 +216,15 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- Whether `tab` shows a test-mode sample: every tab under the history part, and the Farm tab under
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and the Farm Insights tab.
+local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
+B.FARM_TABS = FARM_TABS
+
+-- Whether `tab` shows a test-mode sample: every tab under the history part, and the farm tabs under
 -- the farm part too (#51, F77), whose sample sessions belong to the sample's characters.
 local function previewing(tab)
   if NS.BrowserTable and NS.BrowserTable.testMode then return true end
-  return tab == "Farm" and NS.State ~= nil and NS.State.testFarm ~= nil
+  return FARM_TABS[tab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
 end
 
 local function initialFor(tab)
@@ -224,16 +232,17 @@ local function initialFor(tab)
   return savedViewOrStock(tab), "current"
 end
 
---- The farm part of test mode published or cleared its sample (#51, F77): the Farm tab's parked
---- state goes, and a Farm tab on the bar opens again on its opening state (every character while the
+--- The farm part of test mode published or cleared its sample (#51, F77): the farm tabs' parked
+--- states go, and a farm tab on the bar opens again on its opening state (every character while the
 --- sample shows, so no sample session hides behind "Current").
 function B:OnFarmSampleChanged()
-  live.Farm = nil
-  -- The Farm tab's Test mark follows the farm part (#51, F77 review).
+  for tab in pairs(FARM_TABS) do live[tab] = nil end
+  -- The farm tabs' Test mark follows the farm part (#51, F77 review).
   self:UpdateTestStrip()
-  if not (B:GetWindow() and B:ActiveTab() == "Farm") then return end
+  local active = B:ActiveTab()
+  if not (B:GetWindow() and FARM_TABS[active]) then return end
   self:RefreshFilterOptions()
-  self:ApplyView(initialFor("Farm"))
+  self:ApplyView(initialFor(active))
 end
 
 function B._forgetLive(tab)
@@ -426,6 +435,10 @@ function B:CaptureView()
   captureFilters(dd, v)
   v.date   = (dd and dd.date._value) or "all"
   v.search = (self._search and self._search:GetText()) or ""
+  -- The Open in Loot History id filter (#55) rides along while it is on the bar, so a tab switch
+  -- parks and restores it; Search then holds its "<name> (exact)" label. SaveView strips it.
+  local thing = self.activeFilter and self.activeFilter.thing
+  if thing then v.thingKey = thing end
   local spec = B._tabSpec(B:ActiveTab())
   if spec and spec.captureView then spec.captureView(v) end
   return v
@@ -464,7 +477,13 @@ function resolveInto(f, view)
   end
   applyQualityFloor(f)
   if view.date and view.date ~= "all" then f.from = NS.Util.RangeFrom(view.date) end
-  if view.search and view.search ~= "" then f.text = view.search end
+  -- A view carrying the id filter (#55) narrows to exactly that thing; its Search text is only the
+  -- readable label, never a substring filter.
+  if type(view.thingKey) == "string" then
+    f.thing, f.text = view.thingKey, nil
+  elseif view.search and view.search ~= "" then
+    f.text = view.search
+  end
 end
 
 -- Apply a view to the ACTIVE tab. A tab spec with `applyView` owns its group and sort (Holdings);
@@ -476,6 +495,9 @@ function B:ApplyView(view, scope)
   if spec and spec.applyView then spec.applyView(view) else applyTableState(view) end
   local dd = self._dd
   if dd then applyDropdowns(dd, view); self:SyncGroupControl() end   -- a tab with its own group keeps it
+  -- The id filter's label (#55) is set BEFORE the box's text, so the box's own OnTextChanged echo of
+  -- it is recognized (modules/BrowserFilterBar.lua onSearchText) and does not drop the filter.
+  self._exactLabel = (type(view.thingKey) == "string" and view.search ~= "") and view.search or nil
   if self._search then self._search:SetText(view.search or "") end
   resolveInto(self.activeFilter, view)
   -- Character scope resets to `scope`: "all", an explicit selection set (a parked tab's, P11), or
@@ -507,7 +529,14 @@ function B:SaveView()
   end
   local p = NS.db.profile
   if type(p.savedViews) ~= "table" then p.savedViews = {} end
-  p.savedViews[B:ActiveTab()] = self:CaptureView()
+  local v = self:CaptureView()
+  -- The Open in Loot History id filter is transient (#55): a saved view keeps the item's plain name
+  -- as an ordinary substring search instead of the "(exact)" label and the key.
+  if v.thingKey then
+    local d = NS.Holdings and NS.Holdings.Describe and NS.Holdings:Describe(v.thingKey)
+    v.thingKey, v.search = nil, (d and d.name) or ""
+  end
+  p.savedViews[B:ActiveTab()] = v
   NS.Format("%s view saved as default.", B:ActiveTab())
 end
 
@@ -534,12 +563,17 @@ function B:ClearFilters()
 end
 
 -- The Open in Loot History binding's press (#34, D28): History opened on the Holdings tab. Given an
--- item id, the item's name goes in Search and its row is opened (every holder's copy under a holder
--- group mode), never toggled, so a row already open stays open. The tab's other filters could hide
+-- item id, the tab narrows to exactly that item by its id (#55: a name in Search would also list
+-- every item whose name contains it, Thick Leather Ammo Pouch under Thick Leather), Search reads
+-- "<name> (exact)", and typing in Search, Clear or Reset go back to the ordinary substring search.
+-- Its row is opened (every holder's copy under a holder group mode), never toggled, so a row already
+-- open stays open. The tab's other filters could hide
 -- the item (a quality or type pick, or the Current character scope when only an alt or the warband
 -- holds it), so they are cleared and the scope widened to every character; its group and sort stay.
 -- With no id the tab opens as it was. Show refuses while stood down or hidden by the visibility
 -- setting; answers whether the tab opened.
+B.EXACT_SUFFIX = " (exact)"
+
 function B:ShowHolding(itemID)
   self:Show()
   self:SelectTab("Holdings")
@@ -550,18 +584,18 @@ function B:ShowHolding(itemID)
   if d and d.name then
     local view = self:CaptureView()
     for i = 1, #VIEW_FILTERS do view[VIEW_FILTERS[i][1]] = {} end
-    view.date, view.search = "all", d.name
+    view.date, view.search, view.thingKey = "all", d.name .. B.EXACT_SUFFIX, key
     self:ApplyView(view, "all")
   end
   if NS.HoldingsTab and NS.HoldingsTab.ExpandThing then NS.HoldingsTab:ExpandThing(key) end
   return true
 end
 
--- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
--- Insights"). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Route the Export button to the active tab's modal (issue #15), titled after the tab's label ("Export
+-- History Insights", #54). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
-  local title = "Export " .. tostring(B:ActiveTab())
+  local title = "Export " .. B:TabLabel(B:ActiveTab())
   local s = B._tabSpec(B:ActiveTab())
   if s and s.export then return s.export(title) end
 end

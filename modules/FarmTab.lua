@@ -13,11 +13,10 @@ local L = NS.L
 --   the tab     every character's saved sessions in Farm:ActiveStore() (the test sample in test mode,
 --               the simulation's store while one runs), filtered by Search (name or zone), Character
 --               and Zone; Date, Character, Zone, Active, Total, Gross/h and the best-per-zone star.
---               A header band names it, switches Sessions / Insights (#48), cycles the Measure (both
---               part of the tab's saved view) and says what a click does. The open session is not
---               listed: it is on the panel. Insights is modules/FarmInsightsView.lua's pane, built
---               the first time it shows, over the same filter and Measure, on the HUD's Gross / Net
---               (the switch the band shows while Insights is up).
+--               A header band names it, cycles the Measure (part of the tab's saved view) and says
+--               what a click does. The open session is not listed: it is on the panel. Farm Insights
+--               is its own header tab since #54 (modules/FarmInsightsView.lua); its By zone rows and
+--               best tile open this list filtered to their zone.
 --   the rows    FT.Entry, the column builders, the click routes (summary, Details, the menu) and
 --               the Rename and Delete popups, read at call time by the panel's sessions list
 --               (modules/FarmPanel.lua) too.
@@ -31,17 +30,11 @@ local BAR_H, GAP = 22, 4
 local COALESCE = 0.25
 local MEASURES = { "money", "vendor", "ah" }
 local MEASURE_WORD = { money = "Money", vendor = "Vendor", ah = "AH" }
-local VIEWS = { "sessions", "insights" }
-local VIEW_WORD = { sessions = "Sessions", insights = "Insights" }
-local VIEW_TIP = { sessions = "The saved sessions, one row each.",
-  insights = "How farming went across the sessions listed: rates, zones, items and money." }
-local VIEW_W = 66
 local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
 FT.HINT = "Click a row for its summary. Double-click for its full record. Right-click to rename or delete."
-FT.INSIGHTS_HINT = "Click a zone to list its sessions alone. Click the best tile for its summary."
 
-FT.sortKey, FT.sortAsc, FT.measure, FT.view = "date", false, nil, nil
+FT.sortKey, FT.sortAsc, FT.measure = "date", false, nil
 
 local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
@@ -62,21 +55,17 @@ function FT.Measure()
   return FT.measure or "ah"
 end
 
---- The view the Farm tab shows: "sessions" (the list) or "insights" (#48).
-function FT.View()
-  return FT.view == "insights" and "insights" or "sessions"
-end
-
 --- One list entry for saved session `s` of character `char` in store `kind`, at `measure` on `basis`
 --- ("gross" when nil; the sessions list passes the HUD's, F2).
 function FT.Entry(s, kind, char, measure, basis)
   local total = FarmModel.Value(s.totals or FarmModel.Totals(s), measure, basis or "gross")
   return { s = s, ref = { store = kind, char = char, id = s.id }, total = total,
-    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, basis = basis or "gross" }
+    rate = FarmModel.PerHour(total, s.activeSec or 0), best = false, overall = false, basis = basis or "gross" }
 end
 
 --- Mark each place's best entry (zone and subzone, #51 F80: FarmModel.BestPerZone over the sessions
---- listed, at `measure` on `basis`, gross when nil). A
+--- listed, at `measure` on `basis`, gross when nil), and the one best of them all (#53:
+--- FarmModel.BestOverall, the blue star, `overall`). A
 --- session id is unique only within its character, and the tab lists every character, so the model
 --- reads a proxy per entry whose id is the entry's index.
 function FT.MarkBest(entries, measure, basis)
@@ -88,7 +77,8 @@ function FT.MarkBest(entries, measure, basis)
       startedAt = s.startedAt, items = s.items, money = s.money, costs = s.costs }
   end
   local best = FarmModel.BestPerZone(proxies, measure, basis)
-  for i, e in ipairs(entries) do e.best = best[i] == true end
+  local top = FarmModel.BestOverall(proxies, measure, basis)
+  for i, e in ipairs(entries) do e.best, e.overall = best[i] == true, i == top end
   return entries
 end
 
@@ -121,12 +111,26 @@ end
 -- The totals in gold, silver and copper ("1,466<g> 12<s>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
-local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+-- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
+local function charName(char)
+  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
+  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
+end
 
-local function starText(e)
-  if not e.best then return "" end
-  local r, g, b = NS.SkinColor("sem.gold")
+--- The star glyph in `token`'s color (sem.gold: the best in its place; sem.info: the best overall, #53).
+function FT.Star(token)
+  local r, g, b = NS.SkinColor(token)
   return NS.IconMarkup("star", STAR_FALLBACK, 0, r, g, b)
+end
+FT.STAR_GOLD, FT.STAR_BLUE = "sem.gold", "sem.info"
+
+-- The gold star first, so it keeps its place down the column, then the blue one beside it (#53: the
+-- overall best is always its place's best as well, so both meanings show on that row).
+local function starText(e)
+  local out = e.best and FT.Star(FT.STAR_GOLD) or ""
+  if e.overall then out = out .. (out ~= "" and " " or "") .. FT.Star(FT.STAR_BLUE) end
+  return out
 end
 
 --- The list columns by key, as FarmList column specs (the two lists pick and size their own). Each
@@ -147,8 +151,9 @@ FT.COLUMNS = {
     tip = "Money looted plus the items at the column's price. Net takes the session's costs off." },
   rate = { key = "rate", label = "Gross/h", align = "RIGHT", text = function(e) return FarmModel.RateCoins(e.rate) end,
     sort = function(e) return e.rate or -1 end, tip = "The total per active hour." },
-  star = { key = "star", label = "", align = "LEFT", text = starText, sort = function(e) return e.best and 1 or 0 end,
-    tipTitle = "Best", tip = "The best per hour of the sessions listed in this zone and subzone." },
+  star = { key = "star", label = "", align = "LEFT", text = starText,
+    sort = function(e) return (e.overall and 2 or 0) + (e.best and 1 or 0) end, tipTitle = "Best",
+    tip = "Gold: the best per hour of the sessions listed in this zone and subzone. Blue: the best per hour of all the sessions listed." },
 }
 
 -- ── export (LibKa0s#122) ──
@@ -166,7 +171,10 @@ FT.COLUMNS.total.export = function(e) return plainMoney(e.total) end
 FT.COLUMNS.total.raw = function(e) return round(e.total) end
 FT.COLUMNS.rate.export = function(e) return plainMoney(e.rate) end
 FT.COLUMNS.rate.raw = function(e) return round(e.rate) end
-FT.COLUMNS.star.export = function(e) return e.best and "best" or "" end
+FT.COLUMNS.star.export = function(e)
+  if e.overall then return "best overall" end
+  return e.best and "best" or ""
+end
 -- The session's name is searched (FT.Matches) but not a list column; the export carries it.
 local NAME_COLUMN = { key = "name", label = "Name", export = function(e) return e.s.name or "" end }
 local EXPORT_KEYS = { "date", "name", "char", "zone", "active", "total", "rate", "star" }
@@ -342,7 +350,7 @@ end
 
 local TAB_KEYS = { "date", "char", "zone", "active", "total", "rate", "star" }
 -- Total and Gross/h fit a full g/s/c value ("12,345g 67s 89c") unscaled down to a 600 px pane (#46 F64).
-local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 24 }
+local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 36 }   -- the star column holds both stars (#53)
 
 local function measureLabel()
   return L["Measure"] .. ": " .. L[MEASURE_WORD[FT.Measure()] or "AH"]
@@ -359,38 +367,6 @@ function FT:CycleMeasure()
   self:Refresh()
 end
 
---- The Sessions / Insights switch's click (#48): the view, then a repaint.
-function FT:SetView(v)
-  v = v == "insights" and "insights" or nil
-  if FT.view == v then return end
-  FT.view = v
-  debug("farm tab view -> %s", FT.View())
-  self:Refresh()
-end
-
-local function buildViewSwitch(self, bar)
-  self.viewSeg = {}
-  local prev
-  for _, v in ipairs(VIEWS) do
-    local b = NS.Browser.MakeFlatButton(bar, L[VIEW_WORD[v]], VIEW_W, 18, function() FT:SetView(v) end,
-      { tooltip = L[VIEW_TIP[v]] })
-    if prev then b:SetPoint("LEFT", prev, "RIGHT", 0, 0) else b:SetPoint("LEFT", self.title, "RIGHT", 10, 0) end
-    self.viewSeg[v], prev = b, b
-  end
-  return prev
-end
-
--- The Gross / Net switch at the band's right end, shown while Insights is up: the HUD's row, as the
--- panel's docked list's switch writes it (F9).
-local function buildBasisSwitch(self, bar)
-  local FH = NS.FarmHud
-  local host = CreateFrame("Frame", nil, bar)
-  host:SetSize(2 * FH.SEG_W, FH.SEG_H)
-  host:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
-  self.basisHost = host
-  self.basisSeg = FH.Switch(host, function(v) NS.FarmPanel:SetBasis(v) end, 0)
-end
-
 local function buildHeader(self, pane)
   local bar = CreateFrame("Frame", nil, pane)
   bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
@@ -402,11 +378,9 @@ local function buildHeader(self, pane)
   self.title:SetText(L["Saved sessions"])
   self.title:SetTextColor(NS.SkinColor("text.heading"))
   -- A toolbar button on the tab's header band: CHROME, its tooltip centered above it (AD-92-LH).
-  local switch = buildViewSwitch(self, bar)
   self.measureBtn = NS.Browser.MakeFlatButton(bar, measureLabel(), 96, 18, function() FT:CycleMeasure() end,
-    { tooltip = L["Which value the Total and Gross/h columns and the Insights view show."] })
-  self.measureBtn:SetPoint("LEFT", switch, "RIGHT", 10, 0)
-  buildBasisSwitch(self, bar)
+    { tooltip = L["Which value the Total and Gross/h columns show."] })
+  self.measureBtn:SetPoint("LEFT", self.title, "RIGHT", 10, 0)
   self.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   NS.Skin.Font(self.hint)
   self.hint:SetPoint("LEFT", self.measureBtn, "RIGHT", 10, 0)
@@ -426,12 +400,6 @@ function FT:Attach(pane)
   host:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -GAP)
   host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
   self.host = host
-  -- The Insights pane's frame, filled by modules/FarmInsightsView.lua the first time it shows.
-  local insights = CreateFrame("Frame", nil, pane)
-  insights:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -GAP)
-  insights:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
-  insights:Hide()
-  self.insights = insights
   self.list = FarmList.New(host, {
     columns = FT.Columns(TAB_KEYS, TAB_WIDTHS),
     sortKey = FT.sortKey, sortAsc = FT.sortAsc,
@@ -443,32 +411,11 @@ function FT:Attach(pane)
   self:Refresh()
 end
 
--- The band and the panes for the view: the switch pressed, the Gross / Net switch and the hint, and
--- which pane shows.
-local function paintView(self)
-  local view = FT.View()
-  local insights = view == "insights"
-  for v, b in pairs(self.viewSeg) do NS.FarmHud.SetPressed(b, v == view) end
-  self.basisHost:SetShown(insights)
-  if insights then NS.FarmHud.PaintSwitch(self.basisSeg, NS.FarmPanel.Basis()) end
-  self.hint:SetPoint("RIGHT", insights and self.basisHost or self.bar, insights and "LEFT" or "RIGHT", -4, 0)
-  self.hint:SetText(L[insights and FT.INSIGHTS_HINT or FT.HINT])
-  self.host:SetShown(not insights)
-  self.insights:SetShown(insights)
-end
-
---- Repaint the tab from the shared filter, the store the lists read and the measure: the list, or
---- the Insights pane (built here, the first time it shows).
+--- Repaint the tab from the shared filter, the store the lists read and the measure.
 function FT:Refresh()
   if not self.list then return end
   local measure = self.Measure()
   self.measureBtn.text:SetText(measureLabel())
-  paintView(self)
-  if FT.View() == "insights" then
-    NS.FarmInsightsView:Attach(self.insights)
-    NS.FarmInsightsView:Refresh()
-    return
-  end
   local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), NS.Browser:CurrentFilter("Farm"), measure)
   local list = self.list
   list.sortKey, list.sortAsc = FT.sortKey, FT.sortAsc
@@ -485,11 +432,12 @@ end
 
 -- ── the tab's view (P11), suggestions and lifecycle ──────────────────────────────────────────
 
--- The sort, the measure and the view (#48) ride in the Farm view, so Save, Reset and Clear reach
--- them. A stored column this tab does not have (a view migrated from History's) reads as Date,
--- newest first; a stored view other than Insights reads as Sessions.
+-- The sort and the measure ride in the Farm view, so Save, Reset and Clear reach them. A stored
+-- column this tab does not have (a view migrated from History's) reads as Date, newest first. The
+-- retired Sessions / Insights switch's `farmView` (#48) is read by nothing: #54 made Farm Insights a
+-- tab, and the v25 migration moved a stored one there.
 local function captureView(v)
-  v.sortKey, v.sortAsc, v.farmMeasure, v.farmView = FT.sortKey, FT.sortAsc, FT.measure, FT.view
+  v.sortKey, v.sortAsc, v.farmMeasure = FT.sortKey, FT.sortAsc, FT.measure
 end
 
 local function applyView(view)
@@ -499,7 +447,6 @@ local function applyView(view)
     FT.sortKey, FT.sortAsc = "date", false
   end
   FT.measure = MEASURE_WORD[view.farmMeasure or ""] and view.farmMeasure or nil
-  FT.view = view.farmView == "insights" and "insights" or nil
 end
 FT._captureView, FT._applyView = captureView, applyView
 
@@ -526,10 +473,13 @@ local function onChanged(_, reason)
 end
 
 --- Stand-up: the tab's own bus target; FARM_CHANGED (a saved list's reasons) and SETTINGS_CHANGED,
---- coalesced, repaint the tab while it is on screen.
+--- coalesced, repaint the tab, and the Farm Insights tab (#54), while it is on screen.
 function FT:Enable()
   if self.__ev or not NS.bus then return end
-  self._refresh = NS.Coalesce(function() FT:RefreshIfShown() end, COALESCE)
+  self._refresh = NS.Coalesce(function()
+    FT:RefreshIfShown()
+    if NS.FarmInsightsView and NS.FarmInsightsView.RefreshIfShown then NS.FarmInsightsView:RefreshIfShown() end
+  end, COALESCE)
   self.__ev = NS.NewBusTarget()
   self.__ev:RegisterMessage(NS.MSG.FARM_CHANGED, onChanged)
   self.__ev:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function() if FT._refresh then FT._refresh() end end)
@@ -555,8 +505,9 @@ if NS.Skin then NS.Skin.OnLooksChanged(function() FT:Reskin() end) end
 
 NS.Browser:RegisterTab{ name = "Farm", order = 50,
   -- Saved sessions are records, not loot rows: Search, Character and Zone describe them, and Export
-  -- copies them (LibKa0s#122); every other control (Group among them) is grayed, never hidden (spec §8.0).
-  filters = { search = true, char = true, zone = true, export = true },
+  -- copies them (LibKa0s#122); every other control (Group among them) is hidden here (#54; spec §8.0
+  -- grayed them, and the owner found a bar of dead history filters on the Farm tab misleading).
+  filters = { search = true, char = true, zone = true, export = true }, hideUnhonored = true,
   charSource = "farm", zoneSource = "farm",
   stock = { sortKey = "date", sortAsc = false },
   captureView = captureView,
@@ -565,13 +516,9 @@ NS.Browser:RegisterTab{ name = "Farm", order = 50,
   pick = function(item) NS.Browser.PickName(item) end,
   build = function(pane) FT:Attach(pane) end,
   refresh = function() FT:Refresh() end,
-  -- Sessions: the list as shown (Current View) or every saved session in the same order (All
-  -- Data). Insights: its four tables as one book. Every format (LibKa0s#122).
+  -- The list as shown (Current View) or every saved session in the same order (All Data), in every
+  -- format (LibKa0s#122). Farm Insights exports its own book from its own tab (#54).
   export = function(title)
-    if FT.View() == "insights" then
-      return NS.Export:Open({ title = title, datasets = {
-        { key = "currentView", label = "Current View", get = function() return NS.FarmInsightsView.ExportBook() end } } })
-    end
     return NS.Export:Open({ title = title, datasets = {
       { key = "allData", label = "All Data", get = function()
         local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), {}, FT.Measure())

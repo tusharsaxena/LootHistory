@@ -11,8 +11,8 @@ local L = NS.L
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §7.3, §7.4; mockups #39 "Details window"
 -- and "Summary at Finish").
 --
---   LootHistoryFarmDetails   six tabs (Items, Money, Currencies, Costs, Activity, Log), each one
---                            FarmList; resizable, the size ticks relaying the columns only and the
+--   LootHistoryFarmDetails   seven tabs (Items, Money, Currencies, Costs, Activity, Kills, Log), each
+--                            one FarmList (Kills, LH-FK, is modules/FarmKillsView.lua's two); resizable, the size ticks relaying the columns only and the
 --                            rebind and the save running once, on release; the Log binds only the
 --                            visible slice of up to 2000 lines
 --   LootHistoryFarmSummary   the finished session at a glance (the post-farm screen, F9): the HUD with
@@ -41,12 +41,14 @@ local DEFAULT_W, DEFAULT_H, MIN_W, MIN_H = 920, 420, 760, 300
 FD.DEFAULT_W, FD.DEFAULT_H, FD.MIN_W, FD.MIN_H = DEFAULT_W, DEFAULT_H, MIN_W, MIN_H
 local MONEY_W, SIGNED_MONEY_W = 110, 114
 local SUMMARY_W = 380
-local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 90, 10, 18
+-- TAB_W fits seven tabs and the Export button in the 740 px the minimum leaves (LH-FK: 8 x 84 + 7 x 4).
+local TITLE_H, TAB_H, TAB_W, PAD, NOTE_H = 30, 26, 84, 10, 18
 local COALESCE = 0.25
 local BTN_W, BTN_H = 72, 20
 local TOP_N = 3
 
-FD.TABS = { "Items", "Money", "Currencies", "Costs", "Activity", "Log" }
+FD.TABS = { "Items", "Money", "Currencies", "Costs", "Activity", "Kills", "Log" }
+local KILLS = "Kills"   -- the Kills tab (LH-FK) is modules/FarmKillsView.lua's, not a SPECS list
 
 -- The reasons a SAVED session's window can be touched by (an open session's moves on every one).
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
@@ -154,7 +156,7 @@ end
 -- The Log tab's value measure: AH value (F3 retired the Headline value setting).
 local function measureOf() return "ah" end
 
--- ── the six tabs' rows (pure over the session) ───────────────────────────────────────────────
+-- ── the tabs' rows (pure over the session; Kills is modules/FarmKills.lua's) ─────────────────
 
 --- Items: one entry per item, with both per-unit prices, both totals and the largest source.
 function FD.ItemRows(s)
@@ -551,6 +553,10 @@ end
 --- Tab `tab` of session `s` as an Export table with its localized columns: `rows` when given (the
 --- tab's list, in the player's sort), else the tab's model rows (the Log newest first).
 function FD.ExportTable(s, tab, rows)
+  if tab == KILLS then
+    local f = details
+    return s and NS.FarmKillsView.ExportTable(s, f and f.lists[KILLS]) or nil
+  end
   local spec = SPECS[tab]
   if not (s and spec) then return nil end
   local fields = (tab == "Log") and logExportFields(s, measureOf()) or EXPORT_FIELDS[tab] or {}
@@ -592,9 +598,23 @@ end
 
 -- The mode strips follow the shown session's store: the cyan simulation band for a simulation's
 -- session, the amber test band for a test-mode sample (preview-mode).
+-- A folded Details window (MIN-LH) shows neither strip; its title bar's mode badge marks the mode
+-- instead (preview-mode, *A minimized window keeps a marker*). The summary has no fold and no badge.
 local function paintStrips(f, ref)
-  if f.simStrip then f.simStrip:SetShown(ref ~= nil and ref.store == "sim") end
-  if f.testStrip then f.testStrip:SetShown(ref ~= nil and ref.store == "test") end
+  local sim, test = ref ~= nil and ref.store == "sim", ref ~= nil and ref.store == "test"
+  local down = f.foldLaid == true
+  if f.simStrip then f.simStrip:SetShown(sim and not down) end
+  if f.testStrip then f.testStrip:SetShown(test and not down) end
+  local badge = f.modeBadge
+  if badge then
+    local mark = sim and NS.Browser.SIM_MARK or NS.Browser.TEST_MARK
+    local strip = sim and f.simStrip or f.testStrip
+    if mark then
+      badge:SetText(L[mark.badge])
+      badge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
+    end
+    badge:SetShown((sim or test) and (down or strip == nil))
+  end
 end
 
 --- The Session summary and details windows follow the farm's own lock (#50, F67): FP.IsLocked,
@@ -604,7 +624,7 @@ function FD.IsLocked()
   return FP ~= nil and FP.IsLocked ~= nil and FP.IsLocked() or false
 end
 
-local function titleBar(f, onMoved, onClose)
+local function titleBar(f, onMoved, onClose, minimize)
   local bar = CreateFrame("Frame", nil, f)
   bar:SetPoint("TOPLEFT", 1, -1)
   bar:SetPoint("TOPRIGHT", -1, -1)
@@ -626,7 +646,8 @@ local function titleBar(f, onMoved, onClose)
   f.title = title
   NS.Skin.TitleBar(bar)
   -- A secondary window: settings (the Farm page) and close (not a companion; standalone-windows).
-  local marks = NS.Browser:MakeTitleMarks(bar, f, onClose, nil, nil, NS.Browser.OpenFarmSettings)
+  -- The Details window passes the stock minimize mark (MIN-LH); the summary passes none.
+  local marks = NS.Browser:MakeTitleMarks(bar, f, onClose, nil, nil, NS.Browser.OpenFarmSettings, minimize)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
@@ -639,7 +660,7 @@ local function buildWindow(name, w, h, hooks)
   f:EnableMouse(true)
   f:SetMovable(true)
   f:SetClampedToScreen(true)
-  titleBar(f, hooks.onMoved, hooks.onClose)
+  titleBar(f, hooks.onMoved, hooks.onClose, hooks.minimize)
   f.simStrip = NS.Browser.MakeSimStrip(f, hooks.relayout)
   -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
   f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, hooks.relayout,
@@ -681,11 +702,24 @@ local function detailsState()
   return s.farm.details
 end
 
+--- `settings.farm.details`, the window's named non-setting state (its geometry), created on demand.
+FD.DetailsState = detailsState
+
+-- Forward: the fold's state and expanded height (the fold section below).
+local folded, expandedHeight
+
+-- `rel` is the UIParent point the window is anchored to when it is not `point` itself (a fold pins
+-- the window by its top edge, NS.Browser.PinTop). A folded window saves the height it expands to,
+-- never its title bar's (MIN-LH: a fold never changes the saved size).
 local function saveGeometry()
-  local point, _, _, x, y = details:GetPoint(1)
+  -- Folded, pinned by its top first: a drag's release re-anchors the bar to the nearest screen point,
+  -- and a bottom point saved with the expanded height would open the window higher (LH-M6REV).
+  if folded() then NS.Browser.PinTop(details) end
+  local point, _, rel, x, y = details:GetPoint(1)
   local d = detailsState()
-  d.point, d.x, d.y = point, x, y
-  d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(details:GetHeight() + 0.5)
+  d.point, d.rel, d.x, d.y = point, rel ~= point and rel or nil, x, y
+  local h = folded() and expandedHeight() or details:GetHeight()
+  d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(h + 0.5)
 end
 
 -- A stored size under the minimum (a width saved by an older, narrower window: #46 F66) is lifted to
@@ -697,11 +731,90 @@ local function restoreGeometry()
   details:SetSize(d.w or DEFAULT_W, d.h or DEFAULT_H)
   details:ClearAllPoints()
   if d.point then
-    details:SetPoint(d.point, UIParent, d.point, d.x or 0, d.y or 0)
+    details:SetPoint(d.point, UIParent, d.rel or d.point, d.x or 0, d.y or 0)
   else
     details:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   end
 end
+
+
+-- ── the Details window's fold to its title bar (MIN-LH) ──────────────────────────────────────
+--
+-- standalone-windows *The minimize mark* (standard v2.132.0), as the History window's
+-- (modules/Browser.lua, *The fold*): the stock minimize mark inward of the settings mark (minimize ·
+-- settings · close), one LibKa0s fold (NS.MakeFold) whose `body` is the tab strip, the list host and
+-- the note and whose `grip` is the corner grip, the state in the profile
+-- (`settings.farm.detailsFolded`, a skipRender row), the window pinned by its top edge and its saved
+-- size never touched (`resize = false`; saveGeometry saves the expanded height while folded, and the
+-- grip's release saves nothing folded). The mark is not attached to the fold: `onFold` turns its face
+-- only on a change. No secure children, so it folds in combat. A fold is not a hide: the window stays
+-- shown, so the farm panel's Details toggle (FD:IsShown) stays pressed. The farm panel keeps its own
+-- small view (ruling D5) and the summary window takes no mark.
+
+local function foldHeight() return TITLE_H + 2 end
+
+folded = function() return details ~= nil and details.foldLaid == true end
+
+--- The height the window expands to: the saved one, else the height the last fold left, else the
+--- default; never under the floor.
+expandedHeight = function()
+  local d = detailsState()
+  local h = tonumber(d.h) or (details and details.expandedH) or DEFAULT_H
+  return math.max(MIN_H, h)
+end
+
+--- Whether the profile has the Details window folded (`settings.farm.detailsFolded`).
+function FD.DetailsFolded() return farmSettings().detailsFolded == true end
+
+local function onFold(f, down)
+  local was = f.foldLaid == true
+  if down then
+    local h = tonumber(f:GetHeight())
+    if h and h > foldHeight() + 0.5 then f.expandedH = h end
+    NS.Browser.PinTop(f)
+    f:SetHeight(foldHeight())
+  elseif was then
+    NS.Browser.PinTop(f)
+    f:SetHeight(expandedHeight())
+  end
+  f.foldLaid = down
+  paintStrips(f, f.ref)
+  if was == down then return end
+  NS.Browser.FoldFace(f.minimizeButton, down)
+  debug("farm details %s", down and "folded" or "expanded")
+  if not down and f:IsShown() then FD:Refresh() end
+end
+
+local applying = false
+
+--- Lay the Details window out from `settings.farm.detailsFolded`: the row's onChange and a profile
+--- switch (`force`, after a geometry restore). A no-op with no window or no fold, and while the
+--- mark's own write is laying it.
+function FD:ApplyFold(force)
+  local fold = details and details.fold
+  if not fold or applying then return end
+  if not force and FD.DetailsFolded() == folded() then return end
+  fold:Apply()
+end
+
+--- Fold (`down`) or expand the Details window through its fold, which writes the row. With no window
+--- built, the row alone; the build lays it.
+function FD:SetFolded(down)
+  down = down and true or false
+  local fold = details and details.fold
+  if not fold then
+    NS.Schema:Set("settings.farm.detailsFolded", down)
+    return true
+  end
+  applying = true
+  local ok, res = pcall(fold.Set, fold, down)
+  applying = false
+  if not ok then error(res, 0) end
+  return res
+end
+
+--- The minimize mark's click.
+function FD:ToggleFold() return FD:SetFolded(not FD.DetailsFolded()) end
 
 --- The Details window's content width: the window's, less its side padding (0 before its first build).
 function FD.ContentWidth()
@@ -737,8 +850,8 @@ local function buildTabs(f)
     NS.Skin.Tab(tab, { text = tab.label, selected = i == 1 })
     f.tabs[name] = tab
   end
-  -- Export at the strip's right end (LibKa0s#122): the six tabs take 564 of the 740 px the window's
-  -- minimum leaves, so a tab-wide button always fits.
+  -- Export at the strip's right end (LibKa0s#122): the seven tabs take 612 of the 740 px the window's
+  -- minimum leaves (LH-FK), so a tab-wide button always fits.
   f.exportBtn = NS.Browser.MakeFlatButton(strip, L["Export"], TAB_W, TAB_H, function() FD:OpenExport() end,
     { icon = "spreadsheet" })
   f.exportBtn:SetPoint("RIGHT", strip, "RIGHT", 0, 0)
@@ -755,6 +868,11 @@ local function listFor(name)
   if f.lists[name] then return f.lists[name] end
   local pane = CreateFrame("Frame", nil, f.host)
   pane:SetAllPoints(f.host)
+  if name == KILLS then
+    f.panes[name] = pane
+    f.lists[name] = NS.FarmKillsView.New(pane, FD.ContentWidth)
+    return f.lists[name]
+  end
   local spec = {}
   for k, v in pairs(SPECS[name]) do spec[k] = v end
   spec.empty = L[spec.empty]
@@ -792,8 +910,14 @@ local function ensureDetails()
     onMoved = function() saveGeometry() end,
     onClose = function() FD:Hide() end,
     relayout = function() FD:LayoutDetails() end,
+    minimize = { get = function() return FD.DetailsFolded() end, onClick = function() FD:ToggleFold() end },
   })
   local f = details
+  -- The mode word beside the title while the window is folded and its strip cannot show (MIN-LH).
+  local badge = f.titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  badge:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+  badge:Hide()
+  f.modeBadge = badge
   f.tab = FD.TABS[1]
   buildTabs(f)
   -- The corner grip through the seam (Core.MakeResizable). Lock frame gates it (canResize, read at
@@ -808,17 +932,29 @@ local function ensureDetails()
     minHeight = MIN_H,
     canResize = function() return not FD.IsLocked() end,
     onResizeStop = function()
+      if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       FD:FlushRelayout()
       saveGeometry()
       FD:Rebind()
     end,
   })
   f:HookScript("OnSizeChanged", function() FD:QueueRelayout() end)
+  -- The fold to the title bar (MIN-LH), once the body and the grip exist; laid after the geometry.
+  f.fold = NS.MakeFold and NS.MakeFold(f, {
+    header = foldHeight,
+    body = { f.tabStrip, f.host, f.note },
+    grip = f.resizeGrip,
+    get = function() return FD.DetailsFolded() end,
+    set = function(_, down) NS.Schema:Set("settings.farm.detailsFolded", down) end,
+    resize = false,
+    onFold = onFold,
+  })
   -- The panel's Details button is a toggle drawn pressed while this window shows (F5).
   f:HookScript("OnShow", panelDetailsChanged)
   f:HookScript("OnHide", panelDetailsChanged)
   restoreGeometry()
   FD:LayoutDetails()
+  if f.fold then f.fold:Apply() end
   return f
 end
 
@@ -864,9 +1000,11 @@ local function paintNote(f, s)
     text = L["Costs come from the loss rows History records. Needs Track holdings and losses and Record gold (the General page > Capture)."]
   elseif f.tab == "Log" and (s.logDropped or 0) > 0 then
     text = (L["Showing the most recent %s lines."]):format(FarmModel.Grouped(C.FARM.LOG_CAP))
+  elseif f.tab == KILLS then
+    text = NS.FarmKillsView.Note(s)
   end
   f.note:SetText(text or "")
-  f.note:SetShown(text ~= nil)
+  f.note:SetShown(text ~= nil and not folded())   -- folded, the note goes with the body (MIN-LH)
 end
 
 -- Bind the shown tab's rows for session `s`.
@@ -876,7 +1014,9 @@ local function bindTab(f, s)
   -- A tab built (or last shown) at another size takes this one's columns: a resize relays only the
   -- shown tab, so the others are fitted here, on their next bind.
   list:Relayout()
-  if f.tab == "Log" then
+  if f.tab == KILLS then
+    list:Show(s)
+  elseif f.tab == "Log" then
     logCtx.s, logCtx.measure, logCtx.line = s, measureOf(), nil
     f.logRows = logRows(s, f.logRows or {})
     list:SetData(f.logRows)
@@ -920,13 +1060,13 @@ end
 --- Switch the Details window to tab `name`.
 function FD:SelectTab(name)
   local f = details
-  if not (f and SPECS[name]) then return end
+  if not (f and (SPECS[name] or name == KILLS)) then return end
   f.tab = name
   for _, t in ipairs(FD.TABS) do NS.Skin.SetTabSelection(f.tabs[t], t == name) end
   self:Refresh()
 end
 
---- The Export button: the modal titled for the shown tab, with This tab and All tabs (a six-table
+--- The Export button: the modal titled for the shown tab, with This tab and All tabs (a seven-table
 --- book). Refused while the window shows no session.
 function FD:OpenExport()
   local f = details
@@ -938,7 +1078,7 @@ function FD:OpenExport()
   local tab = f.tab
   -- A built sortable tab exports in the player's sort; the Log and an unbuilt tab read the model.
   local function rowsOf(name)
-    local list = name ~= "Log" and f.lists[name]
+    local list = name ~= "Log" and name ~= KILLS and f.lists[name]
     return list and list:SortRows(ROWS[name](s)) or nil
   end
   return NS.Export:Open({ title = L["Export"] .. " " .. L[tab], anchorTo = f, datasets = {
@@ -991,7 +1131,12 @@ local SUMMARY_SOURCES = { { label = "Source", tip = "The three sources the most 
   { label = "Value", width = 110, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
   { label = "Share", width = 56, align = "RIGHT", tip = "Its part of everything the session earned." } }
 
-local function charName(char) return (tostring(char or ""):match("^(.-)%-") or tostring(char or "")) end
+-- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
+local function charName(char)
+  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
+  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
+end
 
 local function colorByte(v) return math.floor(v * 255 + 0.5) end
 
@@ -1292,6 +1437,7 @@ end
 function FD:AdoptProfile()
   if not details then return end
   restoreGeometry()
+  self:ApplyFold(true)   -- the new profile's folded state, over the geometry just restored (MIN-LH)
   self:OnChromeChanged()
 end
 

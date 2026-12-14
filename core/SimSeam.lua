@@ -66,7 +66,7 @@ local PURE = {
   BankerKind = true, UnreadyBankContainers = true,
   ShowItemTooltip = true, ShowCurrencyTooltip = true, ShowTextTooltip = true, ShowAmountTooltip = true,
   ShowLinesTooltip = true, ShowTintedTooltip = true, ShowLineTooltip = true, HideTooltip = true,
-  HideTooltipFor = true,
+  HideTooltipFor = true, AppendTooltipLine = true,
   OwnTooltip = true, PlaceTooltip = true,
   HookUseContainerItem = true, HookGetQuestReward = true, HookSecure = true, HookSecureMember = true,
   -- The holdings tooltip (#34): the formatters answer for nobody; IsSecret is the secret test they
@@ -86,6 +86,8 @@ local PURE = {
   HookLogoutFamily = true,
   -- The coin markup (F7): a text helper over the client's coin textures, answering for nobody.
   CoinMarkup = true,
+  -- The toast icon's id parse (#57): an item link's id, answering for nobody.
+  ItemIDOf = true,
 }
 
 -- The safe answers while a session is active (req-lh-sim §2.4). A provider, when one is set, gets
@@ -146,6 +148,24 @@ function NS.SampleCrowd(n, seed)
   if not (Sim and Sim.SampleCrowd) then return {} end
   n = math.max(0, math.min(math.floor(tonumber(n) or 0), Sim.CROWD_MAX or 0))
   return Sim.SampleCrowd(SAMPLE_CLIENT, n, seed)
+end
+
+--- The sample "you" (LibKa0s#138, Sim minor 9, LibKa0s v1.132.0): the row that stands for the player
+--- wherever test mode or a simulation would draw the player's own name, the caller's own copy. Only the
+--- name and realm are the sample's; the class is the player's real one (the owner's ruling of
+--- 2026-12-13). No spec is passed: this addon draws none. nil without the library (or a Sim older than 9).
+function NS.SampleYou()
+  if not (Sim and Sim.SampleYouAs) then return nil end
+  local cf = NS.Compat.PlayerClassFile and NS.Compat.PlayerClassFile()
+  return Sim.SampleYouAs(SAMPLE_CLIENT, type(cf) == "string" and cf or nil, nil)
+end
+
+--- The sample "you" as a holder key, the shape NS.Util.PlayerKey gives on this client (`Name-Realm`
+--- on Retail, "First Surname" on WoW Forever); nil without the library. A label only: every key,
+--- store and "is this me" test keeps the real NS.Util.PlayerKey().
+function NS.SampleYouKey()
+  local you = NS.SampleYou()
+  return you and you.fullName or nil
 end
 
 -- ── the reference stubs (LibKa0s tests/test_sim_stub.lua) ────────────────────────────────────

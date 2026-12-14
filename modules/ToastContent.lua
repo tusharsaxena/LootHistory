@@ -417,8 +417,34 @@ end
 
 -- ── the first line, per kind ─────────────────────────────────────────────────────────────────
 
-local function itemIcon(p)
-  return p.icon or NS.Compat.ItemIcon(p.id) or C.TOAST_ICON_UNKNOWN
+-- The item's own icon (#57): the payload's (a capture's, a sample's), else the client's fallback chain
+-- (Compat.ItemIcon) over the id and the link. A live toast on screen (`key`) whose item the client has
+-- not loaded yet asks the feed to wait for its data (Toasts.AwaitItemIcon), which repaints it in place
+-- when the data arrives. A sample asks the client nothing (preview-mode: its ids are made up).
+local function ownItemIcon(p, id, link, fid, key)
+  if p.icon then return p.icon end
+  if p.sample then return nil end
+  local Compat = NS.Compat
+  local icon = Compat.ItemIcon(id, link)
+  if icon then return icon end
+  local T, itemID = NS.Toasts, Compat.ItemIDOf(id) or Compat.ItemIDOf(link)
+  if key ~= nil and itemID and T and T.AwaitItemIcon then T.AwaitItemIcon(fid, key, itemID) end
+  return nil
+end
+
+-- An item toast: its own icon while Use the item's icon is on (cfg.itemIcon, #57), the question mark
+-- only when none resolves; off, the generic bag (C.TOAST_KIND_ICON.ITEM).
+local function itemIcon(p, cfg, fid, key)
+  if cfg.itemIcon == false then return C.TOAST_KIND_ICON.ITEM end
+  return ownItemIcon(p, p.id, p.link, fid, key) or C.TOAST_ICON_UNKNOWN
+end
+
+-- An appearance toast: the icon of the item that taught the look while Use the item's icon is on (#57),
+-- else nil, so the kind's icon draws (kindIcon: the layout's F46 pick, else C.TOAST_KIND_ICON), as it
+-- does while the item's icon has not loaded yet.
+local function appearanceIcon(p, cfg, fid, key)
+  if cfg.itemIcon == false then return nil end
+  return ownItemIcon(p, p.itemID, p.link, fid, key)
 end
 
 local function currencyIcon(p)
@@ -439,7 +465,7 @@ local EMPTY = {}
 local KINDS = {
   [K.ITEM]       = { icon = itemIcon, tint = true },
   [K.CURRENCY]   = { icon = currencyIcon, tint = true },
-  [K.APPEARANCE] = { tint = true },
+  [K.APPEARANCE] = { icon = appearanceIcon, tint = true },
   [K.GOLD]       = {},
   [K.REPUTATION] = {},
   [K.XP]         = {},
@@ -1048,13 +1074,13 @@ local function iconEdge(cfg, tint)
   return nil
 end
 
-local function firstLine(spec, p, k, cfg, layout)
+local function firstLine(spec, p, k, cfg, layout, fid, key)
   spec.tint = k.tint and qualityTint(p.quality) or nil
   spec.iconBorderColor = iconEdge(cfg, spec.tint)
   if cfg.iconShow == false then
     spec.icon = nil   -- Show icon off (F47): the Feed draws none, and the text takes its width
   else
-    spec.icon = k.icon and k.icon(p) or kindIcon(p, layout) or C.TOAST_ICON_UNKNOWN
+    spec.icon = k.icon and k.icon(p, cfg, fid, key) or kindIcon(p, layout) or C.TOAST_ICON_UNKNOWN
   end
   spec.title = ""
 end
@@ -1131,8 +1157,9 @@ end
 
 --- Fill the Feed's row `spec` for `payload` on feed `fid`. False skips a payload of no known kind.
 --- Each slot of the payload's layout on feed `fid` (ToastModel.LayoutOf) is read under pcall: a client
---- read that raises leaves that slot empty and the rest of the row draws.
-function TC.Content(fid, spec, payload)
+--- read that raises leaves that slot empty and the rest of the row draws. `key`, the Feed's key for the
+--- row (nil for the Layout tab's preview), lets an item icon not loaded yet wait for its data (#57).
+function TC.Content(fid, spec, payload, key)
   local p = payload
   local k = type(p) == "table" and KINDS[p.kind]
   if not k then return false end
@@ -1142,7 +1169,7 @@ function TC.Content(fid, spec, payload)
   -- The layout's templates and its slots' wording, compiled when its cache was built (#52 F84, F86): a
   -- paint parses none.
   local tpls, stpls = compiledOf(M, fid, p.kind)
-  firstLine(spec, p, k, cfg, layout)
+  firstLine(spec, p, k, cfg, layout, fid, key)
   local ok, err = pcall(upgradeAndHighlight, spec, p, cfg, layout)
   if not ok then debugFail(p, "upgrade", err) end
   for _, name in ipairs(NS.ToastLayout.SLOTS) do
@@ -1155,6 +1182,31 @@ function TC.Content(fid, spec, payload)
       debugFail(p, name, text)
     end
   end
+end
+
+-- ── the mode tag (preview-mode, the toast and call-out bullet, v2.129.0; LibKa0s#135 RV130-SF-1) ──
+
+--- The mode's tag toast payload `p` carries in its own text, and its color token: TEST on a sample (test
+--- mode's and the unlock preview's sticky samples, the Test act's copies), SIM on a gain pushed while a
+--- simulation ran (`simTag`, stamped at the push, modules/ToastFeed.lua), nil on a real toast, even one
+--- shown while test mode is on. A toast carries no strip: the tag is the marker.
+function TC.ModeTag(p)
+  if type(p) ~= "table" then return nil end
+  if p.sample then return NS.L["TEST"], "sem.warn" end
+  if p.simTag then return NS.L["SIM"], "sem.info" end
+  return nil
+end
+
+--- Lead row `spec`'s title line with `p`'s mode tag in its color and " · " (TC.ModeTag), the title's
+--- first piece with it, so a title cut to fit (F17) keeps the tag. A real toast is left as it is.
+function TC.ApplyModeTag(spec, p)
+  local tag, tok = TC.ModeTag(p)
+  if not tag then return end
+  local t = colored(token(tok), tag)
+  if spec.title == nil or spec.title == "" then spec.title = t; return end
+  spec.title = t .. " \194\183 " .. spec.title
+  local parts = spec.titleParts
+  if parts and parts[1] then parts[1] = t .. " \194\183 " .. parts[1] end
 end
 
 -- ── the Layout editor's preview (F20, round 2's F34) ─────────────────────────────────────────

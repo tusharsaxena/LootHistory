@@ -545,7 +545,6 @@ local function assertHoldings(want, label)
   for i, row in ipairs(all) do
     assertEqual(texColor(row.stripe), want("list.stripe"), label .. ": row " .. i .. " stripe")
     assertEqual(texColor(row.hl), want("list.hover"), label .. ": row " .. i .. " hover")
-    assertEqual(textColor(row.detail), want("text.disabled"), label .. ": row " .. i .. " container split")
   end
   local thing = HT.rows.active[1]
   assertEqual(textColor(thing.cells.total), want("text.highlight"), label .. ": a thing's default cell")
@@ -556,8 +555,8 @@ test("skin holdings: Ka0s Default draws today's header, arrows, rows and cells",
     local wb = holderRow(NS.Constants.WARBAND_HOLDER)
     assertTrue(wb ~= nil, "the Warband's holder line")
     assertEqual(textColor(wb.cells.name), today("sem.warbandAlt"), "the Warband's lighter blue")
-    assertEqual(textColor(wb.cells.value), today("text.disabled"), "a stale age")
-    assertEqual(textColor(holderRow("Mock-Realm").cells.value), rgba({ 0.85, 0.85, 0.85 }), "a fresh age")
+    assertEqual(textColor(wb.cells.seen), today("text.disabled"), "a stale age")
+    assertEqual(textColor(holderRow("Mock-Realm").cells.seen), rgba({ 0.85, 0.85, 0.85 }), "a fresh age")
     park()
     assertHoldings(today, "Ka0s Default")
   end)

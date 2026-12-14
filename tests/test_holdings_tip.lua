@@ -893,3 +893,21 @@ test("HoldingsTip: the placeholder's second holder is the library's sample perso
     if not ok then error(err, 0) end
   end)
 end)
+
+test("HoldingsTip: while a simulation runs the player's own line reads as the sample \"you\" (LibKa0s#138)", function()
+  -- red under: the player's line drawn under the real key during a simulation.
+  with({}, function(h, tip)
+    put(ME, "bags", { [ITEM] = 3 }, "MAGE"); put(ANN, "bags", { [ITEM] = 2 })
+    local saved = NS.Sim.IsActive
+    NS.Sim.IsActive = function() return true end
+    local ok, err = pcall(function()
+      h.show(tip, "Item", { id = ITEM })
+      local you = NS.SampleYouKey()
+      assertTrue(lineOf(tip, short(you)) ~= nil, "the sample \"you\" line: " .. table.concat(block(h, tip), "\n"))
+      assertTrue(lineOf(tip, short(ME)) == nil, "no line under the player's own name")
+      assertTrue(lineOf(tip, short(ANN)) ~= nil, "another character keeps its name")
+    end)
+    NS.Sim.IsActive = saved
+    if not ok then error(err, 0) end
+  end)
+end)

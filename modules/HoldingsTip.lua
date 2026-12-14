@@ -249,6 +249,10 @@ local function line(lines, i, left, right, lt, rt)
   return l
 end
 
+-- The name a holder line draws: its key, or while a simulation runs the sample "you" for the player's
+-- own (NS.LedgerFormat.HolderLabel, LibKa0s#138), and the short form of that.
+local function labelOf(holder) return NS.LedgerFormat.HolderLabel(holder) end
+
 local function shortName(holder)
   return holder:match("^[^-]+") or holder
 end
@@ -260,7 +264,7 @@ local function countShorts(rows, n)
   for i = 1, n do
     local r = rows[i]
     if not r.isWarband then
-      local s = shortName(r.holder)
+      local s = shortName(labelOf(r.holder))
       SHORTS[s] = (SHORTS[s] or 0) + 1
     end
   end
@@ -273,8 +277,9 @@ local function nameLine(l, r)
     if tint.wr then l.lr, l.lg, l.lb = tint.wr, tint.wg, tint.wb else l.lt = "gtip.body" end
     return
   end
-  local s = shortName(r.holder)
-  l.left = (SHORTS[s] or 0) > 1 and r.holder or s
+  local name = labelOf(r.holder)
+  local s = shortName(name)
+  l.left = (SHORTS[s] or 0) > 1 and name or s
   local cr, cg, cb = NS.Compat.ClassColor(r.classFile)
   if cr then l.lr, l.lg, l.lb = cr, cg, cb else l.lt = "gtip.body" end
 end
@@ -544,13 +549,15 @@ local placeholderRows
 -- character can hold in (worn, bags, bank, auctions), so each container mark and Show containers
 -- draw; the alt's mail count scanned three days before `now`, so Show the age of old counts draws its
 -- age; and, where the warband bank is a feature (C.FEATURE.warbandBank), a Warband row, so Include the
--- Warband adds and removes a line.
+-- Warband adds and removes a line. The player's own row is named by the sample "you" (LibKa0s#138,
+-- NS.SampleYouKey: the sample name and realm, the player's real class), read on every call so the player's
+-- real name never draws here; `isMe` stays true. With no LibKa0s-Sim 9 it falls back to the player.
 local STALE_AGE = 3 * 86400
 
 local function sampleRows(now)
   if not placeholderRows then
     placeholderRows = {
-      { holder = NS.Util.PlayerKey(), isMe = true, isWarband = false, classFile = NS.Compat.PlayerClassFile(),
+      { holder = "", isMe = true, isWarband = false, classFile = NS.Compat.PlayerClassFile(),
         count = 14, containers = { [CONT.EQUIPPED] = 1, [CONT.BAGS] = 6, [CONT.BANK] = 5, [CONT.AUCTIONS] = 2 } },
     }
     -- The alt is the library's sample person in this client's identity shape (preview-mode's sample
@@ -566,6 +573,7 @@ local function sampleRows(now)
         count = 20, containers = { [CONT.TABS] = 20 } }
     end
   end
+  placeholderRows[1].holder = NS.SampleYouKey and NS.SampleYouKey() or NS.Util.PlayerKey()
   local alt = placeholderRows[2]
   if alt and alt.staleScans then alt.staleScans[CONT.MAIL] = now - STALE_AGE end
   return placeholderRows

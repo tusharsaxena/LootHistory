@@ -250,12 +250,57 @@ function Compat.EquippedLink(slot)
   return plainText(GetInventoryItemLink("player", slot))
 end
 
---- C_Item.GetItemIconByID(itemID), a plain fileID, else nil.
-function Compat.ItemIcon(itemID)
-  if not (itemID and C_Item and C_Item.GetItemIconByID) then return nil end
-  local icon = C_Item.GetItemIconByID(itemID)
-  if Compat.IsSecret(icon) then return nil end
-  return (type(icon) == "number" or type(icon) == "string") and icon or nil
+-- A plain icon: a positive file id or a non-empty path; a secret, zero or anything else is nil.
+local function plainIcon(v)
+  if Compat.IsSecret(v) then return nil end
+  if type(v) == "number" then return v > 0 and v or nil end
+  return plainText(v)
+end
+
+--- The item id `ref` names: a number as it is, else the id inside an item link or "item:<id>" string.
+local function itemIDOf(ref)
+  if type(ref) == "number" then return ref end
+  local text = plainText(ref)
+  return text and tonumber(text:match("item:(%d+)")) or nil
+end
+Compat.ItemIDOf = itemIDOf
+
+-- The fallback chain for one item id (#57): C_Item.GetItemIconByID, then GetItemInfoInstant's fifth
+-- return (no cache needed; C_Item's, else the global), then the global GetItemIcon. Each read is
+-- feature-detected at call time: docs/forever-quirks.md records which ones Forever's dump carries.
+local function iconByID(id)
+  local byID = C_Item and C_Item.GetItemIconByID
+  local icon = type(byID) == "function" and plainIcon(byID(id)) or nil
+  if icon then return icon end
+  local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  if type(instant) == "function" then
+    icon = plainIcon((select(5, instant(id))))
+    if icon then return icon end
+  end
+  if type(GetItemIcon) == "function" then return plainIcon(GetItemIcon(id)) end
+  return nil
+end
+
+--- An item's icon (#57), a plain fileID or path, else nil: the chain above for `idOrLink`'s id, then
+--- for the id parsed from `link` (an appearance's payload can carry a link and no id). nil only when
+--- no read answers, which for an id the client has never seen can be until its data loads
+--- (Compat.RequestItemData, the toast feed's icon wait).
+function Compat.ItemIcon(idOrLink, link)
+  local id = itemIDOf(idOrLink)
+  local icon = id and iconByID(id) or nil
+  if icon then return icon end
+  local fromLink = itemIDOf(link)
+  if fromLink and fromLink ~= id then return iconByID(fromLink) end
+  return nil
+end
+
+--- Ask the client to load item `id`'s data (C_Item.RequestLoadItemDataByID); GET_ITEM_INFO_RECEIVED
+--- or ITEM_DATA_LOAD_RESULT follows. Answers whether the request went out.
+function Compat.RequestItemData(id)
+  local fn = C_Item and C_Item.RequestLoadItemDataByID
+  if type(id) ~= "number" or type(fn) ~= "function" then return false end
+  fn(id)
+  return true
 end
 
 local resolved, resolvedBy = {}, nil

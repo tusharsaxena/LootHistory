@@ -53,6 +53,29 @@
 -- (a load failure, since every payload that carries this file carries Widgets 27) builds a console
 -- with no counter, which the shell already tolerates.
 --
+-- ── THE FOLD (minor 6) ───────────────────────────────────────────────────────────────────────
+--
+-- The console takes LibKa0s-Widgets-1.0's stock minimize mark (HeaderButtons' `spec.minimize`,
+-- WidgetsHeader minor 5) and one `Fold`, so it folds to its title bar and back (LibKa0s#139, ruling D9
+-- of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md). The mark sits inward
+-- of settings: Copy | Clear | minimize | settings | close. Folded, the window takes its title bar's
+-- height and the log, the scrollbar, the footer and the resize grip hide; an expand gives back the
+-- height the fold left. The width is never touched.
+--
+-- THE STATE IS THE SESSION'S. The console keeps no persistent state of its own: its size and position
+-- live on the frame for the session and are never saved (CONSOLE_W below). So the fold keeps its own
+-- state too, no `get` or `set`: a hide and a show keep it, and every session opens expanded. A fold
+-- never writes a size or a position anywhere.
+--
+-- THE TITLE BAR STAYS PUT. The console is anchored at CENTER when it is built, and a height change on
+-- a centered frame moves its title bar, so the click pins the window by its top-left where it already
+-- is before it folds or expands (what StopMovingOrSizing does after a drag). Where the frame cannot
+-- say where it is, nothing is re-anchored and the fold still runs.
+--
+-- The console has no secure children, so it folds in combat. Resolved at call time and guarded: a
+-- Widgets without `Fold` (older than WidgetsHeader 5) builds the console with no mark, as it was.
+-- The copy window and the sim step panel are carved out (rulings D7 and D9): neither takes the mark.
+--
 -- Depends on LibStub, on the DebugLog shell and on LibKa0s-Core-1.0, and on no addon framework. A
 -- payload without this file loads whole and its consoles simply never build a window: `D:Show`
 -- does nothing and logging still lands in the buffer, as on a client with no UI.
@@ -62,7 +85,7 @@ if not lib then return end
 -- Core is guaranteed present here: DebugLog.lua refuses to register without it.
 local core = LibStub("LibKa0s-Core-1.0", true)
 
-local WINDOW_MINOR = 5
+local WINDOW_MINOR = 6
 -- Minor 3 (cause L9 of Ka0sAddonsCommonTasks docs/2026-11-01-FULL_SKINNING): the title bar is 30 high, the
 -- skin's `title.height` and the band S.Shell paints, not 26. The console's title stays centered: the
 -- bar's two ends hold its controls.
@@ -80,6 +103,9 @@ local WINDOW_MINOR = 5
 -- left to right Copy, Clear, settings, close. Settings opens the addon's settings (Core's registry by
 -- `addonName`, or the descriptor's `onSettings`). Every title-bar control carries a tooltip, the
 -- toggle and the Diagnostics link included, each above its control (SR-L2, smoke round 1, ruling 3).
+-- Minor 6 (LibKa0s#139, LK-139 of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH, ruling D9): the
+-- stock minimize mark and a Fold, so the console folds to its title bar (THE FOLD above). `f.fold` is
+-- the fold and `f.minimizeButton` the mark.
 -- Paired on the SHELL's minor as well as this file's own, as DebugLogGates.lua is: a window built
 -- by one vendored copy for a shell from another would call back into members that shell may not
 -- have, and nothing would say the two came from different copies.
@@ -204,6 +230,8 @@ end
 --- Build and place the title bar's marks through LibKa0s-Widgets-1.0's HeaderButtons (minor 5,
 --- LibKa0s#86): left to right Copy, Clear, settings, close, one size and one pitch, the art out of
 --- the host's copy where `addonName` answers it, else the COPY and CLEAR words and the settings glyph.
+--- From minor 6 (LibKa0s#139) the stock minimize mark sits inward of settings when the console has a
+--- fold: Copy, Clear, minimize, settings, close.
 ---
 --- EACH CARRIES A TOOLTIP, a module string (COPY_TIP, CLEAR_TIP, SETTINGS_TIP; the close's is Core's
 --- CloseTip). Minor 9 of the shell gave Copy and Clear one shown UNDER the control, on top of the
@@ -217,8 +245,10 @@ end
 ---
 --- @param titleBar table
 --- @param spec table  { addonName, close = f(parent,onClick,addonName), onClose, onClear, onCopy,
----                      onSettings, clearLabel, copyLabel, copyTip, clearTip, settingsTip, frame }
---- @return table  HeaderButtons' answer: { close, settings, extras = { copy, clear }, offsets, right }
+---                      onSettings, clearLabel, copyLabel, copyTip, clearTip, settingsTip, frame,
+---                      fold, onMinimize (minor 6: the console's Fold and the mark's click) }
+--- @return table  HeaderButtons' answer: { close, settings, minimize, extras = { copy, clear }, offsets,
+---                right }
 local function buildTitleControls(titleBar, spec)
   local W = LibStub("LibKa0s-Widgets-1.0", true)
   if not (W and type(W.HeaderButtons) == "function") then
@@ -229,6 +259,7 @@ local function buildTitleControls(titleBar, spec)
   return W.HeaderButtons(titleBar, {
     owner = spec.addonName, makeClose = spec.close, close = spec.onClose, frame = spec.frame,
     settings = type(spec.onSettings) == "function" and spec.onSettings or true, settingsTip = spec.settingsTip,
+    minimize = spec.fold and { fold = spec.fold, onClick = spec.onMinimize } or nil,   -- minor 6
     extras = {
       { key = "copy", icon = "copy", label = spec.copyLabel, width = COPY_W, onClick = spec.onCopy, tip = spec.copyTip },
       { key = "clear", icon = "clear", label = spec.clearLabel, width = CLEAR_W, onClick = spec.onClear, tip = spec.clearTip },
@@ -362,6 +393,46 @@ local function rebuildLog(f, D)
   end
 end
 
+-- ── the fold (minor 6) ─────────────────────────────────────────────────────────────────────
+
+--- `v` as a usable coordinate: a finite number that is not a secret, else nil.
+local function coord(v)
+  if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+  if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
+  return v
+end
+
+--- Pin the console by its top-left where it already is (THE FOLD's *The title bar stays put*), so a
+--- fold or an expand changes the height under the title bar and never moves it. Anchors nothing where
+--- the frame cannot say where it is.
+local function pinTopLeft(f)
+  local l = coord(f.GetLeft and f:GetLeft())
+  local t = coord(f.GetTop and f:GetTop())
+  if not (l and t) then return end
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+end
+
+--- The height the console takes folded: its title bar with the same edge above and below it, measured
+--- off the bar where the frame can say (an owned console's bar sits on its skin's band), else the
+--- 30 px bar inside the 1 px edges `dragBar` leaves.
+local function foldedHeight(f)
+  local bar = f.titleBar
+  local ft = coord(f.GetTop and f:GetTop())
+  local bt = bar and coord(bar.GetTop and bar:GetTop())
+  local bb = bar and coord(bar.GetBottom and bar:GetBottom())
+  if ft and bt and bb and bt > bb and ft >= bt then return (bt - bb) + 2 * (ft - bt) end
+  return TITLE_H + 2
+end
+
+--- The console's fold, or nil where Widgets has no `Fold` (a payload older than WidgetsHeader 5). Its
+--- body and grip are filled in once they are built; its state is its own, for the session.
+local function newFold(f)
+  local W = LibStub("LibKa0s-Widgets-1.0", true)
+  if not (W and type(W.Fold) == "function") then return nil end
+  return W.Fold(f, { header = function() return foldedHeight(f) end, body = {} })
+end
+
 -- ── the window ─────────────────────────────────────────────────────────────────────────────
 
 --- The footer under the log (minor 5): Widgets' Footer with no owner and no left text, its right
@@ -436,9 +507,10 @@ local function buildBody(f, D, ctx, pal)
   buildFooter(f, ctx, pal)
 end
 
---- The title bar: the drag bar, the centered title, Copy | Clear | Close on the right, the toggle and
---- the Diagnostics link on the left. No line under it (R4-SEP). Answers what the minimum width reads.
-local function buildTitleBar(f, D, ctx, pal, S)
+--- The title bar: the drag bar, the centered title, Copy | Clear | minimize | settings | Close on the
+--- right (the minimize mark from minor 6, when `fold` is given), the toggle and the Diagnostics link on
+--- the left. No line under it (R4-SEP). Answers what the minimum width reads.
+local function buildTitleBar(f, D, ctx, pal, S, fold)
   local d = ctx.d
   local titleBar = dragBar(f, TITLE_H)
 
@@ -456,10 +528,12 @@ local function buildTitleBar(f, D, ctx, pal, S)
   -- no window draws a line under its header now. `f.divider` is nil, so a host applySkin that tints
   -- it under `if f.divider` finds none. The status rule over the footer stays.
 
-  -- The title-bar marks read Copy | Clear | settings | Close, left to right (minor 5, LibKa0s#86). The
+  -- The title-bar marks read Copy | Clear | settings | Close, left to right (minor 5, LibKa0s#86), with
+  -- the minimize mark between Clear and settings from minor 6 (LibKa0s#139). The
   -- offsets are DERIVED from what was built rather than hard-coded, which matters as soon as a host
-  -- supplies its own close: Core's is 18 wide, so settings lands at -30, Clear at -54 and Copy at -78
-  -- with the art, but a 24-wide button would have put settings' right edge on its left edge.
+  -- supplies its own close: Core's is 18 wide, so settings lands at -30, minimize at -54, Clear at -78
+  -- and Copy at -102 with the art, but a 24-wide button would have put settings' right edge on its
+  -- left edge.
   local hb = buildTitleControls(titleBar, {
     addonName  = d.addonName,
     close      = ctx.makeCloseButton,
@@ -473,6 +547,8 @@ local function buildTitleBar(f, D, ctx, pal, S)
     copyTip    = D:Text("COPY_TIP"),
     settingsTip = D:Text("SETTINGS_TIP"),
     frame      = f,
+    fold       = fold,
+    onMinimize = fold and function() pinTopLeft(f); fold:Toggle() end or nil,
   })
   f.headerButtons = hb
   -- Recorded for the same reason `titleText` is: an anchor cannot be read back through the frame
@@ -481,6 +557,7 @@ local function buildTitleBar(f, D, ctx, pal, S)
   f.titleBarOffsets = hb.offsets
   f.clearButton, f.copyButton, f.closeButton, f.titleBar = hb.extras.clear, hb.extras.copy, hb.close, titleBar
   f.settingsButton = hb.settings
+  f.minimizeButton = hb.minimize   -- minor 6
 
   -- The header toggle. OnLeave restores the resting color by re-running RefreshHeader, so the
   -- label's color is always the flag's color rather than whatever the last hover left behind.
@@ -570,13 +647,17 @@ function lib.__buildConsole(D, ctx)
   f:SetMovable(true)
   f:SetClampedToScreen(true)
 
-  local title, hb, linkReach = buildTitleBar(f, D, ctx, pal, S)
+  -- Minor 6: the fold, built before the title bar so its mark can carry it.
+  local fold = newFold(f)
+  f.fold = fold
+  local title, hb, linkReach = buildTitleBar(f, D, ctx, pal, S, fold)
   -- The other test seam. A headless mock's Show()/Hide() track visibility without firing the
   -- OnShow/OnHide scripts, so the only way to exercise the visibility callback below is to drive
   -- the handler directly. Hooking the frame rather than calling the host from Show()/Hide() is
   -- deliberate: Esc and the close button both hide the window without going through either.
   D._frameForTest = f
   buildBody(f, D, ctx, pal)
+  if fold then fold.spec.body = { f.log, f.scrollBar, f.footer } end
 
   f:HookScript("OnShow", function() D:RefreshHeader(); raisePopups(); ctx.onVisibilityChanged() end)
   f:HookScript("OnHide", ctx.onVisibilityChanged)
@@ -609,6 +690,8 @@ function lib.__buildConsole(D, ctx)
       gripParent = foot,
     })
     if grip and foot then foot:SetGrip(true) end
+    -- Minor 6: the grip hides while folded (it is on the footer, which the fold hides too).
+    if fold then fold.spec.grip = grip end
   end
   D:UpdateScrollBar()
   D:UpdateStatus()

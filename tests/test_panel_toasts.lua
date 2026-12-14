@@ -591,7 +591,7 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
     end
   end
   assertEqual(table.concat(subs, ","), "Background,Border,Text,Icon,Size,Kind colors", "Icon after Text")
-  assertEqual(table.concat(leaves, ","), table.concat({ "iconShow", "iconSize", "iconZoom", "iconAlpha",
+  assertEqual(table.concat(leaves, ","), table.concat({ "iconShow", "itemIcon", "iconSize", "iconZoom", "iconAlpha",
     "iconBorderStyle", "iconBorderSize", "iconBorderColor", "useClassColorIconBorder", "iconBorderStyleFromSkin",
     "iconBorderColorFromSkin", "iconBorderByQuality" }, ","))
   for _, row in ipairs(feedRows("main")) do

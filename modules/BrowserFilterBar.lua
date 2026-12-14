@@ -132,12 +132,18 @@ end
 function B:SetSearchText(text)
   text = text or ""
   local want = (text ~= "") and text or nil
-  local before = self.activeFilter.text
+  local before, hadThing = self.activeFilter.text, self.activeFilter.thing ~= nil
   if self._search then self._search:SetText(text) end
-  if self.activeFilter.text ~= want then
-    if self._onSearchText then self._onSearchText(text) else self.activeFilter.text = want; ApplyFilter() end
+  -- A live id filter (#55) counts as a change too: the text replaces it.
+  if self.activeFilter.text ~= want or self.activeFilter.thing then
+    if self._onSearchText then
+      self._onSearchText(text)
+    else
+      self._exactLabel, self.activeFilter.thing, self.activeFilter.text = nil, nil, want
+      ApplyFilter()
+    end
   end
-  return before ~= want
+  return before ~= want or hadThing
 end
 
 B._qualityColorOrNil = qualityColor
@@ -418,6 +424,13 @@ function B:BuildFilterBar(bar)
   -- focus line; onSearchText is only the filter. A Widgets shell without SearchBox gets the plain box.
   local function onSearchText(t)
     t = t or ""
+    -- The Open in Loot History id filter (#55): the box echoing its own "<name> (exact)" label keeps
+    -- it; any other text (a keystroke, a pick, an emptied box) drops it for the substring search.
+    if B._exactLabel then
+      if t == B._exactLabel then return end
+      B._exactLabel = nil
+      B.activeFilter.thing = nil
+    end
     B.activeFilter.text = (t ~= "") and t or nil
     ApplyFilter()
   end

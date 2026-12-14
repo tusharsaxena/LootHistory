@@ -34,7 +34,7 @@ local lifecycle = LibStub and LibStub("LibKa0s-Lifecycle-1.0", true)
 local NEEDS_LIFECYCLE = 1
 if not lifecycle or (lifecycle.MINOR or 0) < NEEDS_LIFECYCLE then return end   -- module absent
 
-local MAJOR, MINOR = "LibKa0s-Perf-1.0", 18
+local MAJOR, MINOR = "LibKa0s-Perf-1.0", 19
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -209,6 +209,23 @@ local function interfaceVersion()
   if type(GetBuildInfo) ~= "function" then return 0 end
   local _, _, _, toc = GetBuildInfo()
   return tonumber(toc) or 0
+end
+
+-- The context's client and who lines (minor 19, LibKa0s#136). An unknown client key prints as
+-- itself, and an unknown interface (0) prints no number. Retail keeps `Name-Realm`; Forever reads
+-- `Name Surname (Ruleset)`, or the name alone with no realm, which is what printed `Traxex-`. A
+-- context with no `client` (written before minor 19) keeps `Name-Realm` byte for byte.
+local CLIENT_LABELS = { retail = "Retail", forever = "WoW Forever" }
+local function clientLine(client, interface)
+    local label, number = CLIENT_LABELS[client] or tostring(client), tonumber(interface)
+    if number and number > 0 then return ("client:    %s (%d)"):format(label, number) end
+    return "client:    " .. label
+end
+local function whoName(ctx)
+    if ctx.client ~= "forever" then return ("%s-%s"):format(ctx.character, ctx.realm) end
+    local realm = ctx.realm
+    if realm == nil or realm == "" or realm == "?" then return tostring(ctx.character) end
+    return ("%s (%s)"):format(ctx.character, realm)
 end
 
 -- ── Report sections ────────────────────────────────────────────────────────────────────────
@@ -433,9 +450,34 @@ local function specName()
     return name
 end
 
+-- The client and, on WoW Forever, the whole identity (minor 19, LibKa0s#136), through
+-- LibKa0s-Compat-1.0 resolved at CALL time, never as a floor (CLAUDE.md's `compat` row): without
+-- Compat, or with one too old to carry a reader, the client is "retail" and the plain reads stand,
+-- as at minor 18. Each reader runs under pcall; a capture is no place for a library error.
+local function compatRead(name)
+    local compat = LibStub and LibStub("LibKa0s-Compat-1.0", true)
+    local reader = type(compat) == "table" and compat[name]
+    if type(reader) ~= "function" then return nil end
+    local ok, value = pcall(reader)
+    return ok and value or nil
+end
+local function clientName()
+    return compatRead("ClientKey") == "forever" and "forever" or "retail"
+end
+-- With regional names (forever-quirks-§4) UnitName's second return is the surname and a realm is
+-- its ruleset: CharacterKey "Traxex Silentshot", RealmKey "PvP". Without them CharacterKey answers
+-- "Name - Realm", no character field, so the plain reads stand, as they do where a reader is empty.
+local function foreverIdentity(ctx)
+    if ctx.client ~= "forever" or compatRead("RegionalNames") ~= true then return end
+    local character, realm = compatRead("CharacterKey"), compatRead("RealmKey")
+    if type(character) == "string" and character ~= "" then ctx.character = character end
+    if type(realm) == "string" and realm ~= "" then ctx.realm = realm end
+end
+
 --- { field, reader } in the order P.Context always read them. A reader answering nil (or false)
 --- leaves the field at its default.
 local CONTEXT_READS = {
+    { "client",    clientName },
     { "character", function() return UnitName and UnitName("player") end },
     { "realm",     function() return GetRealmName and GetRealmName() end },
     { "class",     function() return UnitClass and (UnitClass("player")) end },
@@ -835,21 +877,28 @@ function lib.New(_, descriptor)
           local value = read[2]()
           if value then ctx[read[1]] = value end
       end
+      foreverIdentity(ctx)
       ctx.group = groupContext()
       return ctx
   end
 
-  --- The context as display lines, shared by the chat ack and the report so they cannot drift.
-  function P.ContextLines(ctx)
+  --- The context as display lines, shared by the chat ack and the report so they cannot drift. A
+  --- context with a `client` (minor 19) leads with a `client:` line naming `interface`: the record's
+  --- own in the report, the live client's when nil (the chat ack).
+  function P.ContextLines(ctx, interface)
       if not ctx then return {} end
       local where = ctx.zone or "?"
       if ctx.subZone and ctx.subZone ~= "" then where = where .. " \226\128\148 " .. ctx.subZone end
-      return {
-          ("who:       %s-%s, level %s %s %s"):format(ctx.character, ctx.realm,
-              tostring(ctx.level), ctx.spec, ctx.class),
-          ("where:     %s"):format(where),
-          ("group:     %s"):format(ctx.group),
-      }
+      local lines = {}
+      if ctx.client ~= nil then
+          if interface == nil then interface = interfaceVersion() end
+          lines[1] = clientLine(ctx.client, interface)
+      end
+      lines[#lines + 1] = ("who:       %s, level %s %s %s"):format(whoName(ctx),
+          tostring(ctx.level), ctx.spec, ctx.class)
+      lines[#lines + 1] = ("where:     %s"):format(where)
+      lines[#lines + 1] = ("group:     %s"):format(ctx.group)
+      return lines
   end
 
   --- Assemble the capture into the shared record schema (docs/record-schema.md).
@@ -947,7 +996,7 @@ function lib.New(_, descriptor)
     local f = record.fps
     add("capture: %s  (%s, schema %d, v%s)", record.label ~= "" and record.label or "unlabeled",
         record.addon, record.schema, record.version)
-    for _, line in ipairs(P.ContextLines(record.context)) do add(line) end
+    for _, line in ipairs(P.ContextLines(record.context, record.interface)) do add(line) end
 
     addFpsLines(add, f)
     addBucketLines(add, P, record, f.active.seconds)

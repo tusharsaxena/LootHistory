@@ -78,6 +78,9 @@ local SUITES = {
   "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_attribution", "test_attribution_out",
   "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_toast_elements", "test_toast_template", "test_toast_slot_string", "test_farm_model", "test_farm_insights", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
   "test_browser_master", "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
+  -- The History window's fold to its title bar (MIN-LH, standalone-windows *The minimize mark*):
+  -- after the window's own suites; every case closes the window and leaves it expanded.
+  "test_browser_fold",
   -- The History test mode's switch, peeled out of test_browsertable (LH-105): straight after it.
   "test_browsertable_testmode",
   "test_export", "test_debuglog",
@@ -98,7 +101,7 @@ local SUITES = {
   -- The four independent test-mode parts and the Master controls test-all act (#50, F68, F69).
   -- After test_locks; it opens the History window and the farm panel and closes them again.
   "test_testmode",
-  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_testsim_data", "test_views", "test_panel", "test_panel_ahtab", "test_panel_filters", "test_panel_auction",
+  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_testsim_data", "test_sample_you", "test_views", "test_panel", "test_panel_ahtab", "test_panel_filters", "test_panel_auction",
   -- The General page's Keybindings tab (options-ui-§20). After the panel suites, which build the page.
   "test_panel_keybinds",
   -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
@@ -192,10 +195,21 @@ local SUITES = {
   -- modules/FarmDetails.lua (#39): the Details window's six tabs, resize and Log, and the summary's
   -- golden text. After test_farm_panel, with the addon brought up; every case hides both windows.
   "test_farm_details",
+  -- The Details window's fold to its title bar (MIN-LH). After test_farm_details, with the addon
+  -- brought up; every case hides the window and leaves it expanded.
+  "test_farm_details_fold",
+  -- modules/FarmKills.lua and modules/FarmKillsView.lua (LH-FK): the Kills record, its attribution,
+  -- the experience line, the groups, the tab and its export. After test_farm_details, with the addon
+  -- brought up; every case closes its session and hides the Details window.
+  "test_farm_kills",
   -- modules/FarmTab.lua and the panel's sessions list (#39): the Farm tab's filters, rows, view and
   -- routes, the Rename and Delete popups, the test sample. After test_farm_details, with the addon
   -- brought up; every case closes the windows it opened.
   "test_farm_tab",
+  -- modules/FarmSessions.lua's #53 half: the sessions list's Vendor / AH switch, the blue star, the
+  -- groups and the Insights best tile. After test_farm_tab, with the addon brought up; every case
+  -- closes the windows it opened and puts the list's rows back.
+  "test_farm_sessions",
   -- modules/FarmInsightsView.lua and the Farm tab's Sessions / Insights switch (#48). After
   -- test_farm_tab, with the addon brought up; every case closes the windows it opened.
   "test_farm_insights_view",
@@ -207,6 +221,10 @@ local SUITES = {
   -- strip, peeled out of test_toast_feed. After it, with the addon brought up; every case clears what it
   -- showed.
   "test_toast_test",
+  -- The item's own icon on item and appearance toasts (#57): the client fallback chain, the setting,
+  -- the samples and the wait for an item not loaded yet. After test_toast_test, with the addon
+  -- brought up; every case puts back what it swapped.
+  "test_toast_item_icon",
   -- The toast presets (#46 F61, F63's slash half): the data, the apply in one batch, match, snapshot
   -- and restore, and `/lh toast preset` with its alias and confirm. After test_toast_test, with the
   -- addon brought up; every case runs on a copy of the feeds and puts the profile's own back.

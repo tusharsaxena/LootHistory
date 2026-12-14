@@ -112,8 +112,12 @@ end
 -- Short character label ("Name-Realm" → "Name") for narrow per-character bars. A WoW Forever key
 -- ("First Surname", no realm) has no hyphen, so it stays whole: its first name alone would merge two
 -- characters who share one. The bar cuts a long label at its cap and its hover names it whole
--- (LibKa0s-Charts-1.0's bindBarText).
-local function shortChar(key) return (key and key:match("^[^-]+")) or key or "?" end
+-- (LibKa0s-Charts-1.0's bindBarText). While a simulation runs the player's own key reads as the sample
+-- "you" (NS.LedgerFormat.SimSelfLabel, LibKa0s#138); the key itself stays real.
+local function shortChar(key)
+  key = key and NS.LedgerFormat.SimSelfLabel(key) or key
+  return (key and key:match("^[^-]+")) or key or "?"
+end
 
 -- Standard categorical palette for charts NOT tied to a predefined color (class / bound / quality /
 -- source all keep their own maps). Sequence is inverse-VIBGYOR (R→O→Y→G→B→I→V) so neighboring

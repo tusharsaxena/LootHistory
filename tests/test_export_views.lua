@@ -129,9 +129,16 @@ test("export views: Holdings per-character dataset has one row per thing x holde
   withHoldings(function()
     local tbl = NS.HoldingsTab.ExportTable({}, "name", true, "none", true)
     assertEqual(#tbl.rows, 3, "Apple x A, Apple x B, Gold x A")
-    assertTrue(column(tbl, "holder") ~= nil and column(tbl, "containers") ~= nil and column(tbl, "scanned") ~= nil)
+    assertTrue(column(tbl, "holder") ~= nil and column(tbl, "bags") ~= nil and column(tbl, "scanned") ~= nil)
+    -- The full flat form (#56): every location this client has as its own column, the holder's own.
+    local locs = T.forever and "Bags,Bank,Mail,Auctions,Equipped" or "Bags,Bank,Warband bank,Mail,Auctions,Equipped"
     local out = lines(serialize(tbl, "csv", { raw = false }))
-    assertEqual(out[1], "Name,iLvl,Quality,Type,SubType,AH price,Total,Value,Holder,Count,Containers,Scanned")
+    assertEqual(out[1], "Name,iLvl,Quality,Type,SubType,AH price,Total,Value,Holder," .. locs .. ",Count,Scanned")
+    local flat = lines(serialize(NS.HoldingsTab.ExportTable({}, "name", true, "none", false), "csv", { raw = false }))
+    assertEqual(flat[1], "Name,iLvl,Quality,Type,SubType,AH price," .. locs .. ",Total,Value")
+    local bRow
+    for _, r in ipairs(tbl.rows) do if r.h.holder == "B-Realm" then bRow = r end end
+    assertEqual(column(tbl, "bank").export(bRow), "9"); assertEqual(column(tbl, "bags").export(bRow), "0")
     local holders = {}
     for _, r in ipairs(tbl.rows) do holders[#holders + 1] = r.h.holder end
     table.sort(holders)

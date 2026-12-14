@@ -249,18 +249,27 @@ local function chip(host)
   return c
 end
 
+local BASIS_CHOICES = {
+  { value = "gross", label = "Gross", tip = function() return FH.TipFor("gross") end },
+  { value = "net", label = "Net", tip = function() return FH.TipFor("net") end },
+}
+
 --- A Gross / Net switch over `host`, its right edge `right` px in from the host's (PAD when nil), on
 --- the host's top: two flat buttons side by side, `onBasis(v)` their write. Answers `{ gross, net }`.
-function FH.Switch(host, onBasis, right)
+--- `choices` swaps the two halves for another pair, each `{ value, label, tip = fn() -> descriptor }`
+--- (the sessions list's Vendor / AH switch, #53); the answer is then keyed by their values.
+function FH.Switch(host, onBasis, right, choices)
   local seg = {}
   right = right or PAD
-  for i, v in ipairs({ "gross", "net" }) do
-    local b = NS.Browser.MakeFlatButton(host, L[v == "gross" and "Gross" or "Net"], SEG_W, SEG_H,
+  choices = choices or BASIS_CHOICES
+  for i, c in ipairs(choices) do
+    local v = c.value
+    local b = NS.Browser.MakeFlatButton(host, L[c.label], SEG_W, SEG_H,
       function() if onBasis then onBasis(v) end end)
     b.basis = v
-    NS.FarmList.Hover(b, function() return FH.TipFor(v) end)
+    NS.FarmList.Hover(b, function() return c.tip() end)
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -right - (2 - i) * SEG_W, 0)
+    b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -right - (#choices - i) * SEG_W, 0)
     seg[v] = b
   end
   return seg

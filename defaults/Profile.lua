@@ -28,7 +28,9 @@ local function feed(over)
     width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 0,
     -- The toast icon's look (#43, F47): shown, today's 7% crop, opaque, the skin's edge; the edge's own
     -- style is the canonical border block on its `icon…` leaves, plus Use the quality color.
-    iconShow = true, iconZoom = 0.07, iconAlpha = 1,
+    -- Use the item's icon (#57): an item or appearance toast draws its item's own icon; off, an item
+    -- the generic bag (C.TOAST_KIND_ICON.ITEM) and an appearance its kind's icon.
+    iconShow = true, itemIcon = true, iconZoom = 0.07, iconAlpha = 1,
     iconBorderStyle = "Solid", iconBorderSize = 1, iconBorderColor = { r = 0, g = 0, b = 0, a = 1 },
     useClassColorIconBorder = false, iconBorderStyleFromSkin = true, iconBorderColorFromSkin = true,
     iconBorderByQuality = false,
@@ -98,6 +100,9 @@ NS.defaults.profile = {
     -- (defaults/Global.lua, D6).
     windowScale      = 1.0,
     windowLocked     = false,  -- History's own lock: the History window and the export modal (F67)
+    -- The History window folded to its title bar (MIN-LH, its minimize mark). A new key with a
+    -- default, so AceDB merges it into every existing profile, expanded, and no migration is owed.
+    windowFolded     = false,
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,
@@ -165,6 +170,10 @@ NS.defaults.profile = {
     farm = {
       hudBasis = "gross", pauseOnAFK = true, idleMinutes = 5,
       showPanelOnStart = true, hideZero = false,
+      -- The sessions list's price and grouping (#53): AH and no groups, the list as it was.
+      sessionsPrice = "ah", sessionsGroup = "none",
+      -- The Details window's Kills tab Group by pick (LH-FK): by mob, the owner's default.
+      killsGroup = "mob",
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
@@ -173,6 +182,8 @@ NS.defaults.profile = {
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
       panel = { minimized = false, locked = false }, details = {},
+      -- The session Details window folded to its title bar (MIN-LH, its minimize mark): a row.
+      detailsFolded = false,
     },
     auction = {                -- AH-price cascade (see modules/AuctionPrice.lua)
       enabled = true,

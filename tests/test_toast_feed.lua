@@ -882,6 +882,7 @@ test("Toasts: the unlock Preview paints a sample row per kind the feed shows, ev
       for _, pair in ipairs(NS.ToastSample.ForFeed("main")) do
         local spec = { lines = { {}, {}, {} } }
         NS.ToastContent.Content("main", spec, pair[2], pair[1])
+        NS.ToastContent.ApplyModeTag(spec, pair[2])   -- the Feed's content call tags a sample TEST
         if spec.title and spec.title ~= "" and painted(strings, spec.title) > 0 then titled = titled + 1 end
       end
       assertEqual(titled, n, "every sample went through the paint")

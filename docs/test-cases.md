@@ -361,7 +361,7 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (8)
+### test_compat_farm.lua (12)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
@@ -371,6 +371,10 @@ Total.
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
+- CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
+- CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
+- CompatFarm UnitGUIDName (LH-FK): both as plain strings, else nil; a secret never answered
+- CompatFarm XPGainFormats (LH-FK): the client's own formats that it has, none hard-coded
 
 ### test_tooltip_place.lua (11)
 
@@ -964,7 +968,7 @@ Total.
 - ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
-### test_farm_model.lua (36)
+### test_farm_model.lua (37)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -994,6 +998,7 @@ Total.
 - FarmModel costs: copper by reason and currency spent, each logged; nothing for no amount
 - FarmModel NoteMob: each corpse once, the ring evicts the oldest at 257, MobSet rebuilds
 - FarmModel BestPerZone: the best gross rate per zone, 60 s eligible, a tie to the earlier
+- FarmModel BestOverall: the one best rate across zones, by position, BestPerZone's rule (#53)
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
 - FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
@@ -1160,7 +1165,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 24
+- Database: a fresh store at schemaVersion 0 walks every step to 25
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1255,7 +1260,7 @@ Total.
 - browser: 'Only in combat' hides the window when combat ends
 - browser: History's lock gates the resize grip as well as the title-bar drag
 
-### test_browser.lua (81)
+### test_browser.lua (83)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1317,6 +1322,8 @@ Total.
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
 - Browser: tab registry orders History, Insights, then registered tabs
+- Browser: the Insights tab reads History Insights; its key stays Insights (#54)
+- Browser: six tabs fit the minimum window width at their labels' widths (#54)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting
 - Browser: the default view floors items at the minimum-quality setting
@@ -1466,6 +1473,19 @@ Total.
 - BrowserTable: BrowserTableGroup.lua loads directly after BrowserTable.lua, members intact
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
+
+### test_browser_fold.lua (10)
+
+- History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
+- History fold (characterization): a title-bar drag saves the window's own width and height
+- History fold: the stock minimize mark sits inward of settings, and an older profile starts expanded
+- History fold: the mark folds the window to its title bar and a second click expands it
+- History fold: a fold never writes settings.window; a drag while folded saves the expanded height
+- History fold: a drag released low on the screen saves the expanded window's top, not the bar's bottom
+- History fold: the window is pinned by its top edge, so the title bar stays put
+- History fold: the row is the state; /lh set and a profile switch lay it
+- History fold: no secure children, so the window folds in combat
+- History fold: folded, the mode strip goes with the body and the title badge marks the mode
 
 ### test_browsertable_testmode.lua (10)
 
@@ -1933,12 +1953,12 @@ Total.
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
 - Insights layout: without LibKa0s-Charts-1.0 the tab says so and draws nothing
 
-### test_holdingstab.lua (37)
+### test_holdingstab.lua (46)
 
 - HoldingsTab: model lists things collapsed by default
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
-- HoldingsTab: container and age formatting
+- HoldingsTab: age formatting
 - HoldingsTab: tab is registered after History, Insights and Timeline, before Farm
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
@@ -1955,7 +1975,13 @@ Total.
 - HoldingsTab: the gold line reads Gold with no subtype, quality, iLvl or AH price
 - HoldingsTab: stripes alternate per thing and an expanded thing's holders keep its stripe
 - HoldingsTab: header sorts by every column and a second click flips the direction
-- HoldingsTab: columns hide right to left as the pane narrows; Name, Total and Value stay
+- HoldingsTab: columns drop as the pane narrows: iLvl, Last seen, Value, then the rarest location; Name and Total stay (#56)
+- HoldingsTab: the column set per client: a location per container, no Quality, Type, SubType or AH price (#56)
+- HoldingsTab: an item line sums each location over its holders; holder lines carry their own, and both add up to Total (#56)
+- HoldingsTab: only the locations someone holds appear, and iLvl only with gear listed (#56)
+- HoldingsTab: a holder line's Value is its share; Last seen sits on holder lines, and on a thing line only under Character (#56)
+- HoldingsTab: a location column and Last seen sort the list (#56)
+- HoldingsTab: the pane binds a location cell per column: a count, a dash where none is, blank for gold (#56)
 - HoldingsTab: hovering a thing shows the right tooltip for an item, a currency and gold
 - HoldingsTab: the pane's rows hover and leave through the tooltip; the header holds exactly the column labels
 - HoldingsTab: a row's and a header cell's tooltips open beside the window
@@ -1972,8 +1998,11 @@ Total.
 - HoldingsTab: ExpandThing opens a thing and every holder's copy, and never closes one
 - B:ShowHolding on the real window opens Holdings searched by the item's name with its row open
 - B:ShowHolding clears the Holdings filters that would hide the item, and keeps its group
+- Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)
+- B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
+- Save never stores the binding's id filter: the view keeps the plain name (#55)
 
-### test_holdings_tip.lua (47)
+### test_holdings_tip.lua (48)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -2022,6 +2051,7 @@ Total.
 - HoldingsTip: a stray layout or icon size is read as the default
 - HoldingsTip: test mode's placeholder shows the item name and the block, following the settings live (F13)
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
+- HoldingsTip: while a simulation runs the player's own line reads as the sample "you" (LibKa0s#138)
 
 ### test_holdings_tip_paint.lua (25)
 
@@ -2196,7 +2226,14 @@ Total.
 - Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 - Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
 
-### test_views.lua (31)
+### test_sample_you.lua (4)
+
+- SampleYou: the library's sample "you" for this client, with the player's real class
+- HolderLabel: while a simulation runs the player's own key reads as the sample "you"; keys stay real
+- Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
+- Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
+
+### test_views.lua (32)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2229,6 +2266,7 @@ Total.
 - Migrate v21->v22: a stored layout's old bottom row folds onto the end of Row 3, same side (#51 F81)
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
+- Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
 
 ### test_panel.lua (45)
 
@@ -2633,7 +2671,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (41)
+### test_libka0s_releases.lua (43)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2676,6 +2714,8 @@ Total.
 - v1.130.1: no vendored minor moved, and the kit is revision 74
 - v1.131.0: the vendored minors and the kit revision match the release
 - v1.131.1: SimPanelRender is 7 and no other Sim minor moved
+- v1.132.0: the vendored minors and the kit revision match the release
+- v1.133.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -2863,7 +2903,7 @@ Total.
 
 - Dispatch: every capture registration comes from NS.EVENT_ROWS and the (target, event) set equals the pre-refactor snapshot
 - Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts
-- Dispatch: the farm session's five rows register on its own targets while a session is open, and go at finish
+- Dispatch: the farm session's seven rows register on its own targets while a session is open, and go at finish
 - Dispatch: registered follows Enable/Disable, including trackLedger off
 - Dispatch: DeliverAll calls exactly the registered rows in order and isolates a raising row
 - Dispatch: a real event goes through NS.Deliver, and RealEventFilter answering true consumes it
@@ -2873,7 +2913,7 @@ Total.
 - Dispatch: Record appearances off unregisters the two TRANSMOG rows and on restores them
 - Dispatch: the reputation row follows Record reputation OR the gain feed, and the Progress rows the feed
 
-### test_farm.lua (37)
+### test_farm.lua (40)
 
 - Farm: with no session nothing is registered; Start registers all of it, Finish takes it all down
 - Farm: Start while a session is open refuses on one line
@@ -2895,6 +2935,9 @@ Total.
 - Farm: a KILL window counts each corpse once, AoE included; a skinning window adds nothing
 - Farm: the corpse ring evicts the oldest at 257
 - Farm: fishing, gathering, chest and item windows count; the hook stamp and its window count once
+- Farm: a windowless catch counts one fish, however many lines it lands (LH-58)
+- Farm: a window catch and its lines count one fish, in either order (LH-58)
+- Farm: a session of mixed catches counts each catch once (LH-58, the owner's capture)
 - Farm: Attribution's notifications reach the session only while it is live
 - Farm: a quest turned in counts and logs its title, or `Quest <id>` without one
 - Farm: the zone and death rows bank zones and count deaths; manual pauses still count deaths
@@ -2996,7 +3039,7 @@ Total.
 ### test_farm_details.lua (41)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
-- FarmDetails: six tabs in order, Items first, each tab its own list
+- FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list
 - FarmDetails: Items reads both prices per unit and in total, AH desc, n/a with no AH price
 - FarmDetails: Money shares, Costs by reason then currency, Currencies by quantity
 - FarmDetails: Costs carries the ledger-off note while capture cannot see costs
@@ -3034,12 +3077,52 @@ Total.
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
 - FarmDetails: the summary's Top items rows show their item; its headers and HUD explain themselves (F23)
 - farm details: the Export button opens the modal titled for the shown tab
-- farm details: This tab exports the six tabs' rows in display order; All tabs is a six-table book
+- farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book
 - farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
+
+### test_farm_details_fold.lua (8)
+
+- Details fold (characterization): the open window shows its tab strip, list host and grip
+- Details fold (characterization): a title-bar drag saves the window's own width and height
+- Details fold: the stock minimize mark sits inward of settings; the summary carries none
+- Details fold: the mark folds the window to its title bar, a fold is not a hide, and it expands back
+- Details fold: a fold never writes the saved geometry; a drag while folded saves the expanded height
+- Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)
+- Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
+- Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM
+
+### test_farm_kills.lua (26)
+
+- FarmKills: a kill packs and unpacks whole; a bar or tab in the name cannot break the line
+- FarmKills: places are indexed per session; a kill's place reads back its zone and subzone
+- FarmKills: the record is capped as the log is: batch trims while open, exact at Finish, absolute numbers kept
+- FarmKills: FarmModel.Close trims the kills to KILL_CAP, and a session saved before LH-FK has none
+- FarmKills: AoE loot splits each slot between its corpses by the quantity each put in it
+- FarmKills: a slot whose quantities the client did not say goes whole to its corpses in order
+- FarmKills: a Kill gain with no window lands on an Unknown creature record, so every one has a kill
+- FarmKills: the experience line before the loot names the kill, and the loot window joins it
+- FarmKills: the experience line after the loot lands on the newest looted kill of that name
+- FarmKills: an experience line and a loot window too far apart are two kills
+- FarmKills: the experience line parses through the client's formats: plain, group bonus, rested
+- FarmKills: a positional format (another locale's word order) still finds the name and the number
+- FarmKills: each kill's value is its items at AH (the vendor price standing in) plus its money
+- FarmKills: the strip's totals and rates: kills, looted, money, items, XP and value per kill
+- FarmKills: grouping by mob, subzone, zone and 10-minute block sums each group
+- FarmKills: a group's top drops rank by value
+- Farm (LH-FK): a kill window's corpses and their gains make the Kills record; its totals equal the Items and Money tabs' Kill parts
+- Farm (LH-FK): the corpse's name comes from the target; the experience line joins it
+- Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing
+- Farm (LH-FK): the experience line arrives through its event row while a session is open
+- FarmKills tab: the strip, Group by Mob by default, a click unfolds a group's kills newest first
+- FarmKills tab: None lists every kill newest first; the pick is its schema row; Subzone retitles the column
+- FarmKills tab: a group's tooltip lists its top drops and its share; a kill's, what that corpse gave
+- FarmKills tab: the note says what cannot be seen, how many are shown, or that an old session kept none
+- FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
+- FarmKills: test mode's sample sessions carry kills that add up to their Kill items and money
 
 ### test_farm_tab.lua (43)
 
-- FarmTab: registered at order 50, after Timeline and Holdings
+- FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights
 - FarmTab: honors Search, Character, Zone and Export; every other control is grayed
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
@@ -3083,19 +3166,32 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_insights_view.lua (13)
+### test_farm_sessions.lua (9)
 
-- FarmInsights view: the tab opens on Sessions; Insights is built the first time it shows
-- FarmInsights view: the switch is part of the tab's saved view
+- FarmSessions: Vendor / AH writes its row; totals, headers and both stars follow in all four pairs (#53)
+- FarmSessions: the blue star is the one best of the sessions listed, so the zone filter moves it (#53)
+- FarmSessions: the star column draws gold, then blue beside it; the hints explain both (#53)
+- FarmSessions: By zone nests subzones under their zone, each header with its totals (#53)
+- FarmSessions: a header click folds its group and a second unfolds it; the fold keeps a zone's subzones (#53)
+- FarmSessions: By day and By week run newest first; a week starts on Monday (#53)
+- FarmSessions: GroupEntries is pure over its rows; none answers them as they are (#53)
+- FarmSessions: the test sample shows both stars on different rows (#53)
+- FarmSessions: the Farm Insights best tile is the blue-starred session, its star drawn (#53)
+
+### test_farm_insights_view.lua (14)
+
+- FarmInsights tab: its own header tab after Farm, built the first time it shows
+- FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters
+- FarmInsights tab: the Measure is part of the tab's saved view, apart from the Farm tab's
 - FarmInsights view: tiles, tables and the trend over every character's sessions
-- FarmInsights view: the shared Character, Zone and Search filters narrow it
+- FarmInsights view: the tab's Character, Zone and Search filters narrow it
 - FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
 - FarmInsights view: the trend's scale and its average line's height
 - FarmInsights view: on Net with the costs above the earnings the average line hides
 - FarmInsights view: the average line draws above the trend's columns
 - FarmInsights view: no sessions to sum shows the empty line alone
-- FarmInsights view: a By zone row's click filters the tab to that zone and subzone
-- FarmInsights view: the best tile's click opens that session's summary
+- FarmInsights view: a By zone row's click opens the Farm tab filtered to that zone and subzone
+- FarmInsights view: the best tile's click opens the Farm tab on its zone and its summary
 - FarmInsights view: farm test mode reads the sample's sessions, and its end the real ones
 - export views: Farm insights book has Summary, By zone, Top items, Money
 
@@ -3160,9 +3256,9 @@ Total.
 - Slash: /lh toast with no word names the singular verb in its usage (review of F29)
 - Slash: a part of test mode refuses to start in combat, as test mode does (review of F29)
 
-### test_toast_test.lua (16)
+### test_toast_test.lua (17)
 
-- Toasts: test mode previews each enabled feed's samples under the test strip; off clears both
+- Toasts: test mode previews each enabled feed's samples with no feed strip; off clears them
 - Toasts: test mode leaves a disabled feed alone
 - Toasts: the master test act drives the feeds, and combat start ends both (#50, F68)
 - Toasts: the Test act pushes each sample once on a test key, works on a disabled feed, refused in combat
@@ -3177,7 +3273,21 @@ Total.
 - Toasts: Disable drops the test lift
 - Toasts: a Test push is a copy, never the shared sample
 - Toasts: a Test push carries the sample's own values, so it draws what the preview does (F37)
-- Toasts: the sim strip wins over the test strip while a session runs
+- Toasts: every sample toast carries TEST in its title line (LibKa0s#135 RV130-SF-1)
+- Toasts: a gain pushed while a simulation runs carries SIM; a real one, even in test mode, none
+
+### test_toast_item_icon.lua (10)
+
+- Compat.ItemIcon: the chain in order, each read missing in turn (#57)
+- Compat.ItemIDOf and RequestItemData (#57)
+- Toast icon: an item draws its own icon, the question mark only when none resolves (#57)
+- Toast icon: an appearance draws the icon of the item that taught it (#57)
+- Toast icon: Use the item's icon off draws the generic icons (#57)
+- Toast icon: the samples draw real icons, and the generic ones with the setting off (#57)
+- Toast icon: Use the item's icon is a per-feed row under Show icon, on by default (#57)
+- Toast icon: a waiting row repaints when its item's data arrives, and the events go (#57)
+- Toast icon: a gone toast is let go, and an item is asked for a bounded number of times (#57)
+- Toast icon: the stand-down drops the wait and its events (#57)
 
 ### test_toast_presets.lua (21)
 
@@ -3819,7 +3929,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 8 |
+| test_compat_farm.lua | 12 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
@@ -3840,7 +3950,7 @@ Total.
 | test_toast_elements.lua | 17 |
 | test_toast_template.lua | 20 |
 | test_toast_slot_string.lua | 22 |
-| test_farm_model.lua | 36 |
+| test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 44 |
@@ -3848,11 +3958,12 @@ Total.
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
-| test_browser.lua | 81 |
+| test_browser.lua | 83 |
 | test_browser_filterbar.lua | 24 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
+| test_browser_fold.lua | 10 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
@@ -3871,8 +3982,8 @@ Total.
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
-| test_holdingstab.lua | 37 |
-| test_holdings_tip.lua | 47 |
+| test_holdingstab.lua | 46 |
+| test_holdings_tip.lua | 48 |
 | test_holdings_tip_paint.lua | 25 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
@@ -3880,7 +3991,8 @@ Total.
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 9 |
-| test_views.lua | 31 |
+| test_sample_you.lua | 4 |
+| test_views.lua | 32 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -3902,7 +4014,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 41 |
+| test_libka0s_releases.lua | 43 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -3911,14 +4023,18 @@ Total.
 | test_probe.lua | 20 |
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
-| test_farm.lua | 37 |
+| test_farm.lua | 40 |
 | test_farm_offer.lua | 30 |
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
+| test_farm_details_fold.lua | 8 |
+| test_farm_kills.lua | 26 |
 | test_farm_tab.lua | 43 |
-| test_farm_insights_view.lua | 13 |
+| test_farm_sessions.lua | 9 |
+| test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
-| test_toast_test.lua | 16 |
+| test_toast_test.lua | 17 |
+| test_toast_item_icon.lua | 10 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 18 |
@@ -3951,4 +4067,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3360** |
+| **Total** | **3452** |

@@ -43,6 +43,14 @@ end
 -- ── General ──────────────────────────────────────────────────────────────────────────────────
 
 SF.BASIS_OPTIONS = { { value = "gross", text = "Gross" }, { value = "net", text = "Net" } }
+-- The sessions list's price (#53): Money stays out, the issue's call (the list ranks loot as well as coin).
+SF.PRICE_OPTIONS = { { value = "vendor", text = "Vendor" }, { value = "ah", text = "AH" } }
+-- The sessions list's grouping (#53): none, by zone (its subzones nested), by day, by week.
+SF.GROUP_OPTIONS = { { value = "none", text = "No groups" }, { value = "zone", text = "By zone" },
+  { value = "day", text = "By day" }, { value = "week", text = "By week" } }
+-- The Details window's Kills tab grouping (LH-FK): modules/FarmKills.lua's GROUP_MODES and labels.
+SF.KILLS_GROUP_OPTIONS = { { value = "none", text = "None" }, { value = "mob", text = "Mob" },
+  { value = "subzone", text = "Subzone" }, { value = "zone", text = "Zone" }, { value = "block", text = "10-minute block" } }
 
 -- General is three subjects, so each has its subsection heading (options-ui-§7): how a session counts
 -- and how many are kept, then the farm panel (its auto-show, its lock and its HUD basis; settings rework
@@ -131,6 +139,23 @@ local function generalRows(out)
     tooltip = "Whether the farm panel's Vendor value and Auction value boxes, the Sessions list and the "
       .. "summary take costs off (Net) or not (Gross). The panel's Gross / Net switch sets this too. Net "
       .. "needs Track holdings and losses and Record gold (the General page > Capture)." })
+  -- The sessions list's price (#53): its Vendor / AH switch writes this row through Schema:Set, and
+  -- its totals, rates, headers and stars read it. With no AH source loaded, an item's AH value is its
+  -- vendor price (FarmModel.Totals, F8), so AH never reads lower than Vendor.
+  r(SF.PANEL_SUBGROUP, "sessionsPrice", { type = "string", widget = "Dropdown", values = SF.PRICE_OPTIONS,
+    label = "Sessions list price",
+    tooltip = "Which price the Sessions list values items at: the vendor's, or the auction house's. An "
+      .. "item with no AH price counts at its vendor price. The list's Vendor / AH switch sets this too." })
+  -- The sessions list's grouping (#53): its Group dropdown writes it, so it is a row (architecture-§5),
+  -- drawn on the list rather than here.
+  r(SF.PANEL_SUBGROUP, "sessionsGroup", { type = "string", widget = "Dropdown", values = SF.GROUP_OPTIONS,
+    skipRender = true, label = "Sessions list groups",
+    tooltip = "How the Sessions list groups its rows: not at all, by zone with its subzones nested, by day or by week." })
+  -- The Details window's Kills tab grouping (LH-FK): its Group by dropdown writes it, so it is a row
+  -- (architecture-§5), drawn on the tab rather than here.
+  r(SF.PANEL_SUBGROUP, "killsGroup", { type = "string", widget = "Dropdown", values = SF.KILLS_GROUP_OPTIONS,
+    skipRender = true, label = "Kills tab groups",
+    tooltip = "How the session Details window's Kills tab groups its kills: not at all, by mob, subzone, zone or 10-minute block." })
   -- The farm panel's minimized state (architecture-§5: a control chooses it, so it is a row). Its
   -- control is the panel's own minimize mark and a title-bar double-click (FP:ToggleMinimized), which
   -- write it through Schema:Set; nothing on this page draws it, so it is skipRender.
@@ -140,6 +165,16 @@ local function generalRows(out)
     onChange = function(v)
       if NS.FarmPanel and NS.FarmPanel.OnMinimizedChanged then NS.FarmPanel:OnMinimizedChanged() end
       changed("panel.minimized", v)
+    end })
+  -- The session Details window folded to its title bar (MIN-LH; standalone-windows *The minimize
+  -- mark*, standard v2.132.0): a row for the same reason, its control the window's own minimize mark
+  -- (FD:ToggleFold). The onChange lays the window from it (FD:ApplyFold), then the farm's one message.
+  r(SF.PANEL_SUBGROUP, "detailsFolded", { type = "bool", widget = "CheckBox", skipRender = true,
+    label = "Session details minimized",
+    tooltip = "Whether the session Details window shows only its title bar. Its minimize mark sets it.",
+    onChange = function(v)
+      if NS.FarmDetails and NS.FarmDetails.ApplyFold then NS.FarmDetails:ApplyFold() end
+      changed("detailsFolded", v)
     end })
   offerRows(out)
 end

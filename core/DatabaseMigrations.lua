@@ -308,6 +308,34 @@ local function retireFarmHeadline()
   return n
 end
 
+-- v24 -> v25 helper (#54): Farm Insights leaves the Farm tab's Sessions / Insights switch for a header
+-- tab of its own. A stored Farm view's `farmView` goes; a profile whose saved Farm view opened on
+-- Insights gains a "Farm Insights" saved view (when it has none) holding that view's filters and
+-- Measure, so the insights open where the player saved them. The tab names are frozen here, as
+-- V14_TABS is. The row count is the profiles changed. Idempotent: a second pass finds no `farmView`.
+local V25_FARM, V25_FARM_INSIGHTS = "Farm", "Farm Insights"
+
+local function splitFarmInsightsView()
+  local n = 0
+  local sv = NS.db and NS.db.sv
+  local profiles = type(sv) == "table" and sv.profiles
+  if type(profiles) ~= "table" then return 0 end
+  for _, prof in pairs(profiles) do
+    local views = type(prof) == "table" and type(prof.savedViews) == "table" and prof.savedViews
+    local farm = views and views[V25_FARM]
+    if type(farm) == "table" and farm.farmView ~= nil then
+      if farm.farmView == "insights" and views[V25_FARM_INSIGHTS] == nil then
+        local copy = NS.Util.DeepCopy(farm)
+        copy.farmView, copy.sortKey, copy.sortAsc = nil, nil, nil
+        views[V25_FARM_INSIGHTS] = copy
+      end
+      farm.farmView = nil
+      n = n + 1
+    end
+  end
+  return n
+end
+
 -- v17 -> v18 (feedback round F19): a new profile's feeds become Loot (items, money, currency,
 -- appearance) and Progress (reputation, XP, skill-ups), both on. An existing profile keeps what it
 -- had: wherever it stored nothing, the old defaults are written down (Main showed every kind, Progress
@@ -535,6 +563,8 @@ local MIGRATIONS = {
   { to = 23, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredElements) end },
   -- v23 -> v24 (#52 F89): a stored Item `upgrade` becomes `upgradeFull`, its color override with it.
   { to = 24, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredUpgrade) end },
+  -- v24 -> v25 (#54): a saved Farm view's Sessions / Insights `farmView` goes; Insights moves to the Farm Insights tab's view.
+  { to = 25, apply = function() return splitFarmInsightsView() end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

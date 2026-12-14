@@ -70,6 +70,9 @@ return function()
     end,
   }
   M.GetLootSourceInfo = function() return nil end
+  -- A loot slot's kind and link (LH-FK, Compat.LootSlotInfo): no window open, no slot.
+  M.GetLootSlotType = function() return 0 end
+  M.GetLootSlotLink = function() return nil end
 
   -- Currency API mock. GetCurrencyListSize / GetCurrencyListInfo / GetCurrencyListLink model a tiny
   -- currency window: one expansion header ("The War Within") then two currencies under it, so the
@@ -515,6 +518,10 @@ return function()
   end
 
   M.YOU_LOOT_MONEY = "You loot %s"
+  -- The experience lines that name the mob (LH-FK, Compat.XPGainFormats): the client's enUS formats.
+  M.COMBATLOG_XPGAIN_FIRSTPERSON = "%s dies, you gain %d experience."
+  M.COMBATLOG_XPGAIN_FIRSTPERSON_GROUP = "%s dies, you gain %d experience. (+%d group bonus)"
+  M.COMBATLOG_XPGAIN_EXHAUSTION1 = "%s dies, you gain %d experience. (%s exp %s bonus)"
   M.LOOT_MONEY_SPLIT = "Your share of the loot is %s."
   M.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
   M.GOLD_AMOUNT, M.SILVER_AMOUNT, M.COPPER_AMOUNT = "%d Gold", "%d Silver", "%d Copper"

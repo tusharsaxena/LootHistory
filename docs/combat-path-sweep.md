@@ -12,19 +12,23 @@ closed issue [LIBKA0S-17](https://github.com/tusharsaxena/LootHistory/issues/22)
 is noted under [ARCHITECTURE.md § Documented deviations](ARCHITECTURE.md#documented-deviations).
 **Re-run the sweep before trusting this page.**
 
-## Why `CHAT_MSG_LOOT` stays inside criterion (a)
+## Why `CHAT_MSG_LOOT` stayed inside criterion (a)
 
-**(a) — no combat path.** The addon owns **no `OnUpdate` handler and no repeating ticker**, and no
-event handler doing more than occasional work while the player is in combat. The second half of that
-is affirmed here explicitly rather than left to be read off a table, because it is the one place
-criterion (a) could plausibly fail: `CHAT_MSG_LOOT` fires mid-fight, and on a line it keeps it does
-a `C_TooltipInfo` tooltip build (`Compat.ScanBound`) and a `pcall` into every installed pricing
-addon. It does not fail, and the reason is in the code rather than in the adjective —
-`Collector:ShouldRecord` (called from `lootLine`, `modules/Collector.lua`) runs **before** any of that work, and `lootLine`
-returns on its refusal, so every line the filters drop, which on the shipped rare-and-above default is nearly all
-chat loot traffic, costs a pattern match and a threshold comparison. What reaches the tooltip build
-is a few kept items per boss kill, not a few per frame. The whole-repo sweep below is the rest of
-the evidence; the claim without it is an assertion.
+*Historical: this is the case the retired exemption rested on, kept in the past tense. The addon has
+since gained two on-demand `OnUpdate` handlers (the farm windows, counted in the sweep below), so
+criterion (a) no longer holds as written.*
+
+**(a) — no combat path.** When the exemption stood, the addon owned **no `OnUpdate` handler and no
+repeating ticker**, and no event handler doing more than occasional work while the player was in
+combat. The second half of that was affirmed here explicitly rather than left to be read off a table,
+because it was the one place criterion (a) could plausibly fail: `CHAT_MSG_LOOT` fires mid-fight, and
+on a line it keeps it does a `C_TooltipInfo` tooltip build (`Compat.ScanBound`) and a `pcall` into
+every installed pricing addon. It did not fail, and the reason was in the code rather than in the
+adjective — `Collector:ShouldRecord` (called from `lootLine`, `modules/Collector.lua`) runs **before**
+any of that work, and `lootLine` returns on its refusal, so every line the filters drop, which on the
+shipped rare-and-above default is nearly all chat loot traffic, costs a pattern match and a threshold
+comparison. What reaches the tooltip build is a few kept items per boss kill, not a few per frame. The
+whole-repo sweep below was the rest of the evidence; the claim without it was an assertion.
 
 ## The sweep — `RegisterEvent` / `SetScript("OnUpdate"` / `C_Timer`
 
@@ -200,9 +204,11 @@ down too (`tests/test_farm.lua`, `tests/test_disabled.lua`).
 | Event or path | Registered at | Work done per fire |
 |---|---|---|
 | `Ka0s_LootHistory_Gain` | `modules/Farm.lua` (`Farm.__ev`, a bus message) | **Runs in combat**, inside `gainSend`. Bucket `farmGain` (`within = "gainSend"`). The pure `FarmModel.ApplyGain`: table bumps and one packed log line per tallied gain (a string by design; `tests/perf.lua` records `farmGain`), the totals cache dirtied and one `FARM_CHANGED("gain")`, which every receiver coalesces. A gain with no price queues the price pass; nothing is priced here. Dropped at once on a manual or stand-down pause. |
-| Attribution's loot-window, container and quest notifications | not a registration: a call at the end of `Attribution:OnLootOpened`'s classified branches, `OnContainerItemUse` and `OnQuestTurnedIn`, behind `NS.Farm._live` | Bucket `farmWindow` (top level). A kill window walks each slot's `Compat.LootSourceGUIDs` into one reused table and checks each GUID against the corpse set (a ring of 256); a fishing, gathering or container window is one counter. Out of combat for the most part, and a loot window is not a hot path. |
+| Attribution's loot-window, container and quest notifications | not a registration: a call at the end of `Attribution:OnLootOpened`'s classified branches, `OnContainerItemUse` and `OnQuestTurnedIn`, and from `Consume`'s windowless fishing catch (`Farm:OnFishingCatch`, LH-58, the first line of a catch only), behind `NS.Farm._live` | Bucket `farmWindow` (top level). The catch's call sits in the `CHAT_MSG_LOOT` path, so it allocates nothing: one flag and one counter. A kill window walks each slot's `Compat.LootSourceGUIDs` (and since LH-FK its quantities and `Compat.LootSlotInfo`) into reused tables and checks each GUID against the corpse set (a ring of 256), then hands the window's corpses and slots to `FarmKills.OnWindow` (one record per new corpse, one claim per slot); a fishing, gathering or container window is one counter. Out of combat for the most part, and a loot window is not a hot path. |
 | `Database:OnWrite` hook | `modules/Farm.lua` (`Database:OnWrite(onWrite)`) | On every history write while a session is open: a direction, holder and reason check, and on a cost one table add and one log line. The write itself is the cost here, not the hook. |
 | `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, `PLAYER_DEAD` | `modules/Farm.lua` (rows, owner `Farm`, target `farm`) | One zone read and a bank (a subzone move, #51 F80, appends one trail entry and logs nothing), or one counter and one log line. Rare, never a combat loop: a subzone move fires on walking across a named area, not per tick. |
+| `CHAT_MSG_COMBAT_XP_GAIN` | `modules/Farm.lua` (row, owner `Farm`, target `farm`; LH-FK) | **Runs in combat**: one per kill worth experience. Bucket `farmKill` (top level). A secret check, a match against the cached patterns (built once per load from `Compat.XPGainFormats`, tried longest first until one matches), a scan back over the kills of the last `KILL_MATCH_SEC` and at most one packed kill record written or repacked (a string by design, as the log). Dropped on a manual or stand-down pause. |
+| `PLAYER_TARGET_CHANGED` | `modules/Farm.lua` (row, owner `Farm`, target `farm`; LH-FK) | One `Compat.UnitGUIDName` read and, for a creature, one table write (the name by creature ID, a small capped cache). Fires on every target change, in combat too; nothing else. |
 | `PLAYER_FLAGS_CHANGED` | `modules/Farm.lua` (row, target `farmUnit`, unit-filtered to `player`) | One `Compat.IsPlayerAFK` read, at most one pause or resume. |
 | `PLAYER_LOGOUT`, `PLAYER_CAMPING`, `PLAYER_QUITING`, `LOGOUT_CANCEL` | `modules/Farm.lua` (`Farm.__ev`, not rows) | One stamp or clear, or at `PLAYER_LOGOUT` one finish or suspend. Out of combat by construction. |
 | `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` (the instance offer, D37) | `modules/FarmOffer.lua` (`FarmOffer.__ev`, not rows), while **Offer a farm session in instances** is on | One `NS.After(C.FARM.OFFER_DELAY)` re-armed (the previous one canceled); its body is one `Compat.CurrentInstance` read, the pure `FarmModel.OfferKind` and at most one show of the offer window (nothing protected). Zone changes only, never a combat loop. |

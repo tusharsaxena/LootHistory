@@ -13,14 +13,17 @@ and test mode do with it.
 | `modules/FarmModel.lua` | Pure: every rule over a session table (the clock, the tallies, the packed log, totals, rates, trims, best per zone, the activity lines, the formatters). No client call, no bus. |
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
 | `modules/FarmOffer.lua` | The instance offer (D37): the Ka0s window that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
-| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
+| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs` (with each corpse's quantity), `LootSlotInfo`, `UnitGUIDName`, `XPGainFormats`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
-| `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`) and the docked sessions list (`LootHistoryFarmSessions`). |
-| `modules/FarmDetails.lua` | The Details window (six tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
-| `modules/FarmTab.lua` | The History window's Farm tab, its Sessions / Insights switch, the shared row actions and the rename, delete and discard popups. |
-| `modules/FarmInsights.lua` | Pure: the Insights view's numbers over the sessions the Farm tab's filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
-| `modules/FarmInsightsView.lua` | The Farm tab's Insights pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`). |
+| `modules/FarmSessions.lua` | The panel's docked sessions list (`LootHistoryFarmSessions`), peeled out of `FarmPanel.lua` for #53: its tool row (zone filter, Group dropdown, Vendor / AH and Gross / Net switches), its groups and its stars. It extends `NS.FarmPanel`. |
+| `modules/FarmKills.lua` | Pure: the Kills tab's per-kill record (LH-FK): packing, the cap, the attribution of a loot window's slots and the experience line to kills, the groups and the strip's totals ([Kills](#kills-lh-fk)). |
+| `modules/FarmKillsView.lua` | The Details window's Kills tab: its strip, Group by dropdown, the flat and grouped lists, tooltips, note and export. |
+| `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
+| `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
+| `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
+| `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration, its band (Measure, hint, Gross / Net) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmTestData.lua` | Test mode's six sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows on 2026-12-08, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
@@ -49,9 +52,9 @@ writes saved data.
 **Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
 the farm session holds no registration at all: no row, event, message, hook or timer, and
 `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
-follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the five event
-rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80) and
-`PLAYER_DEAD` on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
+follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the seven event
+rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80),
+`PLAYER_DEAD`, and LH-FK's `CHAT_MSG_COMBAT_XP_GAIN` and `PLAYER_TARGET_CHANGED` ([Kills](#kills-lh-fk)) on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
 `PLAYER_QUITING`, `LOGOUT_CANCEL`) straight on `Farm.__ev`, the `Ka0s_LootHistory_Gain` receiver, the
 `Database:OnWrite` cost hook, `GainFeed:SetFarm(C.FARM.GAIN_KINDS)` and the idle ticker. The
@@ -237,6 +240,11 @@ while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
 
 - a fishing window counts a fish, and a gathering window (a node inside a Herb Gathering or Mining
   cast's `C.GATHERING_TTL`, ruling F1) a node, one per window, so each tap of a multi-tap node counts;
+- a catch with no loot window (WoW Forever's catch, or autoloot with no window) counts a fish too
+  (LH-58, #58): Attribution's cast path (`fishingCatch`) calls `Farm:OnFishingCatch` on the catch's
+  first loot line only. `State.fishingCaught` marks it counted until the next Fishing cast, so the
+  catch's further lines, and a loot window for the same catch inside their grace, add nothing. Fish
+  caught counts catches, not fish quantity: a catch of junk or a crate is still a catch;
 - a kill window counts each distinct corpse: every slot's `LootSourceGUIDs` pairs, so an AoE loot of
   three corpses counts three, and a corpse seen before (a skinning window on it) counts nothing. The
   corpse set is remembered across a reload in a ring of `C.FARM.MOB_RING` (256) GUIDs;
@@ -281,18 +289,76 @@ measured from the widest tab, Items: Qty 40, Vendor/u, Vendor, AH/u and AH at 11
 (556 fixed), the scroll bar's 24 px and the 2 x 10 px side padding, which leaves the item name 160 px;
 the default gives the name 160 more. The Money tab's Amount is 110 px, the Log's Value 114 (a cost is
 negative) and Costs' Amount 120, so every money column holds a full `12,345g 67s 89c` at the minimum
-and none shrinks. The six tabs fit the strip at that width too. A stored `settings.farm.details`
+and none shrinks. The seven tabs fit the strip at that width too (84 px each since LH-FK). A stored `settings.farm.details`
 width or height under the minimum (one saved by the older 480 px window) is lifted to it when the
 window restores its geometry, on screen and in the store. The constants are `FD.DEFAULT_W`,
 `FD.DEFAULT_H`, `FD.MIN_W` and `FD.MIN_H`.
 
+**The Details window folds to its title bar** (MIN-LH; standalone-windows *The minimize mark*,
+standard v2.132.0): its header reads **minimize · settings · close**, the stock minimize mark
+(`spec.minimize`) inward of the gear, and one LibKa0s fold (`NS.MakeFold`, `details.fold`) takes it to
+its title bar and edges: the tab strip, the list host and the note hide, the grip with them, and a mode
+strip gives way to a title badge (`details.modeBadge`, the simulation's or test mode's word). The state
+is the skipRender row `settings.farm.detailsFolded` (default `false`), written by the mark through
+`Schema:Set` (`FD:ToggleFold`); its onChange lays the window (`FD:ApplyFold`) and `FD:AdoptProfile`
+re-lays it on a profile event. A fold never changes `settings.farm.details`: the window is pinned by its
+top edge (`NS.Browser.PinTop`) and given its folded height by `onFold`, a title-bar drag while folded (pinned by its top first, LH-M6REV)
+saves the height it expands to, and the grip's release saves nothing and rebinds nothing while folded.
+**A fold is not a hide**: the window stays shown, so the panel's **Details** toggle (`FD:IsShown`) stays
+pressed. No secure children, so it folds in combat. The summary window carries no minimize mark.
+
 **The Details window's Export** (LibKa0s#122): an **Export** button, tab-wide, at the tab strip's right
-end (the six tabs take 564 of the 740 px the minimum leaves) opens the library's export modal titled for
+end (the seven tabs take 612 of the 740 px the minimum leaves) opens the library's export modal titled for
 the shown tab, with two data sets: **This tab** (`FD.ExportTable(s, tab, rows)`, the tab's list in the
-player's sort) and **All tabs** (`FD.ExportBook`, a six-table book). Every money cell is plain
+player's sort) and **All tabs** (`FD.ExportBook`, a seven-table book; the Kills table follows the tab's Group by, as below). Every money cell is plain
 `Ng Ns Nc` beside its copper raw. The Log decodes each line through `FD.LogExport` and a memo of its
 own, never the bound list's `logCtx`, so an export leaves the Log list's cache alone. With no session
 to show, `FD:OpenExport` refuses.
+
+## Kills (LH-FK)
+
+The Details window's **Kills** tab, between Activity and Log (the owner's layout C, 2026-12-13): one
+record per kill the session saw, so a farm can be read per mob, per place or per stretch of time.
+
+**What makes a kill.** Two things the client tells an addon, on both clients:
+
+- **a loot window on corpses.** Farm's `OnLootWindow` reads each slot: `Compat.LootSlotInfo` (item,
+  money or currency, and the item id) and `Compat.LootSourceGUIDs` (each corpse that put something in
+  the slot, with its quantity). Each corpse not seen before makes a record (the corpse ring rule, so a
+  skinning window adds to the corpse's record and makes none). Each slot becomes a **claim**: its
+  corpses in order, each with its share. The Kill gains that follow (`OnGain`, source Kill) spend the
+  claims, so AoE loot splits between the corpses by what each dropped; a gain no claim covers lands on
+  the window's first corpse, and a Kill gain with no window at all (autoloot races, the simulator)
+  makes an **Unknown creature** record, so every Kill item and copper the Items and Money tabs count is
+  on some kill. The tab's totals equal those tabs' Kill parts.
+- **the experience line**, `CHAT_MSG_COMBAT_XP_GAIN` (a new farm row, bucket `farmKill`): parsed with
+  the client's own `COMBATLOG_XPGAIN_*` formats (`Compat.XPGainFormats`, longest first, so every
+  locale's word order works), giving the mob's name and the experience. It joins the newest looted
+  kill of that name inside `C.FARM.KILL_MATCH_SEC` (120 s) that has no experience yet, or, before the
+  loot, makes a **not looted** record the corpse's window later joins. A kill neither looted nor worth
+  experience (a gray mob left on the ground) cannot be seen: on Retail the combat log is closed to
+  addons, and the tab's note says so on each client in its own words.
+
+The **name** comes from the experience line or from a cache of the target's and mouseover's names by
+creature ID (`PLAYER_TARGET_CHANGED`, a second new row, and the loot window's own reads through
+`Compat.UnitGUIDName`), else `Unknown creature (id N)`. The record keeps the **creature ID** from the
+GUID, never the GUID.
+
+**The tab.** A strip on top: Kills and kills per hour, Looted, Money, Items, XP and XP per hour, Value
+and Value per kill (items at AH, vendor standing in, plus money; the panel's price rule). Then **Group
+by**: None, Mob (the default), Subzone, Zone or 10-minute block. The pick is the skipRender row
+`settings.farm.killsGroup`, written through `Schema:Set` (a control chooses it, `architecture-§5`). Grouped,
+each row is a group (its label, Kills, Items, Money, XP, Value, Per kill), sorted by Per kill and
+sortable by any column; a click unfolds its kills under it, newest first. Under None, one row per kill:
+time, mob, subzone, items (the count and up to three quality swatches, or `none` / `not looted`),
+money, XP and value. A group's tooltip lists its top drops and its share of the session's value; a
+kill's, what that corpse gave, its money and experience.
+
+**Export** follows the tab: grouped, one row per group, the first column titled for the grouping;
+under None, one row per kill. Money cells are plain with copper raw, as everywhere in the window.
+
+**Old sessions.** A session saved before LH-FK has no `kills`; the tab is empty and its note says
+`This session was saved before kills were recorded.` Nothing is migrated.
 
 **The Details window's tables** (F8): every tab stripes every second row on `list.stripe`, by the
 entry's place in the data, so a scroll keeps each row's band. Every Source cell (Items, Money,
@@ -352,6 +418,12 @@ running and a resume puts it back. A pause never collapses the panel and never w
 `settings.farm.panel.minimized`: minimized (F5, F26) is the player's own choice, the HUD and the
 action row of the state it shrank (running: Pause, Finish, Details, Sessions; paused: Resume, Finish,
 Details, Sessions), no tables, and a minimized panel stays minimized through a pause and a resume.
+**The minimized panel is the panel's own compact view, not a fold** (MIN-LH; the owner's ruling D5 of
+2026-12-14, Ka0sAddonsCommonTasks `docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md`): it keeps its
+fullscreen-enter / fullscreen-exit pair and its small view (the HUD and the action row), which
+standalone-windows *The minimize mark* allows as a host-specific compact view other than the header, so
+the panel carries no stock minimize mark and no `Fold`. The History window and the Details window fold;
+the sessions list and the toasts are carved out.
 The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
 buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at x = 12 and the last ending
 12 px from the panel's right edge.
@@ -375,26 +447,58 @@ state's token). Smoke FARM-26 to FARM-29 and FARM-38.
 
 ## The sessions list and the summary (F9)
 
-**The sessions list** (`LootHistoryFarmSessions`, 520 x 340, docked to the panel) opens on a tool
-row: the zone filter on the left, a library dropdown listing **All zones** and then every place
-(zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
-(`FP.SessionZones`, sorted), and a Gross / Net switch on
-the right (`FarmHud.Switch`, writing the same `settings.farm.hudBasis` row as the HUD's). The zone
-pick is the window's own state for the play session (`FP.sessionsZone`, not a setting), and a pick
-whose zone has no session left reads as All zones again. The columns are Date, Zone (`Zone -
-Subzone`, the zone alone with no subzone), Active, AH total, AH /h and the best-per-hour star, one
-per zone and subzone. A session saved before #51 has no subzone, so it is its zone's own place: it
-takes no star from a subzoned session in the same zone, nor gives one. The footer's star hint reads
-"marks the best per hour in its zone and subzone", and the Farm tab's Zone column, its Zone filter
+**The sessions list** (`LootHistoryFarmSessions`, `modules/FarmSessions.lua`, 534 x 353, docked to the
+panel) opens on a tool row: on the left the zone filter, a library dropdown listing **All zones** and
+then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's saved sessions have
+(`FP.SessionZones`, sorted), and the **Group** dropdown (#53: No groups, By zone, By day, By week,
+`settings.farm.sessionsGroup`); on the right the **Vendor / AH** switch (#53,
+`settings.farm.sessionsPrice`, AH by default) and the Gross / Net switch (`FarmHud.Switch`, writing the
+same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
+given its own pair of halves. The zone pick is the window's own state for the play session
+(`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
+The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
+total and per hour (**AH total** / **AH /h**, or **Vendor total** / **Vendor /h**; the AH total's header
+hover says an item with no AH price counts at its vendor price, `FarmModel.Totals`, F8, so on WoW
+Forever with no AH addon the two prices read the same) and the star column. Money stays out of this
+list's switch (the issue's call); the Farm tab's Measure still offers it. The summary a row opens shows
+the Vendor value and Auction value boxes side by side, so it needs no switch of its own.
+
+The star column draws a **gold** star on each zone and subzone's best per hour (`FarmModel.BestPerZone`)
+and a **blue** one (`sem.info`, #53) on the one best of all the sessions listed (`FarmModel.BestOverall`:
+after the zone filter, at the list's price and basis, from `MIN_RATE_SEC` active seconds, a tie to the
+earlier session). The overall best is always its place's best too, so that row carries both, gold
+first so the gold stars keep one column, blue beside it (`FT.Star`); the column is 36 px for the pair.
+The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Farm Insights
+**best per hour** tile reads the same `FarmModel.BestOverall` and draws the blue star before its rate,
+so the tile and the star always name one session. Exported, a blue-starred row's Best reads `best
+overall`. A session saved before #51 has no subzone, so it is its zone's own place: it
+takes no star from a subzoned session in the same zone, nor gives one. The footer's star line reads
+"<gold> best per hour in its zone and subzone. <blue> best per hour of all the sessions listed", and the Farm tab's Zone column, its Zone filter
 (`Farm:Zones`), its Search and the row tooltip's Zone line read the same place. A Farm-tab saved view whose Zone pick was saved before #51 holds a bare zone
 name, so it matches only that zone's sessions with no subzone (those saved before #51); sessions
 saved since file under `Zone - Subzone` and fall outside it until the view is saved again with the
 new pick. Zone is the flexible
 column, so it takes the spare width and
 cuts with an ellipsis only when narrow. The list is handed its width (the window less its sides), as
-the Details window's are. Every second row is striped. Two hint lines close the window (click for
-the summary, double-click for the record, right-click to rename or delete, the star). On an install
-without the library's dropdown the filter is not drawn and the list shows every zone.
+the Details window's are. Every second row is striped. Three hint lines close the window (click for
+the summary, double-click for the record; right-click to rename or delete, a header click folds; the
+two stars). On an install without the library's dropdown neither dropdown is drawn and the list shows
+every zone, ungrouped.
+
+**Groups** (#53). Grouped, the list lays its sorted rows out under header rows (`FarmList`'s
+`arrange`, `FP.GroupEntries`): each header is drawn on the `list.header.bg` band in
+`list.header.text`, a chevron (right folded, down open), its label and its session count across Date
+and Zone, then its active time, total and per hour (the total over the time, a dash under
+`MIN_RATE_SEC`) in those columns, at the list's price and basis. **By zone** runs the zones A to Z;
+under each, its sessions with no subzone first, then each subzone as a header of its own, indented one
+step, A to Z. **By day** and **By week** run newest first; a day is the Date column's label (with the
+year when it is not this one), a week "Week of <Monday>". The list's sort holds within each group, and
+the zone filter applies before grouping. A header click folds or unfolds its group
+(`FP:ToggleSessionsGroup`, `FarmList`'s `onGroupClick`): the fold is the window's own state
+(`FP.sessionsCollapsed`, keyed by the mode and the group), and a folded zone keeps its subzones' folds.
+A header has no tooltip and opens nothing. `FarmList:Data()` answers the rows alone, never a header.
+The layout runs on each `SetData` or fold, never on a scroll: the bind still touches only the visible
+slice.
 
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
@@ -418,12 +522,15 @@ row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-3
 
 ## Insights (#48)
 
-The History window's **Farm** tab opens on **Sessions** (the list above). The switch on its header band
-turns it to **Insights**, a summary of the same sessions: one home for saved sessions and one set of
-filters. Insights honors the tab's Search, Character and Zone (the tab has no Date filter) and its
-Measure, and reads the HUD's Gross / Net (`settings.farm.hudBasis`), whose switch the band shows at its
-right end while Insights is up, writing the same row as the panel's and the docked list's switches.
-The switch is part of the tab's saved view (`farmView`, [schema.md](schema.md)).
+The History window's **Farm Insights** tab (order 60, right after **Farm**) sums the saved sessions.
+Until #54 it was the Farm tab's second view behind a **Sessions | Insights** switch on its band; #54
+made it a header tab of its own, and the Farm tab is now the sessions list alone. Farm Insights keeps
+its own Search, Character and Zone on the shared bar (the history filters are hidden on both farm tabs)
+and its own Measure (`farmMeasure` in its saved view, apart from the Farm tab's), and reads the HUD's
+Gross / Net (`settings.farm.hudBasis`), whose switch sits at the right end of its band, writing the same
+row as the panel's and the docked list's switches. The v25 schema step dropped the switch's stored
+`farmView` from saved Farm views, seeding a Farm Insights view from one that had opened on Insights
+([schema.md](schema.md)).
 
 `modules/FarmInsights.lua` is the pure half. `FI.Collect(store, kind, f, matches)` gathers the entries
 the filter passes (`FarmTab.Matches`), oldest first, each with the `{ store, char, id }` reference the
@@ -447,15 +554,17 @@ sessions `Farm:ActiveStore()` holds, so test mode's sample and a simulation's st
 `modules/FarmInsightsView.lua` draws it in a scroll frame: the five tiles and the trend through the
 Insights tab's `LibKa0s-Charts-1.0` context (`Analytics._newCharts`: the library's cards and a strip of
 columns, with a line in `sem.gold` across it at the average), then By zone, Top items and Money as
-`FarmList.Table`s (Top items' rows are `FarmDetails.TopRows`, the summary's). A By zone row's click puts
-its zone and subzone in the tab's Zone filter (`B:SetZoneSet`, through a table row's `onClick`); the best
-tile's click opens that session's summary. With nothing to sum the pane shows one line, "No saved farm
-sessions match the filters." The pane is built on the first refresh that finds Insights shown and
-redrawn only while it is on screen, from the Farm tab's own refreshes (the filter bar, Measure,
-`FARM_CHANGED` for finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat
-or while closed. Without the library it says the farm insights are unavailable, as the Insights tab
-does. Test mode and the per-tab view rule reopen the tab on its stock view, Sessions, as they reset the
-Measure. Smokes FARM-40 and FARM-41.
+`FarmList.Table`s (Top items' rows are `FarmDetails.TopRows`, the summary's). A By zone row's click
+(`FV.PickZone`, through a table row's `onClick`) selects the **Farm** tab and puts the insights' Search
+and Character and that zone and subzone on its bar (`B:SetZoneSet`), so the list holds the sessions the
+row counted; the best tile's click does the same for the best session's zone and opens its summary
+(#54). With nothing to sum the pane shows one line, "No saved farm sessions match the filters." The
+pane is built the first time the tab shows and redrawn only while it is on screen, from the tab's own
+refreshes (the filter bar, its Measure) and the Farm tab's coalesced bus refresh (`FARM_CHANGED` for
+finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat or while closed.
+Without the library it says the farm insights are unavailable, as the History Insights tab does. Test
+mode and the per-tab view rule reopen the tab on its stock view, as they reset the Measure. Smokes
+FARM-40, FARM-41 and FARM-44 to FARM-46 (with HIST-61).
 
 ## Tooltips (F23)
 
@@ -482,7 +591,7 @@ reads the descriptor at hover time. **While the addon stands down `FL.ShowTip` d
 | Details > Log | a line | `FD.LogTip`: an item or appearance line its item, a currency line or currency cost the currency, a reputation, experience or skill line a short text tooltip, a copper cost a short line; money, quest, death, zone and pause lines none, since the row says it all |
 | Sessions list, Farm tab | a row | `FT.RowTip`: the session's name over its zone, character (in its class color), date, start and end times, active time, and Vendor and AH per hour on the list's basis |
 
-The click hint is not in a row's tooltip any more: the sessions list's two hint lines and the Farm
+The click hint is not in a row's tooltip any more: the sessions list's hint lines and the Farm
 tab's header band carry it. Smoke FARM-32.
 
 ## Storage and caps
@@ -493,7 +602,15 @@ inside a free-text field becomes `/`. Thirteen kinds round-trip through `FarmMod
 passes `LOG_CAP + LOG_BATCH` (2,100), counting them in `logDropped`, and Finish trims it to exactly
 `LOG_CAP` (2,000). Totals never come from the log, so a trim changes no total.
 
-`Farm.EstimateBytes(s)` is `256 + 60·log lines + 90·items + 40·(currencies + costs + zones + subzones)`, about
+**Kills** (LH-FK) are packed the same way, one string per kill in `s.kills`:
+`<t>|<npc>|<name>|<place>|<copper>|<xp>|<looted>|<id:qty;id:qty>`, `place` an index into
+`s.killPlaces` (`"zone\tsubzone"` strings). They are capped as the log is: `C.FARM.KILL_BATCH` (100)
+oldest trimmed past `KILL_CAP + KILL_BATCH` (2,100) while open, counted in `killsDropped`, exactly
+`KILL_CAP` (2,000) at Finish; the tab's note then reads `Showing the most recent 2,000 kills.` The
+attribution's runtime (the corpse map, the live claims, the name cache) is never saved; a reload
+starts it empty, so a loot window open across a reload attributes to Unknown creature.
+
+`Farm.EstimateBytes(s)` is `256 + 60·log lines + 50·kills + 90·items + 40·(currencies + costs + zones + subzones)`, about
 110 KB for a full log, and a one-hour session writes a few hundred lines. `Farm:StorageStats()` sums it
 over every character's sessions, open ones included, and the General page's storage readout prints
 `Farm sessions: N (~X)` under the history line.
@@ -510,7 +627,7 @@ stop; each swap calls `Farm:OnStoreSwapped()` (Reconcile, then `FARM_CHANGED("st
 simulation `Store()` is the session store, so a live open session is never written and its idle
 ticker is down; `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
 and loot windows and is dropped unsaved at the stop. The panel shows it with the cyan Sim mode strip
-(the minimized panel wears the title badge instead). Farm's five event rows are absorbed by the
+(the minimized panel wears the title badge instead). Farm's seven event rows are absorbed by the
 simulator's filter, so the simulated world's deliveries reach it through `NS.DeliverAll`.
 `tests/test_sim_store.lua` pins the saved `db.global.farm` byte-identical across every scenario, and a
 sim session tallying exactly the gains the feed sent.
@@ -522,7 +639,8 @@ alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Bui
 finished sessions over the History sample's characters, over six days, in Isle of Dorn three times,
 the Ringing Deeps twice and Hallowfall once, each filed under a subzone (`subSec` and
 `primarySubzone`, named for its place, #51 F80; Isle of Dorn two of them, so four stars) and carrying
-40 log lines, built from a fixed seed so two builds for one time are equal. The
+40 log lines and 14 kills (twelve looted, sharing out its Kill items and money, and two seen by
+the experience line alone; LH-FK), built from a fixed seed so two builds for one time are equal. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
@@ -549,6 +667,6 @@ samples with it.
   [tooltip-placement.md](tooltip-placement.md) and [browser.md](browser.md) for the Farm tab.
 - The `/lh farm` verb and the key bindings: [slash-dispatch.md](slash-dispatch.md),
   [ARCHITECTURE.md](ARCHITECTURE.md#key-bindings).
-- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain` and `farmWindow`:
+- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain`, `farmWindow` and `farmKill`:
   [performance.md](performance.md). The event census: [combat-path-sweep.md](combat-path-sweep.md).
 - The in-game checks: [smoke-tests.md](smoke-tests.md#farm-mode).

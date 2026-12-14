@@ -271,8 +271,8 @@ function ST.ValidLayouts(v)
   return true
 end
 
--- The Icon subsection (#43, F47), shared by every toast icon on the feed: Show icon, then Size, Zoom and
--- Opacity, grayed while it is off (options-ui-§22), then the canonical border block (options-ui-§16) on
+-- The Icon subsection (#43, F47), shared by every toast icon on the feed: Show icon, then Use the item's
+-- icon (#57), Size, Zoom and Opacity, grayed while it is off (options-ui-§22), then the canonical border block (options-ui-§16) on
 -- the `icon…` leaves (`keys`), following the skin's icon border family (`fromSkin = "icon"`: the style
 -- companion governs the thickness too), with Use the quality color after it. The block itself stays
 -- live under Show icon off, as the Countdown tab's bar block does under its switch.
@@ -285,6 +285,9 @@ local function iconRows(out, fid)
   end
   out[#out + 1] = row(fid, "Style", "Icon", "iconShow", { type = "bool", label = "Show icon",
     tooltip = "Draw each toast's icon. Off, no icon is drawn and the text takes its width." })
+  needsIcon("itemIcon", { type = "bool", label = "Use the item's icon",
+    tooltip = "Item and appearance toasts show the item's own icon. Off, an item shows a bag and an appearance "
+      .. "its kind's icon." })
   needsIcon("iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
     tooltip = "The icon's edge." })
   needsIcon("iconZoom", { type = "number", min = 0, max = 0.3, step = 0.01, isPercent = true,

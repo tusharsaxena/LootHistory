@@ -52,9 +52,19 @@ function F.SignedCount(n) return signed(n or 0, tostring) end
 
 function F.SignedMoney(copper) return signed(copper or 0, NS.Util.FormatMoney) end
 
+--- While a simulation runs, the sample "you" (NS.SampleYouKey, LibKa0s#138) for the player's own key
+--- `h`, else nil: a simulated session draws the player's real name nowhere. The label only; the key
+--- `h` itself, and every "is this me" test on it, stays real.
+function F.SimSelfLabel(h)
+  local sim = NS.Sim
+  if not (h and sim and sim.IsActive and sim:IsActive()) then return nil end
+  if h ~= NS.Util.PlayerKey() then return nil end
+  return NS.SampleYouKey and NS.SampleYouKey() or nil
+end
+
 function F.HolderLabel(h)
   if h == C.WARBAND_HOLDER then return C.ACCOUNT.holder end   -- "Warband", or "Account" on WoW Forever
-  return h or ""
+  return F.SimSelfLabel(h) or h or ""
 end
 
 -- The "Type & SubType" group (P9, History and Holdings): (raw key part, label, order value) for a

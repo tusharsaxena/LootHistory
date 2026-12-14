@@ -46,6 +46,7 @@ so a relative path that resolved from one would be broken in the others.
 | `bindings_xml.lua` | `Kit.assertBindingsXml(path, opts)`, the `launcher-§6` Bindings.xml shape check: comments stripped, every Binding in `opts.category`, no `header=` or `default=`, names equal to `opts.commands` in order (strings or `NS.BINDINGS` records), each `BINDING_NAME_` global a non-empty string (equal to `opts.labels` where given) and the category global the brand; answers the list. Also `Kit.keybindThroughTab(row, slot, key, mods, mock)`, the `options-ui-§20` Keybindings tab driven as a player drives it, through `mock` when given (kit revision 68), else the mock `Kit.expose` recorded: a left click on the row's slot, then `key` (with `mods` held through `M.setModifiers`) run through `lib.__keybindListener`'s `OnKeyDown`; answers the row's outcome line. Slot 1 is the row's one key button; on a one-button row (OptionsKeybinds minor 4) slot 2 is the second key, the one a player sets on Options -> Keybindings, written through `lib.__keybindSet(command, 2, chord)` and the row repainted, answering `KEY_BOUND` or the refusal's words. Both published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 42) |
 | `glyphs.lua` | The display-glyph guard: `Kit.assertDisplayGlyphs(opts)` reads every tracked `.lua` file outside `libs/`, `tests/` and `tools/` and fails a string literal (escapes decoded, long strings and locale values included) carrying a character some shipped skin face cannot draw, leaving out comments, debug-log calls, `glyph: mono` / `glyph: data` lines and `\|T` / `\|A` texture markup; `Kit.assertGlyphSafe(s, label)` checks one string, `Kit.glyphUnsafe(s)` lists the characters, `Kit.scanGlyphSource(text, path, opts)` scans one chunk. The safe set (ASCII and the code points every face in `LibKa0s/media/fonts` draws) is the generated block LibKa0s's `tools/glyph_safe_set.py` writes. Published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 45) |
 | `flush_notes.lua` | The flush-note check: `Kit.flushNotes(container [, allow [, isSpacer]])` lists every text child of `container` (a `Label` or `InteractiveLabel`) whose next sibling is not text, not a `Heading` and not a spacer LibKa0s-Options-1.0's `O.AddSpacer` made, each `{ index, text, next }`; empty is a clean page. `allow` is a set of texts ruled to sit flush; `isSpacer` overrides the predicate, which defaults to the library's `lib.__isSpacer` (OptionsWidgets minor 47) and, with no such copy, recognizes nothing, so the check fails rather than passing silently. Published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 72, LibKa0s#127) |
+| `real_name.lua` | The real-name check: `Kit.guardRealName(M [, opts])` puts a sentinel identity (`Kit.REAL_NAME`) behind the player's name readers the mock set has (`UnitName`, `UnitNameUnmodified`, `UnitFullName`, `GetUnitName` for `"player"`, `GetRealmName`, `GetNormalizedRealmName`; Forever's surname too) and records every string later frames, `GameTooltip`, `UIParent` and watched frames are told to show, plus chat; `guard:leaks()` lists each one carrying a sentinel (`{ where, text, found }`), `guard:note`, `guard:watch` and `guard:restore` round it out. `Kit.assertNoRealName(M, fn [, opts])` wraps a fixture and fails on any leak. Published by `Kit.expose`. `framework.lua` loads it from its own folder; nothing else does (kit revision 75, LibKa0s#138) |
 | `vendor_sync.lua` | The consumer-side vendoring gate |
 | `run-automated-tests.sh` | The consolidated automated-test runner |
 | `test_eol.lua` | The line-ending gates, a kit suite |
@@ -63,7 +64,7 @@ so a relative path that resolved from one would be broken in the others.
 | `skin_switch.lua` | The probe skin, the setter spies and the two passes `test_skin_switch.lua` loads from its own folder (kit revision 50; each setter family on its own, the StatusBar fill check and `expect` / `hold` / `clear` from 58) |
 | `README.md` | This file |
 
-They vendor as one folder. A copy that leaves out `asserts.lua`, `inventory.lua`, `secrets.lua`, `latch.lua`, `bindings_xml.lua`, `glyphs.lua`, `flush_notes.lua`, `client_globals.lua`, `client_globals_live.lua`, `client_globals_forever.lua`, `mock_ace.lua`, `mock_record.lua`,
+They vendor as one folder. A copy that leaves out `asserts.lua`, `inventory.lua`, `secrets.lua`, `latch.lua`, `bindings_xml.lua`, `glyphs.lua`, `flush_notes.lua`, `real_name.lua`, `client_globals.lua`, `client_globals_live.lua`, `client_globals_forever.lua`, `mock_ace.lua`, `mock_record.lua`,
 `mock_events.lua`, `mock_resize.lua`, `mock_lines.lua`, `prose_lists.lua`, `prose_coverage.lua`, `prose_selftests.lua`,
 `skin_values.lua`, `skin_switch.lua`, `toc_paths.lua` or `lizard_sighted.lua` fails at load rather than passing over nothing; without `lizard_sighted.lua` the
 runner's complexity suite is a skip.
@@ -862,6 +863,30 @@ passing that group. A caption that sits on its control on purpose goes in the se
 `{ ["<its text>"] = true }`. Spacers are recognized by the library's record, never by shape (a host's
 holder is a `SimpleGroup` with a fixed height too), so a harness without LibKa0s-Options-1.0 minor 47
 reads every gap as missing.
+
+## The player's real name in a test or sim fixture
+
+LibKa0s-Sim-1.0 minor 9 gives the sample "you" (`Sim.SampleYou(client)`, and
+`Sim.SampleYouAs(client, classFile, spec)` with the player's real class and spec) for every place a
+test or sim mode would name the player; the kit ships the check that it was not forgotten from
+**revision 75** as `Kit.assertNoRealName` (`real_name.lua`, published by `Kit.expose`). One case per
+fixture that has test or sim mode on, written red before the swap:
+
+```lua
+test("the raid sim never shows the player's real name", function()
+  local M = buildMocks()
+  T.assertNoRealName(M, function()     -- install before loading code that caches UnitName
+    loadAddon(M)
+    NS.SimHost:Start("raid")
+  end)
+end)
+```
+
+The mock's own stand-in name (`"Testchar"`) is one no assertion would flag, so the guard answers a
+sentinel instead and reports where it surfaced. A string from a sink the recorder cannot see (a
+host's own console, a row drawn by hand) is handed to `guard:note(where, text)`; a frame built before
+install, to `guard:watch(frame)`. Real reads stay real outside test and sim mode, so only that span is
+wrapped.
 
 ## What an addon's `tests/wow_mock.lua` looks like
 

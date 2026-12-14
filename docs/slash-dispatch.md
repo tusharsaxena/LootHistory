@@ -94,8 +94,9 @@ one-line host wiring `LibKa0s-Sim-1.0` documents, `function(rest) NS.Sim:RunVerb
 the grammar, the lines and the help are the library's and the panel's clicks run the same verbs:
 
 - bare `/lh sim`: the status line, the usage, then the step panel;
-- `start <scenario>`: one of `loot`, `key`, `vendor`, `ah`, `bank`, `social` (exact, else ignoring
-  case), after the host's refusals; with no name, the usage;
+- `start <scenario>`: one of `loot`, `key`, `vendor`, `ah`, `bank`, `social`, `craft` (exact, else
+  ignoring case), after the host's refusals; with no name, the usage. `key` is Retail only: WoW Forever
+  has no Mythic+, so it is not offered there;
 - `run`, `step`, `pause`, `resume`, `restart`: the timeline controls; `step` on a settling ledger
   prints the gate's line and does not advance;
 - `stop`, `status`, `panel` (toggle the panel);

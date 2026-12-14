@@ -39,10 +39,7 @@ test("HoldingsTab: character filter narrows holders", function()
   end
 end)
 
-test("HoldingsTab: container and age formatting", function()
-  -- The Warband split is Retail-only (R1): WoW Forever has no warband tabs, so it never shows one.
-  assertEqual(NS.HoldingsTab.FormatContainers({ tabs = 100, bags = 12, bank = 40 }),
-    T.forever and "Bags 12 · Bank 40" or "Bags 12 · Bank 40 · Warband 100")
+test("HoldingsTab: age formatting", function()
   assertEqual(NS.HoldingsTab.FormatAge(1000, 1030), "now")
   assertEqual(NS.HoldingsTab.FormatAge(1000, 1000 + 3 * 3600), "3 h")
   assertEqual(NS.HoldingsTab.FormatAge(1000, 1000 + 2 * 86400), "2 d")
@@ -316,38 +313,197 @@ test("HoldingsTab: header sorts by every column and a second click flips the dir
   if not ok then error(err, 0) end
 end)
 
-test("HoldingsTab: columns hide right to left as the pane narrows; Name, Total and Value stay", function()
+test("HoldingsTab: columns drop as the pane narrows: iLvl, Last seen, Value, then the rarest location; Name and Total stay (#56)", function()
   local HT = NS.HoldingsTab
-  local function keys(w)
+  local function keys(w, present)
     local out = {}
-    for _, c in ipairs(HT.ColumnLayout(w)) do out[#out + 1] = c.key end
+    for _, c in ipairs(HT.ColumnLayout(w, present)) do out[#out + 1] = c.key end
     return table.concat(out, ",")
   end
-  assertEqual(keys(2000), "name,ilvl,quality,type,subtype,ah,total,value")
-  local narrow = keys(1)
-  assertEqual(narrow, "name,total,value")
-  -- Somewhere between, AH price goes before SubType, SubType before Type, and so on.
-  local prev = 8
-  for w = 2000, 1, -10 do
-    local n = #HT.ColumnLayout(w)
-    assertTrue(n <= prev, "a narrower pane showed more columns")
-    prev = n
-    local s = keys(w)
-    if not s:find("subtype", 1, true) then assertTrue(not s:find(",ah,", 1, true), "AH stayed after SubType went") end
-    if not s:find(",type,", 1, true) then assertTrue(not s:find("subtype", 1, true), "SubType stayed after Type went") end
+  local locs = table.concat(HT.LOCATIONS, ",")
+  assertEqual(keys(2000), "name,ilvl," .. locs .. ",total,value,seen", "nil present = every column")
+  assertEqual(keys(1), "name,total")
+  -- The drop order, read off the widths where each column goes.
+  local order, prev = {}, {}
+  for _, c in ipairs(HT.ColumnLayout(2000)) do prev[c.key] = true end
+  for w = 2000, 1, -2 do
+    local now = {}
+    for _, c in ipairs(HT.ColumnLayout(w)) do now[c.key] = true end
+    for k in pairs(prev) do if not now[k] then order[#order + 1] = k end end
+    for k in pairs(now) do assertTrue(prev[k], "a narrower pane brought back " .. k) end
+    prev = now
   end
+  local want = T.forever and "ilvl,seen,value,auctions,mail,equipped,bank,bags"
+    or "ilvl,seen,value,auctions,mail,equipped,tabs,bank,bags"
+  assertEqual(table.concat(order, ","), want)
+  -- With a narrow present set, the absent conditional columns never take room.
+  assertEqual(keys(2000, { bags = true }), "name,bags,total,value,seen")
+  assertEqual(keys(2000, {}), "name,total,value,seen")
+end)
+
+test("HoldingsTab: the column set per client: a location per container, no Quality, Type, SubType or AH price (#56)", function()
+  local HT = NS.HoldingsTab
+  local names = {}
+  for _, c in ipairs(HT.COLUMNS) do names[#names + 1] = c.label end
+  assertEqual(table.concat(names, ","), T.forever
+    and "Name,iLvl,Bags,Bank,Mail,Auctions,Equipped,Total,Value,Last seen"
+    or "Name,iLvl,Bags,Bank,Warband bank,Mail,Auctions,Equipped,Total,Value,Last seen")
+  for _, c in ipairs(HT.COLUMNS) do assertTrue(c.desc and c.desc ~= "", c.key .. " has a header description") end
+end)
+
+-- Every location filled for one item: A holds it in bags, bank, mail, auctions and worn; the
+-- warband (Retail) in its tabs.
+local function seedLocations()
+  NS.db.global.holdings = {}
+  NS.Holdings:ApplyContainer("A-Realm", "bags", { [7] = 3 }, { [7] = "|Hitem:7|h[Apple]|h" }, 100)
+  NS.Holdings:ApplyContainer("A-Realm", "bank", { [7] = 4 }, {}, 90)
+  NS.Holdings:ApplyContainer("A-Realm", "mail", { [7] = 5 }, {}, 80)
+  NS.Holdings:ApplyContainer("A-Realm", "auctions", { [7] = 6 }, {}, 70)
+  NS.Holdings:ApplyContainer("A-Realm", "equipped", { [7] = 1 }, {}, 60)
+  NS.Holdings:ApplyContainer("B-Realm", "bags", { [7] = 2 }, {}, 50)
+  if not T.forever then NS.Holdings:ApplyContainer(NS.Constants.WARBAND_HOLDER, "tabs", { [7] = 7 }, {}, 40) end
+  NS.Holdings:ApplyMoney("A-Realm", 10000, 100)
+end
+
+test("HoldingsTab: an item line sums each location over its holders; holder lines carry their own, and both add up to Total (#56)", function()
+  keep(function()
+    seedLocations()
+    local HT = NS.HoldingsTab
+    local lines = HT.BuildModel({}, { ["i:7"] = true }, "name")
+    local thing, holders = nil, {}
+    for _, l in ipairs(lines) do
+      if l.kind == "thing" and l.key == "i:7" then thing = l end
+      if l.kind == "holder" and l.key == "i:7" then holders[l.holder] = l end
+    end
+    assertEqual(thing.containers.bags, 5); assertEqual(thing.containers.bank, 4)
+    assertEqual(thing.containers.mail, 5); assertEqual(thing.containers.auctions, 6)
+    assertEqual(thing.containers.equipped, 1)
+    assertEqual(thing.containers.tabs, (not T.forever) and 7 or nil)
+    local sum = 0
+    for _, n in pairs(thing.containers) do sum = sum + n end
+    assertEqual(sum, thing.total, "the item's locations add up to its Total")
+    local a = holders["A-Realm"]
+    assertEqual(a.containers.bags + a.containers.bank + a.containers.mail + a.containers.auctions
+      + a.containers.equipped, a.count, "a holder's locations add up to its count")
+    assertEqual(holders["B-Realm"].containers.bags, 2)
+    local holderTotal = 0
+    for _, h in pairs(holders) do holderTotal = holderTotal + h.count end
+    assertEqual(holderTotal, thing.total, "the holders add up to the item's Total")
+    -- Every location this client has is present; gold adds none.
+    local present = HT.PresentColumns(lines)
+    for _, c in ipairs(HT.LOCATIONS) do assertTrue(present[c], c .. " present") end
+    assertEqual(present.ilvl, nil, "no gear listed, so no iLvl column")
+    -- Gold has no split: its line carries none, so its location cells read blank.
+    for _, l in ipairs(lines) do if l.kind == "thing" and l.key == "g" then assertEqual(l.containers, nil) end end
+  end)
+end)
+
+test("HoldingsTab: only the locations someone holds appear, and iLvl only with gear listed (#56)", function()
+  keep(function()
+    seed()   -- A: bags 2, B: bank 9, gold
+    local HT = NS.HoldingsTab
+    local present = HT.PresentColumns(HT.BuildModel({}, {}, "name"))
+    assertTrue(present.bags and present.bank, "bags and bank held")
+    assertEqual(present.mail, nil); assertEqual(present.equipped, nil); assertEqual(present.auctions, nil)
+    assertEqual(present.tabs, nil); assertEqual(present.ilvl, nil)
+    -- A collapsed group still counts: folding never reflows the table.
+    local grouped = HT.BuildModel({}, {}, "name", nil, "type", setmetatable({}, { __index = function() return true end }))
+    assertTrue(HT.PresentColumns(grouped).bank, "a collapsed group's locations still count")
+    withGear(function()
+      seed()
+      assertTrue(HT.PresentColumns(HT.BuildModel({}, {}, "name")).ilvl, "gear listed brings iLvl")
+    end)
+  end)
+end)
+
+test("HoldingsTab: a holder line's Value is its share; Last seen sits on holder lines, and on a thing line only under Character (#56)", function()
+  withGear(function() keep(function()
+    seed()
+    local HT = NS.HoldingsTab
+    local lines = HT.BuildModel({}, { ["i:7"] = true }, "name")
+    local thing, shares = nil, 0
+    for _, l in ipairs(lines) do
+      if l.kind == "thing" and l.key == "i:7" then thing = l end
+      if l.kind == "holder" and l.key == "i:7" then
+        assertEqual(l.value, 1234 * l.count, l.holder .. "'s value is its count at the unit price")
+        shares = shares + l.value
+      end
+    end
+    assertEqual(shares, thing.value, "the shares add up to the item's Value")
+    assertEqual(thing.seenAt, nil, "an all-holder line leaves Last seen to its holders")
+    for _, l in ipairs(HT.BuildModel({}, {}, "name", nil, "char", {})) do
+      if l.kind == "thing" and l.key == "i:7" then
+        assertEqual(l.seenAt, l.holder == "A-Realm" and 100 or 50, "the holder's own scan")
+        assertEqual(l.containers[l.holder == "A-Realm" and "bags" or "bank"], l.total, "the holder's own split")
+      end
+    end
+  end) end)
+end)
+
+test("HoldingsTab: a location column and Last seen sort the list (#56)", function()
+  keep(function()
+    NS.db.global.holdings = {}
+    NS.Holdings:ApplyContainer("A-Realm", "bags", { [7] = 2, [8] = 9 }, {}, 100)
+    NS.Holdings:ApplyContainer("A-Realm", "bank", { [7] = 20 }, {}, 50)
+    local HT = NS.HoldingsTab
+    local function order(key)
+      local out = {}
+      for _, l in ipairs(HT.BuildModel({}, {}, key)) do out[#out + 1] = l.key end
+      return table.concat(out, ",")
+    end
+    assertEqual(order("bags"), "i:8,i:7", "Bags descending first")
+    assertEqual(order("bank"), "i:7,i:8", "Bank descending first")
+    assertEqual(order("seen"), "i:8,i:7", "the freshest oldest-scan first")
+  end)
+end)
+
+test("HoldingsTab: the pane binds a location cell per column: a count, a dash where none is, blank for gold (#56)", function()
+  keep(function()
+    seed()
+    local HT = NS.HoldingsTab
+    local scroll, savedWidth
+    local ok, err = pcall(function()
+      NS.Browser:Show(); NS.Browser:SelectTab("Holdings"); NS.Browser:SetCharSet(nil)
+      HT.expanded = { ["i:7"] = true }
+      scroll = HT.scroll; savedWidth = rawget(scroll, "GetWidth")
+      HT.scroll.GetWidth = function() return 2000 end
+      HT:Refresh()
+      local seen = {}
+      for _, row in ipairs(HT:Rows()) do
+        local l = row.line
+        local function cell(k) return row.cells[k]:GetText() end
+        if l.kind == "thing" and l.key == "i:7" then
+          seen.thing = true
+          assertEqual(cell("bags"), "2"); assertEqual(cell("bank"), "9"); assertEqual(cell("total"), "11")
+          assertEqual(cell("seen"), "")
+        elseif l.kind == "thing" and l.key == "g" then
+          seen.gold = true
+          assertEqual(cell("bags"), ""); assertEqual(cell("bank"), "")
+        elseif l.kind == "holder" and l.holder == "B-Realm" then
+          seen.holder = true
+          assertEqual(cell("bank"), "9"); assertEqual(cell("bags"), "\226\128\147")
+          assertTrue(cell("seen") ~= "", "a holder line shows its age")
+        end
+      end
+      assertTrue(seen.thing and seen.gold and seen.holder, "every row kind bound")
+    end)
+    HT.expanded = {}
+    if scroll then scroll.GetWidth = savedWidth end
+    NS.Browser:SelectTab("History"); NS.Browser._forgetLive("Holdings"); NS.Browser:Hide()
+    if not ok then error(err, 0) end
+  end)
 end)
 
 -- Record GameTooltip's calls for the length of `fn`.
 local function recordTooltip(fn)
   local tt, calls, saved = mocks.GameTooltip, {}, {}
-  for _, m in ipairs({ "SetOwner", "SetHyperlink", "SetCurrencyByID", "AddLine", "Show", "Hide" }) do
+  for _, m in ipairs({ "SetOwner", "SetHyperlink", "SetCurrencyByID", "AddLine", "AddDoubleLine", "Show", "Hide" }) do
     saved[m] = rawget(tt, m)
     tt[m] = function(_, a) calls[#calls + 1] = m .. "(" .. tostring(a) .. ")"; return tt end
   end
   local ok, err = pcall(fn)
   for m, f in pairs(saved) do tt[m] = f end
-  for _, m in ipairs({ "SetOwner", "SetHyperlink", "SetCurrencyByID", "AddLine", "Show", "Hide" }) do
+  for _, m in ipairs({ "SetOwner", "SetHyperlink", "SetCurrencyByID", "AddLine", "AddDoubleLine", "Show", "Hide" }) do
     if saved[m] == nil then tt[m] = nil end
   end
   if not ok then error(err, 0) end
@@ -362,6 +518,10 @@ test("HoldingsTab: hovering a thing shows the right tooltip for an item, a curre
   assertTrue(got:find("SetHyperlink(|Hitem:7|h[Apple]|h)", 1, true) ~= nil, got)
   got = recordTooltip(function() HT.ShowTooltip(owner, { kind = "thing", thingKind = "ITEM", id = 7 }) end)
   assertTrue(got:find("SetHyperlink(item:7)", 1, true) ~= nil, got)
+  assertTrue(got:find("AddDoubleLine", 1, true) == nil, "no AH price, no line")
+  -- The AH price left the table for the item's tooltip (#56): one line under the item's own.
+  got = recordTooltip(function() HT.ShowTooltip(owner, { kind = "thing", thingKind = "ITEM", id = 7, ahUnit = 568 }) end)
+  assertTrue(got:find("SetHyperlink(item:7)", 1, true) < got:find("AddDoubleLine(AH price)", 1, true), got)
   got = recordTooltip(function() HT.ShowTooltip(owner, { kind = "thing", thingKind = "CURRENCY", id = 3008 }) end)
   assertTrue(got:find("SetCurrencyByID(3008)", 1, true) ~= nil, got)
   got = recordTooltip(function()
@@ -385,13 +545,15 @@ test("HoldingsTab: the pane's rows hover and leave through the tooltip; the head
     -- The kit's frames measure 0 wide; a wide pane is asked for, so every column is laid out.
     HT.scroll.GetWidth = function() return 2000 end
     HT:Refresh()
-    -- Header: one cell per column, each carrying its own label, the sorted one with its arrow.
+    -- Header: one cell per laid-out column (the seed holds bags and bank, no gear), each carrying
+    -- its own label, the sorted one with its arrow.
     local texts = HT:HeaderLabels()
-    assertEqual(#texts, #HT.COLUMNS)
-    for i, col in ipairs(HT.COLUMNS) do
+    local layout = HT.ColumnLayout(2000, { bags = true, bank = true })
+    assertEqual(#texts, #layout)
+    for i, c in ipairs(layout) do
       local plain = texts[i]:gsub("%s*|T.-|t", "")
-      assertEqual(plain, col.label)
-      assertEqual(texts[i] ~= col.label, col.key == "name", col.key .. " arrow")
+      assertEqual(plain, c.col.label)
+      assertEqual(texts[i] ~= c.col.label, c.key == "name", c.key .. " arrow")
     end
     -- Rows: every acquired row hovers without error, gold included, and leaving hides the tooltip.
     local rows = HT:Rows()
@@ -693,7 +855,10 @@ test("B:ShowHolding on the real window opens Holdings searched by the item's nam
       local ok, err = pcall(function()
         assertTrue(B:ShowHolding(7), "the tab opened")
         assertEqual(B:ActiveTab(), "Holdings")
-        assertEqual(B:CurrentFilter("Holdings").text, NS.Holdings:Describe("i:7").name, "Search names the item")
+        local f = B:CurrentFilter("Holdings")
+        assertEqual(f.thing, "i:7", "the id filter names the item (#55)")
+        assertEqual(f.text, nil, "no substring search under the id filter")
+        assertEqual(B._search:GetText(), NS.Holdings:Describe("i:7").name .. " (exact)", "Search reads the label")
         assertTrue(HT.expanded["i:7"], "its row is open")
         HT.expanded = {}
         B:SetSearchText("")
@@ -724,7 +889,7 @@ test("B:ShowHolding clears the Holdings filters that would hide the item, and ke
       local f = B:CurrentFilter("Holdings")
       assertEqual(f.quality, nil, "the quality pick is cleared")
       assertEqual(f.char, nil, "every character")
-      assertEqual(f.text, NS.Holdings:Describe("i:7").name)
+      assertEqual(f.thing, "i:7")
       assertEqual(HT.groupBy, "quality", "the group stays")
       local found = false
       local rows = HT:Rows()
@@ -735,6 +900,112 @@ test("B:ShowHolding clears the Holdings filters that would hide the item, and ke
       assertTrue(found, "the item's row is on the list")
     end)
     HT.expanded, HT.groupBy = saved, savedGroup
+    B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+    if not ok then error(err, 0) end
+  end)
+end)
+
+-- ── #55: the binding's id filter, not a name substring ────────────────────────────────────────────
+
+-- Apple (7) and Apple Pie (8): one name a prefix of the other, as Thick Leather and Thick Leather
+-- Ammo Pouch are in the issue. The items are named through Compat.GetItemInfo, put back after `fn`.
+local function withPrefixPair(fn)
+  local C = NS.Compat
+  local savedInfo = C.GetItemInfo
+  local names = { [7] = "Apple", [8] = "Apple Pie" }
+  C.GetItemInfo = function(x)
+    local id = tonumber(tostring(x):match("item:(%d+)") or x)
+    return nil, names[id], 1
+  end
+  local ok, err = pcall(function()
+    keep(function()
+      NS.db.global.holdings = {}
+      NS.Holdings:ApplyContainer("A-Realm", "bags", { [7] = 2, [8] = 1 },
+        { [7] = "|Hitem:7|h[Apple]|h", [8] = "|Hitem:8|h[Apple Pie]|h" }, 100)
+      fn()
+    end)
+  end)
+  C.GetItemInfo = savedInfo
+  if not ok then error(err, 0) end
+end
+
+local function listedThings(HT)
+  local keys, rows = {}, HT:Rows()
+  for i = 1, HT:VisibleRowCount() do
+    local l = rows[i] and rows[i].line
+    if l and l.kind == "thing" then keys[#keys + 1] = l.key end
+  end
+  table.sort(keys)
+  return table.concat(keys, ",")
+end
+
+test("Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)", function()
+  withPrefixPair(function()
+    local only = NS.Holdings:Search({ thing = "i:7", text = "Pie" })
+    assertEqual(#only, 1, "one thing")
+    assertEqual(only[1].key, "i:7", "the thing itself, the text set aside")
+    assertEqual(#NS.Holdings:Search({ text = "Apple" }), 2, "a typed name matches both")
+    assertEqual(#NS.Holdings:Search({ thing = "i:99" }), 0, "a thing nobody holds lists nothing")
+  end)
+end)
+
+test("B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)",
+  function()
+    -- red under: the name in Search (Apple Pie listed under Apple), a box echo of the label that drops
+    -- the filter, or a typed search / Clear that leaves the id filter behind.
+    withPrefixPair(function()
+      local HT, B = NS.HoldingsTab, NS.Browser
+      local saved = HT.expanded
+      HT.expanded = {}
+      local ok, err = pcall(function()
+        assertTrue(B:ShowHolding(7), "the tab opened")
+        assertEqual(listedThings(HT), "i:7", "only the item, not Apple Pie")
+        assertTrue(HT.expanded["i:7"], "its row is open")
+        -- The box echoing its own label (the client fires OnTextChanged from SetText) keeps the filter.
+        B._onSearchText("Apple (exact)")
+        assertEqual(B:CurrentFilter().thing, "i:7", "the echo keeps the id filter")
+        -- A tab switch parks and restores it.
+        B:SelectTab("History"); B:SelectTab("Holdings")
+        assertEqual(B:CurrentFilter().thing, "i:7", "parked with the tab")
+        assertEqual(listedThings(HT), "i:7")
+        -- Typing replaces it with the ordinary substring search.
+        assertTrue(B:SetSearchText("Apple"), "the filter changed")
+        local f = B:CurrentFilter()
+        assertEqual(f.thing, nil, "typing drops the id filter")
+        assertEqual(f.text, "Apple")
+        assertEqual(listedThings(HT), "i:7,i:8", "a typed name matches both")
+        -- Clear and Reset drop it too.
+        B:ShowHolding(7)
+        B:ClearFilters()
+        assertEqual(B:CurrentFilter().thing, nil, "Clear drops the id filter")
+        B:ShowHolding(7)
+        B:ResetView(true)
+        assertEqual(B:CurrentFilter().thing, nil, "Reset drops the id filter")
+        -- An emptied box drops it.
+        B:ShowHolding(7)
+        B:SetSearchText("")
+        assertEqual(B:CurrentFilter().thing, nil, "an empty box drops the id filter")
+      end)
+      HT.expanded = saved
+      B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+      if not ok then error(err, 0) end
+    end)
+  end)
+
+test("Save never stores the binding's id filter: the view keeps the plain name (#55)", function()
+  withPrefixPair(function()
+    local B = NS.Browser
+    local p = NS.db.profile
+    local savedViews = NS.Util.DeepCopy(p.savedViews)
+    local ok, err = pcall(function()
+      B:ShowHolding(7)
+      B:SaveView()
+      local v = p.savedViews.Holdings
+      assertEqual(v.thingKey, nil, "no transient key in the saved view")
+      assertEqual(v.search, "Apple", "the plain name, a substring search")
+      assertEqual(B:CurrentFilter().thing, "i:7", "saving leaves the live filter on the bar")
+    end)
+    p.savedViews = savedViews
     B:SetSearchText(""); B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
     if not ok then error(err, 0) end
   end)

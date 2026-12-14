@@ -295,8 +295,11 @@ end
 -- piece's subclass is the reference instead (T13).
 C.CLASS_ARMOR = { WARRIOR = 4, PALADIN = 4, DEATHKNIGHT = 4, HUNTER = 3, SHAMAN = 3, EVOKER = 3, ROGUE = 2,
                   DRUID = 2, MONK = 2, DEMONHUNTER = 2, PRIEST = 1, MAGE = 1, WARLOCK = 1 }
--- The icon of a kind that has no item or currency icon of its own (game art, toast spec §7.4).
+-- The icon of a kind that has no item or currency icon of its own (game art, toast spec §7.4). ITEM's
+-- is the generic bag an item toast draws while its feed's Use the item's icon is off (#57); it is no
+-- layout pick (ToastLayout.ICON_KINDS leaves ITEM out).
 C.TOAST_KIND_ICON = {
+  ITEM       = "Interface\\Icons\\INV_Misc_Bag_08",
   GOLD       = "Interface\\Icons\\INV_Misc_Coin_01",
   REPUTATION = "Interface\\Icons\\Achievement_Reputation_01",
   APPEARANCE = "Interface\\Icons\\INV_Chest_Cloth_17",
@@ -304,6 +307,9 @@ C.TOAST_KIND_ICON = {
   SKILL      = "Interface\\Icons\\INV_Misc_Book_09",
 }
 C.TOAST_ICON_UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark"
+-- How many times a toast asks the client for one item's data while its icon is missing (#57), until the
+-- stand-down: an item whose data arrives with no icon stops being asked.
+C.TOAST_ICON_TRIES = 3
 -- The Toasts page's value lists (toast spec §9.3), each the array form { { value, text } } in the
 -- order the dropdown draws. Stored values are the Feed's own words (slots, sides, enter) or this
 -- addon's (grow, price, background type); no getter maps them but grow (M.LayoutFor).
@@ -354,6 +360,10 @@ C.BLIZZ_ALERT_EVENTS = { "SHOW_LOOT_TOAST", "SHOW_LOOT_TOAST_UPGRADE", "SHOW_LOO
 C.FARM = {
   STALE_SEC = 1800, INTENT_TTL = 30, IDLE_TICK = 30,
   LOG_CAP = 2000, LOG_BATCH = 100, MOB_RING = 256, MIN_RATE_SEC = 60,
+  -- The Kills tab's record (LH-FK, modules/FarmKills.lua): KILL_CAP/KILL_BATCH cap it as the log is
+  -- capped; KILL_MATCH_SEC is how far apart an experience line and its corpse's loot window may be
+  -- and still be one kill; KILL_CLAIM_SEC how long a kill window's slots wait for their loot lines.
+  KILL_CAP = 2000, KILL_BATCH = 100, KILL_MATCH_SEC = 120, KILL_CLAIM_SEC = 60,
   PRICE_DELAY = 1, PRICE_BATCH = 20, PRICE_TRIES = 5,
   -- The OUT gold reasons a session counts as its costs (D19, §5.6).
   COST_REASONS = { REPAIR = true, BUY = true, AH_POST_FEE = true },

@@ -52,11 +52,12 @@ if T.forever then
   for i = #SNAPSHOT, 1, -1 do if retailOnly[SNAPSHOT[i]] then table.remove(SNAPSHOT, i) end end
 end
 
--- The farm session's five rows (#39, farm spec §5.8), on its own two targets: registered only while
--- a session is open, so they are not in SNAPSHOT (no session is open here) and have their own case.
--- Both clients: Farm's ZONE_CHANGED_NEW_AREA is its own row, not Attribution's Retail-only one.
-local FARM_ROWS = { "farm:PLAYER_DEAD", "farm:ZONE_CHANGED", "farm:ZONE_CHANGED_INDOORS", "farm:ZONE_CHANGED_NEW_AREA",
-  "farmUnit:PLAYER_FLAGS_CHANGED:player" }
+-- The farm session's seven rows (#39, farm spec §5.8; the experience line and the target, LH-FK), on its
+-- own two targets: registered only while a session is open, so they are not in SNAPSHOT (no session is
+-- open here) and have their own case. Both clients: Farm's ZONE_CHANGED_NEW_AREA is its own row, not
+-- Attribution's Retail-only one.
+local FARM_ROWS = { "farm:CHAT_MSG_COMBAT_XP_GAIN", "farm:PLAYER_DEAD", "farm:PLAYER_TARGET_CHANGED", "farm:ZONE_CHANGED",
+  "farm:ZONE_CHANGED_INDOORS", "farm:ZONE_CHANGED_NEW_AREA", "farmUnit:PLAYER_FLAGS_CHANGED:player" }
 
 -- The shared bus also carries the lifecycle's own PLAYER_ENTERING_WORLD (core/LifecycleSetup.lua),
 -- which is not a capture event and has never been one of the four modules' registrations.
@@ -157,7 +158,7 @@ test("Dispatch: every capture registration comes from NS.EVENT_ROWS and the (tar
   assertEqual(table.concat(fromRows(), ","), live,
     "a live capture registration did not come out of NS.EVENT_ROWS (or a row claims one that is not live)")
   assertEqual(#(NS.EVENT_ROWS or {}), #SNAPSHOT + #FARM_ROWS,
-    "one row per (target, event) registration, the farm session's five included")
+    "one row per (target, event) registration, the farm session's seven included")
 end)
 
 test("Dispatch: row order is Attribution, AttributionOut, Collector, Reputation, Appearance, Progress, Reconciler, Toasts", function()
@@ -176,7 +177,7 @@ test("Dispatch: row order is Attribution, AttributionOut, Collector, Reputation,
   assertEqual(table.concat(hooks, ","), "Attribution,AttributionOut")
 end)
 
-test("Dispatch: the farm session's five rows register on its own targets while a session is open, and go at finish", function()
+test("Dispatch: the farm session's seven rows register on its own targets while a session is open, and go at finish", function()
   -- red under: a farm row on the shared bus (the toast feeds' and Attribution's own registrations
   -- would be clobbered), or one left registered after the session closed (farm spec §5.1: with no
   -- session open, farm holds no registration at all).
@@ -205,8 +206,8 @@ test("Dispatch: the farm session's five rows register on its own targets while a
     end
     table.sort(rows)
     assertEqual(table.concat(rows, ","), table.concat(FARM_ROWS, ","), "every farm row registered")
-    assertEqual(farmLive(), "farm:LOGOUT_CANCEL,farm:PLAYER_CAMPING,farm:PLAYER_DEAD,farm:PLAYER_LOGOUT,"
-      .. "farm:PLAYER_QUITING,farm:ZONE_CHANGED,farm:ZONE_CHANGED_INDOORS,farm:ZONE_CHANGED_NEW_AREA,"
+    assertEqual(farmLive(), "farm:CHAT_MSG_COMBAT_XP_GAIN,farm:LOGOUT_CANCEL,farm:PLAYER_CAMPING,farm:PLAYER_DEAD,"
+      .. "farm:PLAYER_LOGOUT,farm:PLAYER_QUITING,farm:PLAYER_TARGET_CHANGED,farm:ZONE_CHANGED,farm:ZONE_CHANGED_INDOORS,farm:ZONE_CHANGED_NEW_AREA,"
       .. "farmUnit:PLAYER_FLAGS_CHANGED:player",
       "the rows plus the four lifecycle events, on the farm targets")
     F:FinishVerb()
