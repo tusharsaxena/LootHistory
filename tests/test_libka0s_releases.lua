@@ -638,7 +638,7 @@ test("v1.105.0: the vendored minors and the kit revision match the release", fun
   assertTrue(widgets.WidgetsBar >= 1) -- 2 since v1.108.0, pinned there
   assertTrue(debugLog.DebugLog >= 23) -- DebugLog 24 since v1.129.0, pinned there
   assertTrue(debugLog.DebugLogDiagnostics >= 11) -- 12 since v1.114.0, pinned there
-  assertEqual(debugLog.DebugLogWindow, 5)
+  assertTrue(debugLog.DebugLogWindow >= 5) -- 6 since v1.133.0, pinned there
   assertTrue(options.OptionsWidgets >= 46) -- OptionsWidgets 47 since v1.129.0, pinned there
   assertEqual(options.OptionsNav, 7)
   assertTrue(options.OptionsSkinPicker >= 12) -- 13 since v1.131.0, pinned there
@@ -1066,4 +1066,14 @@ test("v1.132.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-Perf-1.0").Perf, 19)
   assertEqual(T.KIT_VERSION, 75)
   assertEqual(type(T.assertNoRealName), "function")
+end)
+
+-- v1.133.0 (2026-12-14, the library half of the M6 minimize rollout, Ka0sAddonsCommonTasks
+-- docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md, ruling D9): DebugLogWindow 6 (the debug console takes the
+-- stock minimize mark and one W.Fold, LK-139, LibKa0s#139). The kit stays at 75; no file added, no floor raised.
+test("v1.133.0: the vendored minors and the kit revision match the release", function()
+  local lib = T.mocks.LibStub("LibKa0s-DebugLog-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-DebugLog-1.0 missing: re-vendor v1.133.0")
+  assertEqual(lib.MODULES.DebugLogWindow, 6)
+  assertEqual(T.KIT_VERSION, 75)
 end)
