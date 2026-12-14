@@ -11,7 +11,7 @@
 -- db.global.farm, hides the window and puts the profile's farm tables back.
 local T = _G.LH_TEST
 local NS = T.NS
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local F, FD, FM = NS.Farm, NS.FarmDetails, NS.FarmModel
 
@@ -35,6 +35,7 @@ local function withDetails(fn)
     local gw, gh = f:GetWidth(), f:GetHeight()
     f:SetSize(900, 520)
     local ok2, err2 = pcall(fn, f)
+    if FD.SetFolded then FD:SetFolded(false) end   -- every case leaves the window expanded
     f:SetSize(gw, gh)
     if not ok2 then error(err2, 0) end
   end)
@@ -63,5 +64,113 @@ test("Details fold (characterization): a title-bar drag saves the window's own w
     local d = FD.DetailsState()
     assertEqual(d.w, 900)
     assertEqual(d.h, 520)
+  end)
+end)
+
+-- ── the fold ─────────────────────────────────────────────────────────────────────────────────
+
+local function foldedHeight(f) return f.titleBar:GetHeight() + 2 end
+local function click(f) f.minimizeButton:__fire("OnClick", "LeftButton") end
+local function body(f) return { tabs = f.tabStrip, host = f.host, note = f.note } end
+
+test("Details fold: the stock minimize mark sits inward of settings; the summary carries none", function()
+  -- red under: no `spec.minimize`, a mark outside minimize · settings · close, or one on the summary.
+  withDetails(function(f)
+    local hb = f.headerButtons
+    assertEqual(table.concat(hb.order, ","), "minimize,settings,close")
+    assertTrue(f.minimizeButton ~= nil and f.minimizeButton == hb.minimize, "win.minimizeButton is the stock mark")
+    assertEqual(f.minimizeButton.__tip, "Minimize window")
+    assertFalse(f.minimizeButton:GetMinimized())
+    assertEqual(NS.defaults.profile.settings.farm.detailsFolded, false, "the default is expanded")
+    NS.db.profile.settings.farm.detailsFolded = nil
+    assertFalse(FD.DetailsFolded(), "a profile stored before the row reads expanded")
+    assertTrue(f.fold ~= nil, "one fold per window")
+  end)
+end)
+
+test("Details fold: the mark folds the window to its title bar, a fold is not a hide, and it expands back", function()
+  -- red under: a fold that hides the frame (the panel's Details toggle would read it closed), leaves
+  -- a band or the grip shown, keeps its state off the profile, or does not give the height back.
+  withDetails(function(f)
+    click(f)
+    assertTrue(f:IsShown() and FD:IsShown(), "a fold is not a hide: the panel's Details toggle stays pressed")
+    assertEqual(f:GetHeight(), foldedHeight(f), "the title bar and its edges")
+    for name, band in pairs(body(f)) do assertFalse(band:IsShown(), name .. " hidden folded") end
+    assertFalse(f.resizeGrip:IsShown(), "the grip hidden folded")
+    assertTrue(NS.db.profile.settings.farm.detailsFolded == true, "the profile holds the state")
+    assertEqual(f.minimizeButton.__tip, "Expand window")
+    FD:Refresh()
+    assertFalse(f.note:IsShown(), "a refresh while folded shows no note")
+    click(f)
+    assertEqual(f:GetHeight(), 520, "the height the fold left")
+    assertTrue(f.tabStrip:IsShown() and f.host:IsShown(), "the body back")
+    assertTrue(f.resizeGrip:IsShown(), "the grip back")
+    assertTrue(NS.db.profile.settings.farm.detailsFolded == false)
+    assertEqual(f.minimizeButton.__tip, "Minimize window")
+  end)
+end)
+
+test("Details fold: a fold never writes the saved geometry; a drag while folded saves the expanded height", function()
+  withDetails(function(f)
+    local p = NS.db.profile.settings.farm
+    p.details = { point = "CENTER", x = 0, y = 0, w = 900, h = 520 }
+    click(f)
+    assertEqual(p.details.h, 520, "folding writes no height")
+    assertEqual(p.details.point, "CENTER", "folding writes no position")
+    f.titleBar:__fire("OnDragStop")
+    assertEqual(p.details.h, 520, "a drag while folded saves the height the window expands to")
+    p.details = {}
+    f.resizeGrip:__fire("OnMouseDown", "LeftButton")
+    f.resizeGrip:__fire("OnMouseUp", "LeftButton")
+    assertEqual(p.details.w, nil, "a release while folded saves nothing")
+    click(f)
+    assertEqual(p.details.w, nil, "expanding writes nothing either")
+  end)
+end)
+
+test("Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat", function()
+  withDetails(function(f)
+    NS.Schema:Set("settings.farm.detailsFolded", true)
+    assertEqual(f:GetHeight(), foldedHeight(f), "a write through the seam folds the window")
+    assertTrue(f.minimizeButton:GetMinimized(), "and turns the mark")
+    NS.Schema:Set("settings.farm.detailsFolded", false)
+    assertEqual(f:GetHeight(), 520, "and expands it")
+    NS.db.profile.settings.farm.detailsFolded = true
+    FD:AdoptProfile()
+    assertFalse(f.tabStrip:IsShown(), "a profile switch lays the new profile's fold")
+    NS.db.profile.settings.farm.detailsFolded = false
+    FD:AdoptProfile()
+    assertTrue(f.tabStrip:IsShown(), "and its expand")
+    local M = T.mocks
+    local stock = M.InCombatLockdown
+    M.InCombatLockdown = function() return true end
+    local ok, err = pcall(click, f)
+    M.InCombatLockdown = stock
+    if not ok then error(err, 0) end
+    assertEqual(f:GetHeight(), foldedHeight(f), "no secure children: folded under lockdown")
+  end)
+end)
+
+test("Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM", function()
+  -- preview-mode, *A minimized window keeps a marker*.
+  withDetails(function(f)
+    local s = FM.New(1795000000, 9, NS.Util.PlayerKey(), "MAGE", "Isle of Dorn")
+    s.endedAt, s.endReason, s.name = 1795003600, "manual", "Isle of Dorn"
+    s.totals = FM.Totals(s)
+    NS.SimStores.farm = { [s.char] = { sessions = { s }, nextId = 10 } }
+    local ok, err = pcall(function()
+      FD:Open({ store = "sim", char = s.char, id = 9 })
+      assertTrue(f.simStrip:IsShown(), "expanded: the strip")
+      assertFalse(f.modeBadge:IsShown(), "and no badge")
+      click(f)
+      assertFalse(f.simStrip:IsShown(), "folded: no strip")
+      assertTrue(f.modeBadge:IsShown(), "the badge marks the mode")
+      assertEqual(f.modeBadge:GetText(), "SIM")
+      click(f)
+      assertTrue(f.simStrip:IsShown(), "the strip back")
+      assertFalse(f.modeBadge:IsShown())
+    end)
+    NS.SimStores.farm = nil
+    if not ok then error(err, 0) end
   end)
 end)

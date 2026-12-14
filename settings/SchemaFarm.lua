@@ -166,6 +166,16 @@ local function generalRows(out)
       if NS.FarmPanel and NS.FarmPanel.OnMinimizedChanged then NS.FarmPanel:OnMinimizedChanged() end
       changed("panel.minimized", v)
     end })
+  -- The session Details window folded to its title bar (MIN-LH; standalone-windows *The minimize
+  -- mark*, standard v2.132.0): a row for the same reason, its control the window's own minimize mark
+  -- (FD:ToggleFold). The onChange lays the window from it (FD:ApplyFold), then the farm's one message.
+  r(SF.PANEL_SUBGROUP, "detailsFolded", { type = "bool", widget = "CheckBox", skipRender = true,
+    label = "Session details minimized",
+    tooltip = "Whether the session Details window shows only its title bar. Its minimize mark sets it.",
+    onChange = function(v)
+      if NS.FarmDetails and NS.FarmDetails.ApplyFold then NS.FarmDetails:ApplyFold() end
+      changed("detailsFolded", v)
+    end })
   offerRows(out)
 end
 

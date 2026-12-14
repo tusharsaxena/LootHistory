@@ -456,3 +456,17 @@ function NS.MakeHeaderButtons(bar, spec)
   o.owner = addonName
   return W.HeaderButtons(bar, o)
 end
+
+--- A window's fold to its title bar (the library's W.Fold, WidgetsHeader minor 5, LibKa0s#137;
+--- standalone-windows *The minimize mark*, standard v2.132.0; MIN-LH). Collapses `frame` to its
+--- header and back: the body and the grip hidden folded, shown expanded, and `spec.onFold` laying
+--- what is the window's own. Answers nil with no library (or a Widgets without `Fold`), and the
+--- window then has no fold and no minimize mark.
+---
+--- @param frame table  the window
+--- @param spec table   W.Fold's spec (header, body, grip, get, set, host, resize, onFold, ...)
+--- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight
+function NS.MakeFold(frame, spec)
+  if not (W and type(W.Fold) == "function") then return nil end
+  return W.Fold(frame, spec)
+end

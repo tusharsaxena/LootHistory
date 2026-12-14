@@ -224,6 +224,16 @@ local ROWS = {
       NS.Browser.RepaintLockAll()
     end },
 
+  -- The History window folded to its title bar (MIN-LH; standalone-windows *The minimize mark*,
+  -- standard v2.132.0). A control chooses it, so it is a row (architecture-§5): its control is the
+  -- window's own minimize mark (B:ToggleFold), which writes it through Schema:Set; nothing on this
+  -- page draws it, so it is skipRender. The onChange lays the window from it (B:ApplyFold).
+  { path = "settings.windowFolded", default = PD.settings.windowFolded, type = "bool", widget = "CheckBox",
+    page = "General", group = "Interface", subgroup = "History window", skipRender = true,
+    label = "History window minimized",
+    tooltip = "Whether the History window shows only its title bar. Its minimize mark sets it.",
+    onChange = function() NS.Browser:ApplyFold() end },
+
   -- The pace of a playing simulation: the seconds between two steps.
   -- The range and the validator are the simulator host's (modules/Sim.lua, which loads before this
   -- file); the descriptor's `stepDelay` reads the stored value at use, falling back to the default

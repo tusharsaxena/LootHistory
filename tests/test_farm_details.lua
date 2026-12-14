@@ -159,7 +159,7 @@ test("FarmDetails: settings and close, not a companion; on WINDOW; the title nam
     assertTrue(f:IsShown())
     local hb = f.headerButtons
     assertTrue(hb ~= nil, "the marks are W.HeaderButtons'")
-    assertEqual(table.concat(hb.order, ","), "settings,close")
+    assertEqual(table.concat(hb.order, ","), "minimize,settings,close", "the stock minimize mark (MIN-LH)")
     assertEqual(hb.companion, nil, "a secondary window, not a companion")
     assertTrue(f.settingsButton ~= nil and f.closeButton ~= nil)
     local O, opened = NS.Options, {}

@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 41 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 61 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54) |
+| HIST-1 to 64 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -56,7 +56,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 40 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 54 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK) |
+| FARM-1 to 57 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH) |
 | SIM-1 to 19 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -1450,6 +1450,37 @@ filters), and **Save**, **Clear** and **Reset** act on it as before. History Ins
 the modal reads **Export History Insights**. With debug on (`/lh debug`), click the tab → the console
 reads `tab -> History Insights`. Fail: a five-tab strip, a cut-off or overlapping label at the minimum
 width or under any skin, a saved Insights view lost, the old title, or a Lua error.
+Result:
+
+**HIST-62. The History window folds to its title bar (MIN-LH).** Client: both. `/lh show` → the title
+bar reads, left to right, the stopwatch, the padlock, a **minimize** mark, the gear and the close.
+Hover the minimize mark → **Minimize window**. Click it → the window shrinks to its title bar alone: no
+tabs, filter bar, table, footer or resize grip, the title bar exactly where it was (it does not jump
+toward the screen's center), the title and every mark still drawn. Hover the mark → **Expand window**.
+Drag the folded window by its title bar → it moves. Click the mark → the window comes back at the same
+size it had, the table filled to its height, the title bar where you left it. Do it in combat too → it
+folds and expands. Fail: a mark outside farm · lock · minimize · settings · close, a sliver of the body
+under the folded bar, a title bar that moves on a fold or an expand, a size that does not come back, a
+refusal in combat, or a Lua error.
+Result:
+
+**HIST-63. A fold keeps the saved size and place, and the profile remembers it (MIN-LH).** Client:
+both. Size the History window to something you will recognize, fold it, `/reload` → it opens folded,
+the title bar where it was. Expand it → the size you chose. Fold it, drag the folded bar somewhere else,
+expand it → the same size, its top where you dropped it; `/reload` → there and that size. Fold it, then
+switch to another profile (Profiles page) → the window takes that profile's state (expanded if that
+profile never folded it) and its size and place; switch back → folded again. `/lh set
+settings.windowFolded false` → it expands. A profile from an earlier build opens expanded. Fail: a
+`/reload` that opens the window as a thin bar the expand cannot undo, a size lost to the fold, a profile
+that does not keep its own state, or a Lua error.
+Result:
+
+**HIST-64. A folded window keeps its test or simulation marker (MIN-LH).** Client: both. `/lh test` →
+the History window shows the amber TEST MODE strip under its title bar. Fold it → the strip goes with
+the body and a red **TEST MODE** word sits beside the title. Expand → the strip is back and the word
+gone. `/lh test` off, `/lh sim start loot` → the same with the cyan strip and a **SIM** word. Fail: a
+strip left floating under a folded bar, no marker while folded, both a strip and a word expanded, or a
+Lua error.
 Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
@@ -3962,6 +3993,33 @@ tab's Group by. Fail: an export that ignores the grouping, coin markup in a cell
 table, or a Lua error.
 Result:
 
+**FARM-55. The Details window folds to its title bar (MIN-LH).** Client: both. Open any session's
+**Details** → the header reads **minimize**, the gear and the close. Hover the minimize mark →
+**Minimize window**. Click it → the window shrinks to its title bar: no tabs, Export, list, note or
+grip, the title bar where it was. The farm panel's **Details** button stays pressed (a fold is not a
+close). Hover → **Expand window**; click → the window comes back at its size, on the tab it showed, its
+columns fitted. Do it in combat too → it folds and expands. The summary window after a finish carries no
+minimize mark. Fail: a missing mark, a Details button that unpresses on a fold, a size lost, a moving
+title bar, a refusal in combat, a mark on the summary, or a Lua error.
+Result:
+
+**FARM-56. The Details fold keeps its size and place, per profile, and its marker (MIN-LH).** Client:
+both. Size and place the Details window, fold it, `/reload`, open Details again → it opens folded where
+it was; expand → the size you chose. Drag it folded, expand → same size, its top where you dropped it.
+Switch profiles → the other profile's state; back → folded. With `/lh sim start` running and a
+simulated session's Details open, fold it → the cyan strip goes and a **SIM** word sits beside the
+title; expand → the strip is back. Fail: a size lost, a state shared across profiles, no marker while
+folded, or a Lua error.
+Result:
+
+**FARM-57. The farm panel keeps its own small view (MIN-LH, ruling D5).** Client: both. Start a session
+→ the farm panel's header still reads its own shrink mark (hover: **Minimize the panel**), the padlock,
+the gear and the close, and no second mark reading **Minimize window**. Click the shrink mark → the
+panel's small view (the HUD and the action row), as before, its mark now the enlarge art (**Expand the
+panel**); click again → the full panel. Fail: a second minimize mark on the panel, a panel folded to its
+title bar alone, or a Lua error.
+Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -4876,6 +4934,11 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the 2026-12-13 issue batch's minimize rollout (MIN-LH, Ka0sAddonsCommonTasks
+`docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md`, 2026-12-14), awaiting the owner, on both clients:
+HIST-62 to HIST-64 and FARM-55 to FARM-57, new (the History and Details windows fold to their title bars
+through the stock minimize mark; the farm panel keeps its own small view).
 
 Added by the 2026-12-13 issue batch (LH-16, LootHistory#16, 2026-12-14), awaiting the owner, on both
 clients: CAP-41, new (capture an item-returning refund: its chat line, its event and its row). #16

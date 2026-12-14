@@ -100,6 +100,9 @@ NS.defaults.profile = {
     -- (defaults/Global.lua, D6).
     windowScale      = 1.0,
     windowLocked     = false,  -- History's own lock: the History window and the export modal (F67)
+    -- The History window folded to its title bar (MIN-LH, its minimize mark). A new key with a
+    -- default, so AceDB merges it into every existing profile, expanded, and no migration is owed.
+    windowFolded     = false,
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,
@@ -179,6 +182,8 @@ NS.defaults.profile = {
       -- `panel.minimized` is a row (settings.farm.panel.minimized, the panel's minimize mark); the
       -- panel's point and the Details window's geometry are named non-setting state.
       panel = { minimized = false, locked = false }, details = {},
+      -- The session Details window folded to its title bar (MIN-LH, its minimize mark): a row.
+      detailsFolded = false,
     },
     auction = {                -- AH-price cascade (see modules/AuctionPrice.lua)
       enabled = true,

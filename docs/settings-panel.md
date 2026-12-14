@@ -119,14 +119,14 @@ The **row vocabulary is LibKa0s's** (`O.RenderField` in `libs/LibKa0s/OptionsWid
 
 The same row drives four surfaces — panel widget, `/lh get`, `/lh set`, and `/lh list|reset` (see [slash-dispatch.md](slash-dispatch.md)). **Adding an option = one schema row.** UI widget, slash CLI, and reset wire themselves.
 
-**Thirty-seven rows ship today** on the General page, across six schema tabs (the other two, Filters and Keybindings, hold no rows at all). The order below is declaration order, which is the strip's order for the schema tabs (Filters sits between Capture and AH price on the strip):
+**Thirty-eight rows ship today** on the General page, across six schema tabs (the other two, Filters and Keybindings, hold no rows at all). The order below is declaration order, which is the strip's order for the schema tabs (Filters sits between Capture and AH price on the strip):
 
 | Page | Tab | Rows | Paths, in declaration order |
 |---|---|---|---|
 | General | **Master controls** | 9 | `settings.enabled`, `settings.visibility`, `settings.scale`, `settings.alpha`, `settings.locked`, `state.debugConsole`, `minimap.shown`, `state.testMode`, `state.sim` |
 | General | **Capture** | 9 | *Loot:* `settings.qualityThreshold`, `settings.excludeQuestItems`, `settings.excludeAmmo` (on by default on WoW Forever), `settings.recordCurrency`, `settings.recordReputation`, `settings.recordAppearances` (Retail only), `settings.excludedSources`; *Ledger:* `settings.trackLedger`, `settings.recordGold` |
 | General | **AH price** | 2 | `settings.auction.enabled`, `settings.auction.capture` |
-| General | **Interface** | 6 | *History window:* `settings.windowScale`, `settings.rowHeight`, `settings.timelineMaxLines`, `settings.showTransfers`, `settings.windowLocked` (History's own lock, #50 F67); *Simulator:* `settings.sim.stepDelay` (the holdings tooltip's rows moved to the **Tooltip** page, #34b) |
+| General | **Interface** | 7 | *History window:* `settings.windowScale`, `settings.rowHeight`, `settings.timelineMaxLines`, `settings.showTransfers`, `settings.windowLocked` (History's own lock, #50 F67), `settings.windowFolded` (skipRender: the window's minimize mark, MIN-LH); *Simulator:* `settings.sim.stepDelay` (the holdings tooltip's rows moved to the **Tooltip** page, #34b) |
 | General | **History** | 2 | `settings.retentionDays`, `settings.rollupRetentionDays` |
 | General | **Skin** (key `Appearance`) | 9 | `settings.appearance.source`, `settings.appearance.skin`, `settings.appearance.ignorePanel`, `settings.appearance.ignoreFonts`, `settings.appearance.font`, `settings.appearance.texture`, `settings.appearance.outline`, `settings.appearance.pickerSeen`, `settings.toasts.presetPickerSeen` (all `skipRender`: the library's Skin tab draws the first seven, and nothing draws the two pickers' memories; the toast one sits here, not on Toasts, so the Toasts page's Defaults never reset it, #46 F62) |
 

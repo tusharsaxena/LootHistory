@@ -916,7 +916,7 @@ test("Browser: the History title bar reads settings · close, built by W.HeaderB
     local ok, err = pcall(function()
       local hb = f.headerButtons
       assertTrue(hb ~= nil, "the History window's marks are not W.HeaderButtons'")
-      assertEqual(table.concat(hb.order, ","), "farm,lock,settings,close",
+      assertEqual(table.concat(hb.order, ","), "farm,lock,minimize,settings,close",
         "left to right farm · lock · settings · close")
       assertTrue(f.settingsButton ~= nil and f.settingsButton == hb.settings, "the settings mark")
       assertTrue(f.closeButton ~= nil and f.closeButton == hb.close, "the close mark")
@@ -1016,7 +1016,7 @@ test("Browser: the History title bar reads farm · lock · settings · close (AF
   -- red under: no lock mark, one outside W.HeaderButtons' extras, or one in the wrong place.
   withLockMark(function(f, mark)
     local hb = f.headerButtons
-    assertEqual(table.concat(hb.order, ","), "farm,lock,settings,close",
+    assertEqual(table.concat(hb.order, ","), "farm,lock,minimize,settings,close",
       "left to right farm · lock · settings · close")
     assertTrue(mark ~= nil and mark == hb.extras.lock, "the lock mark is the window's `lock` extra")
     assertEqual(rawget(mark, "__owner"), "LootHistory", "the mark is this addon's")

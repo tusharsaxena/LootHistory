@@ -598,9 +598,23 @@ end
 
 -- The mode strips follow the shown session's store: the cyan simulation band for a simulation's
 -- session, the amber test band for a test-mode sample (preview-mode).
+-- A folded Details window (MIN-LH) shows neither strip; its title bar's mode badge marks the mode
+-- instead (preview-mode, *A minimized window keeps a marker*). The summary has no fold and no badge.
 local function paintStrips(f, ref)
-  if f.simStrip then f.simStrip:SetShown(ref ~= nil and ref.store == "sim") end
-  if f.testStrip then f.testStrip:SetShown(ref ~= nil and ref.store == "test") end
+  local sim, test = ref ~= nil and ref.store == "sim", ref ~= nil and ref.store == "test"
+  local down = f.foldLaid == true
+  if f.simStrip then f.simStrip:SetShown(sim and not down) end
+  if f.testStrip then f.testStrip:SetShown(test and not down) end
+  local badge = f.modeBadge
+  if badge then
+    local mark = sim and NS.Browser.SIM_MARK or NS.Browser.TEST_MARK
+    local strip = sim and f.simStrip or f.testStrip
+    if mark then
+      badge:SetText(L[mark.badge])
+      badge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
+    end
+    badge:SetShown((sim or test) and (down or strip == nil))
+  end
 end
 
 --- The Session summary and details windows follow the farm's own lock (#50, F67): FP.IsLocked,
@@ -610,7 +624,7 @@ function FD.IsLocked()
   return FP ~= nil and FP.IsLocked ~= nil and FP.IsLocked() or false
 end
 
-local function titleBar(f, onMoved, onClose)
+local function titleBar(f, onMoved, onClose, minimize)
   local bar = CreateFrame("Frame", nil, f)
   bar:SetPoint("TOPLEFT", 1, -1)
   bar:SetPoint("TOPRIGHT", -1, -1)
@@ -632,7 +646,8 @@ local function titleBar(f, onMoved, onClose)
   f.title = title
   NS.Skin.TitleBar(bar)
   -- A secondary window: settings (the Farm page) and close (not a companion; standalone-windows).
-  local marks = NS.Browser:MakeTitleMarks(bar, f, onClose, nil, nil, NS.Browser.OpenFarmSettings)
+  -- The Details window passes the stock minimize mark (MIN-LH); the summary passes none.
+  local marks = NS.Browser:MakeTitleMarks(bar, f, onClose, nil, nil, NS.Browser.OpenFarmSettings, minimize)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
@@ -645,7 +660,7 @@ local function buildWindow(name, w, h, hooks)
   f:EnableMouse(true)
   f:SetMovable(true)
   f:SetClampedToScreen(true)
-  titleBar(f, hooks.onMoved, hooks.onClose)
+  titleBar(f, hooks.onMoved, hooks.onClose, hooks.minimize)
   f.simStrip = NS.Browser.MakeSimStrip(f, hooks.relayout)
   -- The strip marks the farm part's sample (#51, F77), so its end stops that part.
   f.testStrip = NS.Browser.MakeTestModeStrip and NS.Browser.MakeTestModeStrip(f, hooks.relayout,
@@ -690,11 +705,18 @@ end
 --- `settings.farm.details`, the window's named non-setting state (its geometry), created on demand.
 FD.DetailsState = detailsState
 
+-- Forward: the fold's state and expanded height (the fold section below).
+local folded, expandedHeight
+
+-- `rel` is the UIParent point the window is anchored to when it is not `point` itself (a fold pins
+-- the window by its top edge, NS.Browser.PinTop). A folded window saves the height it expands to,
+-- never its title bar's (MIN-LH: a fold never changes the saved size).
 local function saveGeometry()
-  local point, _, _, x, y = details:GetPoint(1)
+  local point, _, rel, x, y = details:GetPoint(1)
   local d = detailsState()
-  d.point, d.x, d.y = point, x, y
-  d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(details:GetHeight() + 0.5)
+  d.point, d.rel, d.x, d.y = point, rel ~= point and rel or nil, x, y
+  local h = folded() and expandedHeight() or details:GetHeight()
+  d.w, d.h = math.floor(details:GetWidth() + 0.5), math.floor(h + 0.5)
 end
 
 -- A stored size under the minimum (a width saved by an older, narrower window: #46 F66) is lifted to
@@ -706,11 +728,90 @@ local function restoreGeometry()
   details:SetSize(d.w or DEFAULT_W, d.h or DEFAULT_H)
   details:ClearAllPoints()
   if d.point then
-    details:SetPoint(d.point, UIParent, d.point, d.x or 0, d.y or 0)
+    details:SetPoint(d.point, UIParent, d.rel or d.point, d.x or 0, d.y or 0)
   else
     details:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   end
 end
+
+
+-- ── the Details window's fold to its title bar (MIN-LH) ──────────────────────────────────────
+--
+-- standalone-windows *The minimize mark* (standard v2.132.0), as the History window's
+-- (modules/Browser.lua, *The fold*): the stock minimize mark inward of the settings mark (minimize ·
+-- settings · close), one LibKa0s fold (NS.MakeFold) whose `body` is the tab strip, the list host and
+-- the note and whose `grip` is the corner grip, the state in the profile
+-- (`settings.farm.detailsFolded`, a skipRender row), the window pinned by its top edge and its saved
+-- size never touched (`resize = false`; saveGeometry saves the expanded height while folded, and the
+-- grip's release saves nothing folded). The mark is not attached to the fold: `onFold` turns its face
+-- only on a change. No secure children, so it folds in combat. A fold is not a hide: the window stays
+-- shown, so the farm panel's Details toggle (FD:IsShown) stays pressed. The farm panel keeps its own
+-- small view (ruling D5) and the summary window takes no mark.
+
+local function foldHeight() return TITLE_H + 2 end
+
+folded = function() return details ~= nil and details.foldLaid == true end
+
+--- The height the window expands to: the saved one, else the height the last fold left, else the
+--- default; never under the floor.
+expandedHeight = function()
+  local d = detailsState()
+  local h = tonumber(d.h) or (details and details.expandedH) or DEFAULT_H
+  return math.max(MIN_H, h)
+end
+
+--- Whether the profile has the Details window folded (`settings.farm.detailsFolded`).
+function FD.DetailsFolded() return farmSettings().detailsFolded == true end
+
+local function onFold(f, down)
+  local was = f.foldLaid == true
+  if down then
+    local h = tonumber(f:GetHeight())
+    if h and h > foldHeight() + 0.5 then f.expandedH = h end
+    NS.Browser.PinTop(f)
+    f:SetHeight(foldHeight())
+  elseif was then
+    NS.Browser.PinTop(f)
+    f:SetHeight(expandedHeight())
+  end
+  f.foldLaid = down
+  paintStrips(f, f.ref)
+  if was == down then return end
+  NS.Browser.FoldFace(f.minimizeButton, down)
+  debug("farm details %s", down and "folded" or "expanded")
+  if not down and f:IsShown() then FD:Refresh() end
+end
+
+local applying = false
+
+--- Lay the Details window out from `settings.farm.detailsFolded`: the row's onChange and a profile
+--- switch (`force`, after a geometry restore). A no-op with no window or no fold, and while the
+--- mark's own write is laying it.
+function FD:ApplyFold(force)
+  local fold = details and details.fold
+  if not fold or applying then return end
+  if not force and FD.DetailsFolded() == folded() then return end
+  fold:Apply()
+end
+
+--- Fold (`down`) or expand the Details window through its fold, which writes the row. With no window
+--- built, the row alone; the build lays it.
+function FD:SetFolded(down)
+  down = down and true or false
+  local fold = details and details.fold
+  if not fold then
+    NS.Schema:Set("settings.farm.detailsFolded", down)
+    return true
+  end
+  applying = true
+  local ok, res = pcall(fold.Set, fold, down)
+  applying = false
+  if not ok then error(res, 0) end
+  return res
+end
+
+--- The minimize mark's click.
+function FD:ToggleFold() return FD:SetFolded(not FD.DetailsFolded()) end
 
 --- The Details window's content width: the window's, less its side padding (0 before its first build).
 function FD.ContentWidth()
@@ -806,8 +907,14 @@ local function ensureDetails()
     onMoved = function() saveGeometry() end,
     onClose = function() FD:Hide() end,
     relayout = function() FD:LayoutDetails() end,
+    minimize = { get = function() return FD.DetailsFolded() end, onClick = function() FD:ToggleFold() end },
   })
   local f = details
+  -- The mode word beside the title while the window is folded and its strip cannot show (MIN-LH).
+  local badge = f.titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  badge:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+  badge:Hide()
+  f.modeBadge = badge
   f.tab = FD.TABS[1]
   buildTabs(f)
   -- The corner grip through the seam (Core.MakeResizable). Lock frame gates it (canResize, read at
@@ -822,17 +929,29 @@ local function ensureDetails()
     minHeight = MIN_H,
     canResize = function() return not FD.IsLocked() end,
     onResizeStop = function()
+      if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       FD:FlushRelayout()
       saveGeometry()
       FD:Rebind()
     end,
   })
   f:HookScript("OnSizeChanged", function() FD:QueueRelayout() end)
+  -- The fold to the title bar (MIN-LH), once the body and the grip exist; laid after the geometry.
+  f.fold = NS.MakeFold and NS.MakeFold(f, {
+    header = foldHeight,
+    body = { f.tabStrip, f.host, f.note },
+    grip = f.resizeGrip,
+    get = function() return FD.DetailsFolded() end,
+    set = function(_, down) NS.Schema:Set("settings.farm.detailsFolded", down) end,
+    resize = false,
+    onFold = onFold,
+  })
   -- The panel's Details button is a toggle drawn pressed while this window shows (F5).
   f:HookScript("OnShow", panelDetailsChanged)
   f:HookScript("OnHide", panelDetailsChanged)
   restoreGeometry()
   FD:LayoutDetails()
+  if f.fold then f.fold:Apply() end
   return f
 end
 
@@ -882,7 +1001,7 @@ local function paintNote(f, s)
     text = NS.FarmKillsView.Note(s)
   end
   f.note:SetText(text or "")
-  f.note:SetShown(text ~= nil)
+  f.note:SetShown(text ~= nil and not folded())   -- folded, the note goes with the body (MIN-LH)
 end
 
 -- Bind the shown tab's rows for session `s`.
@@ -1315,6 +1434,7 @@ end
 function FD:AdoptProfile()
   if not details then return end
   restoreGeometry()
+  self:ApplyFold(true)   -- the new profile's folded state, over the geometry just restored (MIN-LH)
   self:OnChromeChanged()
 end
 

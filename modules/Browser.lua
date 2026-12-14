@@ -100,13 +100,18 @@ end
 -- `settings`, optional, is the gear's own opener for a window whose settings are its own page (the
 -- farm windows open the Farm page, standalone-windows *Settings is on every window but a companion*);
 -- nil keeps the launcher's registered opener (the History window).
-function B:MakeTitleMarks(bar, win, onClose, companion, extras, settings)
+-- `minimize`, optional, is W.HeaderButtons' stock minimize mark (`spec.minimize`, WidgetsHeader 5;
+-- standalone-windows *The minimize mark*, standard v2.132.0, MIN-LH): `{ get, onClick }`, inward of
+-- the settings mark, recorded as `win.minimizeButton`. The window's fold turns its face (B.FoldFace).
+function B:MakeTitleMarks(bar, win, onClose, companion, extras, settings, minimize)
   local hb = NS.MakeHeaderButtons and NS.MakeHeaderButtons(bar, {
     close = onClose, frame = win, companion = companion == true or nil, extras = extras, settings = settings,
+    minimize = minimize,
     makeClose = function(parent, onClick) return B:MakeCloseButton(parent, onClick) end,
   })
   if hb then
     win.closeButton, win.settingsButton = hb.close, hb.settings
+    win.minimizeButton = hb.minimize
     win.lockButton = hb.extras and hb.extras.lock
     win.farmButton = hb.extras and hb.extras.farm
     return hb.right
@@ -198,12 +203,19 @@ end
 -- writes them directly rather than through Schema:Set. Every writer and the act that reaches it are
 -- named in docs/ARCHITECTURE.md → Settings schema; a new writer goes on that list too.
 
+-- Forward: the fold's state and its expanded height (the fold section below).
+local folded, expandedHeight
+
+-- `rel` is the UIParent point the window is anchored to, when it is not `point` itself: a fold pins
+-- the window by its top edge (B.PinTop) without moving it, so a CENTER window reads TOP to CENTER. A
+-- folded window saves the height it expands to, never its title bar's (MIN-LH: a fold never
+-- changes the saved size).
 local function SaveWindow()
   if not frame then return end
-  local point, _, _, x, y = frame:GetPoint(1)
+  local point, _, rel, x, y = frame:GetPoint(1)
   NS.db.profile.settings.window = {
-    point = point, x = x, y = y,
-    w = frame:GetWidth(), h = frame:GetHeight(),
+    point = point, rel = rel ~= point and rel or nil, x = x, y = y,
+    w = frame:GetWidth(), h = folded() and expandedHeight() or frame:GetHeight(),
   }
 end
 
@@ -211,7 +223,7 @@ local function RestoreWindow()
   local w = NS.db and NS.db.profile.settings.window
   frame:ClearAllPoints()
   if w and w.point then
-    frame:SetPoint(w.point, UIParent, w.point, w.x or 0, w.y or 0)
+    frame:SetPoint(w.point, UIParent, w.rel or w.point, w.x or 0, w.y or 0)
     if w.w and w.h then
       frame:SetSize(math.max(B._minW or 0, w.w), math.max(B._minH or 0, w.h))
     end
@@ -319,7 +331,7 @@ function B:SelectTab(name)
   B:ApplyTabFilters(name)
   for _, t in ipairs(tabOrder) do
     local active = (t == name)
-    frame.panes[t]:SetShown(active)
+    frame.panes[t]:SetShown(active and not folded())   -- a folded window shows no pane (MIN-LH)
     NS.Skin.SetTabSelection(frame.tabs[t], active)
   end
   BuildPane(name)
@@ -519,11 +531,14 @@ function B:UpdateTestStrip()
   local on = sim or testShown()
   local mark = sim and SIM_MARK or TEST_MARK
   local strip = modeStripFor(sim)
+  -- Folded (MIN-LH), the strip goes with the body and the badge marks the mode in the title bar
+  -- (preview-mode, *A minimized window keeps a marker*).
+  local down = folded()
   frame.testBadge:SetText(L[mark.badge])
   frame.testBadge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
-  frame.testBadge:SetShown(on and strip == nil)
-  if frame.testStrip then frame.testStrip:SetShown(on and not sim) end
-  if frame.simStrip then frame.simStrip:SetShown(on and sim) end
+  frame.testBadge:SetShown(on and (strip == nil or down))
+  if frame.testStrip then frame.testStrip:SetShown(on and not sim and not down) end
+  if frame.simStrip then frame.simStrip:SetShown(on and sim and not down) end
   relayBody()
 end
 
@@ -537,6 +552,7 @@ function B:ResetWindow()
   if frame then
     frame:ClearAllPoints()
     RestoreWindow()   -- empty geometry → RestoreWindow centers the frame
+    B:ApplyFold(true) -- a folded window stays folded, pinned by its top where it now sits
   end
 end
 
@@ -555,6 +571,8 @@ function B:AdoptProfile()
   if not frame then return end
   frame:ClearAllPoints()
   RestoreWindow()
+  -- The new profile's folded state, laid over the geometry just restored (MIN-LH).
+  B:ApplyFold(true)
   if not (NS.BrowserTable and NS.BrowserTable.testMode) then
     B._forgetLive()
     self:ApplyView(B._savedViewOrStock(), "current")
@@ -605,6 +623,149 @@ B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
                   currentView = function() return NS.Database:Stats(B:CurrentFilter("Insights")) end },
     table = function(stats) return NS.Export:InsightsTable(stats) end }) end }
 
+-- ── The fold: the window collapses to its title bar (MIN-LH) ──────────────────────────────────
+--
+-- standalone-windows *The minimize mark* (standard v2.132.0; LibKa0s#137 and #139; the owner's
+-- rulings D1 to D9 of 2026-12-14, Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH/
+-- M6_MINIMIZE_ROLLOUT.md). The title bar carries W.HeaderButtons' stock minimize mark, inward of
+-- the settings mark (farm · lock · minimize · settings · close), and ONE LibKa0s fold
+-- (NS.MakeFold, W.Fold) collapses the window to its title bar and back: the tab strip, the filter bar
+-- and the footer are its `body`, the grip (in the footer) its `grip`, and `onFold` below lays what is
+-- this window's alone, the panes, the mode strip and the height.
+--
+--   * THE STATE IS THE PROFILE'S, like the lock: `settings.windowFolded`, a skipRender row the mark
+--     writes through Schema:Set (B:SetFolded). Its onChange re-lays the window (B:ApplyFold), so
+--     `/lh set settings.windowFolded true` folds it too; a profile switch re-lays it from the new
+--     profile (B:AdoptProfile). A profile stored before the row reads nil, expanded.
+--   * A FOLD NEVER CHANGES THE SAVED SIZE OR POSITION. `resize = false`: the fold sets no height, so
+--     `onFold` does, pinning the window by its top edge first (B.PinTop), so the title bar stays
+--     where it is. Nothing is saved: a title-bar drag while folded saves the height the window
+--     expands to (SaveWindow), the grip is hidden, and its release saves nothing while folded.
+--   * THE MARK IS NOT ATTACHED TO THE FOLD (Multi Meters' lesson, modules/Window_Placement.lua):
+--     the mark is built from `get` and `onClick`, and `onFold` turns its face only when the state
+--     changed, so a re-lay paints nothing.
+--   * No secure children: the window folds in combat (`secure` is left unset).
+
+--- Pin `f` by its top edge where it already is: its one anchor becomes the TOP point of the same
+--- side (CENTER becomes TOP, LEFT becomes TOPLEFT, BOTTOMRIGHT becomes TOPRIGHT) on the same UIParent
+--- point, the offset moved by the part of its height above the old point. Nothing moves on screen; a
+--- height set after it grows or shrinks the window under its title bar. Anchors nothing where the
+--- frame cannot say where it is.
+function B.PinTop(f)
+  if not (f and f.GetPoint) then return end
+  local point, rel, relPoint, x, y = f:GetPoint(1)
+  local h = f:GetHeight()
+  if type(point) ~= "string" or type(x) ~= "number" or type(y) ~= "number" or type(h) ~= "number" then return end
+  local v = point:match("^TOP") or point:match("^BOTTOM")
+  if v == "TOP" then return end
+  local side = point:sub(#(v or "") + 1)
+  if side == "CENTER" then side = "" end
+  local above = (v == "BOTTOM") and h or h / 2
+  f:ClearAllPoints()
+  f:SetPoint("TOP" .. side, rel, type(relPoint) == "string" and relPoint or point, x, y + above)
+end
+
+--- Turn a window's minimize mark to `down` (its face and tip); a no-op with no mark.
+function B.FoldFace(mark, down)
+  if mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down and true or false) end
+end
+
+--- The History window's folded height: its title bar and the 1 px edge above and below it.
+local function foldHeight() return SKIN.titleBarH + 2 end
+
+folded = function() return frame ~= nil and frame.foldLaid == true end
+
+--- The height the window expands to: the saved one, else the height the last fold left, else the
+--- default; never under the floor.
+expandedHeight = function()
+  local s = NS.db and NS.db.profile and NS.db.profile.settings
+  local w = s and s.window
+  local h = type(w) == "table" and tonumber(w.h) or nil
+  h = h or (frame and frame.expandedH) or SKIN.defaultH
+  return math.max(B._minH or 0, h)
+end
+
+--- Whether the profile has the History window folded (`settings.windowFolded`).
+function B:IsFolded()
+  local s = NS.db and NS.db.profile and NS.db.profile.settings
+  return (s ~= nil and s.windowFolded == true) and true or false
+end
+
+--- What the fold leaves to this window, after every lay-out: the height, the panes, the mode strip,
+--- and on a change the mark's face and, expanding, the shown tab's refresh at its height.
+local function onFold(f, down)
+  local was = f.foldLaid == true
+  if down then
+    local h = tonumber(f:GetHeight())
+    if h and h > foldHeight() + 0.5 then f.expandedH = h end
+    B.PinTop(f)
+    f:SetHeight(foldHeight())
+  elseif was then
+    B.PinTop(f)
+    f:SetHeight(expandedHeight())
+  end
+  f.foldLaid = down
+  for name, pane in pairs(f.panes) do pane:SetShown(not down and name == lastTab) end
+  B:UpdateTestStrip()
+  if was == down then return end
+  B.FoldFace(f.minimizeButton, down)
+  if NS.State.debug and NS.Debug then NS.Debug("UI", down and "window folded" or "window expanded") end
+  if not down and f:IsShown() then
+    local spec = tabSpecs[lastTab]
+    if spec and spec.refresh then spec.refresh() end
+    B:UpdateFooter()
+  end
+end
+
+--- Build the window's fold once its body and grip exist (EnsureFrame); nil without W.Fold.
+local function buildFold(f)
+  f.fold = NS.MakeFold and NS.MakeFold(f, {
+    header = foldHeight,
+    body = { f.tabStrip, f.filterHost, f.footer },
+    grip = f.resizeGrip,
+    get = function() return B:IsFolded() end,
+    set = function(_, down) NS.Schema:Set("settings.windowFolded", down) end,
+    resize = false,
+    onFold = onFold,
+  })
+end
+
+local applying = false
+
+--- Lay the window out from `settings.windowFolded`: the row's onChange, a profile switch and a reset
+--- (`force`, after a geometry restore). A no-op with no window or no fold, and while the mark's own
+--- write is laying it.
+function B:ApplyFold(force)
+  local fold = frame and frame.fold
+  if not fold or applying then return end
+  if not force and B:IsFolded() == folded() then return end
+  fold:Apply()
+end
+
+--- Fold (`down`) or expand the History window through its fold, which writes the row. With no window
+--- built, the row alone; the build lays it.
+function B:SetFolded(down)
+  down = down and true or false
+  local fold = frame and frame.fold
+  if not fold then
+    NS.Schema:Set("settings.windowFolded", down)
+    return true
+  end
+  applying = true
+  local ok, res = pcall(fold.Set, fold, down)
+  applying = false
+  if not ok then error(res, 0) end
+  return res
+end
+
+--- The minimize mark's click.
+function B:ToggleFold() return B:SetFolded(not B:IsFolded()) end
+
+--- The History window's minimize mark: W.HeaderButtons' `spec.minimize`, its first face the profile's.
+local function minimizeSpec()
+  return { get = function() return B:IsFolded() end, onClick = function() B:ToggleFold() end }
+end
+
 -- ── Frame construction ─────────────────────────────────────────────────────────
 
 -- Each mode strip's tooltip: what the rows under it are and what ends the mode.
@@ -653,7 +814,7 @@ end
 --- words and tooltip as the History window's, docked under `win.titleBar`, `onOffset` its relayout.
 --- nil on a degraded install. B.SIM_MARK is its badge's word and color for the same window.
 function B.MakeSimStrip(win, onOffset) return buildModeStrip(SIM_MARK, simTip, win, onOffset) end
-B.SIM_MARK = SIM_MARK
+B.SIM_MARK, B.TEST_MARK = SIM_MARK, TEST_MARK
 
 --- The test-mode strip for another window of this addon (the farm Details and summary windows, #39,
 --- showing a test-mode sample session): the History window's amber band, words and tooltip, docked
@@ -745,10 +906,11 @@ local function EnsureFrame()
   divider:SetHeight(1)
   frame.dividerBar = divider
 
-  -- The title-bar marks, farm · lock · settings · close (AD-86-LH, AF-HDR-LH, #39): B:MakeTitleMarks
+  -- The title-bar marks, farm · lock · minimize · settings · close (AD-86-LH, AF-HDR-LH, #39, MIN-LH): B:MakeTitleMarks
   -- above. The History window is HIGH strata, the settings panel's own, so it stays up when settings
   -- opens.
-  local marks = B:MakeTitleMarks(titleBar, frame, function() B:Hide() end, nil, { farmExtra(), lockExtra() })
+  local marks = B:MakeTitleMarks(titleBar, frame, function() B:Hide() end, nil, { farmExtra(), lockExtra() },
+    nil, minimizeSpec())
   -- The farm mark is tinted in the farm clock's state color (feedback round F6, #45 F50), by the panel.
   if NS.FarmPanel and NS.FarmPanel.PaintStateMarks then NS.FarmPanel:PaintStateMarks() end
 
@@ -825,6 +987,7 @@ local function EnsureFrame()
     minHeight = minH,
     canResize = function() return not B:IsLocked() end,
     onResizeStop = function()
+      if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       SaveWindow()
       if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end
     end,
@@ -834,6 +997,8 @@ local function EnsureFrame()
   -- opts.onResize (which the library also runs off a hooked OnSizeChanged): onResize stays unused,
   -- per the note above, and this relayout is cheap enough for every size tick.
   frame:HookScript("OnSizeChanged", function(_, w) B:LayoutFilterBar(w - 2 * BAR_INSET) end)
+  -- The fold to the title bar (MIN-LH), once the body and the grip exist; laid after RestoreWindow.
+  buildFold(frame)
 
   -- Close any open dropdown menu whenever the window hides (covers the ESC/UISpecialFrames
   -- path, which calls frame:Hide() directly instead of B:Hide()). Also the single seam for the
@@ -864,6 +1029,7 @@ local function EnsureFrame()
   B:ApplySkin(frame, nil, { noTopBar = true })
   RestoreWindow()
   B:ApplyChrome(frame, NS.db and NS.db.profile.settings.windowScale)
+  if frame.fold then frame.fold:Apply() end
   frame:Hide()
 
   if type(UISpecialFrames) == "table" then

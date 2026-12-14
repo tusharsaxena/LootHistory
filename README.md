@@ -6,7 +6,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3438%2F3438_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3450%2F3450_passing-green)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
 
@@ -77,7 +77,7 @@ Supports Retail and WoW Forever.
 
 There's nothing to set up: Loot History records from the moment you log in. A new profile shows two windows once, **Choose a toast preset** and then **Choose a skin**; pick something or close them. After that you'll see only a minimap button. Left-click it for the settings, right-click it for a menu with **Enabled**, **Locked**, **Test mode**, **Show window**, **Sim mode** and **Farm session**.
 
-Open the History window with **Show window**, `/lh toggle`, or a key you bind to **Toggle history browser** under Options > Keybindings > Ka0s Loot History (it has none until you pick one). Drag it by its title bar, size it from the bottom-right corner, and lock it with the padlock in the title bar. `/lh lock` and `/lh unlock` (or **Lock frame** on Master controls) lock the window, the toasts and the farm panel together. The window has six tabs: History, History Insights, Timeline, Holdings, Farm and Farm Insights. On History, click a header to sort, and narrow the rows with the filter bar (date, quality, type, source, zone, character and more), the search box and **Group by**. Each tab keeps its own filters, and only a view you **Save** survives to your next session; **Clear** goes back to it and **Reset** forgets it. Shift-click a row to link it in chat, or right-click it for **Show in Timeline**, **Blacklist item** and **Delete**. Blacklisting skips future loots of the item but keeps the row, so delete that too if you want it gone.
+Open the History window with **Show window**, `/lh toggle`, or a key you bind to **Toggle history browser** under Options > Keybindings > Ka0s Loot History (it has none until you pick one). Drag it by its title bar, size it from the bottom-right corner, and lock it with the padlock in the title bar. The minimize mark beside the gear folds it to its title bar and back. `/lh lock` and `/lh unlock` (or **Lock frame** on Master controls) lock the window, the toasts and the farm panel together. The window has six tabs: History, History Insights, Timeline, Holdings, Farm and Farm Insights. On History, click a header to sort, and narrow the rows with the filter bar (date, quality, type, source, zone, character and more), the search box and **Group by**. Each tab keeps its own filters, and only a view you **Save** survives to your next session; **Clear** goes back to it and **Reset** forgets it. Shift-click a row to link it in chat, or right-click it for **Show in Timeline**, **Blacklist item** and **Delete**. Blacklisting skips future loots of the item but keeps the row, so delete that too if you want it gone.
 
 History Insights breaks your loot down by source, value, quality and character, with sections for currency, reputation and, on Retail, the appearances each character collected. Timeline charts gold, a currency or an item over time: a Total line, a line per character and the Warband (the Account on WoW Forever), with daily gained and lost bars. **Keep Timeline history for**, on the settings' History tab, sets how long it remembers. Every tab has an **Export** button that writes all your data or just the current view as CSV, TSV, Markdown or plain text (History's rows as CSV or TSV only). It opens a box with the text selected for you to copy with Ctrl+C.
 
@@ -184,7 +184,8 @@ three icon sets, each shipped with its license beside its art:
 
 - **Open Iconic**, by Waybury, MIT license (<https://github.com/iconic/open-iconic>): the row menus,
   column sort arrows and group chevrons in the History and Holdings tables, the Bound lock, the
-  History window's lock and unlock marks, the farm panel's minimize, expand, running and paused
+  History window's lock and unlock marks, the minimize and expand marks on the History and session
+  Details windows' title bars, the farm panel's minimize, expand, running and paused
   marks, the farm session lists' best-per-zone star, the dropdown chevron and checkbox tick, the
   spreadsheet mark on the export window's Export button, which shows for CSV and TSV, the settings
   page's tick, info and drag-handle marks, the window close buttons and settings gears, the skin

@@ -720,9 +720,10 @@ end)
 -- tests/test_panel.lua's business.
 local PARTITION = {
   -- The Farm page (#39, D23): the session's five settings, the sessions list's price and its skipRender
-  -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state and the instance offer's five (D37), then the
+  -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
+  -- skipRender folded state (MIN-LH) and the instance offer's five (D37), then the
   -- fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 15 }, { "Activity", 15 } },
+  ["Farm"] = { { "General", 16 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
@@ -742,8 +743,9 @@ local PARTITION = {
     { "Master controls", 9 }, { "Capture", 9 }, { "AH price", 2 },
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
-    -- History's own lock (#50, F67) closes the History window block.
-    { "Interface", 6 }, { "History", 2 },
+    -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
+    -- History window block.
+    { "Interface", 7 }, { "History", 2 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all

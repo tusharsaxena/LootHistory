@@ -294,6 +294,19 @@ width or height under the minimum (one saved by the older 480 px window) is lift
 window restores its geometry, on screen and in the store. The constants are `FD.DEFAULT_W`,
 `FD.DEFAULT_H`, `FD.MIN_W` and `FD.MIN_H`.
 
+**The Details window folds to its title bar** (MIN-LH; standalone-windows *The minimize mark*,
+standard v2.132.0): its header reads **minimize · settings · close**, the stock minimize mark
+(`spec.minimize`) inward of the gear, and one LibKa0s fold (`NS.MakeFold`, `details.fold`) takes it to
+its title bar and edges: the tab strip, the list host and the note hide, the grip with them, and a mode
+strip gives way to a title badge (`details.modeBadge`, the simulation's or test mode's word). The state
+is the skipRender row `settings.farm.detailsFolded` (default `false`), written by the mark through
+`Schema:Set` (`FD:ToggleFold`); its onChange lays the window (`FD:ApplyFold`) and `FD:AdoptProfile`
+re-lays it on a profile event. A fold never changes `settings.farm.details`: the window is pinned by its
+top edge (`NS.Browser.PinTop`) and given its folded height by `onFold`, a title-bar drag while folded
+saves the height it expands to, and the grip's release saves nothing and rebinds nothing while folded.
+**A fold is not a hide**: the window stays shown, so the panel's **Details** toggle (`FD:IsShown`) stays
+pressed. No secure children, so it folds in combat. The summary window carries no minimize mark.
+
 **The Details window's Export** (LibKa0s#122): an **Export** button, tab-wide, at the tab strip's right
 end (the seven tabs take 612 of the 740 px the minimum leaves) opens the library's export modal titled for
 the shown tab, with two data sets: **This tab** (`FD.ExportTable(s, tab, rows)`, the tab's list in the
@@ -405,6 +418,12 @@ running and a resume puts it back. A pause never collapses the panel and never w
 `settings.farm.panel.minimized`: minimized (F5, F26) is the player's own choice, the HUD and the
 action row of the state it shrank (running: Pause, Finish, Details, Sessions; paused: Resume, Finish,
 Details, Sessions), no tables, and a minimized panel stays minimized through a pause and a resume.
+**The minimized panel is the panel's own compact view, not a fold** (MIN-LH; the owner's ruling D5 of
+2026-12-14, Ka0sAddonsCommonTasks `docs/2026-12-13-ISSUE_BATCH/M6_MINIMIZE_ROLLOUT.md`): it keeps its
+fullscreen-enter / fullscreen-exit pair and its small view (the HUD and the action row), which
+standalone-windows *The minimize mark* allows as a host-specific compact view other than the header, so
+the panel carries no stock minimize mark and no `Fold`. The History window and the Details window fold;
+the sessions list and the toasts are carved out.
 The action row (`FP:LayoutButtons`, #46 F60) shares the tables' 12 px edges in every view: with n
 buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at x = 12 and the last ending
 12 px from the panel's right edge.
