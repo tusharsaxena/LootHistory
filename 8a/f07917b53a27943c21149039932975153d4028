@@ -1,0 +1,6 @@
+M6 independent review (RV133-LH 64cecb99, MIN-LH 357d59a5 + 7a6bd280, LH-M6REV 8af07917): PASS after one fix.
+Payload: libs/LibKa0s and tests/_kit equal git archive v1.133.0 (07813e50) except media/sounds/callout (undeclared, pruned as before). DebugLogWindow 6 pin, kit 75.
+Rulings: History and Farm Details adopt the stock spec.minimize mark + one W.Fold; farm panel unchanged (D5, docs/farm.md); summary, sessions list, toasts carved out; no secure children. Mark not attached (MM lesson). State in profile rows settings.windowFolded / settings.farm.detailsFolded (default false, no migration).
+Finding fixed (LH-M6REV): a drag of a folded window released low on the screen re-anchors to a BOTTOM point; SaveWindow/saveGeometry stored that with the expanded height, so /reload opened the window a body's height higher. Now pinned by top before saving; 2 regression tests red without fix.
+Verified 21 new/re-pinned tests fail against pre-change code.
+Gate at 8af07917: Retail 3452/0/2 of 3454; Forever 3431/0/23 of 3454; luacheck 0/0 in 274 files; pytest tools/seeds 17 passed; eol pass; largest FarmDetails.lua 1477, Browser.lua 1378 (<1500).
