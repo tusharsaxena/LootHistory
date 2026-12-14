@@ -362,7 +362,11 @@ test("TestData: the seeded sample stores are byte-identical to the pinned build"
     -- Re-pinned by the GATHERING source (farm mode #39, 2026-11-28; daily was Retail 119728:2090753730,
     -- WoW Forever 95970:1042530535): the coverage seed walk carries one more source's row, which moves
     -- the rows the daily walk folds in; the holdings did not move.
-    local pin = ({ retail = { "3177:219167296", "119816:639097464" }, forever = { "2629:796976170", "95965:706053146" } })[CLIENT]
+    -- Re-pinned by test-sim 2026-12-14 TS-7 (holdings were Retail 3177:219167296, WoW Forever
+    -- 2629:796976170): the location post-pass splits three holders' hot items into the mail, the auction
+    -- house and the bank and stamps the mail and auction scans; every total is unchanged, so the daily
+    -- did not move.
+    local pin = ({ retail = { "3244:1654032519", "119816:639097464" }, forever = { "2695:156811768", "95965:706053146" } })[CLIENT]
     assertEqual(#hs .. ":" .. checksum(hs), pin[1], "holdings")
     assertEqual(#ds .. ":" .. checksum(ds), pin[2], "daily")
   end)

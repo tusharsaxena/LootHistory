@@ -42,6 +42,10 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
   first spec, `unknown`, so the panel's running sample too) gives its lowest Kill item's first unit to
   an npc 0 record; in every session with kills the items spread over eleven of the twelve looted
   corpses, so the twelfth is money only.
+- **TS-7:** the post-pass splits the MAGE's sample item 2 between Bags and Mail, the WARRIOR's item 3
+  between Bags and Auctions and the ROGUE's item 6 between Bags and Bank, half each way; the mail scan
+  is 30 hours old, the auction scan 3. `tests/test_testdata.lua`'s holdings checksum is re-pinned; the
+  daily checksum did not move.
 
 ## Rows left for later
 
@@ -56,8 +60,8 @@ The seven in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | TS-3 | done | `c5c5f791` |
 | TS-4 | done | `475de29c` |
 | TS-5 | done | `f3591cc9` |
-| TS-6 | done | this commit |
-| TS-7 | open | |
+| TS-6 | done | `f8f474e1` |
+| TS-7 | done | this commit |
 | TS-8 | open | |
 | TS-9 | open | |
 | TS-10 | open | |

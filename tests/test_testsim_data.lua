@@ -298,3 +298,28 @@ test("Test mode: the farm sample's Fish caught has a count, and one session none
   assertTrue(zero >= 1, "a session with none, so the zero state stays visible")
   assertTrue(FM.ActivityValue(NS.FarmTestData.Running(os.time()).activity, "fish") > 0, "the panel's running sample")
 end)
+
+-- ── 2026-12-14 TS-7: the Holdings sample fills every location column, and splits holders ──────
+
+test("Test mode: the Holdings sample fills every location column the client has, and splits a holder across two", function()
+  NS.TestData.Publish(NS.BrowserTable:BuildTestData())
+  local ok, err = pcall(function()
+    local lines = NS.HoldingsTab.BuildModel({}, {}, "name")
+    local present = NS.HoldingsTab.PresentColumns(lines)
+    -- red under: every held item sits in one of Equipped, Bags or Bank, so no Mail or Auctions column.
+    for _, c in ipairs(NS.HoldingsTab.LOCATIONS) do assertTrue(present[c], "a count in " .. c) end
+    local split, stale = 0, false
+    for _, t in ipairs(NS.Holdings:Search({})) do
+      for _, h in ipairs(t.holders or {}) do
+        local n = 0
+        for _, k in pairs(h.containers or {}) do if k > 0 then n = n + 1 end end
+        if n >= 2 then split = split + 1 end
+        if (h.containers or {}).mail and h.scannedAt and M.time() - h.scannedAt >= 86400 then stale = true end
+      end
+    end
+    assertTrue(split >= 3, "holders split across two places: " .. split)
+    assertTrue(stale, "a mail count whose Last seen is a day old (gray)")
+  end)
+  NS.TestData.Publish(nil)
+  if not ok then error(err, 0) end
+end)

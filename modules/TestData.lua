@@ -133,6 +133,33 @@ local function stampScans(rng, e, now)
   end
 end
 
+-- The location post-pass (test-sim 2026-12-14 TS-7): a fixed rearrangement after the seeded build, never
+-- a PRNG draw, so the stream every later draw reads does not move. Three characters each keep half of a
+-- hot non-gear item (always held) in the bags and the rest in the mail, on the auction house or in the
+-- bank, so the Mail and Auctions columns show and a holder line counts in two places; each total is
+-- unchanged, so the daily series and their closes do not move. The mail scan is over a day old (the
+-- Last seen cell reads gray); the auction scan a few hours.
+local SPLITS = { { cls = "MAGE", idBase = 2, where = "MAIL" }, { cls = "WARRIOR", idBase = 3, where = "AUCTIONS" },
+  { cls = "ROGUE", idBase = 6, where = "BANK" } }
+
+local function splitHoldings(out, now)
+  local cs = C.Container
+  for _, sp in ipairs(SPLITS) do
+    local e = out[charKey(sp.cls)]
+    local id = sample().idBase + sp.idBase
+    local row = e and e.items[id]
+    if row then
+      local n = 0
+      for _, k in pairs(row) do n = n + k end
+      local away = math.floor(n / 2)
+      if away > 0 then e.items[id] = { [cs.BAGS] = n - away, [cs[sp.where]] = away } end
+    end
+  end
+  local mail, ah = out[charKey("MAGE")], out[charKey("WARRIOR")]
+  if mail then mail.scanned[cs.MAIL] = now - 30 * 3600 end
+  if ah then ah.scanned[cs.AUCTIONS] = now - 3 * 3600 end
+end
+
 local function buildHoldings(rng, genesis, now)
   local S, out = sample(), {}
   for _, cls in ipairs(CLASSES) do
@@ -169,6 +196,7 @@ local function buildHoldings(rng, genesis, now)
     w.scanned[C.Container.TABS], w.scanned.money = now - 7200, now - 7200
   end
   if bank or next(w.currency) then out[WARBAND] = w end
+  splitHoldings(out, now)
   return out
 end
 
