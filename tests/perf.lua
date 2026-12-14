@@ -29,7 +29,7 @@
 --   farmGain               271.7           -> 286    one packed log line per gain, a string by design
 -- farmGain re-pinned by LH-FK (2026-12-14): a Kill gain now also repacks its kill record (the Kills
 -- tab), one more packed string per gain; the hot record spares the unpack and the split allocates no
--- table. 350.8 on both clients:
+-- table. 350.8 on both clients (the new ceiling approved by the owner, 2026-12-14):
 --   farmGain               350.8           -> 368    the log line and the kill record's repack
 -- auctionGather and auctionGatherPriced (scenario 9, SD-2) were added gated: 696.0 and 904.0 before
 -- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
