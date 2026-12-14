@@ -244,7 +244,8 @@ local TEST_CURRENCIES = ({
 -- and Timeline samples hold the same items and currencies, under the same names, as the History
 -- sample's rows.
 BrowserTable.TestSample = { itemNames = TEST_ITEM_NAMES, rng = testRng, subType = testSubType, idBase = 100000,
-  charKey = testCharKey, defaultItem = TEST_DEFAULT_ITEM, crowdSeed = CROWD_SEED, currencies = TEST_CURRENCIES }
+  charKey = testCharKey, defaultItem = TEST_DEFAULT_ITEM, crowdSeed = CROWD_SEED, currencies = TEST_CURRENCIES,
+  ilvl = TEST_ILVL }
 
 -- The other end of a sample holder-move row: the Warband for a warband move, else the sample class
 -- after the row's own (wrapping), as that character's sample key and its class.

@@ -231,3 +231,53 @@ test("Test mode: the farm sample's activity draws a New appearances count on Ret
     assertEqual(looks + running, 0, "WoW Forever has no appearances")
   end
 end)
+
+-- ── The re-look of 2026-12-14 (docs/test-sim/2026-12-14/, TS-1 to TS-9) ─────────────────────────
+-- The 2026-12-13 batch's features (the sessions list, Farm Insights, the Kills tab, the Holdings tab,
+-- Fish caught, the toast icons): each case pins one gap the fix list closed.
+
+--- Run `fn` with the Holdings tab's client reads recorded (the iLvl, vendor and AH price reads):
+--- each records its argument. Answers the record.
+local function recordWorthReads(fn)
+  local C, AP = NS.Compat, NS.AuctionPrice
+  local ilvl, sell, gather = C.GearItemLevel, C.GetItemSellPrice, AP.GatherAll
+  local calls = {}
+  C.GearItemLevel = function(ref) calls[#calls + 1] = "ilvl " .. tostring(ref) end
+  C.GetItemSellPrice = function(ref) calls[#calls + 1] = "sell " .. tostring(ref) end
+  AP.GatherAll = function(_, ref) calls[#calls + 1] = "ah " .. tostring(ref) end
+  local ok, err = pcall(fn)
+  C.GearItemLevel, C.GetItemSellPrice, AP.GatherAll = ilvl, sell, gather
+  if not ok then error(err, 0) end
+  return calls
+end
+
+test("Test mode: the Holdings tab's iLvl, Value and AH price come from the sample, never the client", function()
+  NS.TestData.Publish(NS.BrowserTable:BuildTestData())
+  local ok, err = pcall(function()
+    local lines
+    local calls = recordWorthReads(function() lines = NS.HoldingsTab.BuildModel({}, {}, "name") end)
+    -- red under: enrich handing "item:1000xx" to GearItemLevel, GetItemSellPrice and GatherAll.
+    assertEqual(#calls, 0, "no sample item reaches a client read: " .. tostring(calls[1]))
+    local present = NS.HoldingsTab.PresentColumns(lines)
+    -- red under KA0S_KIT_CLIENT=forever: the client answers no item level for a made-up id, so no iLvl column.
+    assertTrue(present.ilvl, "the iLvl column shows for the sample's gear, on both clients")
+    local gear, priced, ah = 0, 0, 0
+    for _, l in ipairs(lines) do
+      if l.kind == "thing" and l.thingKind == "ITEM" then
+        local d = NS.TestData.Describe("i:" .. l.id)
+        local w = select(2, NS.TestData.Worth(l.id))
+        assertTrue(d ~= nil and w ~= nil, "a sample item: " .. tostring(l.id))
+        if l.ilvl then gear = gear + 1 end
+        if (l.value or 0) > 0 then priced = priced + 1 end
+        if l.ahUnit then ah = ah + 1 end
+      end
+    end
+    assertTrue(gear > 0 and priced > 0 and ah > 0, ("levels %d, values %d, AH prices %d"):format(gear, priced, ah))
+    -- The same item answers the same figures on every build (deterministic, never the PRNG stream).
+    local a1, b1, c1 = NS.TestData.Worth(NS.BrowserTable.TestSample.idBase + 1)
+    local a2, b2, c2 = NS.TestData.Worth(NS.BrowserTable.TestSample.idBase + 1)
+    assertEqual(a1, a2); assertEqual(b1, b2); assertEqual(c1 ~= nil, c2 ~= nil)
+  end)
+  NS.TestData.Publish(nil)
+  if not ok then error(err, 0) end
+end)
