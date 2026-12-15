@@ -576,6 +576,8 @@ function B:AdoptProfile()
   -- chrome and visibility from the new profile (it answers at once when it was never built).
   if NS.FarmPanel and NS.FarmPanel.AdoptProfile then NS.FarmPanel:AdoptProfile() end
   if NS.FarmDetails and NS.FarmDetails.AdoptProfile then NS.FarmDetails:AdoptProfile() end
+  -- The new profile's locks onto both corner grips, built or shown or not (R8B-GRIP).
+  if NS.SyncResizeGrips then NS.SyncResizeGrips() end
   if not frame then return end
   frame:ClearAllPoints()
   RestoreWindow()
@@ -1012,8 +1014,10 @@ local function EnsureFrame()
   -- `icon.grip` for the owner named here (false in Ka0s Default, so the art stays the client's).
   --   * minHeight is passed on purpose: the library's default floor is the CURRENT size, and the
   --     window opens at SKIN.defaultH, so leaving it out would raise the floor from minH to 700.
-  --   * Lock frame gates the resize as well as the title-bar drag (canResize, read at every press):
-  --     the grip stays drawn and does nothing while locked, and a refused press saves nothing.
+  --   * History's lock gates the resize as well as the title-bar drag (isLocked, Core minor 22;
+  --     R8B-GRIP, the owner's ruling of 2026-12-16): while locked the library hides the grip and
+  --     refuses every press, and a refused press saves nothing. The lock row's onChange and the
+  --     profile adopt path re-sync it (NS.SyncResizeGrips); W.Fold keeps it hidden on expand.
   --   * The save and the table refresh run once per release (onResizeStop). Never onResize, which
   --     also runs on every OnSizeChanged -- every frame of a drag, and RestoreWindow's SetSize. The
   --     live relayout during a drag is the scroll frames' own OnSizeChanged.
@@ -1022,7 +1026,7 @@ local function EnsureFrame()
     gripParent = foot,   -- in the footer's bottom-right corner, which is the window's (W.Footer)
     minWidth = minW,
     minHeight = minH,
-    canResize = function() return not B:IsLocked() end,
+    isLocked = function() return B:IsLocked() end,
     onResizeStop = function()
       if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       SaveWindow()

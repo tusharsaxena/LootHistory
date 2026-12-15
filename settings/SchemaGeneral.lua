@@ -222,6 +222,7 @@ local ROWS = {
       .. "controls tab locks every part of the addon at once.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
+      if NS.SyncResizeGrips then NS.SyncResizeGrips() end   -- the grip hides while locked (R8B-GRIP)
       NS.Browser.RepaintLockAll()
     end },
 

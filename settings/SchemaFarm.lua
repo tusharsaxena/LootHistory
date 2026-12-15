@@ -129,6 +129,7 @@ local function generalRows(out)
       .. "page > Master controls) locks every part of the addon at once.",
     onChange = function(v)
       if NS.FarmPanel and NS.FarmPanel.PaintLockMark then NS.FarmPanel:PaintLockMark() end
+      if NS.SyncResizeGrips then NS.SyncResizeGrips() end   -- the Details grip hides while locked (R8B-GRIP)
       changed("panel.locked", v)
       if NS.Browser and NS.Browser.RepaintLockAll then NS.Browser.RepaintLockAll() end
     end })

@@ -1481,7 +1481,7 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browser_fold.lua (11)
+### test_browser_fold.lua (17)
 
 - History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
 - History fold (characterization): a title-bar drag saves the window's own width and height
@@ -1494,6 +1494,12 @@ Total.
 - History fold: no secure children, so the window folds in combat
 - History fold: folded, the mode strip goes with the body and the fold's marker says the mode
 - History fold: the marker follows the mode while folded, and its words come from NS.L
+- History grip: locked, the grip is hidden and a press starts no sizing
+- History grip: unlocking shows the grip again, and it resizes
+- History grip: fold then expand while locked keeps the grip hidden
+- History grip: locked while the window is closed, the grip stays hidden when it opens
+- History grip: every lock route moves it (verb, lock all, profile adopt)
+- History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
 ### test_fade.lua (9)
 
@@ -2661,7 +2667,7 @@ Total.
 - Harness: the banker interaction types and bank types carry each dump's numbers
 - Harness: the character, regional names and the account bank follow the client
 
-### test_libka0s.lua (30)
+### test_libka0s.lua (31)
 
 - NS.LIBKA0S_MISSING is the shared cause clause, verbatim
 - the cause clause is published on the HEALTHY path too, not only when the lib is absent
@@ -2673,6 +2679,7 @@ Total.
 - every window this addon owns closes through that one wrapper
 - degraded install: NS.MakeLineChart answers nil rather than a dead frame
 - degraded install: NS.MakeResizable keeps today's grip, the floor, the lock and the save
+- degraded install: a locked fallback grip is hidden, refuses its press, and syncs back (R8B-GRIP)
 - degraded install: a bare /lh prints help listing the verbs that still work
 - degraded install: bare /lh skips the config verb, which cannot answer here, for help
 - degraded install: /lh help prints the same degraded help list
@@ -3111,7 +3118,7 @@ Total.
 - Farm Details: shows fade in, hides fade out, the panel's double toggle reverses, 0 s and off are instant
 - Farm summary: shows fade in, hides fade out, a reshow reverses, 0 s and off are instant
 
-### test_farm_details_fold.lua (8)
+### test_farm_details_fold.lua (13)
 
 - Details fold (characterization): the open window shows its tab strip, list host and grip
 - Details fold (characterization): a title-bar drag saves the window's own width and height
@@ -3121,6 +3128,11 @@ Total.
 - Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)
 - Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
 - Details fold: folded on a simulation's session, the strip hides and the fold's marker reads SIM
+- Details grip: locked, the grip is hidden and a press starts no sizing
+- Details grip: unlocking shows the grip again, and it resizes
+- Details grip: fold then expand while locked keeps the grip hidden
+- Details grip: locked while the window is closed, the grip stays hidden when it opens
+- Details grip: the farm verb and a profile adopt move it, and the library reads the lock
 
 ### test_farm_kills.lua (27)
 
@@ -4011,7 +4023,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browser_fold.lua | 11 |
+| test_browser_fold.lua | 17 |
 | test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
@@ -4062,7 +4074,7 @@ Total.
 | test_glyphs.lua | 5 |
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
-| test_libka0s.lua | 30 |
+| test_libka0s.lua | 31 |
 | test_libka0s_releases.lua | 45 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
@@ -4076,7 +4088,7 @@ Total.
 | test_farm_offer.lua | 32 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 43 |
-| test_farm_details_fold.lua | 8 |
+| test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 47 |
 | test_farm_sessions.lua | 12 |
@@ -4116,4 +4128,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3497** |
+| **Total** | **3509** |
