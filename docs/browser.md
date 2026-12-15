@@ -31,7 +31,14 @@ The filter bar and footer are **shared window chrome**: one set of controls abov
 - **Row 1** — Group-by dropdown · **Direction** dropdown · item-name search box · right-aligned `Save` · `Reset` · `Clear` buttons. Direction lives in row 1, not row 2, on purpose: row 2's dropdown span is the toolbar's **width floor** (`B:ToolbarSpan()`), so a ninth row-2 dropdown would have widened the minimum window by its whole width, while row 1's search box simply absorbs the space.
 - **Row 2** — the column filters left→right in table order: Date · Bound · Quality · Type · SubType · Source · Zone · Character, plus a right-aligned tab-aware `Export` button.
 
-**Every bar control wears the skin.** The four buttons (and the export modal's **Export to <format>** button) are one helper, `B.MakeFlatButton(parent, text, width, height, onClick, opts)` (`modules/BrowserWidgets.lua`), which builds the button and hands it to the skin's **Button** primitive: the box, the label and the mark come from the `btn.*` tokens, gold under the pointer is `btn.hover`, and a skin switch repaints them live. On Ka0s Default that is the box the two old copies (`makeBarButton` here, `makeButton` in `Export.lua`) drew, value for value. The dropdowns, the search box, its suggestion list and the mode strips are built through `core/WidgetsSetup.lua` with this addon as their skin `owner`, so the library paints them for the same skin.
+That grid is what History, History Insights, Timeline and Holdings get, and on them the bar **never reflows**: a filter a tab does not honor is grayed (or hidden) where it stands. **The farm tabs are the one exception** (R8-LH3, owner-approved Option A, round 8). A spec with `barRows` (`B.FarmBarRows(withGroup)`) is laid out by `B._barLayoutFor` from its own two rows, packed from the left with no holes:
+
+- **Row 1** — Search (placeholder "Search sessions or zones…", from 120 px up to `B._SEARCH_MAX` 380) · Date · Zone · Character · Group (Farm only: None / Zone / Day / Week) · **Min. time** (Any, 5 m, 15 m, 30 m, 1 h on the session's active time; `dd.mintime`, `activeFilter.minActive`) · the spare width · `Save` · `Reset` · `Clear` at the right.
+- **Row 2** — **Measure** and a Money | Vendor | AH segmented switch (the tab's `measure()` / `setMeasure(v)`, its saved view's `farmMeasure`) · **Basis** and a Gross | Net switch (`FarmPanel:SetBasis`, the HUD's `settings.farm.hudBasis`; a setting, so never in a view) · a muted hint that takes the rest and truncates (the Farm tab's star legend and click hint, `spec.barHint`) · `Export` at the right.
+
+`B:ApplyTabFilters` hides every control the tab's layout does not place (Min. time, the switches, their labels and the hint on the four grid tabs; the history filters on the farm tabs) and re-runs `B:LayoutFilterBar`, which skips only when both the width and the layout kind are unchanged, so a switch back to History puts the grid back exactly. The farm tabs have no header band of their own any more: the tab names them, and the height is the list's.
+
+**Every bar control wears the skin.** The four buttons (and the export modal's **Export to <format>** button) are one helper, `B.MakeFlatButton(parent, text, width, height, onClick, opts)` (`modules/BrowserWidgets.lua`), which builds the button and hands it to the skin's **Button** primitive: the box, the label and the mark come from the `btn.*` tokens, gold under the pointer is `btn.hover`, and a skin switch repaints them live. On Ka0s Default that is the box the two old copies (`makeBarButton` here, `makeButton` in `Export.lua`) drew, value for value. A button with a mark (`opts.icon`: the session Details window's **Export**, the export modal's **Export to CSV** and **TSV**) lays the 14 px mark and its label out as one centered group, the mark `B.FLAT_ICON_GAP` (6) px left of the label (R8-LH2; the old mark pinned at the left edge touched the label on the Details window's 84 px Export). The export modal hides the mark for a format with none (Markdown, plain text), and hooks on the mark's `Show`, `Hide` and `SetShown` re-center the label alone then (`B.LayoutFlatButton`); a button with no mark is plain CENTER, as before. The dropdowns, the search box, its suggestion list and the mode strips are built through `core/WidgetsSetup.lua` with this addon as their skin `owner`, so the library paints them for the same skin.
 
 **The bar fills the window and scales proportionally** (timeline-ledger P6). The bar host is inset 6 px from each window border, and row 2 spans it exactly, so the right gap always equals the left one. Each row-2 control *i* (the eight dropdowns and Export) has a base width *b_i* — its measured one-line width below, Export its 120 px floor. With *A* = bar width − 8 gaps of 8 px, the ratio is **r = A / Σb_i, floored at 1**; each control is `floor(b_i · r)` wide and Export takes the rounding remainder so the row ends exactly at the right margin. One ratio for every control keeps their proportions (the widest label stays the widest box), and r never drops below 1, so no control narrows below its base. Row 1 sits on row 2's grid: Group has Date's x and width, Direction has Bound's, the Save/Reset/Clear cluster spans exactly Export's x-range (three equal buttons, 8 px gaps, Save absorbing the 0–2 px rounding), and the search box fills between Direction and the cluster. The pure layout is `B._filterBarLayout(widths, barW)`; `B:LayoutFilterBar(barW)` applies it — anchors and widths only, no rebuild, skipped when the width is unchanged, and closing any open dropdown menu first. The window's `OnSizeChanged` (hooked after the resize grip) and `RestoreWindow` call it, so the bar follows a drag live. At the toolbar floor r is exactly 1; when the column floor (`BrowserTable:MinFrameWidth`) is the wider one, r is already above 1 at the minimum width and the margins are still equal.
 
@@ -314,13 +321,19 @@ listed; it lives on the companion panel ([farm.md](farm.md)).
 **Columns** (`FT.COLUMNS`): Date · Character (class-colored) · Zone (`Zone - Subzone`, `FarmModel.Place`, #51 F80) · Active · Total · Gross/h · and a
 star on each place's (zone and subzone) best session per hour (`FarmModel.BestPerZone`, marked per listed entry because
 session ids are unique only within a character). A header click sorts; an unknown saved column falls
-back to Date, newest first. The **Measure** button beside the title cycles Money, Vendor value and AH
-value for the Total and Gross/h columns; until the player cycles it, it reads AH value (the Farm
-page's Headline value it used to follow is retired, feedback round F3). The sort and the measure are part of the tab's saved view (`sortKey`, `sortAsc`,
-`farmMeasure`).
+back to Date, newest first. The bar's **Measure** switch picks Money, Vendor value or AH value for the
+Total and rate columns; until the player picks one, it reads AH value (the Farm page's Headline value
+it used to follow is retired, feedback round F3). The **Basis** switch (the HUD's Gross / Net) sets
+what Total, the rate and the stars rank on, and the rate header reads **Gross/h** or **Net/h**
+(R8-LH3). The sort, the measure and the group are part of the tab's saved view (`sortKey`, `sortAsc`,
+`farmMeasure`, `farmGroup`); the basis is a setting.
 
-**Filters.** Search (name or zone), Character and Zone, with both option sources `"farm"`
-(`Farm:Characters()` and `Farm:Zones()`); every other filter is hidden here (#54).
+**Filters.** Search (name or zone), Date (started on or after), Zone, Character and Min. time (at least
+that much active time), with both option sources `"farm"` (`Farm:Characters()` and `Farm:Zones()`);
+every history filter is hidden here (#54). **Group** lays the list out by zone (subzones nested), day or
+week through `FarmPanel.GroupEntries`, as the panel's sessions list does, and a header click folds it.
+The bar's row 2 hint is the star legend (gold, best per hour in its zone and subzone; blue, best of all
+listed) and what a click does.
 
 **Rows.** A click opens the session's summary, a double-click its Details window, and a right-click
 the row menu, **Rename…** and **Delete…**, each through its popup (`FT.RowActions`, shared with the
@@ -332,12 +345,13 @@ filter options are rebuilt, only on `FARM_CHANGED` for finish, rename, delete or
 
 `modules/FarmInsightsView.lua` registers the sixth tab (`{ name = "Farm Insights", order = 60 }`). Until
 #54 it was the Farm tab's second view behind a **Sessions | Insights** switch (#48); now it is a header
-tab of its own, and the Farm tab is the sessions list alone. Its band holds the title, its **own**
-Measure (`FV.measure`, `farmMeasure` in its saved view, apart from the Farm tab's), the hint and the
-HUD's Gross / Net switch. Under it, `modules/FarmInsights.lua`'s pure model draws five tiles (sessions,
+tab of its own, and the Farm tab is the sessions list alone. The shared bar's farm rows (R8-LH3) carry
+its **own** Measure (`FV.measure`, `farmMeasure` in its saved view, apart from the Farm tab's), the
+HUD's Gross / Net and its hint; it honors Date and Min. time too, but not Group (it has no list to
+group, so Group is left off its row). The pane is the insights alone: `modules/FarmInsights.lua`'s pure model draws five tiles (sessions,
 time farmed, total value, value per hour, best per hour), value per hour by session in date order with
 the average across it, and the By zone, Top items and Money tables, over the sessions **its own**
-Search, Character and Zone pass (`B:CurrentFilter("Farm Insights")`, `FarmTab.Matches`). A By zone
+Search, Date, Character, Zone and Min. time pass (`B:CurrentFilter("Farm Insights")`, `FarmTab.Matches`). A By zone
 row's click (`FV.PickZone`) selects the Farm tab and puts the insights' Search and Character and that
 zone on its bar, so the list holds exactly the sessions the row counted; the best tile does the same
 for the best session's zone and opens its summary. Built the first time it shows, redrawn only while

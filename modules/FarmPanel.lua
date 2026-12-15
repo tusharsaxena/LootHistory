@@ -350,11 +350,37 @@ local function titleBar(f)
   NS.Skin.Header(f, { title = title, right = marks, bars = { bar } })
 end
 
---- The HUD switch's write (F2): the basis row through the schema, whose onChange repaints.
+--- The HUD switch's write (F2): the basis row through the schema, then every surface that reads the
+--- basis painted at once, as the sessions list's Vendor / AH switch does (R8-LH1). The row's
+--- SETTINGS_CHANGED `farm` still arms the coalesced refresh (0.25 s), which lands on the same paint;
+--- left to it alone, even the switch's pressed half waited a beat.
 function FP:SetBasis(v)
   if v ~= "gross" and v ~= "net" then return end
   if FP.Basis() == v then return end
   NS.Schema:Set(BASIS_PATH, v)
+  self:PaintBasis()
+end
+
+--- Repaint what reads the basis now: each shown surface once, in full (the panel, the sessions list,
+--- the summary, the Farm and Farm Insights tabs); every Gross / Net switch built but hidden only
+--- pressed, so it opens right.
+function FP:PaintBasis()
+  local basis = FP.Basis()
+  local function press(seg) if seg then FarmHud.PaintSwitch(seg, basis) end end
+  if frame and frame:IsShown() then self:Refresh() end
+  press(frame and frame.hud and frame.hud.seg)
+  local list = sessions()
+  if self:SessionsShown() then self:RefreshSessions() else press(list and list.seg) end
+  local FD = NS.FarmDetails
+  local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
+  if summary and summary:IsShown() and summary.ref then FD:RefreshSummary()
+  else press(summary and summary.hud and summary.hud.seg) end
+  -- The History window's farm tabs (R8-LH3): the one on screen repaints (its rows and the rate header
+  -- follow the basis), and the shared bar's Basis switch is pressed.
+  local FT, FV = NS.FarmTab, NS.FarmInsightsView
+  if FT and FT.pane and FT.pane:IsVisible() then FT:Refresh() end
+  if FV and FV.tabPane and FV.tabPane:IsVisible() then FV:RefreshTab() end
+  if NS.Browser and NS.Browser.PaintBarSwitches then NS.Browser:PaintBarSwitches() end
 end
 
 -- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for

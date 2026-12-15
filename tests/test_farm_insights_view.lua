@@ -100,10 +100,10 @@ test("FarmInsights tab: its own header tab after Farm, built the first time it s
     assertEqual(FT.viewSeg, nil, "no Sessions / Insights switch on the Farm band")
     assertEqual(FT.insights, nil)
     open()
-    assertTrue(FV.tabPane ~= nil and FV.pane == FV.body, "built into the tab's body, under its band")
-    assertEqual(FV.title:GetText(), "Farm insights")
-    assertEqual(FV.hint:GetText(), FV.HINT)
-    assertTrue(FV.basisHost:IsShown(), "the Gross / Net switch on the band")
+    assertTrue(FV.tabPane ~= nil and FV.pane == FV.body, "built into the tab's body, the whole pane")
+    assertEqual(FV.title, nil, "no band (R8-LH3): the tab names it")
+    assertEqual(B._barHint:GetText(), FV.HINT, "its hint on the shared bar's row 2")
+    assertTrue(B._barCtl.basis:IsShown(), "the Gross / Net switch on the shared bar")
     assertEqual(tile("sessions"), "3")
   end)
 end)
@@ -111,17 +111,17 @@ end)
 test("FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters", function()
   -- red under: the spec graying the history filters (spec §8.0's default), or honoring Group.
   local spec = B._tabSpec(FV.TAB)
-  for _, key in ipairs({ "search", "char", "zone", "export" }) do
+  for _, key in ipairs({ "search", "date", "char", "zone", "mintime", "export" }) do
     assertTrue(B._filterHonored(spec, key), key .. " is honored")
   end
-  for _, key in ipairs({ "group", "date", "source", "quality", "type", "subtype", "bound", "dir" }) do
+  for _, key in ipairs({ "group", "source", "quality", "type", "subtype", "bound", "dir" }) do
     assertFalse(B._filterHonored(spec, key), key .. " is not")
   end
   world(function()
     seed()
     open()
     assertFalse(B._dd.group:IsShown(), "Group is hidden")
-    assertFalse(B._dd.date:IsShown(), "Date is hidden")
+    assertTrue(B._dd.date:IsShown(), "Date shows (R8-LH3)")
     assertTrue(B._dd.zone:IsShown() and B._dd.char:IsShown() and B._search:IsShown(), "its own controls show")
     B:SelectTab("History")
     assertTrue(B._dd.group:IsShown() and B._dd.date:IsShown(), "History shows them again")
@@ -136,7 +136,7 @@ test("FarmInsights tab: the Measure is part of the tab's saved view, apart from 
   world(function()
     seed()
     open()
-    FV:CycleMeasure()   -- Money
+    B._barCtl.measure.buttons.money:__fire("OnClick", "LeftButton")   -- the bar's Measure switch (R8-LH3)
     assertEqual(B:CaptureView().farmMeasure, "money")
     assertEqual(FT.Measure(), "ah", "the Farm tab keeps its own")
     FV._applyView({ farmMeasure = "vendor" })
@@ -193,22 +193,21 @@ test("FarmInsights view: the Measure and the HUD's Gross / Net reach the numbers
   world(function()
     seed()
     open()
-    FV:CycleMeasure()   -- Money
+    FV:SetMeasure("money")
     assertEqual(T.coinLetters(tile("value")), "1,800g")
     assertTrue(FV.moneyTable:RowText(5):find("(Money)", 1, true) ~= nil, "the money table names the measure")
-    FV:CycleMeasure()   -- Vendor
+    FV:SetMeasure("vendor")
     assertEqual(T.coinLetters(tile("value")), "1,803g")
-    FV:CycleMeasure()   -- AH
+    FV:SetMeasure("ah")
     FP:SetBasis("net")
     M.__fireTimers()
     FV:RefreshTab()
     assertEqual(FV.model.basis, "net")
     assertEqual(T.coinLetters(tile("value")), "1,785g", "30g of repairs off")
     assertEqual(T.coinLetters(FV.moneyTable:RowText(6)), "Net (AH)|1,785g")
-    FV.basisSeg.gross:__fire("OnClick")
-    M.__fireTimers()
-    FV:RefreshTab()
-    assertEqual(FP.Basis(), "gross", "the band's switch writes the HUD's row")
+    B._barCtl.basis.buttons.gross:__fire("OnClick", "LeftButton")
+    assertEqual(FP.Basis(), "gross", "the bar's Basis switch writes the HUD's row")
+    assertTrue(B._barCtl.basis.buttons.gross.__pressed, "and is pressed at once")
     assertEqual(T.coinLetters(tile("value")), "1,815g")
   end)
 end)
@@ -241,7 +240,7 @@ test("FarmInsights view: on Net with the costs above the earnings the average li
       put(store, s)
     end
     open()
-    FV:CycleMeasure()   -- Money
+    FV:SetMeasure("money")
     FP:SetBasis("net")
     M.__fireTimers()
     FV:RefreshTab()
@@ -337,7 +336,7 @@ test("FarmInsights view: farm test mode reads the sample's sessions, and its end
     local m = FV.Model()
     assertEqual(m.count, NS.FarmTestData.COUNT, "every character's sample sessions")
     assertEqual(#m.zones, 5, "four zone and subzone pairs and one zone of its own (test-sim 2026-12-14 TS-5)")
-    assertEqual(#m.trend.points, NS.FarmTestData.COUNT)
+    assertEqual(#m.trend.points, NS.FarmTestData.COUNT - 1, "the 0:00 stub has no rate (R8-LH3)")
     assertTrue(#m.items >= 4, "the sample's items")
     assertEqual(m.tiles.best.e.ref.store, "test", "the best tile opens a sample summary")
     chat(function() FP:SetTestMode(false) end)

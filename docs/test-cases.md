@@ -1346,9 +1346,10 @@ Total.
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 
-### test_browser_filterbar.lua (24)
+### test_browser_filterbar.lua (27)
 
 - filter bar: a bar button's tooltip is attached above the button
+- flat button: the mark and its label center as one group, the label alone centered without it (R8-LH2)
 - Browser: date options offer 90 days and 1 year after 30 days
 - Browser: _filterHonored - no set honors everything, a set honors only its keys
 - Browser: a tab grays the controls it does not honor, and History restores them
@@ -1372,6 +1373,8 @@ Total.
 - Browser: Character Current shows the character's half of a warband move, Warband the other
 - Browser: BrowserWidgets.lua loads directly before Browser.lua, members intact
 - Browser: BrowserViews.lua loads between Browser.lua and BrowserFilterBar.lua, helpers intact
+- farm bar layout: two rows, packed from the left, Save / Reset / Clear and Export at the right, at the floor and wide (R8-LH3)
+- farm bar: History -> Farm -> History puts the grid back; the farm-only controls hide off the farm tabs (R8-LH3)
 
 ### test_teststrip.lua (8)
 
@@ -3144,19 +3147,23 @@ Total.
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
 - FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up
 
-### test_farm_tab.lua (43)
+### test_farm_tab.lua (47)
 
 - FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights
-- FarmTab: honors Search, Character, Zone and Export; every other control is grayed
+- FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
 - FarmTab: rows filter by Character, Zone and Search (name or zone); the open session is not listed
 - FarmTab: the test sample reproduces the mockup's rows, one star per zone and subzone
 - FarmTab: the sample is deterministic
 - FarmTab: the Total and Gross/h columns follow the measure
-- FarmTab: the tab lists the sessions newest first under its header band
+- FarmTab: Date keeps the sessions started on or after its day; Min. time the ones with that much active time (R8-LH3)
+- FarmTab: the rate column and the totals follow the HUD's Gross / Net (R8-LH3)
+- FarmTab: Group by zone, day or week lays the list out as the sessions list does; a header folds (R8-LH3)
+- FarmTab: a saved view keeps Date, Group, Min. time and the Measure; the Basis stays the HUD's setting (R8-LH3)
+- FarmTab: the tab lists the sessions newest first, the whole pane its list (no band, R8-LH3)
 - FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscaled (#46 F64)
-- FarmTab: the Measure cycle is part of the tab's saved view
+- FarmTab: the Measure switch is part of the tab's saved view
 - FarmTab: click opens the summary, double-click Details, right-click the menu
 - FarmTab: zone and subzone pairs: the Zone column, the filters, the star and the empty rename (#51 F80)
 - FarmTab: Rename asks with the name, renames, and an empty answer restores the zone
@@ -3190,7 +3197,7 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_sessions.lua (10)
+### test_farm_sessions.lua (12)
 
 - FarmSessions: Vendor / AH writes its row; totals, headers and both stars follow in all four pairs (#53)
 - FarmSessions: the blue star is the one best of the sessions listed, so the zone filter moves it (#53)
@@ -3202,6 +3209,8 @@ Total.
 - FarmSessions: the test sample shows both stars on different rows (#53)
 - FarmSessions: the Farm Insights best tile is the blue-starred session, its star drawn (#53)
 - FarmSessions: the test sample's groups: today holds two sessions, one sits straight under its zone, the stars stay (test-sim 2026-12-14 TS-5)
+- FarmSessions: Gross / Net repaints the list, the panel's switch and the rows at once, before any timer (R8-LH1)
+- FarmSessions: a farm SETTINGS_CHANGED leaves the History window's filter alone (R8-LH1)
 
 ### test_farm_insights_view.lua (14)
 
@@ -3925,7 +3934,7 @@ Total.
 - Widgets: the Character menu's selected rows stand off plain rows in every skin (FB2-LH-01)
 - Widgets: the Character preset is a one-click 'only me', not a toggle of its own value
 - Widgets: a selected character with no option row still counts in the collapsed label
-- Widgets: the filter bar builds all ten of its dropdowns through the seam
+- Widgets: the filter bar builds all eleven of its dropdowns through the seam
 - Widgets: the Character options fold the class icon into the label, not into an icon field
 - Widgets: history Character options pin value, label and tint over every branch
 - Widgets: holders Character options pin value, label and tint over every branch
@@ -3993,7 +4002,7 @@ Total.
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
 | test_browser.lua | 83 |
-| test_browser_filterbar.lua | 24 |
+| test_browser_filterbar.lua | 27 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
@@ -4064,8 +4073,8 @@ Total.
 | test_farm_details.lua | 43 |
 | test_farm_details_fold.lua | 8 |
 | test_farm_kills.lua | 27 |
-| test_farm_tab.lua | 43 |
-| test_farm_sessions.lua | 10 |
+| test_farm_tab.lua | 47 |
+| test_farm_sessions.lua | 12 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
@@ -4102,4 +4111,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3483** |
+| **Total** | **3492** |

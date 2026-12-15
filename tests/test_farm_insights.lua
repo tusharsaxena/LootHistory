@@ -231,7 +231,7 @@ test("FarmInsights: the test sample draws a full Insights view (/lh test)", func
   local store = NS.FarmTestData.Build(T0)
   local m = FI().Build(FI().Collect(store, "test", {}, matches), "ah", "gross")
   assertEqual(m.count, NS.FarmTestData.COUNT)
-  assertEqual(#m.trend.points, NS.FarmTestData.COUNT, "every sample session has a rate")
+  assertEqual(#m.trend.points, NS.FarmTestData.COUNT - 1, "every sample session has a rate but the 0:00 stub (R8-LH3)")
   -- The first zone's two subzones, the second's and the third's (test-sim TS-3), and the second zone's
   -- own place, the seventh session's (test-sim 2026-12-14 TS-5).
   assertEqual(#m.zones, 5, "five places")

@@ -3,7 +3,7 @@ NS.FarmTestData = NS.FarmTestData or {}
 local FTD = NS.FarmTestData
 
 -- modules/FarmTestData.lua — test mode's farm part (#39, farm spec §12.3; #51 F77): `FTD.Build(now)`
--- answers a session-only store in db.global.farm's shape, seven finished sessions over the History
+-- answers a session-only store in db.global.farm's shape, eight finished sessions over the History
 -- sample's characters (BrowserTable.TestSample.charKey), which the farm part (FarmPanel:SetTestMode)
 -- puts in NS.State.testFarm. The Farm tab, the panel's docked sessions list, the Session summary and
 -- the Details window read it through Farm:ActiveStore() and their "test" references; no write path
@@ -66,8 +66,14 @@ FTD.SESSIONS = {
 FTD.EXTRA = { cls = "ROGUE", days = 0, hour = 13, min = 20, zone = P.b, sub = nil,
   active = 1500, paused = 0, gold = 180, fish = 0 }
 local EXTRA_SEED = 0x0FA4E5EE
---- How many sessions FTD.Build makes: the six, then the seventh.
-FTD.COUNT = #FTD.SESSIONS + 1
+-- The eighth (R8-LH3): a stub of 0:00 active (45 seconds, under the rate's minimum, so it has no rate
+-- and never a star), yesterday, so the farm tabs' Min. time has a session to hide and Date and By day
+-- another day to tell apart. Its own seed, after the seventh, so the seven stay byte-identical.
+FTD.STUB = { cls = "PRIEST", days = 1, hour = 12, min = 5, zone = P.c, sub = P.c1,
+  active = 45, paused = 0, gold = 1, fish = 0 }
+local STUB_SEED = 0x0FA4E5EF
+--- How many sessions FTD.Build makes: the six, the seventh, then the stub.
+FTD.COUNT = #FTD.SESSIONS + 2
 
 local function sample() return NS.BrowserTable.TestSample end
 
@@ -139,7 +145,9 @@ local function zoneTime(s, spec)
   local first = spec.active - second
   s.zoneSec, s.zoneOrder = { [spec.zone] = first }, { spec.zone }
   if spec.sub then
-    s.subSec = { [spec.zone] = { [spec.sub] = first - NO_SUB_SEC, [""] = NO_SUB_SEC } }
+    -- A session shorter than the margin (the stub) keeps a third of its time unfiled, so its subzone still wins.
+    local unfiled = math.min(NO_SUB_SEC, math.floor(first / 3))
+    s.subSec = { [spec.zone] = { [spec.sub] = first - unfiled, [""] = unfiled } }
   else
     s.subSec = { [spec.zone] = { [""] = first } }   -- no subzone at all (FTD.EXTRA)
   end
@@ -283,6 +291,11 @@ function FTD.Build(now)
   local mine = store[key] or { sessions = {}, nextId = 1 }
   store[key] = mine
   mine.sessions[#mine.sessions + 1] = session(sample().rng(EXTRA_SEED), now, FTD.EXTRA, mine.nextId)
+  mine.nextId = mine.nextId + 1
+  key = sample().charKey(FTD.STUB.cls)
+  mine = store[key] or { sessions = {}, nextId = 1 }
+  store[key] = mine
+  mine.sessions[#mine.sessions + 1] = session(sample().rng(STUB_SEED), now, FTD.STUB, mine.nextId)
   mine.nextId = mine.nextId + 1
   return store
 end

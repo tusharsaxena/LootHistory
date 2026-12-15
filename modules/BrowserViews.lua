@@ -18,8 +18,14 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
 -- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
--- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing);
--- the controls it keeps stay where they are, so the bar still never reflows.
+-- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing).
+--
+-- THE ONE EXCEPTION to "the bar never reflows" (R8-LH3, owner Option A, round 8): a spec with
+-- `barRows` (Farm and Farm Insights) lays the bar out by its own two rows, its controls packed from the
+-- left with no holes (modules/BrowserFilterBar.lua B._barLayoutFor), and the controls only those rows
+-- place (Min. time, the Measure and Basis switches, their labels and the hint) are hidden on every
+-- other tab. History, History Insights, Timeline and Holdings keep the grid: their controls gray in
+-- place and never move, and a switch back to one of them puts the grid back.
 local GRAY_ALPHA = 0.4
 
 function B._filterHonored(spec, key)
@@ -38,12 +44,32 @@ local function setHonored(ctl, on, hide)
   if ctl.SetShown then ctl:SetShown(on or not hide) end
 end
 
+-- The bar controls that are not filters: always honored where the layout places them.
+local NOT_FILTERS = { save = true, reset = true, clear = true, measureLabel = true, measure = true,
+  basisLabel = true, basis = true, hint = true }
+
 function B:ApplyTabFilters(name)
   local spec = B._tabSpec(name)
   local hide = spec ~= nil and spec.hideUnhonored == true
-  for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key), hide) end
-  setHonored(self._search, B._filterHonored(spec, "search"), hide)
-  setHonored(self._exportBtn, B._filterHonored(spec, "export"), hide)
+  if self._barCtl then
+    -- Every control the tab's layout places is honored, grayed or hidden by its filters; the rest
+    -- (the other layout's own controls) are hidden. Then the bar is laid out for the tab (R8-LH3).
+    local placed = B.BarKeysFor(spec)
+    for key, ctl in pairs(self._barCtl) do
+      if not placed[key] then
+        if ctl.Hide then ctl:Hide() end
+      else
+        setHonored(ctl, NOT_FILTERS[key] or B._filterHonored(spec, key), hide)
+      end
+    end
+    self:PaintBarTexts(spec)
+    self:PaintBarSwitches()
+    self:LayoutFilterBar()
+  else
+    for key, ctl in pairs(self._dd or {}) do setHonored(ctl, B._filterHonored(spec, key), hide) end
+    setHonored(self._search, B._filterHonored(spec, "search"), hide)
+    setHonored(self._exportBtn, B._filterHonored(spec, "export"), hide)
+  end
   -- The Search box's suggestion list belongs to the tab that filled it: a switch closes it, and the
   -- next keystroke asks the new tab (B:Suggest).
   if self._autocomplete then self._autocomplete:Close() end
@@ -434,6 +460,11 @@ function B:CaptureView()
   local v = captureTableState(NS.BrowserTable)
   captureFilters(dd, v)
   v.date   = (dd and dd.date._value) or "all"
+  local spec0 = B._tabSpec(B:ActiveTab())
+  -- Min. time (R8-LH3) rides only in the views of the tabs that honor it (the farm tabs).
+  if spec0 and spec0.filters and spec0.filters.mintime and dd and dd.mintime then
+    v.minTime = dd.mintime._value or "any"
+  end
   v.search = (self._search and self._search:GetText()) or ""
   -- The Open in Loot History id filter (#55) rides along while it is on the bar, so a tab switch
   -- parks and restores it; Search then holds its "<name> (exact)" label. SaveView strips it.
@@ -466,6 +497,7 @@ local function applyDropdowns(dd, view)
     dd[f[2]]:SetSelected(viewSet(view, f[1]))
   end
   dd.date:SelectValue(view.date or "all")
+  if dd.mintime then dd.mintime:SelectValue(view.minTime or "any") end
 end
 
 -- Resolve the view's stored fields into the query filter `f`. Tolerates the legacy scalar form via
@@ -477,6 +509,7 @@ function resolveInto(f, view)
   end
   applyQualityFloor(f)
   if view.date and view.date ~= "all" then f.from = NS.Util.RangeFrom(view.date) end
+  f.minActive = B.MinTimeSec and B.MinTimeSec(view.minTime) or nil
   -- A view carrying the id filter (#55) narrows to exactly that thing; its Search text is only the
   -- readable label, never a substring filter.
   if type(view.thingKey) == "string" then

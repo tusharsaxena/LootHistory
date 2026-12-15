@@ -56,7 +56,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 40 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 63 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH) |
+| FARM-1 to 69 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2) |
 | SIM-1 to 20 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -4134,6 +4134,65 @@ Details, fold → **TEST MODE** in amber. A real session's Details folded → no
 word on a real session, a strip under the folded bar, or a Lua error.
 Result:
 
+**FARM-64. Gross / Net answers at once (R8-LH1).** Client: both. With a few saved sessions, start a
+session and open the panel's **Sessions** list, then open the History window on its **History** tab.
+Click the list's **Net**, then **Gross**, several times → each click presses its half and moves the
+rows, totals and stars on the same frame, as quickly as the **Vendor** / **AH** switch does, and the
+panel's own Gross / Net switch and its two boxes follow at once. Do the same on the panel's switch and
+on the Farm Insights tab's → the same. Finish a session and flip the summary's switch → its boxes follow
+at once. The History window's table, filters and footer do not flicker or re-sort on any of these clicks.
+Fail: a click whose pressed half or rows trail it by a beat, a switch left showing the other basis, or a
+Lua error.
+Result:
+
+**FARM-65. The Export buttons' mark sits clear of its label (R8-LH2).** Client: both. Open a saved
+session's **Details** → the **Export** button at the tab strip's right end shows its spreadsheet mark
+and the word *Export* with a clear gap between them, the pair centered in the button. Click it → the
+export modal's **Export to CSV** button: the same gap, the pair centered; pick TSV → the same; pick
+Markdown, then plain text → no mark, the label alone centered; back to CSV → the mark and the gap
+return. The History window's own **Export** (filter bar) is unchanged. Fail: a mark touching or
+overlapping its label, a label off center with no mark showing, or a Lua error.
+Result:
+
+**FARM-66. The farm tabs' two-row bar (R8-LH3, Option A).** Client: both. `/lh test farm`, open the History
+window at about 1400 wide and select **Farm** → no band above the list (no "Saved sessions" title, no
+Measure button); the bar's row 1 reads, packed from the left with no gaps, Search ("Search sessions or
+zones…") · Date · Zone · Character · Group · Min. time, then Save · Reset · Clear at the right; row 2
+reads **Measure** Money | Vendor | AH · **Basis** Gross | Net · a muted hint (a gold star, a blue star,
+what they mean, then what a click does) · Export at the right. Select **Farm Insights** → the same rows
+without Group, and its own hint. Narrow the window to its minimum → nothing overlaps, nothing leaves the
+bar, the hint cuts with an ellipsis. Select **History**, then **Timeline** and **Holdings** → each bar is
+exactly as before (its dropdowns in their old places, grayed or hidden where they were), with no Min.
+time, Measure or Basis showing; back to **Farm** → the farm rows again. Fail: a hole in a farm row, a
+control past the bar's edge, a history tab whose bar moved, a farm-only control on a history tab, or a
+Lua error.
+Result:
+
+**FARM-67. Date and Min. time on the farm tabs (R8-LH3).** Client: both. `/lh test farm`, the Farm tab,
+Character All → eight sample sessions, one of them a 0:00 run yesterday. **Min. time: 5 m** → that run
+goes; **Any** → it is back. **Date: Today** → only today's two runs; **7 d** → the runs of the last seven
+days. Do the same on **Farm Insights** → its tiles and trend count follow (the 0:00 run never adds a trend
+column). Fail: a filter that changes nothing, a run that should be hidden still listed, or a Lua error.
+Result:
+
+**FARM-68. Group on the Farm tab (R8-LH3).** Client: both. `/lh test farm`, the Farm tab, Character All →
+**Group: Zone** → a header per zone with its subzones nested under it, each with its active time, total
+and rate; click a header → it folds, click again → it opens. **Group: Day** → a header per day (today
+holds two runs); **Group: Week** → a header per week; **Group: None** → the flat list. The Farm Insights
+tab has no Group dropdown. Fail: a group that does not lay the list out, a header that does not fold, or
+a Lua error.
+Result:
+
+**FARM-69. Measure and Basis on the bar, and the saved view (R8-LH3).** Client: both. On the Farm tab
+press **Vendor** → the Total and rate columns read vendor value, the switch shows Vendor pressed; press
+**Net** → the rate header reads **Net/h**, Total and rate drop by the costs and the stars may move, at
+once; the panel's Gross / Net switch shows Net too. Press **Gross** → **Gross/h**. Set Date 30 d, Group
+Day, Min. time 15 m and Measure AH, press **Save**, `/reload`, open the Farm tab → all four come back;
+**Reset** → the stock view (All, None, Any, AH). The Basis stays what you last pressed (it is the HUD's
+setting, not part of the view). Fail: a switch that lags, a header that does not follow, a saved field
+lost, or a Lua error.
+Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -5062,6 +5121,11 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by owner feedback round 8 (Ka0sAddonsCommonTasks `docs/2026-12-15-OWNER_FEEDBACK_ROUND8/`,
+2026-12-15), awaiting the owner, on both clients, new: FARM-64 (Gross / Net painting at once, R8-LH1) and
+FARM-65 (the Export buttons' mark clear of its label, R8-LH2), FARM-66 to FARM-69 (the farm tabs' two-row
+bar, Date, Min. time, Group, Measure and Basis on it and the saved view, R8-LH3).
 
 Added by the fade and the folded mode marker (FF-2 and FF-3, LibKa0s#98, Ka0sAddonsCommonTasks
 `docs/2026-12-15-FADE_AND_FOLDED_MARKER/`, 2026-12-15), awaiting the owner, on both clients, each new:

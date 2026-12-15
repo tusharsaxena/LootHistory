@@ -11,10 +11,12 @@ local L = NS.L
 -- and the saved-session row half both session lists share:
 --
 --   the tab     every character's saved sessions in Farm:ActiveStore() (the test sample in test mode,
---               the simulation's store while one runs), filtered by Search (name or zone), Character
---               and Zone; Date, Character, Zone, Active, Total, Gross/h and the best-per-zone star.
---               A header band names it, cycles the Measure (part of the tab's saved view) and says
---               what a click does. The open session is not listed: it is on the panel. Farm Insights
+--               the simulation's store while one runs), filtered by Search (name or zone), Date,
+--               Zone, Character and Min. time, grouped by none, zone (subzones nested), day or week;
+--               Date, Character, Zone, Active, Total, Gross/h or Net/h and the best-per-zone star.
+--               The shared bar's farm rows (R8-LH3) carry the filters, the Measure (part of the tab's
+--               saved view), the HUD's Gross / Net and the hint; the tab has no band of its own any
+--               more. The open session is not listed: it is on the panel. Farm Insights
 --               is its own header tab since #54 (modules/FarmInsightsView.lua); its By zone rows and
 --               best tile open this list filtered to their zone.
 --   the rows    FT.Entry, the column builders, the click routes (summary, Details, the menu) and
@@ -26,15 +28,15 @@ local L = NS.L
 -- Farm:Rename / Farm:Delete, which write Store() (a simulation's row edits the simulation's store)
 -- and refuse a test-mode sample row.
 
-local BAR_H, GAP = 22, 4
 local COALESCE = 0.25
-local MEASURES = { "money", "vendor", "ah" }
 local MEASURE_WORD = { money = "Money", vendor = "Vendor", ah = "AH" }
+local GROUPS = { none = true, zone = true, day = true, week = true }
 local STAR_FALLBACK = "Interface\\Common\\FavoritesIcon"
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
 FT.HINT = "Click a row for its summary. Double-click for its full record. Right-click to rename or delete."
 
 FT.sortKey, FT.sortAsc, FT.measure = "date", false, nil
+FT.groupBy, FT.collapsed = "none", {}   -- the tab's Group pick (its saved view) and folded headers
 
 local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("UI", fmt, ...) end
@@ -85,11 +87,14 @@ end
 local function lower(v) return tostring(v or ""):lower() end
 
 --- Whether saved session `s` of `char` passes the tab's filter: Search on name or place, Character,
---- Zone (the session's zone and subzone, FarmModel.Place, #51 F80).
+--- Zone (the session's zone and subzone, FarmModel.Place, #51 F80), Date (`from`: started at or after
+--- it) and Min. time (`minActive`: at least that many active seconds; R8-LH3).
 function FT.Matches(s, char, f)
   local place = FarmModel.Place(s)
   if f.char and not f.char[char] then return false end
   if f.zone and not f.zone[place] then return false end
+  if f.from and (s.startedAt or 0) < f.from then return false end
+  if f.minActive and (s.activeSec or 0) < f.minActive then return false end
   local text = f.text and lower(f.text)
   if text and text ~= "" then
     return lower(s.name):find(text, 1, true) ~= nil or lower(place):find(text, 1, true) ~= nil
@@ -97,15 +102,26 @@ function FT.Matches(s, char, f)
   return true
 end
 
---- The Farm tab's entries: every character's saved sessions in `store` that pass `f`, at `measure`.
-function FT.Rows(store, kind, f, measure)
+--- The Farm tab's entries: every character's saved sessions in `store` that pass `f`, at `measure`
+--- on `basis` (gross when nil; the tab passes the HUD's, R8-LH3).
+function FT.Rows(store, kind, f, measure, basis)
   local out = {}
   for char, mine in pairs(store or {}) do
     for _, s in ipairs(mine.sessions or {}) do
-      if FT.Matches(s, char, f or {}) then out[#out + 1] = FT.Entry(s, kind, char, measure) end
+      if FT.Matches(s, char, f or {}) then out[#out + 1] = FT.Entry(s, kind, char, measure, basis) end
     end
   end
-  return FT.MarkBest(out, measure)
+  return FT.MarkBest(out, measure, basis)
+end
+
+--- The basis the tab ranks and totals on: the HUD's Gross / Net (`settings.farm.hudBasis`).
+function FT.Basis()
+  return NS.FarmPanel and NS.FarmPanel.Basis and NS.FarmPanel.Basis() or "gross"
+end
+
+--- The rate column's header for `basis`: "Gross/h" or "Net/h".
+function FT.RateLabel(basis)
+  return basis == "net" and "Net/h" or "Gross/h"
 end
 
 -- The totals in gold, silver and copper ("1,466<g> 12<s>", F7; #46 F64).
@@ -352,75 +368,74 @@ local TAB_KEYS = { "date", "char", "zone", "active", "total", "rate", "star" }
 -- Total and Gross/h fit a full g/s/c value ("12,345g 67s 89c") unscaled down to a 600 px pane (#46 F64).
 local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 36 }   -- the star column holds both stars (#53)
 
-local function measureLabel()
-  return L["Measure"] .. ": " .. L[MEASURE_WORD[FT.Measure()] or "AH"]
-end
-
---- The Measure button's click: Money, then Vendor, then AH, then Money again.
-function FT:CycleMeasure()
-  local cur = self.Measure()
-  for i, m in ipairs(MEASURES) do
-    if m == cur then FT.measure = MEASURES[i % #MEASURES + 1]; break end
-  end
-  if self.measureBtn then self.measureBtn.text:SetText(measureLabel()) end
-  debug("farm tab measure -> %s", FT.measure)
+--- The Measure switch's write (the shared bar's row 2, R8-LH3): Money, Vendor or AH.
+function FT:SetMeasure(v)
+  if not MEASURE_WORD[v] then return end
+  FT.measure = v
+  debug("farm tab measure -> %s", v)
   self:Refresh()
 end
 
-local function buildHeader(self, pane)
-  local bar = CreateFrame("Frame", nil, pane)
-  bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
-  bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
-  bar:SetHeight(BAR_H)
-  self.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  NS.Skin.Font(self.title)
-  self.title:SetPoint("LEFT", 4, 0)
-  self.title:SetText(L["Saved sessions"])
-  self.title:SetTextColor(NS.SkinColor("text.heading"))
-  -- A toolbar button on the tab's header band: CHROME, its tooltip centered above it (AD-92-LH).
-  self.measureBtn = NS.Browser.MakeFlatButton(bar, measureLabel(), 96, 18, function() FT:CycleMeasure() end,
-    { tooltip = L["Which value the Total and Gross/h columns show."] })
-  self.measureBtn:SetPoint("LEFT", self.title, "RIGHT", 10, 0)
-  self.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  NS.Skin.Font(self.hint)
-  self.hint:SetPoint("LEFT", self.measureBtn, "RIGHT", 10, 0)
-  self.hint:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
-  self.hint:SetJustifyH("LEFT")
-  self.hint:SetWordWrap(false)
-  self.hint:SetText(L[FT.HINT])
-  self.hint:SetTextColor(NS.SkinColor("text.disabled"))
-  self.bar = bar
+--- The Group dropdown's write: none, zone (subzones nested), day or week, laid out as the sessions
+--- list lays it (FarmPanel.GroupEntries); the folds start open.
+function FT:SetGroup(mode)
+  if not GROUPS[mode] then return end
+  FT.groupBy, FT.collapsed = mode, {}
+  debug("farm tab group -> %s", mode)
+  self:Refresh()
 end
+
+--- A header row's click: fold it, or unfold it.
+function FT:ToggleGroup(key)
+  FT.collapsed[key] = (not FT.collapsed[key]) or nil
+  if self.list then self.list:Rearrange() end
+end
+
+-- A group header's cells (its totals), as the sessions list's.
+local GROUP_TEXT = {
+  active = function(g) return FarmModel.Short(g.sec) end,
+  total = function(g) return FarmModel.GoldCoins(g.total) end,
+  rate = function(g) return FarmModel.RateCoins(g.rate) end,
+}
 
 function FT:Attach(pane)
   if self.pane then return end
   self.pane = pane
-  buildHeader(self, pane)
+  -- No band (R8-LH3): the list takes the whole pane; the shared bar above carries its controls.
   local host = CreateFrame("Frame", nil, pane)
-  host:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -GAP)
+  host:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
   host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
   self.host = host
+  local cols = FT.Columns(TAB_KEYS, TAB_WIDTHS)
+  for _, col in ipairs(cols) do col.groupText = GROUP_TEXT[col.key] end
   self.list = FarmList.New(host, {
-    columns = FT.Columns(TAB_KEYS, TAB_WIDTHS),
+    columns = cols,
     sortKey = FT.sortKey, sortAsc = FT.sortAsc,
     empty = L["No saved farm sessions match the filters."],
     onClick = FT.RowClick, onDoubleClick = FT.RowDoubleClick, tip = FT.RowTip,
     onSort = function(key, asc) FT.sortKey, FT.sortAsc = key, asc end,
+    arrange = function(rows) return NS.FarmPanel.GroupEntries(rows, FT.groupBy, FT.collapsed) end,
+    groupSpan = "zone",
+    onGroupClick = function(e, button) if button ~= "RightButton" then FT:ToggleGroup(e.key) end end,
   })
   pane:SetScript("OnSizeChanged", function() if FT.list then FT.list:Relayout(); FT.list:Bind() end end)
   self:Refresh()
 end
 
---- Repaint the tab from the shared filter, the store the lists read and the measure.
+--- Repaint the tab from the shared filter, the store the lists read, the measure and the HUD's
+--- basis (the rate header names it, R8-LH3).
 function FT:Refresh()
   if not self.list then return end
-  local measure = self.Measure()
-  self.measureBtn.text:SetText(measureLabel())
-  local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), NS.Browser:CurrentFilter("Farm"), measure)
+  local measure, basis = self.Measure(), FT.Basis()
+  local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), NS.Browser:CurrentFilter("Farm"), measure, basis)
   local list = self.list
+  for _, col in ipairs(list.spec.columns) do
+    if col.key == "rate" then col.label = L[FT.RateLabel(basis)] end
+  end
   list.sortKey, list.sortAsc = FT.sortKey, FT.sortAsc
   list:PaintHeader()
   list:SetData(rows)
+  if NS.Browser.PaintBarSwitches and NS.Browser:ActiveTab() == "Farm" then NS.Browser:PaintBarSwitches() end
 end
 
 function FT:RefreshIfShown()
@@ -437,7 +452,7 @@ end
 -- retired Sessions / Insights switch's `farmView` (#48) is read by nothing: #54 made Farm Insights a
 -- tab, and the v25 migration moved a stored one there.
 local function captureView(v)
-  v.sortKey, v.sortAsc, v.farmMeasure = FT.sortKey, FT.sortAsc, FT.measure
+  v.sortKey, v.sortAsc, v.farmMeasure, v.farmGroup = FT.sortKey, FT.sortAsc, FT.measure, FT.groupBy
 end
 
 local function applyView(view)
@@ -447,6 +462,7 @@ local function applyView(view)
     FT.sortKey, FT.sortAsc = "date", false
   end
   FT.measure = MEASURE_WORD[view.farmMeasure or ""] and view.farmMeasure or nil
+  FT.groupBy, FT.collapsed = GROUPS[view.farmGroup or ""] and view.farmGroup or "none", {}
 end
 FT._captureView, FT._applyView = captureView, applyView
 
@@ -493,21 +509,35 @@ function FT:Disable()
   self._refresh = nil
 end
 
---- A skin switch: what this tab colored at build time, then a refresh while it is up.
+--- A skin switch: a refresh while the tab is up.
 function FT:Reskin()
   if not self.pane then return end
-  self.title:SetTextColor(NS.SkinColor("text.heading"))
-  self.hint:SetTextColor(NS.SkinColor("text.disabled"))
   if self.pane:IsVisible() then self:Refresh() end
+end
+
+--- The bar's row-2 hint on this tab: the star legend (the sessions list's words) and what a click does.
+function FT.BarHint()
+  local legend = L[NS.FarmPanel.SESSIONS_HINT[3]]:format(FT.Star(FT.STAR_GOLD), FT.Star(FT.STAR_BLUE))
+  return legend .. " " .. L[FT.HINT]
 end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() FT:Reskin() end) end
 
 NS.Browser:RegisterTab{ name = "Farm", order = 50,
-  -- Saved sessions are records, not loot rows: Search, Character and Zone describe them, and Export
-  -- copies them (LibKa0s#122); every other control (Group among them) is hidden here (#54; spec §8.0
-  -- grayed them, and the owner found a bar of dead history filters on the Farm tab misleading).
-  filters = { search = true, char = true, zone = true, export = true }, hideUnhonored = true,
+  -- Saved sessions are records, not loot rows: Search, Date, Zone, Character, Group and Min. time
+  -- describe them, and Export copies them (LibKa0s#122); every history filter is hidden here (#54).
+  -- The bar is laid out by the farm rows (R8-LH3, owner Option A): row 1 the filters and Save / Reset
+  -- / Clear, row 2 the Measure and Basis switches, the star legend and hint, and Export.
+  filters = { search = true, date = true, char = true, zone = true, group = true, mintime = true, export = true },
+  hideUnhonored = true,
+  barRows = NS.Browser.FarmBarRows(true),
+  searchHint = "Search sessions or zones\226\128\166",
+  barHint = function() return FT.BarHint() end,
+  measure = function() return FT.Measure() end,
+  setMeasure = function(v) FT:SetMeasure(v) end,
+  groups = { "none", "zone", "day", "week" },
+  group = function() return FT.groupBy end,
+  setGroup = function(mode) FT:SetGroup(mode) end,
   charSource = "farm", zoneSource = "farm",
   stock = { sortKey = "date", sortAsc = false },
   captureView = captureView,
@@ -521,7 +551,7 @@ NS.Browser:RegisterTab{ name = "Farm", order = 50,
   export = function(title)
     return NS.Export:Open({ title = title, datasets = {
       { key = "allData", label = "All Data", get = function()
-        local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), {}, FT.Measure())
+        local rows = FT.Rows(NS.Farm:ActiveStore(), FT.StoreKind(), {}, FT.Measure(), FT.Basis())
         return FT.ExportTable(FT.list and FT.list:SortRows(rows) or rows)
       end },
       { key = "currentView", label = "Current View", get = function()

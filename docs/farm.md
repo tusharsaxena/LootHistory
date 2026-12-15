@@ -23,8 +23,8 @@ and test mode do with it.
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
-| `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration, its band (Measure, hint, Gross / Net) and the pane, built the first time it shows ([Insights](#insights-48)). |
-| `modules/FarmTestData.lua` | Test mode's seven sample sessions. |
+| `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows on 2026-12-08, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
@@ -456,7 +456,10 @@ then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's
 `settings.farm.sessionsGroup`); on the right the **Vendor / AH** switch (#53,
 `settings.farm.sessionsPrice`, AH by default) and the Gross / Net switch (`FarmHud.Switch`, writing the
 same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
-given its own pair of halves. The zone pick is the window's own state for the play session
+given its own pair of halves. Both paint at once (R8-LH1): `FP:SetSessionsPrice` repaints the list, and
+`FP:SetBasis` runs `FP:PaintBasis`, which repaints every shown surface that reads the basis (the panel,
+this list, the summary, the Farm and Farm Insights tabs) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
+row's coalesced 0.25 s refresh lands on the same paint. The zone pick is the window's own state for the play session
 (`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
 The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
 total and per hour (**AH total** / **AH /h**, or **Vendor total** / **Vendor /h**; the AH total's header
@@ -527,10 +530,12 @@ row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-3
 The History window's **Farm Insights** tab (order 60, right after **Farm**) sums the saved sessions.
 Until #54 it was the Farm tab's second view behind a **Sessions | Insights** switch on its band; #54
 made it a header tab of its own, and the Farm tab is now the sessions list alone. Farm Insights keeps
-its own Search, Character and Zone on the shared bar (the history filters are hidden on both farm tabs)
-and its own Measure (`farmMeasure` in its saved view, apart from the Farm tab's), and reads the HUD's
-Gross / Net (`settings.farm.hudBasis`), whose switch sits at the right end of its band, writing the same
-row as the panel's and the docked list's switches. The v25 schema step dropped the switch's stored
+its own Search, Date, Zone, Character and Min. time on the shared bar (the history filters are hidden on
+both farm tabs, and Group on this one, which has no list to group) and its own Measure (`farmMeasure` in
+its saved view, apart from the Farm tab's), and reads the HUD's Gross / Net (`settings.farm.hudBasis`).
+Since R8-LH3 (owner Option A, round 8) neither farm tab has a band: the bar's farm rows carry the
+Measure and Basis switches (Basis writing the same row as the panel's and the docked list's switches),
+the tab's hint and Export, and the reclaimed height is the pane's ([browser.md](browser.md#filter-bar--one-set-of-controls-a-state-per-tab-issue-13-p11)). The v25 schema step dropped the switch's stored
 `farmView` from saved Farm views, seeding a Farm Insights view from one that had opened on Insights
 ([schema.md](schema.md)).
 
@@ -637,7 +642,7 @@ sim session tallying exactly the gains the feed sent.
 **Test mode's farm part** (`FarmPanel:SetTestMode`; on its own with `/lh farm test` or `/lh test farm`,
 which print `farm test on|off`, or with every part from `/lh test` and the Test mode box) owns the farm
 samples since #51 (F77); before it, the history part published the sample sessions, so `/lh farm test`
-alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: seven
+alone left the lists real. It publishes `NS.State.testFarm = NS.FarmTestData.Build(time())`: eight
 finished sessions over the History sample's characters, over six days, in the client's own zones
 (Retail Eversong Woods three times, Isle of Quel'Danas three times and Tirisfal Glades once; WoW
 Forever Westfall, Elwynn Forest and Duskwood the same), six filed under a subzone (`subSec` and
@@ -646,7 +651,9 @@ a Fish caught count (one session none; test-sim 2026-12-14 TS-4) and 14 kills (t
 out its Kill items and money, and two seen by the experience line alone; LH-FK), built from a fixed seed
 so two builds for one time are equal. The seventh (TS-5, its own seed) is today's second session, in the
 second zone with no subzone, so the list's **By day** group holds two and **By zone** lists a session
-straight under its zone. The Kills tab's edge states show too (TS-6): the oldest session carries no
+straight under its zone. The eighth (R8-LH3, `FTD.STUB`, its own seed) is a 0:00 stub of 45 seconds
+yesterday, in the third zone: it has no rate (so no star and no trend point), the farm tabs' **Min.
+time** hides it, and Date and By day have another day to tell apart. The Kills tab's edge states show too (TS-6): the oldest session carries no
 kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
 creature** record, and in each the last looted corpse takes money only. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and

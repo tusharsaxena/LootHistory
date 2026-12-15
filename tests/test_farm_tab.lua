@@ -120,13 +120,14 @@ test("FarmTab: registered at order 50, after Timeline and Holdings, before Farm 
   assertTrue(B._tabSpec("Farm").hideUnhonored, "the history filters are hidden on it (#54)")
 end)
 
-test("FarmTab: honors Search, Character, Zone and Export; every other control is grayed", function()
-  -- red under: a spec with no `filters` set (it would honor Group too). Export since LibKa0s#122.
+test("FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden", function()
+  -- red under: a spec with no `filters` set (it would honor every history filter). Export since
+  -- LibKa0s#122; Date, Group and Min. time since R8-LH3.
   local spec = B._tabSpec("Farm")
-  for _, key in ipairs({ "search", "char", "zone", "export" }) do
+  for _, key in ipairs({ "search", "date", "char", "zone", "group", "mintime", "export" }) do
     assertTrue(B._filterHonored(spec, key), key .. " is honored")
   end
-  for _, key in ipairs({ "group", "date", "source", "quality", "type", "subtype", "bound", "dir" }) do
+  for _, key in ipairs({ "source", "quality", "type", "subtype", "bound", "dir" }) do
     assertFalse(B._filterHonored(spec, key), key .. " is grayed")
   end
   assertEqual(spec.charSource, "farm"); assertEqual(spec.zoneSource, "farm")
@@ -184,12 +185,16 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
   world(function()
     local store = NS.FarmTestData.Build(T0)
     local rows = FT.Rows(store, "test", {}, "ah")
-    assertEqual(#rows, NS.FarmTestData.COUNT, "seven sample sessions (the seventh: test-sim 2026-12-14 TS-5)")
+    assertEqual(#rows, NS.FarmTestData.COUNT, "eight sample sessions (the seventh: TS-5; the stub: R8-LH3)")
     table.sort(rows, function(a, b) return a.s.startedAt > b.s.startedAt end)
     -- The seventh (FarmTestData.EXTRA) falls today before the first, so it is the second newest: drop
     -- it, and the mockup's three rows are the three newest again.
     local extra = table.remove(rows, 2)
     assertEqual(extra.s.primarySubzone, nil, "the seventh session, with no subzone")
+    -- The stub (FarmTestData.STUB, R8-LH3) is yesterday's: drop it too.
+    local stub = table.remove(rows, 2)
+    assertEqual(stub.s.activeSec, NS.FarmTestData.STUB.active, "the 0:00 stub, yesterday")
+    assertFalse(stub.best or stub.overall, "the stub has no rate, so no star")
     -- The zone names are the client's own (test-sim TS-3): read off the sample's specs, not pinned here.
     local S = NS.FarmTestData.SESSIONS
     local function place(i) return S[i].zone .. " - " .. S[i].sub end
@@ -242,15 +247,108 @@ test("FarmTab: the Total and Gross/h columns follow the measure", function()
   end)
 end)
 
--- ── the tab on screen and its saved view ─────────────────────────────────────────────────────
+test("FarmTab: Date keeps the sessions started on or after its day; Min. time the ones with that much active time (R8-LH3)", function()
+  -- red under: FT.Matches ignoring `from` or `minActive` (the two new bar filters would do nothing).
+  world(function()
+    local store = seed()
+    local function n(f) return #FT.Rows(store, "live", f, "ah") end
+    assertEqual(n({ from = T0 - 2 * 86400 }), 2, "the last two days: the Deeps and Alt's")
+    assertEqual(n({ from = T0 - 86400 + 1 }), 0, "after the newest start: none")
+    assertEqual(n({ minActive = 3600 }), 2, "the two one-hour sessions")
+    assertEqual(n({ minActive = 1800 }), 3, "a session of exactly the minimum passes")
+    assertEqual(n({ minActive = 3601 }), 0)
+    assertEqual(n({ from = T0 - 2 * 86400, minActive = 3600 }), 1, "both at once")
+    assertEqual(B.MinTimeSec("15m"), 900); assertEqual(B.MinTimeSec("1h"), 3600); assertEqual(B.MinTimeSec("any"), nil)
+    local sample = NS.FarmTestData.Build(T0)
+    assertEqual(#FT.Rows(sample, "test", { minActive = B.MinTimeSec("5m") }, "ah"), NS.FarmTestData.COUNT - 1,
+      "Min. time 5 m hides the sample's 0:00 stub")
+  end)
+end)
 
-test("FarmTab: the tab lists the sessions newest first under its header band", function()
+test("FarmTab: the rate column and the totals follow the HUD's Gross / Net (R8-LH3)", function()
+  -- red under: the tab ranking on gross whatever the switch says, or the header pinned to Gross/h.
+  world(function()
+    local store = seed()
+    store[me()].sessions[1].costs = { REPAIR = 100 * 10000 }
+    store[me()].sessions[1].totals = FM.Totals(store[me()].sessions[1])
+    B:Show(); B:SelectTab("Farm")
+    local function rateLabel()
+      for _, col in ipairs(FT.list.spec.columns) do if col.key == "rate" then return col.label end end
+    end
+    assertEqual(rateLabel(), "Gross/h")
+    local grossE = FT.Rows(store, "live", { text = "morning" }, "ah", "gross")[1]
+    local netE = FT.Rows(store, "live", { text = "morning" }, "ah", "net")[1]
+    assertTrue(netE.total < grossE.total, "Net takes the costs off the total")
+    FP:SetBasis("net")
+    assertEqual(rateLabel(), "Net/h", "the header names the basis at once")
+    assertTrue(B._barCtl.basis.buttons.net.__pressed, "the bar's Basis switch pressed")
+    B:SetSearchText("morning")
+    assertEqual(FT.list:Visible()[1].total, netE.total, "the row reads Net")
+    FP:SetBasis("gross")
+    assertEqual(rateLabel(), "Gross/h")
+  end)
+end)
+
+test("FarmTab: Group by zone, day or week lays the list out as the sessions list does; a header folds (R8-LH3)", function()
+  -- red under: the tab ignoring the Group pick (no arrange), or a header click that folds nothing.
   world(function()
     seed()
     B:Show(); B:SelectTab("Farm"); B:SetCharSet(nil)
-    assertEqual(FT.title:GetText(), "Saved sessions")
-    assertEqual(FT.hint:GetText(), FT.HINT)
-    assertEqual(FT.measureBtn.text:GetText(), "Measure: AH")
+    assertEqual(table.concat(B._tabSpec("Farm").groups, ","), "none,zone,day,week")
+    assertEqual(#FT.list:Visible(), 3, "none: the three sessions")
+    B:SetGroup("zone")
+    assertEqual(FT.groupBy, "zone")
+    local vis = FT.list:Visible()
+    assertEqual(#vis, 5, "two zone headers over the three sessions")
+    assertTrue(vis[1].group ~= nil, "a header first")
+    FT:ToggleGroup(vis[1].key)
+    assertTrue(#FT.list:Visible() < 5, "the folded zone hides its sessions")
+    B:SetGroup("day")
+    assertEqual(#FT.list:Visible(), 6, "three days, one session each, folds reset")
+    B:SetGroup("week")
+    assertTrue(#FT.list:Visible() >= 4, "a week header over the sessions")
+    B:SetGroup("bogus")
+    assertEqual(FT.groupBy, "week", "an unknown mode is refused")
+  end)
+end)
+
+test("FarmTab: a saved view keeps Date, Group, Min. time and the Measure; the Basis stays the HUD's setting (R8-LH3)", function()
+  -- red under: a view that drops any of the four, or one that writes the Basis.
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm")
+    B._dd.date:SelectValue("7d"); B._dd.mintime:SelectValue("15m")
+    B:SetGroup("day"); FT:SetMeasure("vendor")
+    local v = B:CaptureView()
+    assertEqual(v.date, "7d"); assertEqual(v.minTime, "15m")
+    assertEqual(v.farmGroup, "day"); assertEqual(v.farmMeasure, "vendor")
+    assertEqual(v.basis, nil, "the Basis is not in the view")
+    B:ApplyView({ date = "all", minTime = "any", farmGroup = "none", sortKey = "date" })
+    assertEqual(FT.groupBy, "none"); assertEqual(B._dd.mintime._value, "any")
+    assertEqual(B:CurrentFilter("Farm").minActive, nil)
+    B:ApplyView(v)
+    assertEqual(FT.groupBy, "day"); assertEqual(FT.measure, "vendor")
+    assertEqual(B._dd.date._value, "7d"); assertEqual(B._dd.mintime._value, "15m")
+    local f = B:CurrentFilter("Farm")
+    assertEqual(f.minActive, 900, "the resolved filter carries Min. time")
+    assertTrue(f.from ~= nil, "and Date")
+    assertEqual(B._dd.group._value, "day", "the Group dropdown reads the tab's mode")
+    B:SelectTab("History")
+    assertEqual(B:CaptureView().minTime, nil, "History's view has no Min. time")
+  end)
+end)
+
+-- ── the tab on screen and its saved view ─────────────────────────────────────────────────────
+
+test("FarmTab: the tab lists the sessions newest first, the whole pane its list (no band, R8-LH3)", function()
+  world(function()
+    seed()
+    B:Show(); B:SelectTab("Farm"); B:SetCharSet(nil)
+    assertEqual(FT.title, nil, "no band: the tab names it")
+    assertEqual(FT.measureBtn, nil, "the Measure is the shared bar's switch")
+    assertEqual(B._barHint:GetText(), FT.BarHint(), "the star legend and the click hint on the bar's row 2")
+    assertTrue(FT.BarHint():find(FT.Star(FT.STAR_BLUE), 1, true) ~= nil, "the legend draws the blue star")
+    assertTrue(B._barCtl.measure.buttons.ah.__pressed, "Measure: AH pressed")
     local vis = FT.list:Visible()
     assertEqual(#vis, 3)
     assertEqual(cell(vis[1], "zone") .. "," .. cell(vis[2], "zone") .. "," .. cell(vis[3], "zone"),
@@ -282,17 +380,17 @@ test("FarmTab: Total and Gross/h read in full g/s/c and fit a 600 px pane unscal
   end)
 end)
 
-test("FarmTab: the Measure cycle is part of the tab's saved view", function()
+test("FarmTab: the Measure switch is part of the tab's saved view", function()
   -- red under: the measure kept outside the view (Save, Reset and Clear would not reach it).
   world(function()
     seed()
     B:Show(); B:SelectTab("Farm")
-    FT:CycleMeasure()
+    B._barCtl.measure.buttons.money:__fire("OnClick", "LeftButton")
     assertEqual(FT.measure, "money")
-    assertEqual(FT.measureBtn.text:GetText(), "Measure: Money")
-    FT:CycleMeasure(); FT:CycleMeasure()
-    assertEqual(FT.measure, "ah", "Money, Vendor, then AH")
-    FT:CycleMeasure()
+    assertTrue(B._barCtl.measure.buttons.money.__pressed and not B._barCtl.measure.buttons.ah.__pressed,
+      "the switch presses the pick")
+    FT:SetMeasure("bogus")
+    assertEqual(FT.measure, "money", "an unknown measure is refused")
     local v = B:CaptureView()
     assertEqual(v.farmMeasure, "money")
     assertEqual(v.sortKey, "date"); assertEqual(v.sortAsc, false)
