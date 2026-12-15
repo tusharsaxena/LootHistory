@@ -463,12 +463,19 @@ end
 --- what is the window's own. Answers nil with no library (or a Widgets without `Fold`), and the
 --- window then has no fold and no minimize mark.
 ---
+--- The spec's `owner` defaults to this addon's folder (FF-3): the fold's mode marker (`spec.marker`,
+--- WidgetsHeader minor 6) paints its word in this addon's skin strip colors.
+---
 --- @param frame table  the window
---- @param spec table   W.Fold's spec (header, body, grip, get, set, host, resize, onFold, ...)
---- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight
+--- @param spec table   W.Fold's spec (header, body, grip, get, set, host, resize, onFold, marker, ...)
+--- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight, RefreshMarker,
+---                    Marker, MarkerShown
 function NS.MakeFold(frame, spec)
   if not (W and type(W.Fold) == "function") then return nil end
-  return W.Fold(frame, spec)
+  local o = {}
+  for k, v in pairs(spec or {}) do o[k] = v end
+  if o.owner == nil then o.owner = addonName end
+  return W.Fold(frame, o)
 end
 
 -- ── The fade (LibKa0s#98; LibKa0s v1.134.0, WidgetsFade 1; standard v2.133.0) ───────────────────

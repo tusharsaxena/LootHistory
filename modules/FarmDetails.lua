@@ -598,23 +598,22 @@ end
 
 -- The mode strips follow the shown session's store: the cyan simulation band for a simulation's
 -- session, the amber test band for a test-mode sample (preview-mode).
--- A folded Details window (MIN-LH) shows neither strip; its title bar's mode badge marks the mode
--- instead (preview-mode, *A minimized window keeps a marker*). The summary has no fold and no badge.
+-- A folded Details window (MIN-LH) shows neither strip; the fold's own marker (FF-3: W.Fold's
+-- `spec.marker`, LibKa0s v1.134.0 WidgetsHeader 6) says the mode in its title bar instead
+-- (preview-mode, *A minimized window keeps a marker*). The summary has no fold and no marker.
 local function paintStrips(f, ref)
   local sim, test = ref ~= nil and ref.store == "sim", ref ~= nil and ref.store == "test"
   local down = f.foldLaid == true
   if f.simStrip then f.simStrip:SetShown(sim and not down) end
   if f.testStrip then f.testStrip:SetShown(test and not down) end
-  local badge = f.modeBadge
-  if badge then
-    local mark = sim and NS.Browser.SIM_MARK or NS.Browser.TEST_MARK
-    local strip = sim and f.simStrip or f.testStrip
-    if mark then
-      badge:SetText(L[mark.badge])
-      badge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
-    end
-    badge:SetShown((sim or test) and (down or strip == nil))
-  end
+  if f.fold and f.fold.RefreshMarker then f.fold:RefreshMarker() end
+end
+
+--- The mode the Details window marks: its session's store, "sim" or "test", else nil (FF-3).
+local function markedMode(f)
+  local store = f.ref and f.ref.store
+  if store == "sim" or store == "test" then return store end
+  return nil
 end
 
 --- The Session summary and details windows follow the farm's own lock (#50, F67): FP.IsLocked,
@@ -913,11 +912,6 @@ local function ensureDetails()
     minimize = { get = function() return FD.DetailsFolded() end, onClick = function() FD:ToggleFold() end },
   })
   local f = details
-  -- The mode word beside the title while the window is folded and its strip cannot show (MIN-LH).
-  local badge = f.titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  badge:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
-  badge:Hide()
-  f.modeBadge = badge
   f.tab = FD.TABS[1]
   buildTabs(f)
   -- The corner grip through the seam (Core.MakeResizable). Lock frame gates it (canResize, read at
@@ -948,6 +942,21 @@ local function ensureDetails()
     set = function(_, down) NS.Schema:Set("settings.farm.detailsFolded", down) end,
     resize = false,
     onFold = onFold,
+    -- The folded mode word (FF-3): SIM or TEST MODE after the title, in the skin's strip color, both
+    -- strips kept hidden folded; the words are the History window's own (B.SIM_MARK / B.TEST_MARK).
+    marker = {
+      mode = function() return markedMode(f) end,
+      word = function(_, kind)
+        local mark = kind == "sim" and NS.Browser.SIM_MARK or NS.Browser.TEST_MARK
+        return mark and L[mark.badge] or nil
+      end,
+      strips = (function()
+        local out = {}
+        if f.simStrip then out[#out + 1] = f.simStrip end
+        if f.testStrip then out[#out + 1] = f.testStrip end
+        return out
+      end)(),
+    },
   })
   -- The panel's Details button is a toggle drawn pressed while this window shows (F5).
   f:HookScript("OnShow", panelDetailsChanged)
