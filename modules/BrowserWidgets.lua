@@ -275,29 +275,53 @@ B._options = {
 -- the mark at .85. The library pins that paint against the old makeBarButton
 -- (LibKa0s tests/test_skin_paint_controls.lua).
 --
--- `opts.icon` is a catalog name and OPTIONAL. The LABEL NEVER MOVES: it stays CENTER-anchored and
--- the mark sits at LEFT +10, so a nil from the seam leaves the button exactly as it was rather than
--- off-center (docs/browser.md). `opts.tooltip` explains the ACTION, anchored to the whole button.
---
+-- `opts.icon` is a catalog name and OPTIONAL. With a mark, the mark and the label lay out as ONE
+-- CENTERED GROUP (R8-LH2): the label sits (14 + FLAT_ICON_GAP) / 2 px right of center and the mark
+-- FLAT_ICON_GAP px left of the label, so mark, gap and label center together whatever the label's
+-- width. The old rule (the label always CENTER, the mark at LEFT +10) let the mark touch the label on
+-- a narrow button, the session Details window's 84 px Export. With no mark (none asked, or a nil from
+-- the seam) the label is plain CENTER, exactly as before. The export modal's button hides its mark for
+-- a format that has none (LibKa0s ExportWindow's refreshButton), so the mark's Show, Hide and SetShown
+-- are hooked to lay the group out again (B.LayoutFlatButton): a hidden mark leaves the label centered.
+-- `opts.tooltip` explains the ACTION, anchored to the whole button.
+local FLAT_ICON, FLAT_ICON_GAP = 14, 6
+B.FLAT_ICON_GAP = FLAT_ICON_GAP
+
+--- Lay a flat button's label out: shifted right by half the mark and its gap while the mark shows,
+--- so the two center as one group, else plain CENTER (R8-LH2). The mark hangs off the label's left.
+function B.LayoutFlatButton(b)
+  local fs, icon = b.text, b.icon
+  if not fs then return end
+  local x = (icon and icon:IsShown()) and (FLAT_ICON + FLAT_ICON_GAP) / 2 or 0
+  fs:ClearAllPoints()
+  fs:SetPoint("CENTER", b, "CENTER", x, 0)
+end
+
 -- The scripts are set BEFORE the primitive runs: it HookScripts its hover pair, and a SetScript
 -- after it would replace the hook. Its label is `b.text`, the field the primitive reads.
 function B.MakeFlatButton(parent, text, width, height, onClick, opts)
   opts = opts or {}
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(width, height)
+  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  NS.Skin.Font(fs)
+  fs:SetText(text)
+  b.text = fs
   local path = opts.icon and NS.Icon and NS.Icon(opts.icon)
   if path then
     local tex = b:CreateTexture(nil, "OVERLAY")
-    tex:SetSize(14, 14)
-    tex:SetPoint("LEFT", 10, 0)
+    tex:SetSize(FLAT_ICON, FLAT_ICON)
+    tex:SetPoint("RIGHT", fs, "LEFT", -FLAT_ICON_GAP, 0)
     tex:SetTexture(path)
     b.icon = tex
+    fs:SetPoint("CENTER", b, "CENTER", (FLAT_ICON + FLAT_ICON_GAP) / 2, 0)
+    -- The caller may hide or show the mark later (the export modal per format): lay out again then.
+    local function relayout() B.LayoutFlatButton(b) end
+    -- Layout only, so harmless while stood down (there is no un-hook).
+    for _, m in ipairs({ "Show", "Hide", "SetShown" }) do NS.Compat.HookSecureMember(tex, m, relayout) end
+  else
+    fs:SetPoint("CENTER")
   end
-  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  NS.Skin.Font(fs)
-  fs:SetPoint("CENTER")
-  fs:SetText(text)
-  b.text = fs
   local tooltip = opts.tooltip
   if tooltip then
     -- A filter-bar button is CHROME: attached and centered above it (AD-92-LH). The export

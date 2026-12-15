@@ -19,6 +19,56 @@ test("filter bar: a bar button's tooltip is attached above the button", function
   b:GetScript("OnLeave")(b)
 end)
 
+-- R8-LH2: a flat button's mark and label are ONE centered group; with no mark, or the mark hidden
+-- (the export modal's per-format mark), the label is plain CENTER. red under: the label always CENTER
+-- with the mark pinned at LEFT +10, which touched the label on the Details window's 84 px Export.
+test("flat button: the mark and its label center as one group, the label alone centered without it (R8-LH2)", function()
+  local M = T.mocks
+  local installPaint = dofile("tests/_kit/mock_paint.lua")
+  local restore = installPaint(M)
+  local ok, err = pcall(function()
+    local function point(r)
+      assertEqual(r:GetNumPoints(), 1, "one anchor")
+      local p, rel, rp, x, y = r:GetPoint(1)
+      return p, rel, rp, x or 0, y or 0
+    end
+    local plain = B.MakeFlatButton(M.CreateFrame("Frame"), "Clear", 60, 20, function() end)
+    assertEqual(plain.icon, nil, "no mark asked, none built")
+    local p, _, _, x = point(plain.text)
+    assertEqual(p .. " " .. x, "CENTER 0", "no mark: the label is plain CENTER")
+
+    local b = B.MakeFlatButton(M.CreateFrame("Frame"), "Export", 84, 22, function() end, { icon = "spreadsheet" })
+    assertTrue(b.icon ~= nil and b.icon ~= b.text, "a mark of its own")
+    local gap = B.FLAT_ICON_GAP
+    assertTrue(gap >= 4 and gap <= 6, "a 4-6 px gap: " .. tostring(gap))
+    local half = (14 + gap) / 2
+    local rel, rp
+    p, rel, rp, x = point(b.text)
+    assertEqual(p .. " " .. rp .. " " .. x, "CENTER CENTER " .. half, "the label shifted right by half the mark and its gap")
+    assertTrue(rel == b, "on the button")
+    p, rel, rp, x = point(b.icon)
+    assertEqual(p .. " " .. rp .. " " .. x, "RIGHT LEFT " .. -gap, "the mark hangs off the label's left")
+    assertTrue(rel == b.text, "anchored to the label, so the pair moves together")
+    assertEqual(b.icon:GetWidth(), 14)
+
+    -- The export modal hides the mark for a format with none: the hook lays the label out again.
+    b.icon:SetShown(false)
+    assertTrue(M.__fireHooks({ target = b.icon, name = "SetShown" }, b.icon, false) >= 1, "SetShown is hooked")
+    p, _, _, x = point(b.text)
+    assertEqual(p .. " " .. x, "CENTER 0", "mark hidden: the label back to plain CENTER")
+    b.icon:Show()
+    assertTrue(M.__fireHooks({ target = b.icon, name = "Show" }, b.icon) >= 1, "Show is hooked")
+    _, _, _, x = point(b.text)
+    assertEqual(x, half, "mark shown again: the group again")
+    b.icon:Hide()
+    assertTrue(M.__fireHooks({ target = b.icon, name = "Hide" }, b.icon) >= 1, "Hide is hooked")
+    _, _, _, x = point(b.text)
+    assertEqual(x, 0)
+  end)
+  restore()
+  if not ok then error(err, 0) end
+end)
+
 local function withFixture(records, fn)
   local savedTest, savedViews = NS.State.testRecords, NS.Util.DeepCopy(NS.db.profile.savedViews)
   local savedFilter, savedDd = B.activeFilter, B._dd

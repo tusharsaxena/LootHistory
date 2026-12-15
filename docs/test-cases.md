@@ -1346,9 +1346,10 @@ Total.
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 
-### test_browser_filterbar.lua (24)
+### test_browser_filterbar.lua (25)
 
 - filter bar: a bar button's tooltip is attached above the button
+- flat button: the mark and its label center as one group, the label alone centered without it (R8-LH2)
 - Browser: date options offer 90 days and 1 year after 30 days
 - Browser: _filterHonored - no set honors everything, a set honors only its keys
 - Browser: a tab grays the controls it does not honor, and History restores them
@@ -3995,7 +3996,7 @@ Total.
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
 | test_browser.lua | 83 |
-| test_browser_filterbar.lua | 24 |
+| test_browser_filterbar.lua | 25 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
@@ -4104,4 +4105,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3485** |
+| **Total** | **3486** |
