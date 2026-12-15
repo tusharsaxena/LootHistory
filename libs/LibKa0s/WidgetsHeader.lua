@@ -125,7 +125,9 @@ if not lib then return end
 -- Minor 6 (LK-FOLD of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, call C6): the
 -- fold's mode marker, `spec.marker` (`fold:RefreshMarker`, `fold:Marker`, `fold:MarkerShown`);
 -- HEADER_STRINGS gains MODE_TEST and MODE_SIM.
-local HEADER_MINOR = 6
+-- Minor 7 (R8B-LK1, the owner's ruling of 2026-12-16): the fold keeps a locked Core grip hidden
+-- on expand when the host passes no `gripShown`, and marks `grip.__folded` for its Sync.
+local HEADER_MINOR = 7
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -724,8 +726,15 @@ local function lay(fold, down)
   eachBody(spec.body, function(f) show(f, not down) end)
   local grip = spec.grip
   if type(grip) == "table" then
-    local want = not down
-    if want and type(spec.gripShown) == "function" then want = call(spec.gripShown, fold.host) ~= false end
+    -- (minor 7) A Core grip built with `isLocked` keeps its own lock when the host passes no
+    -- gripShown, and reads `__folded` so its Sync never shows it while folded.
+    grip.__folded = down or nil
+    local want, locked = not down, rawget(grip, "IsLocked")
+    if want and type(spec.gripShown) == "function" then
+      want = call(spec.gripShown, fold.host) ~= false
+    elseif want and type(locked) == "function" then
+      want = not locked(grip)
+    end
     show(grip, want)
   end
   fold.__laid = down
@@ -810,9 +819,10 @@ local function markerSkin(fold, fs, m)
   end
 end
 
---- The word's FontString, built once: on `m.parent`, else the anchor's parent, else the frame; in the
---- anchor's font when it answers one, else `m.font` (a template, default GameFontNormal). A host
---- `place(fs, host)` anchors it; else LEFT at the anchor's RIGHT + `gap` (default 8).
+--- The word's FontString, built once: on `m.parent`, else the anchor's parent, else the frame; in
+--- `m.font` (a template) when the host names one, else the anchor's font when it answers one, else
+--- GameFontNormal (LibKa0s#143). A host `place(fs, host)` anchors it; else LEFT at the anchor's
+--- RIGHT + `gap` (default 8).
 local function markerString(fold, m)
   local fs = fold.__marker
   if fs then return fs end
@@ -914,7 +924,9 @@ function FOLD:ExpandedHeight() return self.__expanded end
 ---   header     number|fn  the folded height, or fn(host, frame) -> it (the band and its edges)
 ---   body       frame|list hidden while folded (the body, a column-header strip, a notice)
 ---   grip       frame      the resize grip: hidden while folded, shown expanded when `gripShown` agrees
----   gripShown  fn         optional: gripShown(host) -> false keeps the grip hidden expanded (a lock)
+---   gripShown  fn         optional: gripShown(host) -> false keeps the grip hidden expanded (a lock);
+---                         without it (minor 7) a Core grip built with `isLocked` stays hidden while
+---                         locked (`grip:IsLocked()`), and any other grip shows expanded
 ---   get, set   fn         the state in the host's profile: get(host) -> folded, set(host, folded)
 ---   host       any        handed to every callback (default: the frame)
 ---   secure     bool|fn    true (or fn(host) -> true) when the window hosts secure children: fold and
@@ -932,8 +944,8 @@ function FOLD:ExpandedHeight() return self.__expanded end
 ---                         or fn(host) -> one (default frame.title); word = a string or fn(host, kind)
 ---                         -> string (a flavor: SAMPLE, PREVIEW; default MODE_TEST / MODE_SIM);
 ---                         strips = a frame or a list; gap (default 8); place = fn(fs, host), anchoring
----                         the word itself; parent (default the anchor's parent); font (a template,
----                         default the anchor's own font); owner (default spec.owner)
+---                         the word itself; parent (default the anchor's parent); font (a template;
+---                         wins when given, else the anchor's own font); owner (default spec.owner)
 ---
 --- @param frame table  the window
 --- @param spec table

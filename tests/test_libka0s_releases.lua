@@ -948,9 +948,9 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local core = mods("LibKa0s-Core-1.0")
-  assertEqual(core.Core, 21); assertEqual(core.CorePixel, 3)
+  assertTrue(core.Core >= 21); assertEqual(core.CorePixel, 3) -- Core 22 since v1.135.0, pinned there
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.Widgets, 32); assertEqual(w.WidgetsDragHandle, 19)
+  assertTrue(w.Widgets >= 32); assertEqual(w.WidgetsDragHandle, 19) -- Widgets 33 since v1.135.0, pinned there
   assertTrue(w.WidgetsCopyWindow >= 8); assertEqual(w.WidgetsDragPlace, 3) -- WidgetsCopyWindow 9 since v1.134.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
   assertTrue(o.Options >= 40); assertTrue(o.OptionsWidgets >= 47) -- 41 and 48 since v1.130.0, pinned there
@@ -1058,7 +1058,7 @@ test("v1.132.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local o = mods("LibKa0s-Options-1.0")
-  assertEqual(o.OptionsTabs, 19); assertEqual(o.OptionsComposeMaster, 3)
+  assertEqual(o.OptionsTabs, 19); assertTrue(o.OptionsComposeMaster >= 3) -- 4 since v1.135.0, pinned there
   local w = mods("LibKa0s-Widgets-1.0")
   assertTrue(w.WidgetsHeader >= 5); assertEqual(w.WidgetsFramePick, 1) -- WidgetsHeader 6 since v1.134.0, pinned there
   assertEqual(mods("LibKa0s-Skin-1.0").SkinEUI, 5)
@@ -1090,7 +1090,8 @@ test("v1.134.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.WidgetsFade, 1); assertEqual(w.WidgetsHeader, 6); assertEqual(w.WidgetsCopyWindow, 9)
+  assertEqual(w.WidgetsFade, 1); assertEqual(w.WidgetsCopyWindow, 9)
+  assertTrue(w.WidgetsHeader >= 6) -- WidgetsHeader 7 since v1.135.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.OptionsAppearance, 9); assertEqual(o.OptionsSkinPicker, 14)
   assertEqual(mods("LibKa0s-DebugLog-1.0").DebugLog, 25)
@@ -1099,5 +1100,26 @@ test("v1.134.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-Sim-1.0").SimPanelRender, 8)
   assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowser, 5)
   assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 5)
+  assertEqual(T.KIT_VERSION, 76)
+end)
+
+-- v1.135.0 (2026-12-16, the library half of Ka0sAddonsCommonTasks docs/2026-12-15-OWNER_FEEDBACK_ROUND8, R8B-LK1:
+-- a locked window hides its resize grip): Core 22 (MakeResizable opts.isLocked, grip:Sync, grip:IsLocked and the
+-- lib-level SyncResizeGrips), Widgets 33 (a Footer's right inset follows its grip), WidgetsHeader 7 (W.Fold keeps a
+-- locked grip hidden on expand) and OptionsComposeMaster 4 (Lock frame's plain tooltip). No file added, the kit stays
+-- at 76, no floor raised.
+test("v1.135.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.135.0")
+    return lib, lib.MODULES
+  end
+  local core, cm = mods("LibKa0s-Core-1.0")
+  assertEqual(cm.Core, 22)
+  assertEqual(type(core.SyncResizeGrips), "function")
+  local _, w = mods("LibKa0s-Widgets-1.0")
+  assertEqual(w.Widgets, 33); assertEqual(w.WidgetsHeader, 7)
+  local _, o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.OptionsComposeMaster, 4)
   assertEqual(T.KIT_VERSION, 76)
 end)

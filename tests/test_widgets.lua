@@ -179,7 +179,10 @@ test("Widgets: the seam builds a real library dropdown, art passed as parameters
   -- no footer mark and opens no submenu, so nothing to change here.
   -- Minor 32 (LibKa0s v1.129.0, LibKa0s#132) lets a host stop the pixel watch at its own frame
   -- (Core.PixelStop, Footer opts.pixelStopAt); this addon opts into neither, so nothing moves here.
-  assertEqual(lib.MODULES.Widgets, 32, "this adoption is written against Widgets minor 32 (v1.129.0; 32 added the opt-in pixel stop, not the dropdown)")
+  -- Minor 33 (LibKa0s v1.135.0, R8B-LK1) lets a Footer's right inset follow its resize grip's shown state;
+  -- the History window's grip sits in its footer and now hides while locked, so the corner is given back
+  -- then. No Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
+  assertEqual(lib.MODULES.Widgets, 33, "this adoption is written against Widgets minor 33 (v1.135.0; 33 moved the footer's grip inset, not the dropdown)")
   local seen
   local stockDropdown = lib.Dropdown
   lib.Dropdown = function(parent, width, opts) seen = opts; return stockDropdown(parent, width, opts) end

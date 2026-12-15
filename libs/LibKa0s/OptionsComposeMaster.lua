@@ -24,13 +24,15 @@
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib or type(lib.__composeKit) ~= "table" then return end
 
-local MASTER_MINOR = 3
+local MASTER_MINOR = 4
 -- Minor 1: the Master controls block of compose minor 20, moved unchanged (compose minor 21).
 -- Minor 2: the Test mode row declares `default = false`, so Reset all settings ends test mode
 -- (options-ui-§15); `spec.defaults.testMode` still overrides it (LG-03, G-11 of Ka0sAddonsCommonTasks
 -- docs/2026-12-09-ADDON_POLISH/).
 -- Minor 3: LOCK_PREVIEW_TIP names both unlocked views preview-mode allows, placeholder content or the
 -- player's own content (LibKa0s#135, PanelMaster S-2: Panel Master shows the player's panels).
+-- Minor 4 (R8B-LK1, the owner's ruling of 2026-12-16): the plain *Lock frame* tooltip names resizing,
+-- "Stop the frame being dragged or resized.", since a locked window's grip hides (Core minor 22).
 -- Paired on the SHELL's minor as well as this file's own, as OptionsCompose.lua is.
 if lib.__masterMinor and lib.__masterMinor >= MASTER_MINOR
   and lib.__masterShellMinor == lib.MINOR then return end
@@ -208,7 +210,7 @@ local function masterRows(ms, spec, notes)
   })
   local lockRow = emitNoted(ms, rows, notes, "locked", {
     type = "bool", label = "Lock frame",
-    tooltip = spec.lockIsPreview and LOCK_PREVIEW_TIP or "Stop the frame being dragged.",
+    tooltip = spec.lockIsPreview and LOCK_PREVIEW_TIP or "Stop the frame being dragged or resized.",
     default = false, startsLine = true,
   })
   -- Sim mode BESIDE LOCK FRAME (compose minor 19): a host with a sim and no Test mode row -- most
