@@ -48,6 +48,35 @@ case("Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-ori
   assertEqual(NS.State.pendingMail, nil)
 end)
 
+case("Escrow: ammunition mailed to an own alt is an ALT_MAIL loss while Ignore ammunition is on (R8B-LH3)", function()
+  local CI = m.C_Item
+  local saved, savedSetting = CI.GetItemInfoInstant, NS.db.profile.settings.excludeAmmo
+  CI.GetItemInfoInstant = function(x)
+    if x == 3030 then return 3030, "Projectile", "Arrow", "INVTYPE_AMMO", nil, 6, 2 end
+    return saved(x)
+  end
+  NS.db.profile.settings.excludeAmmo = true
+  local ok, err = pcall(function()
+    S.reset()
+    setBag(0, { [1] = { itemID = 3030, link = "L3030", count = 200 } }); m.__money = 5000
+    S.genesis()
+    NS.db.global.holdings[ALT] = { meta = { genesis = 1 }, scanned = { bags = 1 }, items = {},
+      currency = {}, links = {} }
+    NS.State.pendingMail = { to = ALT, items = { [3030] = 200 }, money = 0, sent = true, expires = 200 }
+    NS.Attribution:StampOut("MAIL_SEND", { dirs = { OUT = true } })
+    S.show("MailInfo")
+    setBag(0, {}); m.__money = 4970                       -- 30 postage
+    R():MarkDirty("bags"); R():MarkDirty("money"); R():Flush()
+    local item
+    for _, r in ipairs(rowsBy("OUT")) do if r.kind == "ITEM" then item = r end end
+    -- red under (the owner's History: only the Mail Sent postage row): the ammo row dropped
+    assertTrue(item ~= nil, "the arrows' row is written")
+    assertEqual(item.source, "ALT_MAIL"); assertEqual(item.quantity, 200); assertEqual(item.to, ALT .. "/mail")
+  end)
+  CI.GetItemInfoInstant, NS.db.profile.settings.excludeAmmo = saved, savedSetting
+  if not ok then error(err, 0) end
+end)
+
 case("Escrow: taking mail splits own-origin (MOVE) from outside gains (IN)", function()
   S.reset()
   S.genesis()

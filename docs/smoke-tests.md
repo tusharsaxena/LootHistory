@@ -36,7 +36,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
-| CAP-1 to 41 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
+| CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
 | HIST-1 to 66 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
@@ -5148,7 +5148,9 @@ bar, Date, Min. time, Group, Measure and Basis on it and the saved view, R8-LH3)
 
 Added by owner feedback round 8b (Ka0sAddonsCommonTasks `docs/2026-12-15-OWNER_FEEDBACK_ROUND8/`,
 2026-12-16), awaiting the owner, on both clients, new: FARM-70 (the farm bars' Save / Reset / Clear block
-over Export, R8B-LH1), FARM-71 (row 1's Search filling up to Save, R8B-LH2).
+over Export, R8B-LH1), FARM-71 (row 1's Search filling up to Save, R8B-LH2); on WoW Forever, CAP-40
+amended (Ignore ammunition now skips only ammunition used up) and CAP-42 to CAP-44 new (ammunition bought
+from a vendor, mailed to an alt and received there, R8B-LH3).
 
 Added by the fade and the folded mode marker (FF-2 and FF-3, LibKa0s#98, Ka0sAddonsCommonTasks
 `docs/2026-12-15-FADE_AND_FOLDED_MARKER/`, 2026-12-15), awaiting the owner, on both clients, each new:
@@ -5571,11 +5573,27 @@ back, and put a bag into a bag slot and take it out. Browser → Timeline/ledger
 shown: no Transfer rows for any of it, and no Loss or Gain either; the weapon and the pole are still
 counted as yours. Move an item bags → bank: that still writes its Transfer row. Result: PASS (owner, 2026-11-27)
 
-**CAP-40. Ammunition and thrown weapons are ignored on WoW Forever.** Client: WoW Forever. Settings ›
-General › Capture › Loot shows **Ignore ammunition and thrown weapons**, ticked. Shoot a target dummy
-for a while, buy a stack of arrows or bullets from a vendor, and loot ammo if you find any → History
-gets no row for any of it (no Loss as shots are spent, no Gain or Buy). Untick it and fire again → the
-Loss rows come back. On Retail the box is there, unticked. Result:
+**CAP-40. Ammunition used up is ignored on WoW Forever (amended 2026-12-16, R8B-LH3).** Client: WoW
+Forever. Settings › General › Capture › Loot shows **Ignore ammunition used up in combat**, ticked; its
+tooltip says buying, selling, looting, mailing, trading and banking are still recorded. Shoot a target
+dummy for a while → History gets no Loss row for the arrows or bullets spent. Untick it and fire again →
+the Loss rows come back. On Retail the box is there, unticked. Fail: a Loss row per shot with the box
+ticked, the old label, or a Lua error. Result:
+
+**CAP-42. Ammunition bought from a vendor is recorded (R8B-LH3).** Client: WoW Forever. Leave **Ignore
+ammunition used up in combat** ticked. Buy a stack of 200 Jagged Arrow (or any arrows or bullets) from a
+vendor → History shows the arrows as a gain, Source **Vendor**, quantity 200, beside the gold row for the
+price (Buy). `/lh debug` shows no `[Drop] ... reason=ammo` line for it. Fail: only the gold row, a
+`reason=ammo` drop, or a Lua error. Result:
+
+**CAP-43. Ammunition mailed to an alt is recorded (R8B-LH3).** Client: WoW Forever. With the box still
+ticked, mail a stack of arrows to one of your own characters → History shows the arrows leaving, Source
+**Alt Mail** (Mail Sent when the recipient is not your own character), beside the Mail Sent postage row.
+Fail: only the postage row, or a Lua error. Result:
+
+**CAP-44. Ammunition received from an alt is recorded (R8B-LH3).** Client: WoW Forever. Log on to the
+alt from CAP-43, box ticked there too, and take the arrows from the mailbox → History shows them arriving
+on the alt, Source **Alt Mail**. Fail: no row for the arrows on the alt, or a Lua error. Result:
 
 Added by the side-findings run (SF 2026-12-10), signed off by the owner on 2026-12-10: TIP-27, new, on both clients
 (the Open in Loot History key, which shipped as `CTRL-ALT-L` and never fired, now `ALT-CTRL-L`, with

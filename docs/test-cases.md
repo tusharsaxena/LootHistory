@@ -1047,12 +1047,13 @@ Total.
 - Reconciler: a claim waits out combat, so one loot is one row
 - Reconciler: WriteRows asks ReasonFor exactly once per net key
 
-### test_reconciler_rows.lua (44)
+### test_reconciler_rows.lua (45)
 
 - Reconciler: bag to bank deposit writes one MOVE and no gain or loss
 - Reconciler: equipping and unequipping writes no row, and no gain or loss (the owner, 2026-11-27)
-- Reconciler: ammunition writes no row while Ignore ammunition is on (2026-11-27)
-- Collector: the capture gate drops ammunition while Ignore ammunition is on (2026-11-27)
+- Reconciler: ammunition used up writes no row while Ignore ammunition is on (2026-11-27)
+- Collector: a vendor buy and a loot of ammunition are recorded while Ignore ammunition is on (R8B-LH3)
+- Reconciler: ammunition sold, mailed or bought writes its row while Ignore ammunition is on (R8B-LH3)
 - Reconciler: a one-sided change at an open bank is held, then paired
 - Reconciler: a split withdraw that fires only a bag event is still one MOVE bank to bags
 - Reconciler: a bag change with the bank closed never reads the bank
@@ -1094,9 +1095,10 @@ Total.
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
 
-### test_escrow.lua (22)
+### test_escrow.lua (23)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
+- Escrow: ammunition mailed to an own alt is an ALT_MAIL loss while Ignore ammunition is on (R8B-LH3)
 - Escrow: taking mail splits own-origin (MOVE) from outside gains (IN)
 - Escrow: taking an alt's mail is an ALT_MAIL gain; a returned auction stays a MOVE
 - Escrow: posting moves bags to auctions and credits the auctions column
@@ -3998,8 +4000,8 @@ Total.
 | test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
-| test_reconciler_rows.lua | 44 |
-| test_escrow.lua | 22 |
+| test_reconciler_rows.lua | 45 |
+| test_escrow.lua | 23 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
@@ -4113,4 +4115,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3494** |
+| **Total** | **3496** |

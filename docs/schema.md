@@ -55,7 +55,7 @@ db.profile = {
                                -- (no `locked`: the Lock frame row is lock all and stores nothing, #50 F67)
     qualityThreshold = 1,      -- record Common (white) and above
     excludeQuestItems = true,  -- drop Quest-class items at capture (opt-out)
-    excludeAmmo      = <client>,  -- ignore ammunition and thrown weapons: true on WoW Forever, false on Retail
+    excludeAmmo      = <client>,  -- ignore ammunition used up (shot or thrown): true on WoW Forever, false on Retail
     recordCurrency   = true,   -- record looted currency as Type=Currency rows (source-muted; ignores quality)
     recordReputation = true,   -- reputation gains and losses as Type=Reputation rows (source-muted; ignores quality)
     recordAppearances = true,  -- (Retail) collected/removed appearances as Type=Appearance rows
@@ -363,7 +363,7 @@ A row's `page` is the canvas subcategory it is edited on, its `group` is the tab
 | `settings.trackLedger` | General > Capture > *Ledger* | CheckBox | `true` | "Track holdings and losses": keeps `db.global.holdings` current (and, from Phase 2, writes gain/loss/transfer rows). Off = loot gains only, as before. Fires `SettingsChanged` (`"ledger"`), which the Reconciler hears to register or drop its capture events. |
 | `settings.recordGold` | General > Capture > *Ledger* | CheckBox | `true` | "Record gold": a History row for every gold gain and loss; holdings count gold either way. Needs `settings.trackLedger`. Fires `SettingsChanged` (`"ledger"`). |
 | `settings.excludeQuestItems` | General > Capture > *Loot* | CheckBox | `true` | Drop Quest-class items at capture (gates on `Constants.ITEMCLASS_QUEST`, locale-independent). Fires `SettingsChanged`. |
-| `settings.excludeAmmo` | General > Capture > *Loot* | CheckBox | `true` on WoW Forever, `false` on Retail | "Ignore ammunition and thrown weapons": no loot record and no ledger row for arrows, bullets and thrown weapons. Fires `SettingsChanged` (`"ammofilter"`). |
+| `settings.excludeAmmo` | General > Capture > *Loot* | CheckBox | `true` on WoW Forever, `false` on Retail | "Ignore ammunition used up in combat": no Loss row for arrows, bullets and thrown weapons spent by shooting or throwing (an item OUT whose reason is `OTHER`, `CONSUME` or `UNTRACKED`, Reconciler's `rowAllowed`). Every gain (a vendor or AH buy, loot, mail, trade) and every deliberate loss or move (`SELL`, `MAIL_SEND`, `ALT_MAIL`, `TRADE_GIVE`, a bank or warband deposit, `DESTROY`) is recorded whatever the setting (R8B-LH3; until then the setting dropped every ammo row). Fires `SettingsChanged` (`"ammofilter"`). |
 | `settings.excludedSources` | General > Capture > *Loot* | MultiCheck | `{}` | Stored as *muted* sources; panel renders inverted ("Record data from"), host-drawn from Loot's `afterSubgroup`. Fires `SettingsChanged`. |
 | `settings.auction.enabled` | General > AH price (the unheaded lead switch) | CheckBox | `true` | Master switch; `false` short-circuits the capture path (`GatherAll` gathers nothing), so new drops store no auction map — already-stored records are unaffected. |
 | `settings.auction.capture` | General > AH price > *Price sources* | MultiCheck (`skipRender`) | `Constants.AUCTION_CAPTURE_DEFAULT` | The single collect-**and**-rank flag per `"provider:key"` source. Schema-backed for the default/slash CLI, rendered as the price table's per-row Enabled checkbox. It also **declares the "Price sources" heading** — `startSubgroup` runs before the `skipRender` check. |

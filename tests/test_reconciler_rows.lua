@@ -105,7 +105,7 @@ case("Reconciler: equipping and unequipping writes no row, and no gain or loss (
   assertEqual(NS.Holdings:Get(ME).items[7].bags, 1)
 end)
 
-case("Reconciler: ammunition writes no row while Ignore ammunition is on (2026-11-27)", function()
+case("Reconciler: ammunition used up writes no row while Ignore ammunition is on (2026-11-27)", function()
   reset()
   local CI = m.C_Item
   local saved = CI.GetItemInfoInstant
@@ -127,14 +127,72 @@ case("Reconciler: ammunition writes no row while Ignore ammunition is on (2026-1
   CI.GetItemInfoInstant = saved
 end)
 
-case("Collector: the capture gate drops ammunition while Ignore ammunition is on (2026-11-27)", function()
-  local C = NS.Collector
-  local cfg = { qualityThreshold = 0, excludedSources = {}, excludeAmmo = true, ammo = true }
-  local ok, reason = C:ShouldRecord(1, "KILL", 6, cfg)
-  assertEqual(ok, false); assertEqual(reason, "ammo")
-  cfg.excludeAmmo = false
-  assertEqual((C:ShouldRecord(1, "KILL", 6, cfg)), true, "off: recorded")
+-- R8B-LH3 (the owner, WoW Forever, 2026-12-16: "I bought some Jagged arrows from a vendor, and sent it to
+-- my alt via mail. Neither of these show up in my Loot History"). Ignore ammunition covers only ammo used
+-- up by shooting or throwing; every deliberate move of it is recorded with the setting on.
+local JAGGED = 3030                                       -- Jagged Arrow: Projectile (6), Arrow (2)
+local JAGGED_LINK = "|cffffffff|Hitem:3030::::::::60:::::|h[Jagged Arrow]|h|r"
+local function withArrows(body)
+  local CI = m.C_Item
+  local saved = CI.GetItemInfoInstant
+  CI.GetItemInfoInstant = function(x)
+    if x == JAGGED or (type(x) == "string" and x:find("item:3030:", 1, true)) then
+      return JAGGED, "Projectile", "Arrow", "INVTYPE_AMMO", nil, 6, 2
+    end
+    return saved(x)
+  end
+  local savedSetting = NS.db.profile.settings.excludeAmmo
+  NS.db.profile.settings.excludeAmmo = true
+  local ok, err = pcall(body)
+  CI.GetItemInfoInstant, NS.db.profile.settings.excludeAmmo = saved, savedSetting
+  if not ok then error(err, 0) end
+end
+
+local function arrows(n) setBag(0, { [1] = { itemID = JAGGED, link = JAGGED_LINK, count = n } }) end
+
+case("Collector: a vendor buy and a loot of ammunition are recorded while Ignore ammunition is on (R8B-LH3)", function()
+  withArrows(function()
+    reset()
+    NS.Collector:RefreshUpvalues()
+    NS.Attribution:StampVendor()
+    NS.Collector:OnChatMsgLoot(nil, string.format(m.LOOT_ITEM_PUSHED_SELF_MULTIPLE, JAGGED_LINK, 200))
+    -- red under: the line dropped with reason=ammo (the owner's log: "[Drop] Jagged Arrow ... reason=ammo")
+    assertEqual(#H(), 1, "the vendor buy is recorded")
+    assertEqual(H()[1].itemID, JAGGED); assertEqual(H()[1].source, "VENDOR"); assertEqual(H()[1].quantity, 200)
+    NS.Attribution:Stamp("KILL", nil, "CERTAIN")
+    NS.Collector:OnChatMsgLoot(nil, string.format(m.LOOT_ITEM_SELF_MULTIPLE, JAGGED_LINK, 12))
+    assertEqual(#H(), 2, "ammunition looted is a gain like any other")
+    assertEqual(H()[2].source, "KILL")
+  end)
+  NS.Collector:RefreshUpvalues()
   assertEqual(NS.defaults.profile.settings.excludeAmmo, T.forever == true, "on by default on WoW Forever alone")
+end)
+
+case("Reconciler: ammunition sold, mailed or bought writes its row while Ignore ammunition is on (R8B-LH3)", function()
+  withArrows(function()
+    reset()
+    arrows(200); genesis()
+    arrows(150)
+    NS.Attribution:StampOut("MAIL_SEND", { dirs = { OUT = true } })
+    R():MarkDirty("bags"); R():Flush()
+    -- red under: the row writer's ammo gate dropped every ammo row whatever its reason
+    assertEqual(#H(), 1, "the mail send is recorded")
+    assertEqual(H()[1].dir, "OUT"); assertEqual(H()[1].source, "MAIL_SEND"); assertEqual(H()[1].quantity, 50)
+    NS.State.outContext = nil
+    NS.Attribution:SetScope("merchant", true)
+    arrows(140); R():MarkDirty("bags"); R():Flush()
+    assertEqual(#H(), 2, "the vendor sale is recorded")
+    assertEqual(H()[2].dir, "OUT"); assertEqual(H()[2].source, "SELL"); assertEqual(H()[2].quantity, 10)
+    arrows(340); R():MarkDirty("bags"); R():Flush()
+    m.__now = 108; R():Flush()                            -- past the claim wait: no chat line claimed it
+    assertEqual(#H(), 3, "a vendor buy the chat line did not claim is recorded")
+    assertEqual(H()[3].dir, "IN"); assertEqual(H()[3].source, "VENDOR"); assertEqual(H()[3].quantity, 200)
+    NS.Attribution:SetScope("merchant", false)
+    arrows(338); R():MarkDirty("bags"); R():Flush()
+    assertEqual(#H(), 3, "two arrows shot: still no row")
+    assertEqual(R():RowAllowed("ITEM", JAGGED, "OUT", "OTHER"), false, "used up: ignored")
+    assertEqual(R():RowAllowed("ITEM", JAGGED, "IN", "ALT_MAIL"), true, "the alt's take: recorded")
+  end)
 end)
 
 case("Reconciler: a one-sided change at an open bank is held, then paired", function()
