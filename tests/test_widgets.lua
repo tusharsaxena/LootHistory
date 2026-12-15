@@ -365,14 +365,14 @@ test("Widgets: a selected character with no option row still counts in the colla
     assertEqual(dd.text:GetText(), "Character: 2 selected", "and it still counts")
   end)
 
--- ── the ten live instances ───────────────────────────────────────────────────────────────────
+-- ── the eleven live instances ───────────────────────────────────────────────────────────────────
 
-test("Widgets: the filter bar builds all ten of its dropdowns through the seam", function()
+test("Widgets: the filter bar builds all eleven of its dropdowns through the seam", function()
   -- COUNTING THE LIBRARY CALL IS THE WHOLE POINT. "Has a SetOptions method" was also true of the
   -- hand-rolled widget this adoption deleted, so shape alone pins nothing: the case only pins the
   -- SEAM if it can tell a library dropdown from a look-alike. So lib.Dropdown is wrapped for the
-  -- duration of the build and every frame it returns is remembered by identity -- ten calls, and
-  -- each of the ten published fields must be one of the frames the library itself handed back.
+  -- duration of the build and every frame it returns is remembered by identity -- eleven calls (Min.
+  -- time joined in R8-LH3), and each published field must be one the library itself handed back.
   local lib = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
   local stock, built, n = lib.Dropdown, {}, 0
   lib.Dropdown = function(parent, width, opts)
@@ -380,16 +380,21 @@ test("Widgets: the filter bar builds all ten of its dropdowns through the seam",
     n = n + 1; built[f] = true
     return f
   end
-  local saved = B._dd
+  -- The whole singleton bar state is put back afterwards, not only the dropdowns.
+  local KEYS = { "_dd", "_search", "_onSearchText", "_autocomplete", "_exportBtn", "_ddWidths", "_bar",
+                 "_barCtl", "_barW", "_barKind", "_barHint", "_labelW" }
+  local saved = {}
+  for _, k in ipairs(KEYS) do saved[k] = B[k] end
   local bar = T.mocks.CreateFrame("Frame")
   local ok, err = pcall(function() B:BuildFilterBar(bar) end)
   lib.Dropdown = stock
-  if not ok then error(err, 0) end
   local dd = B._dd
+  for _, k in ipairs(KEYS) do B[k] = saved[k] end
+  if not ok then error(err, 0) end
   assertTrue(dd ~= nil, "the filter bar must build with the library present")
-  assertEqual(n, 10, "the filter bar must build exactly ten dropdowns through the library")
+  assertEqual(n, 11, "the filter bar must build exactly eleven dropdowns through the library")
   for _, key in ipairs({ "group", "dir", "date", "bound", "quality", "type", "subtype",
-                         "source", "zone", "char" }) do
+                         "source", "zone", "char", "mintime" }) do
     assertTrue(type(dd[key]) == "table" and type(dd[key].SetOptions) == "function",
       "dd." .. key .. " is not a library dropdown")
     assertTrue(built[dd[key]] == true,
@@ -401,7 +406,7 @@ test("Widgets: the filter bar builds all ten of its dropdowns through the seam",
   end
   assertTrue(dd.char.presets ~= nil and dd.char.presets.current ~= nil,
     "the Character dropdown carries the 'current' preset")
-  B._dd = saved
+  assertFalse(dd.mintime.multi, "Min. time is single-select")
 end)
 
 test("Widgets: the Character options fold the class icon into the label, not into an icon field",

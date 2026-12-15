@@ -35,6 +35,7 @@ local GROUP_OPTIONS = {
 -- Modes only a tab's own `groups` list offers (Holdings' SubType); History's menu stays the set above.
 local GROUP_EXTRA = {
   { value = "subtype", label = "Group: SubType" },
+  { value = "week", label = "Group: Week" },   -- the Farm tab's (R8-LH3), as the sessions list groups
 }
 
 -- The Group menu for a tab spec: History's full set by default, or exactly the spec's `groups`, in
@@ -57,6 +58,22 @@ local DATE_OPTIONS = {
   { value = "90d", label = "Last 90 days" },
   { value = "1y", label = "Last year" },
 }
+
+-- The farm tabs' Min. time filter (R8-LH3): a session's active seconds at least the pick. The value is
+-- the view's stored key; B.MinTimeSec turns it into seconds (nil for Any).
+local MINTIME_OPTIONS = {
+  { value = "any", label = "Min. time: Any", sec = nil },
+  { value = "5m", label = "Min. time: 5 m", sec = 300 },
+  { value = "15m", label = "Min. time: 15 m", sec = 900 },
+  { value = "30m", label = "Min. time: 30 m", sec = 1800 },
+  { value = "1h", label = "Min. time: 1 h", sec = 3600 },
+}
+
+--- The seconds a Min. time key stands for, nil for Any (or an unknown key).
+function B.MinTimeSec(key)
+  for _, o in ipairs(MINTIME_OPTIONS) do if o.value == key then return o.sec end end
+  return nil
+end
 
 -- Direction filter (timeline-ledger spec §7). Values are the stored `dir` tokens; a legacy row with
 -- no `dir` reads as IN everywhere (Util.RowDir, Database's dirSet match).
@@ -152,6 +169,7 @@ B._SUGGEST_MAX = SUGGEST_MAX
 -- Published for the headless suite (tests/test_browser.lua), beside the pure helpers
 -- modules/BrowserViews.lua publishes.
 B._dateOptions  = DATE_OPTIONS
+B._minTimeOptions = MINTIME_OPTIONS
 B._groupOptions = GROUP_OPTIONS
 B._groupOptionsFor = groupOptionsFor
 
@@ -174,7 +192,7 @@ local ROW1_Y, ROW2_Y = 0, -24    -- the two rows' y offsets inside the bar
 -- plus 4 px so the longest label never touches the arrow.
 local DD_PAD = 6 + 16 + 4
 local FLOOR = { group = 120, dir = 104, date = 120, bound = 96, quality = 100, type = 112,
-                subtype = 100, source = 100, zone = 146, char = 146 }
+                subtype = 100, source = 100, zone = 146, char = 146, mintime = 110 }
 local ROW2_KEYS = { "date", "bound", "quality", "type", "subtype", "source", "zone", "char" }
 local MAX_QUALITY = 8      -- Poor (0) through WoW Token (8): every quality the Quality list can offer
 local OPEN_COUNT  = 99     -- a data-driven list's "N selected" is measured at two digits
@@ -190,13 +208,14 @@ end
 
 -- Every static collapsed label each control can show, keyed like B._dd.
 local function widthLabels()
-  local L = { group = {}, date = {}, dir = {}, bound = { "Bound: All" },
+  local L = { group = {}, date = {}, dir = {}, mintime = {}, bound = { "Bound: All" },
               quality = { "Quality: All" }, source = { "Source: All" },
               type = { "Type: All" }, subtype = { "SubType: All" }, zone = { "Zone: All" },
               char = { "Character: All", "Character: Current" } }
   addLabels(L.group, GROUP_OPTIONS)
   addLabels(L.group, GROUP_EXTRA)
   addLabels(L.date, DATE_OPTIONS)
+  addLabels(L.mintime, MINTIME_OPTIONS)
   addLabels(L.dir, DIR_OPTIONS)
   addSummaries(L.dir, "Direction", #DIR_OPTIONS - 1)
   for _, k in ipairs(B._boundOrder) do L.bound[#L.bound + 1] = B._boundLabel[k] end
@@ -256,12 +275,85 @@ function B._charButtonTip(dd)
   dd.__nameTip = true
 end
 
+-- ── The farm tabs' two rows (R8-LH3, owner Option A) ─────────────────────────────────────────
+-- Farm and Farm Insights lay the bar out by rows of their own (a spec's `barRows`), every other tab
+-- keeps the grid below. A row is `{ keys, flex, flexMax, right }`: `keys` packed from the left with
+-- no holes (the flexible one, `flex`, as wide as the row leaves, from its floor to `flexMax`, nil for
+-- no cap), then `right` packed against the bar's right edge. Row 1 is the filters and Save / Reset /
+-- Clear, row 2 the Measure and Basis switches, the hint and Export. Farm Insights has no list to
+-- group, so its row 1 leaves Group out.
+local SEG_W, BTN_W, SEARCH_MAX, HINT_MIN = 56, 56, 380, 40
+local FARM_ROW2 = { keys = { "measureLabel", "measure", "basisLabel", "basis", "hint" }, flex = "hint",
+                    right = { "export" } }
+local function farmRows(withGroup)
+  local row1 = { "search", "date", "zone", "char" }
+  if withGroup then row1[#row1 + 1] = "group" end
+  row1[#row1 + 1] = "mintime"
+  return { { keys = row1, flex = "search", flexMax = SEARCH_MAX, right = { "save", "reset", "clear" } },
+           FARM_ROW2 }
+end
+--- A farm tab spec's `barRows`: Farm's with Group, Farm Insights' without.
+function B.FarmBarRows(withGroup) return farmRows(withGroup) end
+
+-- The fixed widths of the farm rows' non-dropdown controls; the two labels as measured (B._labelW).
+local function rowWidth(w, labelW, k)
+  if k == "measure" then return 3 * SEG_W end
+  if k == "basis" then return 2 * SEG_W end
+  if k == "save" or k == "reset" or k == "clear" then return BTN_W end
+  if k == "export" then return B._EXPORT_MIN end
+  if k == "search" then return SEARCH_MIN end
+  if k == "hint" then return HINT_MIN end
+  return (labelW and labelW[k]) or w[k] or 0
+end
+
+-- The narrowest a row can be: every control at its width, the flexible one at its floor.
+local function rowMin(row, w, labelW)
+  local n, sum = 0, 0
+  for _, list in ipairs({ row.keys, row.right or {} }) do
+    for _, k in ipairs(list) do n = n + 1; sum = sum + rowWidth(w, labelW, k) end
+  end
+  return sum + (n - 1) * GAP
+end
+
+--- Lay `rows` out on a bar `barW` wide: { x, w, y, keys } (keys: the set placed). Pure given the
+--- widths, so the suite drives it directly.
+local function rowsLayout(widths, barW, rows, labelW)
+  local x, w, y, keys = {}, {}, {}, {}
+  for i, row in ipairs(rows) do
+    local ry = (i == 1) and ROW1_Y or ROW2_Y
+    local flexW = rowWidth(widths, labelW, row.flex)
+    local spare = barW - rowMin(row, widths, labelW)
+    if spare > 0 then flexW = flexW + spare end
+    if row.flexMax then flexW = math.min(flexW, math.max(row.flexMax, rowWidth(widths, labelW, row.flex))) end
+    local cursor = 0
+    for _, k in ipairs(row.keys) do
+      w[k] = (k == row.flex) and flexW or rowWidth(widths, labelW, k)
+      x[k], y[k], keys[k] = cursor, ry, true
+      cursor = cursor + w[k] + GAP
+    end
+    local right = row.right or {}
+    local edge = barW
+    for j = #right, 1, -1 do
+      local k = right[j]
+      w[k] = rowWidth(widths, labelW, k)
+      edge = edge - w[k]
+      x[k], y[k], keys[k] = edge, ry, true
+      edge = edge - GAP
+    end
+  end
+  return { x = x, w = w, y = y, keys = keys }
+end
+B._rowsLayout, B._rowMin = rowsLayout, rowMin
+
 -- The dropdown block's span left of the Export column: row 2's eight dropdowns and their gaps, or
--- row 1's Group + Direction + a minimum Search box if that is ever the wider.
+-- row 1's Group + Direction + a minimum Search box if that is ever the wider, or the farm tabs' row 1
+-- (R8-LH3) less the Export column MinWidth adds, so their row fits the window's floor too.
 local function spanOf(w)
   local row2 = (#ROW2_KEYS - 1) * GAP
   for _, k in ipairs(ROW2_KEYS) do row2 = row2 + w[k] end
-  return math.max(row2, w.group + GAP + w.dir + GAP + SEARCH_MIN)
+  local farm = 0
+  if w.mintime then farm = rowMin(farmRows(true)[1], w, B._labelW) - GAP - B._EXPORT_MIN end
+  return math.max(row2, w.group + GAP + w.dir + GAP + SEARCH_MIN, farm)
 end
 
 -- The span at the built bar's measured widths, or at the floor widths before the bar is built
@@ -285,6 +377,11 @@ end
 local LAYOUT_ROW2 = { "date", "bound", "quality", "type", "subtype", "source", "zone", "char",
                       "export" }
 local ON_ROW1 = { group = true, dir = true, search = true, save = true, reset = true, clear = true }
+-- The grid's controls: every other control (the farm tabs' Min. time, switches, labels and hint) is
+-- hidden on a tab that lays the bar out by the grid.
+local GRID_KEYS = { group = true, dir = true, search = true, save = true, reset = true, clear = true,
+  date = true, bound = true, quality = true, type = true, subtype = true, source = true, zone = true,
+  char = true, export = true }
 
 local function filterBarLayout(widths, barW)
   local base = {}
@@ -322,22 +419,52 @@ end
 
 B._filterWidths, B._DD_PAD, B._SEARCH_MIN = filterWidths, DD_PAD, SEARCH_MIN
 B._filterBarLayout, B._FILTER_GAP = filterBarLayout, GAP
+B._SEG_W, B._BAR_BTN_W, B._SEARCH_MAX = SEG_W, BTN_W, SEARCH_MAX
 
--- Position and size every bar control for a bar `barW` wide. Cheap — anchors and widths only, no
--- rebuild — and skipped when the width has not changed, because the window's OnSizeChanged
--- (modules/Browser.lua) calls it on every frame of a drag, height-only drags included. A menu left
--- open would hang off a dropdown that just moved, so it is closed first. No-op on a degraded
--- install, where the bar was never built.
+--- The layout for `spec` on a bar `barW` wide, as { x, w, y, keys }: the spec's own `barRows`
+--- (the farm tabs, R8-LH3), else the grid. Pure given the widths.
+function B._barLayoutFor(spec, widths, barW, labelW)
+  if spec and spec.barRows then return rowsLayout(widths, barW, spec.barRows, labelW) end
+  local L = filterBarLayout(widths, barW)
+  L.y, L.keys = {}, GRID_KEYS
+  for k in pairs(GRID_KEYS) do L.y[k] = ON_ROW1[k] and ROW1_Y or ROW2_Y end
+  return L
+end
+
+--- The controls the active tab's layout places (B:ApplyTabFilters hides the rest).
+function B.BarKeysFor(spec)
+  if spec and spec.barRows then
+    local keys = {}
+    for _, row in ipairs(spec.barRows) do
+      for _, list in ipairs({ row.keys, row.right or {} }) do for _, k in ipairs(list) do keys[k] = true end end
+    end
+    return keys
+  end
+  return GRID_KEYS
+end
+
+-- Position and size every bar control for a bar `barW` wide (the last width when nil). Cheap —
+-- anchors and widths only, no rebuild — and skipped when neither the width nor the layout (the
+-- grid, or a farm tab's rows) has changed, because the window's OnSizeChanged (modules/Browser.lua)
+-- calls it on every frame of a drag, height-only drags included; B:ApplyTabFilters re-runs it on a
+-- tab switch. A menu left open would hang off a dropdown that just moved, so it is closed first.
+-- No-op on a degraded install, where the bar was never built.
 function B:LayoutFilterBar(barW)
   local ctl = self._barCtl
-  if not (ctl and self._ddWidths and type(barW) == "number") or barW == self._barW then return end
-  self._barW = barW
+  barW = barW or self._barW
+  if not (ctl and self._ddWidths and type(barW) == "number") then return end
+  local spec = B._tabSpec and B._tabSpec(B:ActiveTab())
+  local kind = (spec and spec.barRows) and spec.name or "grid"
+  if barW == self._barW and kind == self._barKind then return end
+  self._barW, self._barKind = barW, kind
   NS.CloseMenu()
-  local L = filterBarLayout(self._ddWidths, barW)
+  local L = B._barLayoutFor(spec, self._ddWidths, barW, self._labelW)
   for k, c in pairs(ctl) do
-    c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", self._bar, "TOPLEFT", L.x[k], ON_ROW1[k] and ROW1_Y or ROW2_Y)
-    c:SetWidth(L.w[k])
+    if L.keys[k] and L.x[k] then
+      c:ClearAllPoints()
+      c:SetPoint("TOPLEFT", self._bar, "TOPLEFT", L.x[k], L.y[k])
+      c:SetWidth(L.w[k])
+    end
   end
 end
 
@@ -368,6 +495,7 @@ local function makePlainSearch(bar, onFilter)
   NS.Skin.Font(ph)
   ph:SetPoint("LEFT", 6, 0)
   ph:SetText("Search items…")
+  search.hint = ph
   search:SetScript("OnTextChanged", function(self2)
     local t = self2:GetText() or ""
     ph:SetShown(t == "")
@@ -387,6 +515,101 @@ end
 --          Zone · Character · Export
 -- Nothing is anchored here: every control's position and width belong to B:LayoutFilterBar, which
 -- the window re-runs whenever its width changes.
+-- A row-2 text on the farm tabs (R8-LH3): one line in a 20 px host frame the layout places and
+-- sizes (a frame, like every other bar control), vertically centered, cut with an ellipsis when the
+-- host is narrower than the text. The FontString is `host.fs`.
+local function barText(bar, text, template)
+  local host = CreateFrame("Frame", nil, bar)
+  host:SetSize(40, 20)
+  local fs = host:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  NS.Skin.Font(fs)
+  fs:SetAllPoints(host)
+  fs:SetJustifyH("LEFT")
+  if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
+  fs:SetWordWrap(false)
+  if fs.SetMaxLines then fs:SetMaxLines(1) end
+  fs:SetText(text)
+  host.fs = fs
+  return host
+end
+
+-- A segmented switch on the bar: one flat button per choice, side by side in a host as wide as they
+-- are, `onPick(value)` each one's write. The host carries `buttons` keyed by value.
+local function segmented(bar, choices, onPick)
+  local host = CreateFrame("Frame", nil, bar)
+  host:SetSize(#choices * SEG_W, 20)
+  host.buttons = {}
+  for i, c in ipairs(choices) do
+    local v = c.value
+    local b = B.MakeFlatButton(host, NS.L[c.label], SEG_W, 20, function() onPick(v) end, { tooltip = c.tip and NS.L[c.tip] })
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", host, "TOPLEFT", (i - 1) * SEG_W, 0)
+    host.buttons[v] = b
+  end
+  return host
+end
+
+B.MEASURE_CHOICES = {
+  { value = "money", label = "Money", tip = "The money looted alone." },
+  { value = "vendor", label = "Vendor", tip = "Money looted plus the items at their vendor price." },
+  { value = "ah", label = "AH", tip = "Money looted plus the items at their AH price, the vendor price where there is none." },
+}
+B.BASIS_CHOICES = {
+  { value = "gross", label = "Gross", tip = "Before the session's costs." },
+  { value = "net", label = "Net", tip = "With the session's costs (repairs and the like) taken off." },
+}
+
+--- The farm tabs' row-2 controls (R8-LH3), built once into the shared bar beside the rest: the
+--- Measure and Basis labels and switches and the hint. The Measure writes the active tab's own pick
+--- (its spec's `setMeasure`), the Basis the HUD's row (FarmPanel:SetBasis, which paints at once).
+function B:BuildFarmBarControls(bar, ctl)
+  ctl.measureLabel = barText(bar, NS.L["Measure"])
+  ctl.measure = segmented(bar, B.MEASURE_CHOICES, function(v)
+    local spec = B._tabSpec(B:ActiveTab())
+    if spec and spec.setMeasure then spec.setMeasure(v) end
+    B:PaintBarSwitches()
+  end)
+  ctl.basisLabel = barText(bar, NS.L["Basis"])
+  ctl.basis = segmented(bar, B.BASIS_CHOICES, function(v)
+    if NS.FarmPanel and NS.FarmPanel.SetBasis then NS.FarmPanel:SetBasis(v) end
+    B:PaintBarSwitches()
+  end)
+  ctl.hint = barText(bar, "", "GameFontDisableSmall")
+  ctl.hint.fs:SetTextColor(NS.SkinColor("text.disabled"))
+  self._barHint = ctl.hint.fs
+  self._labelW = { measureLabel = math.ceil(measureLabel(ctl.measureLabel.fs, NS.L["Measure"])),
+                   basisLabel = math.ceil(measureLabel(ctl.basisLabel.fs, NS.L["Basis"])) }
+  -- A headless font measures 0: the labels then take a sane floor.
+  if self._labelW.measureLabel < 1 then self._labelW.measureLabel = 50 end
+  if self._labelW.basisLabel < 1 then self._labelW.basisLabel = 32 end
+  B._labelW = self._labelW
+end
+
+--- Press the active farm tab's Measure and the HUD's Basis on the bar's two switches.
+function B:PaintBarSwitches()
+  local ctl, FH = self._barCtl, NS.FarmHud
+  if not (ctl and ctl.measure and FH and FH.SetPressed) then return end
+  local spec = B._tabSpec(B:ActiveTab())
+  local measure = spec and spec.measure and spec.measure()
+  for v, b in pairs(ctl.measure.buttons) do FH.SetPressed(b, v == measure) end
+  local basis = NS.FarmPanel and NS.FarmPanel.Basis and NS.FarmPanel.Basis()
+  for v, b in pairs(ctl.basis.buttons) do FH.SetPressed(b, v == basis) end
+end
+
+--- The active tab's Search hint and row-2 hint (R8-LH3): a spec's `searchHint` and `barHint` (a
+--- string or a function answering one), else the History window's "Search items…" and none.
+function B:PaintBarTexts(spec)
+  local box = self._search
+  local hint = box and box.hint
+  if hint and hint.SetText then hint:SetText(NS.L[(spec and spec.searchHint) or "Search items…"]) end
+  if self._barHint then
+    local h = spec and spec.barHint
+    if type(h) == "function" then h = h() end
+    self._barHint:SetText(h or "")
+    self._barHint:SetTextColor(NS.SkinColor("text.disabled"))
+  end
+end
+
 function B:BuildFilterBar(bar)
   -- REFUSE TO DRAW rather than build dead controls. The ten dropdowns below are the whole point
   -- of this bar, and NS.MakeDropdown answers nil on an install with no LibKa0s: a bar of buttons
@@ -516,6 +739,16 @@ function B:BuildFilterBar(bar)
       ddSelf._selected = ck and { [ck] = true } or {}
     end,
   }
+  -- Min. time (R8-LH3): the farm tabs' only, a session's active time at least the pick. Every other
+  -- tab lays the bar out by the grid, which hides it.
+  dd.mintime = NS.MakeDropdown(bar, FLOOR.mintime)
+  dd.mintime:SetOptions(MINTIME_OPTIONS)
+  dd.mintime:SetValue("any", "Min. time: Any")
+  dd.mintime.onSelect = function(v)
+    B.activeFilter.minActive = B.MinTimeSec(v)
+    ApplyFilter()
+  end
+
   -- SetCharSet keeps the char filter in sync (the window opens scoped to the current player).
   dd.char.onMultiSelect = function(set) B:SetCharSet(set) end
   -- A single pick is a data-driven label the fit below cannot widen for, so a long name is cut off
@@ -564,6 +797,7 @@ function B:BuildFilterBar(bar)
   -- Every control B:LayoutFilterBar places, keyed like filterBarLayout's x / w tables.
   local ctl = { search = search, export = exportBtn, save = saveBtn, reset = resetBtn, clear = clear }
   for k, d in pairs(dd) do ctl[k] = d end
+  self:BuildFarmBarControls(bar, ctl)
   self._bar, self._barCtl, self._barW = bar, ctl, nil
   self:LayoutFilterBar(bar:GetWidth())
 end

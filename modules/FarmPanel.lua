@@ -362,8 +362,8 @@ function FP:SetBasis(v)
 end
 
 --- Repaint what reads the basis now: each shown surface once, in full (the panel, the sessions list,
---- the summary, the Farm Insights tab); every Gross / Net switch built but hidden only pressed, so it
---- opens right.
+--- the summary, the Farm and Farm Insights tabs); every Gross / Net switch built but hidden only
+--- pressed, so it opens right.
 function FP:PaintBasis()
   local basis = FP.Basis()
   local function press(seg) if seg then FarmHud.PaintSwitch(seg, basis) end end
@@ -375,9 +375,12 @@ function FP:PaintBasis()
   local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
   if summary and summary:IsShown() and summary.ref then FD:RefreshSummary()
   else press(summary and summary.hud and summary.hud.seg) end
-  local FV = NS.FarmInsightsView
-  if FV and FV.RefreshIfShown then FV:RefreshIfShown() end
-  press(FV and FV.basisSeg)
+  -- The History window's farm tabs (R8-LH3): the one on screen repaints (its rows and the rate header
+  -- follow the basis), and the shared bar's Basis switch is pressed.
+  local FT, FV = NS.FarmTab, NS.FarmInsightsView
+  if FT and FT.pane and FT.pane:IsVisible() then FT:Refresh() end
+  if FV and FV.tabPane and FV.tabPane:IsVisible() then FV:RefreshTab() end
+  if NS.Browser and NS.Browser.PaintBarSwitches then NS.Browser:PaintBarSwitches() end
 end
 
 -- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for

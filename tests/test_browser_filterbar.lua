@@ -425,7 +425,7 @@ end)
 local function withMeasuredBar(fn)
   local saved = {}
   local KEYS = { "_dd", "_search", "_onSearchText", "_autocomplete", "_exportBtn", "_ddWidths", "_bar", "_barCtl",
-                 "_barW" }
+                 "_barW", "_barKind", "_barHint", "_labelW" }
   for _, k in ipairs(KEYS) do saved[k] = B[k] end
   local mocks = T.mocks
   local realCreateFrame = mocks.CreateFrame
@@ -566,4 +566,108 @@ test("Browser: BrowserViews.lua loads between Browser.lua and BrowserFilterBar.l
     assertEqual(type(B[k]), "function", "NS.Browser." .. k)
   end
   assertEqual(B._tabSpec("History").name, "History", "B._tabSpec reads the registry modules/Browser.lua owns")
+end)
+
+-- ── the farm tabs' rows (R8-LH3, owner Option A) ─────────────────────────────────────────────
+
+-- The farm rows at `barW`, from the measured widths (6 px a character) and the labels' floors.
+local function farmLayout(withGroup, barW)
+  local widths = B._filterWidths(sixPx)
+  local labelW = { measureLabel = 50, basisLabel = 32 }
+  return B._barLayoutFor({ barRows = B.FarmBarRows(withGroup) }, widths, barW, labelW), widths, labelW
+end
+
+-- Each row's keys left-packed with no holes, the right cluster ending at the bar's edge, every
+-- control inside the bar and on its row.
+local function assertRows(rows, L, barW, label)
+  local G = B._FILTER_GAP
+  for i, row in ipairs(rows) do
+    local y = (i == 1) and 0 or -24
+    local cursor = 0
+    for _, k in ipairs(row.keys) do
+      assertEqual(L.y[k], y, label .. ": " .. k .. " on row " .. i)
+      assertEqual(L.x[k], cursor, label .. ": " .. k .. " packed from the left, no hole")
+      cursor = cursor + L.w[k] + G
+    end
+    local right = row.right
+    assertEqual(L.x[right[#right]] + L.w[right[#right]], barW, label .. ": row " .. i .. " ends at the bar's right edge")
+    for j = 2, #right do assertEqual(L.x[right[j]], L.x[right[j - 1]] + L.w[right[j - 1]] + G, label .. ": " .. right[j]) end
+    local lastLeft = row.keys[#row.keys]
+    assertTrue(L.x[lastLeft] + L.w[lastLeft] + G <= L.x[right[1]], label .. ": row " .. i .. " left block clear of the right one")
+    for _, k in ipairs(row.keys) do
+      assertTrue(L.x[k] >= 0 and L.x[k] + L.w[k] <= barW, label .. ": " .. k .. " inside the bar")
+    end
+  end
+end
+
+test("farm bar layout: two rows, packed from the left, Save / Reset / Clear and Export at the right, at the floor and wide (R8-LH3)", function()
+  -- red under: the farm tabs laid out on the grid (holes where the history filters hide), a control
+  -- past the bar's edge at the window's floor, or a Search box that grows without bound.
+  local minBar = B:MinWidth() - 12
+  for _, barW in ipairs({ minBar, 1388 }) do
+    for _, withGroup in ipairs({ true, false }) do
+      local L = farmLayout(withGroup, barW)
+      local rows = B.FarmBarRows(withGroup)
+      local label = (withGroup and "Farm" or "Farm Insights") .. " at " .. barW
+      assertRows(rows, L, barW, label)
+      assertEqual(table.concat(rows[1].keys, ","), withGroup and "search,date,zone,char,group,mintime"
+        or "search,date,zone,char,mintime", label .. ": row 1's order")
+      assertEqual(table.concat(rows[2].keys, ","), "measureLabel,measure,basisLabel,basis,hint")
+      assertEqual(L.keys.group == true, withGroup, label .. ": Group only on Farm")
+      assertTrue(L.w.search >= B._SEARCH_MIN and L.w.search <= B._SEARCH_MAX, label .. ": Search between its floor and cap")
+      assertEqual(L.w.export, B._EXPORT_MIN, label .. ": Export at its width")
+      assertEqual(L.w.measure, 3 * B._SEG_W); assertEqual(L.w.basis, 2 * B._SEG_W)
+      assertTrue(L.w.hint >= 40, label .. ": the hint has room")
+    end
+  end
+  local wide = farmLayout(true, 1388)
+  assertEqual(wide.w.search, B._SEARCH_MAX, "wide: Search at its cap, the spare between Min. time and Save")
+  assertEqual(wide.x.hint + wide.w.hint + B._FILTER_GAP, wide.x.export, "the hint fills up to Export")
+  assertTrue(B:ToolbarSpan() + 8 + B._EXPORT_MIN >= B._rowMin(B.FarmBarRows(true)[1], B._filterWidths(function() return 0 end), { measureLabel = 50, basisLabel = 32 }),
+    "the window floor fits the farm row 1")
+end)
+
+test("farm bar: History -> Farm -> History puts the grid back; the farm-only controls hide off the farm tabs (R8-LH3)", function()
+  -- red under: the farm layout left on History (its controls moved), or Min. time and the switches
+  -- showing on History.
+  withMeasuredBar(function(host)
+    local savedActive = B.ActiveTab
+    local active = "History"
+    B.ActiveTab = function() return active end
+    local ok, err = pcall(function()
+      local barW = 1388
+      local function gridCheck(label)
+        local L = B._filterBarLayout(B._ddWidths, barW)
+        for _, k in ipairs({ "date", "bound", "zone", "char", "group", "dir" }) do
+          local x, w = placed(B._dd[k])
+          assertEqual(x, L.x[k], label .. ": " .. k .. " at its grid x")
+          assertEqual(w, L.w[k], label .. ": " .. k .. " at its grid width")
+          assertTrue(B._dd[k]:IsShown(), label .. ": " .. k .. " shown")
+        end
+        for _, k in ipairs({ "mintime", "measure", "basis", "measureLabel", "basisLabel", "hint" }) do
+          assertFalse(B._barCtl[k]:IsShown(), label .. ": " .. k .. " hidden")
+        end
+      end
+      B:LayoutFilterBar(barW)
+      B:ApplyTabFilters("History")
+      gridCheck("History")
+      active = "Farm"
+      B:ApplyTabFilters("Farm")
+      local L = B._barLayoutFor(B._tabSpec("Farm"), B._ddWidths, barW, B._labelW)
+      for _, k in ipairs({ "search", "date", "zone", "char", "group", "mintime", "measure", "basis", "hint", "export", "save" }) do
+        local x, w, p = placed(B._barCtl[k])
+        assertEqual(x, L.x[k], "Farm: " .. k .. " x"); assertEqual(w, L.w[k], "Farm: " .. k .. " width")
+        assertEqual(p.relativeTo, host)
+        assertTrue(B._barCtl[k]:IsShown(), "Farm: " .. k .. " shown")
+      end
+      for _, k in ipairs({ "dir", "bound", "quality", "type", "subtype", "source" }) do
+        assertFalse(B._dd[k]:IsShown(), "Farm: " .. k .. " hidden")
+      end
+      active = "History"
+      B:ApplyTabFilters("History")
+      gridCheck("History again")
+    end)
+    B.ActiveTab = savedActive
+    if not ok then error(err, 0) end
+  end)
 end)

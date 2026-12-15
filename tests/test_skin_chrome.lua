@@ -197,6 +197,11 @@ test("skin chrome: every surface is painted for this addon's owner, so a switch 
     for key, ctl in pairs(B._barCtl) do
       if key == "search" then
         assertTrue(recorded(ctl, "EditBox"), "the search box is painted for the owner")
+      elseif key == "measure" or key == "basis" then
+        -- The farm tabs' segmented switches (R8-LH3): a host of the skin's Buttons.
+        for v, b in pairs(ctl.buttons) do assertTrue(recorded(b, "Button"), key .. " " .. v .. " is the skin's Button") end
+      elseif key == "measureLabel" or key == "basisLabel" or key == "hint" then
+        assertTrue(ctl.fs ~= nil, key .. ": a text host the layout places")
       elseif B._dd[key] then
         assertEqual(ctl.__owner, OWNER, "dropdown " .. key .. " names the owner")
         assertTrue(recorded(ctl, "Dropdown"), "dropdown " .. key .. " is painted for the owner")

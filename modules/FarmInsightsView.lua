@@ -10,16 +10,17 @@ local L = NS.L
 -- modules/FarmInsightsView.lua — the Farm Insights tab (#48, design
 -- docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md). Since #54 it is its own header
 -- tab, "Farm Insights" (order 60, after Farm), no longer a switch on the Farm tab's band: this file
--- registers the tab, builds its header band (a title, its own Measure, the hint and the HUD's Gross /
--- Net switch) and fills the pane under it. The tab keeps its own Search, Character and Zone on the
--- shared bar and its own Measure, all in its saved view; the history filters are hidden on it.
+-- registers the tab and fills its pane. Since R8-LH3 (owner Option A) it has no band of its own: the
+-- shared bar's farm rows carry its Search, Date, Zone, Character and Min. time, its own Measure, the
+-- HUD's Gross / Net and its hint, and Export. Its filters and Measure are in its saved view; the
+-- history filters are hidden on it, and so is Group, since the tab has no list to group.
 --
 -- Top to bottom: five headline tiles (sessions, time farmed, total value, value per hour, best per
 -- hour), the trend (value per hour per session in date order, a LibKa0s-Charts-1.0 strip, with the
 -- average drawn across it), By zone, Top items and Money (FarmList.Table, the farm windows' static
 -- table). The numbers are modules/FarmInsights.lua's, over the sessions this tab's filter passes
--- (Search, Character, Zone, FarmTab.Matches) at its Measure, on the HUD's Gross / Net
--- (`settings.farm.hudBasis`, the switch on the band). A By zone row's click opens the Farm tab's
+-- (Search, Date, Character, Zone, Min. time, FarmTab.Matches) at its Measure, on the HUD's Gross / Net
+-- (`settings.farm.hudBasis`, the Basis switch on the shared bar). A By zone row's click opens the Farm tab's
 -- sessions list filtered to that zone (with this tab's Search and Character); the best-per-hour
 -- tile's click does the same for the best session's zone and opens that session's summary.
 --
@@ -36,8 +37,6 @@ FV.ZONE_HINT = "Click to list this zone's sessions on the Farm tab."
 -- The tab's key (its saved view, CurrentFilter) and its label are one string.
 FV.TAB = "Farm Insights"
 FV.HINT = "Click a zone to list its sessions on the Farm tab. Click the best tile for its summary."
-local BAR_H, BAR_GAP = 22, 4
-local MEASURES = { "money", "vendor", "ah" }
 FV.measure = nil
 
 -- The headline tiles, in row order; each caption is lower case, as the Insights tab's cards are.
@@ -447,79 +446,38 @@ end
 
 -- ── the tab (#54) ────────────────────────────────────────────────────────────────────────────
 
-local function measureLabel()
-  return L["Measure"] .. ": " .. L[MEASURE_WORD[FV.Measure()] or "AH"]
-end
-
---- The Measure button's click: Money, then Vendor, then AH, then Money again.
-function FV:CycleMeasure()
-  local cur = FV.Measure()
-  for i, m in ipairs(MEASURES) do
-    if m == cur then FV.measure = MEASURES[i % #MEASURES + 1]; break end
-  end
-  debug("farm insights measure -> %s", FV.measure)
+--- The Measure switch's write (the shared bar's row 2, R8-LH3): Money, Vendor or AH.
+function FV:SetMeasure(v)
+  if not MEASURE_WORD[v] then return end
+  FV.measure = v
+  debug("farm insights measure -> %s", v)
   self:RefreshTab()
 end
 
--- The band: a title, the Measure button, the hint, and the HUD's Gross / Net switch at the right end
--- (as the panel's docked list's switch writes it, F9).
-local function buildBand(self, pane)
-  local bar = CreateFrame("Frame", nil, pane)
-  bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
-  bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
-  bar:SetHeight(BAR_H)
-  self.bar = bar
-  self.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  NS.Skin.Font(self.title)
-  self.title:SetPoint("LEFT", 4, 0)
-  self.title:SetText(L["Farm insights"])
-  self.title:SetTextColor(NS.SkinColor("text.heading"))
-  -- A toolbar button on the tab's header band: CHROME, its tooltip centered above it (AD-92-LH).
-  self.measureBtn = NS.Browser.MakeFlatButton(bar, measureLabel(), 96, 18, function() FV:CycleMeasure() end,
-    { tooltip = L["Which value the tiles, the trend and the tables show."] })
-  self.measureBtn:SetPoint("LEFT", self.title, "RIGHT", 10, 0)
-  local FH = NS.FarmHud
-  local host = CreateFrame("Frame", nil, bar)
-  host:SetSize(2 * FH.SEG_W, FH.SEG_H)
-  host:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
-  self.basisHost = host
-  self.basisSeg = FH.Switch(host, function(v) NS.FarmPanel:SetBasis(v) end, 0)
-  self.hint = bar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  NS.Skin.Font(self.hint)
-  self.hint:SetPoint("LEFT", self.measureBtn, "RIGHT", 10, 0)
-  self.hint:SetPoint("RIGHT", host, "LEFT", -4, 0)
-  self.hint:SetJustifyH("LEFT")
-  self.hint:SetWordWrap(false)
-  self.hint:SetText(L[FV.HINT])
-  self.hint:SetTextColor(NS.SkinColor("text.disabled"))
-end
-
---- Build the tab into `pane` once: the band, and under it the frame the insights fill.
+--- Build the tab into `pane` once: the frame the insights fill takes the whole pane (no band since
+--- R8-LH3; the shared bar above carries its controls).
 function FV:AttachTab(pane)
   if self.tabPane then return end
   self.tabPane = pane
-  buildBand(self, pane)
   local body = CreateFrame("Frame", nil, pane)
-  body:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -BAR_GAP)
+  body:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
   body:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
   self.body = body
   self:RefreshTab()
 end
 
---- Repaint the tab: the band's Measure and Gross / Net, then the insights (built on first show).
+--- Repaint the tab: the insights (built on first show), and the bar's switches while it is active.
 function FV:RefreshTab()
   if not self.tabPane then return end
-  self.measureBtn.text:SetText(measureLabel())
-  NS.FarmHud.PaintSwitch(self.basisSeg, NS.FarmPanel.Basis())
   self:Attach(self.body)
   self:Refresh()
+  local B = NS.Browser
+  if B.PaintBarSwitches and B:ActiveTab() == FV.TAB then B:PaintBarSwitches() end
 end
 
---- A skin switch: what the band colored at build time, then a refresh while the tab is up.
+--- A skin switch: a refresh while the tab is up.
 function FV:Reskin()
   if not self.tabPane then return end
-  self.title:SetTextColor(NS.SkinColor("text.heading"))
-  self.hint:SetTextColor(NS.SkinColor("text.disabled"))
   if self.tabPane:IsVisible() then self:RefreshTab() end
 end
 
@@ -534,9 +492,15 @@ end
 FV._captureView, FV._applyView = captureView, applyView
 
 NS.Browser:RegisterTab{ name = FV.TAB, order = 60,
-  -- The Farm tab's controls (Search, Character, Zone, Export) over the same sessions; the history
-  -- filters are hidden (#54).
-  filters = { search = true, char = true, zone = true, export = true }, hideUnhonored = true,
+  -- The Farm tab's controls over the same sessions, Group left out (no list to group); the history
+  -- filters are hidden (#54). The bar is laid out by the farm rows (R8-LH3).
+  filters = { search = true, date = true, char = true, zone = true, mintime = true, export = true },
+  hideUnhonored = true,
+  barRows = NS.Browser.FarmBarRows(false),
+  searchHint = "Search sessions or zones\226\128\166",
+  barHint = function() return L[FV.HINT] end,
+  measure = function() return FV.Measure() end,
+  setMeasure = function(v) FV:SetMeasure(v) end,
   charSource = "farm", zoneSource = "farm",
   captureView = captureView,
   applyView = applyView,

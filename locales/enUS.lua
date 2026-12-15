@@ -153,6 +153,19 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."
 --                                                             the tab's Apply preset... tooltip
 --   "Replaces your feeds' whole setup, look included."        the preset picker's scope line
+-- and the farm tabs' two-row bar (R8-LH3, modules/BrowserFilterBar.lua, FarmTab.lua, FarmInsightsView.lua) --
+--   "Search sessions or zones…"                               the farm tabs' Search placeholder
+--   "Group: Week"                                             the Farm tab's fourth Group mode
+--   "Min. time: Any", "Min. time: 5 m", "Min. time: 15 m", "Min. time: 30 m", "Min. time: 1 h"
+--                                                             the Min. time dropdown
+--   "Measure", "Basis"                                        row 2's labels
+--   "Money", "Vendor", "AH", "Gross", "Net"                   the segmented switches' halves
+--   "The money looted alone."
+--   "Money looted plus the items at their vendor price."
+--   "Money looted plus the items at their AH price, the vendor price where there is none."
+--   "Before the session's costs."
+--   "With the session's costs (repairs and the like) taken off."      the switches' tooltips
+--   "Net/h"                                                   the rate header on Net (Gross/h on Gross)
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI
