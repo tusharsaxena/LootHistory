@@ -1,0 +1,5 @@
+FF review (LootHistory, master..83fee681): PASS_AFTER_FIX
+- FIXED (FF-REV 83fee681): README, docs/schema.md and the fade smoke rows named the Window rows 'Fade windows' / 'Fade-in time' / 'Fade-out time'; the library draws 'Fade windows and displays' / 'Fade-in duration (s)' / 'Fade-out duration (s)'.
+- nit: tests/test_fade.lua 'Library windows: the debug console fades at this addon's Window settings' cannot go red without NS.RegisterFade (D:IsShown is logical either way); RegisterFade is still pinned by the 'fader reads the profile' case.
+- checked OK: all six own windows (History, farm panel, sessions list, Details, summary, instance offer, preset picker) routed on every show/hide; toggles read logical state; master opacity is the resting alpha (NS.FadeRest); no secure frames; Window tab on General after History before Skin, library rows/paths/defaults, page reset covers it; fold marker on History and Details, modeBadge gone, strips hidden folded; libs/ and tests/_kit/ byte-identical to v1.134.0 (sounds pruned per no sounds line); CRLF; code files <=1500 lines; smoke Results blank.
+- gate: Retail 3483/0, Forever 3483/0 (2 skipped), luacheck 0/0.
