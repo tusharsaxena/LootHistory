@@ -84,7 +84,10 @@ local SAMPLES = {
 -- copy of each, so the states a live feed meets only now and then show on demand without crowding the
 -- default view: the reputation a loss (Change's minus in sem.bad), the XP sample a level-up (the Level
 -- prefix, no To go), the currency and the skill-up at their caps (To go's Capped). Still one sample per
--- kind, so the lifts and the Test act count the same in both states.
+-- kind, so the lifts and the Test act count the same in both states. The upgrade and the appearance lose
+-- their icons (test-sim 2026-12-14 TS-8): the look a toast has while its item's data has not arrived, or
+-- when none ever resolves, the question mark on an item and the kind icon on an appearance (#57).
+local NONE = {}   -- an EDGE value that clears the field in the edge copy
 local EDGE = {
   repGain = { sample = "repLoss", dir = "OUT", id = 900008, qty = 75, name = L["Sample rival faction"],
     label = L["Neutral"], standing = 1425, threshold = 3000, barValue = 1425, barMax = 3000, accountWide = false,
@@ -92,6 +95,8 @@ local EDGE = {
   xp = { levelUp = true, level = XP.level + 1, cur = 1500 },
   currency = { sampleCap = { 2000, 2000 }, sampleHeld = 2000 },
   skill = { new = 100 },
+  upgrade = { icon = NONE },
+  appearance = { icon = NONE },
 }
 
 local built = { [false] = {}, [true] = {} }   -- edge? -> index -> its { key, payload } pair, made once
@@ -102,7 +107,9 @@ local function edgeOf(p)
   if not over then return p end
   local out = {}
   for k, v in pairs(p) do out[k] = v end
-  for k, v in pairs(over) do out[k] = v end
+  for k, v in pairs(over) do
+    if v == NONE then out[k] = nil else out[k] = v end
+  end
   return out
 end
 

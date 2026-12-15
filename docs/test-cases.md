@@ -2214,7 +2214,7 @@ Total.
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
-### test_testsim_data.lua (9)
+### test_testsim_data.lua (12)
 
 - Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
 - Toast samples: a sample's hover never names a client id
@@ -2225,6 +2225,9 @@ Total.
 - Tooltip placeholder: the sample draws the Warband line, an aged count and every container its settings show
 - Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 - Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
+- Test mode: the Holdings tab's iLvl, Value and AH price come from the sample, never the client
+- Test mode: the farm sample's Fish caught has a count, and one session none
+- Test mode: the Holdings sample fills every location column the client has, and splits a holder across two
 
 ### test_sample_you.lua (4)
 
@@ -3091,7 +3094,7 @@ Total.
 - Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
 - Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM
 
-### test_farm_kills.lua (26)
+### test_farm_kills.lua (27)
 
 - FarmKills: a kill packs and unpacks whole; a bar or tab in the name cannot break the line
 - FarmKills: places are indexed per session; a kill's place reads back its zone and subzone
@@ -3111,6 +3114,7 @@ Total.
 - FarmKills: a group's top drops rank by value
 - Farm (LH-FK): a kill window's corpses and their gains make the Kills record; its totals equal the Items and Money tabs' Kill parts
 - Farm (LH-FK): the corpse's name comes from the target; the experience line joins it
+- Farm (LH-FK): a kill window whose corpse GUID is secret makes no record and no claim; the plain corpse still counts
 - Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing
 - Farm (LH-FK): the experience line arrives through its event row while a session is open
 - FarmKills tab: the strip, Group by Mob by default, a click unfolds a group's kills newest first
@@ -3118,7 +3122,7 @@ Total.
 - FarmKills tab: a group's tooltip lists its top drops and its share; a kill's, what that corpse gave
 - FarmKills tab: the note says what cannot be seen, how many are shown, or that an old session kept none
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
-- FarmKills: test mode's sample sessions carry kills that add up to their Kill items and money
+- FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up
 
 ### test_farm_tab.lua (43)
 
@@ -3166,7 +3170,7 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_sessions.lua (9)
+### test_farm_sessions.lua (10)
 
 - FarmSessions: Vendor / AH writes its row; totals, headers and both stars follow in all four pairs (#53)
 - FarmSessions: the blue star is the one best of the sessions listed, so the zone filter moves it (#53)
@@ -3177,6 +3181,7 @@ Total.
 - FarmSessions: GroupEntries is pure over its rows; none answers them as they are (#53)
 - FarmSessions: the test sample shows both stars on different rows (#53)
 - FarmSessions: the Farm Insights best tile is the blue-starred session, its star drawn (#53)
+- FarmSessions: the test sample's groups: today holds two sessions, one sits straight under its zone, the stars stay (test-sim 2026-12-14 TS-5)
 
 ### test_farm_insights_view.lua (14)
 
@@ -3276,14 +3281,16 @@ Total.
 - Toasts: every sample toast carries TEST in its title line (LibKa0s#135 RV130-SF-1)
 - Toasts: a gain pushed while a simulation runs carries SIM; a real one, even in test mode, none
 
-### test_toast_item_icon.lua (10)
+### test_toast_item_icon.lua (12)
 
 - Compat.ItemIcon: the chain in order, each read missing in turn (#57)
 - Compat.ItemIDOf and RequestItemData (#57)
 - Toast icon: an item draws its own icon, the question mark only when none resolves (#57)
 - Toast icon: an appearance draws the icon of the item that taught it (#57)
 - Toast icon: Use the item's icon off draws the generic icons (#57)
+- Compat.ItemIcon: each read answering a secret falls through to the next, and all secret is nil
 - Toast icon: the samples draw real icons, and the generic ones with the setting off (#57)
+- Toast icon: the edge state draws the no-icon look: the question mark and the kind icon (test-sim 2026-12-14 TS-8)
 - Toast icon: Use the item's icon is a per-feed row under Show icon, on by default (#57)
 - Toast icon: a waiting row repaints when its item's data arrives, and the events go (#57)
 - Toast icon: a gone toast is let go, and an item is asked for a bounded number of times (#57)
@@ -3506,7 +3513,7 @@ Total.
 - Sim: a real PLAYER_XP_UPDATE, PLAYER_LEVEL_UP or SKILL_LINES_CHANGED stops it (world); CHAT_MSG_SKILL too
 - Sim: the real XP that stops a session is still sent, against the pre-session baseline
 
-### test_sim_world.lua (12)
+### test_sim_world.lua (13)
 
 - SimWorld: the fixture world is deterministic for a seed
 - SimWorld: a world never mirrors the player's real bags
@@ -3520,6 +3527,7 @@ Total.
 - SimWorld: SetProvider twice for one key raises
 - SimWorld: a start seeds the session world from the fixture and the session seed
 - SimWorld: the holdings tooltip's and API's live reads stay real while a session runs (#34)
+- SimWorld: the farm reads answer the world: each slot's kind and item, the world's target, each GUID's quantity
 
 ### test_sim_drivers.lua (14)
 
@@ -3538,7 +3546,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (19)
+### test_sim_e2e.lua (23)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3554,11 +3562,15 @@ Total.
 - SimScenario: social by run writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: craft by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: craft by run writes exactly its rows, no duplicates, holdings as the world
-- SimScenario: the client's scenarios (seven on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
+- SimScenario: farm by step writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: farm by run writes exactly its rows, no duplicates, holdings as the world
+- SimScenario: the client's scenarios (eight on Retail, no key on Forever), in order, each a pure timeline of labeled, tipped steps
+- SimScenario: the farm scenario's stop leaves no Fishing cast armed for the live client
 - SimScenario: key: the potion drunk in combat waits for the regen edge, and the gate stays open
 - SimScenario: the gate: Step while it is closed prints settling and does not advance; Run polls and resumes
 - SimScenario: the gate is closed by a pending flush, a settle hold and an out-of-combat deferral
 - SimScenario: with gains and losses off the ledger scenarios refuse, and loot and key run on the Collector
+- SimScenario: a farm session open during loot records the kill by its name, never the live client's
 
 ### test_sim_store.lua (7)
 
@@ -3990,7 +4002,7 @@ Total.
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 14 |
 | test_testdata.lua | 24 |
-| test_testsim_data.lua | 9 |
+| test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 32 |
 | test_panel.lua | 45 |
@@ -4028,13 +4040,13 @@ Total.
 | test_farm_panel.lua | 44 |
 | test_farm_details.lua | 41 |
 | test_farm_details_fold.lua | 8 |
-| test_farm_kills.lua | 26 |
+| test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 43 |
-| test_farm_sessions.lua | 9 |
+| test_farm_sessions.lua | 10 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
-| test_toast_item_icon.lua | 10 |
+| test_toast_item_icon.lua | 12 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
 | test_toast_preset_picker.lua | 18 |
@@ -4044,9 +4056,9 @@ Total.
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
-| test_sim_world.lua | 12 |
+| test_sim_world.lua | 13 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 19 |
+| test_sim_e2e.lua | 23 |
 | test_sim_store.lua | 7 |
 | test_sim_panel.lua | 31 |
 | test_sim_slash.lua | 10 |
@@ -4067,4 +4079,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3452** |
+| **Total** | **3464** |

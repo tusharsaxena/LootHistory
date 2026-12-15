@@ -323,3 +323,28 @@ test("FarmSessions: the Farm Insights best tile is the blue-starred session, its
       "no best, no star")
   end)
 end)
+
+test("FarmSessions: the test sample's groups: today holds two sessions, one sits straight under its zone, the stars stay (test-sim 2026-12-14 TS-5)", function()
+  local store = NS.FarmTestData.Build(T0)
+  local rows = FT.Rows(store, "test", {}, "ah")
+  -- red under: six sessions on six days, each filed under a subzone.
+  local days = FP.GroupEntries(rows, "day", {})
+  local most = 0
+  for _, e in ipairs(days) do if e.group and e.count > most then most = e.count end end
+  assertTrue(most >= 2, "a day holding two sessions: " .. most)
+  local zones, under, straight = FP.GroupEntries(rows, "zone", {}), nil, 0
+  for _, e in ipairs(zones) do
+    if e.group then under = e.depth elseif under == 0 then straight = straight + 1 end
+  end
+  assertTrue(straight >= 1, "a session straight under its zone, no subzone between")
+  -- The six sessions' stars are where they were: one blue, on the same session; the new session is its
+  -- own place's only one (a gold star of its own) and never the best overall.
+  local blue, extra = {}, nil
+  for _, e in ipairs(rows) do
+    if e.overall then blue[#blue + 1] = e.s end
+    if e.s.primarySubzone == nil then extra = e end
+  end
+  assertEqual(#blue, 1, "one best overall")
+  assertTrue(extra ~= nil and not extra.overall, "the seventh session is not the best overall")
+  assertEqual(blue[1].primaryZone, NS.FarmTestData.SESSIONS[3].zone, "the blue star stays on the sample's best")
+end)

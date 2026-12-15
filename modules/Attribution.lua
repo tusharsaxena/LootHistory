@@ -751,14 +751,15 @@ end
 
 --- Every short-lived attribution context, inbound and outbound, cleared WITHOUT unregistering
 --- (LootHistory#37, req-lh-sim §3.4): the loot stamp, the instance context, the outbound slot, the
---- staged and taken mail, the trade partner, the craft window, a gathering cast's window (#39), the
---- open interaction scopes and the posted-auction tally. `scopes` and `pendingPost` are emptied in place, since other modules hold
+--- staged and taken mail, the trade partner, the craft window, a gathering cast's window (#39), a
+--- Fishing cast's (LH-58; test-sim 2026-12-14 TS-3: a simulated cast must not arm the live client's
+--- next window), the open interaction scopes and the posted-auction tally. `scopes` and `pendingPost` are emptied in place, since other modules hold
 --- the tables. Both Disables call it; the simulator calls it at start and stop.
 function Attribution:ResetContexts()
   local S = NS.State
   S.lootContext, S.lootWindow, S.encounter, S.keystone = nil, nil, nil, nil
   S.outContext, S.pendingMail, S.soldMail, S.tradeTarget, S.craftUntil = nil, nil, nil, nil, nil
-  S.mailTaken, S.gatheringUntil, S.fishingCaught = nil, nil, nil
+  S.mailTaken, S.gatheringUntil, S.fishingUntil, S.fishingCaught = nil, nil, nil, nil
   for k in pairs(S.scopes) do S.scopes[k] = nil end
   for k in pairs(S.pendingPost) do S.pendingPost[k] = nil end
 end

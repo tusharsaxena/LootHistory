@@ -231,3 +231,95 @@ test("Test mode: the farm sample's activity draws a New appearances count on Ret
     assertEqual(looks + running, 0, "WoW Forever has no appearances")
   end
 end)
+
+-- ── The re-look of 2026-12-14 (docs/test-sim/2026-12-14/, TS-1 to TS-9) ─────────────────────────
+-- The 2026-12-13 batch's features (the sessions list, Farm Insights, the Kills tab, the Holdings tab,
+-- Fish caught, the toast icons): each case pins one gap the fix list closed.
+
+--- Run `fn` with the Holdings tab's client reads recorded (the iLvl, vendor and AH price reads):
+--- each records its argument. Answers the record.
+local function recordWorthReads(fn)
+  local C, AP = NS.Compat, NS.AuctionPrice
+  local ilvl, sell, gather = C.GearItemLevel, C.GetItemSellPrice, AP.GatherAll
+  local calls = {}
+  C.GearItemLevel = function(ref) calls[#calls + 1] = "ilvl " .. tostring(ref) end
+  C.GetItemSellPrice = function(ref) calls[#calls + 1] = "sell " .. tostring(ref) end
+  AP.GatherAll = function(_, ref) calls[#calls + 1] = "ah " .. tostring(ref) end
+  local ok, err = pcall(fn)
+  C.GearItemLevel, C.GetItemSellPrice, AP.GatherAll = ilvl, sell, gather
+  if not ok then error(err, 0) end
+  return calls
+end
+
+test("Test mode: the Holdings tab's iLvl, Value and AH price come from the sample, never the client", function()
+  NS.TestData.Publish(NS.BrowserTable:BuildTestData())
+  local ok, err = pcall(function()
+    local lines
+    local calls = recordWorthReads(function() lines = NS.HoldingsTab.BuildModel({}, {}, "name") end)
+    -- red under: enrich handing "item:1000xx" to GearItemLevel, GetItemSellPrice and GatherAll.
+    assertEqual(#calls, 0, "no sample item reaches a client read: " .. tostring(calls[1]))
+    local present = NS.HoldingsTab.PresentColumns(lines)
+    -- red under KA0S_KIT_CLIENT=forever: the client answers no item level for a made-up id, so no iLvl column.
+    assertTrue(present.ilvl, "the iLvl column shows for the sample's gear, on both clients")
+    local gear, priced, ah = 0, 0, 0
+    for _, l in ipairs(lines) do
+      if l.kind == "thing" and l.thingKind == "ITEM" then
+        local d = NS.TestData.Describe("i:" .. l.id)
+        local w = select(2, NS.TestData.Worth(l.id))
+        assertTrue(d ~= nil and w ~= nil, "a sample item: " .. tostring(l.id))
+        if l.ilvl then gear = gear + 1 end
+        if (l.value or 0) > 0 then priced = priced + 1 end
+        if l.ahUnit then ah = ah + 1 end
+      end
+    end
+    assertTrue(gear > 0 and priced > 0 and ah > 0, ("levels %d, values %d, AH prices %d"):format(gear, priced, ah))
+    -- The same item answers the same figures on every build (deterministic, never the PRNG stream).
+    local a1, b1, c1 = NS.TestData.Worth(NS.BrowserTable.TestSample.idBase + 1)
+    local a2, b2, c2 = NS.TestData.Worth(NS.BrowserTable.TestSample.idBase + 1)
+    assertEqual(a1, a2); assertEqual(b1, b2); assertEqual(c1 ~= nil, c2 ~= nil)
+  end)
+  NS.TestData.Publish(nil)
+  if not ok then error(err, 0) end
+end)
+
+-- ── 2026-12-14 TS-4: the farm sample's Fish caught has a count ─────────────────────────────────
+
+test("Test mode: the farm sample's Fish caught has a count, and one session none", function()
+  local FM = NS.FarmModel
+  local counts, zero = 0, 0
+  for _, mine in pairs(NS.FarmTestData.Build(os.time())) do
+    for _, s in ipairs(mine.sessions) do
+      local n = FM.ActivityValue(s.activity, "fish")
+      if n > 0 then counts = counts + 1 else zero = zero + 1 end
+    end
+  end
+  -- red under: the sample's activity never sets `fish`, so every session's Fish caught reads 0.
+  assertTrue(counts >= 2, "sessions with a Fish caught count: " .. counts)
+  assertTrue(zero >= 1, "a session with none, so the zero state stays visible")
+  assertTrue(FM.ActivityValue(NS.FarmTestData.Running(os.time()).activity, "fish") > 0, "the panel's running sample")
+end)
+
+-- ── 2026-12-14 TS-7: the Holdings sample fills every location column, and splits holders ──────
+
+test("Test mode: the Holdings sample fills every location column the client has, and splits a holder across two", function()
+  NS.TestData.Publish(NS.BrowserTable:BuildTestData())
+  local ok, err = pcall(function()
+    local lines = NS.HoldingsTab.BuildModel({}, {}, "name")
+    local present = NS.HoldingsTab.PresentColumns(lines)
+    -- red under: every held item sits in one of Equipped, Bags or Bank, so no Mail or Auctions column.
+    for _, c in ipairs(NS.HoldingsTab.LOCATIONS) do assertTrue(present[c], "a count in " .. c) end
+    local split, stale = 0, false
+    for _, t in ipairs(NS.Holdings:Search({})) do
+      for _, h in ipairs(t.holders or {}) do
+        local n = 0
+        for _, k in pairs(h.containers or {}) do if k > 0 then n = n + 1 end end
+        if n >= 2 then split = split + 1 end
+        if (h.containers or {}).mail and h.scannedAt and M.time() - h.scannedAt >= 86400 then stale = true end
+      end
+    end
+    assertTrue(split >= 3, "holders split across two places: " .. split)
+    assertTrue(stale, "a mail count whose Last seen is a day old (gray)")
+  end)
+  NS.TestData.Publish(nil)
+  if not ok then error(err, 0) end
+end)

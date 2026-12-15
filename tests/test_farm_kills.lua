@@ -419,6 +419,28 @@ test("Farm (LH-FK): the corpse's name comes from the target; the experience line
   end)
 end)
 
+-- test-sim 2026-12-14 TS-9: AoE looting runs in Retail combat, where a corpse GUID can arrive secret.
+test("Farm (LH-FK): a kill window whose corpse GUID is secret makes no record and no claim; the plain corpse still counts", function()
+  world(function()
+    local s = F:Start()
+    local A, B = corpse(1001, 1), corpse(1002, 2)
+    local restore = T.installSecretValue(M)
+    local ok, err = pcall(function()
+      with(M, lootWindow({ { "item", 2589, { T.secret(A), 2, B, 1 } } }), function()
+        -- red under: countMobs decoding the GUID before its Compat.IsSecret test (strsplit on a secret raises).
+        F:OnLootWindow("KILL", 1)
+      end)
+    end)
+    restore()
+    if not ok then error(err, 0) end
+    assertEqual(s.activity.mobs, 1, "only the plain corpse counts")
+    assertEqual(#s.kills, 1, "one record, the plain corpse's")
+    assertEqual(kill(s, 1).npc, 1002)
+    sendItem(2589, 1)
+    assertEqual(itemsOf(kill(s, 1)), "2589x1", "the plain corpse's claim takes its share")
+  end)
+end)
+
 test("Farm (LH-FK): a secret or mobless experience line, a paused session or no session change nothing", function()
   world(function()
     F:OnXPLine("Black Ravager dies, you gain 168 experience.")
@@ -579,21 +601,41 @@ test("FarmKills tab: the export follows the tab, one row per group as grouped an
   end)
 end)
 
-test("FarmKills: test mode's sample sessions carry kills that add up to their Kill items and money", function()
+-- test-sim 2026-12-14 TS-6: the Kills tab's states in test mode. red under: every session carrying kills,
+-- no record with npc 0, and the items spread over every looted corpse.
+test("FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up", function()
   local store = NS.FarmTestData.Build(T0)
-  local n = 0
+  local n, before, unknown, noItem = 0, 0, 0, 0
   for _, mine in pairs(store) do
     for _, s in ipairs(mine.sessions) do
       n = n + 1
-      local entries = FK.Entries(s, "ah")
-      assertEqual(#entries, 14, "twelve looted and two seen by the experience line")
-      local items, money, wantItems = 0, 0, 0
-      for _, k in ipairs(entries) do items, money = items + k.count, money + k.copper end
-      for _, it in pairs(s.items) do wantItems = wantItems + (it.src.KILL or 0) end
-      assertEqual(items, wantItems, "items")
-      assertEqual(money, s.money.KILL or 0, "money")
-      assertEqual(FK.Summary(entries, s.activeSec).looted, 12)
+      if s.kills == nil then
+        before = before + 1
+        assertEqual(FKV.Note(s), "This session was saved before kills were recorded.", "its note")
+        assertEqual(#FK.Entries(s, "ah"), 0, "and an empty list")
+      else
+        local entries = FK.Entries(s, "ah")
+        local items, money, wantItems, looted = 0, 0, 0, 0
+        for _, k in ipairs(entries) do
+          items, money = items + k.count, money + k.copper
+          if k.npc == 0 and k.name == "" then
+            unknown = unknown + 1
+            assertEqual(k.label, NS.L["Unknown creature"], "drawn as Unknown creature")
+          end
+          if k.looted and k.npc ~= 0 then
+            looted = looted + 1
+            if k.count == 0 then noItem = noItem + 1 end
+          end
+        end
+        for _, it in pairs(s.items) do wantItems = wantItems + (it.src.KILL or 0) end
+        assertEqual(items, wantItems, "items")
+        assertEqual(money, s.money.KILL or 0, "money")
+        assertEqual(looted, 12, "twelve looted corpses")
+      end
     end
   end
-  assertEqual(n, #NS.FarmTestData.SESSIONS)
+  assertEqual(n, NS.FarmTestData.COUNT)
+  assertEqual(before, 1, "the oldest session was saved before kills were recorded")
+  assertEqual(unknown, 1, "one Unknown creature record")
+  assertTrue(noItem >= 1, "a looted kill with no item")
 end)

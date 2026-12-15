@@ -80,6 +80,28 @@ function TD.ShowSampleTooltip(owner, key, place, noHint)
     itemType = d.itemType, itemSubType = d.itemSubType }, place, noHint)
 end
 
+--- A sample item's worth, for the Holdings tab's cells (test-sim 2026-12-14 TS-1): its item level
+--- (gear only), vendor price and AH price map (History's shape, NS.AuctionPrice:Pick reads it), or
+--- nil for an id outside the sample. Fixed functions of the item's index in the History sample's
+--- ranges (BrowserTable.TestSample.ilvl, the per-quality price spread), never a PRNG draw and never
+--- the client: the id is made up (preview-mode, "MUST NOT hand an invented game-content id to the
+--- client", v2.129.0). Three items in ten have no AH price, as in History's sample.
+function TD.Worth(id)
+  local idBase = (tonumber(id) or 0) - sample().idBase
+  if not sample().itemNames[idBase] then return nil end
+  local look, span = itemLook(idBase), sample().ilvl
+  local q = look.quality
+  local spread = q * q + 1
+  local ilvl = look.gear and (span.base + q * span.step + (idBase * 7) % span.span) or nil
+  local vendor = spread * (200 + (idBase * 137) % 1800)
+  local ah
+  if idBase % 10 < 7 then
+    ah = { tsm = { dbmarket = spread * (600 + (idBase * 389) % 6000), dbminbuyout = spread * (400 + (idBase * 241) % 5000) },
+      oribos = { market = spread * (500 + (idBase * 313) % 6000) } }
+  end
+  return ilvl, vendor, ah
+end
+
 -- ── holdings ──
 
 local function newHolder(genesis, now, classFile)
@@ -109,6 +131,33 @@ local function stampScans(rng, e, now)
   for _, c in ipairs({ cs.BAGS, cs.EQUIPPED, cs.BANK, "currency", "money" }) do
     e.scanned[c] = now - rng(48) * 3600
   end
+end
+
+-- The location post-pass (test-sim 2026-12-14 TS-7): a fixed rearrangement after the seeded build, never
+-- a PRNG draw, so the stream every later draw reads does not move. Three characters each keep half of a
+-- hot non-gear item (always held) in the bags and the rest in the mail, on the auction house or in the
+-- bank, so the Mail and Auctions columns show and a holder line counts in two places; each total is
+-- unchanged, so the daily series and their closes do not move. The mail scan is over a day old (the
+-- Last seen cell reads gray); the auction scan a few hours.
+local SPLITS = { { cls = "MAGE", idBase = 2, where = "MAIL" }, { cls = "WARRIOR", idBase = 3, where = "AUCTIONS" },
+  { cls = "ROGUE", idBase = 6, where = "BANK" } }
+
+local function splitHoldings(out, now)
+  local cs = C.Container
+  for _, sp in ipairs(SPLITS) do
+    local e = out[charKey(sp.cls)]
+    local id = sample().idBase + sp.idBase
+    local row = e and e.items[id]
+    if row then
+      local n = 0
+      for _, k in pairs(row) do n = n + k end
+      local away = math.floor(n / 2)
+      if away > 0 then e.items[id] = { [cs.BAGS] = n - away, [cs[sp.where]] = away } end
+    end
+  end
+  local mail, ah = out[charKey("MAGE")], out[charKey("WARRIOR")]
+  if mail then mail.scanned[cs.MAIL] = now - 30 * 3600 end
+  if ah then ah.scanned[cs.AUCTIONS] = now - 3 * 3600 end
 end
 
 local function buildHoldings(rng, genesis, now)
@@ -147,6 +196,7 @@ local function buildHoldings(rng, genesis, now)
     w.scanned[C.Container.TABS], w.scanned.money = now - 7200, now - 7200
   end
   if bank or next(w.currency) then out[WARBAND] = w end
+  splitHoldings(out, now)
   return out
 end
 

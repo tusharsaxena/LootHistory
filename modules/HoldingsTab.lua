@@ -155,11 +155,18 @@ local function enrich(t)
   t.containers, t.scannedAt = sumContainers(t.holders), oldestScan(t.holders)
   if t.kind == "GOLD" then t.value = t.total; return end
   if t.kind ~= "ITEM" then t.value = 0; return end
-  local ref = t.link or ("item:" .. t.id)
-  local ah = NS.AuctionPrice and NS.AuctionPrice:GatherAll(ref, t.id) or nil
+  local ilvl, vendor, ah
+  if NS.State.testHoldings then
+    -- Test mode's sample (test-sim 2026-12-14 TS-1): its ids are made up, so its figures are its own.
+    ilvl, vendor, ah = NS.TestData.Worth(t.id)
+  else
+    local ref = t.link or ("item:" .. t.id)
+    ah = NS.AuctionPrice and NS.AuctionPrice:GatherAll(ref, t.id) or nil
+    ilvl, vendor = NS.Compat.GearItemLevel(ref), NS.Compat.GetItemSellPrice(ref)
+  end
   t.ahUnit = ah and (NS.AuctionPrice:Pick(ah)) or nil
-  t.ilvl = NS.Compat.GearItemLevel(ref)
-  local unit = NS.Util.RecordValue({ auctionPrice = ah, vendorPrice = NS.Compat.GetItemSellPrice(ref) })
+  t.ilvl = ilvl
+  local unit = NS.Util.RecordValue({ auctionPrice = ah, vendorPrice = vendor })
   t.value = (unit or 0) * t.total
 end
 

@@ -185,6 +185,26 @@ test("Toast icon: Use the item's icon off draws the generic icons (#57)", functi
   assertTrue(NS.ToastLayout.ICON_KINDS[K.ITEM] == nil, "an item never takes a layout's fixed-icon pick")
 end)
 
+-- test-sim 2026-12-14 TS-9: a loot toast runs in Retail combat, where an icon read can answer a secret.
+test("Compat.ItemIcon: each read answering a secret falls through to the next, and all secret is nil", function()
+  local restoreValue = T.installSecretValue(M)
+  local restoreType = T.installSecretType(M)   -- type() answers a secret's underlying type, as the client does
+  local ok, err = pcall(function()
+    local S = T.secret
+    -- red under: plainIcon without its IsSecret test (a secret number compared with 0 raises).
+    withReads({ byID = function() return S(11) end, cInstant = function(id) return id, "Armor", "Plate", "", S(22) end,
+                gInstant = NONE, getIcon = function() return 44 end }, function()
+      assertEqual(NS.Compat.ItemIcon(7), 44, "two secret answers, then the plain one")
+    end)
+    withReads({ byID = function() return S(11) end, cInstant = function(id) return id, "Armor", "Plate", "", S(22) end,
+                gInstant = NONE, getIcon = function() return S(44) end }, function()
+      assertEqual(NS.Compat.ItemIcon(7), nil, "every read secret: no icon, so the toast draws its fallback")
+    end)
+  end)
+  restoreType(); restoreValue()
+  if not ok then error(err, 0) end
+end)
+
 test("Toast icon: the samples draw real icons, and the generic ones with the setting off (#57)", function()
   local TS = NS.ToastSample
   local itemS, lookS = TS.ForKind(K.ITEM), TS.ForKind(K.APPEARANCE)
@@ -197,6 +217,22 @@ test("Toast icon: the samples draw real icons, and the generic ones with the set
     assertEqual(TC().PreviewSpec("main", itemS).icon, C.TOAST_KIND_ICON.ITEM)
     assertEqual(TC().PreviewSpec("main", lookS).icon, C.TOAST_KIND_ICON.APPEARANCE)
   end)
+end)
+
+test("Toast icon: the edge state draws the no-icon look: the question mark and the kind icon (test-sim 2026-12-14 TS-8)", function()
+  local edge = {}
+  for _, fid in ipairs(C.TOAST_FEEDS) do
+    for _, pair in ipairs(NS.ToastSample.ForFeed(fid, true)) do edge[pair[2].sample] = pair[2] end
+  end
+  local itemS, lookS = edge.upgrade, edge.appearance
+  assertTrue(itemS ~= nil and lookS ~= nil, "both icon-bearing samples are in the edge state")
+  withMain({ itemIcon = true }, function()
+    -- red under: the edge samples keep INV_Sword_04 and INV_Chest_Plate16.
+    assertEqual(TC().PreviewSpec("main", itemS).icon, C.TOAST_ICON_UNKNOWN, "an item whose icon never resolved")
+    assertEqual(TC().PreviewSpec("main", lookS).icon, C.TOAST_KIND_ICON.APPEARANCE, "an appearance draws its kind icon")
+  end)
+  -- The default set keeps its real icons.
+  assertTrue(NS.ToastSample.ForKind(K.ITEM).icon ~= nil and NS.ToastSample.ForKind(K.APPEARANCE).icon ~= nil)
 end)
 
 test("Toast icon: Use the item's icon is a per-feed row under Show icon, on by default (#57)", function()
