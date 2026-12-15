@@ -1313,7 +1313,16 @@ end
 -- React to settings changes (master chrome + window scale + visibility) while the window
 -- exists. The export modal is reached from here rather than from a bus target of its own: it is
 -- built lazily and may not exist, and E:Open re-applies on every open regardless.
-function B:OnSettingsChanged()
+--
+-- `reason` is the message's (nil from a direct call, which repaints everything). A `farm` write
+-- returns at once (R8-LH1): no farm row feeds this window's chrome, visibility or filter, and the
+-- filter apply below is a full query, sort and group plus a history scan for the quality options,
+-- paid on every Gross / Net click whatever tab was up. The farm rows that touch shared chrome repaint
+-- it themselves: the farm lock's onChange paints the panel's mark and RepaintLockAll
+-- (settings/SchemaFarm.lua), the minimized and folded rows lay their windows out, and the farm
+-- windows' chrome reads only the master rows, which send their own reasons.
+function B:OnSettingsChanged(reason)
+  if reason == "farm" then return end
   B:ApplyChrome(frame, NS.db.profile.settings.windowScale)
   B:PaintLockMark()
   if NS.Export and NS.Export.ApplyChrome then NS.Export:ApplyChrome() end
@@ -1359,7 +1368,7 @@ function B:Enable()
     -- core/LootHistory.lua:4's NewAddon(NS, addonName, "AceEvent-3.0", …) errors first in exactly
     -- that case, so NS.bus never exists and the `if NS.bus` guard above never opens.
     B.__ev = NS.NewBusTarget()
-    B.__ev:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function() B:OnSettingsChanged() end)
+    B.__ev:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason) B:OnSettingsChanged(reason) end)
     B.__ev:RegisterMessage(NS.MSG.HISTORY_CHANGED, function() B:OnHistoryChanged() end)
     -- COALESCED, and only this one (issue #27). `OnHistoryChanged` is nine full-history passes —
     -- a BrowserTable rebuild, seven dropdown builders each scanning the whole dataset, and a

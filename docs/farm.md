@@ -456,7 +456,10 @@ then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's
 `settings.farm.sessionsGroup`); on the right the **Vendor / AH** switch (#53,
 `settings.farm.sessionsPrice`, AH by default) and the Gross / Net switch (`FarmHud.Switch`, writing the
 same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
-given its own pair of halves. The zone pick is the window's own state for the play session
+given its own pair of halves. Both paint at once (R8-LH1): `FP:SetSessionsPrice` repaints the list, and
+`FP:SetBasis` runs `FP:PaintBasis`, which repaints every shown surface that reads the basis (the panel,
+this list, the summary, the Farm Insights tab) and presses every built Gross / Net switch, before the
+row's coalesced 0.25 s refresh lands on the same paint. The zone pick is the window's own state for the play session
 (`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
 The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
 total and per hour (**AH total** / **AH /h**, or **Vendor total** / **Vendor /h**; the AH total's header

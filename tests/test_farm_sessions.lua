@@ -348,3 +348,47 @@ test("FarmSessions: the test sample's groups: today holds two sessions, one sits
   assertTrue(extra ~= nil and not extra.overall, "the seventh session is not the best overall")
   assertEqual(blue[1].primaryZone, NS.FarmTestData.SESSIONS[3].zone, "the blue star stays on the sample's best")
 end)
+
+-- ── the switch's speed (R8-LH1) ──────────────────────────────────────────────────────────────
+
+test("FarmSessions: Gross / Net repaints the list, the panel's switch and the rows at once, before any timer (R8-LH1)", function()
+  -- red under: SetBasis leaving the repaint to SETTINGS_CHANGED's 0.25 s coalesced refresh, so the
+  -- pressed half and the stars wait a beat while Vendor / AH answers at once.
+  world(function()
+    put(finished(1, T0 - 2 * DAY, "Isle of Dorn", nil, 3600, 100, { vu = 1, au = 50 }))
+    put(finished(2, T0 - DAY, "Ringing Deeps", nil, 3600, 300, { costs = 250 }))
+    local f = open()
+    f.price.vendor:__fire("OnClick", "LeftButton")
+    M.__fireTimers()
+    assertEqual(shape(f.list:Visible()), "#2gb,#1g", "gross vendor: 300g beats 110g")
+    local hud = FP:Window().hud
+    f.seg.net:__fire("OnClick", "LeftButton")
+    -- No M.__fireTimers() here: everything below is the click's own synchronous paint.
+    assertEqual(NS.db.profile.settings.farm.hudBasis, "net", "through the schema")
+    assertTrue(f.seg.net.__pressed and not f.seg.gross.__pressed, "the list's switch at once")
+    assertTrue(hud.seg.net.__pressed and not hud.seg.gross.__pressed, "the panel's switch at once")
+    assertEqual(shape(f.list:Visible()), "#2g,#1gb", "net vendor at once: 110g beats 50g")
+    M.__fireTimers()   -- the coalesced refresh still runs, and lands on the same paint
+    assertEqual(shape(f.list:Visible()), "#2g,#1gb")
+    assertTrue(f.seg.net.__pressed and hud.seg.net.__pressed)
+  end)
+end)
+
+test("FarmSessions: a farm SETTINGS_CHANGED leaves the History window's filter alone (R8-LH1)", function()
+  -- red under: B:OnSettingsChanged re-running the quality options and the full query for every farm
+  -- row, the History tab up or not.
+  world(function()
+    B:Show()
+    assertTrue(B.activeFilter ~= nil, "the window is up with a filter")
+    local calls, real = 0, B._applyFilter
+    B._applyFilter = function(...) calls = calls + 1; return real(...) end
+    local ok, err = pcall(function()
+      NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "farm")
+      assertEqual(calls, 0, "a farm row: no filter apply")
+      NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "quality")
+      assertEqual(calls, 1, "any other reason still applies it")
+    end)
+    B._applyFilter = real
+    if not ok then error(err, 0) end
+  end)
+end)

@@ -3190,7 +3190,7 @@ Total.
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
 - export views: Farm sessions money and rate cells carry no texture markup; raw is integer copper
 
-### test_farm_sessions.lua (10)
+### test_farm_sessions.lua (12)
 
 - FarmSessions: Vendor / AH writes its row; totals, headers and both stars follow in all four pairs (#53)
 - FarmSessions: the blue star is the one best of the sessions listed, so the zone filter moves it (#53)
@@ -3202,6 +3202,8 @@ Total.
 - FarmSessions: the test sample shows both stars on different rows (#53)
 - FarmSessions: the Farm Insights best tile is the blue-starred session, its star drawn (#53)
 - FarmSessions: the test sample's groups: today holds two sessions, one sits straight under its zone, the stars stay (test-sim 2026-12-14 TS-5)
+- FarmSessions: Gross / Net repaints the list, the panel's switch and the rows at once, before any timer (R8-LH1)
+- FarmSessions: a farm SETTINGS_CHANGED leaves the History window's filter alone (R8-LH1)
 
 ### test_farm_insights_view.lua (14)
 
@@ -4065,7 +4067,7 @@ Total.
 | test_farm_details_fold.lua | 8 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 43 |
-| test_farm_sessions.lua | 10 |
+| test_farm_sessions.lua | 12 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
 | test_toast_test.lua | 17 |
@@ -4102,4 +4104,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3483** |
+| **Total** | **3485** |
