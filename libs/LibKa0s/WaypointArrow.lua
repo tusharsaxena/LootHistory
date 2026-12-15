@@ -60,7 +60,11 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- `dock = "hud"`), and HideSample, Suspend and a take-down with no sample hide it, so the strip never
 -- shows over a real target (preview-mode, *Where the strip sits*; anti-pattern #97). Unset, nothing
 -- differs from minor 3. `SampleStrip()` answers it; `Stats().sampleStrip` whether it shows.
-local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 4
+-- Minor 5 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- arrow is a HUD display, so it fades in when it comes up and out when it is taken down, through
+-- LibKa0s-Widgets-1.0's fader for the descriptor's `addon` (else `skin`), resolved at call time and
+-- guarded. Its OnUpdate is armed and disarmed exactly as before: the fader never touches it.
+local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 5
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -872,7 +876,8 @@ local function present(S)
   applyStyle(S)
   applyScale(S)
   applyPoint(S)
-  S.frame:Show()
+  local W = resolve("LibKa0s-Widgets-1.0")   -- minor 5: through the fader
+  if W and type(W.FadeShow) == "function" then W.FadeShow(S.frame, S.d.addon or S.d.skin) else S.frame:Show() end
   S.elapsed = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed) onUpdate(S, elapsed) end)
   update(S)
@@ -887,7 +892,8 @@ takeDown = function(S)
   closeMenu(S)
   if S.moving then onDragStop(S) end
   S.frame:SetScript("OnUpdate", nil)
-  S.frame:Hide()
+  local W = resolve("LibKa0s-Widgets-1.0")   -- minor 5: through the fader
+  if W and type(W.FadeHide) == "function" then W.FadeHide(S.frame, S.d.addon or S.d.skin) else S.frame:Hide() end
 end
 
 -- ── the right-click menu (minor 2, L4) ───────────────────────────────────────────────────────
@@ -1251,7 +1257,10 @@ function METHODS:Update() update(state(self)) end
 
 function METHODS:IsShown()
   local S = state(self)
-  return S.frame ~= nil and S.frame:IsShown() == true
+  if S.frame == nil then return false end
+  local W = resolve("LibKa0s-Widgets-1.0")   -- minor 5: an arrow fading out reads hidden
+  if W and type(W.FadeShown) == "function" then return W.FadeShown(S.frame) end
+  return S.frame:IsShown() == true
 end
 
 --- The stand-down: the arrow and the sample come down, the target is forgotten, and SetTarget,

@@ -149,7 +149,11 @@ if not lib then return end
 -- the seam CLAUDE.md's band census named); this file reads it through lib.__pickerQueueKit. Still 12
 -- (LK-92B, LibKa0s#92; SR-L1): the toolbar's tips attach above their control (LibKa0s-Tooltip-1.0).
 -- Minor 13 (PF-LK-04): a close settles a store with no skin on DefaultSkin(), the queue file's minor 3.
-local PICKER_MINOR = 13
+-- Minor 14 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- picker fades IN through LibKa0s-Widgets-1.0's fader for its owner (resolved at call time, guarded).
+-- Its close stays immediate: a close reverts the preview and advances the queue to the next owner's
+-- picker in the same call, so a fade-out would overlap the next picker with the last.
+local PICKER_MINOR = 14
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__pickerMinor and lib.__pickerMinor >= PICKER_MINOR
   and lib.__pickerShellMinor == lib.MINOR then return end
@@ -1266,7 +1270,8 @@ function lib.__AttachSkinPicker(O, d)
     acquireControls(P)
     setOpen(false)
     refresh()
-    f:Show()
+    local Widgets = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
+    if Widgets and type(Widgets.FadeShow) == "function" then Widgets.FadeShow(f, owner) else f:Show() end
     local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
     if core and type(core.RaiseStaticPopups) == "function" then core.RaiseStaticPopups() end
     P.shown = true

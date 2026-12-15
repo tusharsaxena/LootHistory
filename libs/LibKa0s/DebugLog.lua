@@ -42,7 +42,11 @@ if not widgets or (widgets.MINOR or 0) < NEEDS_WIDGETS then return end
 -- private `__view` keeps the colored message for an owned console's skin-switch rebuild; the report
 -- seam's pointer string (LibKa0s#79, LK-79 of Ka0sAddonsCommonTasks docs/2026-11-16-LIBKA0S_ISSUES_75_PLUS);
 -- the title bar's tooltip strings (SR-L2 of the same bundle, smoke round 1).
-local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 24
+-- Minor 25 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- console's Show, Hide and Toggle go through LibKa0s-Widgets-1.0's fader for the descriptor's
+-- `addonName` (resolved at call time, guarded: without it, the plain Show and Hide), and IsShown
+-- reads the logical state, so a press during a fade-out reverses it.
+local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 25
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -641,18 +645,39 @@ function lib.New(_, d)
 
   -- ── visibility ───────────────────────────────────────────────────────────────────────────
 
-  function D.Show(_) local f = EnsureFrame(); if f then f:Show() end end
+  -- Minor 25: through the fader (LibKa0s-Widgets-1.0's WidgetsFade), the owner the descriptor's
+  -- addonName; a Widgets without it, the plain calls.
+  local function fader()
+    local W = LibStub("LibKa0s-Widgets-1.0", true)
+    return W and type(W.FadeShow) == "function" and W or nil
+  end
+
+  function D.Show(_)
+    local f = EnsureFrame()
+    if not f then return end
+    local W = fader()
+    if W then W.FadeShow(f, d.addonName) else f:Show() end
+  end
 
   --- Never builds. A host's settings panel calls IsShown on every refresh, and a Hide that
   --- constructed a window would build one nobody asked for.
-  function D.Hide(_) if frame then frame:Hide() end end
+  function D.Hide(_)
+    if not frame then return end
+    local W = fader()
+    if W then W.FadeHide(frame, d.addonName) else frame:Hide() end
+  end
 
-  function D.IsShown(_) return (frame and frame:IsShown()) and true or false end
+  --- The logical state (minor 25): a console fading out reads hidden.
+  function D.IsShown(_)
+    if not frame then return false end
+    local W = fader()
+    if W then return W.FadeShown(frame) end
+    return frame:IsShown() and true or false
+  end
 
   function D.Toggle(_)
-    local f = EnsureFrame()
-    if not f then return end
-    if f:IsShown() then f:Hide() else f:Show() end
+    if not EnsureFrame() then return end
+    if D:IsShown() then D:Hide() else D:Show() end
   end
 
   -- ── the enable seam ──────────────────────────────────────────────────────────────────────

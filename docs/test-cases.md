@@ -1,5 +1,7 @@
 # Test Cases
 
+The full inventory of every headless test case in this repo, grou# Test Cases
+
 The full inventory of every headless test case in this repo, grouped by the suite file it
 lives in. The `## Totals` table below counts the cases that run: its **Total** is the
 authoritative pass count, and the README test badge and any count quoted in the docs must equal
@@ -2674,7 +2676,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (43)
+### test_libka0s_releases.lua (44)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2719,6 +2721,7 @@ Total.
 - v1.131.1: SimPanelRender is 7 and no other Sim minor moved
 - v1.132.0: the vendored minors and the kit revision match the release
 - v1.133.0: the vendored minors and the kit revision match the release
+- v1.134.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4026,7 +4029,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 43 |
+| test_libka0s_releases.lua | 44 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4079,4 +4082,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3464** |
+| **Total** | **3465** |

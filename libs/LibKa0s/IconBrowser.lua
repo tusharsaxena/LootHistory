@@ -82,7 +82,12 @@ if not lib then return end   -- the shell refused (no Core or Media): nothing to
 -- alone (Outfitter Reborn's review U-002). And LIB-QCS-15: the swatch's picker tracking wraps the
 -- frame's OnClick and puts it back from the swatch's own OnRelease, where it hooked the pooled frame
 -- (options-ui-§19); `spec.onPickerOpen` / `spec.onPickerClose` tell a host, which then needs no hook.
-local BROWSER_MINOR = 4
+-- Minor 5 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- browser fades IN through LibKa0s-Widgets-1.0's fader for its owner (resolved at call time, guarded).
+-- Its close stays immediate: a close is a teardown of the request, the click-catcher, the swatch's
+-- picker, the address window and the AceGUI panel in one pass, and a reopen re-dresses all of them,
+-- so a fade-out of the frame alone would leave those out of step with it.
+local BROWSER_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__browserMinor and lib.__browserMinor >= BROWSER_MINOR
   and lib.__browserShellMinor == lib.MINOR then return end
@@ -795,6 +800,7 @@ local function build(b)
     layers = b.layers, helpers = b.helpers, onClose = function() b:Cancel() end })
   b.ctx = made.ctx
   b.catcher, b.frame, b.chrome = made.catcher, made.frame, made.chrome
+  b.frame:Hide()   -- minor 5: built down, so the first Open fades in as every later one does
   b.w.area = CreateFrame("Frame", nil, b.ctx.body)
   local AceGUI = b.helpers.AceGUI
   buildGrid(b)
@@ -884,6 +890,25 @@ function lib.New(_, spec)
   return b
 end
 
+--- The stored glyph color a request carries, kept only for a glyph on a full-tab request.
+local function requestColor(idOnly, selected, req)
+  if not idOnly and lib.IsGlyph(selected) and req.color and lib.ValidColor(req.color) then
+    return req.color
+  end
+  return nil
+end
+
+--- Show the window through the fader (minor 5: in only; close() hides at once), plain Show without it.
+local function fadeOpen(self)
+  local Widgets = LibStub("LibKa0s-Widgets-1.0", true)
+  if Widgets and type(Widgets.FadeShow) == "function" then
+    Widgets.Fader(self.frame, { owner = self.owner })
+    Widgets.FadeShow(self.frame, self.owner)
+  else
+    self.frame:Show()
+  end
+end
+
 --- Open the browser over its opener. `req` = { icon, color (the stored ones), onChoose(icon,
 --- color|nil), owner (what Cancel(owner) closes it for), lift (the opener's special-frame names),
 --- valid() (false once the opener's member is gone), fileIdOnly (minor 4: this request alone is
@@ -903,14 +928,11 @@ function Browser:Open(req)
   local homeKey = Src.TabFor(req.icon, self.tabs) -- nil for a nil icon
   -- An icon no tab owns is not selected: no cell could show it selected.
   self.selected = homeKey and req.icon or nil
-  self.color = nil
-  if not idOnly and lib.IsGlyph(self.selected) and req.color and lib.ValidColor(req.color) then
-    self.color = req.color
-  end
+  self.color = requestColor(idOnly, self.selected, req)
   self.filter, self.glyphSet = "all", "all"
   lift(self, req.lift)
   self.catcher:Show()
-  self.frame:Show()
+  fadeOpen(self)
   self.ctx.panel:Show()
   showTab(self, homeKey or self.tabs[1].key, self.selected)
   return true

@@ -32,7 +32,10 @@ local lib = LibStub and LibStub("LibKa0s-Export-1.0", true)
 if not lib or type(lib.Serialize) ~= "function" then return end
 
 -- Minor 1 (ISS-LK122, LibKa0s#122): the modal handle, new.
-local WINDOW_MINOR = 1
+-- Minor 2 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- modal shows and hides through LibKa0s-Widgets-1.0's fader for the descriptor's `addonName` (the
+-- handle's Open and Hide and the close mark); a Widgets without it, plainly.
+local WINDOW_MINOR = 2
 if lib.__windowMinor and lib.__windowMinor >= WINDOW_MINOR
   and lib.__windowShellMinor == lib.MINOR then return end
 lib.__windowMinor      = WINDOW_MINOR
@@ -146,7 +149,9 @@ end
 --- The close alone (a companion window, standalone-windows), through Widgets' HeaderButtons.
 local function marks(f, bar, desc, W, core)
   local makeClose = core and core.MakeCloseButton
-  local close = function() f:Hide() end
+  local close = function()
+    if type(W.FadeHide) == "function" then W.FadeHide(f, desc.addonName) else f:Hide() end
+  end
   if type(W.HeaderButtons) == "function" then
     local hb = W.HeaderButtons(bar, { owner = desc.addonName, makeClose = makeClose, frame = f,
       close = close, companion = true })
@@ -365,11 +370,15 @@ function lib.Window(d)
     local anchor = anchorOf(desc, view)
     frame:SetPoint("CENTER", anchor or UIParent, "CENTER", 0, 0)
     if type(desc.onShow) == "function" then desc.onShow(frame) end
-    frame:Show()
+    if type(W.FadeShow) == "function" then W.FadeShow(frame, desc.addonName) else frame:Show() end
     return true
   end
 
-  function win.Hide(_) if frame then frame:Hide() end end
+  function win.Hide(_)
+    if not frame then return end
+    local W = widgets()
+    if W and type(W.FadeHide) == "function" then W.FadeHide(frame, desc.addonName) else frame:Hide() end
+  end
 
   --- The modal, or nil before the first successful Open (a test seam).
   function win.GetFrame(_) return frame end
