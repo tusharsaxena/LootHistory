@@ -615,7 +615,7 @@ test("farm bar layout: two rows, packed from the left, Save / Reset / Clear and 
       assertEqual(table.concat(rows[2].keys, ","), "measureLabel,measure,basisLabel,basis,hint")
       assertEqual(L.keys.group == true, withGroup, label .. ": Group only on Farm")
       assertTrue(L.w.search >= B._SEARCH_MIN and L.w.search <= B._SEARCH_MAX, label .. ": Search between its floor and cap")
-      assertEqual(L.w.export, B._EXPORT_MIN, label .. ": Export at its width")
+      assertTrue(L.w.export >= B._EXPORT_MIN, label .. ": Export at least its floor")
       assertEqual(L.w.measure, 3 * B._SEG_W); assertEqual(L.w.basis, 2 * B._SEG_W)
       assertTrue(L.w.hint >= 40, label .. ": the hint has room")
     end
@@ -625,6 +625,27 @@ test("farm bar layout: two rows, packed from the left, Save / Reset / Clear and 
   assertEqual(wide.x.hint + wide.w.hint + B._FILTER_GAP, wide.x.export, "the hint fills up to Export")
   assertTrue(B:ToolbarSpan() + 8 + B._EXPORT_MIN >= B._rowMin(B.FarmBarRows(true)[1], B._filterWidths(function() return 0 end), { measureLabel = 50, basisLabel = 32 }),
     "the window floor fits the farm row 1")
+end)
+
+test("farm bar: Save / Reset / Clear are three equal buttons over Export's span, the History grid's block (R8B-LH1)", function()
+  -- red under: the farm tabs' buttons at a fixed 56 px each (wider than Export together, spaced
+  -- apart), or an Export of another width than the History grid's at the same bar width.
+  local G = B._FILTER_GAP
+  for _, barW in ipairs({ B:MinWidth() - 12, 1388, 1660 }) do
+    for _, withGroup in ipairs({ true, false }) do
+      local L, widths = farmLayout(withGroup, barW)
+      local label = (withGroup and "Farm" or "Farm Insights") .. " at " .. barW
+      assertTrue(math.abs(L.w.save - L.w.reset) <= 2 and L.w.reset == L.w.clear, label .. ": three equal buttons")
+      assertEqual(L.x.reset, L.x.save + L.w.save + G, label .. ": Reset one gap after Save")
+      assertEqual(L.x.clear, L.x.reset + L.w.reset + G, label .. ": Clear one gap after Reset")
+      assertEqual(L.x.export, L.x.save, label .. ": Export's left edge is Save's")
+      assertEqual(L.x.export + L.w.export, L.x.clear + L.w.clear, label .. ": Export's right edge is Clear's")
+      local grid = B._filterBarLayout(widths, barW)
+      for _, k in ipairs({ "save", "reset", "clear", "export" }) do
+        assertEqual(L.w[k], grid.w[k], label .. ": " .. k .. " as wide as on the History grid")
+      end
+    end
+  end
 end)
 
 test("farm bar: History -> Farm -> History puts the grid back; the farm-only controls hide off the farm tabs (R8-LH3)", function()

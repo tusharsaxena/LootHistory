@@ -282,7 +282,10 @@ end
 -- no cap), then `right` packed against the bar's right edge. Row 1 is the filters and Save / Reset /
 -- Clear, row 2 the Measure and Basis switches, the hint and Export. Farm Insights has no list to
 -- group, so its row 1 leaves Group out.
-local SEG_W, BTN_W, SEARCH_MAX, HINT_MIN = 56, 56, 380, 40
+-- Save / Reset / Clear and Export are one block (R8B-LH1, owner shot 35): three equal buttons side by
+-- side over Export, which spans exactly their width. The block is the History grid's at the same bar
+-- width (filterBarLayout below: Export's width, split three ways), so it is identical across tabs.
+local SEG_W, SEARCH_MAX, HINT_MIN = 56, 380, 40
 local FARM_ROW2 = { keys = { "measureLabel", "measure", "basisLabel", "basis", "hint" }, flex = "hint",
                     right = { "export" } }
 local function farmRows(withGroup)
@@ -295,34 +298,48 @@ end
 --- A farm tab spec's `barRows`: Farm's with Group, Farm Insights' without.
 function B.FarmBarRows(withGroup) return farmRows(withGroup) end
 
+-- The three buttons over an Export `blockW` wide: equal widths, two gaps, the left-most (Save)
+-- absorbing the 0-2px rounding remainder. The grid and the farm rows both size them here.
+local function blockButtons(blockW)
+  local btn = math.floor((blockW - 2 * GAP) / 3)
+  return blockW - 2 * GAP - 2 * btn, btn
+end
+
 -- The fixed widths of the farm rows' non-dropdown controls; the two labels as measured (B._labelW).
-local function rowWidth(w, labelW, k)
+-- `blockW` is Export's width (the floor when nil), the buttons split from it.
+local function rowWidth(w, labelW, k, blockW)
+  blockW = blockW or B._EXPORT_MIN
   if k == "measure" then return 3 * SEG_W end
   if k == "basis" then return 2 * SEG_W end
-  if k == "save" or k == "reset" or k == "clear" then return BTN_W end
-  if k == "export" then return B._EXPORT_MIN end
+  if k == "save" then return (blockButtons(blockW)) end
+  if k == "reset" or k == "clear" then return select(2, blockButtons(blockW)) end
+  if k == "export" then return blockW end
   if k == "search" then return SEARCH_MIN end
   if k == "hint" then return HINT_MIN end
   return (labelW and labelW[k]) or w[k] or 0
 end
 
--- The narrowest a row can be: every control at its width, the flexible one at its floor.
-local function rowMin(row, w, labelW)
+-- The narrowest a row can be: every control at its width, the flexible one at its floor (the
+-- buttons and Export at a block `blockW` wide, the floor when nil).
+local function rowMin(row, w, labelW, blockW)
   local n, sum = 0, 0
   for _, list in ipairs({ row.keys, row.right or {} }) do
-    for _, k in ipairs(list) do n = n + 1; sum = sum + rowWidth(w, labelW, k) end
+    for _, k in ipairs(list) do n = n + 1; sum = sum + rowWidth(w, labelW, k, blockW) end
   end
   return sum + (n - 1) * GAP
 end
+
+local filterBarLayout   -- the History grid, defined below; the farm rows take its Export width
 
 --- Lay `rows` out on a bar `barW` wide: { x, w, y, keys } (keys: the set placed). Pure given the
 --- widths, so the suite drives it directly.
 local function rowsLayout(widths, barW, rows, labelW)
   local x, w, y, keys = {}, {}, {}, {}
+  local blockW = filterBarLayout(widths, barW).w.export
   for i, row in ipairs(rows) do
     local ry = (i == 1) and ROW1_Y or ROW2_Y
     local flexW = rowWidth(widths, labelW, row.flex)
-    local spare = barW - rowMin(row, widths, labelW)
+    local spare = barW - rowMin(row, widths, labelW, blockW)
     if spare > 0 then flexW = flexW + spare end
     if row.flexMax then flexW = math.min(flexW, math.max(row.flexMax, rowWidth(widths, labelW, row.flex))) end
     local cursor = 0
@@ -335,7 +352,7 @@ local function rowsLayout(widths, barW, rows, labelW)
     local edge = barW
     for j = #right, 1, -1 do
       local k = right[j]
-      w[k] = rowWidth(widths, labelW, k)
+      w[k] = rowWidth(widths, labelW, k, blockW)
       edge = edge - w[k]
       x[k], y[k], keys[k] = edge, ry, true
       edge = edge - GAP
@@ -383,7 +400,7 @@ local GRID_KEYS = { group = true, dir = true, search = true, save = true, reset 
   date = true, bound = true, quality = true, type = true, subtype = true, source = true, zone = true,
   char = true, export = true }
 
-local function filterBarLayout(widths, barW)
+function filterBarLayout(widths, barW)
   local base = {}
   for _, k in ipairs(LAYOUT_ROW2) do base[k] = widths[k] end
   base.export = B._EXPORT_MIN
@@ -404,11 +421,9 @@ local function filterBarLayout(widths, barW)
   end
   x.group, w.group = x.date, w.date
   x.dir, w.dir = x.bound, w.bound
-  -- Three buttons, two gaps, exactly Export's width: equal widths, the left-most (Save) absorbing
-  -- the 0-2px rounding remainder.
-  local btn = math.floor((w.export - 2 * GAP) / 3)
-  w.save = w.export - 2 * GAP - 2 * btn
-  w.reset, w.clear = btn, btn
+  -- Three buttons, two gaps, exactly Export's width (blockButtons).
+  w.save, w.reset = blockButtons(w.export)
+  w.clear = w.reset
   x.save = x.export
   x.reset = x.save + w.save + GAP
   x.clear = x.reset + w.reset + GAP
@@ -419,7 +434,7 @@ end
 
 B._filterWidths, B._DD_PAD, B._SEARCH_MIN = filterWidths, DD_PAD, SEARCH_MIN
 B._filterBarLayout, B._FILTER_GAP = filterBarLayout, GAP
-B._SEG_W, B._BAR_BTN_W, B._SEARCH_MAX = SEG_W, BTN_W, SEARCH_MAX
+B._SEG_W, B._SEARCH_MAX = SEG_W, SEARCH_MAX
 
 --- The layout for `spec` on a bar `barW` wide, as { x, w, y, keys }: the spec's own `barRows`
 --- (the farm tabs, R8-LH3), else the grid. Pure given the widths.
