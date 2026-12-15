@@ -22,7 +22,10 @@ local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W or not lib.__panelKit then return end
 
 -- Minor 1: the renderer section, moved here unchanged from SimPanel.lua (its minor 9).
-local RENDER_MINOR = 7
+local RENDER_MINOR = 8
+-- Minor 8 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- step panel shows and hides through LibKa0s-Widgets-1.0's fader for the descriptor's `addonName`,
+-- and IsShown reads the logical state; resolved at call time, a Widgets without it plainly.
 -- Minor 7 (the owner's KickCD report, 2026-12-12): the session pin's unpin gives the close mark its
 -- slot on the header strip back. Minor 6 set `close.__shown` to false at the stop as well as at the
 -- start, so once a session had run, the idle panel laid settings in the corner over its close mark.
@@ -442,11 +445,16 @@ local function StepPanel(d)
     if footer then footer.paint(frame) end
   end
 
+  local function fader()   -- minor 8: the major's table is upgraded in place, so read it now
+    return type(W.FadeShow) == "function" and W or nil
+  end
+
   function panel.Show()
     local f = panel.Frame()
     if not f then return end
     panel.Refresh()
-    f:Show()
+    local Wf = fader()
+    if Wf then Wf.FadeShow(f, d.addonName) else f:Show() end
   end
 
   --- Minor 6: pin a `close = "session"` panel while `active`, unpin it otherwise. Idempotent; a no-op
@@ -459,8 +467,17 @@ local function StepPanel(d)
     pinFrame(frame, d, active)
   end
 
-  function panel.Hide() if frame then frame:Hide() end end
-  function panel.IsShown() return (frame and frame:IsShown()) and true or false end
+  function panel.Hide()
+    if not frame then return end
+    local Wf = fader()
+    if Wf then Wf.FadeHide(frame, d.addonName) else frame:Hide() end
+  end
+  function panel.IsShown()
+    if not frame then return false end
+    local Wf = fader()
+    if Wf then return Wf.FadeShown(frame) end
+    return frame:IsShown() and true or false
+  end
   function panel.Toggle()
     if panel.IsShown() then panel.Hide() else panel.Show() end
   end

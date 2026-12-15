@@ -219,21 +219,51 @@ test("History fold: no secure children, so the window folds in combat", function
   end)
 end)
 
-test("History fold: folded, the mode strip goes with the body and the title badge marks the mode", function()
-  -- preview-mode, *A minimized window keeps a marker*. red under: a strip left over the folded title
-  -- bar, no marker at all, or a tab selection re-showing a pane.
+test("History fold: folded, the mode strip goes with the body and the fold's marker says the mode", function()
+  -- preview-mode, *A minimized window keeps a marker*; FF-3, the fold's `spec.marker`. red under: a
+  -- strip left over the folded title bar, no marker at all, two words (the old badge beside the
+  -- fold's), or a tab selection re-showing a pane.
   withWindow(function(f)
     local BT = NS.BrowserTable
     assertTrue(BT:SetTestMode(true), "test mode starts")
     assertTrue(f.testStrip:IsShown())
-    assertFalse(f.testBadge:IsShown())
+    assertFalse(f.fold:MarkerShown(), "expanded: the strip is the marker")
     click(f)
     assertFalse(f.testStrip:IsShown(), "no strip folded")
-    assertTrue(f.testBadge:IsShown(), "the badge marks the mode")
+    assertTrue(f.fold:MarkerShown(), "the fold's word marks the mode")
+    assertEqual(f.fold:Marker():GetText(), "TEST MODE")
+    assertFalse(f.testBadge:IsShown(), "and never the old badge beside it")
     B:SelectTab(B:ActiveTab())   -- the show path re-selects the tab: it shows no pane folded
     for name, pane in pairs(f.panes) do assertFalse(pane:IsShown(), name .. ": no pane folded") end
+    assertTrue(f.fold:MarkerShown(), "a re-selection keeps the word")
     click(f)
     assertTrue(f.testStrip:IsShown(), "the strip back")
-    assertFalse(f.testBadge:IsShown(), "and the badge gone")
+    assertFalse(f.fold:MarkerShown(), "and the word gone")
+  end)
+end)
+
+test("History fold: the marker follows the mode while folded, and its words come from NS.L", function()
+  -- FF-3. red under: a marker that is not told when the mode starts or ends (fold:RefreshMarker from
+  -- B:UpdateTestStrip), or a word typed in the library rather than this window's own.
+  withWindow(function(f)
+    local BT = NS.BrowserTable
+    click(f)
+    assertFalse(f.fold:MarkerShown(), "folded with no mode: no word")
+    assertTrue(BT:SetTestMode(true))
+    assertTrue(f.fold:MarkerShown(), "test mode started while folded: the word shows")
+    assertFalse(f.testStrip:IsShown(), "and the strip stays hidden")
+    local r, g, b = f.fold:Marker():GetTextColor()
+    assertTrue(r > 0.9 and g > 0.5 and b < 0.5, "amber, the test strip's color: " .. r .. "," .. g .. "," .. b)
+    assertTrue(BT:SetTestMode(false))
+    assertFalse(f.fold:MarkerShown(), "the mode ended: the word goes")
+    local saved = NS.L["TEST MODE"]
+    rawset(NS.L, "TEST MODE", "FOLD override")
+    local ok, err = pcall(function()
+      assertTrue(BT:SetTestMode(true))
+      assertEqual(f.fold:Marker():GetText(), "FOLD override", "the word is NS.L's")
+    end)
+    rawset(NS.L, "TEST MODE", saved)
+    if BT.testMode then BT:SetTestMode(false) end
+    if not ok then error(err, 0) end
   end)
 end)

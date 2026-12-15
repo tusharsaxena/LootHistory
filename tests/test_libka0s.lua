@@ -145,6 +145,8 @@ local LIB_FILES = {
   "libs/LibKa0s/WidgetsDragPlace.lua",
   -- New in v1.132.0: WidgetsFramePick, the frame picker peeled from Aura Master (LK-FP).
   "libs/LibKa0s/WidgetsFramePick.lua",
+  -- New in v1.134.0: WidgetsFade, the window fade (LibKa0s#98, LK-FADE).
+  "libs/LibKa0s/WidgetsFade.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",

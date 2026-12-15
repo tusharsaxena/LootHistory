@@ -463,10 +463,87 @@ end
 --- what is the window's own. Answers nil with no library (or a Widgets without `Fold`), and the
 --- window then has no fold and no minimize mark.
 ---
+--- The spec's `owner` defaults to this addon's folder (FF-3): the fold's mode marker (`spec.marker`,
+--- WidgetsHeader minor 6) paints its word in this addon's skin strip colors.
+---
 --- @param frame table  the window
---- @param spec table   W.Fold's spec (header, body, grip, get, set, host, resize, onFold, ...)
---- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight
+--- @param spec table   W.Fold's spec (header, body, grip, get, set, host, resize, onFold, marker, ...)
+--- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight, RefreshMarker,
+---                    Marker, MarkerShown
 function NS.MakeFold(frame, spec)
   if not (W and type(W.Fold) == "function") then return nil end
-  return W.Fold(frame, spec)
+  local o = {}
+  for k, v in pairs(spec or {}) do o[k] = v end
+  if o.owner == nil then o.owner = addonName end
+  return W.Fold(frame, o)
+end
+
+-- ── The fade (LibKa0s#98; LibKa0s v1.134.0, WidgetsFade 1; standard v2.133.0) ───────────────────
+--
+-- standalone-windows *Fading in and out*: every window this addon builds fades in on show and out
+-- on hide, through the library's one fader, at the profile's General > Window settings
+-- (`settings.windowFade`: fade, fadeIn, fadeOut; options-ui-§24). Every show and every hide of a
+-- routed window goes through these seams, never a bare frame:Show() (a plain Show during a fade-out
+-- is invisible to the fader, which then still hides the frame), and a toggle reads NS.FadeShown,
+-- the LOGICAL state: false from the moment a fade-out starts, so a second press reverses it (C5).
+-- The library's own windows (the debug console, the export modal, the sim step panel, the icon
+-- browser) fade on their own and read the same config through NS.RegisterFade. With no library each
+-- seam is the plain Show, Hide or IsShown.
+--
+-- No frame here is secure or protected, so every one fades both ways (C4 leaves nothing to gate).
+-- The master opacity (General > Master controls, B:ApplyChrome) is a resting alpha: NS.FadeRest
+-- hands it to the window's fader, so a fade-in ends at the player's opacity and a later fade never
+-- puts back a stale one.
+
+--- The profile's fade table (`settings.windowFade`), or nil before the store exists (the fader then
+--- reads its defaults: on, 0.2 s, 0.2 s).
+local function fadeSource()
+  local p = NS.db and NS.db.profile
+  local s = p and p.settings
+  return s and s.windowFade or nil
+end
+
+--- Register this addon's fade settings with the fader (OnInitialize, after NS:InitDB). The source
+--- is a function, read at every show and hide, so a settings write or a profile switch needs nothing
+--- more. Answers whether the library took it.
+function NS.RegisterFade()
+  if not (W and type(W.RegisterFade) == "function") then return false end
+  W.RegisterFade(addonName, fadeSource)
+  return true
+end
+
+--- Show `f` with a fade-in (or reverse its fade-out). Without the library, f:Show().
+function NS.FadeShow(f)
+  if not f then return end
+  if W and type(W.FadeShow) == "function" then return W.FadeShow(f, addonName) end
+  f:Show()
+end
+
+--- Hide `f` with a fade-out (or reverse its fade-in); the real Hide, and with it OnHide, runs when
+--- the fade ends. Without the library, f:Hide().
+function NS.FadeHide(f)
+  if not f then return end
+  if W and type(W.FadeHide) == "function" then return W.FadeHide(f, addonName) end
+  f:Hide()
+end
+
+--- Whether `f` is shown LOGICALLY: shown and not fading out. Without the library (or a fader),
+--- f:IsShown().
+function NS.FadeShown(f)
+  if not f then return false end
+  if W and type(W.FadeShown) == "function" then return W.FadeShown(f) == true end
+  return f:IsShown() == true
+end
+
+--- Put opacity `a` on `f` as its resting alpha: the fader's, when `f` has one (a fade-in ends at it
+--- and a fade under way is not jolted), else the frame's own alpha.
+function NS.FadeRest(f, a)
+  if not f then return end
+  local fd = W and type(W.FaderOf) == "function" and W.FaderOf(f) or nil
+  if fd then
+    fd:SetRestingAlpha(a)
+    if not fd:IsFading() and not f:IsShown() then f:SetAlpha(a) end
+    return
+  end
+  f:SetAlpha(a)
 end

@@ -1115,3 +1115,37 @@ test("farm details: Log export reads FD.LogEntry and leaves the list's logCtx un
     assertEqual(row(list, #list:Visible()), (function() list:Bind(); return row(list, #list:Visible()) end)())
   end)
 end)
+
+-- ── the fade (FF-2, LibKa0s#98; standalone-windows *Fading in and out*) ─────────────────────────
+
+local FS = dofile("tests/fade_support.lua")
+
+test("Farm Details: shows fade in, hides fade out, the panel's double toggle reverses, 0 s and off are instant", function()
+  -- red under: FD:Open / FD:HideDetails on a bare Show() / Hide(), or FD:IsShown reading the frame's
+  -- own IsShown (the panel's Details button pressed twice mid fade-out would hide it, not reverse).
+  world(function()
+    F:Start()
+    FS.assertFades("Farm Details", {
+      frame = dw,
+      show = function() FD:Open(nil) end,
+      hide = function() FD:HideDetails() end,
+      toggle = function() NS.FarmPanel:ToggleDetails() end,
+      shown = function() return FD:IsShown() end,
+      rest = select(2, NS.Browser:MasterChrome()),
+    })
+  end)
+end)
+
+test("Farm summary: shows fade in, hides fade out, a reshow reverses, 0 s and off are instant", function()
+  -- red under: FD:OpenSummary / FD:HideSummary on a bare Show() / Hide().
+  world(function()
+    local ref = save(mockFinished(7))
+    FS.assertFades("Farm summary", {
+      frame = sw,
+      show = function() FD:OpenSummary(ref) end,
+      hide = function() FD:HideSummary() end,
+      shown = function() return NS.FadeShown(sw()) end,
+      rest = select(2, NS.Browser:MasterChrome()),
+    })
+  end)
+end)

@@ -184,8 +184,9 @@ test("Details fold: the row is the state; /lh set and a profile switch lay it; i
   end)
 end)
 
-test("Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM", function()
-  -- preview-mode, *A minimized window keeps a marker*.
+test("Details fold: folded on a simulation's session, the strip hides and the fold's marker reads SIM", function()
+  -- preview-mode, *A minimized window keeps a marker*; FF-3, the fold's `spec.marker`. red under: a
+  -- strip left over the folded title bar, no word, or a word not in the simulation's cyan.
   withDetails(function(f)
     local s = FM.New(1795000000, 9, NS.Util.PlayerKey(), "MAGE", "Isle of Dorn")
     s.endedAt, s.endReason, s.name = 1795003600, "manual", "Isle of Dorn"
@@ -194,14 +195,17 @@ test("Details fold: folded on a simulation's session, the strip hides and the ti
     local ok, err = pcall(function()
       FD:Open({ store = "sim", char = s.char, id = 9 })
       assertTrue(f.simStrip:IsShown(), "expanded: the strip")
-      assertFalse(f.modeBadge:IsShown(), "and no badge")
+      assertFalse(f.fold:MarkerShown(), "and no word")
+      assertEqual(f.modeBadge, nil, "the hand-built badge is gone")
       click(f)
       assertFalse(f.simStrip:IsShown(), "folded: no strip")
-      assertTrue(f.modeBadge:IsShown(), "the badge marks the mode")
-      assertEqual(f.modeBadge:GetText(), "SIM")
+      assertTrue(f.fold:MarkerShown(), "the fold's word marks the mode")
+      assertEqual(f.fold:Marker():GetText(), "SIM")
+      local r, g, b = f.fold:Marker():GetTextColor()
+      assertTrue(r < 0.5 and g > 0.6 and b > 0.9, "cyan, the sim strip's color: " .. r .. "," .. g .. "," .. b)
       click(f)
       assertTrue(f.simStrip:IsShown(), "the strip back")
-      assertFalse(f.modeBadge:IsShown())
+      assertFalse(f.fold:MarkerShown())
     end)
     NS.SimStores.farm = nil
     if not ok then error(err, 0) end

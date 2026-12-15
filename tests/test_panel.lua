@@ -599,6 +599,8 @@ local SUBGROUPS = {
   -- Tooltip page of their own.
   ["Interface"]       = { "History window", "Simulator" },
   ["History"]         = {},
+  -- The Window tab (options-ui-§24): one subject, so no subsection heading (§7).
+  ["Window"]          = {},
   -- The library's Skin tab (key "Appearance"; skinning-§3): its five subjects, the source, the
   -- skins (headed "Look" since PK-02, so no heading repeats the tab's "Skin", options-ui-§7), the
   -- font and texture overrides with the Font outline under them, the Scope, and since

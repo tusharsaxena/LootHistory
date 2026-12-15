@@ -93,6 +93,14 @@
 --                an expand under InCombatLockdown() with one line (`onRefuse`, else UIErrorsFrame); any
 --                other window folds in combat. The grip has two authors (the fold and the host's
 --                lock): it shows only while expanded and `gripShown(host)` agrees.
+--   THE MARKER   `spec.marker` (minor 6): a folded window's mode word. The docked test or sim strip
+--                hides with the body, so a folded window in test mode or a simulation says so in its
+--                title bar instead (preview-mode, *A minimized window keeps a marker*): TEST MODE or
+--                SIM (or the host's flavor word, SAMPLE or PREVIEW), after the host's anchor, in the
+--                strip's own color (amber or cyan, the owner's `strip.test` / `strip.sim` at full
+--                strength). While folded the fold also keeps `marker.strips` hidden; expanded the word
+--                hides and the strips are the host's again: the fold never shows one, so the host's
+--                own show logic (which already reads the fold) stays the only author of a shown strip.
 --
 -- A file of the Widgets major, paired on the shell's minor with the same multi-file idiom as
 -- WidgetsCopyWindow.lua. Depends on LibStub and the Widgets shell; Core, Media, Skin and Tooltip are
@@ -114,7 +122,10 @@ if not lib then return end
 -- minimize mark (`spec.minimize`, `hb.minimize`, `btn:SetMinimized`, `btn:GetMinimized`) and the fold
 -- helper `lib.Fold(frame, spec)`; HEADER_STRINGS gains MINIMIZE_TIP, EXPAND_TIP, MINIMIZE_GLYPH,
 -- EXPAND_GLYPH and FOLD_COMBAT.
-local HEADER_MINOR = 5
+-- Minor 6 (LK-FOLD of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, call C6): the
+-- fold's mode marker, `spec.marker` (`fold:RefreshMarker`, `fold:Marker`, `fold:MarkerShown`);
+-- HEADER_STRINGS gains MODE_TEST and MODE_SIM.
+local HEADER_MINOR = 6
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -136,7 +147,9 @@ lib.HEADER = { SIZE = SIZE, ART = ART, PAD = PAD, GAP = GAP, BADGE = BADGE, BADG
 lib.HEADER_STRINGS = { SETTINGS_TIP = "Open settings", SETTINGS_GLYPH = "*",
   -- the minimize mark's two states and the fold's combat refusal (minor 5): Multi Meters' words
   MINIMIZE_TIP = "Minimize window", EXPAND_TIP = "Expand window", MINIMIZE_GLYPH = "-", EXPAND_GLYPH = "+",
-  FOLD_COMBAT = "Can't minimize or expand this window in combat." }
+  FOLD_COMBAT = "Can't minimize or expand this window in combat.",
+  -- the fold's mode marker (minor 6): the words a folded window's title bar says for its mode
+  MODE_TEST = "TEST MODE", MODE_SIM = "SIM" }
 
 -- Ka0s Default's `icon.tint` and `text.link` (SR-L3), for a window with no registered skin owner.
 local REST = { 0.7, 0.7, 0.72 }
@@ -719,6 +732,138 @@ local function lay(fold, down)
   local mark = fold.mark
   if type(mark) == "table" and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
   call(spec.onFold, fold.host, down, changed)
+  -- After onFold, so a host strip logic run there that shows a strip while folded is undone.
+  fold:RefreshMarker()
+end
+
+-- ── the fold's mode marker (minor 6, LK-FOLD) ─────────────────────────────────────────────────
+
+-- The strips' own colors at full strength (Widgets.lua STRIP_FILL, SkinDefs `strip.test` /
+-- `strip.sim`), for a window whose owner is not a registered skin owner.
+local MODE_COLOR = { test = { 1, 0.65, 0.15 }, sim = { 0.35, 0.80, 1 } }
+
+local function secret(v) return type(issecretvalue) == "function" and issecretvalue(v) == true end
+
+--- The host's live mode: "test", "sim" or nil. A raise, a secret or anything but a non-empty string
+--- is no mode; any string but "sim" is "test", as TestStrip reads its `kind`.
+local function liveMode(fold, m)
+  local v = call(m.mode, fold.host)
+  if v == nil or v == false or secret(v) or type(v) ~= "string" or v == "" then return nil end
+  return v == "sim" and "sim" or "test"
+end
+
+--- The word for `kind`: the host's `word` (a string, or fn(host, kind) -> string), else spec.L's or
+--- HEADER_STRINGS' MODE_TEST / MODE_SIM.
+local function modeWord(fold, m, kind)
+  local w = m.word
+  if type(w) == "function" then w = call(w, fold.host, kind) end
+  if type(w) == "string" and not secret(w) and w ~= "" then return w end
+  return text(fold.spec, kind == "sim" and "MODE_SIM" or "MODE_TEST")
+end
+
+--- Paint the word in `kind`'s color: the owner's skin strip token at full strength, else MODE_COLOR.
+local function paintWord(fs, owner, kind)
+  local Skin = lib.__skinOf and lib.__skinOf(owner)
+  local c = Skin and Skin:Token(owner, kind == "sim" and "strip.sim" or "strip.test")
+  if type(c) ~= "table" or type(c[1]) ~= "number" then c = MODE_COLOR[kind] end
+  fs:SetTextColor(c[1], c[2], c[3], 1)
+end
+
+--- The marker's anchor region: `m.anchor` (a region or fn(host) -> one), else the frame's `title`.
+local function anchorOf(fold, m)
+  local a = m.anchor
+  if type(a) == "function" then a = call(a, fold.host) end
+  if type(a) ~= "table" then a = rawget(fold.frame, "title") end
+  return type(a) == "table" and a or nil
+end
+
+--- The word's parent: `m.parent`, else the anchor's parent, else the frame.
+local function markerParent(fold, m, anchor)
+  local parent = m.parent
+  if type(parent) ~= "table" and anchor and type(anchor.GetParent) == "function" then parent = anchor:GetParent() end
+  if type(parent) ~= "table" or type(parent.CreateFontString) ~= "function" then parent = fold.frame end
+  return parent
+end
+
+--- The anchor's font, copied once, unless the host named a template.
+local function markerFont(fs, m, anchor)
+  if type(m.font) == "string" or not anchor or type(anchor.GetFont) ~= "function" then return end
+  local path, size, flags = anchor:GetFont()
+  if type(path) == "string" and type(size) == "number" then fs:SetFont(path, size, flags) end
+end
+
+--- A host `place(fs, host)`, else LEFT at the anchor's RIGHT + `gap` (default 8).
+local function markerPlace(fold, fs, m, anchor)
+  if type(m.place) == "function" then
+    call(m.place, fs, fold.host)
+  elseif anchor then
+    fs:SetPoint("LEFT", anchor, "RIGHT", type(m.gap) == "number" and m.gap or 8, 0)
+  end
+end
+
+--- A skin switch repaints the word in the new skin's strip color (the kind it last showed).
+local function markerSkin(fold, fs, m)
+  local owner = m.owner or fold.spec.owner
+  local Skin = lib.__skinOf and lib.__skinOf(owner)
+  if Skin and lib.__onSkin then
+    lib.__onSkin(Skin, owner, fs, function(t, o) if fold.__markerKind then paintWord(t, o, fold.__markerKind) end end)
+  end
+end
+
+--- The word's FontString, built once: on `m.parent`, else the anchor's parent, else the frame; in the
+--- anchor's font when it answers one, else `m.font` (a template, default GameFontNormal). A host
+--- `place(fs, host)` anchors it; else LEFT at the anchor's RIGHT + `gap` (default 8).
+local function markerString(fold, m)
+  local fs = fold.__marker
+  if fs then return fs end
+  local anchor = anchorOf(fold, m)
+  local parent = markerParent(fold, m, anchor)
+  if type(parent.CreateFontString) ~= "function" then return nil end
+  fs = parent:CreateFontString(nil, "OVERLAY", type(m.font) == "string" and m.font or "GameFontNormal")
+  markerFont(fs, m, anchor)
+  markerPlace(fold, fs, m, anchor)
+  fs:Hide()
+  fold.__marker = fs
+  markerSkin(fold, fs, m)
+  return fs
+end
+
+--- `spec.marker.strips`: one frame or a list; hidden while folded.
+local function hideStrips(m)
+  eachBody(m.strips, function(f) if type(f.IsShown) ~= "function" or f:IsShown() then show(f, false) end end)
+end
+
+--- `fold:RefreshMarker()`: re-read the host's mode and show, word and paint the marker (minor 6).
+--- Folded (as last laid out) and live: the word shows and `marker.strips` hide. Otherwise the word
+--- hides and no strip is touched. A host calls it after its mode changes; every lay-out calls it.
+--- A fold with no `spec.marker` does nothing. Answers whether the word is shown.
+function FOLD:RefreshMarker()
+  local m = self.spec.marker
+  if type(m) ~= "table" then return false end
+  local down = self.__laid == true
+  local kind = down and liveMode(self, m) or nil
+  if down then hideStrips(m) end
+  if not kind then
+    self.__markerKind = nil
+    if self.__marker then self.__marker:Hide() end
+    return false
+  end
+  local fs = markerString(self, m)
+  if not fs then return false end
+  self.__markerKind = kind
+  fs:SetText(modeWord(self, m, kind))
+  paintWord(fs, m.owner or self.spec.owner, kind)
+  fs:Show()
+  return true
+end
+
+--- `fold:Marker()`: the marker's FontString once built (the first folded refresh with a live mode),
+--- else nil; a host may restyle it (its font), never re-anchor it under `place`.
+function FOLD:Marker() return self.__marker end
+
+--- `fold:MarkerShown()`: whether the word is on screen now.
+function FOLD:MarkerShown()
+  return self.__marker ~= nil and self.__markerKind ~= nil and self.__marker:IsShown() == true
 end
 
 --- `fold:IsFolded()`: the host's state (`get(host)`), else the fold's own.
@@ -777,11 +922,23 @@ function FOLD:ExpandedHeight() return self.__expanded end
 ---   onRefuse   fn         optional: onRefuse(host, words) says the refusal (default: UIErrorsFrame)
 ---   onFold     fn         optional: onFold(host, folded, changed) after every lay-out
 ---   resize     bool       false: the fold sets no height (the host lays its geometry in onFold)
----   L          table      optional locale override, keyed to HEADER_STRINGS (FOLD_COMBAT)
+---   L          table      optional locale override, keyed to HEADER_STRINGS (FOLD_COMBAT; MODE_TEST,
+---                         MODE_SIM)
+---   owner      string     optional (minor 6): the skin owner the marker's color follows
+---   marker     table      optional (minor 6), the mode marker: while folded and `mode(host)` answers
+---                         "test" or "sim", the mode's word after `anchor` in the strip's color, and
+---                         `strips` kept hidden; expanded the word hides and the strips are the host's.
+---                         Fields: mode = fn(host) -> "test"|"sim"|nil (required); anchor = a region
+---                         or fn(host) -> one (default frame.title); word = a string or fn(host, kind)
+---                         -> string (a flavor: SAMPLE, PREVIEW; default MODE_TEST / MODE_SIM);
+---                         strips = a frame or a list; gap (default 8); place = fn(fs, host), anchoring
+---                         the word itself; parent (default the anchor's parent); font (a template,
+---                         default the anchor's own font); owner (default spec.owner)
 ---
 --- @param frame table  the window
 --- @param spec table
---- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight; nil without a frame
+--- @return table|nil  the fold: IsFolded, Apply, Set, Toggle, Attach, ExpandedHeight, and (minor 6)
+---                     RefreshMarker, Marker, MarkerShown; nil without a frame
 function lib.Fold(frame, spec)
   if type(frame) ~= "table" then return nil end
   spec = type(spec) == "table" and spec or {}

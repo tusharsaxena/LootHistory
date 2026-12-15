@@ -103,6 +103,11 @@ NS.defaults.profile = {
     -- The History window folded to its title bar (MIN-LH, its minimize mark). A new key with a
     -- default, so AceDB merges it into every existing profile, expanded, and no migration is owed.
     windowFolded     = false,
+    -- The fade (LibKa0s#98; General > Window, options-ui-§24): every window and display this addon
+    -- builds fades in on show and out on hide, at these speeds (seconds, 0 = at once). The library's
+    -- own defaults (lib.FadeDefaults(): on, 0.2, 0.2), written out because defaults\ loads with no
+    -- library guaranteed. New keys with defaults, so no schema step and no migration.
+    windowFade       = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,

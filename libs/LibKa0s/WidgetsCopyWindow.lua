@@ -19,7 +19,11 @@
 local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 if not lib then return end
 
-local COPY_MINOR = 8
+local COPY_MINOR = 9
+-- Minor 9 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- window shows and hides through the fader (WidgetsFade.lua) for the descriptor's `addonName`: the
+-- handle's Show and Hide, the close mark and Escape in the edit box. Resolved at call time; a major
+-- without the fader shows and hides plainly.
 -- Minor 7 (FB-LK-03 of Ka0sAddonsCommonTasks docs/2026-11-24-FEEDBACK_BATCH, standalone-windows
 -- v2.119.0): the copy window is a COMPANION of the export modal or console that opened it, so its
 -- title bar carries the close alone (HeaderButtons' `companion`, WidgetsHeader minor 2). The
@@ -71,6 +75,16 @@ end
 -- vendored copy cannot know which addon folder it sits in, so it cannot resolve a texture path or
 -- ask Media for one without being told the host's name. That is the same bargain
 -- LibKa0s-Media-1.0 and Core.MakeCloseButton already strike.
+
+-- The fader (minor 9), read on the shell at call time: WidgetsFade.lua loads after this file.
+local function fadeShow(f, owner)
+  if type(lib.FadeShow) == "function" then return lib.FadeShow(f, owner) end
+  f:Show()
+end
+local function fadeHide(f, owner)
+  if type(lib.FadeHide) == "function" then return lib.FadeHide(f, owner) end
+  f:Hide()
+end
 
 local COPY_DEFAULTS = {
   width = 640, height = 420, fontSize = 10, title = "Export",
@@ -229,12 +243,13 @@ local function buildCopyFrame(d)
   -- easier to keep than two.
   local coreLib = LibStub and LibStub("LibKa0s-Core-1.0", true)
   local makeClose = d.makeCloseButton or (coreLib and coreLib.MakeCloseButton)
+  local function hide() fadeHide(f, d.addonName) end
   if type(lib.HeaderButtons) == "function" then   -- minor 7: a companion, the close alone in the corner
     local hb = lib.HeaderButtons(bar, { owner = d.addonName, makeClose = makeClose, frame = f,
-      close = function() f:Hide() end, companion = true })
+      close = hide, companion = true })
     f.closeButton, f.settingsButton = hb.close, hb.settings
   elseif makeClose then
-    local close = makeClose(bar, function() f:Hide() end, d.addonName)
+    local close = makeClose(bar, hide, d.addonName)
     if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
     f.closeButton = close
   end
@@ -250,7 +265,7 @@ local function buildCopyFrame(d)
   if d.font then edit:SetFont(d.font, d.fontSize, "") end
   edit:SetAutoFocus(false)
   edit:SetWidth(d.editWidth)
-  edit:SetScript("OnEscapePressed", function(self) self:ClearFocus(); f:Hide() end)
+  edit:SetScript("OnEscapePressed", function(self) self:ClearFocus(); hide() end)
   scroll:SetScrollChild(edit)
 
   f.scroll, f.edit = scroll, edit
@@ -295,7 +310,7 @@ function lib.CopyWindow(d)
   end
 
   function win.Hide(_)
-    if frame then frame:Hide() end
+    if frame then fadeHide(frame, desc.addonName) end
   end
 
   --- THE ORDER IS LOAD-BEARING: width, then text, then cursor to the top, then show, then focus,
@@ -319,7 +334,7 @@ function lib.CopyWindow(d)
     f.edit:SetWidth(copyEditWidth(f, desc, f:GetWidth()))
     f.edit:SetText(text or "")
     f.edit:SetCursorPosition(0)
-    f:Show()
+    fadeShow(f, desc.addonName)   -- minor 9: through the fader
     f.edit:SetFocus()
     f.edit:HighlightText()
     return f

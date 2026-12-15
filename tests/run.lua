@@ -44,6 +44,8 @@ local function kick(label, fn) LIFECYCLE[#LIFECYCLE + 1] = label; fn() end
 kick("NS:InitDB",          function() NS:InitDB() end)
 -- The profile's skin (core/SkinSetup.lua), right after the store exists, as in the client.
 kick("NS.ApplySkinChoice", function() NS.ApplySkinChoice() end)
+-- The fade's config (core/WidgetsSetup.lua), right after the skin, as in the client.
+kick("NS.RegisterFade", function() NS.RegisterFade() end)
 kick("NS.Schema:SyncRetention", function() NS.Schema:SyncRetention() end)
 kick("NS.Schema:Register", function() NS.Schema:Register() end)
 kick("NS.Slash:Register",  function() NS.Slash:Register() end)
@@ -81,6 +83,9 @@ local SUITES = {
   -- The History window's fold to its title bar (MIN-LH, standalone-windows *The minimize mark*):
   -- after the window's own suites; every case closes the window and leaves it expanded.
   "test_browser_fold",
+  -- The fade (LibKa0s#98, FF-2): the General > Window tab, the fader's registration and the History
+  -- window's fade, after the window's own suites; every case closes the window and puts the fade back.
+  "test_fade",
   -- The History test mode's switch, peeled out of test_browsertable (LH-105): straight after it.
   "test_browsertable_testmode",
   "test_export", "test_debuglog",

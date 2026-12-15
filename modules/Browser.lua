@@ -517,7 +517,9 @@ end
 -- The preview marks (preview-mode): one strip per mode docked directly under the title bar
 -- (LootHistory#36, AD-88-LH), the library's amber test flavor or its cyan simulation flavor
 -- (LootHistory#37), and the badge beside the window title, which is drawn only when the mode's strip
--- does not exist (a degraded install; the header-word rule, standard v2.87.0). The modes exclude each
+-- does not exist (a degraded install; the header-word rule, standard v2.87.0). Folded (MIN-LH), the
+-- mode's word in the title bar is the fold's own marker (FF-3: W.Fold's `spec.marker`, LibKa0s
+-- v1.134.0 WidgetsHeader 6), never this badge. The modes exclude each
 -- other (modules/Sim.lua refuses a start in test mode; BrowserTable refuses test mode while one
 -- runs), so at most one strip shows. A strip takes room, so the body below the title bar moves down
 -- by its BodyOffset while it shows and back up when it goes (relayBody).
@@ -535,14 +537,16 @@ function B:UpdateTestStrip()
   local on = sim or testShown()
   local mark = sim and SIM_MARK or TEST_MARK
   local strip = modeStripFor(sim)
-  -- Folded (MIN-LH), the strip goes with the body and the badge marks the mode in the title bar
-  -- (preview-mode, *A minimized window keeps a marker*).
+  -- Folded (MIN-LH), the strip goes with the body and the fold's marker says the mode in the title
+  -- bar (preview-mode, *A minimized window keeps a marker*; FF-3). The badge is the degraded word
+  -- alone: no strip for the mode, and never beside the fold's word.
   local down = folded()
   frame.testBadge:SetText(L[mark.badge])
   frame.testBadge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
-  frame.testBadge:SetShown(on and (strip == nil or down))
+  frame.testBadge:SetShown(on and strip == nil and not down)
   if frame.testStrip then frame.testStrip:SetShown(on and not sim and not down) end
   if frame.simStrip then frame.simStrip:SetShown(on and sim and not down) end
+  if frame.fold and frame.fold.RefreshMarker then frame.fold:RefreshMarker() end
   relayBody()
 end
 
@@ -721,7 +725,30 @@ local function onFold(f, down)
   end
 end
 
+--- The mode the window marks: "sim" while a simulation runs, "test" while test mode (or the farm
+--- tabs' farm sample) shows, else nil.
+local function markedMode()
+  if simulating() then return "sim" end
+  if testShown() then return "test" end
+  return nil
+end
+
+--- The mode strips that exist (a degraded install has none), for the fold to keep hidden folded.
+local function modeStrips(f)
+  local out = {}
+  if f.testStrip then out[#out + 1] = f.testStrip end
+  if f.simStrip then out[#out + 1] = f.simStrip end
+  return out
+end
+
 --- Build the window's fold once its body and grip exist (EnsureFrame); nil without W.Fold.
+---
+--- THE FOLDED MODE WORD IS THE FOLD'S (FF-3; LibKa0s v1.134.0 WidgetsHeader 6, `spec.marker`; call
+--- C6 of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER). Folded with a mode live, the
+--- fold shows TEST MODE or SIM after the title, in the skin's own strip color (amber or cyan), and keeps
+--- both strips hidden; expanded the word goes and B:UpdateTestStrip's strip is the marker. The words
+--- are this window's own (TEST_MARK / SIM_MARK through NS.L); B:UpdateTestStrip tells the fold when
+--- the mode changes (fold:RefreshMarker), and every lay-out refreshes it too.
 local function buildFold(f)
   f.fold = NS.MakeFold and NS.MakeFold(f, {
     header = foldHeight,
@@ -731,6 +758,12 @@ local function buildFold(f)
     set = function(_, down) NS.Schema:Set("settings.windowFolded", down) end,
     resize = false,
     onFold = onFold,
+    marker = {
+      mode = markedMode,
+      word = function(_, kind) return L[(kind == "sim" and SIM_MARK or TEST_MARK).badge] end,
+      strips = modeStrips(f),
+      gap = 10,
+    },
   })
 end
 
@@ -1157,7 +1190,8 @@ function B:ApplyChrome(f, windowScale)
   if not f then return end
   local scale, alpha = B:MasterChrome()
   f:SetScale(scale * (windowScale or 1.0))
-  f:SetAlpha(alpha)
+  -- The opacity is the window's resting alpha (FF-2): its fader's, so a fade ends at it.
+  NS.FadeRest(f, alpha)
 end
 
 --- The stored General visibility mode, "always" when nothing is stored yet.
@@ -1203,12 +1237,12 @@ end
 --- the pull" reads as the choice it was (debug-logging-§8, state edges). An edge that changes
 --- nothing logs nothing.
 function B:ApplyVisibility(inCombat)
-  if frame and frame:IsShown() and not B:VisibilityAllows(inCombat) then
+  if frame and NS.FadeShown(frame) and not B:VisibilityAllows(inCombat) then
     if NS.State.debug and NS.Debug then
       NS.Debug("UI", "window hidden by visibility=%s (%s)", tostring(visibilityMode()),
         inCombat == nil and "setting changed" or ("combat=" .. tostring(inCombat)))
     end
-    frame:Hide()
+    NS.FadeHide(frame)
   end
 end
 
@@ -1230,7 +1264,8 @@ function B:Show()
     return
   end
   local f = EnsureFrame()
-  f:Show()
+  -- Through the fader (FF-2, LibKa0s#98): a fade-in, or the reversal of a fade-out under way.
+  NS.FadeShow(f)
   -- Eager-build the History pane so the table attaches and matchCount is fresh — the shared footer
   -- (issue #13) then reads correctly even when the window opens straight onto the Insights tab.
   BuildPane("History")
@@ -1245,14 +1280,15 @@ function B:Hide()
   -- path; this call only covers the case where the frame was never built.
   NS.CloseMenu()
   if NS.BrowserTable and NS.BrowserTable.HideMenu then NS.BrowserTable:HideMenu() end
-  if frame then frame:Hide() end
+  -- A fade-out (FF-2); the real Hide, and the OnHide hook above, run when it ends.
+  if frame then NS.FadeHide(frame) end
 end
 
 function B:Toggle()
   -- Routed through B:Show rather than f:Show, so the visibility refusal covers the toggle and the
   -- minimap click too. Only the frame that already exists can be hidden, so a refused open never
-  -- builds one.
-  if frame and frame:IsShown() then frame:Hide() else B:Show() end
+  -- builds one. The LOGICAL state (FF-2, C5): a press during a fade-out reverses it.
+  if frame and NS.FadeShown(frame) then B:Hide() else B:Show() end
 end
 
 -- The History window frame (or nil if never built). Lets sibling modules (e.g. Export) anchor

@@ -85,6 +85,9 @@ local DEFAULT_PRESET = "simple"
 local state = { sel = nil, picked = false, snap = nil, firstRun = false, testAtOpen = false, unlockedAtOpen = {} }
 Picker.state = state
 local closing = false   -- true while this file hides the window itself, so OnHide is not a close
+-- True from this file's own fade-out (FF-2, LibKa0s#98) to the real Hide that ends it, which runs
+-- later than `closing` can cover: that OnHide is ours too, never a close. A show clears it.
+local quiet = false
 local toSettings = false -- true while the gear closes the window: no skin picker over the panel
 local holdTarget        -- the one-shot PLAYER_REGEN_ENABLED target, while a start is held
 
@@ -124,7 +127,10 @@ end
 local function hideQuietly()
   local f = Picker.frame
   closing = true
-  if f then f:Hide() end
+  if f and f:IsShown() then
+    quiet = true
+    NS.FadeHide(f)   -- a fade-out (FF-2, LibKa0s#98); its real Hide's OnHide is ours (`quiet`)
+  end
   closing = false
   state.picked = false
 end
@@ -303,6 +309,7 @@ local function build()
   -- Escape (UISpecialFrames) hides it: a close. A hide of UIParent (Alt-Z) fires OnHide with the window
   -- still shown, and a hide this file makes itself is not the player's: neither is a close.
   f:SetScript("OnHide", function(self)
+    if quiet then quiet = false return end   -- the end of this file's own fade-out
     if closing or (self.IsShown and self:IsShown()) then return end
     close()
   end)
@@ -375,7 +382,7 @@ end
 --- skin picker goes down first, unmarked, so the two never show at once; it comes back after the close.
 local function show(firstRun)
   local f = Picker.frame or build()
-  if not f:IsShown() then
+  if not NS.FadeShown(f) then
     -- One preview at a time (#47 P5): the Presets tab's ends first, restored, so what is found is
     -- the player's own.
     if NS.EndToastPresetsPreview then NS.EndToastPresetsPreview() end
@@ -384,7 +391,8 @@ local function show(firstRun)
     place(f)
   end
   if NS.HideSkinPicker then NS.HideSkinPicker() end
-  f:Show()
+  quiet = false
+  NS.FadeShow(f)   -- a fade-in, or the reversal of a fade-out under way (FF-2)
   refresh()
   if f.Raise then f:Raise() end
   if KC and type(KC.RaiseStaticPopups) == "function" then KC.RaiseStaticPopups() end
@@ -400,7 +408,7 @@ end
 
 function NS.ToastPresetPickerHolding()
   local f = Picker.frame
-  return holdTarget ~= nil or (f ~= nil and f:IsShown() == true)
+  return holdTarget ~= nil or (f ~= nil and NS.FadeShown(f))
 end
 
 function NS.MaybeShowToastPresetPicker()
@@ -428,7 +436,7 @@ end
 
 function NS.ToastPresetPickerAdopt()
   local f = Picker.frame
-  if not (f and f:IsShown()) then return end
+  if not (f and NS.FadeShown(f)) then return end
   state.snap, state.picked = nil, false
   state.sel = NS.ToastPresets.Match()
   refresh()
@@ -437,7 +445,7 @@ end
 function NS.HideToastPresetPicker(replaced)
   dropHold()
   local f = Picker.frame
-  if not (f and f:IsShown()) then return end
+  if not (f and NS.FadeShown(f)) then return end
   if replaced then state.snap = nil else restorePreview() end
   putBackFound()
   hideQuietly()

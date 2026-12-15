@@ -343,7 +343,9 @@ test("FarmOffer: a newer offer replacing the shown one is not an answer", functi
     assertEqual(shown[1].data.what, "replace")
     FO._current = nil   -- the same instance read afresh, with no session seen: the start shape
     with(F, { Active = function() return nil end }, function() zone() end)
-    assertEqual(#shown, 2, "the newer offer is drawn")
+    -- Repainted in place: the window is already up, so the fader shows nothing again (FF-2: a show of a
+    -- shown frame is a no-op), and the newer offer is the text and the shape below.
+    assertEqual(#shown, 1, "the newer offer is drawn in place")
     assertEqual(#hidden, 0, "the window stayed up")
     assertEqual(FO._shown.what, "start")
     assertEqual(labels(), "Start session|Not now", "repainted in place")
@@ -639,4 +641,45 @@ test("FarmOffer: the Farm page's General rows carry three subsections and the ki
   local off = SF._offerOff()
   NS.Schema:Set("settings.farm.offer.enabled", true)
   assertEqual(off, true, "master off: grayed")
+end)
+
+-- ── the fade (FF-2, LibKa0s#98; standalone-windows *Fading in and out*) ─────────────────────────
+
+local FS = dofile("tests/fade_support.lua")
+local assertFalse = T.assertFalse
+
+test("FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant", function()
+  -- red under: the offer's show or its quiet hide on a bare Show() / Hide().
+  world(function()
+    enter(2648, "The Rookery")
+    FS.assertFades("Farm offer", {
+      frame = win,
+      show = function() FO._current = nil; zone() end,
+      hide = function() FO:Hide() end,
+      shown = function() return NS.FadeShown(win()) end,
+    })
+    assertEqual(FO:Answered(), nil, "none of those hides was an answer")
+  end)
+end)
+
+test("FarmOffer: the end of this module's own fade-out is not an answer; Escape still is", function()
+  -- red under: an OnHide that reads `closing` alone, which a fade-out's later real Hide has outlived,
+  -- so every quiet hide records a Not now the player never gave.
+  world(function()
+    enter(2648, "The Rookery"); zone()
+    FS.live(function()
+      FO:Hide()
+      assertTrue(win():IsShown(), "fading out")
+      FS.W.FadeStep(0.25)
+      assertFalse(win():IsShown())
+      win():__fire("OnHide")   -- the client runs OnHide after the fade-out's real Hide
+    end)
+    assertEqual(FO:Answered(), nil, "the quiet hide's real Hide answered nothing")
+    FO._current = nil; zone()
+    FS.live(function()
+      win():Hide()   -- Escape, through UISpecialFrames: the client hides it, then runs its OnHide
+      win():__fire("OnHide")
+    end)
+    assertEqual(FO:Answered(), 2648, "Escape is Not now")
+  end)
 end)

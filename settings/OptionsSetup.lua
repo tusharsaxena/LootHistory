@@ -197,6 +197,10 @@ if not lib then
     FontGroup      = function() return {} end,
     BorderGroup    = function() return {} end,
     BarGroup       = function() return {} end,
+    -- The Window tab's fade rows (LibKa0s v1.134.0, OptionsAppearance minor 9; options-ui-§24): a
+    -- composer like the four above, so it answers no rows here. The three stored values still exist
+    -- (defaults/Profile.lua's settings.windowFade), and without the library nothing fades.
+    FadeRows       = function() return {} end,
 
     -- The composers' published constants. Read off the instance by a host that renders one of the
     -- canonical enums itself; this addon reads MASTER_GROUP (settings/Schema.lua) and nothing else,

@@ -864,6 +864,25 @@ passing that group. A caption that sits on its control on purpose goes in the se
 holder is a `SimpleGroup` with a fixed height too), so a harness without LibKa0s-Options-1.0 minor 47
 reads every gap as missing.
 
+## The fade runs instant headless
+
+LibKa0s-Widgets-1.0's fader (`WidgetsFade.lua`, LibKa0s v1.134.0) fades a window or a HUD display in
+on show and out on hide, the real `Hide` running only once the fade-out ends. From **revision 76**
+`mock_base.lua` sets `M.LIBKA0S_FADE_MODE = "instant"`, which the fader reads, so every show and hide
+completes inside the call and a suite asserting `not frame:IsShown()` after a routed hide holds with
+no change. A suite that tests the ramp itself:
+
+```lua
+local W = M.LibStub("LibKa0s-Widgets-1.0")
+W.FadeMode("live")               -- this case only
+W.FadeHide(frame, "MyAddon")
+assertTrue(frame:IsShown())      -- still fading out
+assertFalse(W.FadeShown(frame))  -- but logically hidden
+W.FadeStep(0.25)                 -- past the 0.2 s default (or W.FadeFinish())
+assertFalse(frame:IsShown())
+W.FadeMode(nil)                  -- back to the mock's "instant"
+```
+
 ## The player's real name in a test or sim fixture
 
 LibKa0s-Sim-1.0 minor 9 gives the sample "you" (`Sim.SampleYou(client)`, and

@@ -492,16 +492,17 @@ end
 --- Show the sessions list beside the panel (the panel must be up; it closes with it).
 function FP:ShowSessions()
   if not self:IsShown() then return end
-  ensureSessions():Show()
+  NS.FadeShow(ensureSessions())   -- through the fader (FF-2, LibKa0s#98)
   self:RefreshSessions()
   debug("farm sessions shown")
 end
 
 function FP:HideSessions()
-  if sessions then sessions:Hide() end
+  if sessions then NS.FadeHide(sessions) end
 end
 
-function FP:SessionsShown() return sessions ~= nil and sessions:IsShown() end
+-- The LOGICAL state (FF-2, C5): false from the start of a fade-out.
+function FP:SessionsShown() return sessions ~= nil and NS.FadeShown(sessions) end
 
 --- The panel's Sessions button.
 function FP:ToggleSessions()

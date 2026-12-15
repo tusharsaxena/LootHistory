@@ -341,6 +341,13 @@ return function()
   M.__unitExists = { player = true, target = false, focus = false }
   M.UnitExists = function(unit) return M.__unitExists[unit] == true end
   M.InCombatLockdown = function() return false end
+  -- THE FADE RUNS INSTANT HEADLESS (revision 76, LK-FADE, LibKa0s#98). LibKa0s-Widgets-1.0's fader
+  -- (WidgetsFade.lua) reads this global: "instant" completes every show and hide inside the call, so
+  -- a suite asserting `not frame:IsShown()` after a hide routed through the fade holds with no change.
+  -- The client never defines it, so the fade runs live there. A suite that tests the ramp calls
+  -- `W.FadeMode("live")`, steps it with `W.FadeStep(seconds)` or ends it with `W.FadeFinish()`, and
+  -- restores with `W.FadeMode(nil)`; setting this field to "live" switches a whole mock set.
+  M.LIBKA0S_FADE_MODE = "instant"
   M.GetLocale = function() return "enUS" end
 
   -- Capture-context lookups (LibKa0s-Perf-1.0). Settable so a test can assert the recorded context

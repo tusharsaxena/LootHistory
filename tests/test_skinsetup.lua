@@ -186,10 +186,12 @@ end))
 
 -- ── the tab ──────────────────────────────────────────────────────────────────────────────────
 
-test("Skin seam: Appearance sits after History and before Keybindings", function()
-  -- skinning-§3 and options-ui-§20: Keybindings stays last; eight tabs, the options-ui-§13 budget.
-  assertEqual(#STRIP, 8, "eight tabs")
-  assertEqual(tabAt("Appearance"), tabAt("History") + 1, "Appearance follows History")
+test("Skin seam: Appearance sits after History and the Window tab, before Keybindings", function()
+  -- skinning-§3 and options-ui-§20: Keybindings stays last; nine tabs with the Window tab
+  -- (options-ui-§24), one past the options-ui-§13 SHOULD of eight, so the strip wraps.
+  assertEqual(#STRIP, 9, "nine tabs")
+  assertEqual(tabAt("Window"), tabAt("History") + 1, "the Window tab follows History (options-ui-§24)")
+  assertEqual(tabAt("Appearance"), tabAt("Window") + 1, "Appearance follows the Window tab")
   assertEqual(tabAt("Keybindings"), #STRIP, "Keybindings stays last")
   local ctx = NS.Panel.general
   clickTab(mocks.__subcategories["General"], ctx, tabAt("Appearance"))

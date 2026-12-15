@@ -298,7 +298,9 @@ window restores its geometry, on screen and in the store. The constants are `FD.
 standard v2.132.0): its header reads **minimize · settings · close**, the stock minimize mark
 (`spec.minimize`) inward of the gear, and one LibKa0s fold (`NS.MakeFold`, `details.fold`) takes it to
 its title bar and edges: the tab strip, the list host and the note hide, the grip with them, and a mode
-strip gives way to a title badge (`details.modeBadge`, the simulation's or test mode's word). The state
+strip gives way to the fold's own mode marker (FF-3: `spec.marker`, LibKa0s WidgetsHeader 6; SIM or
+TEST MODE after the title in the skin's strip color, from the session's store; the hand-built
+`details.modeBadge` is gone). The state
 is the skipRender row `settings.farm.detailsFolded` (default `false`), written by the mark through
 `Schema:Set` (`FD:ToggleFold`); its onChange lays the window (`FD:ApplyFold`) and `FD:AdoptProfile`
 re-lays it on a profile event. A fold never changes `settings.farm.details`: the window is pinned by its

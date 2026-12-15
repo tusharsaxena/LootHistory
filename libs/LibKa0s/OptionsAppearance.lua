@@ -94,7 +94,10 @@ if not lib then return end
 -- Minor 8 (LibKa0s#127, ISS-LK127 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP): one
 -- O.ROW_VSPACER spacer after the skin section's last note, so the note no longer sits flush on the
 -- skins' radio group, which is host-drawn as far as the flow engine knows.
-local APPEARANCE_MINOR = 8
+-- Minor 9 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- Window tab's fade rows, lib.FadeRows(spec) and O.FadeRows, lib.FadeDefaults() and
+-- lib.WINDOW_STRINGS.
+local APPEARANCE_MINOR = 9
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__appearanceMinor and lib.__appearanceMinor >= APPEARANCE_MINOR
   and lib.__appearanceShellMinor == lib.MINOR then return end
@@ -452,11 +455,97 @@ function lib.__copySkinTo(Skin, name, source, skin, ignore, media)
   return reload
 end
 
+-- ── the Window tab's fade rows (minor 9, LK-FADE) ──────────────────────────────────────────────
+--
+-- LibKa0s#98, calls C1 and C2 of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER: every
+-- addon's General page carries a Window tab with three rows, "Fade windows and displays", "Fade-in
+-- duration (s)" and "Fade-out duration (s)", on, 0.2 and 0.2 by default, the sliders 0 to 1 s in
+-- 0.05 s steps (0 is no fade). Profile-scoped and additive: the host's `defaults/` gains the three
+-- keys under its base path (lib.FadeDefaults()), so no schema step. The library reads them back
+-- through LibKa0s-Widgets-1.0's RegisterFade, which the host points at the same table.
+
+--- The rows' words, keyed for `spec.strings` (a host with a locale passes its translations).
+lib.WINDOW_STRINGS = {
+  TAB          = "Window",
+  FADE         = "Fade windows and displays",
+  FADE_TIP     = "Fade this addon's windows and displays in when they open and out when they close, " ..
+                 "instead of showing and hiding them at once.",
+  FADE_IN      = "Fade-in duration (s)",
+  FADE_IN_TIP  = "How long a window or display takes to fade in, in seconds. 0 shows it at once.",
+  FADE_OUT     = "Fade-out duration (s)",
+  FADE_OUT_TIP = "How long a window or display takes to fade out, in seconds. 0 hides it at once.",
+}
+
+-- The library defaults and the sliders' range (C1), the same figures as Widgets' FADE_DEFAULTS and
+-- FADE: this file takes no floor on the Widgets major.
+local FADE_ON, FADE_IN, FADE_OUT = true, 0.2, 0.2
+local FADE_MIN, FADE_MAX, FADE_STEP = 0, 1, 0.05
+
+local function widgetsMajor() return LibStub and LibStub("LibKa0s-Widgets-1.0", true) end
+
+--- A fresh `{ fade = true, fadeIn = 0.2, fadeOut = 0.2 }` for the host's `defaults/` table, under
+--- the base path its FadeRows name.
+function lib.FadeDefaults()
+  return { fade = FADE_ON, fadeIn = FADE_IN, fadeOut = FADE_OUT }
+end
+
+--- The Window tab's three schema rows, for the host's schema (the skin picker's rows precedent: the
+--- host's paths, the library's words). `spec`:
+---   base      string  required: the host's path prefix, e.g. "window" -> window.fade, window.fadeIn,
+---                     window.fadeOut
+---   page      string  default "general"
+---   group     string  the tab's group key, default WINDOW_STRINGS.TAB ("Window")
+---   subgroup  string  optional
+---   owner     string  optional: the fader owner; with it the two sliders are disabled while the
+---                     fade is off (read through LibKa0s-Widgets-1.0's FadeConfig)
+---   strings   table   optional word overrides, keyed to WINDOW_STRINGS
+---   onChange  fn      optional: onChange(key, value) after a write; key "fade", "fadeIn" or "fadeOut"
+--- @return table  a fresh list of three rows, or an empty list without `base`
+function lib.FadeRows(spec)
+  spec = type(spec) == "table" and spec or {}
+  local base = spec.base
+  if type(base) ~= "string" or base == "" then return {} end
+  local L = type(spec.strings) == "table" and spec.strings or {}
+  local function word(k)
+    local v = rawget(L, k)
+    return type(v) == "string" and v or lib.WINDOW_STRINGS[k]
+  end
+  local page, group = spec.page or "general", spec.group or word("TAB")
+  local owner, onChange = spec.owner, spec.onChange
+  local function row(key, r)
+    r.path, r.key, r.page, r.group, r.subgroup = base .. "." .. key, key, page, group, spec.subgroup
+    if type(onChange) == "function" then r.onChange = function(v) return onChange(key, v) end end
+    return r
+  end
+  local function off()
+    local W = widgetsMajor()
+    if not (W and type(W.FadeConfig) == "function") then return false end
+    return W.FadeConfig(owner) ~= true
+  end
+  local disabledIf = type(owner) == "string" and off or nil
+  return {
+    row("fade", { type = "bool", default = FADE_ON, label = word("FADE"), desc = word("FADE_TIP") }),
+    row("fadeIn", { type = "number", default = FADE_IN, min = FADE_MIN, max = FADE_MAX, step = FADE_STEP,
+      label = word("FADE_IN"), desc = word("FADE_IN_TIP"), disabledIf = disabledIf }),
+    row("fadeOut", { type = "number", default = FADE_OUT, min = FADE_MIN, max = FADE_MAX, step = FADE_STEP,
+      label = word("FADE_OUT"), desc = word("FADE_OUT_TIP"), disabledIf = disabledIf }),
+  }
+end
+
 -- ── the attach ───────────────────────────────────────────────────────────────────────────────
 
---- Called by lib:New (Options minor 33), guarded. Attaches the tab's two members.
+--- Called by lib:New (Options minor 33), guarded. Attaches the tab's two members, and (minor 9)
+--- O.FadeRows, lib.FadeRows with `owner` defaulting to the descriptor's `addonName`.
 function lib.__AttachAppearance(O, d)
   local defaultOwner = type(d) == "table" and type(d.addonName) == "string" and d.addonName or nil
+
+  --- lib.FadeRows for this instance (minor 9): `spec.owner` defaults to the descriptor's addonName.
+  function O.FadeRows(spec)
+    local o = {}
+    for k, v in pairs(type(spec) == "table" and spec or {}) do o[k] = v end
+    if o.owner == nil then o.owner = defaultOwner end
+    return lib.FadeRows(o)
+  end
 
   --- Color one AceGUI label in the page owner's muted role, away from Ka0s Default only.
   local function muted(w)

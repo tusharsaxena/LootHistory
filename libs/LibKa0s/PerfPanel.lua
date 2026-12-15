@@ -11,7 +11,10 @@ if not lib then return end
 -- Core is guaranteed present here: Perf.lua refuses to register without it, so reaching this line
 -- at all means the lookup above already succeeded on a Core-backed probe.
 local core = LibStub("LibKa0s-Core-1.0", true)
-local PANEL_MINOR = 14
+local PANEL_MINOR = 15
+-- Minor 15 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
+-- panel shows and hides through LibKa0s-Widgets-1.0's fader for its owner (`addonName`, else `name`),
+-- and IsPanelShown reads the logical state; resolved at call time, a Widgets without it plainly.
 -- Minor 14 (LK-86 of Ka0sAddonsCommonTasks docs/2026-11-16-LIBKA0S_ISSUES_75_PLUS, LibKa0s#86): with no
 -- `decorate`, the title band's marks are LibKa0s-Widgets-1.0's HeaderButtons (resolved at build):
 -- settings beside the close, opening the descriptor's `onSettings`, else the addon's registered
@@ -364,15 +367,30 @@ function lib.__AttachPanel(P, d, tr, runCommand)
     end
   end
 
+  local function fader()   -- minor 15
+    local W = LibStub("LibKa0s-Widgets-1.0", true)
+    return W and type(W.FadeShow) == "function" and W or nil
+  end
+
   function P.ShowPanel()
     local f = EnsureFrame()
     if not f then return end
     P.RefreshPanel()
-    f:Show()
+    local W = fader()
+    if W then W.FadeShow(f, owner) else f:Show() end
   end
 
-  function P.HidePanel() if frame then frame:Hide() end end
-  function P.IsPanelShown() return (frame and frame:IsShown()) and true or false end
+  function P.HidePanel()
+    if not frame then return end
+    local W = fader()
+    if W then W.FadeHide(frame, owner) else frame:Hide() end
+  end
+  function P.IsPanelShown()
+    if not frame then return false end
+    local W = fader()
+    if W then return W.FadeShown(frame) end
+    return frame:IsShown() and true or false
+  end
 
   function P.TogglePanel()
     if P.IsPanelShown() then P.HidePanel() else P.ShowPanel() end

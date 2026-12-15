@@ -106,6 +106,10 @@ local WIDTH, PAD, ROW_H, GAP = 320, 14, 22, 8
 local CANCEL_W = 110
 local SHARE = 0.75        -- the preset picker's spot: its center 75 % of the way up UIParent
 local closing = false     -- true while this file hides the window itself, so OnHide is not an answer
+-- True from this file's own fade-out (FF-2, LibKa0s#98) to the real Hide that ends it, which runs
+-- later than `closing` can cover: that OnHide is ours too, never an answer. A show clears it (a show
+-- during the fade-out reverses it, and no OnHide follows).
+local quiet = false
 
 --- Call the skin facade's `member` when it has one (the degraded facade lacks some).
 local function paint(member, ...)
@@ -116,7 +120,10 @@ end
 local function hideQuietly()
   local f = FO.frame
   closing = true
-  if f then f:Hide() end
+  if f and f:IsShown() then
+    quiet = true
+    NS.FadeHide(f)
+  end
   closing = false
 end
 
@@ -208,6 +215,7 @@ local function build()
   -- Escape (UISpecialFrames) hides it: Not now. A hide of UIParent (Alt-Z) fires OnHide with the window
   -- still shown, and a hide this file makes itself is not the player's: neither is an answer.
   f:SetScript("OnHide", function(self)
+    if quiet then quiet = false return end   -- the end of this file's own fade-out
     if closing or (self.IsShown and self:IsShown()) then return end
     answer(false)
   end)
@@ -258,7 +266,7 @@ end
 
 local function hidePopup(self)
   local f = FO.frame
-  if f and f:IsShown() then hideQuietly() end
+  if f and NS.FadeShown(f) then hideQuietly() end
   self._shown = nil
 end
 
@@ -297,8 +305,9 @@ local function show(self, what, id, name)
   f.text:SetText(L[shape.text]:format(name))
   f.accept.text:SetText(L[shape.accept])
   f.cancel.text:SetText(L[shape.cancel])
-  if not f:IsShown() then place(f) end
-  f:Show()
+  if not NS.FadeShown(f) then place(f) end
+  quiet = false
+  NS.FadeShow(f)   -- a fade-in, or the reversal of a fade-out under way (FF-2)
   layout(f)
   if f.Raise then f:Raise() end
   return true

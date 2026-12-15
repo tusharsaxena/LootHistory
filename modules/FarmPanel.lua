@@ -681,7 +681,7 @@ function FP:SyncTicker()
   local f = frame
   if not f then return end
   local s = session()
-  local on = f:IsShown() and s ~= nil and s.runningSince ~= nil and not NS.IsStoodDown()
+  local on = NS.FadeShown(f) and s ~= nil and s.runningSince ~= nil and not NS.IsStoodDown()
   f:SetScript("OnUpdate", on and onUpdate or nil)
 end
 
@@ -716,16 +716,18 @@ end
 -- ── show, hide, visibility ───────────────────────────────────────────────────────────────────
 
 -- Hide the frame and its ticker together: the client's OnHide clears the OnUpdate too, but a hide
--- path must not depend on the script running (a hidden frame's OnUpdate is the §7 cost).
+-- path must not depend on the script running (a hidden frame's OnUpdate is the §7 cost). Both the
+-- panel and its docked sessions list fade out (FF-2, LibKa0s#98); the ticker stops at once.
 local function takeDown()
-  frame:Hide()
+  NS.FadeHide(frame)
   frame:SetScript("OnUpdate", nil)
-  if sessions() then sessions():Hide() end
+  if sessions() then NS.FadeHide(sessions()) end
 end
 
+-- A fade-in, or the reversal of a fade-out under way (FF-2); FP:Refresh re-arms the ticker either way.
 local function reveal()
   local f = ensureFrame()
-  f:Show()
+  NS.FadeShow(f)
   FP:Refresh()
   debug("farm panel shown")
 end
@@ -758,7 +760,8 @@ function FP:Toggle()
   return self:Show()
 end
 
-function FP:IsShown() return frame ~= nil and frame:IsShown() end
+-- The LOGICAL state (FF-2, C5): false from the start of a fade-out, so the Toggle reverses it.
+function FP:IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 --- `/lh farm test` / `/lh test farm` (F29): the running sample alone, on or off.
 function FP:ToggleTestSample()
@@ -851,7 +854,7 @@ end
 --- hid once the setting allows it again. `inCombat` is the combat edge, as B:VisibilityAllows takes.
 function FP:ApplyVisibility(inCombat)
   local allows = NS.Browser:VisibilityAllows(inCombat)
-  if frame and frame:IsShown() and not allows then
+  if frame and NS.FadeShown(frame) and not allows then
     takeDown()
     self._hiddenByVisibility = true
     debug("farm panel hidden by visibility")

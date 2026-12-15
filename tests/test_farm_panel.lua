@@ -1195,3 +1195,37 @@ test("FarmPanel: History's lock no longer holds the panel; the mark names the pa
   FP:Hide()
   if not ok then error(err, 0) end
 end)
+
+-- ── the fade (FF-2, LibKa0s#98; standalone-windows *Fading in and out*) ─────────────────────────
+
+local FS = dofile("tests/fade_support.lua")
+
+test("Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant", function()
+  -- red under: FP:Show / FP:Hide (reveal, takeDown) on a bare frame:Show() / Hide(), or FP:IsShown
+  -- reading the frame's own IsShown (a second Toggle mid fade-out would hide it again, not reverse).
+  world(function()
+    FS.assertFades("Farm panel", {
+      frame = win,
+      show = function() FP:Show() end,
+      hide = function() FP:Hide() end,
+      toggle = function() FP:Toggle() end,
+      shown = function() return FP:IsShown() end,
+      rest = select(2, NS.Browser:MasterChrome()),
+    })
+  end)
+end)
+
+test("Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant", function()
+  -- red under: FP:ShowSessions / FP:HideSessions on a bare Show() / Hide(), or FP:SessionsShown reading
+  -- the frame's own IsShown.
+  world(function()
+    FS.assertFades("Farm sessions", {
+      frame = function() return FP:SessionsWindow() end,
+      show = function() FP:Show(); FP:ShowSessions() end,
+      hide = function() FP:HideSessions() end,
+      toggle = function() FP:ToggleSessions() end,
+      shown = function() return FP:SessionsShown() end,
+      rest = select(2, NS.Browser:MasterChrome()),
+    })
+  end)
+end)
