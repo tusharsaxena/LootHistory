@@ -1474,7 +1474,7 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browser_fold.lua (10)
+### test_browser_fold.lua (11)
 
 - History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
 - History fold (characterization): a title-bar drag saves the window's own width and height
@@ -1485,7 +1485,8 @@ Total.
 - History fold: the window is pinned by its top edge, so the title bar stays put
 - History fold: the row is the state; /lh set and a profile switch lay it
 - History fold: no secure children, so the window folds in combat
-- History fold: folded, the mode strip goes with the body and the title badge marks the mode
+- History fold: folded, the mode strip goes with the body and the fold's marker says the mode
+- History fold: the marker follows the mode while folded, and its words come from NS.L
 
 ### test_fade.lua (9)
 
@@ -3111,7 +3112,7 @@ Total.
 - Details fold: a fold never writes the saved geometry; a drag while folded saves the expanded height
 - Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)
 - Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
-- Details fold: folded on a simulation's session, the strip hides and the title badge reads SIM
+- Details fold: folded on a simulation's session, the strip hides and the fold's marker reads SIM
 
 ### test_farm_kills.lua (27)
 
@@ -3996,7 +3997,7 @@ Total.
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browser_fold.lua | 10 |
+| test_browser_fold.lua | 11 |
 | test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
@@ -4101,4 +4102,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3482** |
+| **Total** | **3483** |

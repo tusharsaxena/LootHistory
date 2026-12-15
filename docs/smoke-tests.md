@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 28 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
+| PANEL-1 to 29 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 6 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6) |
@@ -38,13 +38,13 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 41 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 64 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH) |
+| HIST-1 to 66 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
-| DIAG-1 to 33 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
+| DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
 | ICON-1 to 8 | [Vendored icons](#vendored-icons) | both | Every mark the pruned LibKa0s icon folder must still draw (the `LibKa0s icons:` declaration), the History window's lock marks (ICON-7) and the holdings tooltip's container marks (ICON-8) |
 | DEGRADED-1 to 15 | [Degraded install](#degraded-install) | both | LibKa0s missing from the install; the title badge as the only mode marker |
 | LED-1 to 17 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open, the LH-56 location columns, narrow window and export |
@@ -55,8 +55,8 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 40 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
-| PRESET-1 to 14 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 57 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH) |
+| PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
+| FARM-1 to 63 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH) |
 | SIM-1 to 20 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -481,6 +481,16 @@ skin's own. Fail: a stock list on a skinned panel, a row in the wrong face or wi
 list, or a Lua error. Result:
 
 **PANEL-28. Notes keep the row gap above the control under them (LibKa0s#127, RV-LootHistory).** `/lh config` → General → **Filters** → on each of Blacklist, Whitelist and Currency blacklist the description stands one row gap (8 px) above the add box, and **Clear all…** one row gap below the list (both were 6 px). General → **AH price**: the note above the table is spaced as before. **Toasts** → **Presets**: the intro sits a row gap above the **Preset** dropdown, and the last *What it sets* line a row gap above **Apply preset…** / **Stop preview** (both were flush). **Toasts** → **Layout**, an element whose slot has its own wording: the *This slot has its own wording* line sits a row gap above **Use the template here**. Fail: a note touching the control under it, a doubled gap, or a Lua error. Result:
+
+**PANEL-29. The Window tab sets every window's fade (FF-2, LibKa0s#98, options-ui-§24).** Client: both.
+`/lh config` → General → the strip reads Master controls, Capture, Filters, AH price, Interface,
+History, **Window**, Skin, Keybindings (nine tabs, so it wraps to a second line). **Window** holds **Fade
+windows** (ticked), **Fade-in time** and **Fade-out time** (both 0.20s, 0 to 1 in 0.05 steps), each with
+its tooltip. Untick **Fade windows** → both sliders gray; tick it → they come back. `/lh get
+settings.windowFade.fadeIn` → 0.2; set it to 1.00 → `/lh show` takes a full second to appear. The tab's
+**Defaults** → on, 0.20, 0.20. Fail: a tab out of that order, words that differ from another Ka0s
+addon's Window tab, sliders live while off, a length that does not take, or a Lua error.
+Result:
 
 ## Profiles
 
@@ -1497,7 +1507,25 @@ the History window shows the amber TEST MODE strip under its title bar. Fold it 
 the body and a red **TEST MODE** word sits beside the title. Expand → the strip is back and the word
 gone. `/lh test` off, `/lh sim start loot` → the same with the cyan strip and a **SIM** word. Fail: a
 strip left floating under a folded bar, no marker while folded, both a strip and a word expanded, or a
-Lua error.
+Lua error. (FF-3, 2026-12-15: the word is now the fold's own marker, in the strip's amber or cyan rather
+than red; HIST-66 checks it.)
+Result:
+
+**HIST-65. The History window fades in and out (FF-2, LibKa0s#98).** Client: both. With the master opacity (Master controls) at 0.6, `/lh show` → it fades in over about 0.2 s; `/lh hide` (or its close mark) → it fades out and is gone. `/lh toggle` quickly, twice → the
+fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. Shown, it rests at the master opacity, never brighter; Escape mid fade-in closes it at once. **General visibility** set to hide it fades it out too.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
+**HIST-66. The folded window's mode word is the fold's marker (FF-3, WidgetsHeader 6).** Client: both.
+`/lh test`, fold the History window → **TEST MODE** sits after the title in the test strip's amber
+(the skin's own strip color, not red), and no amber strip under the bar. With it folded, `/lh test` off
+→ the word goes; on again → it comes back, still folded. Expand → the strip, no word. `/lh test` off,
+`/lh sim start loot`, fold → **SIM** in the sim strip's cyan; `/lh sim stop` → the word goes. Switch
+skin (General → Skin) while folded in test mode → the word takes the new skin's strip color. Fail: two
+words, a word expanded, a strip folded, a word that outlives its mode, or a Lua error.
 Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
@@ -1999,6 +2027,13 @@ debug on` → after `[Debug] logging enabled` and the `[Init]` line, the console
 registered` and `[State] dependencies: price providers: …; latch: LibKa0s-Lifecycle-1.0`, each once,
 written at the enable although login ran them with logging off. `/lh debug off`, `/lh debug on` →
 neither line again. Result: pass (owner-marked 2026-10-10)
+
+**DIAG-34. The library's windows fade at this addon's Window settings (FF-2, LibKa0s#98).** Client:
+both. `/lh debug` → the debug console fades in; `/lh debug` again → it fades out. The History window's
+**Export** → the export window fades in, its close fades it out. `/lh sim` → the sim panel fades in; its
+close fades it out. Settings → General → **Window** → **Fade windows** off → each of them shows and hides
+at once. Fail: a library window that ignores the Window tab, or a Lua error.
+Result:
 
 ## Ledger and holdings
 
@@ -3477,6 +3512,14 @@ is as you had it. `/lh toast test` → the toasts wear the default look. Delete 
 slot still empty after the apply, any customized value kept, a leave or a close putting the old setup
 back, the Alerts row changed, or a Lua error. Result: PASS (owner, 2026-12-07)
 
+**PRESET-15. The toast preset picker fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh toast preset` → it fades in over about 0.2 s; **Not now** → it fades out and is gone. `/lh toast preset` quickly, twice → the
+fade turns back and the window ends shown, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. A fade-out of its own is not a close: the first-run memory is written only by Not now, Apply or Escape.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
 ## Farm mode
 
 The farm session (#39, spec `docs/superpowers/specs/2026-11-27-39-farm-mode-design.md`, runtime
@@ -4033,7 +4076,7 @@ it was; expand → the size you chose. Drag it folded, expand → same size, its
 Switch profiles → the other profile's state; back → folded. With `/lh sim start` running and a
 simulated session's Details open, fold it → the cyan strip goes and a **SIM** word sits beside the
 title; expand → the strip is back. Fail: a size lost, a state shared across profiles, no marker while
-folded, or a Lua error.
+folded, or a Lua error. (FF-3, 2026-12-15: the word is now the fold's own marker; FARM-63 checks it.)
 Result:
 
 **FARM-57. The farm panel keeps its own small view (MIN-LH, ruling D5).** Client: both. Start a session
@@ -4042,6 +4085,53 @@ the gear and the close, and no second mark reading **Minimize window**. Click th
 panel's small view (the HUD and the action row), as before, its mark now the enlarge art (**Expand the
 panel**); click again → the full panel. Fail: a second minimize mark on the panel, a panel folded to its
 title bar alone, or a Lua error.
+Result:
+
+**FARM-58. The farm panel fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh farm start` (with **Show the panel when a session starts** on) → it fades in over about 0.2 s; its close mark → it fades out and is gone. `/lh farm` quickly, twice → the
+fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. Its sessions list, if open, fades out with it.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
+**FARM-59. The sessions list fades in and out (FF-2, LibKa0s#98).** Client: both. On the farm panel, the **Sessions** button → it fades in over about 0.2 s; the button again → it fades out and is gone. The button quickly, twice → the
+fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
+**FARM-60. The Details window fades in and out (FF-2, LibKa0s#98).** Client: both. With a session running, the farm panel's **Details** → it fades in over about 0.2 s; **Details** again (the button unpresses) → it fades out and is gone. **Details** quickly, twice → the
+fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
+**FARM-61. The session summary fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh farm finish` on a session with loot → the summary → it fades in over about 0.2 s; its close mark → it fades out and is gone. Reopen it from the sessions list and close it quickly, twice → the
+fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
+times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+Fail: a window that pops in or out at full strength with the fade on, one that lingers after
+its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
+fade at 0 s or with the fade off, or a Lua error.
+Result:
+
+**FARM-62. The instance offer fades, and its answers are the player's alone (FF-2, LibKa0s#98).**
+Client: both. With the instance offer on (Settings → Farm), enter a dungeon → the offer fades in. Leave
+the instance before answering → it fades out and, entering it again, it asks again (a fade-out of its own
+is not **Not now**). Press Escape on it → it closes and the same instance does not ask again; its close
+mark is the same. With **Fade windows** off → it shows and hides at once. Fail: an offer that counts its
+own fade-out as an answer, an Escape that is not Not now, or a Lua error.
+Result:
+
+**FARM-63. The Details window's folded mode word is the fold's marker (FF-3, WidgetsHeader 6).** Client:
+both. `/lh sim start farm`, open a simulated session's Details, fold it → **SIM** after the title in the
+sim strip's cyan, the strip gone; expand → the strip back, no word. `/lh test`, open a sample session's
+Details, fold → **TEST MODE** in amber. A real session's Details folded → no word. Fail: two words, a
+word on a real session, a strip under the folded bar, or a Lua error.
 Result:
 
 ## Simulator
@@ -4681,7 +4771,6 @@ and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark o
 
 **SKIN-54. The picker's preview is test mode (R6-PV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND6/`, the lead's calls 1 and 2, the owner's images 62, 63 and 66).** With test mode off and the History window closed, `/lh skin` → test mode turns on, the History window opens with its sample rows and the TEST MODE strip, and the picker stays in front of it; the eye is lit, and its tooltip says test mode is on. Click the eye → test mode turns off and the History window closes, the eye dims and its tooltip says off; click it again → test mode and the window come back. Press **Escape** → the picker closes, test mode is off and the History window is closed. Repeat with each other close: the close mark, **Apply**, the gear (the settings panel opens; test mode is off and the History window closed), and `/lh disable` while the picker is up (then `/lh enable`) → each time back as it was. While the picker is up, `/lh config` → General → the Master controls **Test mode** box follows the eye, and the minimap button's tooltip says the same. Then `/lh show` (test mode off) and `/lh skin` → test mode stays off and the eye is dim; click the eye on and off → the History window stays open; close the picker → the window is still open, test mode off. Then `/lh test` (on) and `/lh skin` → test mode stays on, the eye lit; click the eye (off) and close the picker → test mode is on again. Then, with test mode on, close the History window, `/lh skin` → the window stays closed; click the eye (off) and close the picker → test mode is on again and the History window is closed (R6-PV review fix). Then, with both off, `/lh skin` (test mode on, the window open), enter combat while the picker is up (test mode ends), close the picker → the History window closes. Fail: test mode or the History window left on after any close, a window the player had open closed by the picker, an eye that only ever turns test mode on, a picker under the History window, the checkbox or the minimap tooltip disagreeing with the eye, or a Lua error. Result:
 
-
 **SKIN-55. The ledger reset prompt's headings follow the skin (SD-SK-LH.3; the owner's U-7 of Ka0sAddonsCommonTasks `docs/2026-11-20-SKIN_DEFAULTS_AUDIT/`, LibKa0s#97).** Log in on the schema 10 file LED-5 uses → about five seconds in, the "Loot History has become a full ledger" prompt opens; its four headings (the first line, **Recommended**, **If you keep it** and **If you reset**) are the gold they always were. Press Escape (the prompt is asked again next time). `/lh skin` → pick **High Contrast** → **Apply**, then `/reload` → the prompt opens again and its four headings are drawn in the skin's tooltip-title color, easy to read on the dark popup, with the record count still in the second paragraph. Press Escape, `/lh skin` → **Ka0s Default** → **Apply**, `/reload` → the headings are gold again. Fail: a heading hard to read on the dark popup, a heading still gold under High Contrast, a missing record count, or a Lua error. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
 
@@ -4973,6 +5062,12 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the fade and the folded mode marker (FF-2 and FF-3, LibKa0s#98, Ka0sAddonsCommonTasks
+`docs/2026-12-15-FADE_AND_FOLDED_MARKER/`, 2026-12-15), awaiting the owner, on both clients, each new:
+PANEL-29 (the Window tab), HIST-65, DIAG-34, FARM-58 to FARM-62 and PRESET-15 (each window's fade in, fade
+out, double-toggle reversal, 0 s and off), and HIST-66 and FARM-63 (the fold's own mode word). HIST-64
+and FARM-56 now expect the fold's marker in the strip's color.
 
 Added by the test and sim mode re-look of 2026-12-14 (docs/test-sim/2026-12-14/), awaiting the owner, on
 both clients: TM-6, new (the 2026-12-13 batch's features in test mode), TOAST-41, new (the edge state's
