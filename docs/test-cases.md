@@ -1,7 +1,5 @@
 # Test Cases
 
-The full inventory of every headless test case in this repo, grou# Test Cases
-
 The full inventory of every headless test case in this repo, grouped by the suite file it
 lives in. The `## Totals` table below counts the cases that run: its **Total** is the
 authoritative pass count, and the README test badge and any count quoted in the docs must equal
@@ -1489,6 +1487,18 @@ Total.
 - History fold: no secure children, so the window folds in combat
 - History fold: folded, the mode strip goes with the body and the title badge marks the mode
 
+### test_fade.lua (9)
+
+- Window tab: General carries the library's three fade rows, in order, at the profile's paths
+- Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua
+- Window tab: the tab sits after History and before the Skin tab
+- Window tab: the fader reads the profile at every show; the sliders gray while the fade is off
+- History window: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
+- History window: the General visibility setting's hide fades out
+- History window: the master opacity is the resting alpha a fade-in ends at, and follows a change
+- History window: Escape mid fade-in or a bare Hide ends the fade; the next show fades in afresh
+- Library windows: the debug console fades at this addon's Window settings
+
 ### test_browsertable_testmode.lua (10)
 
 - Test mode: ticking the box enters test mode and opens the History window
@@ -2434,7 +2444,7 @@ Total.
 - Skin seam: the appearance keys default to the client's skin, as two Appearance rows
 - Skin seam: the skin row's values are every registered skin, in the library's order
 - Skin seam: /lh set refuses a skin that is not registered and applies one that is
-- Skin seam: Appearance sits after History and before Keybindings
+- Skin seam: Appearance sits after History and the Window tab, before Keybindings
 - Skin seam: one tab pick is one effective SetChoice, one repaint and no reload
 - Skin seam: another addon's copy to every Ka0s addon repaints LootHistory once
 - Skin seam: a profile switch applies the new profile's skin first, window built or not
@@ -2962,7 +2972,7 @@ Total.
 - Farm: StorageStats estimates every saved and open session; Database:StorageStats carries it
 - Farm: Pause after idle re-arms the ticker; Pause when AFK off resumes an AFK pause
 
-### test_farm_offer.lua (30)
+### test_farm_offer.lua (32)
 
 - FarmOffer: entering each instanced kind asks to start a session; outside an instance never asks
 - FarmOffer: PLAYER_ENTERING_WORLD inside an instance asks too (a login or a reload inside one)
@@ -2994,8 +3004,10 @@ Total.
 - FarmOffer: this module's own hide and a UIParent hide are not answers
 - FarmOffer: the offer shows in combat (nothing on it is protected)
 - FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master
+- FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
+- FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
-### test_farm_panel.lua (44)
+### test_farm_panel.lua (46)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
 - FarmPanel: minimize swaps the mark's art and tip, persists, and a title double-click flips it
@@ -3041,8 +3053,10 @@ Total.
 - FarmPanel: the HUD's boxes, chips, badge and switch explain themselves (F23)
 - FarmPanel: the tables' headers and rows explain themselves (F23)
 - FarmPanel: History's lock no longer holds the panel; the mark names the panel's own lock (F67)
+- Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
+- Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 
-### test_farm_details.lua (41)
+### test_farm_details.lua (43)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list
@@ -3085,6 +3099,8 @@ Total.
 - farm details: the Export button opens the modal titled for the shown tab
 - farm details: This tab exports the seven tabs' rows in display order; All tabs is a seven-table book
 - farm details: Log export reads FD.LogEntry and leaves the list's logCtx untouched
+- Farm Details: shows fade in, hides fade out, the panel's double toggle reverses, 0 s and off are instant
+- Farm summary: shows fade in, hides fade out, a reshow reverses, 0 s and off are instant
 
 ### test_farm_details_fold.lua (8)
 
@@ -3329,7 +3345,7 @@ Total.
 - ToastPresets: the golden render holds both clients, and each client's money draws Held by container only with a warband bank (#52 F93, PL1)
 - ToastPresets: the golden render puts the profile's own feeds back (#52 F94)
 
-### test_toast_preset_picker.lua (18)
+### test_toast_preset_picker.lua (20)
 
 - Preset picker: due while presetPickerSeen is false and the addon stands up
 - Preset picker: it shows when due, and the skin picker waits behind it
@@ -3349,6 +3365,8 @@ Total.
 - Preset picker: the gear marks it seen and opens Settings, with no skin picker
 - Preset picker: a switch restores into the profile it opened on, then offers the new one
 - Preset picker: a reset profile takes it down without a restore and offers it again
+- Preset picker: it fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
+- Preset picker: the end of its own fade-out is not a close, and it holds nothing while it goes
 
 ### test_toast_blizz.lua (8)
 
@@ -3979,6 +3997,7 @@ Total.
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
 | test_browser_fold.lua | 10 |
+| test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_debuglog.lua | 21 |
@@ -4039,9 +4058,9 @@ Total.
 | test_debug_coverage.lua | 25 |
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
-| test_farm_offer.lua | 30 |
-| test_farm_panel.lua | 44 |
-| test_farm_details.lua | 41 |
+| test_farm_offer.lua | 32 |
+| test_farm_panel.lua | 46 |
+| test_farm_details.lua | 43 |
 | test_farm_details_fold.lua | 8 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 43 |
@@ -4052,7 +4071,7 @@ Total.
 | test_toast_item_icon.lua | 12 |
 | test_toast_presets.lua | 21 |
 | test_toast_render.lua | 3 |
-| test_toast_preset_picker.lua | 18 |
+| test_toast_preset_picker.lua | 20 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
 | test_panel_toast_layout.lua | 47 |
@@ -4082,4 +4101,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3465** |
+| **Total** | **3482** |

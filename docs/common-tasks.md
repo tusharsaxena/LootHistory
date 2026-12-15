@@ -317,6 +317,20 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
   old post-1.0.0 TODO in `modules/Browser.lua` pointed at; the History window's chrome reads it
   since LH-02.
 
+### Windows: show and hide through the fader
+
+- Every standalone window and HUD display this addon owns shows with `NS.FadeShow(frame)` and hides
+  with `NS.FadeHide(frame)` (`core/WidgetsSetup.lua`, over LibKa0s#98's `W.FadeShow`/`W.FadeHide`),
+  never a bare `Show`/`Hide`, so the General page's **Window** tab (`settings.windowFade`) governs it.
+  A toggle, and any "is it open" read, uses `NS.FadeShown(frame)`, the logical state: a window fading
+  out is still `IsShown()` but already closed. A window with its own resting alpha sets it with
+  `NS.FadeRest(frame, a)` (the History window's master opacity), never `SetAlpha` alone.
+- A fade-out does the real `Hide` when it ends, so an `OnHide` that treats a hide as the player's
+  answer (the instance offer, the preset picker) marks its own quiet hide first and skips that
+  `OnHide` (`quiet` in `modules/FarmOffer.lua` and `settings/ToastPresetPicker.lua`).
+- Rows, icons and bars inside a display, and the toast feeds' cards (the library's Feed rows), are
+  not windows and never fade.
+
 ### Options UI: Blizzard canvas, never AceConfigDialog
 
 - The settings panel is a Blizzard `Settings.RegisterCanvasLayoutCategory` parent (the landing page)

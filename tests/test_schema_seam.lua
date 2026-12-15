@@ -448,6 +448,9 @@ settings.tooltip.totalMin2 | bool | true | nil | nil | nil
 settings.tooltip.warband | bool | true | nil | nil | nil
 settings.trackLedger | bool | true | nil | nil | nil
 settings.visibility | string | "always" | nil | nil | nil
+settings.windowFade.fade | bool | true | nil | nil | nil
+settings.windowFade.fadeIn | number | 0.2 | 0 | 1 | 0.05
+settings.windowFade.fadeOut | number | 0.2 | 0 | 1 | 0.05
 settings.windowFolded | bool | false | nil | nil | nil
 settings.windowLocked | bool | false | nil | nil | nil
 settings.windowScale | number | 1 | 0.6 | 1.6 | 0.05

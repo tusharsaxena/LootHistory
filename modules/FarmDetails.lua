@@ -1097,7 +1097,7 @@ function FD:Open(ref)
   end
   local f = ensureDetails()
   f.ref, f.lastId = ref, nil
-  f:Show()
+  NS.FadeShow(f)   -- through the fader (FF-2, LibKa0s#98)
   self:Refresh()
   debug("farm details shown (%s, %s)", ref.store, tostring(ref.id or "open"))
 end
@@ -1375,7 +1375,7 @@ function FD:OpenSummary(ref)
   end
   local f = ensureSummary()
   f.ref = ref
-  f:Show()
+  NS.FadeShow(f)   -- through the fader (FF-2, LibKa0s#98)
   self:RefreshSummary()
   debug("farm summary shown (%s, #%s)", ref.store, tostring(ref.id))
 end
@@ -1399,27 +1399,29 @@ function FD:SummaryWindow() return summary end
 -- ── show, hide, the master rows ──────────────────────────────────────────────────────────────
 
 function FD:HideSummary()
-  if summary then summary:Hide() end
+  if summary then NS.FadeHide(summary) end
 end
 
 --- Hide both windows (their close marks, the stand-down's Hide step).
 function FD:Hide()
-  if details then details:Hide() end
+  if details then NS.FadeHide(details) end
   self:HideSummary()
 end
 
-function FD:IsShown() return details ~= nil and details:IsShown() end
+-- The LOGICAL state (FF-2, C5): false from the start of a fade-out, so the panel's Details toggle
+-- reverses one.
+function FD:IsShown() return details ~= nil and NS.FadeShown(details) end
 
 --- Hide the Details window alone (the panel's Details toggle, F5); the summary stays.
 function FD:HideDetails()
-  if details then details:Hide() end
+  if details then NS.FadeHide(details) end
 end
 
 --- A visibility edge (`inCombat`, as B:VisibilityAllows takes) or a settings change: a window the
 --- setting no longer allows goes. Only ever hides, as on the History window.
 function FD:ApplyVisibility(inCombat)
   if NS.Browser:VisibilityAllows(inCombat) then return end
-  if (details and details:IsShown()) or (summary and summary:IsShown()) then
+  if (details and NS.FadeShown(details)) or (summary and NS.FadeShown(summary)) then
     debug("farm windows hidden by visibility")
     self:Hide()
   end

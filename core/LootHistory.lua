@@ -35,6 +35,10 @@ function addon:OnInitialize()
   -- owner registered at file load, before AceDB, and has worn Ka0s Default since. Before any
   -- page or window is built, so the first paint is already the profile's skin.
   NS.ApplySkinChoice()
+  -- The fade's settings (LibKa0s#98, options-ui-§24): the fader reads the profile's
+  -- `settings.windowFade` at every show and hide (core/WidgetsSetup.lua). After NS:InitDB, before any
+  -- window or page is built.
+  NS.RegisterFade()
   -- The "Keep history for" confirm's baseline: the stored retention is the confirmed one.
   if NS.Schema and NS.Schema.SyncRetention then NS.Schema:SyncRetention() end
   if NS.Schema and NS.Schema.Register then NS.Schema:Register() end

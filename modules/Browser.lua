@@ -1157,7 +1157,8 @@ function B:ApplyChrome(f, windowScale)
   if not f then return end
   local scale, alpha = B:MasterChrome()
   f:SetScale(scale * (windowScale or 1.0))
-  f:SetAlpha(alpha)
+  -- The opacity is the window's resting alpha (FF-2): its fader's, so a fade ends at it.
+  NS.FadeRest(f, alpha)
 end
 
 --- The stored General visibility mode, "always" when nothing is stored yet.
@@ -1203,12 +1204,12 @@ end
 --- the pull" reads as the choice it was (debug-logging-§8, state edges). An edge that changes
 --- nothing logs nothing.
 function B:ApplyVisibility(inCombat)
-  if frame and frame:IsShown() and not B:VisibilityAllows(inCombat) then
+  if frame and NS.FadeShown(frame) and not B:VisibilityAllows(inCombat) then
     if NS.State.debug and NS.Debug then
       NS.Debug("UI", "window hidden by visibility=%s (%s)", tostring(visibilityMode()),
         inCombat == nil and "setting changed" or ("combat=" .. tostring(inCombat)))
     end
-    frame:Hide()
+    NS.FadeHide(frame)
   end
 end
 
@@ -1230,7 +1231,8 @@ function B:Show()
     return
   end
   local f = EnsureFrame()
-  f:Show()
+  -- Through the fader (FF-2, LibKa0s#98): a fade-in, or the reversal of a fade-out under way.
+  NS.FadeShow(f)
   -- Eager-build the History pane so the table attaches and matchCount is fresh — the shared footer
   -- (issue #13) then reads correctly even when the window opens straight onto the Insights tab.
   BuildPane("History")
@@ -1245,14 +1247,15 @@ function B:Hide()
   -- path; this call only covers the case where the frame was never built.
   NS.CloseMenu()
   if NS.BrowserTable and NS.BrowserTable.HideMenu then NS.BrowserTable:HideMenu() end
-  if frame then frame:Hide() end
+  -- A fade-out (FF-2); the real Hide, and the OnHide hook above, run when it ends.
+  if frame then NS.FadeHide(frame) end
 end
 
 function B:Toggle()
   -- Routed through B:Show rather than f:Show, so the visibility refusal covers the toggle and the
   -- minimap click too. Only the frame that already exists can be hidden, so a refused open never
-  -- builds one.
-  if frame and frame:IsShown() then frame:Hide() else B:Show() end
+  -- builds one. The LOGICAL state (FF-2, C5): a press during a fade-out reverses it.
+  if frame and NS.FadeShown(frame) then B:Hide() else B:Show() end
 end
 
 -- The History window frame (or nil if never built). Lets sibling modules (e.g. Export) anchor

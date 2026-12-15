@@ -373,9 +373,37 @@ local ROWS = {
     tooltip = "Whether the first-run toast preset picker was closed on this profile." },
 }
 
---- The rows, in declaration order (declaration order IS the layout: options-ui-§7).
+-- ── General ▸ Window ──
+-- The fade (LibKa0s#98, standard v2.133.0 options-ui-§24; FF-2 of Ka0sAddonsCommonTasks
+-- docs/2026-12-15-FADE_AND_FOLDED_MARKER, calls C1 and C2): Fade windows and displays, Fade-in
+-- duration (s) and Fade-out duration (s), COMPOSED by the library (O.FadeRows) and never reworded:
+-- the labels, tooltips, range and step are its own. The paths are this addon's,
+-- `settings.windowFade.fade|fadeIn|fadeOut`, profile-scoped and additive (defaults\Profile.lua), and
+-- core\WidgetsSetup.lua's NS.RegisterFade points the fader at the same table, so a write takes at
+-- the next show or hide and the two sliders gray while the fade is off (the rows' `owner`, the
+-- Options instance's addonName). The tab sits after History and before Appearance (the Skin tab),
+-- the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
+-- are stamped here. A degraded install's Options stub composes no rows; the stored values remain.
+local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs" }
+local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General" })
+for _, row in ipairs(WINDOW_ROWS) do
+  row.widget = row.type == "bool" and "CheckBox" or "Slider"
+  row.fmt = FADE_FMT[row.key]
+  row.default = PD.settings.windowFade[row.key]
+end
+
+--- The rows, in declaration order (declaration order IS the layout: options-ui-§7). The Window tab's
+--- composed rows go in after History's, before Appearance's, the strip's order.
 function SG.Rows()
   local out = {}
-  for i, row in ipairs(ROWS) do out[i] = row end
+  local placed = false
+  for _, row in ipairs(ROWS) do
+    if not placed and row.group == "Appearance" then
+      for _, w in ipairs(WINDOW_ROWS) do out[#out + 1] = w end
+      placed = true
+    end
+    out[#out + 1] = row
+  end
+  if not placed then for _, w in ipairs(WINDOW_ROWS) do out[#out + 1] = w end end
   return out
 end

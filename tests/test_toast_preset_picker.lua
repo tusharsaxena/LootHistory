@@ -395,3 +395,33 @@ test("Preset picker: a reset profile takes it down without a restore and offers 
   assertEqual(NS.ToastPresetPicker.state.snap, nil)
   assertFalse(testMode(), "the test mode it found is back")
 end))
+
+-- ── the fade (FF-2, LibKa0s#98; standalone-windows *Fading in and out*) ─────────────────────────
+
+local FS = dofile("tests/fade_support.lua")
+
+test("Preset picker: it fades in and out, a reshow mid fade-out reverses, 0 s and off are instant", around(function()
+  -- red under: show() or hideQuietly() on a bare Show() / Hide(), or NS.ToastPresetPickerHolding
+  -- reading the frame's own IsShown (the skin picker held behind a picker already going).
+  FS.assertFades("Preset picker", {
+    frame = frame,
+    show = function() NS.ShowToastPresetPicker() end,
+    hide = function() NS.HideToastPresetPicker() end,
+    shown = function() return NS.FadeShown(frame()) end,
+  })
+end))
+
+test("Preset picker: the end of its own fade-out is not a close, and it holds nothing while it goes", around(function()
+  -- red under: an OnHide that reads `closing` alone (the fade-out's later real Hide would run the
+  -- close: the simplest preset applied, the latch marked), or a Holding read of the raw IsShown.
+  NS.ShowToastPresetPicker()
+  FS.live(function()
+    NS.HideToastPresetPicker()
+    assertTrue(frame():IsShown(), "fading out")
+    assertFalse(NS.ToastPresetPickerHolding(), "holding nothing while it fades out")
+    FS.W.FadeStep(0.25)
+    assertFalse(shown())
+    frame():__fire("OnHide")   -- the client runs OnHide after the fade-out's real Hide
+  end)
+  assertEqual(NS.Schema:Get(SEEN), false, "the real Hide closed nothing: not marked seen")
+end))

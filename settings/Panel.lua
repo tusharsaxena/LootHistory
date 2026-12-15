@@ -672,6 +672,10 @@ local GENERAL_TABS = {
   { key = "AH price" },
   { key = "Interface" },
   { key = "History" },
+  -- options-ui-§24: the Window tab (LibKa0s#98, FF-2), the fade's three composed rows, after the
+  -- schema-drawn tabs and before Skin and Keybindings. Nine labels with it: one past §13's SHOULD
+  -- of eight, so the strip wraps to a second row, which §13 makes the MUST for this case.
+  { key = "Window" },
 }
 
 -- skinning-§3: the Skin tab, after History and before Keybindings, which stays last. The
@@ -681,7 +685,8 @@ local GENERAL_TABS = {
 -- every other setting; the tab calls Skin:SetChoice first, so the live repaint is the library's and
 -- the rows' onChange finds nothing left to apply. The tab is the group of the two skipRender rows
 -- (settings/Schema.lua). On the degraded path the stub's entry draws nothing, and the tab is still
--- there. Eight tabs, the options-ui-§13 budget.
+-- there. Nine tabs with Window (options-ui-§24): one past the options-ui-§13 SHOULD of eight, so
+-- the strip wraps.
 do
   local at = O.AppearanceTab({ owner = NS.Skin and NS.Skin.owner, get = NS.SkinChoice, set = NS.WriteSkinChoice })
   GENERAL_TABS[#GENERAL_TABS + 1] = { key = at.key, label = at.label, tooltip = at.tooltip, build = at.render }
