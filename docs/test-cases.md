@@ -1346,7 +1346,7 @@ Total.
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 
-### test_browser_filterbar.lua (28)
+### test_browser_filterbar.lua (29)
 
 - filter bar: a bar button's tooltip is attached above the button
 - flat button: the mark and its label center as one group, the label alone centered without it (R8-LH2)
@@ -1375,6 +1375,7 @@ Total.
 - Browser: BrowserViews.lua loads between Browser.lua and BrowserFilterBar.lua, helpers intact
 - farm bar layout: two rows, packed from the left, Save / Reset / Clear and Export at the right, at the floor and wide (R8-LH3)
 - farm bar: Save / Reset / Clear are three equal buttons over Export's span, the History grid's block (R8B-LH1)
+- farm bar: row 1's Search takes the spare width, Min. time ending one gap before Save (R8B-LH2)
 - farm bar: History -> Farm -> History puts the grid back; the farm-only controls hide off the farm tabs (R8-LH3)
 
 ### test_teststrip.lua (8)
@@ -4003,7 +4004,7 @@ Total.
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
 | test_browser.lua | 83 |
-| test_browser_filterbar.lua | 28 |
+| test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
@@ -4112,4 +4113,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3493** |
+| **Total** | **3494** |

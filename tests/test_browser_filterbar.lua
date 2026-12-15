@@ -614,14 +614,13 @@ test("farm bar layout: two rows, packed from the left, Save / Reset / Clear and 
         or "search,date,zone,char,mintime", label .. ": row 1's order")
       assertEqual(table.concat(rows[2].keys, ","), "measureLabel,measure,basisLabel,basis,hint")
       assertEqual(L.keys.group == true, withGroup, label .. ": Group only on Farm")
-      assertTrue(L.w.search >= B._SEARCH_MIN and L.w.search <= B._SEARCH_MAX, label .. ": Search between its floor and cap")
+      assertTrue(L.w.search >= B._SEARCH_MIN, label .. ": Search at least its floor")
       assertTrue(L.w.export >= B._EXPORT_MIN, label .. ": Export at least its floor")
       assertEqual(L.w.measure, 3 * B._SEG_W); assertEqual(L.w.basis, 2 * B._SEG_W)
       assertTrue(L.w.hint >= 40, label .. ": the hint has room")
     end
   end
   local wide = farmLayout(true, 1388)
-  assertEqual(wide.w.search, B._SEARCH_MAX, "wide: Search at its cap, the spare between Min. time and Save")
   assertEqual(wide.x.hint + wide.w.hint + B._FILTER_GAP, wide.x.export, "the hint fills up to Export")
   assertTrue(B:ToolbarSpan() + 8 + B._EXPORT_MIN >= B._rowMin(B.FarmBarRows(true)[1], B._filterWidths(function() return 0 end), { measureLabel = 50, basisLabel = 32 }),
     "the window floor fits the farm row 1")
@@ -645,6 +644,25 @@ test("farm bar: Save / Reset / Clear are three equal buttons over Export's span,
         assertEqual(L.w[k], grid.w[k], label .. ": " .. k .. " as wide as on the History grid")
       end
     end
+  end
+end)
+
+test("farm bar: row 1's Search takes the spare width, Min. time ending one gap before Save (R8B-LH2)", function()
+  -- red under: Search capped (380 px), leaving a hole between Min. time and Save on a wide window.
+  local G = B._FILTER_GAP
+  for _, barW in ipairs({ B:MinWidth() - 12, 1388, 1660 }) do
+    local farm = farmLayout(true, barW)
+    local ins = farmLayout(false, barW)
+    for _, c in ipairs({ { farm, "Farm" }, { ins, "Farm Insights" } }) do
+      local L, label = c[1], c[2] .. " at " .. barW
+      assertEqual(L.x.mintime + L.w.mintime + G, L.x.save, label .. ": Min. time ends one gap before Save")
+      assertTrue(L.w.search >= B._SEARCH_MIN, label .. ": Search at least its floor")
+      assertEqual(L.x.hint + L.w.hint + G, L.x.export, label .. ": the hint ends one gap before Export")
+      for _, k in ipairs({ "search", "date", "zone", "char", "mintime", "save", "reset", "clear" }) do
+        assertTrue(L.x[k] >= 0 and L.x[k] + L.w[k] <= barW, label .. ": " .. k .. " inside the bar")
+      end
+    end
+    assertEqual(ins.w.search, farm.w.search + farm.w.group + G, "at " .. barW .. ": Farm Insights' Search takes Group's room too")
   end
 end)
 

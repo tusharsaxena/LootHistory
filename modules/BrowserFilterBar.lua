@@ -277,22 +277,23 @@ end
 
 -- ── The farm tabs' two rows (R8-LH3, owner Option A) ─────────────────────────────────────────
 -- Farm and Farm Insights lay the bar out by rows of their own (a spec's `barRows`), every other tab
--- keeps the grid below. A row is `{ keys, flex, flexMax, right }`: `keys` packed from the left with
--- no holes (the flexible one, `flex`, as wide as the row leaves, from its floor to `flexMax`, nil for
--- no cap), then `right` packed against the bar's right edge. Row 1 is the filters and Save / Reset /
--- Clear, row 2 the Measure and Basis switches, the hint and Export. Farm Insights has no list to
--- group, so its row 1 leaves Group out.
+-- keeps the grid below. A row is `{ keys, flex, right }`: `keys` packed from the left with no holes
+-- (the flexible one, `flex`, as wide as the row leaves, never under its floor), then `right` packed
+-- against the bar's right edge, so each row's left block ends one gap before its right one (R8B-LH2:
+-- row 1's Search takes all the spare, no cap, so Min. time ends one gap before Save). Row 1 is the
+-- filters and Save / Reset / Clear, row 2 the Measure and Basis switches, the hint and Export. Farm
+-- Insights has no list to group, so its row 1 leaves Group out.
 -- Save / Reset / Clear and Export are one block (R8B-LH1, owner shot 35): three equal buttons side by
 -- side over Export, which spans exactly their width. The block is the History grid's at the same bar
 -- width (filterBarLayout below: Export's width, split three ways), so it is identical across tabs.
-local SEG_W, SEARCH_MAX, HINT_MIN = 56, 380, 40
+local SEG_W, HINT_MIN = 56, 40
 local FARM_ROW2 = { keys = { "measureLabel", "measure", "basisLabel", "basis", "hint" }, flex = "hint",
                     right = { "export" } }
 local function farmRows(withGroup)
   local row1 = { "search", "date", "zone", "char" }
   if withGroup then row1[#row1 + 1] = "group" end
   row1[#row1 + 1] = "mintime"
-  return { { keys = row1, flex = "search", flexMax = SEARCH_MAX, right = { "save", "reset", "clear" } },
+  return { { keys = row1, flex = "search", right = { "save", "reset", "clear" } },
            FARM_ROW2 }
 end
 --- A farm tab spec's `barRows`: Farm's with Group, Farm Insights' without.
@@ -341,7 +342,6 @@ local function rowsLayout(widths, barW, rows, labelW)
     local flexW = rowWidth(widths, labelW, row.flex)
     local spare = barW - rowMin(row, widths, labelW, blockW)
     if spare > 0 then flexW = flexW + spare end
-    if row.flexMax then flexW = math.min(flexW, math.max(row.flexMax, rowWidth(widths, labelW, row.flex))) end
     local cursor = 0
     for _, k in ipairs(row.keys) do
       w[k] = (k == row.flex) and flexW or rowWidth(widths, labelW, k)
@@ -434,7 +434,7 @@ end
 
 B._filterWidths, B._DD_PAD, B._SEARCH_MIN = filterWidths, DD_PAD, SEARCH_MIN
 B._filterBarLayout, B._FILTER_GAP = filterBarLayout, GAP
-B._SEG_W, B._SEARCH_MAX = SEG_W, SEARCH_MAX
+B._SEG_W = SEG_W
 
 --- The layout for `spec` on a bar `barW` wide, as { x, w, y, keys }: the spec's own `barRows`
 --- (the farm tabs, R8-LH3), else the grid. Pure given the widths.
