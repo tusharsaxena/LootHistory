@@ -484,9 +484,9 @@ list, or a Lua error. Result:
 
 **PANEL-29. The Window tab sets every window's fade (FF-2, LibKa0s#98, options-ui-§24).** Client: both.
 `/lh config` → General → the strip reads Master controls, Capture, Filters, AH price, Interface,
-History, **Window**, Skin, Keybindings (nine tabs, so it wraps to a second line). **Window** holds **Fade
-windows** (ticked), **Fade-in time** and **Fade-out time** (both 0.20s, 0 to 1 in 0.05 steps), each with
-its tooltip. Untick **Fade windows** → both sliders gray; tick it → they come back. `/lh get
+History, **Window**, Skin, Keybindings (nine tabs, so it wraps to a second line). **Window** holds **Fade windows and
+displays** (ticked), **Fade-in duration (s)** and **Fade-out duration (s)** (both 0.20s, 0 to 1 in 0.05 steps), each with
+its tooltip. Untick **Fade windows and displays** → both sliders gray; tick it → they come back. `/lh get
 settings.windowFade.fadeIn` → 0.2; set it to 1.00 → `/lh show` takes a full second to appear. The tab's
 **Defaults** → on, 0.20, 0.20. Fail: a tab out of that order, words that differ from another Ka0s
 addon's Window tab, sliders live while off, a length that does not take, or a Lua error.
@@ -1513,7 +1513,7 @@ Result:
 
 **HIST-65. The History window fades in and out (FF-2, LibKa0s#98).** Client: both. With the master opacity (Master controls) at 0.6, `/lh show` → it fades in over about 0.2 s; `/lh hide` (or its close mark) → it fades out and is gone. `/lh toggle` quickly, twice → the
 fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. Shown, it rests at the master opacity, never brighter; Escape mid fade-in closes it at once. **General visibility** set to hide it fades it out too.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on. Shown, it rests at the master opacity, never brighter; Escape mid fade-in closes it at once. **General visibility** set to hide it fades it out too.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -2031,7 +2031,7 @@ neither line again. Result: pass (owner-marked 2026-10-10)
 **DIAG-34. The library's windows fade at this addon's Window settings (FF-2, LibKa0s#98).** Client:
 both. `/lh debug` → the debug console fades in; `/lh debug` again → it fades out. The History window's
 **Export** → the export window fades in, its close fades it out. `/lh sim` → the sim panel fades in; its
-close fades it out. Settings → General → **Window** → **Fade windows** off → each of them shows and hides
+close fades it out. Settings → General → **Window** → **Fade windows and displays** off → each of them shows and hides
 at once. Fail: a library window that ignores the Window tab, or a Lua error.
 Result:
 
@@ -3514,7 +3514,7 @@ back, the Alerts row changed, or a Lua error. Result: PASS (owner, 2026-12-07)
 
 **PRESET-15. The toast preset picker fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh toast preset` → it fades in over about 0.2 s; **Not now** → it fades out and is gone. `/lh toast preset` quickly, twice → the
 fade turns back and the window ends shown, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. A fade-out of its own is not a close: the first-run memory is written only by Not now, Apply or Escape.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on. A fade-out of its own is not a close: the first-run memory is written only by Not now, Apply or Escape.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -4089,7 +4089,7 @@ Result:
 
 **FARM-58. The farm panel fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh farm start` (with **Show the panel when a session starts** on) → it fades in over about 0.2 s; its close mark → it fades out and is gone. `/lh farm` quickly, twice → the
 fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on. Its sessions list, if open, fades out with it.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on. Its sessions list, if open, fades out with it.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -4097,7 +4097,7 @@ Result:
 
 **FARM-59. The sessions list fades in and out (FF-2, LibKa0s#98).** Client: both. On the farm panel, the **Sessions** button → it fades in over about 0.2 s; the button again → it fades out and is gone. The button quickly, twice → the
 fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -4105,7 +4105,7 @@ Result:
 
 **FARM-60. The Details window fades in and out (FF-2, LibKa0s#98).** Client: both. With a session running, the farm panel's **Details** → it fades in over about 0.2 s; **Details** again (the button unpresses) → it fades out and is gone. **Details** quickly, twice → the
 fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -4113,7 +4113,7 @@ Result:
 
 **FARM-61. The session summary fades in and out (FF-2, LibKa0s#98).** Client: both. `/lh farm finish` on a session with loot → the summary → it fades in over about 0.2 s; its close mark → it fades out and is gone. Reopen it from the sessions list and close it quickly, twice → the
 fade turns back and the window ends as it began, never a flash. Settings → General → **Window**, both
-times 0 → it shows and hides at once; times back, **Fade windows** off → at once too; tick it on.
+times 0 → it shows and hides at once; times back, **Fade windows and displays** off → at once too; tick it on.
 Fail: a window that pops in or out at full strength with the fade on, one that lingers after
 its fade, a length the Window tab did not set, a double toggle that ends hidden or flickers, a
 fade at 0 s or with the fade off, or a Lua error.
@@ -4123,7 +4123,7 @@ Result:
 Client: both. With the instance offer on (Settings → Farm), enter a dungeon → the offer fades in. Leave
 the instance before answering → it fades out and, entering it again, it asks again (a fade-out of its own
 is not **Not now**). Press Escape on it → it closes and the same instance does not ask again; its close
-mark is the same. With **Fade windows** off → it shows and hides at once. Fail: an offer that counts its
+mark is the same. With **Fade windows and displays** off → it shows and hides at once. Fail: an offer that counts its
 own fade-out as an answer, an Escape that is not Not now, or a Lua error.
 Result:
 
