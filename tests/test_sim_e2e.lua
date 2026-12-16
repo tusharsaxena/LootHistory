@@ -131,6 +131,9 @@ if T.forever then
   }
   local social = EXPECT.social
   social[#social] = "OUT ITEM:237359 x" .. ALT_MAIL_ORE .. " ALT_MAIL @me me/bags>alt/mail"
+  -- The fixture's 200 Jagged Arrow mailed to the alt (test-sim 2026-12-16 TS-2): written whatever
+  -- Ignore ammunition says, as R8B-LH3 made it.
+  social[#social + 1] = "OUT ITEM:11285 x200 ALT_MAIL @me me/bags>alt/mail"
   -- The vendor's WoW Forever arrow steps (test-sim 2026-12-16 TS-1), under the default Ignore ammunition
   -- (on there): the 200 Jagged Arrow bought are a VENDOR gain and their 1000 copper joins the potions'
   -- on the one BUY row; the twelve shot write nothing.
@@ -560,6 +563,10 @@ test("SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, soci
   assertEqual(#defs.vendor.steps, T.forever and 10 or 8, "vendor's steps: " .. vendor)
   assertEqual(vendor:find("Merchant: buy arrows", 1, true) ~= nil, T.forever == true, "the buy step")
   assertEqual(vendor:find("Shoot: arrows used up", 1, true) ~= nil, T.forever == true, "the shoot step")
+  -- red under: no mail step for the arrows in social (test-sim 2026-12-16 TS-2).
+  local social = labels("social")
+  assertEqual(#defs.social.steps, T.forever and 7 or 6, "social's steps: " .. social)
+  assertEqual(social:find("Mail: send arrows to your alt", 1, true) ~= nil, T.forever == true, "the mail step")
 end)
 
 test("SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; the shots are skipped with Ignore "
@@ -574,6 +581,21 @@ test("SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; th
     H.run("vendor", "run", function(rows)
       assertEqual(arrowLines(rows), "IN ITEM:" .. ARROW .. " x200 VENDOR @me\nOUT ITEM:" .. ARROW .. " x12 OTHER @me",
         "box off: the buy and the twelve shot")
+    end)
+  end)
+end, FOREVER_ONLY)
+
+-- ── test-sim 2026-12-16 TS-2: ammunition mailed to the alt is recorded (R8B-LH3) ─────────────────
+
+test("SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, "
+  .. "and the alt's mail holds them", function()
+  -- red under: no step mails the arrows (test-sim 2026-12-16 TS-2), so no row for the arrow, the
+  -- owner's report behind R8B-LH3.
+  withIgnoreAmmo(true, function()
+    H.run("social", "step", function(rows)
+      assertEqual(arrowLines(rows), "OUT ITEM:" .. ARROW .. " x200 ALT_MAIL @me me/bags>alt/mail", "box on: the send")
+      local alt = NS.Holdings:Get(Host.alt)
+      assertEqual(alt.items[ARROW] and alt.items[ARROW].mail, 200, "the alt's mail is credited the arrows")
     end)
   end)
 end, FOREVER_ONLY)

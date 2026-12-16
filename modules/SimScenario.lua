@@ -479,6 +479,15 @@ STEPS.social = {
   step("transfer", L["Currency: transfer to your alt"],
     { L["CURRENCY_DISPLAY_UPDATE, CURRENCY_TRANSFER_LOG_UPDATE"] }, { { "currencyTransfer", CREST, 20 } }),
 }
+-- The arrows mailed to the alt (R8B-LH3's own report; test-sim 2026-12-16 TS-2), where the client's set
+-- holds an arrow (WoW Forever): the fixture's stack of 200, sent after the ore and gold and before the
+-- mailbox closes, is an ALT_MAIL row whatever Ignore ammunition says, and the alt's Mail on Holdings
+-- (Character: All) lists it.
+if Host.SCENARIO_ITEMS.arrow then
+  table.insert(STEPS.social, 3, step("send", L["Mail: send arrows to your alt"],
+    { L["hook:SendMail, MAIL_SEND_SUCCESS, the bag burst"], L["Recorded whatever Ignore ammunition says"] },
+    { { "sendAlt", "arrow", 0 } }))
+end
 
 -- The craft scenario (test-sim TS-8): the farm mode's node count and the deconstruct sources a player
 -- would want to watch. A Herb Gathering cast (2366, the vanilla seed Attribution matches on both

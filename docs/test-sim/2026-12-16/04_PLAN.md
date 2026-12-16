@@ -38,8 +38,8 @@ The six in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | `TS2-1` (this commit) |
-| TS-2 | open | |
+| TS-1 | done | `9bc89473` |
+| TS-2 | done | `TS2-2` (this commit) |
 | TS-3 | open | |
 | TS-4 | open | |
 
@@ -56,3 +56,6 @@ The six in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 - **TS-1: the vendor scenario's exact-row pin on WoW Forever moves.** `tests/test_sim_e2e.lua`'s
   `EXPECT.vendor` gains `IN ITEM:11285 x200 VENDOR` and its one BUY gold row grows from 2950 to 3950
   copper (the arrows' 1000 joins the potions' on the coalesced row).
+- **TS-2: the arrow mail is the social scenario's third step**, after "Mail: send to your alt" and
+  before "Mailbox: close", sending the fixture's whole stack of 200 with no gold. On WoW Forever the
+  social scenario's exact-row pin gains `OUT ITEM:11285 x200 ALT_MAIL @me me/bags>alt/mail`.
