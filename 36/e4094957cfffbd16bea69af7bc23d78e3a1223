@@ -1,0 +1,8 @@
+TS2 review (independent, 2026-12-16): PASS, no fixes.
+- Gate re-run: Retail 3514 pass/4 skip, Forever 3495 pass/23 skip, both also --jobs auto (16 shards) green; luacheck 0/0 in 277 files.
+- TS2-1/2: arrow steps drive the live Reconciler/Collector through SimDrivers (bag burst, BuyMerchantItem hook, SendMail) into the session stores; no bus or SavedVariables path; History/Holdings sim strip unchanged and no new layout.
+- One-client gate correct: steps and fixture stack added only where SCENARIO_ITEMS.arrow exists (Forever); Retail vendor 8 / social 6 steps pinned.
+- Id 11285 Jagged Arrow (Projectile/Arrow) valid on Forever; sim_support answers class 6 subclass 2 as the client does. Deterministic literals, appended last to bags so earlier seeded draws unchanged; no new sample names.
+- Each new case red without its data (step-count/label pin, arrow row pins, Forever EXPECT pins).
+- SIM-21 Result blank; test-cases.md (26 declared, 24 run on Retail, 4 skipped, 3514) and badge 3514 match; no libs/ or tests/_kit/ edits; eol crlf intact; SimScenario.lua 608 lines.
+- Nit (pre-existing, recorded in 04_PLAN side findings): tests/test_reconciler_rows.lua labels 3030 Jagged Arrow (it is Razor Arrow); left alone.
