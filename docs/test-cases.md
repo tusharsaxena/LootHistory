@@ -1391,12 +1391,13 @@ Total.
 - test strip: the strip text comes from NS.L
 - test strip: degraded (no Widgets): no strip, no shift, the badge still shows
 
-### test_browser_footer.lua (4)
+### test_browser_footer.lua (5)
 
 - footer: the History window's footer is the library's W.Footer across its bottom edge
 - footer: its lines keep their words, the count on the left and the database size on the right
 - footer: every pane ends FOOTER.HEIGHT above the window's bottom edge
 - footer: the resize grip sits in the footer's corner, and the right line clears it
+- footer: a locked window's hidden grip gives the right line the plain padding (R9-LH2)
 
 ### test_browsertable.lua (80)
 
@@ -2262,7 +2263,7 @@ Total.
 - Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
 - Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
 
-### test_views.lua (32)
+### test_views.lua (35)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2273,6 +2274,9 @@ Total.
 - Views: switching tabs back and forth restores each tab's own live state exactly
 - Views: Insights reads its own filter, even while another tab is on the bar
 - Views: a tab never shown opens on its saved view, scoped to the current player
+- Views: Holdings opens on Character: All; History still opens on the current player (R9-LH1)
+- Views: Clear and Reset on Holdings return to Character: All (R9-LH1)
+- Views: a Character pick on Holdings survives a tab switch (R9-LH1)
 - Views: a profile adopt forgets every tab's parked state
 - Views: test mode never writes a saved view
 - Views: Clear on the Timeline keeps the remembered thing
@@ -4021,7 +4025,7 @@ Total.
 | test_browser.lua | 83 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
-| test_browser_footer.lua | 4 |
+| test_browser_footer.lua | 5 |
 | test_browsertable.lua | 80 |
 | test_browser_fold.lua | 17 |
 | test_fade.lua | 9 |
@@ -4053,7 +4057,7 @@ Total.
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
-| test_views.lua | 32 |
+| test_views.lua | 35 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -4128,4 +4132,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3509** |
+| **Total** | **3513** |
