@@ -1021,7 +1021,7 @@ local function EnsureFrame()
   --   * The save and the table refresh run once per release (onResizeStop). Never onResize, which
   --     also runs on every OnSizeChanged -- every frame of a drag, and RestoreWindow's SetSize. The
   --     live relayout during a drag is the scroll frames' own OnSizeChanged.
-  NS.MakeResizable(frame, {
+  local grip = NS.MakeResizable(frame, {
     owner = addonName,
     gripParent = foot,   -- in the footer's bottom-right corner, which is the window's (W.Footer)
     minWidth = minW,
@@ -1033,6 +1033,18 @@ local function EnsureFrame()
       if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end
     end,
   })
+  -- The footer learns its grip (R9-LH2): it was built with `grip = true` before the grip existed, so
+  -- W.Footer kept FOOTER.GRIP on its right edge even while a locked window hid the grip, a 22 px gap.
+  -- As W.Footer's own `resize` path does: `foot.grip`, a re-lay on the grip's OnShow and OnHide (the
+  -- lock, the fold), and one now. The degraded bare footer has no Relayout and keeps its fixed inset.
+  grip = grip or frame.resizeGrip
+  if grip and type(foot.Relayout) == "function" then
+    foot.grip = grip
+    local function relay() foot:Relayout() end
+    grip:HookScript("OnShow", relay)
+    grip:HookScript("OnHide", relay)
+    foot:Relayout()
+  end
   -- The filter bar follows the window's width live, every frame of a drag (P6 Task 3): anchors and
   -- widths only, skipped when the width did not change. Its own hook rather than MakeResizable's
   -- opts.onResize (which the library also runs off a hooked OnSizeChanged): onResize stays unused,
