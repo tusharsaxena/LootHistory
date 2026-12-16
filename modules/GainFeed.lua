@@ -143,7 +143,8 @@ function GainFeed:FromDiff(key, dlt, reason, clock, link)
   fillThing(g, kind, id, link)
   g.qty, g.source, g.origin = rest, reason, "diff"
   g.confidence = (reason == "OTHER" or reason == "UNTRACKED") and C.Confidence.INFERRED or C.Confidence.CERTAIN
-  g.recorded = NS.Reconciler ~= nil and NS.Reconciler.RowAllowed ~= nil and NS.Reconciler:RowAllowed(kind, id) or false
+  g.recorded = NS.Reconciler ~= nil and NS.Reconciler.RowAllowed ~= nil
+    and NS.Reconciler:RowAllowed(kind, id, "IN", reason) or false
   self:Send(g, false)
 end
 

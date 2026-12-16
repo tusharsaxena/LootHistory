@@ -1047,12 +1047,13 @@ Total.
 - Reconciler: a claim waits out combat, so one loot is one row
 - Reconciler: WriteRows asks ReasonFor exactly once per net key
 
-### test_reconciler_rows.lua (44)
+### test_reconciler_rows.lua (45)
 
 - Reconciler: bag to bank deposit writes one MOVE and no gain or loss
 - Reconciler: equipping and unequipping writes no row, and no gain or loss (the owner, 2026-11-27)
-- Reconciler: ammunition writes no row while Ignore ammunition is on (2026-11-27)
-- Collector: the capture gate drops ammunition while Ignore ammunition is on (2026-11-27)
+- Reconciler: ammunition used up writes no row while Ignore ammunition is on (2026-11-27)
+- Collector: a vendor buy and a loot of ammunition are recorded while Ignore ammunition is on (R8B-LH3)
+- Reconciler: ammunition sold, mailed or bought writes its row while Ignore ammunition is on (R8B-LH3)
 - Reconciler: a one-sided change at an open bank is held, then paired
 - Reconciler: a split withdraw that fires only a bag event is still one MOVE bank to bags
 - Reconciler: a bag change with the bank closed never reads the bank
@@ -1094,9 +1095,10 @@ Total.
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
 
-### test_escrow.lua (22)
+### test_escrow.lua (23)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
+- Escrow: ammunition mailed to an own alt is an ALT_MAIL loss while Ignore ammunition is on (R8B-LH3)
 - Escrow: taking mail splits own-origin (MOVE) from outside gains (IN)
 - Escrow: taking an alt's mail is an ALT_MAIL gain; a returned auction stays a MOVE
 - Escrow: posting moves bags to auctions and credits the auctions column
@@ -1346,7 +1348,7 @@ Total.
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 
-### test_browser_filterbar.lua (27)
+### test_browser_filterbar.lua (29)
 
 - filter bar: a bar button's tooltip is attached above the button
 - flat button: the mark and its label center as one group, the label alone centered without it (R8-LH2)
@@ -1374,6 +1376,8 @@ Total.
 - Browser: BrowserWidgets.lua loads directly before Browser.lua, members intact
 - Browser: BrowserViews.lua loads between Browser.lua and BrowserFilterBar.lua, helpers intact
 - farm bar layout: two rows, packed from the left, Save / Reset / Clear and Export at the right, at the floor and wide (R8-LH3)
+- farm bar: Save / Reset / Clear are three equal buttons over Export's span, the History grid's block (R8B-LH1)
+- farm bar: row 1's Search takes the spare width, Min. time ending one gap before Save (R8B-LH2)
 - farm bar: History -> Farm -> History puts the grid back; the farm-only controls hide off the farm tabs (R8-LH3)
 
 ### test_teststrip.lua (8)
@@ -1477,7 +1481,7 @@ Total.
 - BrowserTable: the sample's holder-move pairs are pinned whole
 - BrowserTable: GroupRecords pins nil, unknown and column-less group modes
 
-### test_browser_fold.lua (11)
+### test_browser_fold.lua (17)
 
 - History fold (characterization): an open window shows its tabs, filter bar, footer, grip and active pane
 - History fold (characterization): a title-bar drag saves the window's own width and height
@@ -1490,6 +1494,12 @@ Total.
 - History fold: no secure children, so the window folds in combat
 - History fold: folded, the mode strip goes with the body and the fold's marker says the mode
 - History fold: the marker follows the mode while folded, and its words come from NS.L
+- History grip: locked, the grip is hidden and a press starts no sizing
+- History grip: unlocking shows the grip again, and it resizes
+- History grip: fold then expand while locked keeps the grip hidden
+- History grip: locked while the window is closed, the grip stays hidden when it opens
+- History grip: every lock route moves it (verb, lock all, profile adopt)
+- History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
 ### test_fade.lua (9)
 
@@ -2657,7 +2667,7 @@ Total.
 - Harness: the banker interaction types and bank types carry each dump's numbers
 - Harness: the character, regional names and the account bank follow the client
 
-### test_libka0s.lua (30)
+### test_libka0s.lua (31)
 
 - NS.LIBKA0S_MISSING is the shared cause clause, verbatim
 - the cause clause is published on the HEALTHY path too, not only when the lib is absent
@@ -2669,6 +2679,7 @@ Total.
 - every window this addon owns closes through that one wrapper
 - degraded install: NS.MakeLineChart answers nil rather than a dead frame
 - degraded install: NS.MakeResizable keeps today's grip, the floor, the lock and the save
+- degraded install: a locked fallback grip is hidden, refuses its press, and syncs back (R8B-GRIP)
 - degraded install: a bare /lh prints help listing the verbs that still work
 - degraded install: bare /lh skips the config verb, which cannot answer here, for help
 - degraded install: /lh help prints the same degraded help list
@@ -2690,7 +2701,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (44)
+### test_libka0s_releases.lua (45)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2736,6 +2747,7 @@ Total.
 - v1.132.0: the vendored minors and the kit revision match the release
 - v1.133.0: the vendored minors and the kit revision match the release
 - v1.134.0: the vendored minors and the kit revision match the release
+- v1.135.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3106,7 +3118,7 @@ Total.
 - Farm Details: shows fade in, hides fade out, the panel's double toggle reverses, 0 s and off are instant
 - Farm summary: shows fade in, hides fade out, a reshow reverses, 0 s and off are instant
 
-### test_farm_details_fold.lua (8)
+### test_farm_details_fold.lua (13)
 
 - Details fold (characterization): the open window shows its tab strip, list host and grip
 - Details fold (characterization): a title-bar drag saves the window's own width and height
@@ -3116,6 +3128,11 @@ Total.
 - Details fold: a drag released low on the screen saves the expanded window's top (LH-M6REV)
 - Details fold: the row is the state; /lh set and a profile switch lay it; it folds in combat
 - Details fold: folded on a simulation's session, the strip hides and the fold's marker reads SIM
+- Details grip: locked, the grip is hidden and a press starts no sizing
+- Details grip: unlocking shows the grip again, and it resizes
+- Details grip: fold then expand while locked keeps the grip hidden
+- Details grip: locked while the window is closed, the grip stays hidden when it opens
+- Details grip: the farm verb and a profile adopt move it, and the library reads the lock
 
 ### test_farm_kills.lua (27)
 
@@ -3996,17 +4013,17 @@ Total.
 | test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
-| test_reconciler_rows.lua | 44 |
-| test_escrow.lua | 22 |
+| test_reconciler_rows.lua | 45 |
+| test_escrow.lua | 23 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
 | test_browser.lua | 83 |
-| test_browser_filterbar.lua | 27 |
+| test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 4 |
 | test_browsertable.lua | 80 |
-| test_browser_fold.lua | 11 |
+| test_browser_fold.lua | 17 |
 | test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
@@ -4057,8 +4074,8 @@ Total.
 | test_glyphs.lua | 5 |
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
-| test_libka0s.lua | 30 |
-| test_libka0s_releases.lua | 44 |
+| test_libka0s.lua | 31 |
+| test_libka0s_releases.lua | 45 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4071,7 +4088,7 @@ Total.
 | test_farm_offer.lua | 32 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 43 |
-| test_farm_details_fold.lua | 8 |
+| test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 47 |
 | test_farm_sessions.lua | 12 |
@@ -4111,4 +4128,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 2 |
-| **Total** | **3492** |
+| **Total** | **3509** |

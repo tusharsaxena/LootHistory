@@ -555,13 +555,21 @@ end
 
 -- ── The row writer ──────────────────────────────────────────────────────────────────────────
 
-local function rowAllowed(kind, id)
+-- The loss reasons ammunition used up by shooting or throwing lands under: no stamp, no scope, so the
+-- diff reads OTHER (CONSUME and a login's UNTRACKED too). Ignore ammunition skips only these
+-- (R8B-LH3, the owner 2026-12-16: "This makes sense when a hunter is shooting ammo, but it should still
+-- capture when buying from vendor/AH, selling to vendor/AH, sending via mail, transferring to bank
+-- etc."): every gain, every move and every loss with a deliberate reason (SELL, MAIL_SEND, ALT_MAIL,
+-- TRADE_GIVE, a bank or warband deposit, DESTROY, a reagent) is written whatever the setting.
+local AMMO_SPENT = { OTHER = true, CONSUME = true, UNTRACKED = true }
+
+local function rowAllowed(kind, id, dir, reason)
   local p = NS.db.profile
   local s = p.settings
   if kind == "ITEM" then
     if p.blacklist and p.blacklist[id] then return false end
-    -- arrows, bullets and thrown weapons, while the setting is on (WoW Forever's default)
-    return not (s.excludeAmmo == true and Compat.IsAmmo(id))
+    -- ammunition used up, while the setting is on (WoW Forever's default)
+    return not (s.excludeAmmo == true and dir == "OUT" and AMMO_SPENT[reason] and Compat.IsAmmo(id))
   end
   if kind == "CURRENCY" then
     return s.recordCurrency ~= false and not (p.currencyBlacklist and p.currencyBlacklist[id])
@@ -569,10 +577,11 @@ local function rowAllowed(kind, id)
   return s.recordGold ~= false
 end
 
---- Whether a diff row of `kind`/`id` would be written (the row writer's own gate). The gain feed's
---- diff tap asks it for its `recorded` flag (toast spec §5.3). Reads no Reconciler state.
-function R.RowAllowed(_, kind, id)
-  return rowAllowed(kind, id)
+--- Whether a diff row of `kind`/`id` going `dir` under `reason` would be written (the row writer's own
+--- gate). The gain feed's diff tap asks it for its `recorded` flag (toast spec §5.3). Reads no
+--- Reconciler state.
+function R.RowAllowed(_, kind, id, dir, reason)
+  return rowAllowed(kind, id, dir, reason)
 end
 
 local function linkFor(holder, id)
@@ -615,7 +624,7 @@ end
 -- the session store during a simulation (req-lh-sim §4).
 function R:Write(holder, key, dir, reason, qty, now, from, to, pairId)
   local kind, id = L.ParseThingKey(key)
-  if not kind or qty <= 0 or not rowAllowed(kind, id) then return nil end
+  if not kind or qty <= 0 or not rowAllowed(kind, id, dir, reason) then return nil end
   local ck = L.CoalesceKey(holder, key, dir, reason, from and (from .. ">" .. (to or "")) or nil)
   local recent = self.recent[ck]
   if L.Amendable(recent, now) and NS.Database:History()[recent.index] == recent.row then

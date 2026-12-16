@@ -211,3 +211,89 @@ test("Details fold: folded on a simulation's session, the strip hides and the fo
     if not ok then error(err, 0) end
   end)
 end)
+
+-- ── the locked grip (R8B-GRIP; the owner's ruling of 2026-12-16, standard v2.134.0 standalone-windows
+-- *Locking*; LibKa0s v1.135.0, Core 22's MakeResizable `isLocked`) ──────────────────────────────────
+-- The farm's own lock (`settings.farm.panel.locked`) hides the Details window's corner grip as well as
+-- refusing its press. Before R8B-GRIP the grip stayed drawn and inert while locked (canResize alone).
+
+local function lockFarm(on) NS.Schema:Set("settings.farm.panel.locked", on) end
+local function sizings(f, fn)
+  local calls = 0
+  rawset(f, "StartSizing", function() calls = calls + 1 end)
+  local ok, err = pcall(fn)
+  rawset(f, "StartSizing", nil)
+  if not ok then error(err, 0) end
+  return calls
+end
+
+test("Details grip: locked, the grip is hidden and a press starts no sizing", function()
+  -- red under: the grip built without `isLocked` (drawn while locked), or no sync on the lock's write.
+  withDetails(function(f)
+    lockFarm(true)
+    assertFalse(f.resizeGrip:IsShown(), "a locked window wears no grip")
+    assertEqual(sizings(f, function() f.resizeGrip:__fire("OnMouseDown", "LeftButton") end), 0,
+      "a locked press starts no sizing")
+    lockFarm(false)
+  end)
+end)
+
+test("Details grip: unlocking shows the grip again, and it resizes", function()
+  -- red under: a grip hidden on lock and never shown back.
+  withDetails(function(f)
+    lockFarm(true)
+    lockFarm(false)
+    assertTrue(f.resizeGrip:IsShown(), "the grip is back once unlocked")
+    assertEqual(sizings(f, function()
+      f.resizeGrip:__fire("OnMouseDown", "LeftButton")
+      f.resizeGrip:__fire("OnMouseUp", "LeftButton")
+    end), 1, "an unlocked press sizes")
+  end)
+end)
+
+test("Details grip: fold then expand while locked keeps the grip hidden", function()
+  -- red under: W.Fold showing the grip on expand.
+  withDetails(function(f)
+    lockFarm(true)
+    click(f)
+    click(f)
+    assertFalse(f.fold:IsFolded(), "expanded again")
+    assertFalse(f.resizeGrip:IsShown(), "expanded while locked: still no grip")
+    lockFarm(false)
+    assertTrue(f.resizeGrip:IsShown(), "and back once unlocked")
+  end)
+end)
+
+test("Details grip: locked while the window is closed, the grip stays hidden when it opens", function()
+  -- red under: a grip that reads the lock only at build or only on a write it saw while shown.
+  withDetails(function(f)
+    local ref = f.ref
+    FD:Hide()
+    lockFarm(true)
+    FD:Open(ref)
+    assertTrue(f:IsShown())
+    assertFalse(f.resizeGrip:IsShown(), "opened locked: no grip")
+    lockFarm(false)
+  end)
+end)
+
+test("Details grip: the farm verb and a profile adopt move it, and the library reads the lock", function()
+  -- red under: a route without the sync, or FarmDetails.lua passing no `isLocked`.
+  withDetails(function(f)
+    local grip = f.resizeGrip
+    assertEqual(type(grip.IsLocked), "function", "a Core 22 grip")
+    NS.RunVerb("farm", "lock")
+    assertFalse(grip:IsShown(), "/lh farm lock")
+    NS.RunVerb("farm", "unlock")
+    assertTrue(grip:IsShown(), "/lh farm unlock")
+    NS.db.profile.settings.farm.panel.locked = true
+    assertTrue(grip:IsLocked(), "the grip reads FD.IsLocked at call time")
+    NS.Browser:AdoptProfile()
+    assertFalse(grip:IsShown(), "a profile adopted locked")
+    NS.db.profile.settings.farm.panel.locked = false
+    NS.Browser:AdoptProfile()
+    assertTrue(grip:IsShown(), "a profile adopted unlocked")
+    local src = T.Loader.readFile("modules/FarmDetails.lua")
+    assertTrue(src:find("isLocked = ", 1, true) ~= nil, "FarmDetails.lua passes isLocked")
+  end)
+end)

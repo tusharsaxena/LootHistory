@@ -26,9 +26,11 @@ local addonName, NS = ...
 -- regression signature for a dropped folder name.
 --
 -- `Core.MakeResizable` is the History browser's corner grip (#33), adopted once Core minor 10
--- (LibKa0s#41) could say "not now": `canResize` keeps the grip drawn and inert while Lock frame is
--- ticked, and `onResizeStop` saves the size once per release rather than on every size step.
--- Published as NS.MakeResizable on both paths; the degraded one is the grip the browser drew itself.
+-- (LibKa0s#41) could say "not now"; `onResizeStop` saves the size once per release rather than on
+-- every size step. Since Core minor 22 (R8B-GRIP, the owner's ruling of 2026-12-16) the window's
+-- lock reaches it as `isLocked`: a locked grip is hidden and its press refused, and every lock
+-- reaction calls NS.SyncResizeGrips. Published as NS.MakeResizable and NS.SyncResizeGrips on both
+-- paths; the degraded grip is the one the browser drew itself, taught the same lock.
 --
 -- ── LOAD ORDER (all four constraints bind; see docs/module-map.md) ──────────────────────────────
 --   AFTER  core/Namespace.lua   — NS.PREFIX is the tag, passed verbatim as a plain string.
@@ -79,9 +81,23 @@ end
 -- modules/Browser.lua built before the seam existed, moved: a 16x16 button two pixels inside the
 -- bottom-right corner, the client's chat size-grabber art (the art Core.MakeResizable draws too),
 -- StartSizing on any button. It honors the subset of Core.MakeResizable's opts this addon passes --
--- minWidth / minHeight (default: the current size), canResize (asked at every mouse-down) and
--- onResizeStop (once per release that ends a sizing it started) -- so a degraded install keeps the
--- floor, the lock and the save.
+-- minWidth / minHeight (default: the current size), isLocked (Core 22: hidden while locked, read at
+-- build, on the frame's OnShow and at Sync; every press refused while locked), canResize (asked at
+-- every mouse-down) and onResizeStop (once per release that ends a sizing it started) -- so a
+-- degraded install keeps the floor, the lock and the save. Each lock-aware grip is kept (weak keys)
+-- for the degraded NS.SyncResizeGrips. No fold exists without the library, so no `__folded` read.
+local fallbackLockGrips = setmetatable({}, { __mode = "k" })
+
+local function fallbackGripLocked(grip)
+  local fn = rawget(grip, "__isLocked")
+  return (fn ~= nil and fn(rawget(grip, "__sized"))) and true or false
+end
+
+local function fallbackSyncGrip(grip)
+  if rawget(grip, "__isLocked") == nil then return end
+  grip:SetShown(not fallbackGripLocked(grip))
+end
+
 local function fallbackMakeResizable(frame, opts)
   if type(CreateFrame) ~= "function" then return nil end
   if type(frame) ~= "table" or type(frame.SetResizable) ~= "function"
@@ -101,8 +117,11 @@ local function fallbackMakeResizable(frame, opts)
   grip:SetPoint("BOTTOMRIGHT", -2, 2)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  local isLocked = type(opts.isLocked) == "function" and opts.isLocked or nil
+  grip.__sized, grip.Sync, grip.IsLocked = frame, fallbackSyncGrip, fallbackGripLocked
   local sizing = false
   grip:SetScript("OnMouseDown", function()
+    if isLocked and isLocked(frame) then return end
     if type(opts.canResize) == "function" and not opts.canResize(frame) then return end
     sizing = true
     frame:StartSizing("BOTTOMRIGHT")
@@ -116,7 +135,20 @@ local function fallbackMakeResizable(frame, opts)
     end
   end)
   frame.resizeGrip = grip
+  if isLocked then
+    grip.__isLocked = isLocked
+    fallbackLockGrips[grip] = true
+    if type(frame.HookScript) == "function" then
+      frame:HookScript("OnShow", function() fallbackSyncGrip(grip) end)
+    end
+    fallbackSyncGrip(grip)
+  end
   return grip
+end
+
+--- The degraded Core.SyncResizeGrips: re-read every lock-aware fallback grip.
+local function fallbackSyncResizeGrips()
+  for grip in pairs(fallbackLockGrips) do fallbackSyncGrip(grip) end
 end
 
 -- The addon-owned list of event names this client refused (events-frames-taint-§1). Core's
@@ -263,6 +295,7 @@ if not lib then
 
   NS.MakeCloseButton = fallbackCloseButton
   NS.MakeResizable = fallbackMakeResizable
+  NS.SyncResizeGrips = fallbackSyncResizeGrips
 
   NS.Util = NS.Util or {}
   NS.Util.print = NS.Print
@@ -296,10 +329,19 @@ NS.MakeCloseButton = function(parent, onClick)
 end
 
 -- The History browser's corner grip (#33). Lib-level and stateless, so published by reference: the
--- lock gate (opts.canResize) and the save on release (opts.onResizeStop) are Core minor 10's
--- (LibKa0s#41), and modules/Browser.lua passes both. Never the save as opts.onResize, which also
--- runs on every OnSizeChanged.
+-- save on release (opts.onResizeStop) is Core minor 10's (LibKa0s#41) and the lock (opts.isLocked,
+-- the grip hidden and its press refused while locked) Core minor 22's; modules/Browser.lua and
+-- modules/FarmDetails.lua pass both. Never the save as opts.onResize, which also runs on every
+-- OnSizeChanged.
 NS.MakeResizable = lib.MakeResizable
+
+--- Re-read this addon's lock-aware grips (R8B-GRIP): every lock reaction calls it -- History's and
+--- the farm's lock rows (both onChange, so the header marks, the slash verbs, Lock frame and the
+--- launcher's Locked entry), and the profile adopt path (a switch, copy or reset). Feature-detected:
+--- an older Core winning LibStub has no SyncResizeGrips, and its grips carry no lock to re-read.
+NS.SyncResizeGrips = function()
+  if type(lib.SyncResizeGrips) == "function" then lib.SyncResizeGrips(addonName) end
+end
 
 -- Lib-level and stateless, so they are published by reference rather than wrapped. Identical in
 -- behavior to the implementations they replace, down to the sentinel: `lib.SECRET` is "<secret>",

@@ -54,8 +54,9 @@ local ROWS = {
     end },
 
   { path = "settings.excludeAmmo", default = PD.settings.excludeAmmo, type = "bool", widget = "CheckBox",
-    page = "General", group = "Capture", subgroup = "Loot", label = "Ignore ammunition and thrown weapons",
-    tooltip = "Skip arrows, bullets and thrown weapons: no loot record and no ledger row for them. " ..
+    page = "General", group = "Capture", subgroup = "Loot", label = "Ignore ammunition used up in combat",
+    tooltip = "Write no Loss row for arrows, bullets and thrown weapons spent by shooting or throwing. " ..
+      "Buying, selling, looting, mailing, trading and moving them to the bank are still recorded. " ..
       "On by default on WoW Forever, where every shot spends one.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "ammofilter") end
@@ -221,6 +222,7 @@ local ROWS = {
       .. "controls tab locks every part of the addon at once.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "chrome") end
+      if NS.SyncResizeGrips then NS.SyncResizeGrips() end   -- the grip hides while locked (R8B-GRIP)
       NS.Browser.RepaintLockAll()
     end },
 

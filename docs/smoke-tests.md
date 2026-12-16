@@ -36,9 +36,9 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | CUR-1 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | A hidden tracking currency never writes its own row |
 | REP-1 to 9 | [Reputation and appearances](#reputation-and-appearances) | both | Reputation rows from a quest and from kills (one coalesced row), a loss, no rows after `/reload`, the Record reputation switch, appearance rows and `newLook` (Retail), no appearance burst at login, the Record appearances switch (Retail), Insights' PROGRESS block and the CSV columns |
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
-| CAP-1 to 41 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing) and CAP-40 (ammunition ignored on WoW Forever) sit under [Pending sign-off](#pending-sign-off) |
+| CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 66 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH) |
+| HIST-1 to 67 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -56,7 +56,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 40 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 69 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2) |
+| FARM-1 to 72 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2), and the farm bars' Save / Reset / Clear block over Export (FARM-70, R8B-LH1), and row 1's Search filling up to Save (FARM-71, R8B-LH2), and the Details grip hidden while the farm is locked (FARM-72, R8B-GRIP) |
 | SIM-1 to 20 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -603,7 +603,8 @@ visibility** back to *Always*. Result: pass (owner-marked 2026-10-10)
 **STATE-11. Test mode never outlives a reset or reload.** Tick **Test mode**, then **Reset all
 settings** and confirm → test mode off, box unticked. Tick it again, `/reload` → off. Result: pass (owner-marked 2026-10-10)
 
-**STATE-12. Lock frame gates the library grip.** Tick **Lock frame**, pull the History window's
+**STATE-12. Lock frame gates the library grip.** (Amended 2026-12-16 by R8B-GRIP: a locked window now
+hides its grip, the owner's ruling; HIST-67 checks that.) Tick **Lock frame**, pull the History window's
 resize grip → the grip is still drawn, nothing resizes and no size is saved (`/reload`, `/lh show`
 keeps the old size); untick → the grip resizes again and `/reload` keeps the new size. Result: pass (owner-marked 2026-10-10)
 
@@ -1526,6 +1527,16 @@ Result:
 `/lh sim start loot`, fold → **SIM** in the sim strip's cyan; `/lh sim stop` → the word goes. Switch
 skin (General → Skin) while folded in test mode → the word takes the new skin's strip color. Fail: two
 words, a word expanded, a strip folded, a word that outlives its mode, or a Lua error.
+Result:
+
+**HIST-67. A locked History window hides its resize grip (R8B-GRIP, LibKa0s v1.135.0).** Client: both.
+Run it on Retail and again on WoW Forever. Open the History window, then click its header lock mark (or
+`/lh history lock`) → the bottom-right grip disappears, and pressing and dragging that corner resizes
+nothing. Click the mark again (or `/lh history unlock`) → the grip is back and resizes. Lock it, click
+minimize, then expand → the window comes back with no grip; unlock → the grip returns. Lock it, close the
+window (`/lh hide`), open it (`/lh show`) → no grip. Tick and untick **Lock frame** (Master controls) and
+the launcher's **Locked** entry → the grip follows each. Fail: a grip drawn while locked, a locked corner
+that resizes, a grip that does not come back on unlock, or a Lua error.
 Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
@@ -4193,6 +4204,34 @@ setting, not part of the view). Fail: a switch that lags, a header that does not
 lost, or a Lua error.
 Result:
 
+**FARM-70. Save / Reset / Clear sit over Export on the farm tabs (R8B-LH1).** Client: both. `/lh test
+farm`, open the History window at its minimum width and select **Farm** → at the right of row 1, Save,
+Reset and Clear are three buttons of the same width side by side, one small gap apart, and Export on row
+2 directly below them starts under Save's left edge and ends under Clear's right edge. Select **Farm
+Insights**, then **History** → the same block, the same size. Widen the window to about 1650 → the block
+grows on all three tabs alike and stays aligned. Fail: buttons of different widths or spaced apart, an
+Export wider or narrower than the three buttons, a block that differs between the farm tabs and History,
+or a Lua error.
+Result:
+
+**FARM-71. Row 1 of the farm tabs runs up to Save (R8B-LH2).** Client: both. `/lh test farm`, open the
+History window and select **Farm** → row 1's Search box is as wide as the row allows, so Min. time ends
+one small gap before Save, with no empty space between them. Widen the window to about 1650, then narrow
+it to its minimum → Search grows and shrinks with the window and Min. time stays one gap before Save;
+at the minimum Search is still wide enough to type in. Select **Farm Insights** (no Group) → the same,
+its Search wider by Group's room. Fail: a hole between Min. time and Save, a control overlapping Save,
+a Search box squeezed to nothing, or a Lua error.
+Result:
+
+**FARM-72. A locked farm hides the Details window's resize grip (R8B-GRIP, LibKa0s v1.135.0).** Client:
+both. Run it on Retail and again on WoW Forever. Open any session's **Details**, then lock the farm (the
+farm panel's lock mark, or `/lh farm lock`) → the Details window's bottom-right grip disappears, and
+pressing and dragging that corner resizes nothing. Unlock (`/lh farm unlock`) → the grip is back and
+resizes. Lock it, minimize Details, then expand → no grip; unlock → it returns. Lock it, close Details,
+open it again → no grip. Fail: a grip drawn while locked, a locked corner that resizes, a grip that does
+not come back on unlock, or a Lua error.
+Result:
+
 ## Simulator
 
 `/lh sim` runs the real capture engine against an invented world (LootHistory#37). It records into
@@ -5127,6 +5166,14 @@ Added by owner feedback round 8 (Ka0sAddonsCommonTasks `docs/2026-12-15-OWNER_FE
 FARM-65 (the Export buttons' mark clear of its label, R8-LH2), FARM-66 to FARM-69 (the farm tabs' two-row
 bar, Date, Min. time, Group, Measure and Basis on it and the saved view, R8-LH3).
 
+Added by owner feedback round 8b (Ka0sAddonsCommonTasks `docs/2026-12-15-OWNER_FEEDBACK_ROUND8/`,
+2026-12-16), awaiting the owner, on both clients, new: FARM-70 (the farm bars' Save / Reset / Clear block
+over Export, R8B-LH1), FARM-71 (row 1's Search filling up to Save, R8B-LH2), HIST-67 and FARM-72 (a
+locked window hides its resize grip, History and Session details, R8B-GRIP; run each on both clients),
+STATE-12 amended (its "still drawn" is retired); on WoW Forever, CAP-40
+amended (Ignore ammunition now skips only ammunition used up) and CAP-42 to CAP-44 new (ammunition bought
+from a vendor, mailed to an alt and received there, R8B-LH3).
+
 Added by the fade and the folded mode marker (FF-2 and FF-3, LibKa0s#98, Ka0sAddonsCommonTasks
 `docs/2026-12-15-FADE_AND_FOLDED_MARKER/`, 2026-12-15), awaiting the owner, on both clients, each new:
 PANEL-29 (the Window tab), HIST-65, DIAG-34, FARM-58 to FARM-62 and PRESET-15 (each window's fade in, fade
@@ -5548,11 +5595,27 @@ back, and put a bag into a bag slot and take it out. Browser → Timeline/ledger
 shown: no Transfer rows for any of it, and no Loss or Gain either; the weapon and the pole are still
 counted as yours. Move an item bags → bank: that still writes its Transfer row. Result: PASS (owner, 2026-11-27)
 
-**CAP-40. Ammunition and thrown weapons are ignored on WoW Forever.** Client: WoW Forever. Settings ›
-General › Capture › Loot shows **Ignore ammunition and thrown weapons**, ticked. Shoot a target dummy
-for a while, buy a stack of arrows or bullets from a vendor, and loot ammo if you find any → History
-gets no row for any of it (no Loss as shots are spent, no Gain or Buy). Untick it and fire again → the
-Loss rows come back. On Retail the box is there, unticked. Result:
+**CAP-40. Ammunition used up is ignored on WoW Forever (amended 2026-12-16, R8B-LH3).** Client: WoW
+Forever. Settings › General › Capture › Loot shows **Ignore ammunition used up in combat**, ticked; its
+tooltip says buying, selling, looting, mailing, trading and banking are still recorded. Shoot a target
+dummy for a while → History gets no Loss row for the arrows or bullets spent. Untick it and fire again →
+the Loss rows come back. On Retail the box is there, unticked. Fail: a Loss row per shot with the box
+ticked, the old label, or a Lua error. Result:
+
+**CAP-42. Ammunition bought from a vendor is recorded (R8B-LH3).** Client: WoW Forever. Leave **Ignore
+ammunition used up in combat** ticked. Buy a stack of 200 Jagged Arrow (or any arrows or bullets) from a
+vendor → History shows the arrows as a gain, Source **Vendor**, quantity 200, beside the gold row for the
+price (Buy). `/lh debug` shows no `[Drop] ... reason=ammo` line for it. Fail: only the gold row, a
+`reason=ammo` drop, or a Lua error. Result:
+
+**CAP-43. Ammunition mailed to an alt is recorded (R8B-LH3).** Client: WoW Forever. With the box still
+ticked, mail a stack of arrows to one of your own characters → History shows the arrows leaving, Source
+**Alt Mail** (Mail Sent when the recipient is not your own character), beside the Mail Sent postage row.
+Fail: only the postage row, or a Lua error. Result:
+
+**CAP-44. Ammunition received from an alt is recorded (R8B-LH3).** Client: WoW Forever. Log on to the
+alt from CAP-43, box ticked there too, and take the arrows from the mailbox → History shows them arriving
+on the alt, Source **Alt Mail**. Fail: no row for the arrows on the alt, or a Lua error. Result:
 
 Added by the side-findings run (SF 2026-12-10), signed off by the owner on 2026-12-10: TIP-27, new, on both clients
 (the Open in Loot History key, which shipped as `CTRL-ALT-L` and never fired, now `ALT-CTRL-L`, with

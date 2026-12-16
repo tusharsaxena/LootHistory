@@ -18,7 +18,8 @@
 -- Minors 12-19, each in its API document (docs/api/Core/): RaiseStaticPopups, the skin owner's facade,
 -- the grip tint, pixel edges (CorePixel.lua since 17), the settings-opener registry, skinBands.
 -- Minor 20 (FB-LK-01): ClassColor/ResolveColor's `standIn` and FollowColor, class -> skin -> swatch.
-local MAJOR, MINOR = "LibKa0s-Core-1.0", 21
+-- Minor 22: MakeResizable's `isLocked` (a locked grip hides), `grip:Sync()`, SyncResizeGrips.
+local MAJOR, MINOR = "LibKa0s-Core-1.0", 22
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -814,16 +815,16 @@ local function restoreAnchors(frame, anchors)
   if w and h and type(frame.SetSize) == "function" then frame:SetSize(w, h) end
 end
 
--- The two mouse handlers. Sizing that never started (a right-click, a mouse-down `canResize`
--- refused, or a mouse-up that arrives without a mouse-down) is not stopped, so a stray mouse-up
--- cannot rewrite the user-placed flag, and runs neither `relayout` nor `onStop`. `canResize` is
--- asked at every mouse-down and never at mouse-up: a drag already under way finishes even if the
--- answer flips while it lasts.
-local function wireGrip(grip, frame, relayout, canResize, onStop)
+-- The two mouse handlers. Sizing that never started (a right-click, a mouse-down refused by
+-- `isLocked` or `canResize`, or a mouse-up with no mouse-down) is not stopped, so a stray mouse-up
+-- cannot rewrite the user-placed flag, and runs neither `relayout` nor `onStop`. Both gates are
+-- asked at every mouse-down and never at mouse-up: a drag under way finishes if an answer flips.
+local function wireGrip(grip, frame, relayout, gates, onStop)
   local sizing, wasPlaced, anchors = false, false, nil
   grip:SetScript("OnMouseDown", function(_, button)
     if button ~= nil and button ~= "LeftButton" then return end
-    if canResize and not canResize(frame) then return end
+    if gates.isLocked and gates.isLocked(frame) then return end
+    if gates.canResize and not gates.canResize(frame) then return end
     wasPlaced = isUserPlaced(frame)
     sizing = true
     anchors = savedAnchors(frame)
@@ -840,14 +841,53 @@ local function wireGrip(grip, frame, relayout, canResize, onStop)
   end)
 end
 
--- The three callbacks in `opts`, each nil unless it is a function: a value of the wrong type is
--- ignored rather than raised on, the same rule for all three.
+-- The four callbacks in `opts`, each nil unless it is a function: a value of the wrong type is
+-- ignored rather than raised on, the same rule for all four.
 local function callbacksOf(opts)
   local function fn(v)
     if type(v) == "function" then return v end
     return nil
   end
-  return fn(opts.onResize), fn(opts.canResize), fn(opts.onResizeStop)
+  return fn(opts.onResize), fn(opts.canResize), fn(opts.onResizeStop), fn(opts.isLocked)
+end
+
+-- ── the lock (minor 22, the owner's ruling of 2026-12-16) ──
+--
+-- A grip given `isLocked` is shown only while the frame is unlocked and not folded (W.Fold sets
+-- `grip.__folded`). Visibility reads `isLocked` alone, never `canResize`, whose answer may have side
+-- effects. There is no lock bus: the host re-syncs from its lock reaction (`grip:Sync()` or
+-- `SyncResizeGrips(owner)`), and the sized frame's OnShow re-reads it. A non-secure Button, so
+-- SetShown is legal in combat on both clients. Weak keys: a registry that never keeps a grip alive.
+lib.__lockGrips = lib.__lockGrips or setmetatable({}, { __mode = "k" })
+
+local function gripLocked(grip)
+  local fn = rawget(grip, "__isLocked")
+  return (fn ~= nil and fn(rawget(grip, "__sized"))) and true or false
+end
+
+local function syncGrip(grip)
+  if rawget(grip, "__isLocked") == nil then return end
+  grip:SetShown(not rawget(grip, "__folded") and not gripLocked(grip))
+end
+
+local function lockGrip(grip, frame, isLocked, owner)
+  grip.__sized, grip.Sync, grip.IsLocked = frame, syncGrip, gripLocked
+  if not isLocked then return end
+  grip.__isLocked = isLocked
+  lib.__lockGrips[grip] = type(owner) == "string" and owner or false
+  if type(frame.HookScript) == "function" then frame:HookScript("OnShow", function() syncGrip(grip) end) end
+  syncGrip(grip)
+end
+
+--- Re-read every lock-aware grip (one built with `isLocked`), or only those built with `owner`, and
+--- show or hide each. A host calls it from its lock reaction. Grips without `isLocked` are untouched.
+--- Dot or colon call.
+--- @param owner string|nil
+function lib.SyncResizeGrips(owner, colonOwner)
+  if owner == lib then owner = colonOwner end
+  for grip, o in pairs(lib.__lockGrips) do
+    if owner == nil or o == owner then syncGrip(grip) end
+  end
 end
 
 --- Make `frame` resizable from a grip in its bottom-right corner. Answers the grip, also kept as
@@ -867,6 +907,11 @@ end
 ---                                  left mouse-down. Falsy refuses: nothing starts and the next
 ---                                  mouse-up is inert. A drag under way finishes even if the answer
 ---                                  flips. It never touches the grip's visibility.
+---   isLocked             function  (minor 22) function(frame) -> truthy while the frame is locked.
+---                                  The grip shows only while it answers falsy (and no W.Fold has
+---                                  folded the window), re-read at build, on the frame's OnShow and
+---                                  at `grip:Sync()` / `SyncResizeGrips(owner)`; every mouse-down
+---                                  while it answers truthy is refused, before `canResize` is asked.
 ---   onResizeStop         function  (minor 10) function(width, height), run once per mouse-up that
 ---                                  ends a sizing the grip started, after onResize. Never from
 ---                                  OnSizeChanged. Persist geometry here.
@@ -882,8 +927,10 @@ end
 ---                                  Any other value draws minor 13's grip.
 ---
 --- A value of the wrong type for any of these is ignored. None of the callbacks is pcall'd: one that
---- raises is a host bug and reaches the error handler. The grip is shown once, at build, and the
---- library never hides it; a host that hides a locked grip owns that, and canResize is the gate.
+--- raises is a host bug and reaches the error handler. Without `isLocked` the grip is shown once, at
+--- build, and only a host hides it (minor 21's grip). With it, the library hides a locked grip.
+--- Every grip (minor 22) answers `grip:IsLocked()` (false without `isLocked`) and `grip:Sync()` (a
+--- no-op without it).
 ---
 --- @param frame table
 --- @param opts table|nil
@@ -894,7 +941,7 @@ function lib.MakeResizable(frame, opts)
     return nil
   end
   opts = type(opts) == "table" and opts or {}
-  local onResize, canResize, onStop = callbacksOf(opts)
+  local onResize, canResize, onStop, isLocked = callbacksOf(opts)
   local gripParent = type(opts.gripParent) == "table" and opts.gripParent or frame
   local function relayout(w, h)
     if onResize then onResize(w, h) end
@@ -904,8 +951,9 @@ function lib.MakeResizable(frame, opts)
   setBounds(frame, resolveBounds(frame, opts))
 
   local grip = buildGrip(gripParent)
-  wireGrip(grip, frame, relayout, canResize, onStop)
+  wireGrip(grip, frame, relayout, { isLocked = isLocked, canResize = canResize }, onStop)
   skinGrip(grip, opts.owner)
+  lockGrip(grip, frame, isLocked, opts.owner)
   -- Hooked, not set: a host may already own the window's OnSizeChanged.
   if type(frame.HookScript) == "function" then
     frame:HookScript("OnSizeChanged", function(_, w, h) relayout(w, h) end)

@@ -85,9 +85,10 @@ NS.defaults.profile = {
     -- toasts' session-only unlock) and its set writes them; migration v21 moved a stored value.
     qualityThreshold = 1,      -- Common (white) and above
     excludeQuestItems = true,  -- on by default (opt-out): drop Quest-class items at capture
-    -- Ammunition and thrown weapons (arrows, bullets, throwing knives): not recorded, captured or in
-    -- the ledger. On by default on WoW Forever, where every shot spends one and the rows flood the
-    -- history (the owner, 2026-11-27: "too spammy otherwise"); Retail has neither.
+    -- Ammunition and thrown weapons (arrows, bullets, throwing knives) used up by shooting or throwing:
+    -- no Loss row; buying, selling, looting, mail, trade and banking stay recorded (R8B-LH3). On by
+    -- default on WoW Forever, where every shot spends one and the rows flood the history (the owner,
+    -- 2026-11-27: "too spammy otherwise"); Retail has neither.
     excludeAmmo      = NS.Compat.ClientKey() == "forever",
     recordCurrency   = true,   -- record looted currency (Type=Currency rows); source-muted like items
     recordReputation = true,   -- reputation gains and losses as Type=Reputation rows

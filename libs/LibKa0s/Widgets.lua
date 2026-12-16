@@ -101,8 +101,8 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- docking (`opts.dock`, lib.DockTestStrip, Place, BodyOffset, IsFlipped). Minor 28 (RangeMaster#17):
 -- a dock measurement the client refuses answers nil. Minor 30 (LibKa0s#94): the footer lays only its
 -- SHOWN marks; and THE OWNER CHECK (SD-LK-97.1, LibKa0s#97). Minor 31 (LibKa0s#120): `dock = "anchor"`.
--- Minor 32 (LibKa0s#132): the pixel stop, `stopAt` through pixelEdged/pixelLine, Footer's `pixelStopAt`.
-local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 32
+-- Minor 32 (LibKa0s#132): the pixel stop (`stopAt`, Footer's `pixelStopAt`). Minor 33: Footer's inset follows its grip.
+local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 33
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -867,12 +867,12 @@ local function footMark(foot, spec)
   return b
 end
 
---- Lay the footer's right side from its corner in: the grip's inset (or the padding), the SHOWN
---- marks outermost first, then the right line; the left line runs up to the right line. A hidden
---- mark takes no slot (minor 30, LibKa0s#94): it is anchored where the next shown one goes, so it
---- keeps a point, and the chain does not advance past it.
+--- Lay the footer's right side from its corner in: the grip's inset (the padding instead while
+--- `foot.grip` is hidden, minor 33), the SHOWN marks outermost first, then the right line; the left
+--- line runs up to the right line. A hidden mark takes no slot (minor 30, LibKa0s#94): it is anchored
+--- where the next shown one goes, so it keeps a point, and the chain does not advance past it.
 local function footLayout(foot)
-  local edge = foot.__grip and FOOT_GRIP or FOOT_PAD
+  local edge = (foot.__grip and not (foot.grip and not foot.grip:IsShown())) and FOOT_GRIP or FOOT_PAD
   local anchor, point, x = foot, "RIGHT", -edge
   for _, b in ipairs(foot.marks) do
     b:ClearAllPoints()
@@ -898,9 +898,8 @@ local function skinFooter(foot)
   S.Text(foot.right, "muted")
 end
 
---- `opts.resize`: Core.MakeResizable on `parent` with the grip built on the footer (`gripParent`),
---- so it sits in the footer's bottom-right corner, which is the window's. A copy of the host's
---- table: `gripParent` and `owner` default to the footer and the footer's owner.
+--- `opts.resize`: Core.MakeResizable on `parent`, its grip built on the footer (`gripParent`), in the
+--- window's corner. A copy of the host's table: `gripParent` and `owner` default to the footer's.
 local function footResize(foot, parent, resize, owner)
   local core1 = LibStub and LibStub("LibKa0s-Core-1.0", true)
   if not (core1 and type(core1.MakeResizable) == "function") then return nil end
@@ -917,8 +916,8 @@ end
 --- status line, LEFT at PAD) and `foot.right` (RIGHT, clear of the marks), both one line, in
 --- `text.muted`; the control slot, `opts.marks` laid right to left from the corner, outermost first,
 --- the hidden ones skipped (minor 30); and, with `opts.grip` or `opts.resize`, the right inset that
---- clears the resize grip's corner. A mark's OnShow or OnHide, and the footer's own OnShow, re-lay
---- it (hooked once each); `foot:Relayout()` re-lays it on demand.
+--- clears the resize grip's corner while `opts.resize`'s grip shows (minor 33). A mark's or that grip's
+--- OnShow or OnHide, and the footer's own OnShow, re-lay it; `foot:Relayout()` re-lays it on demand.
 ---
 --- The host owns every string (`foot:SetLeft`, `foot:SetRight`), every mark's art, action and
 --- tooltip, and when the footer shows; a host that hides it gives `FOOTER.HEIGHT` back to its body.
@@ -965,16 +964,17 @@ function lib.Footer(parent, opts)
   foot.SetGrip = function(self, on) self.__grip = on and true or nil; footLayout(self) end
   foot.Relayout = function(self) footLayout(self) end
   foot.__grip = (opts.grip == true or type(opts.resize) == "table") or nil
-  -- A host shows or hides a mark per tab: each mark's show and hide re-lay the footer. The client
-  -- fires neither on a mark whose window is hidden, so the footer's own show re-lays it too.
+  if type(opts.resize) == "table" then foot.grip = footResize(foot, parent, opts.resize, opts.owner) end
+  -- Each mark's show and hide, and (minor 33) the grip's, re-lay the footer. The client fires neither
+  -- on a child of a hidden window, so the footer's own show re-lays it too.
   local function relay() if stop and lib.__pxLines[line] then pxLineApply(line, lib.__pxLines[line]) end; footLayout(foot) end
   for _, b in ipairs(foot.marks) do
     b:HookScript("OnShow", relay)
     b:HookScript("OnHide", relay)
   end
+  if foot.grip then foot.grip:HookScript("OnShow", relay); foot.grip:HookScript("OnHide", relay) end
   foot:HookScript("OnShow", relay)
   footLayout(foot)
-  if type(opts.resize) == "table" then foot.grip = footResize(foot, parent, opts.resize, opts.owner) end
   lib.__checkOwner(foot, parent, opts.owner, "Footer")
   return foot
 end

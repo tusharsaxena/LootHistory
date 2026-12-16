@@ -412,6 +412,31 @@ test("degraded install: NS.MakeResizable keeps today's grip, the floor, the lock
   assertEqual(stops[1][2], 520)
 end)
 
+test("degraded install: a locked fallback grip is hidden, refuses its press, and syncs back (R8B-GRIP)", function()
+  -- The library-absent arm honors Core 22's `isLocked` the way the library does: hidden at build
+  -- while locked, a press refused, NS.SyncResizeGrips re-reading it, the frame's OnShow too.
+  -- red under: a fallback that ignores isLocked (the grip drawn while locked, or its press sizing),
+  -- or a degraded path that publishes no NS.SyncResizeGrips.
+  local ns, _, mocks = loadDegraded()
+  assertEqual(type(ns.SyncResizeGrips), "function", "the degraded path must publish NS.SyncResizeGrips")
+  local f = mocks.CreateFrame("Frame")
+  f:SetSize(900, 500)
+  f:Show()
+  local locked = true
+  local grip = ns.MakeResizable(f, { minWidth = 900, minHeight = 400, isLocked = function() return locked end })
+  assertTrue(grip ~= nil, "the fallback builds a grip")
+  assertFalse(grip:IsShown(), "built locked: hidden")
+  assertTrue(grip:IsLocked())
+  grip:__fire("OnMouseDown", "LeftButton")
+  assertEqual(f.__sizingCount or 0, 0, "a locked press starts no sizing")
+  locked = false
+  ns.SyncResizeGrips()
+  assertTrue(grip:IsShown(), "unlocked and synced: shown")
+  locked = true
+  f:__fire("OnShow")   -- the mock's Show fires no script; the client's does
+  assertFalse(grip:IsShown(), "the frame's OnShow re-reads the lock")
+end)
+
 test("degraded install: a bare /lh prints help listing the verbs that still work", function()
   -- slash-commands-§3. It used to fall through the verb walk to the "unavailable" line, which
   -- blacks out the whole command surface in the one install where a user most needs to be told

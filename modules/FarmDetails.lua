@@ -914,8 +914,8 @@ local function ensureDetails()
   local f = details
   f.tab = FD.TABS[1]
   buildTabs(f)
-  -- The corner grip through the seam (Core.MakeResizable). Lock frame gates it (canResize, read at
-  -- every press). A size tick only marks the cheap relayout below pending, and the pending pass runs
+  -- The corner grip through the seam (Core.MakeResizable). The farm's lock hides it and refuses its
+  -- press (isLocked, Core minor 22; R8B-GRIP), re-synced by the lock row's onChange. A size tick only marks the cheap relayout below pending, and the pending pass runs
   -- once on the next rendered frame (standalone-windows *Resizing*: at most one layout pass per
   -- frame, never one per call). The save and the full rebind run once, on release (onResizeStop),
   -- after a pending relayout is flushed, never per OnSizeChanged.
@@ -924,7 +924,7 @@ local function ensureDetails()
     owner = addonName,
     minWidth = MIN_W,
     minHeight = MIN_H,
-    canResize = function() return not FD.IsLocked() end,
+    isLocked = function() return FD.IsLocked() end,
     onResizeStop = function()
       if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       FD:FlushRelayout()
