@@ -330,7 +330,7 @@ same-topic spec stay as they are, and a new mockup goes in `research/`, a new pl
 | `slash-dispatch.md` | Present | 30 commands in `NS.COMMANDS` on 2026-12-08 (eight or more), with subcommand trees (`farm`, `toast`, `history`, `debug`, `sim`) |
 | `midnight-quirks.md` | Present | Clients includes Retail (client-quirks-§1): carries the vendored client-quirks catalog, then the addon's own Retail bind-state and currency-API behavior it works around |
 | `forever-quirks.md` | Present | Clients includes Forever (`Retail · Forever`, forever-quirks-§1): the vendored Forever catalog block, then the addon's own Forever workarounds (the bank model, the keyring, the socketed bank bag, the roll-won prefix, money text, two-word names) |
-| `compat-layer.md` | Present | The compat family publishes 117 addon-specific shims beyond LibKa0s (`cat core/Compat*.lua \| grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.'`, three or more fires it) |
+| `compat-layer.md` | Present | The compat family publishes 122 addon-specific shims beyond LibKa0s (`cat core/Compat*.lua \| grep -cE '^\s*function\s+[A-Za-z_][A-Za-z0-9_]*\.'`, three or more fires it) |
 | `message-bus.md` | Present | Shipped below the >10-message threshold, deliberately: the one-sender/one-target contract is what a receiver has to get right, and CallbackHandler's silent clobber is not something a six-row table in `ARCHITECTURE.md` can explain |
 | `profiles.md` | Present | Every setting but the retention is per profile and a Profiles page ships (`settings/Profiles.lua`); the page says what a profile holds, what stays account-wide (the history and its retention, D6), the adopt path and the v9 and v10 moves |
 | `debug.md` | Present | The diagnostics report (`/lh diagnostics`, `debug-logging-§14`) is a debug surface of the addon's own, and every Ka0s addon ships it |
@@ -439,9 +439,9 @@ The `layout-§1` census: one row per authored, tracked `.lua` file over 1500 lin
 terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the cap. Gated by the
 kit's `tests/_kit/test_layout_cap.lua`.
 
-Nothing is over the cap today. The largest authored file is `tests/test_toast_feed.lua` at 1340 lines,
-then `modules/FarmDetails.lua` at 1331, `modules/BrowserTable.lua` at 1300 and `tests/test_browsertable.lua`
-at 1286; `core/Compat.lua` is 1099 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-13).
+Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1488 lines,
+then `modules/Browser.lua` at 1439, `tests/test_toast_feed.lua` at 1341 and `tests/test_browser.lua`
+at 1309; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-16).
 On 2026-12-10 (SF AT-2) `tests/test_toast_content.lua` (1464), `tests/test_browser.lua` (1437) and
 `tests/test_panel.lua` (1344) shed seams to `tests/test_toast_elements.lua`, `tests/test_browser_master.lua`
 and `tests/test_panel_ahtab.lua`, with the case count unchanged.
