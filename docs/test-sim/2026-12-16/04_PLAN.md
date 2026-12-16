@@ -39,8 +39,8 @@ The six in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 | Row | Status | Commit |
 |---|---|---|
 | TS-1 | done | `9bc89473` |
-| TS-2 | done | `TS2-2` (this commit) |
-| TS-3 | open | |
+| TS-2 | done | `415807d6` |
+| TS-3 | done | `TS2-3` (this commit) |
 | TS-4 | open | |
 
 ## Changes made while executing
