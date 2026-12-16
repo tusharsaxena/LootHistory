@@ -1546,7 +1546,7 @@ History and back → the pick is still there. **Clear** → "Character: All" aga
 **Save**, then **Reset** → "Character: All", and `/reload` → Holdings opens on All (the scope is never
 saved with the view). Fail: Holdings opening on Current, Clear or Reset landing on Current, a pick lost
 on a tab switch, History opening on All, or a Lua error.
-Result:
+Result: pass (owner-marked 2026-12-16)
 
 **HIST-69. A locked window's footer closes the grip's gap (R9-LH2).** Client: both. Open the History
 window unlocked → the footer's **Database ~** line ends just left of the bottom-right grip. Lock it (the
@@ -1554,7 +1554,7 @@ header lock mark or `/lh history lock`) → the grip goes and the **Database ~**
 same small margin the **Showing** line keeps on the left, with no empty 22 px gap at the corner. Unlock →
 the line steps back left, clear of the grip. Lock, `/reload`, `/lh show` → it opens with the line at the
 small margin. Fail: a 22 px gap while locked, the line under the grip while unlocked, or a Lua error.
-Result:
+Result: pass (owner-marked 2026-12-16)
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
