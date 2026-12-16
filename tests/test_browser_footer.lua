@@ -82,3 +82,28 @@ test("footer: the resize grip sits in the footer's corner, and the right line cl
     assertEqual(r.x, -W.FOOTER.GRIP, "the right line starts FOOTER.GRIP in, clear of the grip")
   end)
 end)
+
+-- R9-LH2 (owner feedback round 9, 2026-12-16): the footer is built with `grip = true` and the grip
+-- arrives later from NS.MakeResizable, so W.Footer never knew it and kept FOOTER.GRIP (22) on the
+-- right edge while a locked window hid the grip (R8B-GRIP): a 22 px gap. The window now hands the
+-- grip to the footer (`foot.grip`) and re-lays it on the grip's OnShow / OnHide, as W.Footer's own
+-- `resize` path does. The mock's Hide fires no script, so the client's OnHide is fired by hand.
+test("footer: a locked window's hidden grip gives the right line the plain padding (R9-LH2)", function()
+  -- red under: foot.grip unset, so footLayout keeps FOOTER.GRIP whatever the grip shows.
+  local s = NS.db.profile.settings
+  local was = s.windowLocked
+  local ok, err = pcall(withWindow, NS, function(_, f)
+    local grip = f.resizeGrip
+    assertTrue(f.footer.grip == grip, "the footer knows the window's grip")
+    NS.Schema:Set("settings.windowLocked", true)
+    assertTrue(not grip:IsShown(), "locked, the grip is hidden")
+    grip:__fire("OnHide")
+    assertEqual(pointOf(f.footer.right, "RIGHT").x, -W.FOOTER.PAD, "locked: the right line sits FOOTER.PAD in")
+    NS.Schema:Set("settings.windowLocked", false)
+    assertTrue(grip:IsShown(), "unlocked, the grip is back")
+    grip:__fire("OnShow")
+    assertEqual(pointOf(f.footer.right, "RIGHT").x, -W.FOOTER.GRIP, "unlocked: clear of the grip again")
+  end)
+  NS.Schema:Set("settings.windowLocked", was)
+  if not ok then error(err, 0) end
+end)
