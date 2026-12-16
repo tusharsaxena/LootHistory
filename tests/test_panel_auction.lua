@@ -20,12 +20,30 @@ local function rgb(c) return c and (num(c[1]) .. "," .. num(c[2]) .. "," .. num(
 
 local function fsText(f) return ("%q/%s"):format(tostring(f.__text), rgb(f.__color)) end
 
+-- The stored cascade order the golden was generated under: the one tests/test_panel_ahtab.lua's
+-- drag leaves behind in the serial order. Set for the paint and put back after, so the suite reads
+-- the same rows when a `--jobs N` shard starts at it on a fresh profile.
+local GOLDEN_ORDER = {
+  "auctionator:minbuyout", "oribos:market", "tsm:dbminbuyout", "tsm:dbmarket", "tsm:dbregionmarketavg",
+  "tsm:dbregionminbuyoutavg", "oribos:region", "tsm:dbhistorical", "tsm:dbrecent",
+  "tsm:dbregionhistorical", "tsm:dbregionsaleavg",
+}
+
+--- Rewrite the stored priority array in place (the panel holds the same table reference).
+local function setOrder(priority, order)
+  for i = #priority, 1, -1 do priority[i] = nil end
+  for i, tag in ipairs(order) do priority[i] = tag end
+end
+
 --- Render the AH price tab under a provider-availability stub and a capture set, with the ⓘ
 --- textures recording their tint, and describe every row and the reorder controller.
 local function paint(available, capture)
   local ctx = NS.Panel.general
   local savedAvail = NS.AuctionPrice.IsProviderAvailable
   local savedCapture = NS.Schema:Get("settings.auction.capture")
+  local priority = NS.AuctionPrice:GetPriority()
+  local savedOrder = { unpack(priority) }
+  setOrder(priority, GOLDEN_ORDER)
   NS.AuctionPrice.IsProviderAvailable = function(_, prov) return available[prov] == true end
   NS.Schema:Set("settings.auction.capture", capture)
   local ok, out = pcall(function()
@@ -51,6 +69,7 @@ local function paint(available, capture)
   end)
   NS.AuctionPrice.IsProviderAvailable = savedAvail
   NS.Schema:Set("settings.auction.capture", savedCapture)
+  setOrder(priority, savedOrder)
   homeTab(ctx)
   if not ok then error(out, 0) end
   return out

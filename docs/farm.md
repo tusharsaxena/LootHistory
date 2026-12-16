@@ -25,7 +25,7 @@ and test mode do with it.
 | `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 27 rows on 2026-12-08, General 12 (the instance offer's five, Lock the farm panel and the unrendered minimized flag among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 31 rows on 2026-12-16, General 16 (the instance offer's five, Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 

@@ -66,6 +66,24 @@ kick("NS.BindLifecycle", function() NS.BindLifecycle() end)
 -- frame shown. Hidden here, as in the client, so a profile write in an early suite marks the pages
 -- dirty instead of rendering them before tests/test_panel.lua opens them (panel_support.lua's show
 -- Shows a page before firing its OnShow).
+-- The library's link-color map (LibKa0s-Item-1.0's hex rung) is built on the first lookup and kept for
+-- the life of the Lua state. The mock answers a white swatch for every quality (tests/wow_mock.lua),
+-- so a map built from it answers nil for every real link. A serial run used to get the real map
+-- only because tests/test_itemsetup.lua's palette cases ran first; a `--jobs N` shard that started
+-- later built the white one and its uncached fixture links lost their quality. Built here, once,
+-- from the Retail palette, so every shard reads the same map whatever its first suite.
+local RETAIL_QUALITY_HEX = {
+  [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd",
+  [4] = "ffa335ee", [5] = "ffff8000", [6] = "ffe6cc80", [7] = "ff00ccff", [8] = "ff00ccff",
+}
+do
+  local saved, palette = mocks.ITEM_QUALITY_COLORS, {}
+  for q, hex in pairs(RETAIL_QUALITY_HEX) do palette[q] = { r = 1, g = 1, b = 1, hex = hex } end
+  mocks.ITEM_QUALITY_COLORS = palette
+  NS.Item.QualityFromLink("|cffa335ee|Hitem:1|h[x]|h|r")
+  mocks.ITEM_QUALITY_COLORS = saved
+end
+
 if mocks.__mainPanel then mocks.__mainPanel:Hide() end
 for _, panel in pairs(mocks.__subcategories or {}) do panel:Hide() end
 
@@ -506,6 +524,8 @@ local FULL_MONEY = 123456789   -- 12,345g 67s 89c
 
 _G.LH_TEST = Kit.expose{
   skinSwitch = Kit.skinSwitch,
+  -- A suite that reads a running addon stands it up before its first case (tests/standup_support.lua).
+  upFirst = dofile("tests/standup_support.lua")(NS),
   -- The kit's secret double (kit revision 38), for the tooltip readers' secret cases (#34).
   secret = Kit.secret, isSecret = Kit.isSecret,
   NS = NS, mocks = mocks, Loader = Loader,

@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 local H = dofile("tests/sim_support.lua").new(T)
 
 -- modules/SimPanel.lua (LootHistory#37, LibKa0s#53 #54; Ka0sAddonsCommonTasks req-lh-sim.md §6): the simulation step

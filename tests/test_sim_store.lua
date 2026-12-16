@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS = T.NS
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue = T.upFirst(T.test, { hookRows = true }), T.assertEqual, T.assertTrue
 local H = dofile("tests/sim_support.lua").new(T)
 
 -- The simulator's saved-data invariant (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §4 and §11.3, the host

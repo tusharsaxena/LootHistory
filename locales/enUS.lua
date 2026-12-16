@@ -91,6 +91,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Farm: kills and fishing"                                 the scenario's label in the picker
 --   "Farm: start" / "Farm: finish" / "Kill: %s and %s" / "Experience: %s"
 --   "Fish: a catch with no window" / "Fish: a catch with a window"   its steps (each step's tip lines too)
+-- and the simulator's WoW Forever ammunition steps (modules/SimScenario.lua, test-sim 2026-12-16 TS-1, TS-2) --
+--   "Merchant: buy arrows" / "Shoot: arrows used up"          the vendor scenario's two (each step's tip lines too)
+--   "Mail: send arrows to your alt"                           the social scenario's one
 -- and the toast elements #51 F82 added or reworded (modules/ToastContent.lua; %s = a number) --
 --   "New look" / "New source"                                  an appearance's New look element
 --   "%s to cap" / "%s to next" / "%s to level"                 To go (currency and skill-up, reputation, XP)

@@ -56,9 +56,23 @@ local function sampleOnly(fn)
   if not ok then error(err, 0) end
 end
 
+--- Run `fn` under Ka0s Default, the skin the golden was cut under, and put the applied skin back.
+---
+--- The cut ran inside the full serial run, where an earlier suite had left the skin on Ka0s Default.
+--- WoW Forever boots on the Ka0s Forever skin (its `lh.toast.xp` is another color), so a `--jobs N`
+--- shard that reached this suite before any skin suite drew a different title color.
+local function onKa0sDefault(fn)
+  local Skin = T.mocks.LibStub("LibKa0s-Skin-1.0")
+  local source, key = Skin:GetChoice("LootHistory")
+  NS.ApplySkinChoice("ka0s", "ka0s")
+  local ok, err = pcall(fn)
+  NS.ApplySkinChoice(source, key)
+  if not ok then error(err, 0) end
+end
+
 local rendered
 local function render()
-  if not rendered then sampleOnly(function() rendered = Render.Render(NS) end) end
+  if not rendered then onKa0sDefault(function() sampleOnly(function() rendered = Render.Render(NS) end) end) end
   return rendered
 end
 

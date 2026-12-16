@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test, { hookRows = true }), T.assertEqual, T.assertTrue, T.assertFalse
 local H = dofile("tests/sim_support.lua").new(T)
 
 -- modules/SimScenario.lua end to end (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §7 and §11.4): the DW-90
@@ -131,6 +131,15 @@ if T.forever then
   }
   local social = EXPECT.social
   social[#social] = "OUT ITEM:237359 x" .. ALT_MAIL_ORE .. " ALT_MAIL @me me/bags>alt/mail"
+  -- The fixture's 200 Jagged Arrow mailed to the alt (test-sim 2026-12-16 TS-2): written whatever
+  -- Ignore ammunition says, as R8B-LH3 made it.
+  social[#social + 1] = "OUT ITEM:11285 x200 ALT_MAIL @me me/bags>alt/mail"
+  -- The vendor's WoW Forever arrow steps (test-sim 2026-12-16 TS-1), under the default Ignore ammunition
+  -- (on there): the 200 Jagged Arrow bought are a VENDOR gain and their 1000 copper joins the potions'
+  -- on the one BUY row; the twelve shot write nothing.
+  local vendor = EXPECT.vendor
+  for i, l in ipairs(vendor) do if l == "OUT GOLD x2950 BUY @me" then vendor[i] = "OUT GOLD x3950 BUY @me" end end
+  vendor[#vendor + 1] = "IN ITEM:11285 x200 VENDOR @me"
 end
 
 -- What the Collector alone writes with the ledger off: no diff row, no gold, no move.
@@ -511,3 +520,82 @@ test("SimScenario: a farm session open during loot records the kill by its name,
   end)
   assertEqual(NS.Farm:Active(), nil, "the simulated session went with its store")
 end)
+
+-- ── test-sim 2026-12-16 TS-1: Ignore ammunition (R8B-LH3) on WoW Forever ───────────────────────
+
+-- WoW Forever's own (Retail has no ammunition): the vendor scenario buys a stack of Jagged Arrow and
+-- shoots some of it inside a simulated combat edge, and the social scenario mails a stack to the alt.
+local FOREVER_ONLY = (not T.forever) and "WoW Forever-only case (clients-§6): Retail has no ammunition, which "
+  .. "the per-client step-count case pins" or nil
+local ARROW = 11285   -- Jagged Arrow (WoW Forever 1.60.1.71427 ItemSparse: Projectile, a stack of 200)
+
+-- The session's rows for the arrow, described and sorted.
+local function arrowLines(rows)
+  local out = {}
+  for _, l in ipairs(H.describeAll(rows)) do
+    if l:find("ITEM:" .. ARROW .. " ", 1, true) then out[#out + 1] = l end
+  end
+  table.sort(out)
+  return table.concat(out, "\n")
+end
+
+-- Run body with Ignore ammunition used up in combat set to `on`, then put the setting back.
+local function withIgnoreAmmo(on, body)
+  local s = NS.db.profile.settings
+  local saved = s.excludeAmmo
+  s.excludeAmmo = on
+  local ok, err = pcall(body)
+  s.excludeAmmo = saved
+  if not ok then error(err, 0) end
+end
+
+test("SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, social +1), Retail's name no arrow", function()
+  local defs = Host.SCENARIOS.defs
+  local function labels(name)
+    local out = {}
+    for i, s in ipairs(defs[name].timeline(defs[name], { scenario = name, seed = 0 })) do out[i] = s.label end
+    return table.concat(out, " | ")
+  end
+  -- red under: no arrow in WoW Forever's scenario items and no buy or shoot step (test-sim 2026-12-16 TS-1).
+  assertEqual(Host.SCENARIO_ITEMS.arrow and Host.SCENARIO_ITEMS.arrow.id, T.forever and ARROW or nil,
+    "the arrow is WoW Forever's scenario item alone")
+  local vendor = labels("vendor")
+  assertEqual(#defs.vendor.steps, T.forever and 10 or 8, "vendor's steps: " .. vendor)
+  assertEqual(vendor:find("Merchant: buy arrows", 1, true) ~= nil, T.forever == true, "the buy step")
+  assertEqual(vendor:find("Shoot: arrows used up", 1, true) ~= nil, T.forever == true, "the shoot step")
+  -- red under: no mail step for the arrows in social (test-sim 2026-12-16 TS-2).
+  local social = labels("social")
+  assertEqual(#defs.social.steps, T.forever and 7 or 6, "social's steps: " .. social)
+  assertEqual(social:find("Mail: send arrows to your alt", 1, true) ~= nil, T.forever == true, "the mail step")
+end)
+
+test("SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; the shots are skipped with Ignore "
+  .. "ammunition on and an OTHER loss with it off", function()
+  -- red under: no arrow buy or shoot step in vendor (test-sim 2026-12-16 TS-1), so no row for the arrow.
+  withIgnoreAmmo(true, function()
+    H.run("vendor", "step", function(rows)
+      assertEqual(arrowLines(rows), "IN ITEM:" .. ARROW .. " x200 VENDOR @me", "box on: the buy alone")
+    end)
+  end)
+  withIgnoreAmmo(false, function()
+    H.run("vendor", "run", function(rows)
+      assertEqual(arrowLines(rows), "IN ITEM:" .. ARROW .. " x200 VENDOR @me\nOUT ITEM:" .. ARROW .. " x12 OTHER @me",
+        "box off: the buy and the twelve shot")
+    end)
+  end)
+end, FOREVER_ONLY)
+
+-- ── test-sim 2026-12-16 TS-2: ammunition mailed to the alt is recorded (R8B-LH3) ─────────────────
+
+test("SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, "
+  .. "and the alt's mail holds them", function()
+  -- red under: no step mails the arrows (test-sim 2026-12-16 TS-2), so no row for the arrow, the
+  -- owner's report behind R8B-LH3.
+  withIgnoreAmmo(true, function()
+    H.run("social", "step", function(rows)
+      assertEqual(arrowLines(rows), "OUT ITEM:" .. ARROW .. " x200 ALT_MAIL @me me/bags>alt/mail", "box on: the send")
+      local alt = NS.Holdings:Get(Host.alt)
+      assertEqual(alt.items[ARROW] and alt.items[ARROW].mail, 200, "the alt's mail is credited the arrows")
+    end)
+  end)
+end, FOREVER_ONLY)

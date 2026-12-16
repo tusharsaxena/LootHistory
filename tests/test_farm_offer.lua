@@ -13,7 +13,7 @@
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue = T.upFirst(T.test), T.assertEqual, T.assertTrue
 
 local F, FO = NS.Farm, NS.FarmOffer
 local T0 = 1795000000

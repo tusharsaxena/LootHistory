@@ -9,7 +9,7 @@
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 
 local F, FP, FM, FL = NS.Farm, NS.FarmPanel, NS.FarmModel, NS.FarmList
 local T0 = 1795000000

@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test, { hookRows = true }), T.assertEqual, T.assertTrue, T.assertFalse
 
 -- modules/SimDrivers.lua (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §2.3-§2.4): the event and hook drivers.
 -- Each changes the world first and then fires the client's events, with the client's payload

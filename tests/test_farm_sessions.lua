@@ -11,7 +11,7 @@
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 
 local F, FT, FP, FD, FM, B = NS.Farm, NS.FarmTab, NS.FarmPanel, NS.FarmDetails, NS.FarmModel, NS.Browser
 -- A Wednesday, so a week's Monday is two days back.

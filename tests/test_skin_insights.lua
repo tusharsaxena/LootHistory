@@ -593,6 +593,10 @@ local function withAuctionTable(fn)
     for _, r in ipairs(ctx._priRows) do
       rawset(r.info.tex, "SetVertexColor", function(self, a, b, c) self.__vc = { a, b, c }; return self end)
     end
+    -- Repaint with the recorders in place, as tests/test_panel_auction.lua does: the first paint ran
+    -- before them, so on a fresh boot (a `--jobs N` shard that starts here) no mark has a tint yet.
+    PS.homeTab(ctx)
+    PS.clickTab(mocks.__subcategories["General"], ctx, PS.tabAt("AH price"))
     -- Parked: another tab is on screen when the skin moves (the host is repainted all the same).
     PS.homeTab(ctx)
     fn(ctx)

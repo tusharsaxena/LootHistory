@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 
 -- modules/Sim.lua (LootHistory#37, LibKa0s#54; Ka0sAddonsCommonTasks req-lh-sim.md §5): the simulator's session host on
 -- LibKa0s-Sim-1.0. The refusals, in their order; what a start sets up and a stop takes down; the
@@ -541,10 +541,18 @@ test("Sim: a stop in combat keeps the real baseline (no deferred, empty reseed)"
       assertTrue(start())
       M.__inCombat = true
       M.__fire("PLAYER_REGEN_DISABLED")
-      assertFalse(Sim:IsActive(), "combat stops the session")
-      assertEqual(Rep:Baseline(72) and Rep:Baseline(72).standing, 100, "the pre-session baseline is back")
-      assertEqual(Rep._seedTimer, nil, "and no seed is deferred over an empty baseline")
-      assertEqual(#h.calls, 0, "the stop walked no faction list")
+      local ok, err = pcall(function()
+        assertFalse(Sim:IsActive(), "combat stops the session")
+        assertEqual(Rep:Baseline(72) and Rep:Baseline(72).standing, 100, "the pre-session baseline is back")
+        assertEqual(Rep._seedTimer, nil, "and no seed is deferred over an empty baseline")
+        assertEqual(#h.calls, 0, "the stop walked no faction list")
+      end)
+      -- Out of combat again, as the client leaves it: the settings library holds its combat lock
+      -- from PLAYER_REGEN_DISABLED to PLAYER_REGEN_ENABLED, and left set it refused every tab
+      -- switch in the suites after this one (a `--jobs N` shard with no later combat to clear it).
+      M.__inCombat = false
+      M.__fire("PLAYER_REGEN_ENABLED")
+      if not ok then error(err, 0) end
     end)
   end)
 end)
