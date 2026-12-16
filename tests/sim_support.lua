@@ -36,8 +36,10 @@ function S.new(T)
   end
 
   -- The potion is a consumable (Retail's Algari Healing Potion, WoW Forever's Major Healing Potion);
-  -- every other fixture item is not.
-  local CLASS = { [211880] = 0, [13446] = 0 }
+  -- WoW Forever's Jagged Arrow is ammunition, the Projectile class (6) and its Arrow subclass (2), as
+  -- Compat.IsAmmo reads it (test-sim 2026-12-16 TS-1); every other fixture item is neither.
+  local CLASS = { [211880] = 0, [13446] = 0, [11285] = 6 }
+  local SUBCLASS = { [11285] = 2 }
 
   local function linkID(link)
     return tonumber(type(link) == "string" and (link:match("item:(%d+)")) or link)
@@ -53,7 +55,7 @@ function S.new(T)
     CI.GetItemInfoInstant = function(link)
       local id = linkID(link)
       if not id then return nil end
-      return id, nil, nil, nil, nil, CLASS[id] or 15
+      return id, nil, nil, nil, nil, CLASS[id] or 15, SUBCLASS[id]
     end
     CI.GetItemInfo = function(link)
       local spec = specs[linkID(link)]

@@ -50,7 +50,10 @@ Host.SCENARIOS = SC
 --- Retail's `pigment` and `gem` are what the craft scenario's mill and prospect yield (Alabaster
 --- Pigment, Malachite: long-standing ids on Retail); WoW Forever has neither deconstruct (R2).
 --- `fish` is the farm scenario's catch (Raw Brilliant Smallfish, a long-standing id on both clients;
---- test-sim 2026-12-14 TS-3).
+--- test-sim 2026-12-14 TS-3). WoW Forever's `arrow` is ammunition for the vendor and social scenarios'
+--- Ignore ammunition steps (Jagged Arrow, 11285: the Projectile class, a vendor stack of 200 for 10
+--- silver, item level 45 in the WoW Forever 1.60.1.71427 ItemSparse; test-sim 2026-12-16 TS-1). Retail
+--- has no ammunition, so its set has no arrow and those steps are not added there.
 Host.SCENARIO_ITEMS = ({
   retail = {
     fish    = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
@@ -65,17 +68,22 @@ Host.SCENARIO_ITEMS = ({
     junk   = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
     dust   = { id = 10940, name = "Strange Dust", quality = 1, level = 60 },
     potion = { id = 13446, name = "Major Healing Potion", quality = 1, level = 60 },
+    arrow  = { id = 11285, name = "Jagged Arrow", quality = 1, level = 60 },
   },
 })[Host.SIM_CLIENT]
 
 -- The default fixture plus what the scenarios act on: a gear piece and dust in the bags (to
--- disenchant, post and deposit) and potions to drink in combat.
-local function scenarioFixture()
+-- disenchant, post and deposit) and potions to drink in combat. Where the client's set holds an
+-- arrow (WoW Forever), the vendor and social scenarios' bags also carry a stack of 200 to shoot and
+-- to mail (test-sim 2026-12-16 TS-1, TS-2), drawn last so every earlier bag draw is unchanged.
+local AMMO_SCENARIOS = { vendor = true, social = true }
+local function scenarioFixture(name)
   local f = {}
   for k, v in pairs(World.FIXTURE) do f[k] = v end
   f.items = Host.SCENARIO_ITEMS
   f.bags = { { "herb", 10, 20 }, { "ore", 10, 20 }, { "cache", 1, 1 }, { "trinket", 1, 1 },
              { "dust", 4, 8 }, { "potion", 3, 3 } }
+  if Host.SCENARIO_ITEMS.arrow and AMMO_SCENARIOS[name] then f.bags[#f.bags + 1] = { "arrow", 200, 200 } end
   return f
 end
 
@@ -395,6 +403,27 @@ STEPS.vendor = {
     { { "cast", "disenchant" }, { "lootOpened", "Item", World.ITEMS.trinket.id, 1 }, { "loot", "dust", 3 },
       { "remove", "trinket", 1 }, { "lootClosed" } }),
 }
+-- Ignore ammunition's two sides (R8B-LH3; test-sim 2026-12-16 TS-1), where the client's set holds an
+-- arrow (WoW Forever). First, on the way to the merchant, arrows from the bags' stack are used up inside
+-- a simulated combat edge: they leave with no stamp, so the diff reads OTHER, which the row writer skips
+-- while Ignore ammunition used up in combat is on and writes while it is off. It plays first because a
+-- merchant hook's stamp (CONTEXT_TTL, 1.5 s) would still be fresh a step after the merchant closes and
+-- name the shots BUY, which no hunter meets in game. Then a stack bought while the merchant is open,
+-- right after the potions (so the destroy and the repair stamp over it before the merchant closes), is
+-- a VENDOR gain whatever the setting says. Compat.IsAmmo answers live: the arrow is a real id, and its
+-- item class is static game data.
+if Host.SCENARIO_ITEMS.arrow then
+  local vendor = STEPS.vendor
+  local buy
+  for i, s in ipairs(vendor) do if s.kind == "buy" then buy = i end end
+  table.insert(vendor, buy + 1, step("buy", L["Merchant: buy arrows"],
+    { L["hook:BuyMerchantItem, then a pushed CHAT_MSG_LOOT line"], L["Recorded whatever Ignore ammunition says"] },
+    { { "buy", 2, "arrow", 200, 1000 }, { "line", "arrow", 200, "pushed" } }))
+  table.insert(vendor, 1, step("shoot", L["Shoot: arrows used up"],
+    { L["Combat on, twelve arrows leave the bags, PLAYER_REGEN_ENABLED"],
+      L["Ignore ammunition on: no row; off: one loss under Other"] },
+    { { "combat", true }, { "remove", "arrow", 12 }, { "combat", false } }))
+end
 
 STEPS.ah = {
   step("mailbox", L["Mailbox: check"], { L["MailInfo SHOW and HIDE: the mailbox's first read"] },
@@ -560,6 +589,6 @@ local MYTHIC_PLUS = NS.Constants.FEATURE.mythicPlus
 for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "craft", "farm" }) do
   if not SC.defs[name] and (name ~= "key" or MYTHIC_PLUS) then
     SC.names[#SC.names + 1] = name
-    SC.defs[name] = { label = LABELS[name], fixture = scenarioFixture(), steps = STEPS[name], timeline = timeline }
+    SC.defs[name] = { label = LABELS[name], fixture = scenarioFixture(name), steps = STEPS[name], timeline = timeline }
   end
 end
