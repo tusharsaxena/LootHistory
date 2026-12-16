@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS = T.NS
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue = T.upFirst(T.test), T.assertEqual, T.assertTrue
 
 -- The Holdings tab (timeline-ledger spec §8.2). BuildModel carries every decision and is pure, so
 -- most of this suite never touches a frame; the last case opens the window to pin that the pooled

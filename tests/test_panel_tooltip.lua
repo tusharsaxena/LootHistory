@@ -6,7 +6,7 @@
 
 local T = _G.LH_TEST
 local NS, mocks = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 
 local S = dofile("tests/panel_support.lua")
 local show, clickTab, homeTab, findByLabel = S.show, S.clickTab, S.homeTab, S.findByLabel

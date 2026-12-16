@@ -6,7 +6,7 @@
 -- live registration set underneath it, and takes it back to the state it found.
 local T = _G.LH_TEST
 local NS = T.NS
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue = T.upFirst(T.test), T.assertEqual, T.assertTrue
 local m = T.mocks
 local LINK = "|cffa335ee|Hitem:211296::::::::80:::::|h[Vial of Fun]|h|r"
 local TDP = dofile("tests/mock_tooltip_data.lua")

@@ -855,6 +855,31 @@ end)
 
 -- ── 8. the launcher ───────────────────────────────────────────────────────────────────────────
 
+--- The registered launcher object. In the serial order tests/test_launcher.lua has registered it over
+--- its inert LibDataBroker / LibDBIcon fakes; a `--jobs N` shard that starts here has neither, so the
+--- same two inert fakes are registered first (only where no suite has) and the launcher wired on them.
+local function launcherObject()
+  local object = NS.Launcher and NS.Launcher:Object()
+  if object or not NS.Launcher then return object end
+  local stub = M.LibStub
+  if not stub("LibDataBroker-1.1", true) then
+    local ldb = stub:NewLibrary("LibDataBroker-1.1", 1)
+    function ldb.NewDataObject(_, name, obj) obj.__name = name; return obj end
+    function ldb.GetDataObjectByName() return nil end
+  end
+  if not stub("LibDBIcon-1.0", true) then
+    local icons, registered = stub:NewLibrary("LibDBIcon-1.0", 1), {}
+    function icons.Register(_, name) registered[name] = true end
+    function icons.IsRegistered(_, name) return registered[name] == true end
+    function icons.Show() end
+    function icons.Hide() end
+    function icons.Refresh() end
+  end
+  NS.Launcher:Register()
+  return NS.Launcher:Object()
+end
+
+
 test("slash-commands-§7 step 8: the left click opens the panel and writes nothing; the menu grays every feature",
   function()
     -- launcher-§2 (standard v2.67.0, Launcher minor 4). The left button opens the settings panel in
@@ -863,8 +888,8 @@ test("slash-commands-§7 step 8: the left click opens the panel and writes nothi
     -- mode and Show window are grayed with "enable the addon first": features refuse while off, and
     -- a grayed entry calls no handler and writes nothing, even when a client dispatches it anyway.
     bringUp()
-    local object = NS.Launcher and NS.Launcher:Object()
-    assertTrue(object ~= nil, "tests/test_launcher.lua runs first and leaves the object registered")
+    local object = launcherObject()
+    assertTrue(object ~= nil, "the launcher's object is registered")
     setEnabled(false)
 
     local realToggle, toggles = NS.Browser.Toggle, 0

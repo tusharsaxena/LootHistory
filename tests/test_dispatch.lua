@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
 local PM = dofile("tests/mock_progress.lua")
 
 -- core/Dispatch.lua (LootHistory#37, Ka0sAddonsCommonTasks req-lh-sim.md §3.2-3.3): ONE capture event table and ONE

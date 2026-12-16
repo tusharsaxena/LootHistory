@@ -11,7 +11,10 @@ local facts = T.skinSwitch
 
 test("skin surfaces: the last fixture comes down and the paint recorder with it", function()
   facts.close()
-  assertTrue(rawequal(T.mocks.CreateFrame, facts.baseCreateFrame()), "the paint recorder stayed installed")
+  -- No baseline when the kit's suite never built a fixture in this process: a `--jobs N` shard that
+  -- starts here, where no recorder was ever installed to stay behind.
+  local base = facts.baseCreateFrame()
+  assertTrue(base == nil or rawequal(T.mocks.CreateFrame, base), "the paint recorder stayed installed")
 end)
 
 test("skin surfaces: the degraded facade's BarBorder answers the three it is handed", function()

@@ -9,8 +9,8 @@ WoW runs **Lua 5.1**, so the headless suite targets Lua 5.1 too. Two gates guard
 `tests/run.lua` does five things:
 
 1. Builds a fresh WoW-API mock set via `tests/wow_mock.lua` — a thin **extender** over `tests/_kit/mock_base.lua`, and a builder, so each run gets one isolated environment.
-2. Loads every file of `LibKa0s.xml` in XML order, then every addon source file **derived from the TOC** via `Loader.tocFiles("LootHistory.toc")`, into a shared `NS` table. Then runs the lifecycle kick `addon:OnInitialize` does, in its order: `NS:InitDB()`, `NS.ApplySkinChoice()`, `NS.Schema:SyncRetention()`, `NS.Schema:Register()`, `NS.Slash:Register()`, `NS.Panel:Register()`, `NS.Launcher:Register()` and `NS.BindLifecycle()`, mirroring the in-game load plus `OnInitialize`. After the lifecycle kick it hides the main settings canvas and every subcategory canvas, as the client keeps them until the player opens a category: the mock builds every frame shown, so without it a profile write in an early suite rendered General before `tests/test_panel.lua` opened it.
-3. Exposes the kit's registry and assertions merged into the `_G.LH_TEST` handoff table via `Kit.expose` (`NS`, `mocks`, `Loader`, `addonFiles`, `suites`, `test`, `assertEqual`, `assertTrue`, `assertFalse`, `assertNil`, `assertNear`, `assertError`, `fail`, `skip`, `assertSuiteInventory`, `assertSurfaceParity`).
+2. Loads every file of `LibKa0s.xml` in XML order, then every addon source file **derived from the TOC** via `Loader.tocFiles("LootHistory.toc")`, into a shared `NS` table. Then runs the lifecycle kick `addon:OnInitialize` does, in its order: `NS:InitDB()`, `NS.ApplySkinChoice()`, `NS.Schema:SyncRetention()`, `NS.Schema:Register()`, `NS.Slash:Register()`, `NS.Panel:Register()`, `NS.Launcher:Register()` and `NS.BindLifecycle()`, mirroring the in-game load plus `OnInitialize`. After the lifecycle kick it hides the main settings canvas and every subcategory canvas, as the client keeps them until the player opens a category: the mock builds every frame shown, so without it a profile write in an early suite rendered General before `tests/test_panel.lua` opened it. Just before that it primes `LibKa0s-Item-1.0`'s quality map from a Retail palette (the mock's own palette is all white, and the library keeps the first non-empty map it builds), so a suite that reads a link's quality gets the same answer whichever suite ran first.
+3. Exposes the kit's registry and assertions merged into the `_G.LH_TEST` handoff table via `Kit.expose` (`NS`, `mocks`, `Loader`, `addonFiles`, `suites`, `test`, `assertEqual`, `assertTrue`, `assertFalse`, `assertNil`, `assertNear`, `assertError`, `fail`, `skip`, `assertSuiteInventory`, `assertSurfaceParity`), plus `upFirst` from `tests/standup_support.lua` (see [Suite order and `--jobs`](#suite-order-and---jobs)).
 4. Builds the `afterSuite` hook from `tests/suite_release.lua`, so each finished suite's leftovers are released before the leak gate reads the heap (see [The leak gate](#the-leak-gate)).
 5. Hands the suite list and that hook to `Kit.run`, which loads each suite, runs every registered case under `pcall`, prints `PASS`/`FAIL` per case and a `N passed, N failed, N total` tail, and exits non-zero if anything failed.
 
@@ -61,6 +61,21 @@ stays in [smoke-tests.md](smoke-tests.md), which complements rather than replace
 `tests/_kit/framework.lua`, shared across the Ka0s collection. `test(name, fn)` registers a case; the assertions are `assertEqual`, `assertTrue`, `assertFalse`, `assertNil`, `assertNear` (never compare computed geometry with `==`) and `assertError` (which returns the message, so a case can assert on *what* raised rather than merely *that* something did). Failures `error` with the caller's line, and the runner catches them per case so one failure never masks the rest.
 
 It is **collect-then-run**: `test()` only records, and nothing executes until `Kit.run`. `--list` is then a pure filter over the same registry and cannot disagree with what actually runs — which is what makes `docs/test-cases.md` authoritative rather than a second code path through the same file.
+
+### Suite order and `--jobs`
+
+`lua tests/run.lua --jobs N` (or `--jobs auto`) fans the suites out to N child runs, each with `--shard I/N`: every shard loads every suite file, so what a suite publishes at load time (`T.seedDatabase`, say) is there, but runs only its own contiguous slice of the list. `auto` picks N from the machine, so the slice boundaries move from one machine to the next, and **every suite has to stand on its own**: it may not lean on state an earlier suite left behind, and it must not leave behind state a later one would trip on.
+
+The headless boot runs the `OnInitialize` kick but never `addon:OnEnable`, which in game calls `NS.StandUp()` (the panel, the toasts, the farm bar, the attribution hooks). In a serial run some earlier suite always stood those up; in a shard it may not have. A suite that needs the enabled addon wraps its `test` with `T.upFirst`:
+
+```lua
+local test = T.upFirst(T.test)                       -- runs addon:OnEnable() once, before the suite's first case
+local test = T.upFirst(T.test, { hookRows = true })  -- and marks every hook row installed, as in game
+```
+
+`OnEnable`'s steps are idempotent, so the wrap costs nothing in a serial run. `hookRows` re-runs the attribution install with the `Compat.Hook*` seams answering yes, because the mock lacks most of the hooked globals and a sim run reads the hook rows. Suites that move shared settings put them back themselves: the AH-price tests restore the source order they paint with, the sim's combat-stop case clears the combat lock it takes, and the toast goldens paint under Ka0s Default and restore the choice they found.
+
+To check one suite alone, run it as its own shard: `lua tests/run.lua --shard I/N`, where N is the length of `SUITES` in `tests/run.lua` and I the suite's place in it. The green gate's `--jobs auto` lines are what catch a new order dependency.
 
 ### The leak gate
 
@@ -346,6 +361,8 @@ Both checks run before every commit, the suite once per client the addon ships o
 ```
 lua tests/run.lua                                              # all suites green on Retail (count: docs/test-cases.md)
 KA0S_KIT_CLIENT=forever lua tests/run.lua                      # the same suite as WoW Forever, green too
+lua tests/run.lua --jobs auto                                  # sharded: every suite stands on its own (Retail)
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto          # and on WoW Forever
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .              # 0 warnings / 0 errors
 python3 -m pytest -q tools/seeds                               # the seed tool's cases
 diff -r --strip-trailing-cr ../LibKa0s/LibKa0s libs/LibKa0s    # vendored library, content
