@@ -845,6 +845,9 @@ NS.Browser:RegisterTab{ name = "Holdings", order = 40,
   group = function() return HT.groupBy end,
   setGroup = function(mode) HT:SetGroupBy(mode) end,
   stock = { sortKey = "name", sortAsc = true },
+  -- Holdings opens, clears and resets on Character: All (R9-LH1, the owner's ruling of 2026-12-16):
+  -- what the warband holds, not one character's share. Session-only, never part of a saved view.
+  scope = "all",
   captureView = captureView,
   applyView = applyView,
   charSource = "holders",

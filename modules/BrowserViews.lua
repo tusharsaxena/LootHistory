@@ -233,7 +233,8 @@ B._applyFilter = ApplyFilter   -- the filter bar's controls (modules/BrowserFilt
 -- multi-select filter, the Character scope and its own fields (spec hooks). `live[tab]` parks a
 -- tab's state while another tab is on the bar: { view = CaptureView(), char = selection set }. A tab
 -- not yet shown this session opens on its saved view (or its stock view) scoped to the current
--- player, or on the stock view over every character in test mode. Session only: a profile adopt or a
+-- player (every character on Holdings, whose spec says `scope = "all"`, R9-LH1), or on the stock
+-- view over every character in test mode. Session only: a profile adopt or a
 -- dataset swap (test mode in or out) forgets every parked state.
 local function currentKey()
   return NS.Util and NS.Util.PlayerKey and NS.Util.PlayerKey() or nil
@@ -253,9 +254,17 @@ local function previewing(tab)
   return FARM_TABS[tab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
 end
 
+-- A tab's own Character scope outside test mode: its spec's `scope` ("all" on Holdings, R9-LH1,
+-- the owner's ruling of 2026-12-16), "current" for every other tab. Session-only, like any scope.
+local function scopeFor(tab)
+  if previewing(tab) then return "all" end
+  local s = B._tabSpec(tab)
+  return (s and s.scope) or "current"
+end
+
 local function initialFor(tab)
   if previewing(tab) then return stockView(tab), "all" end
-  return savedViewOrStock(tab), "current"
+  return savedViewOrStock(tab), scopeFor(tab)
 end
 
 --- The farm part of test mode published or cleared its sample (#51, F77): the farm tabs' parked
@@ -582,15 +591,15 @@ function B:ResetView(silent)
     p.savedViews[B:ActiveTab()] = nil
     if next(p.savedViews) == nil then p.savedViews = nil end
   end
-  self:ApplyView(stockView(B:ActiveTab()), testMode and "all" or "current")
+  self:ApplyView(stockView(B:ActiveTab()), scopeFor(B:ActiveTab()))
   if not silent then
     NS.Format("%s view reset to stock defaults.", B:ActiveTab())
   end
 end
 
 -- Clear returns the active tab's filters/group/sort to its saved view (its stock view when it has
--- none; the saved slot is kept), and the player scope to "current player" (every character in
--- test mode). See SaveView above.
+-- none; the saved slot is kept), and the player scope to the tab's opening scope: the current
+-- player, every character on Holdings (R9-LH1) and in test mode. See SaveView above.
 function B:ClearFilters()
   self:ApplyView(initialFor(B:ActiveTab()))
 end

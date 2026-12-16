@@ -184,7 +184,7 @@ case("Views: Holdings Save, Reset and Clear take effect on the Holdings view", f
   assertEqual(HT.sortKey, "total"); assertEqual(HT.sortAsc, false)
   assertEqual(B._dd.group._value, "char", "and the Group dropdown reads it")
   assertTrue(B.activeFilter.quality and B.activeFilter.quality[4], "and its filter is back")
-  B:SetCharSet(nil)   -- Clear scopes to the logged-in character, who holds nothing in this seed
+  B:SetCharSet(nil)   -- Clear scopes Holdings to every character already (R9-LH1); kept explicit
   local lines = HT:Rows()
   assertTrue(#lines > 0 and lines[1].line.kind == "header", "the repainted view is grouped")
 
@@ -257,6 +257,52 @@ case("Views: a tab never shown opens on its saved view, scoped to the current pl
   assertTrue(f.char and f.char[NS.Util.PlayerKey()], "the session default scope")
   B:SelectTab("Insights")
   assertEqual(B._search:GetText(), "fresh")
+end)
+
+-- ── R9-LH1: Holdings opens on Character: All (owner feedback round 9, 2026-12-16) ──────────────
+-- The Holdings tab spec declares `scope = "all"`: its opening, Clear and Reset scope is every
+-- character, still session-only and never part of a saved view. Every other tab keeps "current".
+
+case("Views: Holdings opens on Character: All; History still opens on the current player (R9-LH1)", function()
+  -- red under: initialFor answering "current" for every tab outside test mode.
+  NS.db.profile.savedViews = { Holdings = { search = "ore", date = "all" } }
+  local f = B:CurrentFilter("Holdings")
+  assertEqual(f.text, "ore", "the saved view still applies")
+  assertEqual(f.char, nil, "a never-shown Holdings is scoped to every character")
+  B:SelectTab("Holdings")
+  assertEqual(B.activeFilter.char, nil, "Holdings opens on Character: All")
+  assertEqual(B._search:GetText(), "ore")
+  assertTrue(B:CurrentFilter("History").char and B:CurrentFilter("History").char[NS.Util.PlayerKey()],
+    "History keeps its current-player scope")
+  assertTrue(B:CurrentFilter("Insights").char and B:CurrentFilter("Insights").char[NS.Util.PlayerKey()],
+    "and so does a never-shown Insights")
+end)
+
+case("Views: Clear and Reset on Holdings return to Character: All (R9-LH1)", function()
+  -- red under: a ResetView that picks "current" itself, ignoring the tab's own opening scope.
+  NS.db.profile.savedViews = nil
+  B:SelectTab("Holdings")
+  B:SetCharSet({ ["B-Realm"] = true })
+  B:ClearFilters()
+  assertEqual(B.activeFilter.char, nil, "Clear scopes Holdings to every character")
+  B:SetCharSet({ ["B-Realm"] = true })
+  B:ResetView(true)
+  assertEqual(B.activeFilter.char, nil, "and so does Reset")
+  B:SelectTab("History")
+  B:SetCharSet({ ["B-Realm"] = true })
+  B:ResetView(true)
+  assertTrue(B.activeFilter.char and B.activeFilter.char[NS.Util.PlayerKey()], "History's Reset keeps current")
+end)
+
+case("Views: a Character pick on Holdings survives a tab switch (R9-LH1)", function()
+  seedHoldings()   -- B-Realm must be a holder, or the switch's PruneCharSet drops the pick
+  NS.db.profile.savedViews = nil
+  B:SelectTab("Holdings")
+  B:SetCharSet({ ["B-Realm"] = true })
+  B:SelectTab("History"); B:SelectTab("Holdings")
+  local c = B.activeFilter.char
+  assertTrue(c and c["B-Realm"], "the parked pick comes back")
+  assertEqual(B:CurrentFilter().char["B-Realm"], true)
 end)
 
 case("Views: a profile adopt forgets every tab's parked state", function()

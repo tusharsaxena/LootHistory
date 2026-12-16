@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 67 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP) |
+| HIST-1 to 68 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -1538,6 +1538,15 @@ window (`/lh hide`), open it (`/lh show`) → no grip. Tick and untick **Lock fr
 the launcher's **Locked** entry → the grip follows each. Fail: a grip drawn while locked, a locked corner
 that resizes, a grip that does not come back on unlock, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
+
+**HIST-68. Holdings opens on Character: All (R9-LH1).** Client: both. `/reload`, `/lh show`, open the
+**Holdings** tab → **Character** reads "Character: All" and every holder's holdings are listed;
+**History** still reads "Character: Current". On Holdings pick one character → only theirs; switch to
+History and back → the pick is still there. **Clear** → "Character: All" again. Pick a character,
+**Save**, then **Reset** → "Character: All", and `/reload` → Holdings opens on All (the scope is never
+saved with the view). Fail: Holdings opening on Current, Clear or Reset landing on Current, a pick lost
+on a tab switch, History opening on All, or a Lua error.
+Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -5160,6 +5169,10 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by owner feedback round 9 (Ka0sAddonsCommonTasks `docs/2026-12-16-OWNER_FEEDBACK_ROUND9/`,
+2026-12-16), awaiting the owner, on both clients, new: HIST-68 (Holdings opens on Character: All,
+R9-LH1).
 
 Added by owner feedback round 8 (Ka0sAddonsCommonTasks `docs/2026-12-15-OWNER_FEEDBACK_ROUND8/`,
 2026-12-15), awaiting the owner, on both clients, new: FARM-64 (Gross / Net painting at once, R8-LH1) and
