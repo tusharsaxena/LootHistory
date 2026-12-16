@@ -3598,7 +3598,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (23)
+### test_sim_e2e.lua (26)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3623,6 +3623,9 @@ Total.
 - SimScenario: the gate is closed by a pending flush, a settle hold and an out-of-combat deferral
 - SimScenario: with gains and losses off the ledger scenarios refuse, and loot and key run on the Collector
 - SimScenario: a farm session open during loot records the kill by its name, never the live client's
+- SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, social +1), Retail's name no arrow
+- SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; the shots are skipped with Ignore ammunition on and an OTHER loss with it off (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
+- SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, and the alt's mail holds them (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
 
 ### test_sim_store.lua (7)
 
@@ -4111,7 +4114,7 @@ Total.
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 13 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 23 |
+| test_sim_e2e.lua | 24 |
 | test_sim_store.lua | 7 |
 | test_sim_panel.lua | 31 |
 | test_sim_slash.lua | 10 |
@@ -4131,5 +4134,5 @@ Total.
 | test_diagnostics_contract.lua | 8 |
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
-| Skipped | 2 |
-| **Total** | **3513** |
+| Skipped | 4 |
+| **Total** | **3514** |

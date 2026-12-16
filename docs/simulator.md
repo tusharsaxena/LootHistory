@@ -22,7 +22,18 @@ leaves. The world answers the Kills tab's reads too (TS-2): `LootSlotInfo` (each
 `LootSourceGUIDs` (each corpse's share) and `UnitGUIDName` (the target's name), and the `loot` and `key`
 scenarios target each kill first, so a farm session open during them records the kill by its name. The
 experience line's format strings (`XPGainFormats`) stay live: they are the client's own globals, and the
-line the drivers fire is built from them. A simulated reputation loss reads `OTHER`, never
+line the drivers fire is built from them. On WoW Forever, `vendor` and `social` also play **Ignore
+ammunition used up in combat** (`settings.excludeAmmo`, R8B-LH3; test-sim 2026-12-16 TS-1, TS-2): the
+client's scenario items gain a stack of Jagged Arrow (11285), 200 of which the two scenarios' bags carry.
+`vendor` opens with *Shoot: arrows used up* (12 arrows leave the bags inside a simulated combat edge, so
+the diff reads `OTHER`: no row with the box on, one loss with it off) and buys 200 more right after the
+potions (*Merchant: buy arrows*, a `VENDOR` gain whatever the box says); the shot plays first because a
+merchant hook's out-stamp (`C.CONTEXT_TTL`, 1.5 s) would still name a loss one step after the merchant
+closes. `social` sends the stack to the alt after the ore and gold (*Mail: send arrows to your alt*, an
+`ALT_MAIL` row with the box on, the alt's Mail credited). The steps are WoW Forever's only, gated on the
+client's item set holding `arrow` (Retail has no ammunition), so Retail's two scenarios are unchanged.
+`Compat.IsAmmo` stays live: the arrow is a real id, and its item class is static game data with no
+player state, so the client's own answer is the truth. A simulated reputation loss reads `OTHER`, never
 `KILL`: Reputation's kill rule reads `Compat.PlayerInCombat`, which the world does not provide. Nothing a simulation records is saved: the capture paths write
 session stores, and the History, Insights, Holdings and Timeline tabs read them while it runs. Every
 label those tabs, the Farm tab and the holdings tooltip draw for the player's own key reads as the library's

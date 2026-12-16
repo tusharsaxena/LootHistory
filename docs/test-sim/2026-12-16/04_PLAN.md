@@ -40,8 +40,8 @@ The six in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 |---|---|---|
 | TS-1 | done | `9bc89473` |
 | TS-2 | done | `415807d6` |
-| TS-3 | done | `TS2-3` (this commit) |
-| TS-4 | open | |
+| TS-3 | done | `5f457021` |
+| TS-4 | done | `TS2-4` (this commit) |
 
 ## Changes made while executing
 
@@ -59,3 +59,14 @@ The six in 03_FIX_LIST.md's *Decisions made*, and these made while executing:
 - **TS-2: the arrow mail is the social scenario's third step**, after "Mail: send to your alt" and
   before "Mailbox: close", sending the fixture's whole stack of 200 with no gold. On WoW Forever the
   social scenario's exact-row pin gains `OUT ITEM:11285 x200 ALT_MAIL @me me/bags>alt/mail`.
+- **TS-4: the scenario lists in `docs/slash-dispatch.md` and the README's usage name `farm`.** Both still
+  listed seven scenarios, the 2026-12-14 re-look's `farm` missing; mended with the ammunition note in
+  `docs/slash-dispatch.md`. The ARCHITECTURE documentation map already registers `docs/test-sim/<date>/`.
+  The case count moved by one run case (the two WoW Forever cases are declared skips on Retail): the badge
+  reads 3514/3514 and `docs/test-cases.md` is regenerated.
+
+## Side findings (reported, left alone)
+
+- `tests/test_reconciler_rows.lua` (R8B-LH3's cases) names item 3030 *Jagged Arrow*; the WoW Forever
+  ItemSparse names 3030 *Razor Arrow* (Jagged Arrow is 11285). The cases stub the item's class
+  themselves, so they still prove the rule; only the label and the link's name are wrong.

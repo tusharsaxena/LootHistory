@@ -4,6 +4,11 @@ local _, NS = ...
 -- 2026-12-14 re-look's TS-3; seven on WoW Forever, which has no `key`) and its ledger
 -- gate (LootHistory#37; Ka0sAddonsCommonTasks req-lh-sim.md §7, OWNER_SCOPE C.12).
 --
+-- Some steps are one client's: `loot`'s appearance steps (Retail), `bank`'s warband steps (Retail),
+-- `craft`'s mill and prospect (Retail), and `vendor`'s and `social`'s Ignore ammunition steps (WoW
+-- Forever, gated on its scenario items holding `arrow`; test-sim 2026-12-16 TS-1, TS-2). Each is added
+-- where its feature or item exists, so the other client's timeline never names it.
+--
 -- ── WHAT A SCENARIO IS ───────────────────────────────────────────────────────────────────────
 --
 -- A def in NS.SimHost.SCENARIOS (filled in place here; LibKa0s-Sim-1.0 reads it at call time):

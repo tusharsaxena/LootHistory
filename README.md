@@ -6,7 +6,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3513%2F3513_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3514%2F3514_passing-green)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
 
@@ -93,7 +93,7 @@ For a farming run, type `/lh farm start` or press a key bound to **Start or fini
 
 What gets recorded is set on the **Capture** tab: **Minimum quality**, which sources count under **Record data from**, whether quest items, currency, reputation and (on Retail) appearances are kept, and **Ignore ammunition used up in combat**, on by default on WoW Forever, where every shot spends one: it drops only the arrows, bullets and thrown weapons you shoot or throw, and buying, selling, looting, mailing, trading or banking them is still recorded. `/lh disable` stops the addon watching for loot and `/lh enable` turns it back on.
 
-To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window. Combat turns it off. `/lh sim start loot` goes further: it runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window, which says SIM while it runs. The other scenarios are `vendor`, `ah`, `bank`, `social`, `craft` and, on Retail, `key`. It only starts when you're solo, out of combat and outside instances, anything real that happens stops it, nothing it records is saved, and `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine skins to preview it on the addon's windows (on sample rows, which its eye button toggles, if the History window was shut), then press **Apply** to keep it, or close the window to put things back. The settings' **Skin** tab adds font, texture and outline choices.
+To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window. Combat turns it off. `/lh sim start loot` goes further: it runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window, which says SIM while it runs. The other scenarios are `vendor`, `ah`, `bank`, `social`, `craft`, `farm` and, on Retail, `key`. It only starts when you're solo, out of combat and outside instances, anything real that happens stops it, nothing it records is saved, and `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine skins to preview it on the addon's windows (on sample rows, which its eye button toggles, if the History window was shut), then press **Apply** to keep it, or close the window to put things back. The settings' **Skin** tab adds font, texture and outline choices.
 
 Everything else is on the addon's page under Settings > AddOns, which `/lh` (or `/loothistory`) opens, and `/lh help` (or `/loothistory help`) lists every command.
 
