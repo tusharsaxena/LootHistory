@@ -4450,7 +4450,7 @@ send to your alt*; History shows the 200 Jagged Arrow leaving under **Alt Mail**
 **Character: All** lists them in the alt's Mail. `/lh sim stop` → none of the simulated arrow rows or
 the alt's mailed arrows remain. Fail: the bought stack missing, a row for the shots with the box
 ticked, no Loss row with it unticked, the mailed arrows missing, an unknown item, a simulated row left
-after the stop, or a Lua error. Result:
+after the stop, or a Lua error. Result: pass (owner-marked 2026-12-17)
 
 ## Skins
 
