@@ -361,26 +361,44 @@ function FP:SetBasis(v)
   self:PaintBasis()
 end
 
+-- Press a built Gross / Net switch `seg` to `basis` (nil: not built).
+local function pressBasis(seg, basis)
+  if seg then FarmHud.PaintSwitch(seg, basis) end
+end
+
+-- The panel and the sessions list: each repaints when shown, else its switch is only pressed.
+local function paintPanelBasis(self, basis)
+  if frame and frame:IsShown() then self:Refresh() end
+  pressBasis(frame and frame.hud and frame.hud.seg, basis)
+  local list = sessions()
+  if self:SessionsShown() then self:RefreshSessions() else pressBasis(list and list.seg, basis) end
+end
+
+-- The Farm Details summary: repaints when shown with a session, else its switch is only pressed.
+local function paintSummaryBasis(basis)
+  local FD = NS.FarmDetails
+  local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
+  if summary and summary:IsShown() and summary.ref then FD:RefreshSummary()
+  else pressBasis(summary and summary.hud and summary.hud.seg, basis) end
+end
+
+-- The History window's farm tabs (R8-LH3): the one on screen repaints (its rows and the rate header
+-- follow the basis), and the shared bar's Basis switch is pressed.
+local function paintHistoryBasis()
+  local FT, FV = NS.FarmTab, NS.FarmInsightsView
+  if FT and FT.pane and FT.pane:IsVisible() then FT:Refresh() end
+  if FV and FV.tabPane and FV.tabPane:IsVisible() then FV:RefreshTab() end
+  if NS.Browser and NS.Browser.PaintBarSwitches then NS.Browser:PaintBarSwitches() end
+end
+
 --- Repaint what reads the basis now: each shown surface once, in full (the panel, the sessions list,
 --- the summary, the Farm and Farm Insights tabs); every Gross / Net switch built but hidden only
 --- pressed, so it opens right.
 function FP:PaintBasis()
   local basis = FP.Basis()
-  local function press(seg) if seg then FarmHud.PaintSwitch(seg, basis) end end
-  if frame and frame:IsShown() then self:Refresh() end
-  press(frame and frame.hud and frame.hud.seg)
-  local list = sessions()
-  if self:SessionsShown() then self:RefreshSessions() else press(list and list.seg) end
-  local FD = NS.FarmDetails
-  local summary = FD and FD.SummaryWindow and FD:SummaryWindow()
-  if summary and summary:IsShown() and summary.ref then FD:RefreshSummary()
-  else press(summary and summary.hud and summary.hud.seg) end
-  -- The History window's farm tabs (R8-LH3): the one on screen repaints (its rows and the rate header
-  -- follow the basis), and the shared bar's Basis switch is pressed.
-  local FT, FV = NS.FarmTab, NS.FarmInsightsView
-  if FT and FT.pane and FT.pane:IsVisible() then FT:Refresh() end
-  if FV and FV.tabPane and FV.tabPane:IsVisible() then FV:RefreshTab() end
-  if NS.Browser and NS.Browser.PaintBarSwitches then NS.Browser:PaintBarSwitches() end
+  paintPanelBasis(self, basis)
+  paintSummaryBasis(basis)
+  paintHistoryBasis()
 end
 
 -- Each column's `tip` is its header's one-line explanation (F23). The money columns are sized for

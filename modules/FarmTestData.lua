@@ -189,6 +189,52 @@ local function addKillItem(r, id, qty)
   r.items[#r.items + 1] = { id, qty }
 end
 
+-- The `n` kill records, `step` s apart, each with `xpEach` XP; the first KILLS_LOOTED looted. With a
+-- `zone2`, every third kill of the second half lands there.
+local function killRecords(s, spec, n, step, xpEach)
+  local FK = NS.FarmKills
+  local recs = {}
+  for i = 1, n do
+    local mob = MOBS[1 + i % #MOBS]
+    local second = spec.zone2 and i > n / 2 and i % 3 == 0
+    local place = second and FK.PlaceIndex(s, spec.zone2, "") or FK.PlaceIndex(s, spec.zone, spec.sub or "")
+    recs[i] = { t = i * step, npc = mob[1], name = mob[2], place = place, copper = 0, xp = xpEach,
+      looted = i <= KILLS_LOOTED, items = {} }
+  end
+  return recs
+end
+
+-- The ids of the items with a Kill part, ascending.
+local function killItemIds(s)
+  local ids = {}
+  for id, it in pairs(s.items) do
+    if it.src.KILL then ids[#ids + 1] = id end
+  end
+  table.sort(ids)
+  return ids
+end
+
+-- Deal each Kill item's units over the looted records but the last (a money-only corpse), in turns;
+-- in an `unknown` session the first item's first unit goes to an npc 0 record at `strayT`.
+local function dealKillItems(s, spec, recs, strayT)
+  local ids, turn = killItemIds(s), 0
+  local stray = spec.unknown and ids[1] or nil
+  for _, id in ipairs(ids) do
+    local left = s.items[id].src.KILL
+    if id == stray then
+      recs[#recs + 1] = { t = strayT, npc = 0, name = "", place = NS.FarmKills.PlaceIndex(s, spec.zone, spec.sub or ""),
+        copper = 0, xp = 0, looted = true, items = { { id, 1 } } }
+      left = left - 1
+    end
+    while left > 0 do
+      local qty = math.min(left, 1 + (id + turn) % 3)
+      turn = turn + 1
+      addKillItem(recs[1 + (turn - 1) % (KILLS_LOOTED - 1)], id, qty)
+      left = left - qty
+    end
+  end
+end
+
 -- The Kills tab's edge states (test-sim 2026-12-14 TS-6), fixed, never PRNG draws: a `noKills` session
 -- carries no `kills` at all (saved before LH-FK: the tab's note over an empty list); the last looted
 -- corpse takes money only (a looted kill with no item); in an `unknown` session one Kill item's first
@@ -202,34 +248,8 @@ local function fillKills(s, spec)
   local FK = NS.FarmKills
   local n = KILLS_LOOTED + KILLS_XP_ONLY
   local step, xpEach = math.floor(spec.active / (n + 1)), math.floor((s.activity.xp or 0) / n)
-  local recs = {}
-  for i = 1, n do
-    local mob = MOBS[1 + i % #MOBS]
-    local second = spec.zone2 and i > n / 2 and i % 3 == 0
-    local place = second and FK.PlaceIndex(s, spec.zone2, "") or FK.PlaceIndex(s, spec.zone, spec.sub or "")
-    recs[i] = { t = i * step, npc = mob[1], name = mob[2], place = place, copper = 0, xp = xpEach,
-      looted = i <= KILLS_LOOTED, items = {} }
-  end
-  local ids, turn = {}, 0
-  for id, it in pairs(s.items) do
-    if it.src.KILL then ids[#ids + 1] = id end
-  end
-  table.sort(ids)
-  local stray = spec.unknown and ids[1] or nil
-  for _, id in ipairs(ids) do
-    local left = s.items[id].src.KILL
-    if id == stray then
-      recs[#recs + 1] = { t = n * step + 1, npc = 0, name = "", place = FK.PlaceIndex(s, spec.zone, spec.sub or ""),
-        copper = 0, xp = 0, looted = true, items = { { id, 1 } } }
-      left = left - 1
-    end
-    while left > 0 do
-      local qty = math.min(left, 1 + (id + turn) % 3)
-      turn = turn + 1
-      addKillItem(recs[1 + (turn - 1) % (KILLS_LOOTED - 1)], id, qty)
-      left = left - qty
-    end
-  end
+  local recs = killRecords(s, spec, n, step, xpEach)
+  dealKillItems(s, spec, recs, n * step + 1)
   local money = s.money.KILL or 0
   local each = math.floor(money / KILLS_LOOTED)
   for i = 1, KILLS_LOOTED do recs[i].copper = each + (i == 1 and money - each * KILLS_LOOTED or 0) end

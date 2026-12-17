@@ -531,6 +531,13 @@ local function testShown()
   return B.FARM_TABS[lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
 end
 
+-- Show the test strip and the sim strip (whichever are built): `on` the window marks a mode, `sim` a
+-- simulation runs, `down` the window is folded (no strip then).
+local function showModeStrips(on, sim, down)
+  if frame.testStrip then frame.testStrip:SetShown(on and not sim and not down) end
+  if frame.simStrip then frame.simStrip:SetShown(on and sim and not down) end
+end
+
 function B:UpdateTestStrip()
   if not (frame and frame.testBadge) then return end
   local sim = simulating()
@@ -544,8 +551,7 @@ function B:UpdateTestStrip()
   frame.testBadge:SetText(L[mark.badge])
   frame.testBadge:SetTextColor(mark.color[1], mark.color[2], mark.color[3])
   frame.testBadge:SetShown(on and strip == nil and not down)
-  if frame.testStrip then frame.testStrip:SetShown(on and not sim and not down) end
-  if frame.simStrip then frame.simStrip:SetShown(on and sim and not down) end
+  showModeStrips(on, sim, down)
   if frame.fold and frame.fold.RefreshMarker then frame.fold:RefreshMarker() end
   relayBody()
 end
@@ -701,10 +707,9 @@ function B:IsFolded()
   return (s ~= nil and s.windowFolded == true) and true or false
 end
 
---- What the fold leaves to this window, after every lay-out: the height, the panes, the mode strip,
---- and on a change the mark's face and, expanding, the shown tab's refresh at its height.
-local function onFold(f, down)
-  local was = f.foldLaid == true
+-- The fold's height: folding keeps the expanded height (when taller than the fold) and pins the top
+-- at the fold height; expanding from a laid fold (`was`) pins the top at the expanded height.
+local function foldResize(f, down, was)
   if down then
     local h = tonumber(f:GetHeight())
     if h and h > foldHeight() + 0.5 then f.expandedH = h end
@@ -714,10 +719,11 @@ local function onFold(f, down)
     B.PinTop(f)
     f:SetHeight(expandedHeight())
   end
-  f.foldLaid = down
-  for name, pane in pairs(f.panes) do pane:SetShown(not down and name == lastTab) end
-  B:UpdateTestStrip()
-  if was == down then return end
+end
+
+-- A fold change's after-effects: the mark's face, the debug line, and expanding a shown window, the
+-- shown tab's refresh and the footer.
+local function foldChanged(f, down)
   B.FoldFace(f.minimizeButton, down)
   if NS.State.debug and NS.Debug then NS.Debug("UI", down and "window folded" or "window expanded") end
   if not down and f:IsShown() then
@@ -725,6 +731,18 @@ local function onFold(f, down)
     if spec and spec.refresh then spec.refresh() end
     B:UpdateFooter()
   end
+end
+
+--- What the fold leaves to this window, after every lay-out: the height, the panes, the mode strip,
+--- and on a change the mark's face and, expanding, the shown tab's refresh at its height.
+local function onFold(f, down)
+  local was = f.foldLaid == true
+  foldResize(f, down, was)
+  f.foldLaid = down
+  for name, pane in pairs(f.panes) do pane:SetShown(not down and name == lastTab) end
+  B:UpdateTestStrip()
+  if was == down then return end
+  foldChanged(f, down)
 end
 
 --- The mode the window marks: "sim" while a simulation runs, "test" while test mode (or the farm

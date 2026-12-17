@@ -550,6 +550,20 @@ local function logExportFields(s, measure)
   }
 end
 
+-- Tab `tab`'s Export columns from its `spec`, localized, each with its `fields` export/raw readers
+-- (the Log's columns carry no `text`).
+local function exportColumns(tab, spec, fields)
+  local cols = {}
+  for i, col in ipairs(spec.columns) do
+    local c = { key = col.key, label = L[col.label], align = col.align, text = col.text }
+    local x = fields[col.key]
+    if x then c.export, c.raw = x.export, x.raw end
+    if tab == "Log" then c.text = nil end
+    cols[i] = c
+  end
+  return cols
+end
+
 --- Tab `tab` of session `s` as an Export table with its localized columns: `rows` when given (the
 --- tab's list, in the player's sort), else the tab's model rows (the Log newest first).
 function FD.ExportTable(s, tab, rows)
@@ -560,14 +574,7 @@ function FD.ExportTable(s, tab, rows)
   local spec = SPECS[tab]
   if not (s and spec) then return nil end
   local fields = (tab == "Log") and logExportFields(s, measureOf()) or EXPORT_FIELDS[tab] or {}
-  local cols = {}
-  for i, col in ipairs(spec.columns) do
-    local c = { key = col.key, label = L[col.label], align = col.align, text = col.text }
-    local x = fields[col.key]
-    if x then c.export, c.raw = x.export, x.raw end
-    if tab == "Log" then c.text = nil end
-    cols[i] = c
-  end
+  local cols = exportColumns(tab, spec, fields)
   rows = rows or ((tab == "Log") and logRows(s, {}) or ROWS[tab](s))
   return { title = L[tab], columns = cols, rows = rows }
 end

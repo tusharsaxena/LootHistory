@@ -102,6 +102,33 @@ function HT.PresentColumns(lines)
   return lines and lines.present or {}
 end
 
+-- The shown columns' fixed width total, their count, and the droppable one to go first (highest
+-- `drop`, nil when none is left).
+local function measureColumns(hidden)
+  local fixed, n, top = 0, 0, nil
+  for _, c in ipairs(HT.COLUMNS) do
+    if not hidden[c.key] then
+      n = n + 1
+      if not c.flex then fixed = fixed + c.width end
+      if c.drop and (not top or c.drop > top.drop) then top = c end
+    end
+  end
+  return fixed, n, top
+end
+
+-- The shown columns placed left to right, the flex column `nameW` px wide (at least 1).
+local function placeColumns(hidden, nameW)
+  local out, x = {}, PAD
+  for _, c in ipairs(HT.COLUMNS) do
+    if not hidden[c.key] then
+      local w = c.flex and math.max(nameW, 1) or c.width
+      out[#out + 1] = { key = c.key, x = x, w = w, col = c }
+      x = x + w + GAP
+    end
+  end
+  return out
+end
+
 -- The visible columns for a row `width` px wide, left to right, as { key, x, w, col }. A `cond`
 -- column shows only when `present` names it (nil = every column, the suites' full set). Then the
 -- droppable columns go (highest `drop` first) until Name keeps NAME_MIN.
@@ -111,26 +138,9 @@ function HT.ColumnLayout(width, present)
     if c.cond and present and not present[c.key] then hidden[c.key] = true end
   end
   while true do
-    local fixed, n, top = 0, 0, nil
-    for _, c in ipairs(HT.COLUMNS) do
-      if not hidden[c.key] then
-        n = n + 1
-        if not c.flex then fixed = fixed + c.width end
-        if c.drop and (not top or c.drop > top.drop) then top = c end
-      end
-    end
+    local fixed, n, top = measureColumns(hidden)
     local nameW = (width or 0) - 2 * PAD - fixed - (n - 1) * GAP
-    if nameW >= NAME_MIN or not top then
-      local out, x = {}, PAD
-      for _, c in ipairs(HT.COLUMNS) do
-        if not hidden[c.key] then
-          local w = c.flex and math.max(nameW, 1) or c.width
-          out[#out + 1] = { key = c.key, x = x, w = w, col = c }
-          x = x + w + GAP
-        end
-      end
-      return out
-    end
+    if nameW >= NAME_MIN or not top then return placeColumns(hidden, nameW) end
     hidden[top.key] = true
   end
 end
