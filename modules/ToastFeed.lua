@@ -175,6 +175,18 @@ local function onItemData(_, itemID)
   end
 end
 
+-- The item-data listeners, registered once on first need: answers whether they are on.
+local function armIconEvents()
+  if iconOn then return true end
+  Toasts.__icon = Toasts.__icon or NS.NewBusTarget()
+  if not Toasts.__icon then return false end
+  local a = NS.SafeRegisterEvent(Toasts.__icon, "GET_ITEM_INFO_RECEIVED", onItemData, NS.RejectedEvents)
+  local b = NS.SafeRegisterEvent(Toasts.__icon, "ITEM_DATA_LOAD_RESULT", onItemData, NS.RejectedEvents)
+  if not (a or b) then return false end
+  iconOn = true
+  return true
+end
+
 --- The content's ask (#57): row `key` on feed `fid` shows item `itemID`, whose icon the client cannot
 --- answer yet. The item's data is requested once per wait, and the row repaints when it arrives.
 --- Answers whether the row now waits.
@@ -185,14 +197,7 @@ function Toasts.AwaitItemIcon(fid, key, itemID)
   if keys and keys[key] then return true end
   local tries = iconTries[itemID] or 0
   if tries >= C.TOAST_ICON_TRIES then return false end
-  if not iconOn then
-    Toasts.__icon = Toasts.__icon or NS.NewBusTarget()
-    if not Toasts.__icon then return false end
-    local a = NS.SafeRegisterEvent(Toasts.__icon, "GET_ITEM_INFO_RECEIVED", onItemData, NS.RejectedEvents)
-    local b = NS.SafeRegisterEvent(Toasts.__icon, "ITEM_DATA_LOAD_RESULT", onItemData, NS.RejectedEvents)
-    if not (a or b) then return false end
-    iconOn = true
-  end
+  if not armIconEvents() then return false end
   if not byFeed then
     byFeed = {}
     iconWait[itemID] = byFeed

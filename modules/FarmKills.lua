@@ -232,6 +232,21 @@ local function corpseRecord(s, rt, now, c)
   return abs, true
 end
 
+-- One slot's claims: each GUID that put something in `slot` and has a record in `byGuid` claims its
+-- share (an item slot by item id, a money slot in order).
+local function addSlotClaims(claims, slot, byGuid)
+  for i, guid in ipairs(slot.guids or {}) do
+    local abs, q = byGuid[guid], slot.qty and slot.qty[i]
+    if abs and slot.kind == "item" and slot.id then
+      local list = claims.items[slot.id]
+      if not list then list = {}; claims.items[slot.id] = list end
+      list[#list + 1] = { abs = abs, left = q }
+    elseif abs and slot.kind == "money" then
+      claims.money[#claims.money + 1] = { abs = abs, left = q }
+    end
+  end
+end
+
 --- A kill window at `now`: `corpses` the creature corpses in slot order ({ guid, npc, name }, each
 --- once), `slots` what each slot holds ({ kind = "item"|"money"|nil, id, guids = {...}, qty = {...} },
 --- `qty[i]` the quantity (or copper) GUID i put in the slot, nil when the client did not say). Each
@@ -248,18 +263,7 @@ function FK.OnWindow(s, rt, now, corpses, slots)
   end
   if not first then return 0 end
   local claims = { items = {}, money = {}, fallback = first, untilT = now + F().KILL_CLAIM_SEC }
-  for _, slot in ipairs(slots or {}) do
-    for i, guid in ipairs(slot.guids or {}) do
-      local abs, q = byGuid[guid], slot.qty and slot.qty[i]
-      if abs and slot.kind == "item" and slot.id then
-        local list = claims.items[slot.id]
-        if not list then list = {}; claims.items[slot.id] = list end
-        list[#list + 1] = { abs = abs, left = q }
-      elseif abs and slot.kind == "money" then
-        claims.money[#claims.money + 1] = { abs = abs, left = q }
-      end
-    end
-  end
+  for _, slot in ipairs(slots or {}) do addSlotClaims(claims, slot, byGuid) end
   rt.claims = claims
   return new
 end
