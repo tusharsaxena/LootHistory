@@ -94,7 +94,7 @@ test("sim panel: the descriptor carries LootHistory's presentation fields and no
   -- No button, no tooltip (OWNER_SCOPE C.7) and no store (C.11); onShown (Sim minor 7) refreshes settings.
   -- close = "session" (Sim minor 8): pinned while a session runs.
   assertEqual(table.concat(keys, ","), "anchorTo,check,close,onShown,startTip,stepLabel,stepTip,stopTip,title")
-  assertEqual(Host.PANEL.title(), "Ka0s Loot History - SIM")
+  assertEqual(Host.PANEL.title(), "Loot History - SIM")
   assertEqual(Host.PANEL.check, NS.Icon("confirm"), "the done tick is the catalog's confirm icon")
 end)
 
@@ -200,7 +200,7 @@ test("sim panel: `/lh sim` opens it with LootHistory's title; `/lh sim panel` to
   clean(function()
     slash("sim")
     assertTrue(Sim:IsPanelShown(), "the bare verb opens the panel")
-    assertEqual(panel().title:GetText(), "Ka0s Loot History - SIM")
+    assertEqual(panel().title:GetText(), "Loot History - SIM")
     slash("sim panel")
     assertFalse(Sim:IsPanelShown())
     slash("sim panel")

@@ -12,6 +12,12 @@ NS.version = "2.1.0"
 -- escape sequence of any kind. Not the folder name either: `LootHistory` is an identifier.
 NS.BRAND = "Ka0s Loot History"
 
+-- THE PLAIN NAME, for every window title bar the addon draws (the browser, the sim panel, the debug
+-- console and the perf panel): a title bar reads the addon's name without the brand word (owner,
+-- 2026-12-18; standalone-windows). NS.BRAND above keeps the brand where the addon is listed beside
+-- other addons (settings, key bindings, the broker label, the diagnostics markers).
+NS.BRAND_SHORT = "Loot History"
+
 -- Shared chat tag. Cyan (00ffff) is the Ka0s Standard house color (slash-commands-§4) — every
 -- Ka0s addon prints the same cyan bracketed tag so a user running several recognizes them at a
 -- glance. MUST NOT be substituted with another color.

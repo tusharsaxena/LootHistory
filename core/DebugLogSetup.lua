@@ -119,7 +119,7 @@ NS.DebugLog = lib:New({
   -- hand it a path into nowhere, which draws nothing and raises nothing. Passed explicitly for
   -- that reason rather than left to the library to infer from `name`.
   addonName = addonName,
-  title = "Loot History",     -- the library appends its own " — Debug"
+  title = NS.BRAND_SHORT,     -- the library appends its own " — Debug"
   font  = NS.Constants.FONT_MONO,
   slash = "/lh",
 

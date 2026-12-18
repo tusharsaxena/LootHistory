@@ -1262,7 +1262,7 @@ Total.
 - browser: 'Only in combat' hides the window when combat ends
 - browser: History's lock gates the resize grip as well as the title-bar drag
 
-### test_browser.lua (83)
+### test_browser.lua (84)
 
 - Browser.MinWidth is wide enough for both the columns and the toolbar
 - Browser: Export reaches the bar's right edge at minimum width, never below its floor
@@ -1347,6 +1347,7 @@ Total.
 - Character dropdown: a cut-off entry names the character whole, a whole one shows nothing (F2)
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
+- Browser: the title bar reads the bare name, Loot History, never the Ka0s brand
 
 ### test_browser_filterbar.lua (29)
 
@@ -2408,7 +2409,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (32)
+### test_panel_tooltip.lua (33)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: one row per container this client has, in the stored order, atop the Containers tab
@@ -2425,6 +2426,7 @@ Total.
 - Tooltip picker: leaving the page or the Containers tab closes the browser, as Cancel
 - Tooltip picker: the addon's stand-down closes the browser and refuses it until the stand-up
 - Tooltip picker: the browser is the IconBrowser lease's, and a profile change closes it (RV124A-LH)
+- Tooltip picker: the icon browser's title bar reads the bare name, Loot History (WT-LH, review)
 - Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing
 - Tooltip editor: each row's chooser is the library's O.IconChooser on the page's lease, laid out icon, Choose icon..., clear, swatch (IC-LH)
 - Tooltip editor: each render puts a fresh chooser on every row and gives the last one back (IC-LH)
@@ -4025,7 +4027,7 @@ Total.
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 9 |
-| test_browser.lua | 83 |
+| test_browser.lua | 84 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 5 |
@@ -4066,7 +4068,7 @@ Total.
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 32 |
+| test_panel_tooltip.lua | 33 |
 | test_refuse_combat.lua | 7 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
@@ -4135,4 +4137,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3514** |
+| **Total** | **3516** |

@@ -935,7 +935,7 @@ local function EnsureFrame()
 
   local title = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("CENTER")
-  title:SetText("Ka0s Loot History")
+  title:SetText(NS.BRAND_SHORT)
   frame.title = title
 
   -- The badge beside the title: bright-red TEST MODE or cyan SIM, shown only while that mode
