@@ -1559,7 +1559,8 @@ Result: pass (owner-marked 2026-12-16)
 **HIST-70. The title bars read the bare name (WT-LH).** Client: both. `/lh show` → the History window's
 title bar reads **Loot History**, not *Ka0s Loot History*. `/lh debug show` → the console's title reads
 **Loot History — Debug**; `/lh perf` → the step panel reads **Loot History — Perf Run**; `/lh sim` → the
-sim panel reads **Loot History - SIM**. The brand stays where the addon sits beside others: the settings
+sim panel reads **Loot History - SIM**. Settings → Tooltip → Containers, click an icon (or a toast
+row's icon) → the icon browser's title bar reads **Loot History** (WT-LH review). The brand stays where the addon sits beside others: the settings
 category and page headers, the key-binding header and the broker label still read *Ka0s Loot History*.
 Fail: any of these title bars reading *Ka0s Loot History*, or a Lua error.
 Result:

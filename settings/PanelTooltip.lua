@@ -236,7 +236,7 @@ local function leaseOf()
   local IB = NS.IconBrowserLib
   if not (IB and type(IB.Lease) == "function") then return nil end
   lease = IB.Lease({
-    owner = addonName, title = NS.BRAND, db = NS.db,
+    owner = addonName, title = NS.BRAND_SHORT, db = NS.db,   -- the bare name (standalone-windows, *Title text*)
     helpers = function() return type(O) == "table" and O or nil end,
     print = function(line) NS.Print(line) end,
     schedule = schedule, copyWindow = NS.CopyWindow,

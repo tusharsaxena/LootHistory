@@ -397,6 +397,16 @@ test("Tooltip picker: the browser is the IconBrowser lease's, and a profile chan
   end)
 end)
 
+test("Tooltip picker: the icon browser's title bar reads the bare name, Loot History (WT-LH, review)", function()
+  onContainers(function()
+    local lease = TT.Lease()
+    assertTrue(lease ~= nil and type(lease.spec) == "table", "the page's one lease")
+    -- red under: the lease titled with NS.BRAND, so the browser read "Ka0s Loot History"
+    assertEqual(lease.spec.title, "Loot History")
+    assertEqual(lease.spec.title, NS.BRAND_SHORT, "the one plain-name constant")
+  end)
+end)
+
 test("Tooltip picker: without the IconBrowser major the icon buttons gray and say the library is missing", function()
   onContainers(function(_, ctx)
     local real = NS.IconBrowserLib
