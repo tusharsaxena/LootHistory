@@ -1563,7 +1563,7 @@ sim panel reads **Loot History - SIM**. Settings → Tooltip → Containers, cli
 row's icon) → the icon browser's title bar reads **Loot History** (WT-LH review). The brand stays where the addon sits beside others: the settings
 category and page headers, the key-binding header and the broker label still read *Ka0s Loot History*.
 Fail: any of these title bars reading *Ka0s Loot History*, or a Lua error.
-Result:
+Result: pass (owner-marked 2026-12-19)
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
