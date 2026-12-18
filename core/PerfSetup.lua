@@ -41,7 +41,7 @@ end
 NS.Perf = lib:New({
   name      = addonName,        -- seeds the sampler/panel frame globals
   addonName = addonName,        -- the folder the panel's close mark is built from
-  title     = "Loot History",   -- the library appends " — Perf Run"
+  title     = NS.BRAND_SHORT,   -- the library appends " — Perf Run"
   slash     = "/lh",
   -- Its OWN SavedVariables global (performance-§5), declared in the TOC beside LootHistoryDB and
   -- kept outside the AceDB tree.

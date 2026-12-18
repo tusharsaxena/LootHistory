@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 69 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2) |
+| HIST-1 to 70 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -1555,6 +1555,14 @@ same small margin the **Showing** line keeps on the left, with no empty 22 px ga
 the line steps back left, clear of the grip. Lock, `/reload`, `/lh show` → it opens with the line at the
 small margin. Fail: a 22 px gap while locked, the line under the grip while unlocked, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
+
+**HIST-70. The title bars read the bare name (WT-LH).** Client: both. `/lh show` → the History window's
+title bar reads **Loot History**, not *Ka0s Loot History*. `/lh debug show` → the console's title reads
+**Loot History — Debug**; `/lh perf` → the step panel reads **Loot History — Perf Run**; `/lh sim` → the
+sim panel reads **Loot History - SIM**. The brand stays where the addon sits beside others: the settings
+category and page headers, the key-binding header and the broker label still read *Ka0s Loot History*.
+Fail: any of these title bars reading *Ka0s Loot History*, or a Lua error.
+Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -5191,6 +5199,10 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the window-titles run (Ka0sAddonsCommonTasks `docs/2026-12-18-WINDOW_TITLES/`, 2026-12-18),
+awaiting the owner, on both clients, new: HIST-70 (the History window, debug console, perf panel and sim
+panel title bars read the bare name, WT-LH).
 
 Added by the test and sim mode re-look of 2026-12-16 (docs/test-sim/2026-12-16/), awaiting the owner, on
 WoW Forever: SIM-21, new (the vendor scenario's arrows bought and shot with Ignore ammunition on and off,

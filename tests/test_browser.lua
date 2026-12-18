@@ -1307,3 +1307,14 @@ test("B:ShowHolding shows, selects Holdings, searches the item's name and opens 
     saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
   if not ok then error(err, 0) end
 end)
+-- The title bar reads the addon's name without the brand word (owner, 2026-12-18; WT-LH). The brand
+-- stays where the addon sits in a list beside others (settings, key bindings, the broker label).
+test("Browser: the title bar reads the bare name, Loot History, never the Ka0s brand", function()
+  withSettings({ visibility = "always" }, function()
+    B:Show()
+    local f = B:GetWindow()
+    assertEqual(f.title:GetText(), "Loot History")
+    assertEqual(f.title:GetText(), NS.BRAND_SHORT, "read from the one plain-name constant")
+    B:Hide()
+  end)
+end)
