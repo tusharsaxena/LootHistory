@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 70 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH) |
+| HIST-1 to 77 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 24 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -1564,6 +1564,59 @@ row's icon) → the icon browser's title bar reads **Loot History** (WT-LH revie
 category and page headers, the key-binding header and the broker label still read *Ka0s Loot History*.
 Fail: any of these title bars reading *Ka0s Loot History*, or a Lua error.
 Result: pass (owner-marked 2026-12-19)
+
+**HIST-71. The first open after login is quick (PL-R-LootHistory, the idle warm-up).** Client: both.
+On a character with a large history (thousands of rows), `/reload`, wait ten seconds out of combat,
+then `/lh debug on` and `/lh show` → the window opens with the History list filled, without a visible
+hitch; the debug console has a `[TIMING]` line `History window open (first): <N> ms`. Close it and
+`/lh show` again → a `History window show` line. Fail: a hitch you can feel on the first open, no
+`[TIMING]` line, an empty list, or a Lua error.
+Result:
+
+**HIST-72. Tab switches, sorts, groups and searches stay smooth on a large history (PL-R-LootHistory).**
+Client: both. With a large history, `/lh show`, then switch through every tab and back to History, click
+the Qty header and the Date header, pick Group: Zone then Group: None, and type a word into Search one
+letter at a time → each switch, sort, group and keystroke repaints without a visible hitch, and the
+list, footer count and suggestions match what is typed (a suggestion list narrows as the word grows;
+deleting a letter widens it again). With `/lh debug on` each tab switch writes a `[TIMING]` line
+`tab <name>`. Fail: a hitch you can feel, a wrong count or list, a suggestion that does not match, or a
+Lua error.
+Result:
+
+**HIST-73. History Insights builds behind a loading line (PL-R-LootHistory).** Client: both. With more
+than 4,000 rows in the shown scope (Character: All on a large history), `/reload`, `/lh show`, pick the
+History Insights tab → the pane shows **Reading N of M rows...** for a moment, the count climbing, then
+the cards and charts paint once, whole. Switch away and back → the totals paint at once, no loading line.
+Change the Character filter → it reads again (the line shows again only on a scope over 4,000 rows).
+Fail: partial or jumping totals, the loading line left on screen, or a Lua error.
+Result:
+
+**HIST-74. Loot while the window is open, in and out of combat (PL-R-LootHistory).** Client: both.
+`/lh show` on History (Date sort, no group), then loot a few items out of combat → each lands at the
+top at once, the footer count rising. Sort by Qty, pull a mob and loot it in combat → the list may hold
+until the fight ends, then shows the new rows within a moment of leaving combat. Fail: a new row missing
+after the fight, rows out of order, a hitch on the loot, or a Lua error.
+Result:
+
+**HIST-75. Holdings scrolls a long list (PL-R-LootHistory).** Client: both. On an account with many
+held things (or `/lh test`), `/lh show`, the Holdings tab, Character: All → scroll the list to the
+bottom with the wheel and with the scroll bar, expand a thing near the bottom, right-click a row →
+every line in view is drawn (no blank rows), the stripes alternate, the expanded holders show under
+their thing, the row menu is that row's. Fail: blank or repeated rows, wrong menu, or a Lua error.
+Result:
+
+**HIST-76. Test mode on and off on a large history (PL-R-LootHistory).** Client: both. With a large
+history, `/lh show`, then `/lh test` → the sample shows; `/lh test` again → the live history comes back
+at once with the same list, count and filter options it had before. Fail: a hitch you can feel on the
+way back, a wrong list or count, missing filter options, or a Lua error.
+Result:
+
+**HIST-77. A login into combat holds the login work (PL-R-LootHistory).** Client: both. `/lh debug on`,
+then log in (or `/reload`) and enter combat within three seconds, staying in combat past twenty seconds
+→ no `[Prune]` or `[Migrate] bound repair` line while in combat; within a few seconds of the fight
+ending they appear (a `[Prune]` line needs a retention other than Always). `/lh diagnostics` afterwards → its `timing` section lists the window opens and
+tab switches timed this session. Fail: the login work running mid-fight, never running, or a Lua error.
+Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -5200,6 +5253,12 @@ prefix where the layout draws one), 49.8% of the level and 31,500 to go, never l
 over 60, or a Lua error. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
+
+Added by the perf and loads run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`,
+PL-R-LootHistory, 2026-12-20), awaiting the owner, on both clients, new: HIST-71 to HIST-77 (the idle
+warm-up and the first open's [TIMING] line, smooth switches, sorts, groups and searches, Insights'
+loading line, live loot in and out of combat, Holdings' long list, test mode's way back, and the login
+work held through a fight).
 
 Added by the window-titles run (Ka0sAddonsCommonTasks `docs/2026-12-18-WINDOW_TITLES/`, 2026-12-18),
 awaiting the owner, on both clients, new: HIST-70 (the History window, debug console, perf panel and sim

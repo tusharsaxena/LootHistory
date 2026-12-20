@@ -117,25 +117,74 @@ and a breach fails the run. The budgets are the owner's (2026-12-19): a first op
 transition or repaint 16 ms, any other frame 16 ms, a step of stepped work 5 ms. Wall clock is
 judged against the budget times the kit's machine factor (2); the deterministic figures are held
 strictly to the ceilings in the file's `CEIL` table: bytes, client API calls, frames created, AceGUI
-widgets, History pipeline runs (`refresh`), `QueryList` walks, `Stats` passes, `StorageStats` walks,
-History rows bound, Holdings lines bound and, for a report, the lines it writes. The ceilings are the
+widgets, History pipeline runs (`refresh`), `QueryList` walks, Insights passes begun
+(`Database:StatsBegin`), `StorageStats` calls, History rows bound, Holdings rows bound, a stepped
+check's step count and, for a report, the lines it writes. The ceilings are the
 figures measured on both kit profiles when a check was added, plus about 2%.
 
 The fixture is the addon's own invented test-mode sample replicated to 20,000 History rows on the
 current character (the size of the owner's largest store), with the sample's holdings, daily and
 farm stores. Nothing is copied from a player's SavedVariables.
 
-The checks cover the History window's scroll bind, its fold, the row menu's and the Export modal's
-first opens and the Holdings repaint; the farm panel, the Sessions, Details (and each of its seven
-tabs, first and again), summary and offer windows; the farm sample's start and end; each settings
-page's first draw and each tab of its strip; and `/lh holdings` and `/lh list`.
+The checks cover the idle warm-up (stepped), the History window's first open, reopen, scroll bind
+and fold, every tab's first switch and a switch again, a header sort, Group by, a search keystroke,
+a keystroke that narrows and its suggestions, the live repaint and a three-row loot burst, a
+settings change with the window up, the Insights build (stepped), filter change, live repaint and
+the unfold, test mode's start (judged as an open: it builds some 400 frames of test windows) and
+end, the row menu's and the Export modal's first opens and the Holdings repaint; the farm panel,
+the Sessions, Details (and each of its seven tabs, first and again), summary and offer windows; the
+farm sample's start and end; each settings page's first draw and each tab of its strip (the General
+page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; and the simulator's
+start.
 
-**Not covered yet, because they are over budget at this size** (PL-R-LootHistory step 3 adds each
-with its fix): the History window's first open and reopen, every tab switch, a header sort, Group
-by, a search keystroke and its suggestions, the live repaint, an Insights filter change, the unfold,
-resize, a settings change with the window up and Export "All data" (the audit's list), and, found
-here, test mode's start and end, the simulator's start, `/lh diagnostics` and the General page's
-History tab.
+### How the browser fits the budgets (PL-R-LootHistory)
+
+At 20,000 rows the audit (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS`) measured the
+first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
+
+- **The History pipeline runs for History only.** Another tab's filter change counts its footer
+  with `BT:SetFilterQuiet` (`Database:CountList`, no list built, the count kept per filter), and an
+  echo of the box's own text while a view is applied is ignored (`B._applyingView`).
+- **The list is kept.** `BrowserTable:EnsureDisplayList` builds the filtered, sorted, grouped list
+  only when its rows (the dataset, its length, the Database revisions `Database:Rev()`) or its view
+  (filter, sort, group, collapses) moved. A resize binds the visible slice and runs nothing else.
+  The sort reads packed keys (`SortRecords`), the date sort reverses store order.
+- **Appends are read on, not re-read.** A loot burst under the stock date sort goes into the list in
+  hand (`CanAppend`); the storage estimate (`readStorage`), the seven option sets (the distinct-
+  values index in `modules/BrowserWidgets.lua`), the Insights totals and `/lh diagnostics`' tallies
+  each read only the rows appended since. In combat a repaint that would read the whole history is
+  put off to 0.1 s after the fight (`B._liveDirty`, `B:FlushLive`).
+- **The search narrows.** A text that adds to the last one filters the rows the last one kept; the
+  suggestions keep their names per filter. The box's debounce (0.15 s) is the library's.
+- **Insights steps.** More than `Analytics.SYNC_ROWS` (4,000) rows go through the library stepper,
+  `STEP_ROWS` (1,500) a step, behind the library's loading state ("Reading N of M rows..."); the
+  totals paint once, at the last step. No partial totals are drawn: the cards and charts would
+  show numbers that move under the player for half a second.
+- **An idle warm-up.** A few seconds after the loading screen, out of combat, once a session
+  (`NS.WhenIdle`), a stepper reads the storage estimate, the option sets and History's opening list,
+  2,000 rows a step (3.3 ms the largest step offline). The first open then binds: 19 ms offline.
+- **Holdings binds the lines in view** (`HT:BindSlice`), `SLICE_PAD` lines either side.
+- **The other dataset is parked.** Test mode and a simulation swap the rows and back; the live list
+  and option sets wait in a park and come back unread.
+- **The login work waits out a fight.** The 3, 5 and 20 s login deferrals go through
+  `NS.AfterOutOfCombat`, which re-arms in combat.
+- **[TIMING] lines.** The window's open and show and every tab switch run through the library's open
+  timer (`NS.OpenTimer`); `/lh diagnostics` prints the kept counts in its `timing` section.
+
+**Still over, and not in the file:**
+
+- **Export "All data"**: 1.6-2.2 s and some 150 MB allocated at 20,000 rows, in one frame. Some 290 ms
+  is this addon's cells, the rest the library's `Serialize`, which LibKa0s-Export-1.0's modal calls
+  once, synchronously, on the button: a dataset has no stepped or prepared form, so the addon cannot
+  step it or show "Preparing..." without a library change (a stepped dataset provider in
+  `ExportWindow.lua`). The copy window's `SetText` of a multi-megabyte string is one client frame in
+  any case. "Current view" exports are as large as the view.
+- **Test mode's second start**: 19-31 ms offline, nearly all `TestData.Publish` generating the
+  holdings and daily samples again (a seeded walk over every sample holder's days). Too near the
+  32 ms offline line to hold as a check.
+- **Holdings at 2,000 distinct things**: 57 ms a repaint offline after the slice binding (162 ms
+  before); what remains is `HT.BuildModel` over every thing, the value lookups included. The budget
+  fixture's holdings (the sample's) are far smaller and in budget.
 
 `/lh list` writes 416 chat lines in one frame (414 on WoW Forever): past `REPORT_SYNC_LINES` (100), a
 watch item.

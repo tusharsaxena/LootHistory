@@ -33,6 +33,13 @@ listed so it loads first when the player has it, because the Skin tab offers it 
 There is no `## Dependencies` line, and there must not be one.
 Ace3: WoWUIDev/Ace3@ac3d1225 (untagged master; LibKa0s#76).
 
+- **Large data: none** (performance-§14). Ka0s Loot History has no LoadOnDemand dependency and reads
+  neither ForeverDB nor QuestieDB: no `*LoadAddOn` call outside `libs/` and `tests/`, which the kit's
+  `test_foreverdb_loads` suite (declared in `tests/run.lua`) checks on every run. Its largest data is
+  its own SavedVariables history; the reads over it are kept, read on and stepped as
+  [docs/performance.md § How the browser fits the budgets](docs/performance.md#how-the-browser-fits-the-budgets-pl-r-loothistory)
+  describes.
+
 ### Optional in-game integrations (addons, not tooling)
 
 The AH-price columns read three third-party addons **if they are installed**, and are silently

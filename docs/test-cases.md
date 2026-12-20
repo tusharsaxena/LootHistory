@@ -1319,7 +1319,7 @@ Total.
 - browser: HistoryChanged still repaints immediately
 - browser: the History window resizes down to B:MinWidth() x SKIN.minH
 - browser: releasing the resize grip persists the window geometry
-- browser: a resize refreshes the table once, on release, not per size step
+- browser: a resize binds the table once, on release, not per size step
 - browser: a locked grip starts no sizing and its release saves nothing
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
@@ -2198,7 +2198,7 @@ Total.
 - export views: Holdings per-character dataset has one row per thing x holder
 - export: Holdings no longer grays the Export button and offers two data sets
 
-### test_autocomplete.lua (14)
+### test_autocomplete.lua (16)
 
 - Autocomplete: the seam answers a library handle on a real box, nil without one
 - Autocomplete: typing in Search opens the list directly under the box, as wide as it
@@ -2214,6 +2214,8 @@ Total.
 - Autocomplete: a Timeline pick charts the thing and keeps its name in Search
 - Autocomplete: the Timeline's own picker list is gone
 - Autocomplete: a tab with no suggest, or with Search grayed, offers nothing
+- Search box: the clear mark shows with text and a click empties the box and the filter
+- Search box: the clear mark drops an Open in Loot History id filter
 
 ### test_testdata.lua (24)
 
@@ -2301,6 +2303,31 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 - Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
+
+### test_browser_perf.lua (22)
+
+- Browser perf: a switch to another tab does not rebuild the History table
+- Browser perf: a filter change off History repaints only the active tab
+- Browser perf: a switch onto History rebuilds the table once and the options once
+- Browser perf: the Search box's echo of a view's text applies nothing of its own
+- Browser perf: a reopen, a resize and a settings change reuse the display list
+- Browser perf: a change to the rows, the filter, the sort or the group builds the list again
+- Browser perf: the storage estimate reads only the rows added since it last read
+- Browser perf: the option sets read only the rows added since they last read
+- Browser perf: the sort orders as the stable sort did, with no table per row
+- Browser perf: a rebuilt list reuses each row's entry
+- Browser perf: the Insights totals are kept and an append is read on
+- Browser perf: a long Insights read steps, then answers the same totals
+- Browser perf: a loot burst under the stock sort reads only the new rows
+- Browser perf: in combat a change that needs the whole history waits for the fight's end
+- Browser perf: a search that adds to the last text filters only the rows it kept
+- Browser perf: the suggestions keep their names and narrow by the last text
+- Browser perf: the warm-up reads the store in steps and the first open finds it all
+- Browser perf: Holdings binds only the lines in view, and a scroll rebinds the slice
+- Browser perf: the login deferrals hold through combat and run after it
+- Browser perf: a dataset swap and back finds the list and the option sets it left
+- Browser perf: a second /lh diagnostics reads only the rows added since
+- Browser perf: the window's open and a tab switch are timed
 
 ### test_panel.lua (45)
 
@@ -4065,11 +4092,12 @@ Total.
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_export_views.lua | 9 |
-| test_autocomplete.lua | 14 |
+| test_autocomplete.lua | 16 |
 | test_testdata.lua | 24 |
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
+| test_browser_perf.lua | 22 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -4145,4 +4173,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3520** |
+| **Total** | **3544** |

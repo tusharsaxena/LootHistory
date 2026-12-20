@@ -34,7 +34,12 @@ The addon splits into two internal halves:
   `NS.Export:Open` a view of data sets, each building an Export table or book from the tab's own
   model, and the library's modal (`core/WidgetsSetup.lua`'s `NS.ExportWindow`) writes it as CSV, TSV,
   Markdown or plain text ([browser.md](browser.md), the Export section; the column sets in
-  [schema.md](schema.md)).
+  [schema.md](schema.md)). The reads over the whole history behind it are kept against the
+  Database revisions (`Database:Rev()`: every append, amend and rewrite bumps one), read on when
+  rows are appended, stepped through `LibKa0s-Stepper-1.0` behind `W.LoadingState` when large
+  (Insights), and warmed a few seconds after the loading screen, out of combat (`B:StartWarm` on
+  `NS.WhenIdle`), so the window's first open, its tab switches and its repaints fit the owner's
+  frame budgets ([performance.md](performance.md#how-the-browser-fits-the-budgets-pl-r-loothistory)).
 
 Modular Ace3 addon: AceAddon / AceDB / AceEvent / AceTimer / AceConsole / AceGUI, plus
 LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0 and
