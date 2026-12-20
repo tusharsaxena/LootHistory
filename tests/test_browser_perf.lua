@@ -544,3 +544,47 @@ case("Browser perf: the warm-up reads the store in steps and the first open find
   g.history = savedHistory
   if not ok then error(err, 0) end
 end)
+
+-- ── 11. Holdings binds the lines in view (audit rank 9) ──────────────────────────────────────
+-- 200 things in a pane 10 lines tall: the content keeps every line's height, a row is bound for the
+-- lines in view (and SLICE_PAD either side), and a scroll rebinds the slice through the same pool.
+
+case("Browser perf: Holdings binds only the lines in view, and a scroll rebinds the slice", function()
+  local HT, g = NS.HoldingsTab, NS.db.global
+  local savedHoldings = g.holdings
+  g.holdings = {}
+  local items, links = {}, {}
+  for id = 1001, 1200 do items[id] = 1; links[id] = "|Hitem:" .. id .. "|h[Thing " .. id .. "]|h" end
+  NS.Holdings:ApplyContainer("A-Realm", "bags", items, links, 100)
+  local scroll, savedOff
+  local ok, err = pcall(function()
+    B:Show(); B:SelectTab("Holdings"); B:SetCharSet(nil)
+    scroll = HT.scroll
+    scroll:SetHeight(18 * 10)
+    savedOff = rawget(scroll, "GetVerticalScroll")
+    local off = 0
+    scroll.GetVerticalScroll = function() return off end
+    HT:Refresh()
+    local lines = HT:VisibleRowCount()
+    assertTrue(lines >= 200, "every thing is a line")
+    local first, last = HT:BoundSlice()
+    assertEqual(first, 1); assertEqual(last, 10 + HT.SLICE_PAD)
+    local free0, active = NS.Pool.Counts(HT.rows)
+    assertEqual(active, 14, "a row was bound for a line out of view")
+    off = 18 * 100
+    scroll:__fire("OnVerticalScroll", off)
+    first, last = HT:BoundSlice()
+    assertEqual(first, 101 - HT.SLICE_PAD); assertEqual(last, 110 + HT.SLICE_PAD)
+    local free, active2 = NS.Pool.Counts(HT.rows)
+    assertEqual(active2, 18)
+    assertEqual(free + active2, free0 + active, "the scroll made a frame")
+    assertEqual(HT:Rows()[105].line.name ~= nil, true)
+    local again = HT._rowList
+    scroll:__fire("OnVerticalScroll", off)
+    assertTrue(HT._rowList == again, "the same slice was bound again")
+  end)
+  if scroll then scroll.GetVerticalScroll = savedOff; scroll:SetHeight(0) end
+  B:SelectTab("History"); B._forgetLive("Holdings"); B:Hide()
+  g.holdings = savedHoldings
+  if not ok then error(err, 0) end
+end)
