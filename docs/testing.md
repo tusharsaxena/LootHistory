@@ -435,6 +435,9 @@ output. Bundles are never edited and never pruned.
 
 **`perf` runs `tests/perf.lua`**, the offline scenarios behind the LibKa0s-Perf wiring
 ([performance.md](performance.md)): bytes per call with the GC stopped and scan counts, never time.
+It then runs the frame-budget checks (`tests/perf_budget_scenarios.lua`, performance-§13, through the
+kit's `tests/_kit/perf_budget.lua`): window opens, transitions, settings pages and report verbs over
+an invented 20,000-row history, each with deterministic ceilings and a wall-clock budget.
 The `performance-§12` exemption that used to skip this suite was retired with the timeline ledger.
 Cost-of-change is measured too: `lizard` runs in every bundle, and its watch list is in
 [`automated-tests/RESULTS.md`](automated-tests/RESULTS.md).

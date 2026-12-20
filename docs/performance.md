@@ -109,6 +109,37 @@ deterministic quantities (bytes with the GC stopped, call counts), never time. R
 as the `perf` suite ([testing.md](testing.md)), reading the scenario table it prints and keeping the
 `--out` record as the run's `perf.json`.
 
+## Frame budgets
+
+`tests/perf.lua` then runs the frame-budget checks in `tests/perf_budget_scenarios.lua`
+(performance-§13), through the kit's `tests/_kit/perf_budget.lua`. Each prints one `budget:` line,
+and a breach fails the run. The budgets are the owner's (2026-12-19): a first open 50 ms, a
+transition or repaint 16 ms, any other frame 16 ms, a step of stepped work 5 ms. Wall clock is
+judged against the budget times the kit's machine factor (2); the deterministic figures are held
+strictly to the ceilings in the file's `CEIL` table: bytes, client API calls, frames created, AceGUI
+widgets, History pipeline runs (`refresh`), `QueryList` walks, `Stats` passes, `StorageStats` walks,
+History rows bound, Holdings lines bound and, for a report, the lines it writes. The ceilings are the
+figures measured on both kit profiles when a check was added, plus about 2%.
+
+The fixture is the addon's own invented test-mode sample replicated to 20,000 History rows on the
+current character (the size of the owner's largest store), with the sample's holdings, daily and
+farm stores. Nothing is copied from a player's SavedVariables.
+
+The checks cover the History window's scroll bind, its fold, the row menu's and the Export modal's
+first opens and the Holdings repaint; the farm panel, the Sessions, Details (and each of its seven
+tabs, first and again), summary and offer windows; the farm sample's start and end; each settings
+page's first draw and each tab of its strip; and `/lh holdings` and `/lh list`.
+
+**Not covered yet, because they are over budget at this size** (PL-R-LootHistory step 3 adds each
+with its fix): the History window's first open and reopen, every tab switch, a header sort, Group
+by, a search keystroke and its suggestions, the live repaint, an Insights filter change, the unfold,
+resize, a settings change with the window up and Export "All data" (the audit's list), and, found
+here, test mode's start and end, the simulator's start, `/lh diagnostics` and the General page's
+History tab.
+
+`/lh list` writes 416 chat lines in one frame (414 on WoW Forever): past `REPORT_SYNC_LINES` (100), a
+watch item.
+
 ## Suspend
 
 `P.Suspend` takes the latch's `perf` hold, and `P.Resume` releases it. This is the same latch the
