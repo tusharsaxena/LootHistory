@@ -617,7 +617,8 @@ B:RegisterTab{ name = "History", order = 10,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
-  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh(); B:RefreshFilterOptions() end end,
+  -- The table alone: SelectTab's ApplyTabFilters has rebuilt the options (PL-R-LootHistory).
+  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end end,
   -- The loot rows, every column; CSV and TSV only, since some 60 columns read as nothing in Markdown
   -- or a padded text table (LibKa0s#122).
   export = function(title) return NS.Export:Open({ title = title, formats = { "csv", "tsv" },

@@ -93,3 +93,49 @@ case("Browser perf: a filter change off History repaints only the active tab", f
   B:SelectTab("History")
   assertTrue(BT.displayList ~= nil, "History shows its table again")
 end)
+
+-- ── 2. One pipeline run per transition (audit ranks 2, 5, 9) ─────────────────────────────────
+-- A switch onto History rebuilt the table in ApplyView's filter push and again in the tab's own
+-- refresh, and in the client a third time: ApplyView's SetText on the Search box fires the box's
+-- OnTextChanged (the kit's does not), whose onChange re-applied the filter. The options were rebuilt
+-- twice too (ApplyTabFilters, then History's refresh). The client's echo is put back here.
+
+local function withEcho(fn)
+  local box = B._search
+  local setText = box.SetText
+  box.SetText = function(self, t)
+    setText(self, t)
+    local script = self:GetScript("OnTextChanged")
+    if script then script(self, false) end
+  end
+  local ok, err = pcall(fn)
+  box.SetText = setText
+  if not ok then error(err, 0) end
+end
+
+case("Browser perf: a switch onto History rebuilds the table once and the options once", function()
+  open()
+  withEcho(function()
+    for _, from in ipairs({ "Insights", "Holdings" }) do
+      B:SelectTab(from)
+      reset()
+      B:SelectTab("History")
+      assertEqual(n("refresh"), 1, "History pipeline runs on the switch from " .. from)
+      assertEqual(n("options"), 1, "option rebuilds on the switch from " .. from)
+    end
+  end)
+end)
+
+case("Browser perf: the Search box's echo of a view's text applies nothing of its own", function()
+  open()
+  B:SetSearchText("Robe")
+  withEcho(function()
+    B:SelectTab("Insights")
+    reset()
+    B:SelectTab("History")
+    assertEqual(n("refresh"), 1, "the echo re-applied the filter")
+  end)
+  assertEqual(B.activeFilter.text, "Robe", "History's search came back with the tab")
+  assertEqual(BT.matchCount, 3, "and filters the table (two Robes of Rot and a Greater Robe)")
+  B:SetSearchText("")
+end)

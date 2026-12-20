@@ -661,6 +661,7 @@ function B:BuildFilterBar(bar)
   -- B:LayoutFilterBar sizes it. The library's SearchBox (LibKa0s#52) owns the hint and the gold
   -- focus line; onSearchText is only the filter. A Widgets shell without SearchBox gets the plain box.
   local function onSearchText(t)
+    if B._applyingView then return end   -- ApplyView's own SetText echo (it applies the text itself)
     t = t or ""
     -- The Open in Loot History id filter (#55): the box echoing its own "<name> (exact)" label keeps
     -- it; any other text (a keystroke, a pick, an emptied box) drops it for the substring search.

@@ -219,16 +219,22 @@ B._applyQualityFloor = applyQualityFloor
 -- and 7), and the tab itself live-refreshes while it is on screen. While SelectTab is putting a
 -- tab's state on the bar (`switching`) the tab is not repainted here: SelectTab refreshes it once,
 -- after.
+-- One pipeline run per transition (PL-R-LootHistory, the audit's ranks 2, 5 and 9): while switching,
+-- the table only takes the filter (History's own refresh, which SelectTab runs once after, builds
+-- the list; another tab's count is taken here) and the footer waits for SelectTab's.
 local switching = false
 local function ApplyFilter()
   local BT = NS.BrowserTable
-  if BT then
-    if B:ActiveTab() == "History" then BT:SetFilter(B.activeFilter) else BT:SetFilterQuiet(B.activeFilter) end
-  end
-  B:UpdateFooter()
   local tab, win = B:ActiveTab(), B:GetWindow()
+  if BT then
+    if tab ~= "History" then BT:SetFilterQuiet(B.activeFilter)
+    elseif switching then BT.filter = B.activeFilter or {}
+    else BT:SetFilter(B.activeFilter) end
+  end
+  if switching then return end
+  B:UpdateFooter()
   local s = B._tabSpec(tab)
-  if switching or tab == "History" then return end
+  if tab == "History" then return end
   if s and s.refresh and win and win.panes[tab]._built then s.refresh() end
 end
 B._applyFilter = ApplyFilter   -- the filter bar's controls (modules/BrowserFilterBar.lua) push through it
@@ -545,7 +551,12 @@ function B:ApplyView(view, scope)
   -- The id filter's label (#55) is set BEFORE the box's text, so the box's own OnTextChanged echo of
   -- it is recognized (modules/BrowserFilterBar.lua onSearchText) and does not drop the filter.
   self._exactLabel = (type(view.thingKey) == "string" and view.search ~= "") and view.search or nil
+  -- The client's SetText fires the box's OnTextChanged, whose onChange would apply the filter on its
+  -- own, half-built (PL-R-LootHistory, the audit's T1a): the view's text is resolveInto's, below, and
+  -- the SetCharSet after it is the one refresh, so the echo is ignored while the view goes on.
+  self._applyingView = true
   if self._search then self._search:SetText(view.search or "") end
+  self._applyingView = nil
   resolveInto(self.activeFilter, view)
   -- Character scope resets to `scope`: "all", an explicit selection set (a parked tab's, P11), or
   -- by default "current". SetCharSet also calls ApplyFilter, so it is the single refresh that
