@@ -406,6 +406,14 @@ local function wrapWalk()
     walked = walked + #records
     return real(self, records, filter)
   end
+  local realRange = DB.QueryRange
+  if realRange then
+    wrapped[#wrapped + 1] = { DB, "QueryRange", realRange }
+    DB.QueryRange = function(self, records, filter, out, first, last)
+      walked = walked + (last - first + 1)
+      return realRange(self, records, filter, out, first, last)
+    end
+  end
 end
 
 case("Browser perf: a loot burst under the stock sort reads only the new rows", function()
@@ -494,4 +502,45 @@ case("Browser perf: the suggestions keep their names and narrow by the last text
   walked = 0
   B.SuggestNames("ro")
   assertEqual(walked, 6, "a list edit walks the rows again")
+end)
+
+-- ── 9. The idle warm-up readies the first open (audit rank 5) ────────────────────────────────
+-- A few seconds after the loading screen, out of combat, a stepper reads the storage estimate, the
+-- option sets and, while the window was never built, History's opening list, WARM_ROWS a step. The
+-- first open then binds what is there. The window is swapped out here to stand for "never built".
+
+case("Browser perf: the warm-up reads the store in steps and the first open finds it all", function()
+  local g = NS.db.global
+  local savedHistory, savedWarm = g.history, B.WARM_ROWS
+  g.history = copyRows()
+  NS.State.testRecords = copyRows()
+  open()
+  B:Hide()
+  local win = B:_SwapWindowForTest(nil)
+  local ok, err = pcall(function()
+    B.WARM_ROWS = 2
+    DB:FireHistoryChanged()           -- every cache from the top
+    assertTrue(B:StartWarm(), "no stepper took the warm-up")
+    local storage0, distinct0 = DB:StorageRowsRead(), B._distinctRowsRead()
+    wrapWalk()
+    assertEqual(walked, 0, "the start read rows in the caller's frame")
+    runFrames(20)
+    assertEqual(DB:StorageRowsRead() - storage0, 6, "the steps read the store once")
+    assertEqual(B._distinctRowsRead() - distinct0, 6, "the option sets read every row")
+    assertEqual(walked, 6, "History's opening list read every row, a slice a step")
+    assertTrue(not B._warmStepper:IsRunning(), "the warm-up ended")
+    assertTrue(B._warmStepper:Stats().steps >= 9, "two rows a step, steps=" .. tostring(B._warmStepper:Stats().steps))
+    -- The first open's work is done.
+    reset()
+    walked = 0
+    assertEqual(BT:EnsureDisplayList(), false, "the opening list was not kept")
+    DB:StorageStats(); B._options.zone()
+    assertEqual(walked, 0)
+    assertEqual(DB:StorageRowsRead() - storage0, 6, "the open read the store again")
+    assertEqual(B._distinctRowsRead() - distinct0, 6, "the open read the option sets again")
+  end)
+  B:_SwapWindowForTest(win)
+  B.WARM_ROWS = savedWarm
+  g.history = savedHistory
+  if not ok then error(err, 0) end
 end)

@@ -344,9 +344,10 @@ local function compileFilter(filter)
   return p
 end
 
--- One walk for QueryList and CountList: each matching record is appended to `out` when there is
--- one, and the matches are counted either way, so a count allocates nothing.
-local function walkList(records, filter, out)
+-- One walk for QueryList, CountList and QueryRange: each matching record of records[first..last]
+-- (all of them by default) is appended to `out` when there is one, and the matches are counted
+-- either way, so a count allocates nothing.
+local function walkList(records, filter, out, first, last)
   local p = compileFilter(filter or {})
 
   -- Hoist the plan into locals BEFORE the loop. These are plain assignments carrying no decisions,
@@ -360,14 +361,15 @@ local function walkList(records, filter, out)
   local boundSet, from, to, text = p.boundSet, p.from, p.to, p.text
   local anyLedger, dirSet, minQ, minQEx = p.anyLedger, p.dirSet, p.minQ, p.minQEx
 
-  local n = 0
-  for _, r in ipairs(records) do
+  local n, base = 0, out and #out or 0
+  for i = first or 1, last or #records do
+    local r = records[i]
     if (not anyQ or matchQuality(r, qSet, qExact))
         and (not anyScalar or matchScalarOrSet(r, srcSet, chrSet, itypeSet, isubSet, zoneSet))
         and (not anyRange or matchRange(r, boundSet, from, to, text))
         and (not anyLedger or matchLedger(r, dirSet, minQ, minQEx)) then
       n = n + 1
-      if out then out[n] = r end
+      if out then out[base + n] = r end
     end
   end
   return n
@@ -383,6 +385,12 @@ end
 --- the footer's count on a tab that does not show the History table (PL-R-LootHistory).
 function Database:CountList(records, filter)
   return walkList(records, filter, nil)
+end
+
+--- QueryList over records[first..last] alone, appended to `out` in order; answers how many matched.
+--- The idle warm-up filters the History list a slice a step through it (PL-R-LootHistory).
+function Database:QueryRange(records, filter, out, first, last)
+  return walkList(records, filter, out, first, last)
 end
 
 -- Query the active dataset (live history, or the test dataset in Browser test mode).
@@ -913,15 +921,15 @@ end
 -- from the top. `scanned` counts rows read, for the suite.
 local storage = { n = 0, bytes = 0, scanned = 0 }
 
--- Read the store's rows up to `limit` (all of them by default) into the running state; answers
--- whether every row has been read. The idle warm-up (the browser's) reads it a slice at a time.
-local function readStorage(limit)
+-- Read up to `rows` more of the store's rows (all of them by default) into the running state;
+-- answers whether every row has been read. The idle warm-up (the browser's) reads it a slice at a time.
+local function readStorage(rows)
   local history = NS.db.global.history
   local s = storage
   if s.store ~= history or s.base ~= baseRev or s.n > #history then
     s.store, s.base, s.n, s.firstTs, s.bytes = history, baseRev, 0, nil, 0
   end
-  local last = math.min(limit or #history, #history)
+  local last = rows and math.min(#history, s.n + rows) or #history
   local firstTs, bytes = s.firstTs, s.bytes
   for i = s.n + 1, last do
     local r = history[i]
@@ -936,7 +944,7 @@ end
 --- Read up to `rows` more rows of the storage estimate (the idle warm-up's slice); answers whether
 --- the estimate is complete.
 function Database:WarmStorage(rows)
-  return readStorage(storage.n + (rows or 0))
+  return readStorage(rows or 0)
 end
 
 --- Rows the storage estimate has read since load (tests/test_browser_perf.lua).

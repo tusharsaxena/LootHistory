@@ -571,6 +571,45 @@ function B:ApplyView(view, scope)
   end
 end
 
+-- ── The idle warm-up (PL-R-LootHistory, the audit's IDLE + STEP 9) ──────────────────────────────
+-- A few seconds after the loading screen, out of combat, once a session (the library's idle queue,
+-- NS.WhenIdle, queued at OnEnable), a stepper reads WARM_ROWS rows a step into the storage estimate,
+-- then into the option sets, then, while the window has never been built, into History's opening
+-- list (BrowserTable:BeginWarmList / WarmList, under the opening view's sort and group). The first
+-- open then finds all three and binds. Paused in combat, latched to the addon, never in the frame of
+-- the login, the loading screen or the fight's end.
+B.WARM_ROWS = 2000
+local warmStage = 0
+
+local function warmStep()
+  local DB, BT = NS.Database, NS.BrowserTable
+  if warmStage == 1 then
+    if DB:WarmStorage(B.WARM_ROWS) then warmStage = 2 end
+    return false
+  end
+  if warmStage == 2 then
+    if B._warmDistinct(B.WARM_ROWS) then warmStage = 3 end
+    return false
+  end
+  if B:GetWindow() or not BT then return true end   -- a built window keeps its own list
+  return BT:WarmList(B.WARM_ROWS)
+end
+
+--- Start the warm-up (NS.WhenIdle's job). Answers whether a stepper took it; without the library
+--- there is none, and the first open does the work as it always did.
+function B:StartWarm()
+  if NS.IsStoodDown and NS.IsStoodDown() then return false end
+  warmStage = 1
+  local BT = NS.BrowserTable
+  if BT and not B:GetWindow() then
+    local view = initialFor("History")
+    applyTableState(view)
+    BT:BeginWarmList(parkedFilter("History"))
+  end
+  B._warmStepper = B._warmStepper or NS.NewStepper({ name = "LootHistory.Warm", step = warmStep })
+  return B._warmStepper ~= nil and B._warmStepper:Start() or false
+end
+
 -- The filter bar's Save / Reset / Clear (P11): each acts on the ACTIVE tab alone.
 --   Save  stores the tab's current state as its saved view (profile.savedViews[tab]).
 --   Reset deletes the tab's saved view and applies its stock view.

@@ -74,14 +74,14 @@ local function noteRow(d, r)
   note(d, "bound", r.bound or "NONE")
 end
 
--- The distinct values over the dataset's first `limit` rows (all by default), read on from where the
--- last call stopped. Answers the state.
-local function distinct(limit)
+-- The distinct values, read on from where the last call stopped: up to `rows` more rows (all of them
+-- by default). Answers the state.
+local function distinct(rows)
   local ds = dataset() or {}
   local _, base = NS.Database:Rev()
   local d = distinctState
   if d.ds ~= ds or d.base ~= base or d.n > #ds then resetDistinct(ds, base); d = distinctState end
-  local last = math.min(limit or #ds, #ds)
+  local last = rows and math.min(#ds, d.n + rows) or #ds
   for i = d.n + 1, last do noteRow(d, ds[i]) end
   d.scanned = d.scanned + math.max(0, last - d.n)
   d.n = math.max(d.n, last)
@@ -91,7 +91,7 @@ end
 --- Read up to `rows` more rows into the distinct values (the idle warm-up's slice); answers whether
 --- the whole dataset is read.
 function B._warmDistinct(rows)
-  local d = distinct(distinctState.n + (rows or 0))
+  local d = distinct(rows or 0)
   return d.n >= #(dataset() or {})
 end
 

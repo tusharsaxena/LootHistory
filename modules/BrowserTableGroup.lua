@@ -378,7 +378,7 @@ end
 --- another tab may have overwritten meanwhile). Answers whether it built or appended.
 function BrowserTable:EnsureDisplayList()
   local records = self:CurrentRecords() or {}
-  local rev, base, amend = NS.Database:Rev()
+  local rev = NS.Database:Rev()
   local st = self._listState
   if st and self.displayList and st.records == records and st.n == #records and st.rev == rev
       and st.view == self:ViewKey() then
@@ -394,9 +394,45 @@ function BrowserTable:EnsureDisplayList()
     return true
   end
   self.displayList = self:BuildDisplayList(self:NarrowedFrom(st, records, rev))
+  self:KeepListState(records)
+  return true
+end
+
+--- Record what the list in hand was built from (the rows, the revisions, the view), the key every
+--- later EnsureDisplayList compares.
+function BrowserTable:KeepListState(records)
+  local rev, base, amend = NS.Database:Rev()
   self._listState = { records = records, n = #records, rev = rev, base = base, amend = amend,
     view = self:ViewKey(), match = self.matchCount, rest = self:RestKey(), text = self:SearchText(),
     lastTs = #records > 0 and (records[#records].ts or 0) or -math.huge }
+end
+
+-- ── The idle warm-up's History list (PL-R-LootHistory, the audit's IDLE + STEP 9) ──────────────
+-- Before the window is ever built, B:StartWarm (modules/BrowserViews.lua) hands the table History's
+-- opening filter, and each step filters one slice of the rows into a list (Database:QueryRange);
+-- the last sorts and groups them and keeps the list as EnsureDisplayList would, so the window's first
+-- open finds it and only binds. A write meanwhile (any revision) drops the warm list: the open
+-- builds it then, as before.
+local warmList
+
+function BrowserTable:BeginWarmList(filter)
+  self.filter = filter or {}
+  warmList = { records = self:CurrentRecords() or {}, rev = NS.Database:Rev(), n = 0, out = {} }
+end
+
+--- One slice of `rows` rows; answers whether the warm list is done (or dropped).
+function BrowserTable:WarmList(rows)
+  local w = warmList
+  if not w then return true end
+  if w.records ~= self:CurrentRecords() or w.rev ~= NS.Database:Rev() then warmList = nil; return true end
+  local last = math.min(#w.records, w.n + rows)
+  NS.Database:QueryRange(w.records, self.filter, w.out, w.n + 1, last)
+  w.n = last
+  if last < #w.records then return false end
+  self.matchCount, self._matched = #w.out, w.out
+  self.displayList = self:GroupRecords(self:SortRecords(w.out))
+  self:KeepListState(w.records)
+  warmList = nil
   return true
 end
 

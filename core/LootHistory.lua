@@ -154,6 +154,9 @@ end
 function addon:OnEnable()
   NS.StandUp()
   NS.Lifecycle:Set(NS.HOLD_DISABLED, NS.AddonIsOff())
+  -- The History window's warm-up (PL-R-LootHistory): queued here, run by the library's idle queue a
+  -- few seconds after the loading screen, out of combat, never in this frame.
+  NS.WhenIdle("LootHistory.browserWarm", function() NS.Browser:StartWarm() end)
   -- No [Init] line here: the debug flag is session-only and off at login, so a boot-time summary
   -- would always be gated off and never render. It rides the DebugLog:SetEnabled seam instead,
   -- emitted when capture is actually enabled (debug-logging-§5/§8).
