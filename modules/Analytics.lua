@@ -185,6 +185,10 @@ function Analytics:EnsureStats(filter)
   return S.result
 end
 
+--- One step of the build in hand, by hand; answers whether it is done (tests/perf_budget_scenarios.lua's
+--- `insightsBuild` check drives it).
+function Analytics:_StepBuild() return step(self) end
+
 --- Forget the kept build: a setting that moves a row's value (the preferred price source) does.
 function Analytics:DropStats() self._build = nil end
 

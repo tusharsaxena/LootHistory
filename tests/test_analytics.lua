@@ -365,7 +365,7 @@ test("Analytics: the module's function surface is exactly the published one", fu
   -- EnsureStats are the kept, stepped totals (PL-R-LootHistory, the perf audit's item 6).
   local want = { "Attach", "BuildCharts", "Disable", "DropStats", "Enable", "EnsureStats", "HideAllCharts", "Layout",
     "LayoutCharts", "Refresh", "ResetRenderTrace", "Reskin", "SummaryLine", "UpdateCards",
-    "_buildCharStackRows", "_chartDivider", "_classColor", "_dayKeyList", "_money", "_newCharts",
+    "_StepBuild", "_buildCharStackRows", "_chartDivider", "_classColor", "_dayKeyList", "_money", "_newCharts",
     "_paletteMap", "_qualityColor", "_shortChar", "_shortDay", "_sortedByCount",
     "_syncSkinColors", "paletteColor", "renderCharCompanion" }
   local got = {}

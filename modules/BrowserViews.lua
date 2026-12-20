@@ -595,6 +595,9 @@ local function warmStep()
   return BT:WarmList(B.WARM_ROWS)
 end
 
+--- One warm-up step, by hand (tests/perf_budget_scenarios.lua's `browserWarm` check drives it).
+B._WarmStep = warmStep
+
 --- Start the warm-up (NS.WhenIdle's job). Answers whether a stepper took it; without the library
 --- there is none, and the first open does the work as it always did.
 function B:StartWarm()
