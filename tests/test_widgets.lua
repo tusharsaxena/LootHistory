@@ -182,7 +182,9 @@ test("Widgets: the seam builds a real library dropdown, art passed as parameters
   -- Minor 33 (LibKa0s v1.135.0, R8B-LK1) lets a Footer's right inset follow its resize grip's shown state;
   -- the History window's grip sits in its footer and now hides while locked, so the corner is given back
   -- then. No Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
-  assertEqual(lib.MODULES.Widgets, 33, "this adoption is written against Widgets minor 33 (v1.135.0; 33 moved the footer's grip inset, not the dropdown)")
+  -- Minor 34 (LibKa0s v1.137.0, LibKa0s#148) moves W.SearchBox into WidgetsSearchBox.lua (its clear mark and
+  -- typing debounce live there); no Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
+  assertEqual(lib.MODULES.Widgets, 34, "this adoption is written against Widgets minor 34 (v1.137.0; 34 moved the search box out, not the dropdown)")
   local seen
   local stockDropdown = lib.Dropdown
   lib.Dropdown = function(parent, width, opts) seen = opts; return stockDropdown(parent, width, opts) end
@@ -687,6 +689,15 @@ local function type_(box, text)
   box:SetText(text); box:__fire("OnTextChanged", true)
 end
 
+-- Since LibKa0s v1.137.0 (WidgetsSearchBox 1) the library SearchBox runs onChange 0.15 s after the
+-- last typed key; W.SearchFlush runs the pending change now, as the timer would. The plain box of
+-- the degraded path filters on every key and needs no flush.
+local function typeSettled(box, text)
+  type_(box, text)
+  local W = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
+  W.SearchFlush(box)
+end
+
 local function spyBorder(box)
   local seen = {}
   rawset(box, "SetBackdropBorderColor", function(self, r, g, b, a) seen[#seen + 1] = { r, g, b, a }; return self end)
@@ -713,10 +724,10 @@ end)
 test("search: typing filters and hides the hint; clearing restores it", function()
   withScratchBar(function(box)
     assertTrue(box.hint:IsShown(), "an empty box shows its hint")
-    type_(box, "robe")
+    typeSettled(box, "robe")
     assertEqual(B.activeFilter.text, "robe", "typing sets the shared filter text")
     assertFalse(box.hint:IsShown(), "the hint hides while text is present")
-    type_(box, "")
+    typeSettled(box, "")
     assertEqual(B.activeFilter.text, nil, "clearing drops the filter text")
     assertTrue(box.hint:IsShown(), "and the hint comes back")
   end)
@@ -742,7 +753,7 @@ test("search: the Autocomplete still attaches to the search box", function()
   withScratchBar(function(box)
     assertTrue(B._autocomplete ~= nil, "the suggestion list was not hung from the search box")
     assertEqual(hostBox, box, "the Autocomplete hooks the library SearchBox itself")
-    type_(box, "robe")
+    typeSettled(box, "robe")
     assertEqual(B.activeFilter.text, "robe", "the box's own filter still runs under the hooks")
   end, function()
     lib.Autocomplete = function(editBox, opts) hostBox = editBox; return stock(editBox, opts) end

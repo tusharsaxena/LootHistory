@@ -60,6 +60,9 @@
 -- Minor 1: the major's first file. Sources.Tabs / TabFor / List / Label / Search / Credit / SetOf /
 -- Glyphs / GlyphSets / GlyphLabel / GameIcons / Markers / MarkerPath, IB.MacroIcons and the glyph
 -- helpers, lib.STRINGS.
+-- Minor 2 (PL-LK-X2 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, X-10 of its
+-- 01_AUDIT.md): Sources.WarmSearch builds a list's search text a budget at a time, ahead of the first
+-- search, so the first key typed over the game icons does not build some 30,000 texts in its frame.
 
 local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local Media = LibStub and LibStub("LibKa0s-Media-1.0", true)
@@ -67,7 +70,7 @@ local NEEDS_CORE, NEEDS_MEDIA = 1, 5   -- Media minor 5: the icon sets and their
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 if not Media or (Media.MINOR or 0) < NEEDS_MEDIA then return end
 
-local MAJOR, MINOR = "LibKa0s-IconBrowser-1.0", 1
+local MAJOR, MINOR = "LibKa0s-IconBrowser-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -530,10 +533,46 @@ local function searchText(tab, icon)
 end
 
 -- Each list's icons' search text, built the first time a search reads it (a list is searched once
--- per keystroke, and the game list is ~30k icons), weak so a list the tabs drop is collected. And
--- the last search, so a query that holds the last one narrows its results instead of the list.
+-- per keystroke, and the game list is ~30k icons), or ahead of it by WarmSearch (minor 2), weak so a
+-- list the tabs drop is collected. And the last search, so a query that holds the last one narrows
+-- its results instead of the list.
 local textOf = setmetatable({}, { __mode = "k" })
 local last = setmetatable({}, { __mode = "k" })
+
+--- `list`'s memo on `tab`: its icons' texts, and how far WarmSearch has walked it.
+local function memoFor(list, tab)
+  local memo = textOf[list]
+  if not (memo and memo.tab == tab) then
+    memo = { tab = tab, text = {}, warmed = 0 }
+    textOf[list] = memo
+  end
+  return memo
+end
+
+-- WarmSearch reads the clock every WARM_CHECK icons, and without a clock builds WARM_SHARE an ask.
+local WARM_CHECK, WARM_SHARE = 256, 2048
+
+--- Build the search text of `list`'s icons on `tab` ahead of a search (minor 2), for about
+--- `budgetMs` ms (debugprofilestop, read at call time; without it WARM_SHARE icons an ask), going on
+--- from where the last ask stopped. A later Search then builds no text. Answers true once every
+--- icon's text is kept (at once for an empty or missing list), false while there is more.
+--- @return boolean done
+function Src.WarmSearch(list, tab, budgetMs)
+  if type(list) ~= "table" or type(tab) ~= "table" then return true end
+  local memo = memoFor(list, tab)
+  local cached, n, i = memo.text, #list, memo.warmed
+  local clock = type(debugprofilestop) == "function" and debugprofilestop or nil
+  local stop = clock and clock() + (tonumber(budgetMs) or 5) or nil
+  local limit = stop and n or math.min(n, i + WARM_SHARE)
+  while i < limit do
+    i = i + 1
+    local v = list[i]
+    if cached[v] == nil then cached[v] = searchText(tab, v) end
+    if stop and i % WARM_CHECK == 0 and clock() >= stop then break end
+  end
+  memo.warmed = i
+  return i >= n
+end
 
 --- The icons of `list` (a tab's, as List answers it) whose text on `tab` holds `query`: case-
 --- insensitive, plain text, trimmed. A blank or nil query answers `list` itself.
@@ -541,11 +580,7 @@ local last = setmetatable({}, { __mode = "k" })
 function Src.Search(list, tab, query)
   local q = tostring(query or ""):match("^%s*(.-)%s*$"):lower()
   if q == "" then return list end
-  local memo = textOf[list]
-  if not (memo and memo.tab == tab) then
-    memo = { tab = tab, text = {} }
-    textOf[list] = memo
-  end
+  local memo = memoFor(list, tab)
   local cached, from = memo.text, list
   local prev = last[list]
   if prev and prev.tab == tab and prev.n == #list and q:find(prev.q, 1, true) then from = prev.out end

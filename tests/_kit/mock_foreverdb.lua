@@ -11,8 +11,17 @@
 -- (opts.full) whose load installs `ForeverDBFull` with an `spz` row that differs from that
 -- creature's `spm` row. Revision 69 adds what ForeverDB minor 5 reads: an ore (one creature drops
 -- it and one vendor sells it in the base) and Full rows that outnumber the base's, `drop`, `odrop`,
--- `vend`, a `vendx` price with a stock, and a `skin` row for the leather with a third creature.
--- Every earlier row is unchanged.
+-- `vend`, a `vendx` price with a stack, and a `skin` row for the leather with a third creature.
+-- Revision 77 adds what ForeverDB minor 7's creature lookups (ForeverDBCreatures.lua, NPC Search)
+-- read: three creatures (a rare stalker, a class mentor and a profession artisan), four items, two
+-- quests, creature (`qx` 8) and object (`qx` 9) objectives on the hunt, and the tables `nsvc`,
+-- `gold`, `iprice`, `rarenpc`, `trainer`, `recipe`, `qflag`, `qgone`, `qrw` and `vlim`, with a Full
+-- `spell`, `iprice`, `gold`, `nsvc` and `vlim` row each that differs from the base's. Every new item
+-- is named outside the words earlier cases search for ("blade", "fixture", "cop"), and no earlier
+-- item gains a source, a vendor or a quest, so every earlier answer is unchanged.
+-- Every earlier row is unchanged. Revision 78 (LibKa0s#146) changes no row: its comments call `vendx`'s
+-- `s` and `vp`'s second field what ForeverDB means by them, the purchase stack (how many one purchase
+-- gives), never a stock limit; only `vlim` limits an item.
 --
 -- Returns a MODULE. Its installer is called on a finished mock and returns a HANDLE:
 --
@@ -106,6 +115,19 @@ FDB.IDS = {
   relic      = 990109,   -- "Strongbox Relic": drops from the two strongboxes, the husk and the scrap
   wanderer   = 990005,   -- a creature with spw world coordinates and no spm row (revision 65)
   ore        = 990110,   -- "Invented Ore": one source in the base, more in Full (revision 69)
+  -- revision 77: the creature lookups (ForeverDB minor 7)
+  stalker    = 990006,   -- a rare elite creature: drops the fang and the tonic, skinned into the pelt
+  mentor     = 990007,   -- a creature: a class trainer (`trainer` t 0) and nothing else
+  artisan    = 990008,   -- a creature: a profession trainer (`trainer` t 2) whose recipe makes the tonic
+  fang       = 990111,   -- "Invented Fang": drops from the gnoll and the stalker, the fangs' objective
+  pelt       = 990112,   -- "Invented Pelt": skinned from the stalker only
+  tonic      = 990113,   -- "Invented Tonic": what the artisan's recipe makes; drops from the stalker
+  pattern    = 990114,   -- "Invented Pattern": the recipe item that teaches it
+  fangs      = 990204,   -- a quest: needs the fang, given and ended by the vendor, repeatable
+  gone       = 990205,   -- a quest the database marks gone (`qgone`), given by the gnoll
+  brew       = 990601,   -- the artisan's recipe spell (`trainer`, `recipe`, Full `spell`)
+  brewTwo    = 990602,   -- the artisan's second spell: no `recipe` row and no name anywhere
+  strike     = 990603,   -- the mentor's class spell
   errand     = 990201,   -- a quest
   hunt       = 990202,   -- a quest: needs the leather, after the errand and the summons
   summons    = 990203,   -- a quest the letter starts; no qx row
@@ -136,7 +158,7 @@ FDB.FULL_PRESETS = { "present", "missing", "disabled", "loadfails", "reshaped" }
 --- on mapB (where its spm row says mapA) and the vendor, which has no spm row. Revision 69 adds the
 --- uncapped source rows ForeverDB minor 5 prefers once Full is loaded, in the base's shapes: the ore
 --- drops from three creatures (the base names one) and one object (the base names none), two vendors
---- sell it (the base names one), the trainer's `vendx` entry carries a price and a stock, and the
+--- sell it (the base names one), the trainer's `vendx` entry carries a price and a stack, and the
 --- leather is skinned from a third creature. Full has no row for the blade.
 function FDB.fullFixture()
   local I = FDB.IDS
@@ -148,12 +170,20 @@ function FDB.fullFixture()
       ["c" .. I.vendor] = { [I.mapA] = { 250, 500, 260, 510 } },
     },
     -- drop / odrop / skin[item] = { sourceId, chancePer10000, ... }; vend[item] = { npcId, ... };
-    -- vendx[npc] = { [item] = { p = price, s = stock } } (revision 69)
+    -- vendx[npc] = { [item] = { p = price, s = purchase stack } } (revision 69)
     drop  = { [I.ore] = { I.gnoll, 1000, I.kobold, 500, I.wanderer, 0 } },
     odrop = { [I.ore] = { I.crate, 3000 } },
     vend  = { [I.ore] = { I.vendor, I.trainer } },
     vendx = { [I.trainer] = { [I.ore] = { p = 45, s = 3 } } },
     skin  = { [I.leather] = { I.gnoll, 2500, I.kobold, 7500, I.wanderer, 1000 } },
+    -- revision 77: rows the creature lookups prefer once Full is loaded. spell[id] = { n = name, ...
+    -- } (the base carries no `spell`); iprice, gold, nsvc and vlim in the base's shapes, each
+    -- differing from the base's row for the same key
+    spell  = { [I.brew] = { n = "Invented Brewing", cast = 3000 } },
+    iprice = { [I.pelt] = { 130, 33 } },
+    gold   = { [I.gnoll] = { 200, 10, 500, 60 } },
+    nsvc   = { [I.vendor] = "vrb" },
+    vlim   = { [I.vendor] = { [I.blade] = { 4, 1800 } } },
   }
 end
 
@@ -174,6 +204,9 @@ function FDB.fixture()
     [I.vendor]  = { "Fixture Vendor", "Invented Goods", 30, 30, 0 },
     [I.trainer] = { "Fixture Trainer", "Invented Trainer", 40, 40, 0 },
     [I.wanderer] = { "Fixture Wanderer", nil, 20, 22, 0 },
+    [I.stalker] = { "Fixture Stalker", "Invented Rare", 30, 31, 2 },
+    [I.mentor]  = { "Fixture Mentor", "Invented Class Trainer", 50, 50, 0 },
+    [I.artisan] = { "Fixture Artisan", "Invented Trade Trainer", 35, 35, 0 },
   }
   -- nfac[npc] = "A" | "H" | "AH"
   D.nfac = { [I.vendor] = "AH", [I.trainer] = "A", [I.gnoll] = "H" }
@@ -189,38 +222,63 @@ function FDB.fixture()
     [I.letter]  = { "Fixture Letter", 1, 0, 1, 12, 0, 0, 9990008 },
     [I.relic]   = { "Strongbox Relic", 2, 0, 12, 15, 0, 0, 9990009 },
     [I.ore]     = { "Invented Ore", 1, 0, 10, 7, 7, 0, 9990010 },
+    [I.fang]    = { "Invented Fang", 1, 0, 30, 12, 0, 0, 9990011 },
+    [I.pelt]    = { "Invented Pelt", 2, 0, 30, 7, 6, 0, 9990012 },
+    [I.tonic]   = { "Invented Tonic", 1, 25, 30, 0, 1, 0, 9990013 },
+    [I.pattern] = { "Invented Pattern", 2, 0, 35, 9, 0, 0, 9990014 },
   }
   -- quest[id] = { title, level, minLevel }; qg / qe[quest] = { "c<id>" | "o<id>", ... }
   D.quest = {
     [I.errand]  = { "Fixture Errand", 12, 8 },
     [I.hunt]    = { "Fixture Hunt", 14, 10 },
     [I.summons] = { "Fixture Summons", 15, 12 },
+    [I.fangs]   = { "Fixture Fangs", 30, 25 },
+    [I.gone]    = { "Fixture Lost Errand", 10, 5 },
   }
-  -- qx[quest] = { raceMask, classMask, preQuestsA, preQuestsB, ..., [10] = { itemId, ... }, ... }
-  -- (a mask of 0 or nil means any; the positions between 4 and 10 are not read)
+  -- qx[quest] = { raceMask, classMask, preQuestsA, preQuestsB, ..., [8] = { npcId, ... },
+  -- [9] = { objectId, ... }, [10] = { itemId, ... }, ... } (a mask of 0 or nil means any; positions
+  -- 5 to 7 are not read; revision 77 adds 8, the creature objectives, and 9, the object ones)
   D.qx = {
     [I.errand] = { 5, nil, nil, nil, nil, nil, nil, nil, nil, { I.leather, I.hide }, 12, 8 },
-    [I.hunt]   = { 0, 9, { I.errand }, { I.summons, I.errand }, nil, nil, nil, nil, nil, { I.leather } },
+    [I.hunt]   = { 0, 9, { I.errand }, { I.summons, I.errand }, nil, nil, nil,
+      { I.kobold, I.stalker, "x", I.kobold }, { I.crate }, { I.leather } },
+    [I.fangs]  = { 3, nil, nil, nil, nil, nil, nil, nil, nil, { I.fang } },
+    [I.gone]   = { nil, nil, nil, nil, nil, nil, nil, { I.gnoll } },
   }
   -- rew[item] = { questId, ... }; start[item] = questId
   D.rew = { [I.blade] = { I.errand }, [I.cloak] = { I.hunt, I.errand } }
   D.start = { [I.letter] = I.summons }
-  D.qg = { [I.errand] = { "c" .. I.gnoll, "o" .. I.crate } }
-  D.qe = { [I.errand] = { "c" .. I.vendor } }
+  D.qg = {
+    [I.errand] = { "c" .. I.gnoll, "o" .. I.crate },
+    [I.fangs] = { "c" .. I.vendor }, [I.gone] = { "c" .. I.gnoll },
+  }
+  D.qe = { [I.errand] = { "c" .. I.vendor }, [I.fangs] = { "c" .. I.vendor, "c" .. I.vendor } }
+  -- revision 77. qflag[quest] = letters (b breadcrumb, x exclusive, u unobtainable, n no known start,
+  -- e event only, c class only, A Alliance only, H Horde only, p repeatable); qgone[quest] = 1;
+  -- qrw[quest] = { money, xp, { choice itemId, ... }, { fixed itemId, ... } }
+  D.qflag = { [I.fangs] = "pA", [I.hunt] = "b?", [I.summons] = 7 }
+  D.qgone = { [I.gone] = 1 }
+  D.qrw = {
+    [I.errand] = { 500, 1200, { I.blade, I.cloak }, { I.coffer } },
+    [I.hunt]   = { "x", 300, nil, { I.relic, "y" } },
+  }
   -- drop / odrop / idrop[item] = { sourceId, chancePer10000, ... } (flat pairs; 0 = rate unknown)
-  D.drop  = { [I.blade] = { I.gnoll, 2500, I.kobold, 0 }, [I.ore] = { I.gnoll, 1000 } }
+  D.drop  = {
+    [I.blade] = { I.gnoll, 2500, I.kobold, 0 }, [I.ore] = { I.gnoll, 1000 },
+    [I.fang] = { I.stalker, 6000, I.gnoll, 3000 }, [I.tonic] = { I.stalker, 6000, "x", 10 },
+  }
   D.odrop = {
     [I.blade] = { I.crate, 10000 },
     [I.relic] = { I.boxA, 4000, I.boxB, 6000, I.husk, 9000, I.scrap, 8000 },
   }
   D.idrop = { [I.blade] = { I.coffer, 500 } }
-  -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, seen } }
+  -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, purchase stack } }
   D.vend = { [I.blade] = { I.vendor, I.trainer }, [I.ore] = { I.vendor } }
   D.vp = {
     [I.vendor]  = { [I.blade] = { 1500, 3 }, [I.ore] = { 60, 2 } },
     [I.trainer] = { [I.blade] = { 1200, 1 } },
   }
-  -- vendx[npc] = { [item] = { p = price, s = stock, r = { requirement, ... } } } (revision 65); the
+  -- vendx[npc] = { [item] = { p = price, s = purchase stack, r = { requirement, ... } } } (revision 65); the
   -- vendor's vendx price is dearer than the trainer's vp one, so VendorPrice's answer is unchanged
   D.vendx = { [I.vendor] = { [I.blade] = { p = 1400, s = 5 } } }
   -- world[item] = the minimum level of a world drop
@@ -269,7 +327,10 @@ function FDB.fixture()
     ["c" .. I.gnoll] = { { I.continent, -900, 900 } },
   }
   -- skin[item] = { npcId, chancePer10000, ... } (flat pairs; 0 = rate unknown)
-  D.skin = { [I.leather] = { I.gnoll, 2500, I.kobold, 7500 }, [I.hide] = { I.gnoll, 0 } }
+  D.skin = {
+    [I.leather] = { I.gnoll, 2500, I.kobold, 7500 }, [I.hide] = { I.gnoll, 0 },
+    [I.pelt] = { I.stalker, 9000 },
+  }
   -- trn[npc] = { [spellName] = { cost, level, ?, ? } }
   D.trn = {
     [I.trainer] = {
@@ -277,6 +338,37 @@ function FDB.fixture()
       ["Fixture Ward"]   = { 1000, 20, nil, 2 },
     },
   }
+  -- revision 77, the creature lookups' tables:
+  -- nsvc[npc] = letters (v vendor, r repairs, i innkeeper, t trainer, b banker, a auctioneer,
+  -- s stable, f flight master, q quest giver)
+  D.nsvc = { [I.vendor] = "vrq", [I.trainer] = "tv", [I.artisan] = "t", [I.mentor] = "t", [I.gnoll] = "q" }
+  -- gold[npc] = { average copper per kill, smallest pile, largest pile, kills seen }
+  D.gold = { [I.gnoll] = { 150, 20, 400, 30 }, [I.stalker] = { 900, nil, nil, 2 }, [I.kobold] = { "x", 1 } }
+  -- iprice[item] = { buy copper, sell copper }
+  D.iprice = {
+    [I.blade] = { 2000, 500 }, [I.fang] = { 0, 25 }, [I.pelt] = { 120, 30 }, [I.tonic] = { -1, 8 },
+  }
+  -- rarenpc[npc] = { r = 2 rare elite | 4 rare, lv = { min, max }, z = { [uiMap] = spawns },
+  -- n = sightings, gap = seconds between sightings, i = { itemId, ... } }
+  D.rarenpc = {
+    [I.stalker] = { r = 2, lv = { 30, 31 }, z = { [I.mapA] = 3, [I.mapB] = 1 }, n = 4, gap = 3600,
+      i = { I.fang, I.tonic } },
+  }
+  -- trainer[npc] = { t = 0 class | 1 mounts | 2 professions | 3 pets, cl = classId, need = spellId,
+  -- s = { [spellId] = { cost, skillLine, skillValue, level } } } (the trainer has `trn` rows only)
+  D.trainer = {
+    [I.mentor]  = { t = 0, cl = 1, s = { [I.strike] = { 100, 0, 0, 4 } } },
+    [I.artisan] = { t = 2, need = I.strike, s = {
+      [I.brew] = { 500, 990, 50, 10 }, [I.brewTwo] = { 1000, 990, 75, 20 }, [1] = "x" } },
+  }
+  -- recipe[spell] = { s = skillLine, l = learnAt, y, g, r = the color thresholds, m = itemMade,
+  -- re = { [reagent] = count }, t = { trainerNpc, ... }, i = { recipeItem, ... } }
+  D.recipe = {
+    [I.brew] = { s = 990, l = 50, y = 60, g = 70, r = 80, m = I.tonic, re = { [I.ore] = 2 },
+      t = { I.artisan }, i = { I.pattern } },
+  }
+  -- vlim[npc] = { [item] = { count, restock seconds } }
+  D.vlim = { [I.vendor] = { [I.blade] = { 2, 3600 } } }
   return D
 end
 

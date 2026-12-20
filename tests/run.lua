@@ -332,6 +332,9 @@ local SUITES = {
   { name = "test_skin_values", dir = "tests/_kit/" },
   { name = "test_skin_switch", dir = "tests/_kit/" },
   { name = "test_client_globals", dir = "tests/_kit/" },
+  -- Kit revision 78 (LibKa0s v1.137.0): the ForeverDB load gate, no own LoadAddOn of ForeverDB
+  -- outside the library's scheduler (performance-§14).
+  { name = "test_foreverdb_loads", dir = "tests/_kit/" },
   -- Takes down the fixture the switch test's last surface left standing, and reads the declaration.
   "test_skin_surfaces",
   -- The kit's diagnostics contract (revision 34, debug-logging-14): the dispatcher half of the

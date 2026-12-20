@@ -153,7 +153,11 @@ if not lib then return end
 -- picker fades IN through LibKa0s-Widgets-1.0's fader for its owner (resolved at call time, guarded).
 -- Its close stays immediate: a close reverts the preview and advances the queue to the next owner's
 -- picker in the same call, so a fade-out would overlap the next picker with the last.
-local PICKER_MINOR = 14
+-- Minor 15 (PL-LK-X8 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, the audit's X-8): the
+-- list's rows are made on its first open, not in the window's first show, and kept; a skin registered
+-- since gains its row at the next open. A row's face is read off lib.__pickerFaces, and the skins' faces
+-- load through the warm while it runs: THE FIRST OPEN, OptionsSkinPickerQueue.lua minor 4.
+local PICKER_MINOR = 15
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__pickerMinor and lib.__pickerMinor >= PICKER_MINOR
   and lib.__pickerShellMinor == lib.MINOR then return end
@@ -362,13 +366,16 @@ local function wornFace(Skin, owner)
 end
 
 --- Have every skin's body face loaded, through OptionsScroll.lua's preload (looked up at call time;
---- a copy without that file has none). It is handed those faces alone, as an LSM's font table, so
---- it loads no other; the paths it has tried are the library's, so each loads once.
+--- a copy without that file has none): by the warm while it runs (minor 15), else here, handed those
+--- faces alone, as an LSM's font table, so it loads no other; the paths it has tried are the
+--- library's, so each loads once.
 local function loadFaces(Skin, owner)
   local preload = lib.__PreloadFonts
   if type(preload) ~= "function" then return end
-  local faces = {}
-  for _, def in ipairs(Skin:Skins()) do faces[def.key] = skinFace(Skin, def.key) end
+  local faces, kick = {}, lib.__KickPickerWarm
+  if not (type(kick) == "function" and kick()) then
+    for _, def in ipairs(Skin:Skins()) do faces[def.key] = skinFace(Skin, def.key) end
+  end
   faces["@worn"] = wornFace(Skin, owner)
   if type(lib.__baseTokens) == "function" then
     faces["@own"] = fontPath(lib.__baseTokens(Skin, owner)["font.body"])
@@ -528,7 +535,9 @@ function lib.__AttachSkinPicker(O, d)
 
   --- `row`'s name in its skin's face, else the template's, and its text set again.
   local function dressRow(p, row)
-    local path, size = skinFace(p.Skin, row.key)
+    local face = type(lib.__pickerFaces) == "function" and lib.__pickerFaces(p.Skin).byKey[row.key]
+    local path, size
+    if face then path, size = face.path, face.size else path, size = skinFace(p.Skin, row.key) end
     if not (path and setFace(row.text, path, size)) then row.text:SetFontObject(ROW_FONT) end
     setName(p, row)
   end
@@ -572,10 +581,13 @@ function lib.__AttachSkinPicker(O, d)
     end
   end
 
+  local syncRows   -- the list's rows, made on its open (minor 15): below
+
   local function setOpen(open, p)
     p = p or P
     dropFocus(p)
     p.open = open and true or false
+    if p.open and p == P and syncRows() then refresh() end   -- a row made now wears the dropdown's state
     layout(p)
     listen(p)
     if p.open then dressRows(p) end
@@ -1017,19 +1029,21 @@ function lib.__AttachSkinPicker(O, d)
     local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     fs:SetPoint("LEFT", row, "LEFT", 6 + 3 * (SWATCH + 2) + 6, 0)
     row.text = fs
-    dressRow(P, row)
     row:SetScript("OnClick", function() pick(def.key) end)
     row:SetScript("OnEnter", function(self) P.Sk.ListRow(self, "hover") end)
     row:SetScript("OnLeave", function(self) P.Sk.ListRow(self, self.state or "normal") end)
     return row
   end
 
-  --- A row for every registered skin the list lacks: skins only append to Skin:Skins(), so one
-  --- registered after the first show gains its row at the end.
-  local function syncRows()
+  --- A row for every registered skin the list lacks, at the list's open (minor 15; the open dresses
+  --- it): skins only append to Skin:Skins(), so one registered since gains its row at the end.
+  --- Answers whether it made one.
+  function syncRows()
+    local made = false
     for i, def in ipairs(P.Skin:Skins()) do
-      if not P.rows[i] then P.rows[i] = makeRow(P.frame.list, i, def) end
+      if not P.rows[i] then P.rows[i], made = makeRow(P.frame.list, i, def), true end
     end
+    return made
   end
 
   --- The list: under the dropdown row, the window's full inner width.
@@ -1058,7 +1072,6 @@ function lib.__AttachSkinPicker(O, d)
     list:SetScript("OnHide", function(self) self:UnregisterEvent(MOUSE_DOWN) end)
     list:SetScript("OnShow", function() listen(mine) end)
     P.Sk.MenuFrame(list)
-    syncRows()
     list:Hide()
   end
 
@@ -1257,7 +1270,6 @@ function lib.__AttachSkinPicker(O, d)
     P.spec, P.Skin, P.Sk, P.S = spec, Skin, Skin:For(owner), mergeStrings(spec.strings)
     loadFaces(Skin, owner)
     local f = P.frame or build()
-    syncRows()
     applySpec(f)
     if fresh then
       P.pending, P.reload = nil, false

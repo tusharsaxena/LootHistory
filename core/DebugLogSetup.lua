@@ -85,6 +85,19 @@ if not lib then
       return n
     end,
     Serialize = function(_, v) return { NS.SafeToString(type(v) == "table" and "<table>" or v) } end,
+    -- The stepped report's cancel (DebugLogDiagnostics 18, LibKa0s v1.137.0, X-9): nothing fills
+    -- without a console, so nothing is dropped.
+    CancelReport = function() return 0 end,
+    -- The open timer and the long-frame watch (DebugLogTiming 1, LibKa0s v1.137.0, LibKa0s#149). With
+    -- no console a timer measures nothing and writes nothing: its Mark and Done answer nil, there are
+    -- no kept counts, and the diagnostics section has no report to write into.
+    OpenTimer = function()
+      return { Mark = function() return nil end, Done = function() return nil end }
+    end,
+    TimingNote      = function() end,
+    Timings         = function() return {} end,
+    TimingSection   = function() end,
+    WatchLongFrames = function() end,
     -- The change gates and the at-enable queue (DebugLogGates 1, LibKa0s v1.65.0). With no console
     -- there is nothing to write to, so each answers nothing, as the stub NS.Debug below does.
     DebugOnce     = function() end,

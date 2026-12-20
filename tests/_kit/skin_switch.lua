@@ -24,6 +24,12 @@
 -- an even distance, something that alternates per paint would agree with itself at home and differ
 -- under the probe. A host that skips an unchanged repaint loses nothing by it.
 --
+-- A HIDDEN SURFACE IS SHOWN. From LibKa0s-Skin-1.0 minor 20 a switch repaints only the frames shown
+-- now, and a hidden one paints on its next OnShow; the mock's Show fires no script. So each flip, and
+-- the restore at the end, paints what the switch left pending (`Skin:PaintPending`, where the loaded
+-- Skin has it) before the host's own paint, as the client does when the surface next shows. A
+-- surface is checked for following the skin, not for being on screen (PL-LK-X3, kit revision 78).
+--
 -- THE TWO PASSES. "clear": Scope cleared and companions on, every surface changes. "ignored": the
 -- owner's Scope ignored and companions off, a surface marked `scope` or carrying a `companion` is
 -- excluded, because the rules say it stays stock or stored there, and every other surface still has
@@ -228,6 +234,7 @@ end
 local function flip(run, key)
   run.rec.log = {}
   run.Skin:SetChoice(run.owner, "ka0s", key)
+  if run.Skin.PaintPending then run.Skin:PaintPending(run.owner) end
   if run.surface.paint then run.surface.paint(unpack(run.frames)) end
   run.rec.watch(run.frames)
   return run.rec.log
@@ -500,6 +507,7 @@ function W.runSurface(facts, surface, mode)
   local problem = pass(facts, Skin, surface, ignored)
   Skin:SetChoice(facts.owner, source, skin)
   Skin:SetIgnore(facts.owner, panel, fonts)
+  if Skin.PaintPending then Skin:PaintPending(facts.owner) end
   unregisterProbe(Skin)
   if facts.reset then facts.reset() end
   return problem

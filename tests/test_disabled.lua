@@ -225,6 +225,14 @@ local function bringUp()
   local skinLib = M.LibStub("LibKa0s-Skin-1.0", true)
   local retry = skinLib and skinLib.__euiEventFrame
   if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+  -- Likewise the library's two loading-screen frames (LibKa0s v1.137.0): ForeverDBLoad's scheduler
+  -- frame, made at file load, and Stepper's idle frame, made on the first WhenIdle job, each hear
+  -- PLAYER_ENTERING_WORLD once and unregister it. The client fires it long before a player can
+  -- switch the addon off; the headless run never does, so it is delivered here.
+  local fdb = M.LibStub("LibKa0s-ForeverDB-1.0", true)
+  if fdb and fdb.__loadFrame then fdb.__loadFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD") end
+  local stepper = M.LibStub("LibKa0s-Stepper-1.0", true)
+  if stepper and stepper.__idleFrame then stepper.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD") end
   setEnabled(true)
   NS.addon:OnEnable()
   NS.Analytics:Enable()

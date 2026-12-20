@@ -82,6 +82,10 @@ if not lib then
     -- settings page to confirm from and no lock, so it never refuses.
     RefuseInCombat = function() return false end,
     RefreshAllPanels = noop, RefreshScalars = noop, RefreshPanel = noop,
+    -- O.ViewSwitch and O.ForgetTabs (LibKa0s v1.137.0, OptionsTabbed 4, kept tabs). No page draws
+    -- without the library, so a view switch just runs its function and there is nothing kept to forget.
+    ViewSwitch = function(ctx, fn) if type(fn) == "function" then return fn(ctx) end end,
+    ForgetTabs = noop,
     PatchAlwaysShowScrollbar = noop,
     LSMValues = function() return function() return {} end end,
     __pages = function() return {} end,

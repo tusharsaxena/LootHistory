@@ -22,8 +22,17 @@
 -- (Ka0s TradeCraft) reads ForeverDB_Full's uncapped source rows once it is loaded: ItemSources,
 -- SkinnedFrom, VendorPrice and VendorPriceAt take Full's `drop`, `odrop`, `idrop`, `vend`, `skin`,
 -- `vendx` and `vp` row where Full has one and the base's where it has none, ItemSources says which
--- (`origin`) and adds `vendorInfo` (each vendor's `vendx` stock limit and price), and Status() says
--- which database answers (`sources`).
+-- (`origin`) and adds `vendorInfo` (each vendor's limit and price), and Status() says
+-- which database answers (`sources`). Minor 7 (NPC Search, ItemSearch#10) publishes `lib.__fdbKit`,
+-- the private readers ForeverDBCreatures.lua, the creature lookups' secondary file on this major,
+-- reads, so the row positions stay known in one place (see the end of this file), and adds
+-- QuestsSourcingItem, the quests whose `qx` source item (position 18) is the item, and ItemVendors,
+-- an item's vendors alone, which reads none of the drop tables (NS-FIX-11, LibKa0s#151). Minor 8
+-- (LibKa0s#146) reads vendorInfo's limit from `vlim` alone and adds its `stack` and `restock`: minors
+-- 5 to 7 took `vendx`'s `s`, the purchase stack, for a stock limit. Minor 8 also (LibKa0s#150) measures
+-- the base load as LoadFull measures Full's, raises LibKa0s-Stepper-1.0's frame skip after either
+-- load, and publishes both costs to ForeverDBLoad.lua, the load scheduler, a secondary file on this
+-- major: when the load happens is that file's, how it happens stays here.
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -38,8 +47,11 @@
 --      when a host calls LoadFull(), its one caller of C_AddOns.LoadAddOn("ForeverDB_Full"). Neither
 --      load runs in combat: each refuses with "combat", not kept, so a later call tries again
 --      (Available() from minor 6, LKA-21; LoadFull() since minor 4). Nothing loads at file load
---      or at login. IsLoaded(), Status() and FullStatus()
---      never load: they are the diagnostics' reads.
+--      or at login on this file's account: a host that wants the load at a moment the player
+--      cannot feel asks ForeverDBLoad.lua's scheduler (ScheduleLoad, RequestLoad; LibKa0s#150),
+--      which calls these two and never LoadAddOn. Every load this file makes is measured and
+--      raises the stepper's frame skip, so no stepped work lands in the load's frame. IsLoaded(),
+--      Status() and FullStatus() never load: they are the diagnostics' reads.
 --   2. WoW Forever only. "Is this WoW Forever" is answered by LibKa0s-Compat-1.0's IsForever,
 --      looked up at call time (clients-§3); without Compat the answer is "not Forever". On any other
 --      client every lookup answers nil and Available() answers false, "client".
@@ -62,7 +74,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 6
+local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 8
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -135,6 +147,7 @@ end
 
 local cached   -- { ok, reason } once Available() has answered; cleared only by __reset
 local fullCached, fullCost   -- LoadFull()'s kept { ok, reason } and its measured { kb, ms } (minor 4)
+local baseCost   -- the base load's measured { kb, ms, via } when this library made it (minor 8)
 -- The session indexes (minor 2), each built on its first use from the table it names and kept with
 -- that table, so a database the client swapped in is indexed afresh: `nameIndex` for SearchItems
 -- ({ src = item, ids, names, lens }), `questIndex` for QuestsForItem ({ src = qx, byItem }).
@@ -150,6 +163,25 @@ local function inCombat()
   return type(combat) == "function" and combat() and true or false
 end
 
+-- The clock, when the client has one: debugprofilestop() read bare at call time.
+local function clockNow()
+  local clock = debugprofilestop
+  return type(clock) == "function" and clock() or nil
+end
+
+-- After a load this file made: no stepped work in this frame (LibKa0s-Stepper-1.0, read at call
+-- time; absent, nothing to tell), since the load is most of it (minor 8, LibKa0s#150).
+local function skipFrame()
+  local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+  if type(S) == "table" and type(S.SkipFrame) == "function" then S.SkipFrame() end
+end
+
+-- What asked for a load, for its cost record: the scheduler sets `lib.__loadVia` ("idle" or "use")
+-- around its call; anything else is a lookup's own first call.
+local function via()
+  return str(lib.__loadVia) or "lookup"
+end
+
 local function evaluate()
   if not isForever() then return false, "client" end
   local A = addons()
@@ -157,8 +189,12 @@ local function evaluate()
   if not loadedNow(A) then
     if not A.LoadAddOn then return false, "missing" end
     if inCombat() then return false, "combat" end
+    local kb0, t0 = collectgarbage("count"), clockNow()
     local loaded, reason = A.LoadAddOn(ADDON)
+    skipFrame()
     if not loaded then return false, str(reason) or "failed" end
+    local t1 = t0 and clockNow()
+    baseCost = { kb = math.max(0, collectgarbage("count") - kb0), ms = t1 and t1 - t0 or nil, via = via() }
   end
   if type(ForeverDB) ~= "table" then return false, "reshaped" end
   return true, nil
@@ -223,10 +259,14 @@ function lib.Status()
 end
 
 --- Forget the cached answer and the session indexes, so the next Available() asks again. For
---- tests; a host never calls it.
+--- tests; a host never calls it. From minor 7 it also runs `lib.__resetCreatures` when the creature
+--- lookups' file set one, so one call forgets that file's indexes too; from minor 8 the base load's
+--- cost and `lib.__resetLoad`, the scheduler's state (ForeverDBLoad.lua).
 function lib.__reset()
-  cached, nameIndex, questIndex = nil, nil, nil
+  cached, nameIndex, questIndex, baseCost = nil, nil, nil, nil
   fullCached, fullCost, geoIndex, spwMemo = nil, nil, nil, nil
+  if type(lib.__resetCreatures) == "function" then lib.__resetCreatures() end
+  if type(lib.__resetLoad) == "function" then lib.__resetLoad() end
 end
 
 -- -- the database ---------------------------------------------------------------------------------
@@ -250,12 +290,19 @@ local function row(name, key)
   return nil
 end
 
---- Row `key` of ForeverDB_Full's table `name`, when the global and both are tables (minor 4).
-local function fullRow(name, key)
+--- ForeverDB_Full's table `name`, when the global and the table are tables (minor 7, from fullRow).
+local function fullTbl(name)
   local F = ForeverDBFull
   if type(F) ~= "table" then return nil end
   local t = F[name]
-  local r = type(t) == "table" and t[key]
+  if type(t) == "table" then return t end
+  return nil
+end
+
+--- Row `key` of ForeverDB_Full's table `name`, when the global and both are tables (minor 4).
+local function fullRow(name, key)
+  local t = fullTbl(name)
+  local r = t and t[key]
   if type(r) == "table" then return r end
   return nil
 end
@@ -412,18 +459,23 @@ local function byChance(a, b)
   return a.id < b.id
 end
 
+--- Each usable pair of a flat `{ sourceId, chancePer10000, ... }` list, as `fn(sourceID, chance)`:
+--- `chance` on 0..1, nil where the list says 0 (the rate unknown) or anything outside 0..10000; a
+--- pair whose source is not an id is skipped (minor 7, from sources).
+local function eachPair(list, fn)
+  for i = 1, #list - 1, 2 do
+    local src, c = id(list[i]), num(list[i + 1])
+    if src then fn(src, (c and c > 0 and c <= CHANCE_SCALE) and c / CHANCE_SCALE or nil) end
+  end
+end
+
 --- `{ id, chance }` rows from a flat `{ sourceId, chancePer10000, ... }` list, most likely first,
 --- and whether the list was ForeverDB_Full's (minor 5). `full` is fullLoaded()'s answer.
 local function sources(name, itemID, full)
   local out = {}
   local list, fromFull = sourceRow(name, itemID, full)
   if not list then return out, false end
-  for i = 1, #list - 1, 2 do
-    local src, c = id(list[i]), num(list[i + 1])
-    if src then
-      out[#out + 1] = { id = src, chance = (c and c > 0 and c <= CHANCE_SCALE) and c / CHANCE_SCALE or nil }
-    end
-  end
+  eachPair(list, function(src, chance) out[#out + 1] = { id = src, chance = chance } end)
   table.sort(out, byChance)
   return out, fromFull
 end
@@ -463,20 +515,40 @@ function lib.VendorPriceAt(npcID, itemID)
   return priceFrom(vendorEntry("vendx", npcID, itemID, full), npcID, itemID, full)
 end
 
---- ItemSources' `vendors`, its `vendorInfo` and whether the `vend` row was Full's (minor 5). Each
---- vendor's `vendx` entry is read once, for both its stock (`.s`, a number of 1 or more) and price.
+--- A number of 1 or more, or nil.
+local function atLeastOne(v)
+  v = num(v)
+  if v and v >= 1 then return v end
+  return nil
+end
+
+--- One vendor's `vendorInfo` entry for one item (minor 8, LibKa0s#146). `stack` is the purchase
+--- stack, `vendx[npc][item].s`, else `vp[npc][item][2]`; the limit is `vlim[npc][item] = { count,
+--- restockSeconds }` alone, since `s` is how many one purchase gives and never a limit. The `vendx`
+--- entry is read once, for both the stack and the price.
+local function vendorInfoFor(npcID, itemID, full)
+  local x = vendorEntry("vendx", npcID, itemID, full)
+  local stack = x and atLeastOne(x.s)
+  if not stack then
+    local vp = vendorEntry("vp", npcID, itemID, full)
+    stack = vp and atLeastOne(vp[2])
+  end
+  local lim = vendorEntry("vlim", npcID, itemID, full)
+  local stock = lim and atLeastOne(lim[1])
+  return {
+    id = npcID, limited = stock ~= nil, stock = stock, restock = stock and num(lim[2]) or nil,
+    stack = stack, price = (priceFrom(x, npcID, itemID, full)),
+  }
+end
+
+--- ItemSources' `vendors`, its `vendorInfo` and whether the `vend` row was Full's (minor 5).
 local function vendorsFor(itemID, full)
   local list, fromFull = sourceRow("vend", itemID, full)
   local ids, info = {}, {}
   for _, n in ipairs(list or {}) do
     if id(n) then
-      local x = vendorEntry("vendx", n, itemID, full)
-      local stock = x and num(x.s)
-      if not (stock and stock >= 1) then stock = nil end
       ids[#ids + 1] = n
-      info[#info + 1] = {
-        id = n, limited = stock ~= nil, stock = stock, price = (priceFrom(x, n, itemID, full)),
-      }
+      info[#info + 1] = vendorInfoFor(n, itemID, full)
     end
   end
   return ids, info, fromFull
@@ -496,9 +568,12 @@ end
 --- `idrop` and `vend` is read from Full's row for the item, which is uncapped, and from the base's
 --- where Full has no row (a Full table or row that is not a table reads as no row). `origin` is
 --- `"full"` when any of the four came from Full, else `"base"`. `vendorInfo` is an array beside
---- `vendors`, in its order, of new `{ id = npcID, limited = bool, stock = n | nil, price = copper |
---- nil }`: `stock` is the vendor's `vendx[npc][item].s` when that is a number of 1 or more (Full's
---- entry first), `limited` is whether there is one, and `price` is VendorPriceAt's. `vendors` keeps
+--- `vendors`, in its order, of new `{ id = npcID, limited = bool, stock = n | nil, restock = seconds
+--- | nil, stack = n | nil, price = copper | nil }`. From minor 8 (LibKa0s#146) `stock` is the count
+--- of the vendor's `vlim[npc][item] = { count, restockSeconds }` when 1 or more, `limited` is whether
+--- there is one and `restock` its seconds; `stack` is the purchase stack, `vendx[npc][item].s`, else
+--- `vp[npc][item][2]`, when 1 or more (minors 5 to 7 read `s` as the stock, a misreading: it is how
+--- many one purchase gives). Each entry is Full's first. `price` is VendorPriceAt's. `vendors` keeps
 --- its id form, because hosts index it.
 ---
 --- @param itemID number
@@ -518,6 +593,25 @@ function lib.ItemSources(itemID)
     return nil
   end
   return out
+end
+
+--- An item's vendors alone: a new table `{ vendors, vendorInfo, origin }`, or nil when the id is
+--- bad, ForeverDB is unavailable or it names no vendor (minor 7, NS-FIX-11, LibKa0s#151).
+---
+--- `vendors` and `vendorInfo` are ItemSources' fields of those names, built by the same reader, so
+--- same shape and order, Full's `vend` row first while it is loaded and has one. `origin` is
+--- `"full"` when the `vend` row was Full's, else `"base"`. Reads `vend`, `vendx` and `vp` only,
+--- never `drop`, `odrop`, `idrop` or `world`, so a host that wants only vendors skips ItemSources'
+--- source rows and their sort.
+---
+--- @param itemID number
+--- @return table|nil
+function lib.ItemVendors(itemID)
+  itemID = id(itemID)
+  if not itemID or not lib.Available() then return nil end
+  local vendors, info, fromFull = vendorsFor(itemID, fullLoaded())
+  if #vendors == 0 then return nil end
+  return { vendors = vendors, vendorInfo = info, origin = fromFull and "full" or "base" }
 end
 
 --- The lowest price any vendor was seen asking for an item: `price, npcID` (copper; exactly two
@@ -842,6 +936,7 @@ end
 local SEARCH_LIMIT = 50   -- SearchItems' default row count
 local SEARCH_MIN   = 2    -- the shortest query SearchItems answers
 local OBJECTIVES   = 10   -- qx's item-objectives position
+local SOURCE_ITEM  = 18   -- qx's source-item position: the item the quest provides (minor 7)
 local PRE_A, PRE_B = 3, 4 -- qx's two prequest positions
 
 --- `{ id, title, level }` for a quest, a new table; title and level nil when `quest` has no row.
@@ -883,20 +978,96 @@ local function searchLimit(limit)
   return SEARCH_LIMIT
 end
 
---- The index positions whose name holds `needle` (plain find), prefix matches first, then
---- shorter names, then id (the index is in id order, so the position breaks the tie).
-local function matches(index, needle)
-  local hits, prefix = {}, {}
-  for i = 1, #index.ids do
-    local at = index.names[i]:find(needle, 1, true)
-    if at then hits[#hits + 1] = i; prefix[i] = at == 1 end
+--- Every index position whose name holds `needle`, as `pre, rest` (prefix hits, the others), in no
+--- set order. When `needle` holds the index's last needle (typing on), only the last needle's hits
+--- can match, so only they are scanned (PL-LK-X5); otherwise every name is. The answer is kept on
+--- the index as its last query, so a swapped database, which builds a new index, starts afresh.
+local function scan(index, needle)
+  local names, pre, rest = index.names, {}, {}
+  local last = index.lastQuery
+  last = last and needle:find(last.needle, 1, true) and last or nil
+  local lists = last and { last.pre, last.rest } or { false }
+  for _, list in ipairs(lists) do
+    for n = 1, list and #list or #names do
+      local i = list and list[n] or n
+      local at = names[i]:find(needle, 1, true)
+      if at == 1 then pre[#pre + 1] = i elseif at then rest[#rest + 1] = i end
+    end
   end
-  table.sort(hits, function(a, b)
-    if prefix[a] ~= prefix[b] then return prefix[a] end
-    if index.lens[a] ~= index.lens[b] then return index.lens[a] < index.lens[b] end
-    return a < b
-  end)
-  return hits
+  index.lastQuery = { needle = needle, pre = pre, rest = rest }
+  return pre, rest
+end
+
+--- Push `v` onto the max-heap `heap` bounded at `k` entries: kept while there is room, else in place
+--- of the largest when smaller.
+local function keepSmallest(heap, k, v)
+  local n = #heap
+  if n < k then
+    n = n + 1
+    heap[n] = v
+    while n > 1 do
+      local p = (n - n % 2) / 2
+      if heap[p] >= heap[n] then return end
+      heap[p], heap[n] = heap[n], heap[p]
+      n = p
+    end
+  elseif v < heap[1] then
+    heap[1] = v
+    local i = 1
+    while true do
+      local l, big = i * 2, i
+      if l <= n and heap[l] > heap[big] then big = l end
+      if l + 1 <= n and heap[l + 1] > heap[big] then big = l + 1 end
+      if big == i then return end
+      heap[i], heap[big] = heap[big], heap[i]
+      i = big
+    end
+  end
+end
+
+--- Append to `out` the `k` best positions of `list` (every one when `k` is nil or covers the list):
+--- shorter names first, then position. Each position is ranked by one number, length * width +
+--- position, so the order is a number compare; only the `k` kept are sorted.
+local function rankInto(index, list, k, out)
+  local lens, width = index.lens, #index.ids + 1
+  local keys = {}
+  if not k or k >= #list then
+    for n = 1, #list do keys[n] = lens[list[n]] * width + list[n] end
+  else
+    for n = 1, #list do keepSmallest(keys, k, lens[list[n]] * width + list[n]) end
+  end
+  table.sort(keys)
+  for n = 1, #keys do out[#out + 1] = keys[n] % width end
+end
+
+--- The index positions whose name holds `needle` (plain find), prefix matches first, then
+--- shorter names, then id (the index is in id order, so the position breaks the tie). With `k`, the
+--- first `k` of them only (PL-LK-X5: a bounded top-K, never a sort of every hit); without, all.
+local function matches(index, needle, k)
+  local pre, rest = scan(index, needle)
+  local out = {}
+  rankInto(index, pre, k, out)
+  if not k or #out < k then rankInto(index, rest, k and k - #out, out) end
+  return out
+end
+
+--- Fill `out` (the digits query's id row, or nothing) with `rowOf(id)` of `index`'s matches for
+--- `needle`, up to `limit`, `exact` skipped. The bounded top-K first; when a kept hit answers no row
+--- (gone since the index was built) and the top-K came back full, once more over every hit, so an
+--- answer is short only when the matches are (PL-LK-R2). Answers `out`.
+local function fillRows(index, needle, limit, exact, out, rowOf)
+  local base, k = #out, exact and limit + 1 or limit
+  for pass = 1, 2 do
+    local hits = matches(index, needle, pass == 1 and k or nil)
+    for n = #out, base + 1, -1 do out[n] = nil end
+    for _, i in ipairs(hits) do
+      if #out >= limit then break end
+      local key = index.ids[i]
+      if key ~= exact then out[#out + 1] = rowOf(key) end
+    end
+    if #out >= limit or #hits < k then break end
+  end
+  return out
 end
 
 --- Items whose name contains `query`: a new array of at most `limit` (default 50) new rows
@@ -906,7 +1077,10 @@ end
 --- Case-insensitive and plain (no patterns); `query` is trimmed, and under two characters answers
 --- `{}`. Prefix matches come first, then shorter names, then id. A `query` of digits alone also
 --- matches the item with that id, first. The first call builds a lower-cased name index over
---- `item`, kept for the session; later calls only scan it.
+--- `item`, kept for the session; later calls only scan it, and only the `limit` best hits are
+--- ordered. A query that holds the last one scans only the last one's hits (PL-LK-X5). A `limit`
+--- of `math.huge` answers every match. A hit whose row is gone since the index was built is passed
+--- over and the next hit takes its place (PL-LK-R2).
 ---
 --- @param query string
 --- @param limit number|nil
@@ -922,34 +1096,44 @@ function lib.SearchItems(query, limit)
   local exact = query:find("^%d+$") and id(tonumber(query)) or nil
   local first = exact and searchRow(exact)
   if first then out[1] = first end
-  for _, i in ipairs(matches(index, query:lower())) do
-    if #out >= limit then break end
-    local itemID = index.ids[i]
-    if itemID ~= exact then out[#out + 1] = searchRow(itemID) end
-  end
-  return out
+  return fillRows(index, query:lower(), limit, exact, out, searchRow)
 end
 
---- The item -> quests index over `qx`'s item objectives, built once per qx table: each item's
---- quest ids, ascending and without repeats. Nil when ForeverDB is unavailable.
-local function questIndexFor()
+--- File `questID` under `itemID`, or each id of a table, in `map` (item -> quest ids), once a row.
+local function fileQuest(map, itemID, questID)
+  if type(itemID) == "table" then
+    for _, one in ipairs(itemID) do fileQuest(map, one, questID) end
+    return
+  end
+  itemID = id(itemID)
+  if not itemID then return end
+  local quests = map[itemID] or {}
+  map[itemID] = quests
+  if quests[#quests] ~= questID then quests[#quests + 1] = questID end
+end
+
+--- The item -> quests index over `qx`, built once per qx table in one pass: `byItem` from the item
+--- objectives (position 10) and, from minor 7, `bySource` from the source item (position 18, a
+--- number, or read as a list of ids), each item's quest ids ascending and without repeats. Nil when
+--- ForeverDB is unavailable, and (minor 7) nil when `peek` is true and the index is not built for
+--- this qx table, so a caller in combat builds nothing. `step`, the stepped build's tick, per quest.
+local function questIndexFor(peek, step)
   local qx = tbl("qx")
   if not qx then return nil end
   if questIndex and questIndex.src == qx then return questIndex end
-  local byItem = {}
+  if peek then return nil end
+  local byItem, bySource, tick = {}, {}, step or function() end
   for questID, r in pairs(qx) do
-    local list = id(questID) and type(r) == "table" and r[OBJECTIVES]
-    for _, itemID in ipairs(type(list) == "table" and list or {}) do
-      itemID = id(itemID)
-      if itemID then
-        local quests = byItem[itemID] or {}
-        byItem[itemID] = quests
-        if quests[#quests] ~= questID then quests[#quests + 1] = questID end
-      end
+    tick()
+    if id(questID) and type(r) == "table" then
+      local list = r[OBJECTIVES]
+      if type(list) == "table" then fileQuest(byItem, list, questID) end
+      fileQuest(bySource, r[SOURCE_ITEM], questID)
     end
   end
-  for _, quests in pairs(byItem) do table.sort(quests) end
-  questIndex = { src = qx, byItem = byItem }
+  for _, quests in pairs(byItem) do table.sort(quests); tick() end
+  for _, quests in pairs(bySource) do table.sort(quests); tick() end
+  questIndex = { src = qx, byItem = byItem, bySource = bySource }
   return questIndex
 end
 
@@ -960,13 +1144,35 @@ local function mask(v)
   return nil
 end
 
---- qx fields 3 and 4 merged into one new array of quest ids, in order, without repeats.
+--- qx fields 3 and 4 merged into one new array of quest ids, in order, without repeats. Each field
+--- is read by position, so a field 4 with no field 3 is still read (NS-FIX-5).
 local function preQuests(r)
   local out, seen = {}, {}
-  for _, field in ipairs({ r[PRE_A], r[PRE_B] }) do
+  for _, at in ipairs({ PRE_A, PRE_B }) do
+    local field = r[at]
     for _, q in ipairs(type(field) == "table" and field or {}) do
       q = id(q)
       if q and not seen[q] then seen[q], out[#out + 1] = true, q end
+    end
+  end
+  return out
+end
+
+--- The quest rows for `itemID` in the quest index's `map` ("byItem" or "bySource"): new rows, by
+--- quest id; `{}` when none or ForeverDB is unavailable.
+local function questRows(map, itemID)
+  local out = {}
+  itemID = id(itemID)
+  local index = itemID and questIndexFor()
+  if not index then return out end
+  for _, questID in ipairs(index[map][itemID] or {}) do
+    local r, q = row("qx", questID), row("quest", questID)
+    if r then
+      out[#out + 1] = {
+        id = questID, title = q and str(q[1]) or nil, level = q and num(q[2]) or nil,
+        minLevel = q and num(q[3]) or nil, races = mask(r[1]), classes = mask(r[2]),
+        preQuests = preQuests(r),
+      }
     end
   end
   return out
@@ -984,21 +1190,19 @@ end
 --- @param itemID number
 --- @return table
 function lib.QuestsForItem(itemID)
-  local out = {}
-  itemID = id(itemID)
-  local index = itemID and questIndexFor()
-  if not index then return out end
-  for _, questID in ipairs(index.byItem[itemID] or {}) do
-    local r, q = row("qx", questID), row("quest", questID)
-    if r then
-      out[#out + 1] = {
-        id = questID, title = q and str(q[1]) or nil, level = q and num(q[2]) or nil,
-        minLevel = q and num(q[3]) or nil, races = mask(r[1]), classes = mask(r[2]),
-        preQuests = preQuests(r),
-      }
-    end
-  end
-  return out
+  return questRows("byItem", itemID)
+end
+
+--- Quests whose source item is the item (minor 7, NS-FIX-5): `qx` field 18, the item the quest
+--- provides at its accept and the player carries to the turn-in (a quest item that is no objective,
+--- such as a letter to deliver). Rows and order as QuestsForItem's, from the same index; `{}` when
+--- none or ForeverDB is unavailable. A separate member, so QuestsForItem's answer (objectives only)
+--- does not move for the hosts that read it; an item can be in both.
+---
+--- @param itemID number
+--- @return table
+function lib.QuestsSourcingItem(itemID)
+  return questRows("bySource", itemID)
 end
 
 --- Quests that reward the item: a new array of new `{ id, title, level }`, in `rew`'s order
@@ -1084,13 +1288,12 @@ end
 
 --- The one load of ForeverDB_Full, measured: `ok, reason`.
 local function loadFull(A)
-  local kb0 = collectgarbage("count")
-  local clock = debugprofilestop
-  local t0 = type(clock) == "function" and clock() or nil
+  local kb0, t0 = collectgarbage("count"), clockNow()
   local loaded, reason = A.LoadAddOn(FULL)
+  skipFrame()
   if not loaded then return false, str(reason) or "failed" end
-  local ms = t0 and clock() - t0 or nil
-  fullCost = { kb = math.max(0, collectgarbage("count") - kb0), ms = ms }
+  local t1 = t0 and clockNow()
+  fullCost = { kb = math.max(0, collectgarbage("count") - kb0), ms = t1 and t1 - t0 or nil, via = via() }
   if type(ForeverDBFull) ~= "table" then return false, "reshaped" end
   return true, nil
 end
@@ -1131,3 +1334,36 @@ function lib.FullCost()
   if not fullCost then return nil end
   return { kb = fullCost.kb, ms = fullCost.ms }
 end
+
+-- -- minor 7: the seam the creature lookups read -----------------------------------------------
+
+-- ForeverDBCreatures.lua, a secondary file on this major paired on this file's minor, answers what
+-- ForeverDB knows about a creature (NPC Search, ItemSearch#10). It reads ForeverDB through these
+-- readers rather than through the global, so every rule above holds there too and the positions of
+-- the tables this file reads are named once, here. Private: not a member a host calls, and not in
+-- the member manifest. From minor 8 the load scheduler (ForeverDBLoad.lua) reads it too: `loadCosts`
+-- answers the base's and Full's measured `{ kb, ms, via }` (the live records; the reader copies). `QX` names the `qx` positions; 1 to 4, 10 and 18 are read above, 8
+-- (creature objectives) and 9 (object objectives) by the creature lookups.
+
+--- Available()'s answer when asking would load nothing: the kept answer, else `false, "client"` off
+--- Forever, `false, "missing"`, or `false, "unloaded"` while ForeverDB is not loaded (asking then
+--- would load it); else Available()'s own, which loads nothing for an addon already loaded. For the
+--- creature indexes' stepped build, which never loads ForeverDB itself.
+local function availableNow()
+  if cached then return cached[1], cached[2] end
+  if not isForever() then return false, "client" end
+  local A = addons()
+  if not exists(A) then return false, "missing" end
+  if not loadedNow(A) then return false, "unloaded" end
+  return lib.Available()
+end
+
+lib.__fdbKit = {
+  num = num, str = str, id = id, copper = copper, mask = mask, inCombat = inCombat,
+  tbl = tbl, row = row, fullTbl = fullTbl, fullRow = fullRow, fullLoaded = fullLoaded,
+  sourceRow = sourceRow, vendorEntry = vendorEntry, priceFrom = priceFrom, eachPair = eachPair,
+  byChance = byChance, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
+  matches = matches, fillRows = fillRows, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN, availableNow = availableNow,
+  CHANCE_SCALE = CHANCE_SCALE, loadCosts = function() return baseCost, fullCost end,
+  QX = { RACES = 1, CLASSES = 2, CREATURES = 8, OBJECTS = 9, ITEMS = OBJECTIVES },
+}

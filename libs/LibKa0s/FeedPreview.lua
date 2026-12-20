@@ -41,11 +41,15 @@
 -- Minor 3 (Loot History's feedback round 3, #43, F45): under the layout's countEdge a filled count's
 -- rect sits at the title line's far text edge (the near one under right alignment), as FeedRow
 -- minor 6 draws it; the title and the prefix take the places they take without a count.
+-- Minor 4 (PL-LK-X3, X-3 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): a Paint still
+-- reads `layout` and `style` (each value or getter) but takes a new snapshot only when what they hold
+-- differs from the last snapshot's, compared two levels deep, all a snapshot reads. A host repainting
+-- on a skin change (OnLooksChanged) reuses the snapshot; a settings change takes a fresh one.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local PREVIEW_MINOR = 3
+local PREVIEW_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua and FeedRow.lua are.
 if lib.__previewMinor and lib.__previewMinor >= PREVIEW_MINOR and lib.__previewShellMinor == lib.MINOR then return end
 lib.__previewMinor, lib.__previewShellMinor = PREVIEW_MINOR, lib.MINOR
@@ -207,6 +211,58 @@ local function copySpec(R, spec)
   copyLines(R.specLines, spec.lines)
 end
 
+-- == the snapshot, taken again only when the look changed (minor 4) ============================
+
+--- A descriptor group, a table or a getter answering one (a raising getter answers nothing); {} else.
+local function readGroup(v)
+  if type(v) == "function" then
+    local ok, out = pcall(v)
+    v = ok and out or nil
+  end
+  return type(v) == "table" and v or {}
+end
+
+--- True when the raw fields of `a` and `b` match, a table field compared one level further (a color);
+--- that is everything FeedModel's Snapshot reads. Raw access, as Snapshot's. Raises on a secret.
+local function sameGroup(a, b, nested)
+  for k, v in next, a do
+    local w = rawget(b, k)
+    if type(v) == "table" and not nested then
+      if type(w) ~= "table" or not sameGroup(v, w, true) then return false end
+    elseif v ~= w then
+      return false
+    end
+  end
+  for k in next, b do
+    if rawget(a, k) == nil then return false end
+  end
+  return true
+end
+
+--- `t`'s raw fields copied, a table field copied one level further.
+local function copyGroup(t, nested)
+  local out = {}
+  for k, v in next, t do
+    out[k] = (type(v) == "table" and not nested) and copyGroup(v, true) or v
+  end
+  return out
+end
+
+--- The snapshot for this paint: P's last one while the descriptor's layout and style hold what they
+--- held when it was taken (a compare that raises takes a new one), else a new one, kept.
+local function snapshotOf(P)
+  local layout, style = readGroup(P.d.layout), readGroup(P.d.style)
+  if P.cfg then
+    local ok, same = pcall(function()
+      return sameGroup(layout, P.seen.layout) and sameGroup(style, P.seen.style)
+    end)
+    if ok and same then return P.cfg end
+  end
+  P.cfg = model().Snapshot({ layout = layout, style = style })
+  P.seen = { layout = copyGroup(layout), style = copyGroup(style) }
+  return P.cfg
+end
+
 local PREVIEW_METHODS = {}
 
 --- Draw `spec` as a feed row would, with a static bar at `frac` (0..1; nil or 0 draws none) and the
@@ -214,7 +270,7 @@ local PREVIEW_METHODS = {}
 function PREVIEW_METHODS:Paint(spec, frac)
   local P = PREVIEW[self]
   if not P then return nil end
-  local cfg, R, FR = model().Snapshot(P.d), P.row, Row()
+  local cfg, R, FR = snapshotOf(P), P.row, Row()
   cfg.owner = P.d.owner
   copySpec(R, spec)
   FR.Paint(R, R.spec, cfg)

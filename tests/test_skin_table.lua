@@ -336,6 +336,10 @@ test("skin table: a skin switch repaints the table live, pooled free rows too, a
     NS.ApplySkinChoice("ka0s", "ka0s")
     assertTable(today, "back on Ka0s Default")
     BT:ShowRowMenu(rows()[2], RECORD)
+    -- Since LibKa0s v1.137.0 (Skin 20) a switch paints only shown frames and the closed menu paints on
+    -- its next show, through the client's OnShow; the kit mock's Show fires no script, so the pending
+    -- paint is run the way the library documents for a suite (Skin:PaintPending).
+    Skin:PaintPending(OWNER)
     assertEqual(rgba(rawget(m, "__backdropColor")), today("menu.bg"), "the menu fill back")
     assertEqual(rgba(rawget(m.buttons[1].hl, "__color")), today("menu.hover"), "the menu hover back")
     -- SD-SK-LH.2: a switch with the menu open recolors its entries' text, not only their hover

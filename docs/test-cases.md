@@ -2707,7 +2707,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (45)
+### test_libka0s_releases.lua (46)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2754,6 +2754,7 @@ Total.
 - v1.133.0: the vendored minors and the kit revision match the release
 - v1.134.0: the vendored minors and the kit revision match the release
 - v1.135.0: the vendored minors and the kit revision match the release
+- v1.137.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3921,6 +3922,12 @@ Total.
 - client globals: every allowlist row has a reason and a finding to excuse
 - client globals: the check is falsifiable, a planted bare call is flagged for both clients
 
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
 ### test_skin_surfaces.lua (3)
 
 - skin surfaces: the last fixture comes down and the paint recorder with it
@@ -4084,7 +4091,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 45 |
+| test_libka0s_releases.lua | 46 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4132,9 +4139,10 @@ Total.
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 126 |
 | test_client_globals.lua | 3 |
+| test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3516** |
+| **Total** | **3520** |

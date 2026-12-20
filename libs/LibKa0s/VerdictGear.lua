@@ -44,10 +44,27 @@
 -- THE JUDGE. v:JudgeFacts(facts, opts) is the collection verdict first (lib.Collect.Verdict, nil
 -- for gear and a tier token), else the kernel for your candidate (or `opts.candidate`) on the
 -- host's config: the sidegrade band, compareOwned, the scorer (v:Scorer), the verdict mode and, for
--- you alone, heirloomProtect. v:Judge(link) reads the facts first and answers `me, pending`:
+-- you alone, heirloomProtect. The scorer and your candidate are kept per snapshot and config (from
+-- minor 4, LibKa0s#152): a new snapshot (any rebuild, a stand-down), another scorer in use (the
+-- config's, or Pawn becoming ready) or another weights table starts them afresh, so the Pawn
+-- adapter values each worn or owned item once per scale and snapshot. Pawn tells no one of an edit
+-- in its own window (a weight changed, another scale shown), so the kept scorer lives at most
+-- SCORER_TTL seconds of GetTime (PL-LK-R): such an edit is read within that, or at the next
+-- snapshot if that comes sooner. With the host's perf capture on, the judge notes
+-- `evaluate` (the whole kernel call, as ever) and its split: `evaluate.scorer.drop`,
+-- `evaluate.scorer.worn` (worn and owned items) and `evaluate.kernel` (the rest). v:Judge(link) reads the facts first and answers `me, pending`:
 -- pending while the item loads (it is asked for, and onChange("item", link) fires when it arrives)
 -- or while the score is pending (the link is retried every SCORE_RETRY seconds, SCORE_TRIES times,
 -- and onChange("score", link) fires when one answers).
+--
+-- THE RETRY IS BOUNDED (minor 3). A retry round visits each pending link once, in link order, but
+-- one tick judges at most SCORE_PER_TICK links and stops early once SCORE_BUDGET_MS is spent (read
+-- on debugprofilestop where the client has it; the count alone where it does not), always judging
+-- one; the rest of the round runs on the next tick (a 0-second timer), and the next round
+-- SCORE_RETRY seconds after the last. A link the Pawn scorer still has no data on is not judged
+-- again (a try spent, no judgment). A link given up on is not queued again by a later Judge until
+-- your gear snapshot moves. On WoW Forever a round once judged every pending link in one frame,
+-- 130-200 ms with 13-16 links (NS-FIX-7 of Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/).
 --
 -- Depends on the Verdict shell (Verdict.lua), VerdictConstants.lua, VerdictClassData.lua and
 -- VerdictEvaluate.lua; the facts, the collection verdict and the scorer are read at call time.
@@ -55,12 +72,19 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.C or not lib.Evaluate then return end
 
-local GEAR_MINOR = 2
+local GEAR_MINOR = 4
 local ORDER = 90   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's gear snapshot and the verdict half of its
 -- judge, per instance.
 -- Minor 2 (LibKa0s#108): the stand-up step reads nothing on a lazy stand-up (shell minor 2's
 -- StandUp{ lazy = true }), leaving the first read to the first ask.
+-- Minor 3 (NS-FIX-7): the score retry is bounded per tick (SCORE_PER_TICK, SCORE_BUDGET_MS),
+-- skips a link Pawn still has no data on, and does not queue a given-up link again until the gear
+-- snapshot moves.
+-- Minor 4 (LibKa0s#152): the judge keeps one scorer and your candidate per gear snapshot and
+-- config (v.__judge) instead of building both every call, so the items you wear are valued once a
+-- snapshot, not once a drop; and the `evaluate` perf note is split into the scorer's time on the
+-- drop, on your worn and owned items, and the kernel's own.
 if lib.__gearMinor and lib.__gearMinor >= GEAR_MINOR
   and lib.__gearShellMinor == lib.MINOR and not lib.__Stale(ORDER) then return end
 lib.__gearMinor      = GEAR_MINOR
@@ -78,6 +102,9 @@ lib.Gear = G
 G.THROTTLE = 0.5
 G.SCORE_RETRY = 1
 G.SCORE_TRIES = 5
+G.SCORE_PER_TICK = 4      -- links one retry tick judges at most
+G.SCORE_BUDGET_MS = 4     -- and the milliseconds after which it stops (one link always runs)
+G.SCORER_TTL = 10         -- seconds the judge keeps one scorer: an edit in Pawn's window is read by then
 
 local TAG = "GEAR"
 
@@ -315,6 +342,7 @@ function methods:RefreshGear(cause, quiet, bagsOnly)
   s.snap = snap
   local changed = not prev or prev.signature ~= snap.signature
   if not changed then return false end
+  self.__scoreGaveUp = nil   -- a new snapshot: a link given up on may score against it
   self:Debug(TAG, "gear: spec %s, %d loading (%s)", tostring(snap.specID), snap.loading, tostring(cause))
   if not quiet then self:Changed("gear") end
   return true
@@ -424,15 +452,47 @@ end
 --- @return boolean
 function G.ScorePending(me) return scorePending(me) end
 
+-- The judge's cache (minor 4): the scorer and your candidate for one snapshot, scorer in use and
+-- weights table (the weights scorer's alone: a config with no weights of its own answers a fresh
+-- default each read). The snapshot is the stored table itself, so any rebuild starts it afresh; so
+-- does SCORER_TTL seconds of GetTime (none without the clock), for an edit in Pawn's own window.
+local function judgeCache(v, cfg)
+  local snap, use = v:Snapshot(), v:ScorerInUse(cfg)
+  local weights = use == "weights" and cfg.weights or nil
+  local now = type(GetTime) == "function" and GetTime() or nil
+  local c = v.__judge
+  local live = c and not (now and c.at and now - c.at >= G.SCORER_TTL)
+  if live and c.snap == snap and c.use == use and c.weights == weights then return c end
+  c = { snap = snap, use = use, weights = weights, at = now, scorer = v:Scorer(cfg) }
+  v.__judge = c
+  return c
+end
+
 -- Your candidate, with the item types you do not want for your spec (on WoW Forever your talent
--- tree's), and each off-spec's own list.
-local function myCandidate(v, cfg)
-  local cand = v:Candidate()
-  local key = v:ClassData().SpecKey(cand.classFile, cand.specID, cand.tree) or cand.specID
-  local undesired = cfg.undesired and key and cfg.undesired[key]
-  if type(undesired) == "table" then cand.prefs = { undesired = undesired } end
+-- tree's), and each off-spec's own list. Built once per cache; the lists are read each call, so a
+-- host's edit to them takes effect at once.
+local function myCandidate(v, cfg, c)
+  local cand = c.cand
+  if not cand then
+    cand = v:Candidate()
+    c.cand, c.key = cand, v:ClassData().SpecKey(cand.classFile, cand.specID, cand.tree) or cand.specID
+  end
+  local undesired = cfg.undesired and c.key and cfg.undesired[c.key]
+  cand.prefs = type(undesired) == "table" and { undesired = undesired } or nil
   cand.undesiredBySpec = cfg.undesired
   return cand
+end
+
+-- The scorer, timed: each call's time added to `acc.drop` (the drop itself) or `acc.worn`.
+local function timedScorer(scorer, facts, acc)
+  return function(f, candidate, drop)
+    local t = debugprofilestop()
+    local ok, out = pcall(scorer, f, candidate, drop)
+    local ms = debugprofilestop() - t
+    if f == facts then acc.drop = acc.drop + ms else acc.worn = acc.worn + ms end
+    if not ok then error(out, 0) end
+    return out
+  end
 end
 
 --- The verdict on `facts`: the collection verdict, else the kernel's for your candidate, or for
@@ -445,47 +505,103 @@ function methods:JudgeFacts(facts, opts)
   local me = lib.Collect and lib.Collect.Verdict(facts, opts.forced == true, self.client)
   if me then return me end
   local cfg = self:Config()
-  local eval = { sidegradeBand = cfg.sidegradeBand, compareOwned = cfg.compareOwned, scorer = self:Scorer(cfg),
+  local c = judgeCache(self, cfg)
+  local eval = { sidegradeBand = cfg.sidegradeBand, compareOwned = cfg.compareOwned, scorer = c.scorer,
     verdictMode = cfg.verdictMode, client = self.client }
   local candidate = opts.candidate
   if candidate == nil then
-    candidate = myCandidate(self, cfg)
+    candidate = myCandidate(self, cfg, c)
     eval.heirloomProtect = cfg.heirloomProtect == true
   end
   local t0 = self:PerfStart()
+  local acc = t0 and eval.scorer and { drop = 0, worn = 0 }
+  if acc then eval.scorer = timedScorer(eval.scorer, facts, acc) end
   local out = lib.Evaluate(facts, candidate, eval)
-  self:PerfNote("evaluate", t0)
+  if t0 then
+    local total = debugprofilestop() - t0
+    self.host.perf.Note("evaluate", total)
+    if acc then
+      self.host.perf.Note("evaluate.scorer.drop", acc.drop)
+      self.host.perf.Note("evaluate.scorer.worn", acc.worn)
+    end
+    self.host.perf.Note("evaluate.kernel", total - (acc and acc.drop + acc.worn or 0))
+  end
   return out
 end
 
 local retryScores
 
-local function armScoreRetry(v)
+local function armScoreRetry(v, delay)
   if v.down or v.__scoreTimer then return end
-  v.__scoreTimer = C_Timer.NewTimer(G.SCORE_RETRY, function()
+  v.__scoreTimer = C_Timer.NewTimer(delay or G.SCORE_RETRY, function()
     v.__scoreTimer = nil
     retryScores(v)
   end)
 end
 
+local function clock()
+  return type(debugprofilestop) == "function" and debugprofilestop() or nil
+end
+
+-- A new round: every pending link, in link order (a stable order the ticks walk).
+local function newRound(v)
+  local round = {}
+  for link in pairs(v.__scorePending or {}) do round[#round + 1] = link end
+  table.sort(round)
+  return { links = round, at = 1, judged = 0, settled = 0 }
+end
+
+-- True when the Pawn scorer is in use and Pawn still has no data on `link`: judging it again would
+-- answer what it answered last time.
+local function pawnStillBlank(v, link)
+  return v:ScorerInUse() == "pawn" and v.R.PawnItemData(link) == nil
+end
+
+-- One pending link's try: settled (told once), given up, or kept for the next round.
+local function tryScore(v, round, link, tries)
+  local me
+  if not pawnStillBlank(v, link) then
+    local facts = v:Facts(link)
+    me = facts and v:JudgeFacts(facts)
+    round.judged = round.judged + 1
+  end
+  if me and not scorePending(me) then
+    v.__scorePending[link] = nil
+    round.settled = round.settled + 1
+    v:Changed("score", link)
+  elseif tries + 1 >= G.SCORE_TRIES then
+    v.__scorePending[link] = nil
+    v.__scoreGaveUp = v.__scoreGaveUp or {}
+    v.__scoreGaveUp[link] = true
+    v:Debug("SCORE", "score retry: gave up on %s after %d tries", link, tries + 1)
+  else
+    v.__scorePending[link] = tries + 1
+  end
+end
+
 retryScores = function(v)
   if v.down then return end
-  local again = false
-  for link, tries in pairs(v.__scorePending or {}) do
-    local facts = v:Facts(link)
-    local me = facts and v:JudgeFacts(facts)
-    if me and not scorePending(me) then
-      v.__scorePending[link] = nil
-      v:Changed("score", link)
-    elseif tries + 1 >= G.SCORE_TRIES then
-      v.__scorePending[link] = nil
-      v:Debug("SCORE", "score retry: gave up on %s after %d tries", link, tries + 1)
-    else
-      v.__scorePending[link] = tries + 1
-      again = true
+  local round = v.__scoreRound or newRound(v)
+  v.__scoreRound = round
+  local t0, n = clock(), 0
+  while round.at <= #round.links do
+    local link = round.links[round.at]
+    round.at = round.at + 1
+    local tries = v.__scorePending and v.__scorePending[link]
+    if tries then
+      tryScore(v, round, link, tries)
+      n = n + 1
+      local t1 = clock()
+      if n >= G.SCORE_PER_TICK or (t0 and t1 and t1 - t0 >= G.SCORE_BUDGET_MS) then break end
     end
   end
-  if again then armScoreRetry(v) end
+  if round.at <= #round.links then return armScoreRetry(v, 0) end
+  v.__scoreRound = nil
+  local left = 0
+  for _ in pairs(v.__scorePending or {}) do left = left + 1 end
+  v:Debug("SCORE", "score retry: round of %d, %d judged, %d settled, %d still pending",
+    #round.links, round.judged, round.settled, left)
+  if left > 0 then armScoreRetry(v) end
 end
 
 --- Your verdict on the item a link names, and whether it is pending: `nil, true` while the client
@@ -502,6 +618,7 @@ function methods:Judge(link, forced)
   if not facts then return nil, status == "loading" end
   local me = self:JudgeFacts(facts, { forced = forced })
   if not scorePending(me) then return me, false end
+  if self.__scoreGaveUp and self.__scoreGaveUp[link] then return me, true end
   self.__scorePending = self.__scorePending or {}
   if self.__scorePending[link] == nil then self.__scorePending[link] = 0 end
   armScoreRetry(self)
@@ -535,9 +652,9 @@ lib.__lifecycle.gear = { order = 30,
   down = function(v)
     local s = v.__gear
     if s and s.timer then s.timer:Cancel() end
-    v.__gear = nil
+    v.__gear, v.__judge = nil, nil
     if v.__scoreTimer then v.__scoreTimer:Cancel() end
-    v.__scoreTimer, v.__scorePending = nil, nil
+    v.__scoreTimer, v.__scorePending, v.__scoreRound, v.__scoreGaveUp = nil, nil, nil, nil
   end,
   -- A lazy stand-up reads nothing: the first ask (Snapshot, through Judge) reads, quietly.
   up = function(v, opts)

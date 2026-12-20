@@ -9,7 +9,9 @@
 -- advance, dismissWaiting, dropWaiting, settleDefault) at call time, never caching it, so the newest copy of this
 -- file is every picker's. OptionsAppearance.lua's Skin tab calls lib.__pickerSettle and
 -- lib.__pickerRebase around a write. Options.lua's lib:New calls lib.__AttachSkinNoticeArm (minor
--- 2), which builds O.SkinNoticeArm over the instance's own O.SkinNotice. Nothing else crosses the cut.
+-- 2), which builds O.SkinNoticeArm over the instance's own O.SkinNotice, and lib.__QueuePickerWarm
+-- (minor 4) for a host that opts in; OptionsSkinPicker.lua reads lib.__pickerFaces and
+-- lib.__KickPickerWarm (THE FIRST OPEN, at the foot). Nothing else crosses the cut.
 --
 -- A file of the Options major, paired on the shell's minor with the same multi-file idiom as
 -- OptionsIds.lua.
@@ -42,7 +44,10 @@ if not lib then return end
 -- ruling of 2026-12-10): settleDefault, a close with no choice leaves the client's default skin
 -- applied and stored (THE CLIENT DEFAULT ON A CLOSE, below), and dismissWaiting settles each owner it
 -- dismisses. Here for the reason minor 2 is: OptionsSkinPicker.lua sits one line under its trigger.
-local QUEUE_MINOR = 3
+-- Minor 4 (PL-LK-X8 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, the audit's X-8): the
+-- skin faces' cache and the warm (THE FIRST OPEN, at the foot). Here for the same reason: the band
+-- cell of OptionsSkinPicker.lua asks a minor of that file that adds a function to peel first.
+local QUEUE_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__pickerQueueMinor and lib.__pickerQueueMinor >= QUEUE_MINOR
   and lib.__pickerQueueShellMinor == lib.MINOR then return end
@@ -347,4 +352,141 @@ function lib.__AttachSkinNoticeArm(O)
 
     return n
   end
+end
+
+-- ── THE FIRST OPEN (minor 4) ─────────────────────────────────────────────────────────────────
+--
+-- The picker's first open was estimated near or over the owner's 50 ms first-open budget in the
+-- client (the perf audit's X-8): its show made a row of the list for every skin (a frame, three
+-- swatches, a name, its paint and its face) and loaded every skin's body face, in one frame (23 frames
+-- and 9 font files on the offline bench). OptionsSkinPicker.lua minor 15 makes the rows on the list's
+-- first open and keeps them; this section is the rest, library level, so every host shares it:
+--   * lib.__pickerFaces(Skin): every skin's body face in Skin:Skins() order, `{ key, path, size }`
+--     (path nil while LibSharedMedia cannot fetch it) with `byKey`, cached on `lib` and keyed on the
+--     Skin major's resolved table, which RegisterSkin (and a newer Skin minor's load) replaces. A list
+--     holding a face LibSharedMedia could not fetch is kept only while LSM's registrations are
+--     watched (one LibSharedMedia_Registered callback a session, PL-LK-R2): a font registered drops
+--     it, so the next read fetches again. With no RegisterCallback on LSM it is not kept.
+--   * THE WARM loads those faces a step at a time (lib.__pickerWarmStep, through OptionsScroll.lua's
+--     lib.__LoadFace, LibKa0s-Stepper-1.0's budget a frame), once a session, on the idle queue after
+--     login, for every host once one host's descriptor says `skinPickerWarm = "idle"` (Options.lua).
+--     A picker shown before the idle moment starts it at once (lib.__KickPickerWarm spends the queued
+--     job) and then loads no skin face in its own frame. Opt-in, both halves, as the font preload's
+--     idle slot is: the warm's timer is the library's, and a host suite that shows the picker and
+--     counts armed timers (KickCD's, PrettyChat's) would see it. With no host opted in, once the warm
+--     is done, or with no stepper or timer, the show walks the faces in one go as minor 14 did, which
+--     loads only what is new. Every lookup is on `lib` at call time.
+
+local WARM_KEY = "LibKa0s-Options.skinPicker"   -- the idle queue's key: one warm a session, every host
+local FACES_NO_CLOCK = 4                         -- faces a step tries with no debugprofilestop
+
+--- The file of LibSharedMedia font `key`, or nil.
+local function fontPath(key)
+  local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+  return key and LSM and type(LSM.Fetch) == "function" and LSM:Fetch("font", key, true) or nil
+end
+
+--- Watch LibSharedMedia's registrations, once for the session: a font registered drops the face
+--- list (looked up on `lib` at fire time). True while watched.
+local function watchFonts()
+  local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+  if not LSM then return false end
+  if lib.__pickerFontWatch == LSM then return true end
+  if type(LSM.RegisterCallback) ~= "function" then return false end
+  lib.__pickerFontKey = lib.__pickerFontKey or {}   -- the registration's own target, no one else's
+  local ok = pcall(LSM.RegisterCallback, lib.__pickerFontKey, "LibSharedMedia_Registered", function(_, kind)
+    if kind == "font" then lib.__pickerFaceCache = nil end
+  end)
+  if ok then lib.__pickerFontWatch = LSM end
+  return ok
+end
+
+--- Every skin's body face (see above). Shared: never write to it.
+function lib.__pickerFaces(Skin)
+  local c, resolved = lib.__pickerFaceCache, Skin.__resolved
+  if c and c.Skin == Skin and c.resolved == resolved then return c.faces end
+  local faces, whole = { byKey = {} }, type(resolved) == "table"
+  for i, def in ipairs(Skin:Skins()) do
+    local T = Skin:ResolveSkin(def.key)
+    local face = { key = def.key, path = fontPath(T["font.body"]), size = T["font.bodySize"] or 12 }
+    faces[i], faces.byKey[def.key] = face, face
+    whole = whole and face.path ~= nil
+  end
+  local keep = whole or watchFonts()
+  lib.__pickerFaceCache = keep and { Skin = Skin, resolved = resolved, faces = faces } or nil
+  return faces
+end
+
+local function warmState()
+  lib.__pickerWarmState = lib.__pickerWarmState or {}
+  return lib.__pickerWarmState
+end
+
+--- Whether a step that began at `t0` (nil: no clock) and tried `tried` faces has spent `budgetMs`.
+local function spent(t0, tried, budgetMs)
+  if tried == 0 then return false end
+  if not t0 then return tried >= FACES_NO_CLOCK end
+  return debugprofilestop() - t0 >= budgetMs
+end
+
+--- The warm's step: skin faces not tried yet until `budgetMs` is spent (no clock: FACES_NO_CLOCK), at
+--- least one a step. Answers whether none is left. Looked up on `lib` at call time by the stepper.
+function lib.__pickerWarmStep(budgetMs)
+  local Skin, load = LibStub and LibStub("LibKa0s-Skin-1.0", true), lib.__LoadFace
+  if not (Skin and type(Skin.Skins) == "function" and type(load) == "function") then return true end
+  local seen = type(lib.__fontPreload) == "table" and lib.__fontPreload.paths or {}
+  local t0, tried = type(debugprofilestop) == "function" and debugprofilestop() or nil, 0
+  for _, face in ipairs(lib.__pickerFaces(Skin)) do
+    if face.path and not seen[face.path] then
+      if spent(t0, tried, budgetMs) then return false end
+      tried = tried + 1
+      load(face.path)
+    end
+  end
+  return true
+end
+
+local function stepperLib()
+  local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+  return type(S) == "table" and type(S.New) == "function" and S or nil
+end
+
+--- Start the warm, its first step a frame later. Answers true while it is under way; false once it
+--- is done, or with no stepper or timer.
+function lib.__StartPickerWarm()
+  local state = warmState()
+  if state.ready then return false end
+  if not state.stepper then
+    local S = stepperLib()
+    if not S then return false end
+    state.stepper = S:New({ name = "skin picker warm", step = function(budgetMs)
+      local step = lib.__pickerWarmStep
+      local done = type(step) ~= "function" or step(budgetMs)
+      if done then warmState().ready = true end
+      return done
+    end })
+  end
+  return state.stepper:Start() == true
+end
+
+--- lib:New's half (`skinPickerWarm = "idle"`): queue the warm on the idle queue, once a session for
+--- every host. Answers true when this call queued it.
+function lib.__QueuePickerWarm()
+  local S = stepperLib()
+  if not (S and type(S.WhenIdle) == "function") then return false end
+  return S.WhenIdle(WARM_KEY, function()
+    local start = lib.__StartPickerWarm
+    if type(start) == "function" then start() end
+  end)
+end
+
+--- A picker show's half, where a host opted in (the warm queued, run or under way): a queued idle job
+--- spent and the warm started now. Answers true while the warm is under way, and the show then loads
+--- no skin face itself; false with no host opted in, and the show loads them as minor 14 did.
+function lib.__KickPickerWarm()
+  local S = stepperLib()
+  if not (S and type(S.IdleState) == "function" and S.IdleState(WARM_KEY)) then return false end
+  if type(S.RunIdle) == "function" then S.RunIdle(WARM_KEY) end
+  local start = lib.__StartPickerWarm
+  return type(start) == "function" and start() == true
 end
