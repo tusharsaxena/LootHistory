@@ -327,6 +327,7 @@ function B:SelectTab(name)
   -- Per-tab views (P11): the outgoing tab's live state is parked and the incoming tab's put on the
   -- shared bar before the tab's controls are grayed and its options rebuilt. A re-select of the
   -- active tab (Show) keeps what is on the bar.
+  local timer = name ~= lastTab and NS.OpenTimer and NS.OpenTimer("tab " .. name, "transition")
   if name ~= lastTab then
     B._stashLive(lastTab)
     lastTab = name
@@ -345,6 +346,7 @@ function B:SelectTab(name)
   if tabSpecs[name].refresh then tabSpecs[name].refresh() end
   B:UpdateFooter()
   B:UpdateDbSize()
+  if timer then timer:Done() end
   if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabLabel(name)) end
 end
 
@@ -1299,6 +1301,7 @@ function B:Show()
     print("the window is hidden by the General visibility setting.")
     return
   end
+  local timer = NS.OpenTimer and NS.OpenTimer(frame and "History window show" or "History window open", frame and "transition" or "open")
   local f = EnsureFrame()
   -- Through the fader (FF-2, LibKa0s#98): a fade-in, or the reversal of a fade-out under way.
   NS.FadeShow(f)
@@ -1307,6 +1310,7 @@ function B:Show()
   BuildPane("History")
   B:SelectTab(lastTab)
   B:UpdateTestStrip()
+  if timer then timer:Done() end
 end
 
 function B:Hide()

@@ -446,6 +446,11 @@ local SECTIONS = {
   { "filters", filters }, { "attribution", attribution }, { "history", history },
   { "tail", tail }, { "bound repair", boundRepair }, { "browser", browser },
   { "launcher", launcher }, { "pools", pools }, { "farm", farm }, { "sim", sim },
+  -- Each timed open's count, first, last and largest ms (DebugLogTiming 1; PL-R-LootHistory).
+  { "timing", function(out)
+    local fn = NS.DebugLog and NS.DebugLog.TimingSection
+    if type(fn) == "function" then return fn(out) end
+  end },
 }
 
 --- The descriptor's `diagnostics` hook (core/DebugLogSetup.lua) answers this, at run time.

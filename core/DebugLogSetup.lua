@@ -188,6 +188,15 @@ NS.DebugLog = lib:New({
 -- bindable function, never a method: every site calls it as NS.Debug("Tag", "fmt %s", value).
 NS.Debug = NS.DebugLog.Debug
 
+--- A timer for one open or transition (DebugLogTiming 1, LibKa0s v1.137.0, LibKa0s#149): its Done
+--- writes one [TIMING] line, checked against the owner's budgets, and keeps the label's counts for
+--- /lh diagnostics' timing section. A do-nothing timer on a console without it.
+function NS.OpenTimer(label, kind)
+  local D = NS.DebugLog
+  if type(D.OpenTimer) == "function" then return D:OpenTimer(label, kind) end
+  return { Mark = function() return nil end, Done = function() return nil end }
+end
+
 -- The console's change gates and at-enable queue (DebugLogGates 1, LibKa0s v1.65.0; debug-logging-§1,
 -- §9), bound bare the same way. DebugOnce / DebugChanged replace the four memos this addon kept by
 -- hand (the [AHPrice] and [Cfg] once-per-error lines, the [Table] and [Insights] change gates): the

@@ -692,3 +692,21 @@ case("Browser perf: a second /lh diagnostics reads only the rows added since", f
   DB:FireHistoryChanged()
   if not ok then error(err, 0) end
 end)
+
+-- ── The open timer: the window's open and each tab switch keep their [TIMING] counts ─────────
+
+case("Browser perf: the window's open and a tab switch are timed", function()
+  local D = NS.DebugLog
+  if type(D.Timings) ~= "function" then return end
+  local function count(label)
+    for _, t in ipairs(D:Timings()) do if t.label == label then return t.count or t.n or 0 end end
+    return 0
+  end
+  NS.State.testRecords = copyRows()
+  local shows, tabs = count("History window show") + count("History window open"), count("tab Insights")
+  open()
+  assertTrue(count("History window show") + count("History window open") > shows, "the open was not timed")
+  B:SelectTab("Insights")
+  assertTrue(count("tab Insights") > tabs, "the tab switch was not timed")
+  B:SelectTab("History")
+end)
