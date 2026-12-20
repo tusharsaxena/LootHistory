@@ -143,6 +143,11 @@ end
 --- the hint has been toggled. A host EXTENDS it with HookScript (NS.MakeAutocomplete does) and never
 --- SetScripts it. No icon is passed: the box draws none, so this addon's icon declaration is unchanged.
 ---
+--- THE CLEAR MARK (WidgetsSearchBox 1, PL-R-LootHistory): a window's box, so the library draws its "x"
+--- (the owner's `close` art) while the box holds text, and a click empties it through `onChange`. It is
+--- the box's only clear control; the bar's Clear button is a whole-view reset, not a box clear. A typed
+--- key reaches `onChange` after the box's default debounce (SEARCH_BOX.DEBOUNCE); the host keeps none.
+---
 --- NIL IS A REAL ANSWER and the caller builds a plain box instead (see the header).
 ---
 --- @param parent table       the frame to parent it to
