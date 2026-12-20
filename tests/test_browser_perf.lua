@@ -588,3 +588,44 @@ case("Browser perf: Holdings binds only the lines in view, and a scroll rebinds 
   g.holdings = savedHoldings
   if not ok then error(err, 0) end
 end)
+
+-- ── 12. The login work waits out a fight (audit item 12) ────────────────────────────────────
+-- The 3, 5 and 20 s deferrals PLAYER_ENTERING_WORLD arms (the holdings login scan, the prune, the
+-- bound-state repair and rollup seed, loginSettled) each read or write the whole store. A fuse that
+-- burns down in combat now re-arms itself (NS.AfterOutOfCombat's retry) and runs on a later frame
+-- once the fight is over, never in the fight and never in the regen frame.
+
+case("Browser perf: the login deferrals hold through combat and run after it", function()
+  local after, done, settled = NS.After, NS.State.cleanupDone, NS.State.loginSettled
+  local savedLock = T.mocks.InCombatLockdown
+  local queue = {}
+  NS.After = function(delay, fn) queue[#queue + 1] = { delay = delay, fn = fn }; return {} end
+  local DBm = NS.Database
+  local pruned = 0
+  local realPrune = DBm.PruneOld
+  DBm.PruneOld = function(...) pruned = pruned + 1; return realPrune(...) end
+  local ok, err = pcall(function()
+    NS.State.cleanupDone, NS.State.loginSettled = false, false
+    NS.addon:OnEnterWorld()
+    local function drain()
+      local q = queue
+      queue = {}
+      for _, d in ipairs(q) do d.fn() end
+    end
+    T.mocks.InCombatLockdown = function() return true end
+    drain()
+    assertEqual(pruned, 0, "the prune ran in combat")
+    assertEqual(NS.State.loginSettled, false, "loginSettled was set in combat")
+    assertTrue(#queue >= 3, "the held deferrals re-armed")
+    drain()
+    assertEqual(pruned, 0, "a second fuse in combat still waits")
+    T.mocks.InCombatLockdown = function() return false end
+    drain()
+    assertEqual(pruned, 1, "the prune ran once the fight was over")
+    assertEqual(NS.State.loginSettled, true)
+  end)
+  DBm.PruneOld = realPrune
+  T.mocks.InCombatLockdown = savedLock
+  NS.After, NS.State.cleanupDone, NS.State.loginSettled = after, done, settled
+  if not ok then error(err, 0) end
+end)

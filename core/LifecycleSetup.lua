@@ -75,6 +75,21 @@ function NS.After(delay, fn)
   return h
 end
 
+--- Defer `fn` by `delay` seconds as NS.After does, and then hold it while the player is in combat:
+--- a fuse that burns down in a fight re-arms for COMBAT_RETRY seconds until one burns down out of
+--- it (PL-R-LootHistory, the audit's item 12). The login work that reads or writes the whole store
+--- goes through here, so it never lands in a fight, and never in the regen frame either (the retry
+--- is a timer, not the PLAYER_REGEN_ENABLED handler). Every handle is NS.After's, so a stand-down
+--- cancels a held one with the rest. Returns the first handle.
+NS.COMBAT_RETRY = 2
+function NS.AfterOutOfCombat(delay, fn)
+  local function run()
+    if NS.Compat and NS.Compat.InCombatLockdown() then NS.After(NS.COMBAT_RETRY, run); return end
+    fn()
+  end
+  return NS.After(delay, run)
+end
+
 --- Drop every deferral still waiting. Both halves matter: the flag stops a `C_Timer.After` fallback
 --- body that is already queued, and `Cancel` takes the handle out of the client's own ticker list
 --- so nothing is left to wake up at all.
