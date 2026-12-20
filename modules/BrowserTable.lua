@@ -951,7 +951,9 @@ end
 -- Recompute the display list and repaint. Safe to call before Attach (no-op).
 function BrowserTable:Refresh()
   if not self.frame then return end
-  self.displayList = self:BuildDisplayList()
+  -- Built only when its key moved (BrowserTableGroup.lua, the display-list cache): a reopen, a
+  -- re-select, a settings change that moves no filter binds the list it has (PL-R-LootHistory).
+  self:EnsureDisplayList()
   self:Bind()
   if NS.State.debug and NS.DebugChanged then
     local total = #(NS.Database:ActiveHistory() or {})

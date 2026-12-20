@@ -92,11 +92,30 @@ local function finishPass(g, fixed, pending, candidates)
   end
 end
 
+-- THE REVISIONS (PL-R-LootHistory). The browser's caches (the History display list, the footer
+-- count, the storage estimate, the option sets, the Insights totals) are keyed by them, so a cache
+-- built before a change is never served after it. `rev` moves on EVERY write this module makes or
+-- sends word of: a row added or amended, deleted, pruned or purged, a bound repair, a blacklist or
+-- whitelist edit (FireHistoryChanged). `baseRev` moves on every write that changes rows already
+-- there (a delete, a prune, a purge, a repair, a list edit), `amendRev` on an amend (a row's quantity
+-- grew), and neither on an append, so a cache built over a store's first N rows can take rows N+1..
+-- on as they come while the ones it reads hold: the storage estimate and the option sets read no
+-- quantity, so an amend costs them nothing. A swapped store (test mode, a simulation, a
+-- rebuild-and-swap) is a different table, which every key carries too.
+local rev, baseRev, amendRev = 0, 0, 0
+local function bumpAppend() rev = rev + 1 end
+local function bumpAmend() rev, amendRev = rev + 1, amendRev + 1 end
+local function bumpBase() rev, baseRev = rev + 1, baseRev + 1 end
+
+--- The revisions: (rev, baseRev, amendRev). See THE REVISIONS above.
+function Database:Rev() return rev, baseRev, amendRev end
+
 function Database:RepairBoundStates()
   local g = NS.db and NS.db.global
   if not (g and g.boundRepairPending) then return 0, 0, 0 end
   local fixed, pending, candidates = scanRows(g)
   finishPass(g, fixed, pending, candidates)
+  if fixed > 0 then bumpBase() end
   -- The window can already be open when a pass lands, and it renders the bound column off these
   -- rows — repaint it rather than leave stale locks until the next open.
   if fixed > 0 and NS.bus then NS.bus:SendMessage(NS.MSG.HISTORY_CHANGED) end
@@ -167,6 +186,7 @@ function Database:Add(record)
   local history = historyStore()
   history[#history + 1] = record
   local index = #history
+  bumpAppend()
   runWriteHooks(record, record.quantity or 1, true)
   if NS.bus then
     NS.bus:SendMessage(NS.MSG.RECORD_ADDED, record, index)
@@ -180,6 +200,7 @@ function Database:Amend(index, addQty)
   local r = historyStore()[index]
   if not r or not addQty or addQty == 0 then return nil end
   r.quantity = (r.quantity or 1) + addQty
+  bumpAmend()
   runWriteHooks(r, addQty, false)
   if NS.bus then NS.bus:SendMessage(NS.MSG.RECORD_ADDED, r, index) end
   return r
@@ -784,6 +805,7 @@ function Database:Stats(filter)
 end
 
 local function fireHistoryChanged()
+  bumpBase()
   if NS.bus then NS.bus:SendMessage(NS.MSG.HISTORY_CHANGED) end
 end
 

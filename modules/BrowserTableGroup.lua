@@ -134,9 +134,12 @@ function BrowserTable:SetGroupBy(key)
   self:Refresh()
 end
 
--- Collapse/expand a group header (keyed by groupOf's namespaced key) and repaint.
+-- Collapse/expand a group header (keyed by groupOf's namespaced key) and repaint. The display list
+-- is keyed by `collapseGen` (ListKey below), so a toggle builds it again.
+BrowserTable.collapseGen = 0
 function BrowserTable:ToggleCollapse(key)
   self.collapsed[key] = (not self.collapsed[key]) or nil
+  self.collapseGen = self.collapseGen + 1
   self:Refresh()
 end
 
@@ -225,19 +228,78 @@ function BrowserTable:SetFilter(filter)
   self:Refresh()
 end
 
+-- ── The display-list cache (PL-R-LootHistory, the audit's CACHE 3) ────────────────────────────
+-- A filter as a string: its fields in key order, a set as its chosen keys in order, so two filters
+-- that select the same rows read the same however they were built. The whitelist (the quality
+-- floor's exemptions) is the one table compared by identity: an edit to it moves the Database
+-- revision (FireHistoryChanged), which every key carries.
+local function valueSig(k, v)
+  if type(v) ~= "table" then return tostring(v) end
+  if k == "minQualityExempt" then return tostring(v) end
+  local keys = {}
+  for kk, on in pairs(v) do if on then keys[#keys + 1] = tostring(kk) end end
+  table.sort(keys)
+  return "{" .. table.concat(keys, ",") .. "}"
+end
+
+function BrowserTable.FilterSig(f)
+  local keys, parts = {}, {}
+  for k in pairs(f or {}) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for i, k in ipairs(keys) do parts[i] = k .. "=" .. valueSig(k, f[k]) end
+  return table.concat(parts, ";")
+end
+
+-- What the rows are: the dataset table (test mode and a simulation swap it), its length and the
+-- Database revision (THE REVISIONS, core/Database.lua), with the filter's string.
+local function rowsKey(self)
+  local records = self:CurrentRecords() or {}
+  return tostring(records) .. "#" .. #records .. "@" .. NS.Database:Rev() .. "|" .. BrowserTable.FilterSig(self.filter)
+end
+
+--- The display list's key: the rows (rowsKey), the sort, the group mode and order, and the collapsed
+--- groups' generation. The auction column's sort reads the preferred price source, a setting, so a
+--- settings change while sorted by it drops the list (B:OnSettingsChanged calls DropList).
+function BrowserTable:ListKey()
+  return rowsKey(self) .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+    .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
+end
+
+--- Forget the cached display list: the next Refresh builds it again.
+function BrowserTable:DropList() self._listKey = nil end
+
+--- The display list for the current key, built only when the key moved (and its matchCount with
+--- it, which a quiet count on another tab may have overwritten meanwhile). Answers whether it built.
+function BrowserTable:EnsureDisplayList()
+  local key = self:ListKey()
+  if key == self._listKey and self.displayList then
+    self.matchCount = self._listMatch
+    return false
+  end
+  self.displayList = self:BuildDisplayList()
+  self._listKey, self._listMatch = key, self.matchCount
+  return true
+end
+
 --- The filter a tab other than History applies (PL-R-LootHistory): kept for when History is shown
 --- again (its tab refresh rebuilds the list), and `matchCount` set to the rows it keeps, which the
---- shared footer reads. No display list is built for a table nobody sees.
+--- shared footer reads. No display list is built for a table nobody sees, and the count is taken
+--- once per (rows, filter).
 function BrowserTable:SetFilterQuiet(filter)
   self.filter = filter or {}
-  self.matchCount = NS.Database:CountList(self:CurrentRecords(), self.filter)
+  local key = rowsKey(self)
+  if key ~= self._countKey then
+    self._countKey, self._count = key, NS.Database:CountList(self:CurrentRecords(), self.filter)
+  end
+  self.matchCount = self._count
 end
 
 -- The filtered records in current sort/group order (group headers dropped) — the "Current View"
 -- dataset the Export modal serializes. Mirrors what the table shows on screen.
 function BrowserTable:OrderedFilteredRecords()
   local out = {}
-  for _, entry in ipairs(self:BuildDisplayList()) do
+  if self.frame then self:EnsureDisplayList() else self.displayList = self:BuildDisplayList() end
+  for _, entry in ipairs(self.displayList) do
     if entry.kind == "row" then out[#out + 1] = entry.record end
   end
   return out

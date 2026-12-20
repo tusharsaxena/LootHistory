@@ -668,24 +668,28 @@ test("browser: releasing the resize grip persists the window geometry", function
   end)
 end)
 
-test("browser: a resize refreshes the table once, on release, not per size step", function()
+test("browser: a resize binds the table once, on release, not per size step", function()
   -- A full BuildDisplayList per OnSizeChanged would run every frame of a drag, and on every open.
+  -- A new size moves no row, so the release binds the visible slice again and rebuilds nothing
+  -- (PL-R-LootHistory, the perf audit's T5: it was a full Refresh until then).
   -- red under: SaveWindow and BrowserTable:Refresh wired as the grip's onResize.
   local BT = NS.BrowserTable
-  local stock = BT.Refresh
-  local refreshes = 0
+  local stockRefresh, stockBind = BT.Refresh, BT.Bind
+  local refreshes, binds = 0, 0
   BT.Refresh = function() refreshes = refreshes + 1 end
+  BT.Bind = function() binds = binds + 1 end
   local ok, err = pcall(withGripWindow, function(f)
     NS.db.profile.settings.window = nil
-    refreshes = 0  -- opening the window refreshes the table; only the drag is counted
+    refreshes, binds = 0, 0  -- opening the window refreshes the table; only the drag is counted
     f:SetSize(1200, 500)
     for _ = 1, 3 do f:__fire("OnSizeChanged", 1200, 500) end
-    assertEqual(refreshes, 0, "a size step must not refresh the table")
+    assertEqual(refreshes + binds, 0, "a size step must not refresh or bind the table")
     assertEqual(NS.db.profile.settings.window, nil, "a size step must not save the window")
     dragGrip(f)
-    assertEqual(refreshes, 1, "the release refreshes the table exactly once")
+    assertEqual(binds, 1, "the release binds the table exactly once")
+    assertEqual(refreshes, 0, "the release rebuilds nothing")
   end)
-  BT.Refresh = stock
+  BT.Refresh, BT.Bind = stockRefresh, stockBind
   if not ok then error(err, 0) end
 end)
 

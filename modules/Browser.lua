@@ -1049,7 +1049,8 @@ local function EnsureFrame()
     onResizeStop = function()
       if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       SaveWindow()
-      if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end
+      -- A new size moves no row: the visible slice is bound again (PL-R-LootHistory, the audit's T5).
+      if NS.BrowserTable and NS.BrowserTable.Bind then NS.BrowserTable:Bind() end
     end,
   })
   -- The footer learns its grip (R9-LH2): it was built with `grip = true` before the grip existed, so
@@ -1373,6 +1374,9 @@ function B:OnSettingsChanged(reason)
   -- every unrelated chrome message would be a second writer of one state (launcher-§3).
   -- The minimum-quality floor follows the setting live while the window is up.
   if frame and frame:IsShown() and B.activeFilter then
+    -- The Auction column's sort reads the preferred price source, which this change may have moved.
+    local BT = NS.BrowserTable
+    if BT and BT.sortKey == "auction" and BT.DropList then BT:DropList() end
     B._applyQualityFloor(B.activeFilter)
     if B._dd and B._dd.quality then B._dd.quality:SetOptions(qualityOptions()) end
     B._applyFilter()

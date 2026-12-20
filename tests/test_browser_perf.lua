@@ -139,3 +139,45 @@ case("Browser perf: the Search box's echo of a view's text applies nothing of it
   assertEqual(BT.matchCount, 3, "and filters the table (two Robes of Rot and a Greater Robe)")
   B:SetSearchText("")
 end)
+
+-- ── 3. The display list is cached (audit ranks 5, 12) ────────────────────────────────────────
+-- Keyed by the rows (the dataset, its length, the Database revision), the filter, the sort, the
+-- group and the collapsed groups: a reopen, a re-select and a settings change that moves no filter
+-- bind the list they have, and a resize binds the visible slice again with no rebuild.
+
+case("Browser perf: a reopen, a resize and a settings change reuse the display list", function()
+  open()
+  B:Hide()
+  reset()
+  B:Show()
+  assertEqual(n("query"), 0, "the reopen walked the history again")
+  local f = B:GetWindow()
+  local w, h = f:GetWidth(), f:GetHeight()
+  reset()
+  f.resizeGrip:__fire("OnMouseDown", "LeftButton")
+  f:SetSize(w + 40, h + 40)
+  f.resizeGrip:__fire("OnMouseUp", "LeftButton")
+  f:SetSize(w, h)
+  assertEqual(n("query"), 0, "the resize rebuilt the display list")
+  reset()
+  B:OnSettingsChanged()
+  assertEqual(n("query"), 0, "a settings change that moves no filter rebuilt the display list")
+end)
+
+case("Browser perf: a change to the rows, the filter, the sort or the group builds the list again", function()
+  open()
+  local function rebuilt(label, fn)
+    reset()
+    fn()
+    assertEqual(n("query"), 1, label .. " did not rebuild the display list")
+  end
+  rebuilt("a history change", function() DB:FireHistoryChanged(); B:OnHistoryChanged() end)
+  rebuilt("a filter change", function() B:SetCharSet({ [ME] = true }) end)
+  assertEqual(BT.matchCount, 4, "four rows on the current character")
+  rebuilt("a sort change", function() BT:SetSort("qty") end)
+  rebuilt("a group change", function() B:SetGroup("zone") end)
+  B:SetGroup("none"); BT:SetSort("date"); BT:SetSort("date")
+  -- The count survives a quiet count on another tab.
+  B:SelectTab("Insights"); B:SetCharSet({ [ALT] = true }); B:SelectTab("History")
+  assertEqual(BT.matchCount, 4, "History's count came back with the cached list")
+end)
