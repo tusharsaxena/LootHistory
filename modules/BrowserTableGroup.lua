@@ -323,8 +323,24 @@ function BrowserTable:ViewKey()
     .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
 end
 
---- Forget the cached display list: the next Refresh builds it again.
-function BrowserTable:DropList() self._listState = nil end
+--- Forget the cached display list (and the parked one): the next Refresh builds it again.
+function BrowserTable:DropList() self._listState, self._parked = nil, nil end
+
+-- ── The other dataset's list, parked (PL-R-LootHistory, MEASURE 13) ────────────────────────────
+-- Test mode and a simulation swap the rows for a sample and back. The list in hand is parked when
+-- the rows change to another table, and a park of the table coming back is put in hand again, so
+-- the end of test mode finds the live list it left instead of filtering and sorting the whole
+-- history again. What it is checked against after (the revisions, the length, the view) is the
+-- ordinary EnsureDisplayList key, so a write or a filter change meanwhile still builds or appends.
+local function swapParked(self, records)
+  local st = self._listState
+  if not (st and self.displayList) or st.records == records then return end
+  local back = self._parked
+  self._parked = { state = st, list = self.displayList, matched = self._matched }
+  if back and back.state.records == records then
+    self._listState, self.displayList, self._matched = back.state, back.list, back.matched
+  end
+end
 
 -- ── Appended rows into the list in hand (PL-R-LootHistory, the audit's CACHE 7) ────────────────
 -- A loot burst while History shows rebuilt the whole list for a row or two. Under the stock sort
@@ -379,6 +395,7 @@ end
 function BrowserTable:EnsureDisplayList()
   local records = self:CurrentRecords() or {}
   local rev = NS.Database:Rev()
+  swapParked(self, records)
   local st = self._listState
   if st and self.displayList and st.records == records and st.n == #records and st.rev == rev
       and st.view == self:ViewKey() then

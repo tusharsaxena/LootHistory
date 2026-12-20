@@ -251,22 +251,52 @@ end
 
 --- One pass over the stored history: every tally in TALLIES, the characters, the AH-priced count
 --- and the oldest and newest timestamps.
+---
+--- KEPT AND READ ON (PL-R-LootHistory, MEASURE 13): the running tallies are kept against the store
+--- and its revisions (core/Database.lua THE REVISIONS), so a second report reads only the rows
+--- appended since; a write that changes rows already there (baseRev, amendRev) starts again. The
+--- tallies count the raw value and turn it into its string once, at the end, not once a row.
+local aggState
+
 local function aggregate(history)
-  local agg = { tallies = {}, chars = {}, nchars = 0, priced = 0 }
-  for i = 1, #TALLIES do agg.tallies[i] = {} end
-  for _, r in ipairs(history) do
-    for i, t in ipairs(TALLIES) do
-      local key = tostring(r[t[2]] == nil and "none" or r[t[2]])
-      agg.tallies[i][key] = (agg.tallies[i][key] or 0) + 1
+  local _, base, amend = NS.Database:Rev()
+  local a = aggState
+  if not (a and a.h == history and a.base == base and a.amend == amend and a.n <= #history) then
+    a = { h = history, base = base, amend = amend, n = 0, raw = {}, chars = {}, nchars = 0, priced = 0 }
+    for i = 1, #TALLIES do a.raw[i] = {} end
+    aggState = a
+  end
+  local raw, chars = a.raw, a.chars
+  for j = a.n + 1, #history do
+    local r = history[j]
+    for i = 1, #TALLIES do
+      local v = r[TALLIES[i][2]]
+      if v == nil then v = "none" end
+      local t = raw[i]
+      t[v] = (t[v] or 0) + 1
     end
-    if r.char ~= nil and not agg.chars[r.char] then
-      agg.chars[r.char] = true
-      agg.nchars = agg.nchars + 1
+    local c = r.char
+    if c ~= nil and not chars[c] then
+      chars[c] = true
+      a.nchars = a.nchars + 1
     end
-    if type(r.auctionPrice) == "table" and next(r.auctionPrice) then agg.priced = agg.priced + 1 end
+    if type(r.auctionPrice) == "table" and next(r.auctionPrice) then a.priced = a.priced + 1 end
+  end
+  a.n = #history
+  local agg = { tallies = {}, chars = chars, nchars = a.nchars, priced = a.priced }
+  for i = 1, #TALLIES do
+    local out = {}
+    for v, n in pairs(raw[i]) do
+      local key = tostring(v)
+      out[key] = (out[key] or 0) + n
+    end
+    agg.tallies[i] = out
   end
   return agg
 end
+
+--- Rows the history tally has read (tests/test_browser_perf.lua).
+function Dx._aggregateRowsRead() return aggState and aggState.n or 0 end
 
 local function history(out)
   local g = store()

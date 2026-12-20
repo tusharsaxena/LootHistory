@@ -629,3 +629,66 @@ case("Browser perf: the login deferrals hold through combat and run after it", f
   NS.After, NS.State.cleanupDone, NS.State.loginSettled = after, done, settled
   if not ok then error(err, 0) end
 end)
+
+-- ── 13. What the budget scenarios found over: a dataset swap and back, and /lh diagnostics ────
+-- Test mode's end (and a simulation's) filtered, sorted and read the option sets of the whole live
+-- history again; now the lists in hand for the other dataset are parked and put back. A second
+-- /lh diagnostics read every row's tallies again; now they are kept and read on.
+
+case("Browser perf: a dataset swap and back finds the list and the option sets it left", function()
+  local live = copyRows()
+  NS.State.testRecords = live
+  open()
+  assertEqual(BT.matchCount, 6)
+  B._options.zone()
+  local sample = { copyRows()[1], copyRows()[2] }
+  NS.State.testRecords = sample
+  B:OnDatasetChanged()
+  assertEqual(BT.matchCount, 2)
+  B._options.zone()
+  local distinct0 = B._distinctRowsRead()
+  wrapWalk()
+  NS.State.testRecords = live
+  B:OnDatasetChanged()
+  B._options.zone()
+  assertEqual(walked, 0, "the end of the swap filtered the live rows again")
+  assertEqual(BT.matchCount, 6)
+  assertEqual(B._distinctRowsRead(), distinct0, "the end of the swap read the option sets again")
+  local first = BT.displayList[1]
+  assertEqual((first.record or first).ts, live[#live].ts, "the live list, newest first")
+end)
+
+case("Browser perf: a second /lh diagnostics reads only the rows added since", function()
+  local g = NS.db.global
+  local saved = g.history
+  g.history = copyRows()
+  local ok, err = pcall(function()
+    local D = NS.DebugLog
+    local function report()
+      local before = #(D.buffer or {})
+      NS.Slash:OnSlash("diagnostics")
+      local out = {}
+      for i = before + 1, #(D.buffer or {}) do
+        local l = tostring(D.buffer[i].text or D.buffer[i])
+        if l:find("history: by", 1, true) then out[#out + 1] = l end
+      end
+      return table.concat(out, "\n")
+    end
+    DB:FireHistoryChanged()
+    local a = report()
+    assertEqual(NS.Diagnostics._aggregateRowsRead(), 6)
+    assertTrue(a:find("history: by source", 1, true) ~= nil, "the tallies printed")
+    local r = {}
+    for k, v in pairs(g.history[1]) do r[k] = v end
+    r.ts = r.ts + 100000
+    g.history[#g.history + 1] = r
+    local b = report()
+    assertEqual(NS.Diagnostics._aggregateRowsRead(), 7)
+    DB:FireHistoryChanged()
+    local c = report()
+    assertEqual(b, c, "the kept tallies differ from a fresh read")
+  end)
+  g.history = saved
+  DB:FireHistoryChanged()
+  if not ok then error(err, 0) end
+end)

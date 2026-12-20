@@ -47,7 +47,18 @@ end
 local FIELDS = { "source", "holder", "itemType", "itemSubType", "zone", "quality", "bound" }
 local distinctState = { n = 0, scanned = 0 }
 
+-- The other dataset's values, parked as the History list is (BrowserTable's swapParked): test mode's
+-- end finds the live history's values it left, read on from where they stopped.
+local parkedDistinct
+
 local function resetDistinct(ds, base)
+  local back = parkedDistinct
+  if distinctState.ds and distinctState.ds ~= ds then parkedDistinct = distinctState end
+  if back and back.ds == ds and back.base == base and back.n <= #ds then
+    back.scanned = distinctState.scanned
+    distinctState = back
+    return
+  end
   local d = { ds = ds, base = base, n = 0, seen = {}, lists = {}, firstRow = {}, scanned = distinctState.scanned }
   for _, f in ipairs(FIELDS) do d.seen[f], d.lists[f] = {}, {} end
   distinctState = d
