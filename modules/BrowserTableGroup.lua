@@ -310,27 +310,87 @@ local function rowsKey(self)
   return tostring(records) .. "#" .. #records .. "@" .. NS.Database:Rev() .. "|" .. BrowserTable.FilterSig(self.filter)
 end
 
---- The display list's key: the rows (rowsKey), the sort, the group mode and order, and the collapsed
---- groups' generation. The auction column's sort reads the preferred price source, a setting, so a
---- settings change while sorted by it drops the list (B:OnSettingsChanged calls DropList).
-function BrowserTable:ListKey()
-  return rowsKey(self) .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+--- What the list shows besides its rows: the filter's string, the sort, the group mode and order,
+--- and the collapsed groups' generation. The auction column's sort reads the preferred price source,
+--- a setting, so a settings change while sorted by it drops the list (B:OnSettingsChanged).
+function BrowserTable:ViewKey()
+  return BrowserTable.FilterSig(self.filter) .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
     .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
 end
 
 --- Forget the cached display list: the next Refresh builds it again.
-function BrowserTable:DropList() self._listKey = nil end
+function BrowserTable:DropList() self._listState = nil end
 
---- The display list for the current key, built only when the key moved (and its matchCount with
---- it, which a quiet count on another tab may have overwritten meanwhile). Answers whether it built.
+-- ── Appended rows into the list in hand (PL-R-LootHistory, the audit's CACHE 7) ────────────────
+-- A loot burst while History shows rebuilt the whole list for a row or two. Under the stock sort
+-- (Date or Time, no group) the new rows go on the end that sort puts them at, filtered alone: the
+-- newest first (descending) is a new array of them reversed and then the old list, oldest first is
+-- the old list and them. Only when every new row is strictly newer than the newest row read (so the
+-- stable tiebreak cannot put an old row between them) and they run oldest first, as the store
+-- appends them; anything else builds the list again.
+local APPEND_SORT = { date = true, time = true }
+
+local function appendable(self, st, records)
+  if (self.groupBy or "none") ~= "none" or not APPEND_SORT[self.sortKey] then return false end
+  local prev = st.lastTs
+  for i = st.n + 1, #records do
+    local t = records[i].ts or 0
+    if t <= prev then return false end
+    prev = t
+  end
+  return true
+end
+
+local function appendInto(self, st, records)
+  local slice = {}
+  for i = st.n + 1, #records do slice[#slice + 1] = records[i] end
+  local fresh = NS.Database:QueryList(slice, self.filter)
+  local old, out = self.displayList
+  if #fresh == 0 then return end
+  if self.sortAsc then
+    out = old
+    for i = 1, #fresh do out[#out + 1] = rowEntry(fresh[i]) end
+  else
+    out = {}
+    for i = #fresh, 1, -1 do out[#out + 1] = rowEntry(fresh[i]) end
+    local k = #out
+    for i = 1, #old do out[k + i] = old[i] end
+  end
+  self.displayList = out
+  st.match = st.match + #fresh
+end
+
+--- Whether the rows added since the list was built can go into it as they are (no rebuild).
+function BrowserTable:CanAppend()
+  local st, records = self._listState, self:CurrentRecords() or {}
+  if not (st and self.displayList and st.records == records and st.view == self:ViewKey()) then return false end
+  local _, base, amend = NS.Database:Rev()
+  return st.base == base and st.amend == amend and #records >= st.n and appendable(self, st, records)
+end
+
+--- The display list for the current rows and view, built only when either moved, and appended rows
+--- put into it where CanAppend says they can go (its matchCount with it, which a quiet count on
+--- another tab may have overwritten meanwhile). Answers whether it built or appended.
 function BrowserTable:EnsureDisplayList()
-  local key = self:ListKey()
-  if key == self._listKey and self.displayList then
-    self.matchCount = self._listMatch
+  local records = self:CurrentRecords() or {}
+  local rev, base, amend = NS.Database:Rev()
+  local st = self._listState
+  if st and self.displayList and st.records == records and st.n == #records and st.rev == rev
+      and st.view == self:ViewKey() then
+    self.matchCount = st.match
     return false
   end
+  if self:CanAppend() then
+    appendInto(self, st, records)
+    st.n, st.rev = #records, rev
+    st.lastTs = #records > 0 and (records[#records].ts or 0) or st.lastTs
+    self.matchCount = st.match
+    return true
+  end
   self.displayList = self:BuildDisplayList()
-  self._listKey, self._listMatch = key, self.matchCount
+  self._listState = { records = records, n = #records, rev = rev, base = base, amend = amend,
+    view = self:ViewKey(), match = self.matchCount,
+    lastTs = #records > 0 and (records[#records].ts or 0) or -math.huge }
   return true
 end
 

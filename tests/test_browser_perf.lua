@@ -390,3 +390,65 @@ case("Browser perf: a long Insights read steps, then answers the same totals", f
   if inst.stepper then inst.stepper:Cancel() end
   if not ok then error(err, 0) end
 end)
+
+-- ── 7. A loot burst goes into the list in hand; a fight puts the rest off (audit rank 6) ──────
+-- OnHistoryChanged rebuilt the whole list for a burst of a row or two, in combat too. Under the stock
+-- sort the new rows go into the list as it is, filtered alone; anything that would read the whole
+-- history again waits for the fight's end.
+
+-- Rows QueryList walked, summed over its calls.
+local walked
+local function wrapWalk()
+  walked = 0
+  local real = DB.QueryList
+  wrapped[#wrapped + 1] = { DB, "QueryList", real }
+  DB.QueryList = function(self, records, filter)
+    walked = walked + #records
+    return real(self, records, filter)
+  end
+end
+
+case("Browser perf: a loot burst under the stock sort reads only the new rows", function()
+  local rows = copyRows()
+  NS.State.testRecords = rows
+  open()
+  BT.sortKey, BT.sortAsc = "date", false
+  BT:Refresh()
+  wrapWalk()
+  rows[#rows + 1] = { ts = 1600, char = ME, itemName = "Wool Cloth", quality = 1, itemID = 2592, zone = "Westfall" }
+  rows[#rows + 1] = { ts = 1601, char = ALT, itemName = "Mageweave", quality = 1, itemID = 4338, zone = "Westfall" }
+  B:OnHistoryChanged()
+  assertEqual(walked, 2, "the burst walked more than its two rows")
+  assertEqual(BT.matchCount, 8)
+  assertTrue(BT.displayList[1].record == rows[8] and BT.displayList[2].record == rows[7], "newest first")
+  assertTrue(BT.displayList[3].record == rows[6], "then the list as it was")
+  -- The same list a rebuild gives.
+  local appended = BT.displayList
+  BT:DropList(); BT:Refresh()
+  for i = 1, #appended do assertTrue(appended[i].record == BT.displayList[i].record, "row " .. i) end
+end)
+
+case("Browser perf: in combat a change that needs the whole history waits for the fight's end", function()
+  local rows = copyRows()
+  NS.State.testRecords = rows
+  open()
+  local mocks = T.mocks
+  local saved = mocks.InCombatLockdown
+  mocks.InCombatLockdown = function() return true end
+  local ok, err = pcall(function()
+    reset()
+    BT.sortKey, BT.sortAsc = "qty", false   -- not the stock sort: a burst rebuilds the list
+    BT:DropList()
+    rows[#rows + 1] = { ts = 1600, char = ME, itemName = "Wool Cloth", quality = 1, itemID = 2592 }
+    B:OnHistoryChanged()
+    assertEqual(n("query"), 0, "the list was rebuilt in combat")
+    assertTrue(B._liveDirty == true, "the repaint was not put off")
+    mocks.InCombatLockdown = saved
+    B:FlushLive()
+    assertEqual(n("query"), 1, "the fight's end did not repaint once")
+    assertEqual(BT.matchCount, 7)
+  end)
+  mocks.InCombatLockdown = saved
+  BT.sortKey, BT.sortAsc = "date", false
+  if not ok then error(err, 0) end
+end)

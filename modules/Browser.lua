@@ -1389,14 +1389,31 @@ end
 -- prune, or a blacklist/whitelist edit — issue #14). The shared filter bar + footer (issue #13)
 -- refresh on either tab; the table repaints only when it's the visible tab. Insights live-refreshes
 -- itself through its own bus subscription.
+--
+-- IN COMBAT (PL-R-LootHistory, the audit's CACHE 7) the window can be open through a boss kill: the
+-- new rows still go into the History list in hand (BrowserTable:CanAppend, a slice of the burst),
+-- and the option sets and the storage estimate read only them, but anything that would read the
+-- whole history again (another sort, a delete, another tab's count) is marked and done once the
+-- fight ends, a frame after PLAYER_REGEN_ENABLED, never in it.
 function B:OnHistoryChanged()
   if not (frame and frame:IsShown()) then return end
-  if lastTab == "History" and NS.BrowserTable and NS.BrowserTable.Refresh then
-    NS.BrowserTable:Refresh()
+  local BT = NS.BrowserTable
+  if InCombatLockdown() and not (lastTab == "History" and BT and BT.CanAppend and BT:CanAppend()) then
+    B._liveDirty = true
+    return
+  end
+  B._liveDirty = nil
+  if BT then
+    if lastTab == "History" then BT:Refresh() else BT:SetFilterQuiet(B.activeFilter) end
   end
   self:RefreshFilterOptions()
   self:UpdateFooter()
   self:UpdateDbSize()
+end
+
+--- The repaint a fight put off (OnHistoryChanged), a frame after it ended.
+function B:FlushLive()
+  if B._liveDirty and not InCombatLockdown() then B:OnHistoryChanged() end
 end
 
 -- Subscribe once the addon (bus) is available.
@@ -1436,6 +1453,7 @@ function B:Enable()
       end
     end, NS.RejectedEvents)
     NS.SafeRegisterEvent(B.__ev, "PLAYER_REGEN_ENABLED", function()
+      if B._liveDirty then NS.After(0.1, function() B:FlushLive() end) end
       B:ApplyVisibility(false)
       if NS.FarmPanel and NS.FarmPanel.ApplyVisibility then NS.FarmPanel:ApplyVisibility(false) end
       if NS.FarmDetails and NS.FarmDetails.ApplyVisibility then NS.FarmDetails:ApplyVisibility(false) end
