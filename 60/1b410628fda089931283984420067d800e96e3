@@ -1,0 +1,9 @@
+PL-R-LootHistory review (lenses: correctness, memory/GC, cache invalidation, frame budgets/stepped work, combat behavior, docs/smoke coverage). Verified adversarially; 7 confirmed of 7.
+1 BrowserTableGroup ROW_ENTRY weak-key self-reference leak (Lua 5.1, no ephemerons): CONFIRMED. Fix: entries kept per dataset table in a map weak-keyed on the dataset; test collects a dropped dataset's records.
+2 Analytics build key missing AH price cascade: CONFIRMED (same defect as 5). Fix: AuctionPrice:PriceSig (memoized) in the Insights build key.
+3 Insights stepper runs on after hide, onDone repaints hidden pane: CONFIRMED. Fix: Analytics:OnPaneHidden via pane OnHide cancels; onDone paints only a visible pane; test.
+4 Combat deferral swallowed the player's own delete (HISTORY_CHANGED): CONFIRMED. Fix: OnHistoryChanged(fromLoot), only RECORD_ADDED bursts deferred; test.
+5 Auction-sorted list and Insights stale after priority reorder/profile switch: CONFIRMED. Fix: PriceSig in ViewKey/RestKey when sorted by auction; tests.
+6 HIST-73 loading-line threshold wording wrong (whole dataset, not scope): CONFIRMED. Fix: row reworded.
+7 Missing smoke row for the search clear mark: CONFIRMED. Fix: HIST-78 added, Result blank.
+Gate: retail 3549/0/4, forever 3530/0/23 (3553 each); luacheck 0/0 in 279 files; perf 73 checks 0 over both profiles (insightsFilter bytes ceiling 12200->12400); largest file 1495 lines.
