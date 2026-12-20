@@ -225,6 +225,14 @@ function BrowserTable:SetFilter(filter)
   self:Refresh()
 end
 
+--- The filter a tab other than History applies (PL-R-LootHistory): kept for when History is shown
+--- again (its tab refresh rebuilds the list), and `matchCount` set to the rows it keeps, which the
+--- shared footer reads. No display list is built for a table nobody sees.
+function BrowserTable:SetFilterQuiet(filter)
+  self.filter = filter or {}
+  self.matchCount = NS.Database:CountList(self:CurrentRecords(), self.filter)
+end
+
 -- The filtered records in current sort/group order (group headers dropped) — the "Current View"
 -- dataset the Export modal serializes. Mirrors what the table shows on screen.
 function BrowserTable:OrderedFilteredRecords()

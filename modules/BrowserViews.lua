@@ -213,13 +213,18 @@ B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
 -- Push the current filter to the table and refresh the footer count. B.activeFilter is the ACTIVE
--- tab's filter (P11: each tab keeps its own): it always drives the table (keeping matchCount + the
--- footer current on every tab), and it live-refreshes any other built tab while it is on screen.
--- While SelectTab is putting a tab's state on the bar (`switching`) the tab is not repainted here:
--- SelectTab refreshes it once, after.
+-- tab's filter (P11: each tab keeps its own). On History it rebuilds the table. On any other tab the
+-- table only learns it (BrowserTable:SetFilterQuiet: the footer's count of the rows it keeps, no
+-- filter, sort and group pass over a table nobody sees; PL-R-LootHistory, the audit's ranks 1, 3
+-- and 7), and the tab itself live-refreshes while it is on screen. While SelectTab is putting a
+-- tab's state on the bar (`switching`) the tab is not repainted here: SelectTab refreshes it once,
+-- after.
 local switching = false
 local function ApplyFilter()
-  if NS.BrowserTable then NS.BrowserTable:SetFilter(B.activeFilter) end
+  local BT = NS.BrowserTable
+  if BT then
+    if B:ActiveTab() == "History" then BT:SetFilter(B.activeFilter) else BT:SetFilterQuiet(B.activeFilter) end
+  end
   B:UpdateFooter()
   local tab, win = B:ActiveTab(), B:GetWindow()
   local s = B._tabSpec(tab)

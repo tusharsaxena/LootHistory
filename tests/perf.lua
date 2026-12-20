@@ -77,11 +77,24 @@ local mocks = buildMocks()
 -- so a file that caches `local CreateFrame = CreateFrame` caches the counted one. The wrapper
 -- allocates nothing, so the combat scenarios' bytes are untouched.
 local framesMade = 0
+-- From the frame-budget checks on (set below), a templated FontString answers the client's 12 for its
+-- size, as tests/test_analytics_layout.lua gives it: the mock's answers nil, and the Insights tab's
+-- section dividers scale it. Off through the combat scenarios, so their bytes stay as pinned.
+local templateFontSize = false
 do
   local create = mocks.CreateFrame
   mocks.CreateFrame = function(...)
     framesMade = framesMade + 1
-    return create(...)
+    local f = create(...)
+    if templateFontSize and f and f.CreateFontString then
+      local createFS = f.CreateFontString
+      rawset(f, "CreateFontString", function(self, name, layer, template)
+        local fs = createFS(self, name, layer, template)
+        if template then fs.__fontSize = fs.__fontSize or 12 end
+        return fs
+      end)
+    end
+    return f
   end
 end
 local NS = {}
@@ -298,6 +311,7 @@ NS.Scanner.ScanContainers = baseScan
 -- After the combat scenarios, so their figures stay where they were pinned. Every check goes through
 -- the kit's tests/_kit/perf_budget.lua (one `budget:` line each); tests/perf_budget_scenarios.lua
 -- holds them, and answers the breach count, added to `failures` so a breach fails this run.
+templateFontSize = true
 failures = failures + dofile("tests/perf_budget_scenarios.lua")(NS, mocks, function() return framesMade end)
 
 -- The report. Five columns, exactly: tests/_kit/run-automated-tests.sh counts scenarios as the

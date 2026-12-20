@@ -323,7 +323,9 @@ local function compileFilter(filter)
   return p
 end
 
-function Database:QueryList(records, filter)
+-- One walk for QueryList and CountList: each matching record is appended to `out` when there is
+-- one, and the matches are counted either way, so a count allocates nothing.
+local function walkList(records, filter, out)
   local p = compileFilter(filter or {})
 
   -- Hoist the plan into locals BEFORE the loop. These are plain assignments carrying no decisions,
@@ -337,16 +339,29 @@ function Database:QueryList(records, filter)
   local boundSet, from, to, text = p.boundSet, p.from, p.to, p.text
   local anyLedger, dirSet, minQ, minQEx = p.anyLedger, p.dirSet, p.minQ, p.minQEx
 
-  local out = {}
+  local n = 0
   for _, r in ipairs(records) do
     if (not anyQ or matchQuality(r, qSet, qExact))
         and (not anyScalar or matchScalarOrSet(r, srcSet, chrSet, itypeSet, isubSet, zoneSet))
         and (not anyRange or matchRange(r, boundSet, from, to, text))
         and (not anyLedger or matchLedger(r, dirSet, minQ, minQEx)) then
-      out[#out + 1] = r
+      n = n + 1
+      if out then out[n] = r end
     end
   end
+  return n
+end
+
+function Database:QueryList(records, filter)
+  local out = {}
+  walkList(records, filter, out)
   return out
+end
+
+--- How many of `records` the filter keeps, as #QueryList would answer, without building the list:
+--- the footer's count on a tab that does not show the History table (PL-R-LootHistory).
+function Database:CountList(records, filter)
+  return walkList(records, filter, nil)
 end
 
 -- Query the active dataset (live history, or the test dataset in Browser test mode).
