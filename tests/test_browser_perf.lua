@@ -324,3 +324,69 @@ case("Browser perf: a rebuilt list reuses each row's entry", function()
   assertEqual(again[7].kind, "row"); assertTrue(again[7].record == rows[7])
   assertTrue(bytes < 2000 * 24, ("a flat list of 2,000 rows allocated %d bytes"):format(bytes))
 end)
+
+-- ── 6. The Insights totals are kept, read on, and stepped (audit ranks 3, 8) ─────────────────
+-- Database:Stats walked every row on each switch to Insights, each filter change, each unfold and
+-- each loot burst. The build is kept per (dataset, filter) while the rows it read hold, an append is
+-- read on, and a long read steps behind the loading state. A private instance (no pane) is driven.
+
+local A = NS.Analytics
+
+local function instance()
+  return setmetatable({}, { __index = A })
+end
+
+local function runFrames(max)
+  for _ = 1, max or 50 do
+    T.mocks.__now = (T.mocks.__now or 0) + 0.05
+    T.mocks.__fireTimers()
+  end
+end
+
+case("Browser perf: the Insights totals are kept and an append is read on", function()
+  local rows = copyRows()
+  NS.State.testRecords = rows
+  wrap(DB, "StatsBegin", "begin")
+  local inst, f = instance(), {}
+  local first = inst:EnsureStats(f)
+  assertEqual(first.totals.records, 6)
+  reset()
+  assertTrue(inst:EnsureStats(f) == first, "a second ask with nothing new built the totals again")
+  assertEqual(n("begin"), 0)
+  rows[#rows + 1] = { ts = 1600, char = ME, itemName = "Wool Cloth", quality = 1, itemID = 2592, zone = "Westfall" }
+  local after = inst:EnsureStats(f)
+  assertEqual(n("begin"), 0, "an append started the totals again")
+  assertEqual(inst._build.n, 7)
+  local fresh = DB:Stats(f)
+  assertEqual(after.totals.records, fresh.totals.records)
+  assertEqual(after.totals.distinctItems, fresh.totals.distinctItems)
+  assertEqual(after.totals.totalQuantity, fresh.totals.totalQuantity)
+  -- Another filter, or a write that changes rows already read, starts again.
+  reset()
+  inst:EnsureStats({ char = { [ALT] = true } })
+  assertEqual(n("begin"), 1, "another filter")
+  DB:FireHistoryChanged()
+  inst:EnsureStats({ char = { [ALT] = true } })
+  assertEqual(n("begin"), 2, "a list edit")
+end)
+
+case("Browser perf: a long Insights read steps, then answers the same totals", function()
+  NS.State.testRecords = copyRows()
+  local sync, rowsPer = A.SYNC_ROWS, A.STEP_ROWS
+  A.SYNC_ROWS, A.STEP_ROWS = 2, 2
+  local inst = instance()
+  local ok, err = pcall(function()
+    assertEqual(inst:EnsureStats({}), nil, "a read past SYNC_ROWS answered at once")
+    assertTrue(inst.stepper ~= nil and inst.stepper:IsRunning(), "no stepper runs the read")
+    assertEqual(inst._build.n, 0, "the caller's frame read rows")
+    runFrames()
+    assertEqual(inst._build.n, 6, "the steps read every row")
+    local stats = inst:EnsureStats({})
+    assertTrue(stats ~= nil, "the read answered once it was done")
+    assertEqual(stats.totals.records, DB:Stats({}).totals.records)
+    assertTrue(inst.stepper:Stats().steps >= 3, "two rows a step make three steps")
+  end)
+  A.SYNC_ROWS, A.STEP_ROWS = sync, rowsPer
+  if inst.stepper then inst.stepper:Cancel() end
+  if not ok then error(err, 0) end
+end)

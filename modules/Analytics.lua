@@ -119,12 +119,83 @@ function Analytics.ResetRenderTrace()
   if NS.DebugForget then NS.DebugForget(SUMMARY_KEY) end
 end
 
+-- ── The totals, cached and stepped (PL-R-LootHistory, the audit's CACHE + STEP 6) ───────────────
+-- Database:Stats walked every row of the history on every Insights refresh: each switch to the tab,
+-- each filter change, each unfold and each loot burst while it showed. The build (Database
+-- StatsBegin/StatsStep/StatsResult) is kept per (dataset, filter) while the rows it read hold
+-- (Database baseRev and amendRev): a re-select paints the totals it has, and appended rows are read
+-- on, then answered again. More than SYNC_ROWS rows to read go through the library's stepper,
+-- STEP_ROWS a frame, behind the library's loading state on the pane, which counts the rows read;
+-- the totals paint once, when the last step lands.
+Analytics.SYNC_ROWS = 4000
+Analytics.STEP_ROWS = 1500
+
+-- The build for `filter`: the kept one when it is still good, else a new one.
+local function buildFor(self, filter)
+  local DB = NS.Database
+  local records = DB:ActiveHistory()
+  local sig = tostring(records) .. "|" .. NS.BrowserTable.FilterSig(filter)
+  local _, base, amend = DB:Rev()
+  local S = self._build
+  if S and S.sig == sig and S.base == base and S.amend == amend and S.n <= #records then return S end
+  S = DB:StatsBegin(filter)
+  S.sig, S.base, S.amend = sig, base, amend
+  self._build = S
+  return S
+end
+
+-- The loading state's words: the rows read of the rows to read.
+local function progressText(S)
+  return ("Reading %d of %d rows..."):format(S.n, #S.records)
+end
+
+local function loading(self)
+  if self.loading == nil and self.pane then self.loading = NS.MakeLoadingState(self.pane, { anchor = "CENTER" }) or false end
+  return self.loading or nil
+end
+
+-- One step of the build in hand; the last one paints.
+local function step(self)
+  local S = self._build
+  if not S then return true end
+  local done = NS.Database:StatsStep(S, Analytics.STEP_ROWS)
+  local ls = loading(self)
+  if ls and not done then ls:SetText(progressText(S)) end
+  return done
+end
+
+--- The totals for `filter`, or nil while a stepped build is under way (its last step calls
+--- Analytics:Refresh, which paints them).
+function Analytics:EnsureStats(filter)
+  local S = buildFor(self, filter)
+  local remaining = #S.records - S.n
+  if remaining <= 0 and S.result then return S.result end
+  if remaining > Analytics.SYNC_ROWS then
+    self.stepper = self.stepper or NS.NewStepper({ name = "LootHistory.Insights",
+      step = function() return step(self) end,
+      onDone = function() self:Refresh() end })
+    if self.stepper and self.stepper:Start() then
+      local ls = loading(self)
+      if ls then ls:Show(progressText(S)) end
+      return nil
+    end
+  end
+  NS.Database:StatsStep(S)
+  S.result = NS.Database:StatsResult(S)
+  return S.result
+end
+
+--- Forget the kept build: a setting that moves a row's value (the preferred price source) does.
+function Analytics:DropStats() self._build = nil end
+
 function Analytics:Refresh()
   if not self.content then return end
   -- Scope by this tab's own filter (P11: every tab keeps its own on the shared bar), read as the
   -- Insights state even when another tab is on the bar; empty filter = the whole (visible) history.
   local filter = (NS.Browser and NS.Browser.CurrentFilter and NS.Browser:CurrentFilter("Insights")) or {}
-  local stats = NS.Database:Stats(filter)
+  local stats = self:EnsureStats(filter)
+  if not stats then return end
+  if self.loading then self.loading:Hide() end
   self.stats = stats
   self:UpdateCards(stats)
   self:Layout() -- Layout → LayoutCharts binds the charts off self.stats
@@ -287,6 +358,9 @@ end
 --- The stand-down half (slash-commands-§7): the private bus target goes wholesale, and the
 --- coalescing repaint trigger goes with it.
 function Analytics:Disable()
+  -- A stepped build stops with the addon (Stepper's stand-down rule); a stand-up builds again.
+  if self.stepper then self.stepper:Cancel() end
+  self._build = nil
   if not self._subscribed then return end
   if self.__ev then
     self.__ev:UnregisterAllMessages()

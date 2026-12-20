@@ -1377,6 +1377,8 @@ function B:OnSettingsChanged(reason)
     -- The Auction column's sort reads the preferred price source, which this change may have moved.
     local BT = NS.BrowserTable
     if BT and BT.sortKey == "auction" and BT.DropList then BT:DropList() end
+    -- The Insights totals value every row through the same source.
+    if NS.Analytics and NS.Analytics.DropStats then NS.Analytics:DropStats() end
     B._applyQualityFloor(B.activeFilter)
     if B._dd and B._dd.quality then B._dd.quality:SetOptions(qualityOptions()) end
     B._applyFilter()

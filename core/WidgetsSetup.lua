@@ -162,6 +162,17 @@ function NS.MakeSearchBox(parent, width, opts)
     return W.SearchBox(parent, width, o)
 end
 
+--- The library's loading state (LibKa0s-Widgets-1.0 WidgetsLoading 1, PL-LK-149) over `parent`,
+--- painted for this addon's skin: a pane waiting on a stepped build says so meanwhile. nil on a
+--- degraded install; the caller shows nothing then.
+function NS.MakeLoadingState(parent, opts)
+    if not (W and W.LoadingState) then return nil end
+    local o = {}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    o.owner = addonName
+    return W.LoadingState(parent, o)
+end
+
 --- Close the shared popup menu behind every dropdown in the process, if one is open.
 ---
 --- Safe when no dropdown has ever opened it, safe when it is already hidden, and

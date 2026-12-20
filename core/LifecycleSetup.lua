@@ -277,6 +277,29 @@ function NS.StandUp()
   for i = 1, #STAND_UP_STEPS do STAND_UP_STEPS[i]() end
 end
 
+-- ── stepped work (LibKa0s-Stepper-1.0, PL-R-LootHistory) ────────────────────────────────────────
+-- A build that can run past the 5 ms step budget in one frame (the Insights totals over a long
+-- history, the idle warm-up, Export's All data) steps through the library's stepper: one step a
+-- frame, never in the caller's frame, paused in combat, latched to this addon's lifecycle and given
+-- its [TIMING] lines through NS.Debug. nil without the library: the caller then does the work at once.
+local Stepper = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+
+function NS.NewStepper(desc)
+  if not (Stepper and Stepper.New) then return nil end
+  local d = {}
+  for k, v in pairs(desc) do d[k] = v end
+  d.lifecycle = d.lifecycle or NS.Lifecycle
+  d.debug = d.debug or function(tag, message) if NS.Debug then NS.Debug(tag, message) end end
+  return Stepper:New(d)
+end
+
+--- The stepper's idle queue: `fn` once this session at the idle moment (a few seconds after the
+--- loading screen, out of combat). Answers false without the library; the caller decides then.
+function NS.WhenIdle(key, fn)
+  if not (Stepper and Stepper.WhenIdle) then return false end
+  return Stepper.WhenIdle(key, fn) and true or false
+end
+
 -- ── the latch ─────────────────────────────────────────────────────────────────────────────────
 
 if Lifecycle then

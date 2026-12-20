@@ -184,8 +184,9 @@ test("every remaining factory seam passes the owner", function()
   local _, owners = w:gsub("owner%s*=%s*addonName", "")
   -- Dropdown, SearchBox, ReorderList, LineChart, Autocomplete, TestStrip, Footer (AD-89-LH),
   -- HeaderButtons (AD-86-LH), and Fold (FF-3: the fold's mode marker paints in the owner's strip
-  -- colors, so NS.MakeFold defaults its spec's owner).
-  assertEqual(owners, 9, "each Widgets factory seam names the owner")
+  -- colors, so NS.MakeFold defaults its spec's owner), and LoadingState (the Insights pane's stepped
+  -- read, PL-R-LootHistory).
+  assertEqual(owners, 10, "each Widgets factory seam names the owner")
   local export = Loader.readFile("modules/Export.lua")
   assertTrue(export:find("applySkin%s*=") == nil, "modules/Export.lua passes no applySkin")
 end)

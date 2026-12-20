@@ -736,6 +736,61 @@ local function derive(A)
   return topZones, topItems, topItemsByValue, activeDays, busiestDay
 end
 
+-- One compiled filter plan (compileFilter) as a test of one record: the stepped Stats reads the
+-- dataset itself, a slice at a time, rather than a QueryList of all of it first.
+local function matchOne(p, r)
+  return (not p.anyQ or matchQuality(r, p.qSet, p.qExact))
+    and (not p.anyScalar or matchScalarOrSet(r, p.srcSet, p.chrSet, p.itypeSet, p.isubSet, p.zoneSet))
+    and (not p.anyRange or matchRange(r, p.boundSet, p.from, p.to, p.text))
+    and (not p.anyLedger or matchLedger(r, p.dirSet, p.minQ, p.minQEx))
+end
+
+-- One record into a Stats build's accumulators: the ledger, the progress, and the loot breakdowns.
+local function accumulateRow(S, r)
+  local qty, dir, kind, value, src = rowFacts(r)
+  local ch = r.char
+  -- The ledger's by-character chart reads the HOLDER (inline Util.RowHolder), as the History
+  -- Character column does, so each half of a holder move lands on its own holder.
+  accumulateLedger(S.L, dir, kind, qty, value, src, r.holder or ch)
+  if S.since and r.ts and r.ts < S.since then S.L.preLedgerRows = S.L.preLedgerRows + 1 end
+  accumulateProgress(S.P, r, kind, dir, qty)
+
+  -- Only gains of items and currency feed the legacy breakdowns, so a pre-ledger history
+  -- produces the numbers it always did. The IN half of a holder move is not loot: it is written
+  -- by the sender (char = the depositor), and these gains-only charts have no OUT to offset it.
+  -- Reputation and appearance rows are progress, not loot: they feed only P and the ledger.
+  if dir == "IN" and (kind == "ITEM" or kind == "CURRENCY") and not S.moveReason[src] then
+    S.loot = S.loot + 1
+    accumulateLoot(S.A, r, ch, src, qty, value, kind == "CURRENCY")
+  end
+end
+
+-- ── A Stats build in steps (PL-R-LootHistory, the audit's CACHE + STEP 6) ──────────────────────
+-- StatsBegin(filter) answers a build over the active dataset; StatsStep(S, rows) reads up to `rows`
+-- more of its rows (all of them by default) and answers whether every row is read; StatsResult(S)
+-- answers the struct below for the rows read so far, and may be asked again after more steps: the
+-- accumulators are only ever added to, so a build that has read a store's first N rows takes rows
+-- N+1.. on as they are appended (the Insights tab's live refresh) and answers again. Stats(filter)
+-- is the three at once.
+function Database:StatsBegin(filter)
+  return { records = self:ActiveHistory(), plan = compileFilter(filter or {}), n = 0,
+           A = newAccumulator(), L = newLedger(), P = newProgress(), loot = 0,
+           since = NS.db and NS.db.global and NS.db.global.ledgerSince,
+           moveReason = NS.Ledger.HOLDER_MOVE_REASON }
+end
+
+function Database:StatsStep(S, rows)
+  local records, plan = S.records, S.plan
+  local last = #records
+  if rows then last = math.min(last, S.n + rows) end
+  for i = S.n + 1, last do
+    local r = records[i]
+    if matchOne(plan, r) then accumulateRow(S, r) end
+  end
+  if last > S.n then S.n = last end
+  return S.n >= #records
+end
+
 -- Aggregate the (optionally filtered) history in one O(n) pass. Returns count maps, value maps,
 -- per-character/type/bound/time breakdowns, pre-sorted top lists, and totals/highlights — the
 -- struct all Insights widgets consume (see docs/browser.md). "Value" is the derived value: (auctionPrice or vendorPrice) × quantity
@@ -744,32 +799,13 @@ end
 -- The per-record work lives in the accumulate* helpers above, one per breakdown group. The single
 -- pass is deliberate and load-bearing (docs/browser.md); the helpers split the *body*, not the pass.
 function Database:Stats(filter)
-  local records = self:Query(filter or {})
-  local A = newAccumulator()
-  local L = newLedger()
-  local P = newProgress()
-  local since = NS.db and NS.db.global and NS.db.global.ledgerSince
-  local loot = 0
-  local HOLDER_MOVE_REASON = NS.Ledger.HOLDER_MOVE_REASON
+  local S = self:StatsBegin(filter)
+  self:StatsStep(S)
+  return self:StatsResult(S)
+end
 
-  for _, r in ipairs(records) do
-    local qty, dir, kind, value, src = rowFacts(r)
-    local ch = r.char
-    -- The ledger's by-character chart reads the HOLDER (inline Util.RowHolder), as the History
-    -- Character column does, so each half of a holder move lands on its own holder.
-    accumulateLedger(L, dir, kind, qty, value, src, r.holder or ch)
-    if since and r.ts and r.ts < since then L.preLedgerRows = L.preLedgerRows + 1 end
-    accumulateProgress(P, r, kind, dir, qty)
-
-    -- Only gains of items and currency feed the legacy breakdowns, so a pre-ledger history
-    -- produces the numbers it always did. The IN half of a holder move is not loot: it is written
-    -- by the sender (char = the depositor), and these gains-only charts have no OUT to offset it.
-    -- Reputation and appearance rows are progress, not loot: they feed only P and the ledger.
-    if dir == "IN" and (kind == "ITEM" or kind == "CURRENCY") and not HOLDER_MOVE_REASON[src] then
-      loot = loot + 1
-      accumulateLoot(A, r, ch, src, qty, value, kind == "CURRENCY")
-    end
-  end
+function Database:StatsResult(S)
+  local A, L, P, loot = S.A, S.L, S.P, S.loot
   L.netValue = L.gainedValue - L.lostValue
   L.netCount = L.gainedCount - L.lostCount
 

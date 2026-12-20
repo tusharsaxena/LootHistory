@@ -361,8 +361,9 @@ end)
 test("Analytics: the module's function surface is exactly the published one", function()
   -- Pinned before modules/Analytics.lua was split three ways (LootHistory#32): every caller -- the
   -- Browser, the stand-down, this suite -- reaches the module through these names, so a split or a
-  -- refactor that drops, renames or adds one is a surface change, not a move.
-  local want = { "Attach", "BuildCharts", "Disable", "Enable", "HideAllCharts", "Layout",
+  -- refactor that drops, renames or adds one is a surface change, not a move. DropStats and
+  -- EnsureStats are the kept, stepped totals (PL-R-LootHistory, the perf audit's item 6).
+  local want = { "Attach", "BuildCharts", "Disable", "DropStats", "Enable", "EnsureStats", "HideAllCharts", "Layout",
     "LayoutCharts", "Refresh", "ResetRenderTrace", "Reskin", "SummaryLine", "UpdateCards",
     "_buildCharStackRows", "_chartDivider", "_classColor", "_dayKeyList", "_money", "_newCharts",
     "_paletteMap", "_qualityColor", "_shortChar", "_shortDay", "_sortedByCount",
