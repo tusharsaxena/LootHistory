@@ -452,3 +452,46 @@ case("Browser perf: in combat a change that needs the whole history waits for th
   BT.sortKey, BT.sortAsc = "date", false
   if not ok then error(err, 0) end
 end)
+
+-- ── 8. A keystroke narrows what the last one found (audit rank 11) ───────────────────────────
+-- The box's debounce (the library's, 0.15 s; tests/test_autocomplete.lua) holds the filter to one
+-- apply a pause. Then each apply walked the whole history, and the suggestions walked it again: now
+-- a text that adds to the last one filters the rows the last one kept, and the suggestions' names
+-- are kept per (rows, filter without its text).
+
+case("Browser perf: a search that adds to the last text filters only the rows it kept", function()
+  NS.State.testRecords = copyRows()
+  open()
+  B:SetSearchText("ro")
+  assertEqual(BT.matchCount, 4, "two Robes of Rot, a Greater Robe and the Axe of Ro")
+  wrapWalk()
+  B:SetSearchText("rob")
+  assertEqual(walked, 4, "the keystroke walked more than the four rows the last text kept")
+  assertEqual(BT.matchCount, 3)
+  B:SetSearchText("robe of")
+  assertEqual(BT.matchCount, 2)
+  walked = 0
+  B:SetSearchText("axe")
+  assertEqual(walked, 6, "a text that does not add to the last one walks every row")
+  assertEqual(BT.matchCount, 1)
+  B:SetSearchText("")
+end)
+
+case("Browser perf: the suggestions keep their names and narrow by the last text", function()
+  NS.State.testRecords = copyRows()
+  open()
+  wrapWalk()
+  local first = B.SuggestNames("r")
+  assertEqual(walked, 6, "the first ask walks the rows once")
+  walked = 0
+  local again = B.SuggestNames("ro")
+  assertEqual(walked, 0, "a keystroke walked the history again")
+  local names = {}
+  for i, it in ipairs(again) do names[i] = it.text end
+  assertEqual(table.concat(names, ","), "Robe of Rot,Axe of Ro,Greater Robe")
+  assertTrue(#first >= #again)
+  DB:FireHistoryChanged()
+  walked = 0
+  B.SuggestNames("ro")
+  assertEqual(walked, 6, "a list edit walks the rows again")
+end)

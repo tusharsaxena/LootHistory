@@ -270,9 +270,13 @@ end
 -- Filter -> sort -> group into the flat display list the virtualizer binds.
 -- matchCount is the number of records that passed the filter (the "X" the footer shows),
 -- captured before grouping inserts header entries.
-function BrowserTable:BuildDisplayList()
-  local records = NS.Database:QueryList(self:CurrentRecords(), self.filter)
+-- `from` (optional) is the rows to filter instead of the whole dataset: the matches of a filter this
+-- one only narrows (EnsureDisplayList's search narrowing), in store order. The matches are kept
+-- (`_matched`) for the next narrowing.
+function BrowserTable:BuildDisplayList(from)
+  local records = NS.Database:QueryList(from or self:CurrentRecords(), self.filter)
   self.matchCount = #records
+  self._matched = records
   return self:GroupRecords(self:SortRecords(records))
 end
 
@@ -295,9 +299,10 @@ local function valueSig(k, v)
   return "{" .. table.concat(keys, ",") .. "}"
 end
 
-function BrowserTable.FilterSig(f)
+-- `skip` (optional) is a field left out: the search narrowing compares filters without their text.
+function BrowserTable.FilterSig(f, skip)
   local keys, parts = {}, {}
-  for k in pairs(f or {}) do keys[#keys + 1] = k end
+  for k in pairs(f or {}) do if k ~= skip then keys[#keys + 1] = k end end
   table.sort(keys)
   for i, k in ipairs(keys) do parts[i] = k .. "=" .. valueSig(k, f[k]) end
   return table.concat(parts, ";")
@@ -385,13 +390,38 @@ function BrowserTable:EnsureDisplayList()
     st.n, st.rev = #records, rev
     st.lastTs = #records > 0 and (records[#records].ts or 0) or st.lastTs
     self.matchCount = st.match
+    self._matched = nil   -- the kept matches no longer cover the rows; the next narrowing walks all
     return true
   end
-  self.displayList = self:BuildDisplayList()
+  self.displayList = self:BuildDisplayList(self:NarrowedFrom(st, records, rev))
   self._listState = { records = records, n = #records, rev = rev, base = base, amend = amend,
-    view = self:ViewKey(), match = self.matchCount,
+    view = self:ViewKey(), match = self.matchCount, rest = self:RestKey(), text = self:SearchText(),
     lastTs = #records > 0 and (records[#records].ts or 0) or -math.huge }
   return true
+end
+
+-- ── The search narrows the rows it last matched (PL-R-LootHistory, the audit's DEBOUNCE 8) ─────
+-- A keystroke that only adds to the search text (the rest of the filter, the rows and the view as
+-- they were) keeps a subset of the rows the last text kept, so it filters those, in store order,
+-- rather than the whole history.
+function BrowserTable:SearchText()
+  local t = self.filter and self.filter.text
+  return type(t) == "string" and t:lower() or nil
+end
+
+-- The view without the search text: the filter's other fields, the sort, the group, the collapses.
+function BrowserTable:RestKey()
+  return BrowserTable.FilterSig(self.filter, "text") .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+    .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
+end
+
+--- The kept matches to filter when the current filter only narrows the last one, else nil.
+function BrowserTable:NarrowedFrom(st, records, rev)
+  if not (st and self._matched and st.records == records and st.n == #records and st.rev == rev) then return nil end
+  local was, now = st.text, self:SearchText()
+  if not now or st.rest ~= self:RestKey() then return nil end
+  if was and not now:find(was, 1, true) then return nil end
+  return self._matched
 end
 
 --- The filter a tab other than History applies (PL-R-LootHistory): kept for when History is shown
