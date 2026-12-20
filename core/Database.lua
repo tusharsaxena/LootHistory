@@ -870,17 +870,51 @@ local function estimateRecordBytes(r)
     + strLen(r.itemType) + strLen(r.itemSubType)
 end
 
--- Storage summary for the settings panel: record count, span in days since the earliest
--- record, and an ESTIMATED SavedVariables byte size (see estimateRecordBytes), plus the farm
--- sessions' count and estimate (#39, NS.Farm:StorageStats; the saved store, never a simulation's).
--- `now` is injectable for tests; it defaults to time().
-function Database:StorageStats(now)
+-- The estimate's running state over the saved store (PL-R-LootHistory, the audit's CACHE 4): the
+-- store it read, how many of its rows, the earliest ts and the bytes so far, and the baseRev it was
+-- read at (THE REVISIONS above). An append is read on as it comes (rows n+1..); a write that changes
+-- rows already there (a delete, prune, purge, repair or list edit), or another store, reads it again
+-- from the top. `scanned` counts rows read, for the suite.
+local storage = { n = 0, bytes = 0, scanned = 0 }
+
+-- Read the store's rows up to `limit` (all of them by default) into the running state; answers
+-- whether every row has been read. The idle warm-up (the browser's) reads it a slice at a time.
+local function readStorage(limit)
   local history = NS.db.global.history
-  local firstTs, bytes = nil, 0
-  for _, r in ipairs(history) do
+  local s = storage
+  if s.store ~= history or s.base ~= baseRev or s.n > #history then
+    s.store, s.base, s.n, s.firstTs, s.bytes = history, baseRev, 0, nil, 0
+  end
+  local last = math.min(limit or #history, #history)
+  local firstTs, bytes = s.firstTs, s.bytes
+  for i = s.n + 1, last do
+    local r = history[i]
     if r.ts and (not firstTs or r.ts < firstTs) then firstTs = r.ts end
     bytes = bytes + estimateRecordBytes(r)
   end
+  s.scanned = s.scanned + math.max(0, last - s.n)
+  s.n, s.firstTs, s.bytes = math.max(s.n, last), firstTs, bytes
+  return s.n >= #history
+end
+
+--- Read up to `rows` more rows of the storage estimate (the idle warm-up's slice); answers whether
+--- the estimate is complete.
+function Database:WarmStorage(rows)
+  return readStorage(storage.n + (rows or 0))
+end
+
+--- Rows the storage estimate has read since load (tests/test_browser_perf.lua).
+function Database:StorageRowsRead() return storage.scanned end
+
+-- Storage summary for the settings panel: record count, span in days since the earliest
+-- record, and an ESTIMATED SavedVariables byte size (see estimateRecordBytes), plus the farm
+-- sessions' count and estimate (#39, NS.Farm:StorageStats; the saved store, never a simulation's).
+-- `now` is injectable for tests; it defaults to time(). Incremental (readStorage above): only rows
+-- not yet read are walked.
+function Database:StorageStats(now)
+  local history = NS.db.global.history
+  readStorage()
+  local firstTs, bytes = storage.firstTs, storage.bytes
   local days = 0
   if firstTs then
     now = now or time()

@@ -181,3 +181,64 @@ case("Browser perf: a change to the rows, the filter, the sort or the group buil
   B:SelectTab("Insights"); B:SetCharSet({ [ALT] = true }); B:SelectTab("History")
   assertEqual(BT.matchCount, 4, "History's count came back with the cached list")
 end)
+
+-- ── 4. The storage estimate and the option sets read appended rows only (audit rank 15) ──────
+-- Both walked the whole store on every transition and every loot burst. Now an append reads only
+-- the new rows; a delete, prune, purge, repair or list edit (Database baseRev) reads it again.
+
+local function copyRows()
+  local out = {}
+  for i, r in ipairs(RECORDS) do local c = {}; for k, v in pairs(r) do c[k] = v end; out[i] = c end
+  return out
+end
+
+case("Browser perf: the storage estimate reads only the rows added since it last read", function()
+  local g = NS.db.global
+  local saved = g.history
+  g.history = copyRows()
+  local ok, err = pcall(function()
+    local full = DB:StorageStats()
+    local before = DB:StorageRowsRead()
+    local again = DB:StorageStats()
+    assertEqual(DB:StorageRowsRead() - before, 0, "a second read with nothing new walked the store")
+    assertEqual(again.bytes, full.bytes)
+    DB:Add({ ts = 1600, char = ME, itemName = "Wool Cloth", quality = 1, itemID = 2592, zone = "Westfall" })
+    before = DB:StorageRowsRead()
+    local after = DB:StorageStats()
+    assertEqual(DB:StorageRowsRead() - before, 1, "an append read more than the new row")
+    -- The same figures a read from the top gives.
+    DB:FireHistoryChanged()
+    local fresh = DB:StorageStats()
+    assertEqual(after.bytes, fresh.bytes, "incremental bytes")
+    assertEqual(after.days, fresh.days)
+    assertEqual(after.count, 7)
+    assertEqual(DB:StorageRowsRead() - before, 1 + 7, "a list edit reads the store again from the top")
+  end)
+  g.history = saved
+  if not ok then error(err, 0) end
+end)
+
+case("Browser perf: the option sets read only the rows added since they last read", function()
+  local rows = copyRows()
+  NS.State.testRecords = rows
+  open()
+  B:RefreshFilterOptions()
+  local before = B._distinctRowsRead()
+  B:RefreshFilterOptions()
+  assertEqual(B._distinctRowsRead() - before, 0, "a rebuild with nothing new walked the dataset")
+  rows[#rows + 1] = { ts = 1600, char = ME, itemName = "Wool Cloth", quality = 0, itemID = 2592,
+                      source = "VENDOR", zone = "Westfall", itemType = "Tradeskill" }
+  before = B._distinctRowsRead()
+  B:RefreshFilterOptions()
+  assertEqual(B._distinctRowsRead() - before, 1, "an append read more than the new row")
+  local function has(opts, v)
+    for _, o in ipairs(opts) do if o.value == v then return true end end
+    return false
+  end
+  local O = B._options
+  assertTrue(has(O.zone(), "Westfall"), "the new zone is offered")
+  assertTrue(has(O.source(), "VENDOR"), "the new source is offered")
+  assertTrue(has(O.quality(), 0), "the new quality is offered")
+  assertTrue(has(O.itemType(), "Tradeskill"), "the new type is offered")
+  assertEqual(#O.zone(), 1 + 3, "All, Elwynn, Duskwood, Westfall")
+end)
