@@ -82,26 +82,71 @@ end
 local GROUP_PREFIX = { source = "Source", zone = "Zone", char = "Character", quality = "Quality", type = "Type", day = "Day",
                        dir = "Direction", holder = "Holder", typesub = "Type" }
 
+-- ── The sort (PL-R-LootHistory, the audit's GC 5) ─────────────────────────────────────────────
+-- It built one { r, i, k } table per row and a comparator closure per call: 20,000 tables a sort on
+-- a long history. The keys now go into one reused array beside a reused index array, the comparator
+-- is built once and reads the keys and the direction as upvalues, and the index is the stable
+-- tiebreak it always was.
+local sortKeys, sortIdx, sortAscending = {}, {}, true
+local function byKeyThenIndex(a, b)
+  local ka, kb = sortKeys[a], sortKeys[b]
+  if ka ~= kb then
+    if sortAscending then return ka < kb end
+    return ka > kb
+  end
+  return a < b
+end
+
+local function ts(r) return r.ts or 0 end
+
+-- Whether the rows run oldest first (ts never falling), the order the store appends them in.
+local function oldestFirst(records)
+  local prev = -math.huge
+  for i = 1, #records do
+    local t = ts(records[i])
+    if t < prev then return false end
+    prev = t
+  end
+  return true
+end
+
+-- The date sort over rows already oldest first needs no sort: ascending is the same order, and
+-- descending is the runs of one ts taken from the end, each run kept in its own order (the stable
+-- tiebreak: a holder move's two rows share a ts and keep their order either way).
+local function dateOrder(records, asc)
+  local out, n = {}, #records
+  if asc then
+    for i = 1, n do out[i] = records[i] end
+    return out
+  end
+  local j, i = 0, n
+  while i >= 1 do
+    local k, s = ts(records[i]), i
+    while s > 1 and ts(records[s - 1]) == k do s = s - 1 end
+    for m = s, i do j = j + 1; out[j] = records[m] end
+    i = s - 1
+  end
+  return out
+end
+
 -- Stable sort by the active column into a NEW array (records are not mutated). Lua 5.1's
 -- table.sort is not stable, so we tiebreak on the original index to keep equal keys in
 -- their prior (chronological) order.
 function BrowserTable:SortRecords(records)
   local col = COLUMN_BY_KEY[self.sortKey]
   if not col or not col.sortFn then return records end
-  local keyFn, asc = col.sortFn, self.sortAsc
-  local deco = {}
-  for i = 1, #records do
-    deco[i] = { r = records[i], i = i, k = keyFn(records[i]) }
+  if (self.sortKey == "date" or self.sortKey == "time") and oldestFirst(records) then
+    return dateOrder(records, self.sortAsc)
   end
-  table.sort(deco, function(a, b)
-    if a.k ~= b.k then
-      if asc then return a.k < b.k end
-      return a.k > b.k
-    end
-    return a.i < b.i
-  end)
+  local keyFn, n = col.sortFn, #records
+  for i = 1, n do sortIdx[i], sortKeys[i] = i, keyFn(records[i]) end
+  for i = n + 1, #sortIdx do sortIdx[i], sortKeys[i] = nil, nil end
+  sortAscending = self.sortAsc and true or false
+  table.sort(sortIdx, byKeyThenIndex)
   local out = {}
-  for i = 1, #deco do out[i] = deco[i].r end
+  for i = 1, n do out[i] = records[sortIdx[i]] end
+  -- The keys are the rows' strings; they are not held past the sort.
+  for i = 1, n do sortKeys[i] = nil end
   return out
 end
 
@@ -143,11 +188,19 @@ function BrowserTable:ToggleCollapse(key)
   self:Refresh()
 end
 
+-- A record's { kind="row" } entry, made once and kept while the record lives (weak keys), so a
+-- rebuilt list allocates no entry per row (PL-R-LootHistory, GC 5). Nothing writes to an entry.
+local ROW_ENTRY = setmetatable({}, { __mode = "k" })
+local function rowEntry(r)
+  local e = ROW_ENTRY[r]
+  if not e then e = { kind = "row", record = r }; ROW_ENTRY[r] = e end
+  return e
+end
+
 -- Append one { kind="row" } entry per record to `list`.
 local function appendRows(list, records)
-  for _, r in ipairs(records) do
-    list[#list + 1] = { kind = "row", record = r }
-  end
+  local n = #list
+  for i = 1, #records do list[n + i] = rowEntry(records[i]) end
 end
 
 -- Partition records into groups under `groupBy`, in first-seen order. A group sorts by the grouping

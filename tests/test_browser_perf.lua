@@ -242,3 +242,85 @@ case("Browser perf: the option sets read only the rows added since they last rea
   assertTrue(has(O.itemType(), "Tradeskill"), "the new type is offered")
   assertEqual(#O.zone(), 1 + 3, "All, Elwynn, Duskwood, Westfall")
 end)
+
+-- ── 5. The sort and the group allocate no table per row (audit ranks 4, 10) ──────────────────
+-- One { r, i, k } table per row a sort, and one { kind = "row" } entry per row a list, were most of
+-- a 20,000-row repaint's garbage. The date sort over rows already oldest first is no sort at all.
+
+-- Bytes `fn` allocates, the collector stopped.
+local function bytesOf(fn)
+  collectgarbage("collect"); collectgarbage("stop")
+  local before = collectgarbage("count")
+  fn()
+  local after = collectgarbage("count")
+  collectgarbage("restart")
+  return (after - before) * 1024
+end
+
+-- 2,000 rows oldest first, every fifth pair sharing a ts (a holder move's two rows).
+local function longRows()
+  local out = {}
+  for i = 1, 2000 do
+    out[i] = { ts = 1000 + i - (i % 5 == 0 and 1 or 0), quality = i % 5, itemName = "n" .. (i % 37), id = i }
+  end
+  return out
+end
+
+-- The reference: the stable sort SortRecords has always promised (index tiebreak).
+local function stableSort(rows, keyFn, asc)
+  local idx = {}
+  for i = 1, #rows do idx[i] = i end
+  table.sort(idx, function(a, b)
+    local ka, kb = keyFn(rows[a]), keyFn(rows[b])
+    if ka ~= kb then if asc then return ka < kb end return ka > kb end
+    return a < b
+  end)
+  local out = {}
+  for i, j in ipairs(idx) do out[i] = rows[j] end
+  return out
+end
+
+local function sameOrder(a, b, label)
+  assertEqual(#a, #b, label .. " length")
+  for i = 1, #a do
+    if a[i] ~= b[i] then assertEqual(a[i].id, b[i].id, label .. " row " .. i) end
+  end
+end
+
+case("Browser perf: the sort orders as the stable sort did, with no table per row", function()
+  local rows = longRows()
+  local saved = { BT.sortKey, BT.sortAsc }
+  local ok, err = pcall(function()
+    for _, spec in ipairs({ { "date", false }, { "date", true }, { "quality", true }, { "quality", false }, { "item", true } }) do
+      BT.sortKey, BT.sortAsc = spec[1], spec[2]
+      local col = BT._columnByKey[spec[1]]
+      sameOrder(BT:SortRecords(rows), stableSort(rows, col.sortFn, spec[2]), spec[1] .. (spec[2] and " asc" or " desc"))
+    end
+    -- Out of order (an imported row): the date sort still sorts.
+    local shuffled = { rows[3], rows[1], rows[2] }
+    BT.sortKey, BT.sortAsc = "date", false
+    sameOrder(BT:SortRecords(shuffled), stableSort(shuffled, BT._columnByKey.date.sortFn, false), "date unordered")
+    BT.sortKey, BT.sortAsc = "quality", true
+    BT:SortRecords(rows)
+    local bytes = bytesOf(function() BT:SortRecords(rows) end)
+    assertTrue(bytes < 2000 * 24, ("a quality sort of 2,000 rows allocated %d bytes"):format(bytes))
+    BT.sortKey, BT.sortAsc = "date", false
+    bytes = bytesOf(function() BT:SortRecords(rows) end)
+    assertTrue(bytes < 2000 * 24, ("a date sort of 2,000 rows allocated %d bytes"):format(bytes))
+  end)
+  BT.sortKey, BT.sortAsc = saved[1], saved[2]
+  if not ok then error(err, 0) end
+end)
+
+case("Browser perf: a rebuilt list reuses each row's entry", function()
+  local rows = longRows()
+  local saved = BT.groupBy
+  BT.groupBy = "none"
+  local first = BT:GroupRecords(rows)
+  local bytes = bytesOf(function() BT:GroupRecords(rows) end)
+  local again = BT:GroupRecords(rows)
+  BT.groupBy = saved
+  assertTrue(first[1] == again[1] and first[2000] == again[2000], "a row's entry was made again")
+  assertEqual(again[7].kind, "row"); assertTrue(again[7].record == rows[7])
+  assertTrue(bytes < 2000 * 24, ("a flat list of 2,000 rows allocated %d bytes"):format(bytes))
+end)
