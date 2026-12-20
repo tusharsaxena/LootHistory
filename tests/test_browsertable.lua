@@ -127,6 +127,30 @@ test("BrowserTable: BuildDisplayList yields one row entry per filtered record", 
   assertEqual(#NS.BrowserTable:BuildDisplayList(), 2)
 end)
 
+test("BrowserTable: a dropped dataset's records are not kept alive by the row entries (review fix)", function()
+  -- The row-entry cache (GC 5) must not pin records once their dataset is gone: Lua 5.1 has no
+  -- ephemerons, so an entry that holds its own weak key is never collected.
+  local BT = NS.BrowserTable
+  local savedFilter, savedGroup, savedHist = BT.filter, BT.groupBy, NS.db.global.history
+  BT.filter, BT.groupBy = {}, "none"
+  local probe = setmetatable({}, { __mode = "k" })
+  local old = {}
+  for i = 1, 50 do
+    local r = { ts = i, itemID = i, quality = 2, source = "KILL", char = "A" }
+    old[i], probe[r] = r, true
+  end
+  NS.db.global.history = old
+  BT:BuildDisplayList()
+  old = nil -- luacheck: ignore 311
+  NS.db.global.history = { { ts = 1, itemID = 1, quality = 2, source = "KILL", char = "A" } }
+  BT:BuildDisplayList()
+  collectgarbage("collect"); collectgarbage("collect")
+  local left = 0
+  for _ in pairs(probe) do left = left + 1 end
+  assertEqual(left, 0)
+  BT.filter, BT.groupBy, NS.db.global.history = savedFilter, savedGroup, savedHist
+end)
+
 test("BrowserTable: SortRecords orders by active column, stable on ties", function()
   local BT = NS.BrowserTable
   local recs = {

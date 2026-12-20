@@ -1399,10 +1399,14 @@ end
 -- and the option sets and the storage estimate read only them, but anything that would read the
 -- whole history again (another sort, a delete, another tab's count) is marked and done once the
 -- fight ends, a frame after PLAYER_REGEN_ENABLED, never in it.
-function B:OnHistoryChanged()
+-- `fromLoot` marks the coalesced RECORD_ADDED burst: only that is put off in a fight (when it cannot
+-- go into the list in hand). HISTORY_CHANGED is the player's own delete, blacklist edit or purge,
+-- and repaints at once, in combat too, so a deleted row never stays listed.
+function B:OnHistoryChanged(fromLoot)
   if not (frame and frame:IsShown()) then return end
   local BT = NS.BrowserTable
-  if InCombatLockdown() and not (lastTab == "History" and BT and BT.CanAppend and BT:CanAppend()) then
+  if fromLoot and InCombatLockdown()
+      and not (lastTab == "History" and BT and BT.CanAppend and BT:CanAppend()) then
     B._liveDirty = true
     return
   end
@@ -1417,7 +1421,7 @@ end
 
 --- The repaint a fight put off (OnHistoryChanged), a frame after it ended.
 function B:FlushLive()
-  if B._liveDirty and not InCombatLockdown() then B:OnHistoryChanged() end
+  if B._liveDirty and not InCombatLockdown() then B:OnHistoryChanged(true) end
 end
 
 -- Subscribe once the addon (bus) is available.
@@ -1442,7 +1446,7 @@ function B:Enable()
     -- blacklist edit — a deliberate user action that arrives one at a time and should repaint at
     -- once. Only the automatic, bursty message needs collapsing.
     B.__ev:RegisterMessage(NS.MSG.RECORD_ADDED,
-      NS.Coalesce(function() B:OnHistoryChanged() end, NS.Constants.RECORD_ADDED_COALESCE))
+      NS.Coalesce(function() B:OnHistoryChanged(true) end, NS.Constants.RECORD_ADDED_COALESCE))
     -- The two transitions the General visibility dropdown is about. Only ever HIDES: a window the
     -- setting stops allowing goes away, and one it starts allowing is still the player's to open.
     -- The combat start also ends test mode (preview-mode, options-ui-§15): no sample row may sit

@@ -1400,7 +1400,7 @@ Total.
 - footer: the resize grip sits in the footer's corner, and the right line clears it
 - footer: a locked window's hidden grip gives the right line the plain padding (R9-LH2)
 
-### test_browsertable.lua (80)
+### test_browsertable.lua (81)
 
 - BrowserTable: CellText renders each column
 - BrowserTable: iLvl column shows level only when present
@@ -1410,6 +1410,7 @@ Total.
 - BrowserTable: test data covers every bound state, source, quality, class
 - BrowserTable: Item column falls back to link name then '?'
 - BrowserTable: BuildDisplayList yields one row entry per filtered record
+- BrowserTable: a dropped dataset's records are not kept alive by the row entries (review fix)
 - BrowserTable: SortRecords orders by active column, stable on ties
 - BrowserTable: SetSort toggles direction on same column, resets on new
 - BrowserTable: GroupRecords partitions into headers + rows with counts
@@ -2304,7 +2305,7 @@ Total.
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 - Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
 
-### test_browser_perf.lua (22)
+### test_browser_perf.lua (26)
 
 - Browser perf: a switch to another tab does not rebuild the History table
 - Browser perf: a filter change off History repaints only the active tab
@@ -2318,8 +2319,12 @@ Total.
 - Browser perf: a rebuilt list reuses each row's entry
 - Browser perf: the Insights totals are kept and an append is read on
 - Browser perf: a long Insights read steps, then answers the same totals
+- Browser perf: reordering the AH price priority builds the Insights totals again
+- Browser perf: reordering the AH price priority drops a list sorted by Auction
+- Browser perf: a hidden Insights pane stops the stepped read and paints nothing
 - Browser perf: a loot burst under the stock sort reads only the new rows
 - Browser perf: in combat a change that needs the whole history waits for the fight's end
+- Browser perf: in combat a player's own delete repaints at once (review fix)
 - Browser perf: a search that adds to the last text filters only the rows it kept
 - Browser perf: the suggestions keep their names and narrow by the last text
 - Browser perf: the warm-up reads the store in steps and the first open finds it all
@@ -4065,7 +4070,7 @@ Total.
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 5 |
-| test_browsertable.lua | 80 |
+| test_browsertable.lua | 81 |
 | test_browser_fold.lua | 17 |
 | test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
@@ -4097,7 +4102,7 @@ Total.
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
-| test_browser_perf.lua | 22 |
+| test_browser_perf.lua | 26 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -4173,4 +4178,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3544** |
+| **Total** | **3549** |

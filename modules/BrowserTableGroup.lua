@@ -188,19 +188,28 @@ function BrowserTable:ToggleCollapse(key)
   self:Refresh()
 end
 
--- A record's { kind="row" } entry, made once and kept while the record lives (weak keys), so a
--- rebuilt list allocates no entry per row (PL-R-LootHistory, GC 5). Nothing writes to an entry.
-local ROW_ENTRY = setmetatable({}, { __mode = "k" })
-local function rowEntry(r)
-  local e = ROW_ENTRY[r]
-  if not e then e = { kind = "row", record = r }; ROW_ENTRY[r] = e end
+-- A record's { kind="row" } entry, made once and kept while its dataset lives, so a rebuilt list
+-- allocates no entry per row (PL-R-LootHistory, GC 5). Nothing writes to an entry. The entries are
+-- held per dataset table (the store, a test-mode sample, a simulation's), in a map weak-keyed on
+-- that table: an entry holds its record, and Lua 5.1 has no ephemerons, so a map weak-keyed on the
+-- records themselves would never let one go. A swapped store (Delete, Purge, PruneOld rebuild it)
+-- or a dropped sample takes its entries with it.
+local ENTRIES = setmetatable({}, { __mode = "k" })
+local function entriesFor(records)
+  local map = ENTRIES[records]
+  if not map then map = {}; ENTRIES[records] = map end
+  return map
+end
+local function rowEntry(r, map)
+  local e = map[r]
+  if not e then e = { kind = "row", record = r }; map[r] = e end
   return e
 end
 
 -- Append one { kind="row" } entry per record to `list`.
-local function appendRows(list, records)
+local function appendRows(list, records, map)
   local n = #list
-  for i = 1, #records do list[n + i] = rowEntry(records[i]) end
+  for i = 1, #records do list[n + i] = rowEntry(records[i], map) end
 end
 
 -- Partition records into groups under `groupBy`, in first-seen order. A group sorts by the grouping
@@ -245,9 +254,10 @@ end
 -- The active row sort still holds within each group.
 function BrowserTable:GroupRecords(records)
   local list = {}
+  local map = entriesFor(self:CurrentRecords() or records)
   local groupBy = self.groupBy
   if not groupBy or groupBy == "none" then
-    appendRows(list, records)
+    appendRows(list, records, map)
     return list
   end
   local order = partition(groupBy, records)
@@ -256,7 +266,7 @@ function BrowserTable:GroupRecords(records)
     local collapsed = self.collapsed[g.key] or false
     list[#list + 1] = { kind = "header", key = g.key, label = g.label,
                         count = #g.rows, collapsed = collapsed }
-    if not collapsed then appendRows(list, g.rows) end
+    if not collapsed then appendRows(list, g.rows, map) end
   end
   return list
 end
@@ -316,10 +326,16 @@ local function rowsKey(self)
 end
 
 --- What the list shows besides its rows: the filter's string, the sort, the group mode and order,
---- and the collapsed groups' generation. The auction column's sort reads the preferred price source,
---- a setting, so a settings change while sorted by it drops the list (B:OnSettingsChanged).
+--- and the collapsed groups' generation. The auction column's sort reads the AH price cascade, a
+--- setting the panel reorders in place and a profile switch swaps, so that sort's key carries it.
+local function sortSig(self)
+  local s = tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+  if self.sortKey == "auction" then s = s .. NS.AuctionPrice:PriceSig() end
+  return s
+end
+
 function BrowserTable:ViewKey()
-  return BrowserTable.FilterSig(self.filter) .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+  return BrowserTable.FilterSig(self.filter) .. "|" .. sortSig(self)
     .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
 end
 
@@ -368,12 +384,13 @@ local function appendInto(self, st, records)
   local fresh = NS.Database:QueryList(slice, self.filter)
   local old, out = self.displayList
   if #fresh == 0 then return end
+  local map = entriesFor(records)
   if self.sortAsc then
     out = old
-    for i = 1, #fresh do out[#out + 1] = rowEntry(fresh[i]) end
+    for i = 1, #fresh do out[#out + 1] = rowEntry(fresh[i], map) end
   else
     out = {}
-    for i = #fresh, 1, -1 do out[#out + 1] = rowEntry(fresh[i]) end
+    for i = #fresh, 1, -1 do out[#out + 1] = rowEntry(fresh[i], map) end
     local k = #out
     for i = 1, #old do out[k + i] = old[i] end
   end
@@ -464,7 +481,7 @@ end
 
 -- The view without the search text: the filter's other fields, the sort, the group, the collapses.
 function BrowserTable:RestKey()
-  return BrowserTable.FilterSig(self.filter, "text") .. "|" .. tostring(self.sortKey) .. (self.sortAsc and "+" or "-")
+  return BrowserTable.FilterSig(self.filter, "text") .. "|" .. sortSig(self)
     .. "|" .. tostring(self.groupBy) .. (self.groupAsc == false and "-" or "+") .. "|" .. self.collapseGen
 end
 

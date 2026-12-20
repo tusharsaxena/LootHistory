@@ -152,20 +152,27 @@ first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
 - **Appends are read on, not re-read.** A loot burst under the stock date sort goes into the list in
   hand (`CanAppend`); the storage estimate (`readStorage`), the seven option sets (the distinct-
   values index in `modules/BrowserWidgets.lua`), the Insights totals and `/lh diagnostics`' tallies
-  each read only the rows appended since. In combat a repaint that would read the whole history is
-  put off to 0.1 s after the fight (`B._liveDirty`, `B:FlushLive`).
+  each read only the rows appended since. In combat a loot burst that would read the whole history is
+  put off to 0.1 s after the fight (`B._liveDirty`, `B:FlushLive`); the player's own delete, blacklist
+  edit or purge (`HISTORY_CHANGED`) repaints at once, so a deleted row never stays listed.
+- **What a row is worth is part of the key.** The Insights build and a list sorted by the Auction
+  column are keyed on the AH price cascade (`AuctionPrice:PriceSig`), which the settings panel
+  reorders in place with no message and a profile switch swaps.
 - **The search narrows.** A text that adds to the last one filters the rows the last one kept; the
   suggestions keep their names per filter. The box's debounce (0.15 s) is the library's.
 - **Insights steps.** More than `Analytics.SYNC_ROWS` (4,000) rows go through the library stepper,
   `STEP_ROWS` (1,500) a step, behind the library's loading state ("Reading N of M rows..."); the
-  totals paint once, at the last step. No partial totals are drawn: the cards and charts would
+  totals paint once, at the last step. The count is the whole history's rows (each is read and
+  filtered), not the rows the filter keeps. Hiding the pane stops the read (`OnPaneHidden`); the
+  next ask steps on from the rows already read. No partial totals are drawn: the cards and charts would
   show numbers that move under the player for half a second.
 - **An idle warm-up.** A few seconds after the loading screen, out of combat, once a session
   (`NS.WhenIdle`), a stepper reads the storage estimate, the option sets and History's opening list,
   2,000 rows a step (3.3 ms the largest step offline). The first open then binds: 19 ms offline.
 - **Holdings binds the lines in view** (`HT:BindSlice`), `SLICE_PAD` lines either side.
 - **The other dataset is parked.** Test mode and a simulation swap the rows and back; the live list
-  and option sets wait in a park and come back unread.
+  and option sets wait in a park and come back unread. The list's row entries are kept per dataset
+  table (weak-keyed on it), so a swapped store or a dropped sample takes its entries with it.
 - **The login work waits out a fight.** The 3, 5 and 20 s login deferrals go through
   `NS.AfterOutOfCombat`, which re-arms in combat.
 - **[TIMING] lines.** The window's open and show and every tab switch run through the library's open

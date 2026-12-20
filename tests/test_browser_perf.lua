@@ -391,6 +391,80 @@ case("Browser perf: a long Insights read steps, then answers the same totals", f
   if not ok then error(err, 0) end
 end)
 
+-- Review fixes (PL-R-LootHistory review): a row's value reads the AH price priority, so the kept
+-- totals and a list sorted by Auction are keyed on it; a hidden pane stops the stepped read and its
+-- end paints nothing there.
+local function swapPriority()
+  local AP = NS.AuctionPrice
+  AP:ReconcilePriority()
+  local p = AP:GetPriority()
+  p[1], p[2] = p[2], p[1]
+end
+
+case("Browser perf: reordering the AH price priority builds the Insights totals again", function()
+  NS.State.testRecords = copyRows()
+  wrap(DB, "StatsBegin", "begin")
+  local inst, f = instance(), {}
+  inst:EnsureStats(f)
+  reset()
+  swapPriority()
+  local ok, err = pcall(function()
+    inst:EnsureStats(f)
+    assertEqual(n("begin"), 1, "the totals kept the old price cascade")
+  end)
+  swapPriority()
+  if not ok then error(err, 0) end
+end)
+
+case("Browser perf: reordering the AH price priority drops a list sorted by Auction", function()
+  NS.State.testRecords = copyRows()
+  open()
+  BT.sortKey, BT.sortAsc = "auction", false
+  local ok, err = pcall(function()
+    BT:Refresh()
+    local key = BT:ViewKey()
+    swapPriority()
+    assertTrue(BT:ViewKey() ~= key, "the Auction sort's list kept the old price cascade")
+    swapPriority()
+    BT.sortKey = "qty"
+    local q = BT:ViewKey()
+    swapPriority()
+    assertEqual(BT:ViewKey(), q, "a sort that reads no price moved with the cascade")
+  end)
+  swapPriority()
+  BT.sortKey, BT.sortAsc = "date", false
+  if not ok then error(err, 0) end
+end)
+
+case("Browser perf: a hidden Insights pane stops the stepped read and paints nothing", function()
+  NS.State.testRecords = copyRows()
+  local sync, rowsPer = A.SYNC_ROWS, A.STEP_ROWS
+  A.SYNC_ROWS, A.STEP_ROWS = 2, 2
+  local inst = instance()
+  local shown, painted = true, 0
+  inst.pane = { IsVisible = function() return shown end }
+  inst.content = {}
+  inst.Refresh = function() painted = painted + 1 end
+  local ok, err = pcall(function()
+    assertEqual(inst:EnsureStats({}), nil)
+    assertTrue(inst.stepper:IsRunning())
+    inst:OnPaneHidden()
+    assertTrue(not inst.stepper:IsRunning(), "the read went on behind a hidden pane")
+    local readSoFar = inst._build.n
+    runFrames()
+    assertEqual(inst._build.n, readSoFar, "a canceled read kept reading")
+    -- Shown again, the read picks up where it stopped; hidden before its end, it paints nothing.
+    assertEqual(inst:EnsureStats({}), nil)
+    shown = false
+    runFrames()
+    assertEqual(inst._build.n, 6, "the resumed read did not finish")
+    assertEqual(painted, 0, "the read's end painted a hidden pane")
+  end)
+  A.SYNC_ROWS, A.STEP_ROWS = sync, rowsPer
+  if inst.stepper then inst.stepper:Cancel() end
+  if not ok then error(err, 0) end
+end)
+
 -- ── 7. A loot burst goes into the list in hand; a fight puts the rest off (audit rank 6) ──────
 -- OnHistoryChanged rebuilt the whole list for a burst of a row or two, in combat too. Under the stock
 -- sort the new rows go into the list as it is, filtered alone; anything that would read the whole
@@ -448,7 +522,7 @@ case("Browser perf: in combat a change that needs the whole history waits for th
     BT.sortKey, BT.sortAsc = "qty", false   -- not the stock sort: a burst rebuilds the list
     BT:DropList()
     rows[#rows + 1] = { ts = 1600, char = ME, itemName = "Wool Cloth", quality = 1, itemID = 2592 }
-    B:OnHistoryChanged()
+    B:OnHistoryChanged(true)   -- a loot burst (RECORD_ADDED)
     assertEqual(n("query"), 0, "the list was rebuilt in combat")
     assertTrue(B._liveDirty == true, "the repaint was not put off")
     mocks.InCombatLockdown = saved
@@ -458,6 +532,27 @@ case("Browser perf: in combat a change that needs the whole history waits for th
   end)
   mocks.InCombatLockdown = saved
   BT.sortKey, BT.sortAsc = "date", false
+  if not ok then error(err, 0) end
+end)
+
+case("Browser perf: in combat a player's own delete repaints at once (review fix)", function()
+  local rows = copyRows()
+  NS.State.testRecords = rows
+  open()
+  local mocks = T.mocks
+  local saved = mocks.InCombatLockdown
+  mocks.InCombatLockdown = function() return true end
+  local ok, err = pcall(function()
+    BT:Refresh()
+    reset()
+    table.remove(rows, 1)
+    DB:FireHistoryChanged()
+    B:OnHistoryChanged()   -- HISTORY_CHANGED: a delete, a blacklist edit
+    assertEqual(n("query"), 1, "the player's delete waited for the fight's end")
+    assertTrue(not B._liveDirty, "the delete left the repaint put off")
+    assertEqual(BT.matchCount, 5)
+  end)
+  mocks.InCombatLockdown = saved
   if not ok then error(err, 0) end
 end)
 

@@ -43,6 +43,7 @@ local CARD_DEFS = {
 function Analytics:Attach(pane)
   if self.pane then return end
   self.pane = pane
+  if pane.HookScript then pane:HookScript("OnHide", function() Analytics:OnPaneHidden() end) end
 
   -- No charts without the library: self.content stays nil, so Refresh, Layout and Reskin do nothing.
   if not Analytics._chartsLib then
@@ -134,7 +135,8 @@ Analytics.STEP_ROWS = 1500
 local function buildFor(self, filter)
   local DB = NS.Database
   local records = DB:ActiveHistory()
-  local sig = tostring(records) .. "|" .. NS.BrowserTable.FilterSig(filter)
+  -- A row's value reads the AH price cascade (Util.RecordValue), so the build is keyed on it too.
+  local sig = tostring(records) .. "|" .. NS.BrowserTable.FilterSig(filter) .. "|" .. NS.AuctionPrice:PriceSig()
   local _, base, amend = DB:Rev()
   local S = self._build
   if S and S.sig == sig and S.base == base and S.amend == amend and S.n <= #records then return S end
@@ -173,7 +175,7 @@ function Analytics:EnsureStats(filter)
   if remaining > Analytics.SYNC_ROWS then
     self.stepper = self.stepper or NS.NewStepper({ name = "LootHistory.Insights",
       step = function() return step(self) end,
-      onDone = function() self:Refresh() end })
+      onDone = function() if self.pane and self.pane:IsVisible() then self:Refresh() end end })
     if self.stepper and self.stepper:Start() then
       local ls = loading(self)
       if ls then ls:Show(progressText(S)) end
@@ -191,6 +193,13 @@ function Analytics:_StepBuild() return step(self) end
 
 --- Forget the kept build: a setting that moves a row's value (the preferred price source) does.
 function Analytics:DropStats() self._build = nil end
+
+--- The pane went away (the window closed or folded, another tab picked): a stepped read stops
+--- (performance-§13, stepped work stops on hide). The build keeps the rows it read, so the next
+--- EnsureStats steps on from there.
+function Analytics:OnPaneHidden()
+  if self.stepper then self.stepper:Cancel() end
+end
 
 function Analytics:Refresh()
   if not self.content then return end
