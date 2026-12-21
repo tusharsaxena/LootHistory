@@ -2,6 +2,9 @@
 -- backdrops and NineSlice pieces that remember how they were painted, for a suite that asserts a skin.
 -- Revision 44 adds the StatusBar family (below), for the skin's bar-texture primitive.
 -- Revision 45: SetTextColor given no alpha keeps the alpha the string already had, as the client does.
+-- Revision 79 (LibKa0s#143 item 3): mask textures. A frame answers CreateMaskTexture, a Texture
+-- AddMaskTexture, RemoveMaskTexture, GetNumMaskTextures and GetMaskTexture, and the survey names a
+-- texture's masks, so a masked bead (Quick Comms' dial slice) builds on a recorded frame.
 --
 -- Returns an INSTALLER, called on a finished mock, which returns its RESTORE:
 --
@@ -31,6 +34,8 @@
 --
 --   CreateTexture(name, layer, template, sublevel)   a NEW Texture region owned by the frame
 --   CreateFontString(name, layer, template)          a NEW FontString region owned by the frame
+--   CreateMaskTexture(name, layer, template, sublevel)   a NEW MaskTexture region owned by the
+--                                                    frame (revision 79)
 --   GetRegions() / GetNumRegions()                   those regions, in creation order
 --   GetChildren() / GetNumChildren()                 every recorded frame whose raw `__parent` is
 --                                                    this frame, in creation order (so the layer
@@ -67,11 +72,20 @@
 -- SetAtlas(name, true) sizes the region from the base's fixture (M.__atlasSizes) and records the
 -- name in `__atlas`, the field the base's own frames record it in.
 --
+-- A MASKTEXTURE (revision 79) answers what a Texture answers (SetTexture with its wrap modes, the
+-- atlas, points and size, Show and Hide) and is listed by GetRegions, but is not a Texture to
+-- IsObjectType and takes no mask itself. A Texture holds its masks in the order added:
+-- AddMaskTexture(mask) adds one once (a second add of the same mask changes nothing, and anything
+-- but a MaskTexture raises, as in the client), RemoveMaskTexture(mask) drops it (one it does not
+-- hold changes nothing), GetNumMaskTextures() and GetMaskTexture(i) read them back. A FontString
+-- takes no mask.
+--
 -- THE SURVEY. M.__paint(obj) -> a fresh table of what was painted on a region or a recorded frame:
 -- kind, frameType, template, shown, alpha, layer, sublevel, color, vertex, gradient, texture, atlas,
 -- texCoord, desaturated, blend, text, textColor, font, fontObject, shadowOffset, shadowColor,
--- backdrop, backdropColor, backdropBorderColor, and for a StatusBar statusBarTexture (the fill's
--- file) and statusBarColor (nil where nothing was painted; kind is "Frame" for a frame).
+-- backdrop, backdropColor, backdropBorderColor, for a StatusBar statusBarTexture (the fill's
+-- file) and statusBarColor, and for a masked Texture masks, a copy of its list (revision 79) (nil
+-- where nothing was painted; kind is "Frame" for a frame).
 
 local NINE_SLICE_KEYS = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
                           "TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "Center" }
@@ -82,7 +96,7 @@ local NINE_SLICE_TEMPLATES = {
   InsetFrameTemplate = true, TooltipBackdropTemplate = true,
 }
 
-local FRAME_METHODS = { "CreateTexture", "CreateFontString", "GetRegions", "GetNumRegions",
+local FRAME_METHODS = { "CreateTexture", "CreateFontString", "CreateMaskTexture", "GetRegions", "GetNumRegions",
                         "GetChildren", "GetNumChildren", "SetBackdrop", "GetBackdrop",
                         "SetBackdropColor", "GetBackdropColor", "SetBackdropBorderColor",
                         "GetBackdropBorderColor", "SetAlpha", "GetAlpha", "__paintRegions",
@@ -190,6 +204,40 @@ function TEXTURE:SetTexelSnappingBias(x) self.__texelBias = x end
 function TEXTURE:SetRotation(r) self.__rotation = r end
 function TEXTURE:GetRotation() return self.__rotation or 0 end
 
+-- ── a Texture's masks (revision 79) ─────────────────────────────────────────────────────────
+
+local MASKS = {}
+
+local function isMask(m)
+  return type(m) == "table" and rawget(m, "__kind") == "MaskTexture"
+end
+
+function MASKS:AddMaskTexture(mask)
+  if not isMask(mask) then
+    error("testkit: AddMaskTexture takes a MaskTexture (frame:CreateMaskTexture), as in the client", 2)
+  end
+  local list = rawget(self, "__masks") or {}
+  for _, m in ipairs(list) do if m == mask then return end end
+  list[#list + 1] = mask
+  self.__masks = list
+end
+function MASKS:RemoveMaskTexture(mask)
+  local list = rawget(self, "__masks")
+  if not list then return end
+  for i, m in ipairs(list) do
+    if m == mask then table.remove(list, i); break end
+  end
+  if #list == 0 then self.__masks = nil end
+end
+function MASKS:GetNumMaskTextures()
+  local list = rawget(self, "__masks")
+  return list and #list or 0
+end
+function MASKS:GetMaskTexture(i)
+  local list = rawget(self, "__masks")
+  return list and list[i] or nil
+end
+
 -- ── FontString ──────────────────────────────────────────────────────────────────────────────
 
 local FONTSTRING = {}
@@ -241,10 +289,10 @@ function FONTSTRING.GetStringWidth(_) return 0 end
 function FONTSTRING.GetStringHeight(_) return 0 end
 function FONTSTRING.GetUnboundedStringWidth(_) return 0 end
 
-local function regionMeta(own)
+local function regionMeta(own, extra)
   return {
     __index = function(_, key)
-      local m = own[key] or COMMON[key]
+      local m = own[key] or (extra and extra[key]) or COMMON[key]
       if m then return m end
       if type(key) == "string" and key:match("^%u") then
         error("testkit: a region has no " .. key .. " -- model it in testkit/mock_paint.lua if "
@@ -255,7 +303,8 @@ local function regionMeta(own)
   }
 end
 
-local META = { Texture = regionMeta(TEXTURE), FontString = regionMeta(FONTSTRING) }
+local META = { Texture = regionMeta(TEXTURE, MASKS), FontString = regionMeta(FONTSTRING),
+               MaskTexture = regionMeta(TEXTURE) }
 
 local function newRegion(sizes, owner, kind, name, layer, template, sublevel)
   local r = setmetatable({
@@ -340,6 +389,9 @@ local function decorate(f, frames, sizes)
   rawset(f, "CreateFontString", function(self, name, layer, template)
     return newRegion(sizes, self, "FontString", name, layer, template)
   end)
+  rawset(f, "CreateMaskTexture", function(self, name, layer, template, sublevel)
+    return newRegion(sizes, self, "MaskTexture", name, layer, template, sublevel)
+  end)
   rawset(f, "GetRegions", function(self) return unpack(rawget(self, "__paintRegions")) end)
   rawset(f, "GetNumRegions", function(self) return #rawget(self, "__paintRegions") end)
   rawset(f, "GetChildren", function(self) return unpack(childrenOf(frames, self)) end)
@@ -378,6 +430,8 @@ local function survey(obj)
   for key, field in pairs(SURVEY) do out[key] = rawget(obj, field) end
   out.kind = out.kind or "Frame"
   out.alpha = out.alpha or 1
+  local masks = rawget(obj, "__masks")
+  if masks then out.masks = { unpack(masks) } end
   local fill = rawget(obj, "__barFill")
   if fill then
     out.statusBarTexture = rawget(fill, "__texture")

@@ -86,6 +86,9 @@ if not lib then
     -- without the library, so a view switch just runs its function and there is nothing kept to forget.
     ViewSwitch = function(ctx, fn) if type(fn) == "function" then return fn(ctx) end end,
     ForgetTabs = noop,
+    -- O.KeepProbe (LibKa0s v1.138.0, OptionsTabbed 5, LibKa0s#160): a kept body's draw-time probe.
+    -- Nothing is kept without the library, so there is nothing to probe.
+    KeepProbe = noop,
     PatchAlwaysShowScrollbar = noop,
     LSMValues = function() return function() return {} end end,
     __pages = function() return {} end,

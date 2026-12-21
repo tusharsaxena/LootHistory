@@ -71,7 +71,9 @@ if not lib then return end
 -- side, and an owned list's is edged in `icon.outline` (edgeIcon).
 -- Minor 8 (SF1-L1 of Ka0sAddonsCommonTasks docs/2026-11-06-REVENDOR_LIBKA0S_V1_89): the list's edge is
 -- one physical pixel at any UI scale, as the box's is (Widgets minor 24's lib.__pixelEdged).
-local AUTOCOMPLETE_MINOR = 8
+-- Minor 9 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10): the
+-- row icon's crop reads Core's ICON_CROP, 0.08 a side, where it was 0.07.
+local AUTOCOMPLETE_MINOR = 9
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsDragHandle.lua is.
 if lib.__autocompleteMinor and lib.__autocompleteMinor >= AUTOCOMPLETE_MINOR
   and lib.__autocompleteShellMinor == lib.MINOR then return end
@@ -84,8 +86,10 @@ lib.MODULES.WidgetsAutocomplete = AUTOCOMPLETE_MINOR
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local min, max = math.min, math.max
 -- The icon rule (docs/api/README.md's *Icon art*): every row's icon art cropped this much a side,
--- and an owned list's edged in the window outline, 1 px (S.IconBorder with no `hud`).
-local ICON_CROP = 0.07
+-- and an owned list's edged in the window outline, 1 px (S.IconBorder with no `hud`). The crop is
+-- Core's ICON_CROP (CoreIcon.lua, 0.08); 0.08 itself under a Core that predates it.
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
 local ICON_EDGE = { fromSkin = true }
 
 --- The list's published chrome and timing. READ, never restated. BORDER and BG are the house flat

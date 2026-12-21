@@ -8,7 +8,9 @@
 -- for the session before it writes, once, and not a second time when logging is already on (kit
 -- revision 34, debug-logging-§14 at v2.71.0), or, for an addon whose descriptor opts out, leaves it
 -- off; that both markers carry the addon's brand and the end marker counts the lines between them;
--- and that `debug diag`, `diag` and any name this addon retired do not run it. What one report
+-- and that `debug diag`, `diag` and any name this addon retired do not run it. A console that steps
+-- its reports (`stepReports = true`) is drained after every dispatch before the buffer is read (kit
+-- revision 81, LibKa0s#154), so the cases hold whether the host opted in or not. What one report
 -- writes is the library's own suite's business (LibKa0s `tests/test_debuglog_diagnostics.lua`);
 -- the addon's own suite adds its domain sections.
 --
@@ -131,10 +133,20 @@ local function fresh()
   return checkFacts()
 end
 
---- Dispatch `line` and answer whether it wrote exactly one new report.
+--- Write now whatever a stepped report still has to come (kit revision 81, LibKa0s#154). On a
+--- console whose descriptor sets `stepReports = true` a long report, the diagnostics report from
+--- DebugLogDiagnostics 19 included, writes its first line in the verb's frame and the rest a step a
+--- frame; the instance's private `__flushReport` writes the rest at once, as Copy does. A console
+--- from a LibKa0s without it has nothing to drain.
+local function drain(D)
+  if type(D.__flushReport) == "function" then D.__flushReport() end
+end
+
+--- Dispatch `line`, drain the steps, and answer whether it wrote exactly one new report.
 local function runs(D, line)
   local before = #begins(D)
   facts.dispatch(line)
+  drain(D)
   return #begins(D) == before + 1
 end
 
@@ -165,6 +177,7 @@ end)
 test("diagnostics contract: both markers carry the brand and the end counts the report", function()
   local D = fresh()
   facts.dispatch("diagnostics")
+  drain(D)
   local at = begins(D)
   Kit.assertTrue(#at > 0, "the begin marker reads `" .. BEGIN .. "`")
   local first = at[#at]
@@ -181,6 +194,7 @@ test("diagnostics contract: the report appends after what the console already ho
   local probe = "diagnostics-contract probe line"
   D:Add("Probe", probe)
   facts.dispatch("diagnostics")
+  drain(D)
   -- red under: a report that calls Clear() before it writes
   local kept
   for i, line in ipairs(D.buffer) do

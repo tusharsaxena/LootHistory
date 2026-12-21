@@ -127,7 +127,10 @@ if not lib then return end
 -- HEADER_STRINGS gains MODE_TEST and MODE_SIM.
 -- Minor 7 (R8B-LK1, the owner's ruling of 2026-12-16): the fold keeps a locked Core grip hidden
 -- on expand when the host passes no `gripShown`, and marks `grip.__folded` for its Sync.
-local HEADER_MINOR = 7
+-- Minor 8 (IR-LK-140, LibKa0s#140): the word keeps its room after a title S.Header or S.TitleBar
+-- laid (Skin:RelayTitle's tail), so the bounded title is sized to its text and the word follows it.
+-- Then (IR-LK-143, LibKa0s#143 item 2, same minor): under a skin owner the word wears S.Font(fs, "title").
+local HEADER_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__headerMinor and lib.__headerMinor >= HEADER_MINOR
   and lib.__headerShellMinor == lib.MINOR then return end
@@ -794,9 +797,9 @@ local function markerParent(fold, m, anchor)
   return parent
 end
 
---- The anchor's font, copied once, unless the host named a template.
-local function markerFont(fs, m, anchor)
-  if type(m.font) == "string" or not anchor or type(anchor.GetFont) ~= "function" then return end
+--- The anchor's font, copied once, unless the host named a template or a skin owner paints the word.
+local function markerFont(fs, m, anchor, skinned)
+  if skinned or type(m.font) == "string" or not anchor or type(anchor.GetFont) ~= "function" then return end
   local path, size, flags = anchor:GetFont()
   if type(path) == "string" and type(size) == "number" then fs:SetFont(path, size, flags) end
 end
@@ -810,19 +813,30 @@ local function markerPlace(fold, fs, m, anchor)
   end
 end
 
---- A skin switch repaints the word in the new skin's strip color (the kind it last showed).
-local function markerSkin(fold, fs, m)
+--- The skin owner the word follows, and its Skin, or nil when the owner is not one.
+local function markerOwner(fold, m)
   local owner = m.owner or fold.spec.owner
   local Skin = lib.__skinOf and lib.__skinOf(owner)
-  if Skin and lib.__onSkin then
+  if Skin then return owner, Skin end
+  return nil
+end
+
+--- Under a skin owner: the title role's face and size, no color (S.Font(fs, "title"), recorded, so
+--- a switch replays it), and on a switch the new skin's strip color (the kind it last showed).
+local function markerSkin(fold, fs, m)
+  local owner, Skin = markerOwner(fold, m)
+  if not Skin then return end
+  local S = type(Skin.For) == "function" and Skin:For(owner)
+  if S and type(S.Font) == "function" then S.Font(fs, "title") end
+  if lib.__onSkin then
     lib.__onSkin(Skin, owner, fs, function(t, o) if fold.__markerKind then paintWord(t, o, fold.__markerKind) end end)
   end
 end
 
 --- The word's FontString, built once: on `m.parent`, else the anchor's parent, else the frame; in
 --- `m.font` (a template) when the host names one, else the anchor's font when it answers one, else
---- GameFontNormal (LibKa0s#143). A host `place(fs, host)` anchors it; else LEFT at the anchor's
---- RIGHT + `gap` (default 8).
+--- GameFontNormal (LibKa0s#143), under a skin owner the title role over that template (markerSkin).
+--- A host `place(fs, host)` anchors it; else LEFT at the anchor's RIGHT + `gap` (default 8).
 local function markerString(fold, m)
   local fs = fold.__marker
   if fs then return fs end
@@ -830,12 +844,30 @@ local function markerString(fold, m)
   local parent = markerParent(fold, m, anchor)
   if type(parent.CreateFontString) ~= "function" then return nil end
   fs = parent:CreateFontString(nil, "OVERLAY", type(m.font) == "string" and m.font or "GameFontNormal")
-  markerFont(fs, m, anchor)
+  markerFont(fs, m, anchor, markerOwner(fold, m) ~= nil)
   markerPlace(fold, fs, m, anchor)
   fs:Hide()
   fold.__marker = fs
   markerSkin(fold, fs, m)
   return fs
+end
+
+--- The word's room after a title the Skin laid (minor 8): the gap and the word's width while it
+--- shows, else 0, read by Skin:RelayTitle on every lay. Not under a host `place`, which owns the word.
+local function tellTitle(fold, m)
+  if type(m.place) == "function" or not LibStub then return end
+  local Skin = LibStub("LibKa0s-Skin-1.0", true)
+  local anchor = Skin and type(Skin.RelayTitle) == "function" and anchorOf(fold, m)
+  if not anchor then return end
+  fold.__tail = fold.__tail or function()
+    local fs = fold.__marker
+    if not fold:MarkerShown() then return 0 end
+    local get = fs.GetUnboundedStringWidth or fs.GetStringWidth
+    local w = type(get) == "function" and get(fs) or 0
+    if secret(w) or type(w) ~= "number" then w = 0 end
+    return (type(m.gap) == "number" and m.gap or 8) + w
+  end
+  Skin:RelayTitle(anchor, fold.__tail)
 end
 
 --- `spec.marker.strips`: one frame or a list; hidden while folded.
@@ -856,6 +888,7 @@ function FOLD:RefreshMarker()
   if not kind then
     self.__markerKind = nil
     if self.__marker then self.__marker:Hide() end
+    tellTitle(self, m)
     return false
   end
   local fs = markerString(self, m)
@@ -864,6 +897,7 @@ function FOLD:RefreshMarker()
   fs:SetText(modeWord(self, m, kind))
   paintWord(fs, m.owner or self.spec.owner, kind)
   fs:Show()
+  tellTitle(self, m)
   return true
 end
 
@@ -945,7 +979,8 @@ function FOLD:ExpandedHeight() return self.__expanded end
 ---                         -> string (a flavor: SAMPLE, PREVIEW; default MODE_TEST / MODE_SIM);
 ---                         strips = a frame or a list; gap (default 8); place = fn(fs, host), anchoring
 ---                         the word itself; parent (default the anchor's parent); font (a template;
----                         wins when given, else the anchor's own font); owner (default spec.owner)
+---                         wins when given, else the anchor's own font; a skin owner's title role
+---                         over it, or GameFontNormal); owner (default spec.owner)
 ---
 --- @param frame table  the window
 --- @param spec table

@@ -48,7 +48,12 @@ if not lib then return end
 -- runs in idle time, a few seconds after login and a few faces a frame, through LibKa0s-Stepper-1.0's
 -- idle queue; a panel shown before that starts the stepped preload instead of loading every face in
 -- its own frame (the foot of the file).
-local SCROLL_MINOR = 14
+-- Minor 15 (LibKa0s#160, IR-LK-160 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140): a skin
+-- change counts itself (`O.__skinGen`) and its deferred re-render runs as a view switch on every page
+-- (O.ViewSwitch(nil, ...), OptionsTabbed minor 5), so kept tab bodies survive it, their AceGUI rows
+-- painted again; the draw-time token reads (O.__chromeAway, O.__hoverArt) count themselves
+-- (`O.__skinReads`), so a body that read the skin for itself is built anew instead.
+local SCROLL_MINOR = 15
 -- Paired on the SHELL's minor as well as this file's own. The scroll counter alone is not enough:
 -- two vendored copies can ship the same scroll minor over different Options.lua minors, and then
 -- the higher shell wins the LibStub race while the first-loaded copy's patch stays attached to it.
@@ -499,10 +504,13 @@ function lib.__AttachScroll(O, d)
   local renderPending = false
   local function rerender()
     renderPending = false
-    if O.RefreshAllPanels then O.RefreshAllPanels() end
+    if not O.RefreshAllPanels then return end
+    -- Minor 15: a view switch on every page, so a kept tab body is re-shown and painted again.
+    if O.ViewSwitch then O.ViewSwitch(nil, O.RefreshAllPanels) else O.RefreshAllPanels() end
   end
 
   local function onLooks()
+    O.__skinGen = (O.__skinGen or 0) + 1   -- minor 15: what a kept body compares
     -- The panel exception on: every chrome target this owner's skin painted goes back first.
     if not lib.__chromeSkin(owner) then lib.__chromeRelease(owner) end
     for panel in pairs(pages) do pcall(paintPage, owner, panel) end
@@ -527,6 +535,7 @@ function lib.__AttachScroll(O, d)
 
   --- lib.__chromeAway for this instance's owner: the facade wherever the chrome is skinned.
   function O.__chromeAway()
+    O.__skinReads = (O.__skinReads or 0) + 1   -- minor 15: a draw that read the skin itself
     if not O.__chromeSkin() then return nil end
     return lib.__chromeAway(owner)
   end
@@ -560,6 +569,7 @@ function lib.__AttachScroll(O, d)
     if type(tex) ~= "table" or type(tex.GetObjectType) ~= "function" then return end
     local ok, kind = pcall(tex.GetObjectType, tex)
     if not ok or kind ~= "Texture" then return end
+    if not back then O.__skinReads = (O.__skinReads or 0) + 1 end   -- minor 15
     local S = not back and O.__chromeSkin() or nil
     local c = S and type(S.Token) == "function" and S.Token("list.hoverArt") or nil
     local tinted = type(c) == "table" and c[1] ~= nil

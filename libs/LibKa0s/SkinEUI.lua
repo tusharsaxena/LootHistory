@@ -68,7 +68,10 @@ if not lib then return end   -- the shell refused (no Core, or below its floor):
 -- a Checkbox hands EllesmereUI `borderInset` (a number) and `hover` (a number, or `true` as
 -- EllesmereUI's own 0.18 alpha), the two keys its Checkbox reads beside `stockCheck`, so a box
 -- smaller than its button wears EllesmereUI's border on the box and not on the button's edge.
-local EUI_MINOR = 5
+-- Minor 6 (IR-LK-143 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#143 item 2): a
+-- Font call naming a role (`S.Font(fs, "title")`, SkinPaintExtras minor 20) takes the library's
+-- technique, from the tokens EllesmereUI drives; EllesmereUI's Font would read the role as a color.
+local EUI_MINOR = 6
 if lib.__euiMinor and lib.__euiMinor >= EUI_MINOR
   and lib.__euiShellMinor == lib.MINOR then return end
 lib.__euiMinor      = EUI_MINOR
@@ -288,12 +291,18 @@ local function remapped(opts)
     and type(opts.tokens) == "table" and next(opts.tokens) ~= nil
 end
 
+--- True for S.Font naming a role (`S.Font(fs, "title")`, SkinPaintExtras minor 20, LibKa0s#143):
+--- EllesmereUI's Font takes a color there and has no title face, so the library paints it (minor 6).
+local function roleFont(name, first)
+  return name == "Font" and type(first) == "string"
+end
+
 --- One EllesmereUI call for `owner`: recorded, the options stripped, under pcall. A shared target,
 --- a call that remaps a slot, or an owner EllesmereUI stopped painting, takes the library's
 --- technique instead.
 local function euiCall(name)
   return function(owner, target, ...)
-    if isShared(target) or lib.euiRefused[owner] or remapped((...)) then
+    if isShared(target) or lib.euiRefused[owner] or remapped((...)) or roleFont(name, (...)) then
       local fn = lib.prim[name]
       if fn then return fn(owner, target, ...) end
       return

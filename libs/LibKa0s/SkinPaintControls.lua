@@ -94,7 +94,10 @@ if lib.__paintShellMinor ~= lib.MINOR or not lib.__P then return end   -- no hel
 -- Minor 21 (FB-LK-02 of Ka0sAddonsCommonTasks docs/2026-11-24-FEEDBACK_BATCH, the owner's O2): a
 -- disabled primary Button paints the plain `btn.*` box under `text.disabled`, as a disabled normal
 -- button does, unless the host remapped its own `bg`; enabled again it is a primary.
-local CONTROLS_MINOR = 21
+-- Minor 22 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10):
+-- S.IconBorder's default zoom and S.SquareIcon's `opts.crop` read Core's `ICON_CROP` (0.08), where
+-- they hard-coded 0.07 and 0.08. The zoom still only tightens, so a host's 0.10 stands and a 0.07 rises.
+local CONTROLS_MINOR = 22
 if lib.__controlsMinor and lib.__controlsMinor >= CONTROLS_MINOR
   and lib.__controlsShellMinor == lib.MINOR then return end
 lib.__controlsMinor      = CONTROLS_MINOR
@@ -104,6 +107,11 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.SkinPaintControls = CONTROLS_MINOR
 
 local prim, P = lib.prim, lib.__P
+
+-- The icon crop every game icon art takes (CoreIcon.lua's ICON_CROP, 0.08), read once: a Core without
+-- CoreIcon.lua is an older copy, and 0.08 is the ruling it predates.
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
 local rgba = P.rgba
 -- SkinPaint minor 13's P.color; the opaque three-number call before it.
 local paintColor = P.color or function(obj, method, c) return obj[method](obj, P.rgb(c)) end
@@ -782,7 +790,7 @@ prim.PageButton = function(owner, btn, dir, opts)
 end
 
 --- S.SquareIcon(frame, opts): an icon button. `opts.crop` trims the icon art's built-in border
---- (`opts.icon`, else `frame.icon` / `frame.Icon`, to .08-.92); a 1 UI unit edge on the holder in
+--- (`opts.icon`, else `frame.icon` / `frame.Icon`, Core's ICON_CROP a side, 0.08); a 1 UI unit edge on the holder in
 --- `icon.outline`, else `icon.border` (R4-L3; every shipped skin sets both). Draws no Media icon.
 prim.SquareIcon = function(owner, frame, opts)
   if not P.isFrame(frame) then return end
@@ -790,7 +798,7 @@ prim.SquareIcon = function(owner, frame, opts)
   opts = type(opts) == "table" and opts or {}
   local icon = P.isTexture(opts.icon) and opts.icon or P.field(frame, "icon", "Texture")
     or P.field(frame, "Icon", "Texture")
-  if icon and opts.crop then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+  if icon and opts.crop then icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP) end
   local T = P.T(owner)
   P.edges(rec, frame, T["icon.outline"] or T["icon.border"], "flat", 1)
 end
@@ -849,8 +857,9 @@ end
 -- Texture handed in, else `opts.icon`, else `frame.icon` / `frame.Icon`; a frame with none is left,
 -- never a region guessed at. Its coords are saved once and given back by P.unpaint. The zoom only
 -- tightens (R3-FIX): each side takes the larger of `z` and the inset the icon already shows, so a
--- host's tighter crop (S.SquareIcon's 0.08) stands, through every replay.
-local ICON_ZOOM = 0.07
+-- host's tighter crop (a player's 0.10) stands, through every replay. The default is Core's ICON_CROP
+-- (0.08, minor 22), so a host's looser 0.07 rises to it.
+local ICON_ZOOM = ICON_CROP
 
 local function zoomIcon(rec, frame, opts)
   if opts.zoom == false then return end
@@ -870,7 +879,7 @@ end
 --- `opts.fromSkin = true` (minor 9, LK-04) it is the skin's outline, 1 px in every skin since R3-L3,
 --- and `opts.size` is not read. A skin with neither token draws its `divider`, else its body text
 --- at 0.4. The icon (the Texture itself, `opts.icon`, else `frame.icon` / `frame.Icon`) is zoomed to
---- texcoords 0.07..0.93; `opts.zoom` sets another inset, `false` leaves the coords alone. `frame` may
+--- Core's ICON_CROP a side (0.08, minor 22); `opts.zoom` sets another inset, `false` leaves the coords alone. `frame` may
 --- be a Texture (minor 15): the edge hangs on a plain child of its parent (textureHolder), shown and
 --- hidden with the Texture. `opts.hud = true` (minor 17) draws the HUD's `icon.border` in place of
 --- `icon.outline`, for an icon on a HUD rather than in a window; it is recorded with the call, so a

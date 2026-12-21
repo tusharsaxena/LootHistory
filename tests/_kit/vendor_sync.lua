@@ -89,6 +89,22 @@
 -- icons line: only a Callout consumer with a bundled voice needs a pack, and no earlier tag carried
 -- the folder, so there is no transition to keep green. A pack is checked against the TAG's folders.
 --
+-- THE THIRD CARVE-OUT, AND THE FIRST OF CODE: the WoW Forever data files (kit revision 80,
+-- `library-stack-§7` *The Forever data opt-in* from standard v2.137.0, LibKa0s#153). From LibKa0s
+-- v1.138.0 `ForeverDB.lua`, `Recipes.lua` and their data load from a second aggregate,
+-- `LibKa0sForever.xml`, and a consumer declares whether it keeps them on one line under its
+-- `LibKa0s sounds:` line (under the `LibKa0s icons:` line where there is no sounds line):
+--
+--   LibKa0s forever: yes.                        -- keep LibKa0sForever.xml and every file it lists
+--   LibKa0s forever: no.                         -- ship none of them
+--
+-- NO LINE MEANS NO, as for sounds. With `no` the gate holds `libs/LibKa0s/` to having none of the
+-- files the TAG's `LibKa0sForever.xml` names, nor that file, and no root `.toc` may list
+-- `libs\LibKa0s\LibKa0sForever.xml`; with `yes` the files are compared like any other and every root
+-- `.toc` lists that path on the line directly after `libs\LibKa0s\LibKa0s.xml`. A tag that carries no
+-- `LibKa0sForever.xml` (every tag before v1.138.0) has nothing to carve, so the line changes nothing
+-- there.
+--
 -- USAGE, from a consuming `tests/test_vendor_sync.lua`:
 --
 --   local VendorSync = dofile("tests/_kit/vendor_sync.lua")
@@ -115,9 +131,11 @@ local DEFAULT_PAIRS = {
     local_  = "libs/LibKa0s",
     label   = "the library repo",
     -- The two subfolders held to a declaration rather than copied whole: the `LibKa0s icons:`
-    -- line's (kit revision 40) and the `LibKa0s sounds:` line's (kit revision 55).
+    -- line's (kit revision 40) and the `LibKa0s sounds:` line's (kit revision 55). And the
+    -- aggregate whose files the `LibKa0s forever:` line keeps or prunes (kit revision 80).
     icons   = "media/icons",
-    sounds  = "media/sounds" },
+    sounds  = "media/sounds",
+    forever = "LibKa0sForever.xml" },
   -- Markdown included in the compared file set: the file that actually diverged in
   -- this collection WAS a README, so a check restricted to *.lua would have caught
   -- nothing.
@@ -524,6 +542,146 @@ function VendorSync.requiredSounds(decl, cat, paths)
     return want, unknown
 end
 
+-- ── the Forever declaration (kit revision 80) ─────────────────────────────────────────────────
+--
+-- The third carve-out (`library-stack-§7`, *The Forever data opt-in*, standard v2.137.0; LibKa0s#153,
+-- ruling R13 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/): the files only a WoW
+-- Forever data consumer reads, listed by the payload's second aggregate. One line, `yes.` or `no.`,
+-- under the sounds line, or under the icons line where there is no sounds line. NO LINE MEANS NO.
+-- Pure functions, published so `tools/prune-icons.lua` reads the line and the aggregate with this
+-- code.
+
+local DEFAULT_FOREVER_PATTERN = "^[%s%-%*]*LibKa0s forever:%s*(.-)%s*$"
+
+--- Parse a Forever declaration's body (everything after `LibKa0s forever:`) into
+--- `{ mode = "yes" }` or `{ mode = "no" }`, or nil and the reason it is malformed.
+function VendorSync.parseForeverLine(body)
+    local s = tostring(body or ""):match("^%s*(.-)%s*$")
+    if s:sub(-1) ~= "." then
+        return nil, "the `LibKa0s forever:` line must end with a period: write `yes.` or `no.`"
+    end
+    s = s:sub(1, -2):match("^(.-)%s*$")
+    if s == "yes" or s == "no" then return { mode = s } end
+    return nil, ("the `LibKa0s forever:` line says `%s`: write `yes.` (the addon reads "
+        .. "LibKa0s-ForeverDB-1.0 or LibKa0s-Recipes-1.0) or `no.`"):format(s)
+end
+
+--- Find and parse the Forever declaration in a provenance document's text.
+---
+--- Returns `decl` (see parseForeverLine); with NO `LibKa0s forever:` line at all that is
+--- `{ mode = "no", implicit = true }`, never nil. Returns `nil, reason` when the line is malformed,
+--- declared twice, or not the first non-blank line after the `LibKa0s sounds:` line (after the
+--- `LibKa0s icons:` line where the document carries no sounds line, which must then exist).
+---
+--- opts: `iconsPattern`, `soundsPattern`, `foreverPattern` (the DEFAULT_* patterns).
+function VendorSync.foreverDeclaration(doc, opts)
+    opts = opts or {}
+    local marker = opts.foreverPattern or DEFAULT_FOREVER_PATTERN
+    local lines, found, soundsAt = scanDoc(doc, marker, opts.soundsPattern or DEFAULT_SOUNDS_PATTERN)
+    if #found == 0 then return { mode = "no", implicit = true } end
+    if #found > 1 then
+        return nil, ("the `LibKa0s forever:` line appears %d times (lines %s); declare once")
+            :format(#found, table.concat(found, ", "))
+    end
+    local at, above, aboveName = found[1], soundsAt, "`LibKa0s sounds:`"
+    if not above then
+        local _, _, iconsAt = scanDoc(doc, marker, opts.iconsPattern or DEFAULT_ICONS_PATTERN)
+        above, aboveName = iconsAt, "`LibKa0s icons:`"
+    end
+    if nextNonBlank(lines, above) ~= at then
+        return nil, ("the `LibKa0s forever:` line (line %d) must sit directly under the %s line")
+            :format(at, aboveName)
+    end
+    return VendorSync.parseForeverLine(lines[at]:match(marker))
+end
+
+--- The `.lua` files a `<Ui>` aggregate lists, in order, as written in it (backslashes turned to
+--- slashes). Line-based, as the kit loader's `xmlFiles` is: a line opening an XML comment is skipped.
+function VendorSync.xmlScripts(text)
+    local out = {}
+    for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
+        local entry = line:gsub("\r", ""):match("^%s*(.-)%s*$")
+        if not entry:match("^<!%-%-") then
+            local file = entry:match("file%s*=%s*[\"']([^\"']+)[\"']")
+            if file and file:lower():match("%.lua$") then out[#out + 1] = (file:gsub("\\", "/")) end
+        end
+    end
+    return out
+end
+
+--- The payload paths the Forever opt-in governs: the aggregate itself (`xmlName`, relative to the
+--- payload) and every `.lua` its text lists, beside it. Sorted, duplicates dropped.
+function VendorSync.foreverFiles(xmlText, xmlName)
+    local dir = tostring(xmlName):match("^(.*/)[^/]*$") or ""
+    local set, out = { [xmlName] = true }, { xmlName }
+    for _, file in ipairs(VendorSync.xmlScripts(xmlText)) do
+        local path = dir .. file
+        if not set[path] then set[path] = true; out[#out + 1] = path end
+    end
+    table.sort(out)
+    return out
+end
+
+-- tocForeverProblems' helpers, peeled so it stays at or under CCN 15. A TOC path compared with
+-- forward slashes and in lower case.
+local function foreverNorm(s) return (s:gsub("\\", "/"):lower()) end
+
+--- A TOC's entry lines, trimmed and normalized, blank and `#` comment lines dropped.
+local function foreverEntries(text)
+    local entries = {}
+    for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
+        local e = line:gsub("\r", ""):match("^%s*(.-)%s*$")
+        if e ~= "" and not e:match("^#") then entries[#entries + 1] = foreverNorm(e) end
+    end
+    return entries
+end
+
+--- The one problem with `toc` for the declaration, or nil.
+local function foreverTocProblem(toc, decl, paths)
+    local entries, hits = foreverEntries(toc.text), {}
+    for i, e in ipairs(entries) do
+        if e == paths.want then hits[#hits + 1] = i end
+    end
+    if decl.mode == "no" and #hits > 0 then
+        return ("%s lists %s, but %s: remove the line, or declare "
+            .. "`LibKa0s forever: yes.`"):format(toc.path, paths.written,
+            decl.implicit and "there is no `LibKa0s forever:` line (no line means no)"
+            or "the line says `no.`")
+    elseif decl.mode == "yes" and #hits ~= 1 then
+        return ("%s lists %s %d time(s); `LibKa0s forever: yes.` needs it "
+            .. "once, directly after %s"):format(toc.path, paths.written, #hits, paths.mainWritten)
+    elseif decl.mode == "yes" and entries[hits[1] - 1] ~= paths.main then
+        return ("%s lists %s, but not on the entry line directly after %s")
+            :format(toc.path, paths.written, paths.mainWritten)
+    end
+    return nil
+end
+
+--- What is wrong with the root TOCs for a Forever declaration, as a list of messages (empty when
+--- nothing is). `tocs` is `{ { path = "X.toc", text = "..." }, ... }`; `payload` is the vendored
+--- folder (`"libs/LibKa0s"`), `xmlName` the aggregate (`"LibKa0sForever.xml"`). A TOC line is
+--- compared trimmed, case-insensitively and with either slash; a `#` comment line is not an entry.
+--- With `yes` every TOC lists the aggregate once, on the first entry line after the payload's
+--- `LibKa0s.xml`; with `no` none lists it.
+function VendorSync.tocForeverProblems(tocs, decl, payload, xmlName)
+    local base, xml = payload or "libs/LibKa0s", xmlName or "LibKa0sForever.xml"
+    local paths = {
+        main = foreverNorm(base .. "/LibKa0s.xml"),
+        want = foreverNorm(base .. "/" .. xml),
+        written = (base .. "/" .. xml):gsub("/", "\\"),
+        mainWritten = (base .. "/LibKa0s.xml"):gsub("/", "\\"),
+    }
+    local problems = {}
+    if decl.mode == "yes" and #tocs == 0 then
+        problems[1] = ("`LibKa0s forever: yes.` but no root .toc lists %s"):format(paths.written)
+    end
+    for _, toc in ipairs(tocs) do
+        local p = foreverTocProblem(toc, decl, paths)
+        if p then problems[#problems + 1] = p end
+    end
+    return problems
+end
+
 --- Split `names` (paths relative to the payload) into those under `dir/` -- returned RELATIVE to
 --- it -- and the rest, both in their input order.
 local function splitUnder(names, dir)
@@ -538,6 +696,42 @@ end
 VendorSync.splitUnder = splitUnder
 VendorSync.localNames = localNames
 
+--- Split `names` into those in the `files` set (kept as they are, payload-relative) and the rest,
+--- both in their input order. The file-set twin of splitUnder, for the Forever carve.
+local function splitFiles(names, files)
+    local set, inside, outside = {}, {}, {}
+    for _, f in ipairs(files) do set[f] = true end
+    for _, name in ipairs(names) do
+        if set[name] then inside[#inside + 1] = name else outside[#outside + 1] = name end
+    end
+    return inside, outside
+end
+
+--- The root-level `.toc` files of `root`, as `{ { path, text } }`, sorted by name. A nested TOC (a
+--- vendored library's, a fixture's) is never one the client reads for this addon.
+local function rootTocs(root)
+    local out = {}
+    if not io.popen then return out end
+    local pipe = io.popen(('cd "%s" 2>/dev/null && find . -maxdepth 1 -type f -iname "*.toc" 2>/dev/null')
+        :format(root))
+    if not pipe then return out end
+    local names = {}
+    for line in pipe:lines() do
+        local name = line:gsub("[\r\n]+$", ""):gsub("^%./", "")
+        if name ~= "" then names[#names + 1] = name end
+    end
+    pipe:close()
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local fh = io.open(root .. "/" .. name, "rb")
+        local text = fh and fh:read("*a") or ""
+        if fh then fh:close() end
+        out[#out + 1] = { path = name, text = text }
+    end
+    return out
+end
+VendorSync.rootTocs = rootTocs
+
 --- `register`'s opts with their defaults filled in, in the order `register` names them. A function
 --- of its own because every default is a branch, and `register` is long enough already.
 local function resolveOpts(opts)
@@ -550,7 +744,8 @@ local function resolveOpts(opts)
         opts.runner or DEFAULT_RUNNER,
         opts.runnerCase or DEFAULT_RUNNER_CASE,
         opts.iconsPattern or DEFAULT_ICONS_PATTERN,
-        opts.soundsPattern or DEFAULT_SOUNDS_PATTERN
+        opts.soundsPattern or DEFAULT_SOUNDS_PATTERN,
+        opts.foreverPattern or DEFAULT_FOREVER_PATTERN
 end
 
 --- Register the gate's cases on the consumer's test table.
@@ -566,13 +761,18 @@ end
 ---   runnerCase    = "the automated-test runner is recorded executable (100755)",
 ---   iconsPattern  = "^[%s%-%*]*LibKa0s icons:%s*(.-)%s*$", -- the icon declaration line, anchored (rev 40)
 ---   soundsPattern = "^[%s%-%*]*LibKa0s sounds:%s*(.-)%s*$", -- the sound declaration line, anchored (rev 55)
+---   foreverPattern = "^[%s%-%*]*LibKa0s forever:%s*(.-)%s*$", -- the Forever declaration line (rev 80)
 --- }
 ---
 --- A pair's `icons` names the subfolder of its payload held to the `LibKa0s icons:` declaration
 --- rather than compared whole; the default library pair carries `icons = "media/icons"` (kit
 --- revision 40). Its `sounds` names the subfolder held to the `LibKa0s sounds:` declaration, and
 --- the default library pair carries `sounds = "media/sounds"` (kit revision 55): with no sounds
---- line that folder must hold nothing. A pair without either field is compared whole.
+--- line that folder must hold nothing. Its `forever` names the payload's second aggregate, and the
+--- default library pair carries `forever = "LibKa0sForever.xml"` (kit revision 80): where the tag
+--- carries that file, a `no` (or no line) holds the payload to none of the files it lists and the
+--- root TOCs to not listing it, and a `yes` holds the TOCs to listing it directly after
+--- `LibKa0s.xml`. A pair without any of the three fields is compared whole.
 ---
 --- Besides one case per pair, it registers ONE more, named by `runnerCase`: the runner's recorded
 --- mode in the consuming repo's git index (kit revision 16). That case needs no sibling checkout.
@@ -589,8 +789,8 @@ function VendorSync.register(T, opts)
             .. "re-vendor tests/_kit/ from a LibKa0s tag that ships testkit/vendor_sync.lua", 0)
     end
 
-    local ROOT, SIBLING, PROBE, FILE, PATTERN, RUNNER, RUNNER_CASE, ICONS_PATTERN, SOUNDS_PATTERN =
-        resolveOpts(opts)
+    local ROOT, SIBLING, PROBE, FILE, PATTERN, RUNNER, RUNNER_CASE, ICONS_PATTERN, SOUNDS_PATTERN,
+        FOREVER_PATTERN = resolveOpts(opts)
 
     --- Run a command in the sibling library repo and return stdout, or nil if it
     --- produced nothing. `nil` means "could not answer" — never "matched".
@@ -736,6 +936,16 @@ function VendorSync.register(T, opts)
         return decl
     end
 
+    --- The Forever declaration this repo's provenance doc carries; with no line it is `no` (kit
+    --- revision 80). A malformed or misplaced line FAILS, naming why.
+    local function foreverDecl()
+        local decl, err = VendorSync.foreverDeclaration(readBytes(ROOT .. "/" .. FILE) or "",
+            { iconsPattern = ICONS_PATTERN, soundsPattern = SOUNDS_PATTERN,
+              foreverPattern = FOREVER_PATTERN })
+        T.assertTrue(err == nil, ("%s: %s"):format(FILE, tostring(err)))
+        return decl
+    end
+
     --- The paths in `have` that `want` does not hold, sorted.
     local function minus(have, want)
         local inWant, out = {}, {}
@@ -784,9 +994,15 @@ function VendorSync.register(T, opts)
     local function assertDeclared(tag, subdir, localDir, label, shipped, mine, carves)
         local tagRest, myRest, tagIn, myIn, dirs = shipped, mine, {}, {}, {}
         for i, c in ipairs(carves) do
-            tagIn[i], tagRest = splitUnder(tagRest, c.dir)
-            myIn[i], myRest = splitUnder(myRest, c.dir)
-            dirs[i] = c.dir .. "/"
+            if c.files then
+                tagIn[i], tagRest = splitFiles(tagRest, c.files)
+                myIn[i], myRest = splitFiles(myRest, c.files)
+                dirs[i] = c.line:sub(1, -2) .. "'s files"
+            else
+                tagIn[i], tagRest = splitUnder(tagRest, c.dir)
+                myIn[i], myRest = splitUnder(myRest, c.dir)
+                dirs[i] = c.dir .. "/"
+            end
         end
         T.assertEqual(table.concat(myRest, ", "), table.concat(tagRest, ", "),
             ("%s holds the same files as %s at %s outside %s")
@@ -796,23 +1012,41 @@ function VendorSync.register(T, opts)
         for i, c in ipairs(carves) do
             local want = c.want(tagIn[i])
             local extra, missing = minus(myIn[i], want), minus(want, myIn[i])
+            local where = c.files and (localDir .. "/") or (localDir .. "/" .. c.dir .. "/")
             T.assertTrue(#extra == 0,
-                ("%d undeclared file(s) ship under %s/%s/ -- the `%s` line%s does not require "
+                ("%d undeclared file(s) ship under %s -- the `%s` line%s does not require "
                     .. "them: %s. Remove them with `lua tools/prune-icons.lua <this repo>` from the "
                     .. "LibKa0s checkout, or declare the %s")
-                    :format(#extra, localDir, c.dir, c.line, c.note or "", cappedList(extra), c.what))
+                    :format(#extra, where, c.line, c.note or "", cappedList(extra), c.what))
             T.assertTrue(#missing == 0,
-                ("%d declared file(s) are missing from %s/%s/: %s. Re-copy the folder from %s, then "
+                ("%d declared file(s) are missing from %s: %s. Re-copy the folder from %s, then "
                     .. "prune")
-                    :format(#missing, localDir, c.dir, cappedList(missing), tag))
-            for _, p in ipairs(want) do compare[#compare + 1] = c.dir .. "/" .. p end
+                    :format(#missing, where, cappedList(missing), tag))
+            for _, p in ipairs(want) do
+                compare[#compare + 1] = c.files and p or (c.dir .. "/" .. p)
+            end
         end
         compareBlobs(tag, subdir, localDir, label, compare)
     end
 
     --- The carved folders a pair's declarations call for: icons under a list or `none` (no line
     --- or `all` compares the folder whole), sounds under anything but `all` (no line is `none`).
-    local function carvesFor(tag, label, pair)
+    --- The Forever files the TAG's aggregate governs, or nil when the tag carries no such aggregate
+    --- (every tag before v1.138.0), which leaves the payload and the TOC as they were gated before.
+    local function tagForeverFiles(tag, subdir, pair)
+        if not pair.forever then return nil end
+        local text = gitShow(("%s:%s/%s"):format(tag, subdir, pair.forever))
+        if not text then return nil end
+        return VendorSync.foreverFiles(text, pair.forever)
+    end
+
+    --- The root TOCs held to the Forever declaration (kit revision 80).
+    local function assertForeverToc(pair, decl)
+        local problems = VendorSync.tocForeverProblems(rootTocs(ROOT), decl, pair.local_, pair.forever)
+        T.assertTrue(#problems == 0, table.concat(problems, "; "))
+    end
+
+    local function carvesFor(tag, subdir, label, pair)
         local carves = {}
         local icons = pair.icons and iconDecl()
         if icons and icons.mode ~= "all" then
@@ -826,6 +1060,18 @@ function VendorSync.register(T, opts)
                 note = sounds.implicit and " (there is no such line, and no line means none)" or "",
                 want = function(files) return soundWant(tag, label, files, sounds) end }
         end
+        local foreverFiles = tagForeverFiles(tag, subdir, pair)
+        if foreverFiles then
+            local forever = foreverDecl()
+            if forever.mode == "no" then
+                carves[#carves + 1] = { files = foreverFiles, line = "LibKa0s forever:",
+                    what = "Forever data with `LibKa0s forever: yes.` (only an addon that reads "
+                        .. "LibKa0s-ForeverDB-1.0 or LibKa0s-Recipes-1.0)",
+                    note = forever.implicit and " (there is no such line, and no line means no)" or "",
+                    want = function() return {} end }
+            end
+            assertForeverToc(pair, forever)
+        end
         return carves
     end
 
@@ -833,7 +1079,7 @@ function VendorSync.register(T, opts)
         local shipped = shippedNames(tag, subdir)
         local mine    = localNames(localDir)
         T.assertTrue(#shipped > 0, ("%s %s carries %s/"):format(label, tag, subdir))
-        local carves = carvesFor(tag, label, pair)
+        local carves = carvesFor(tag, subdir, label, pair)
         if #carves > 0 then
             return assertDeclared(tag, subdir, localDir, label, shipped, mine, carves)
         end

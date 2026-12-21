@@ -54,7 +54,7 @@
 -- (frame-layering-§4) but NOT toplevel: a toplevel window is raised to the top of its strata on every
 -- mouse-down, which would let an opener's own window rise through the browser's band.
 --
--- WINDOW ICONS. Game icon art in the window is cropped NATIVE_CROP a side and edged 1 physical px in
+-- WINDOW ICONS. Game icon art in the window is cropped NATIVE_CROP (Core's ICON_CROP, 0.08) a side and edged 1 physical px in
 -- `icon.outline` (the facade's IconBorder), on a frame of the browser's own laid over the art, never
 -- on the art itself. The edge follows the settings page's scope: none while the owner ignores its
 -- settings panel. A glyph and a raid marker carry no native edge, so they are drawn whole and bare.
@@ -66,7 +66,10 @@ local lib = LibStub and LibStub("LibKa0s-IconBrowser-1.0", true)
 if not lib then return end   -- the shell refused (no Core or Media): nothing to attach to
 
 -- Minor 1: the window, the four owner tokens and the window icon edge, lifted from Quick Comms.
-local WINDOW_MINOR = 3
+local WINDOW_MINOR = 4
+-- Minor 4 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10): game icon art is cropped Core's
+-- ICON_CROP, 0.08 a side, where it was 0.07, and W.NativeEdge is Core's IsIconArt (a file id or an
+-- `Interface\Icons\` path), with the old test (not a glyph, not a raid marker) under a Core without it.
 -- Minor 3 (FB-LK-03 of Ka0sAddonsCommonTasks docs/2026-11-24-FEEDBACK_BATCH, standalone-windows
 -- v2.119.0): the browser is a companion of the settings row that opened it, recorded through
 -- HeaderButtons' `companion` (WidgetsHeader minor 2). The opt-out stays in the spec for a Widgets copy
@@ -188,15 +191,18 @@ end
 
 -- ── window icons ────────────────────────────────────────────────────────────────────────────
 
-W.NATIVE_CROP = 0.07
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+W.NATIVE_CROP = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
 W.CROP = { W.NATIVE_CROP, 1 - W.NATIVE_CROP, W.NATIVE_CROP, 1 - W.NATIVE_CROP }
 local MARKER = "UI%-RaidTargetingIcon_"
 local EDGE_OPTS = { fromSkin = true, zoom = false }
 local spareEdges = {}
 
---- Whether icon `v` is art with Blizzard's native edge: anything but a LibKa0s glyph or a raid marker.
+--- Whether icon `v` is art with Blizzard's native edge: Core's IsIconArt (minor 4); under a Core
+--- without it, anything but a LibKa0s glyph or a raid marker.
 function W.NativeEdge(v)
   if v == nil or v == false then return false end
+  if coreLib and type(coreLib.IsIconArt) == "function" then return coreLib.IsIconArt(v) end
   if lib.IsGlyph(v) then return false end
   return not (type(v) == "string" and v:find(MARKER) ~= nil)
 end

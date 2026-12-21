@@ -14,13 +14,28 @@
 -- modal for one view (its title, its datasets, its formats); the button serializes the chosen
 -- dataset in the chosen format and shows the text in a `Widgets.CopyWindow`, selected for Ctrl+C.
 --
+-- -- THE STEPPED BUILD (minor 3, LibKa0s#159) ---------------------------------------------------
+--
+-- Ka0s Bank Ledger's Preparing button, promoted. An export over STEP_ROWS rows (the descriptor's
+-- `stepRows`), or one whose dataset has a `prepare` provider, is built a step a frame through
+-- LibKa0s-Stepper-1.0: the provider's steps first, then Export's `Job`, each step within the
+-- Stepper's budget (5 ms). Meanwhile the button reads "Preparing... N% (click to cancel)"; a click
+-- on it, a new format or dataset pick, `win:Hide()`, the frame's OnHide (every close path) and the
+-- descriptor's `lifecycle` latch going down (read at each step) cancel the build. The copy window shows when the text lands, and only while the modal is still
+-- logically shown. Without the Stepper, or when it refuses to start, the export is written at once.
+--
+-- THE ONE FRAME IT CANNOT CUT. The text lands in the copy window through one `EditBox:SetText`,
+-- in one frame: the client lays a multi-MB string out in that call and no Lua can slice it. That
+-- frame is accepted (the lead's call on #159, 2026-12-21); every step before it is within budget.
+--
 -- -- WHAT IT READS, AND WHEN ------------------------------------------------------------------------
 --
--- LibKa0s-Widgets-1.0 (`Dropdown`, `CopyWindow`, `CloseMenu`, `HeaderButtons`), LibKa0s-Core-1.0
--- (`ApplySkin`, `MakeCloseButton`) and LibKa0s-Skin-1.0 (`For(owner)`: `Header`, `Button`), each
--- looked up at CALL time. `Dropdown` and `CopyWindow` are required: without them `Open` answers
--- `false, "widgets"` before it creates anything, and the host prints its own degraded line. The
--- rest are optional. No `NEEDS_*` floor.
+-- LibKa0s-Widgets-1.0 (`Dropdown`, `CopyWindow`, `CloseMenu`, `HeaderButtons`, `FadeShown`),
+-- LibKa0s-Core-1.0 (`ApplySkin`, `MakeCloseButton`), LibKa0s-Skin-1.0 (`For(owner)`: `Header`,
+-- `Button`) and LibKa0s-Stepper-1.0 (`New`, the stepped build), each looked up at CALL time.
+-- `Dropdown` and `CopyWindow` are required: without them `Open` answers `false, "widgets"` before
+-- it creates anything, and the host prints its own degraded line. The rest are optional. No
+-- `NEEDS_*` floor.
 --
 -- -- COMBAT AND TAINT -------------------------------------------------------------------------------
 --
@@ -35,7 +50,10 @@ if not lib or type(lib.Serialize) ~= "function" then return end
 -- Minor 2 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
 -- modal shows and hides through LibKa0s-Widgets-1.0's fader for the descriptor's `addonName` (the
 -- handle's Open and Hide and the close mark); a Widgets without it, plainly.
-local WINDOW_MINOR = 2
+-- Minor 3 (IR-LK-159, LibKa0s#159): the stepped build: `win:Start`, `win:Cancel`, `win:IsPreparing`,
+-- `win:Progress`, a dataset's `prepare` provider, the descriptor's `stepRows`, `lifecycle` and
+-- `debug`, `STEP_ROWS` and the `preparing` string.
+local WINDOW_MINOR = 3
 if lib.__windowMinor and lib.__windowMinor >= WINDOW_MINOR
   and lib.__windowShellMinor == lib.MINOR then return end
 lib.__windowMinor      = WINDOW_MINOR
@@ -51,7 +69,12 @@ lib.WINDOW_STRINGS = {
   dataSet = "Data set: ",
   format  = "Format: ",
   button  = "Export to %s",
+  preparing = "Preparing... %d%% (click to cancel)",
 }
+
+--- An export over this many rows is built a step a frame (a descriptor's `stepRows` overrides it).
+--- Read at each export, so a suite may shrink it.
+lib.STEP_ROWS = 1000
 
 --- The modal's geometry, published so a host lays out around it. Read-only in effect.
 lib.WINDOW = { WIDTH = 372, TITLE_H = 30, ROW_H = 24, GAP = 8, PAD = 16, TOP = 40, HEIGHT = 182, SHORT = 150 }
@@ -104,6 +127,9 @@ local function descriptor(d)
     onShow     = d.onShow,
     onHide     = d.onHide,
     onExport   = d.onExport,
+    stepRows   = tonumber(d.stepRows),
+    lifecycle  = d.lifecycle,
+    debug      = d.debug,
     formats    = knownFormats(d.formats) or lib.FORMATS,
     strings    = strings,
   }
@@ -208,6 +234,7 @@ local function build(desc, W, state)
     or defaultButton(f, label, G.WIDTH - 2 * G.PAD, G.ROW_H, onClick, desc.addonName)
   paint(f, desc, right, core)
   f:SetScript("OnHide", function()
+    if state.cancel then state.cancel() end
     local Wn = resolve("LibKa0s-Widgets-1.0")
     if Wn and type(Wn.CloseMenu) == "function" then Wn.CloseMenu() end
     if type(desc.onHide) == "function" then desc.onHide(f) end
@@ -298,12 +325,14 @@ function lib.Window(d)
   end
 
   local function pickFormat(v)
+    if state.cancel then state.cancel() end
     state.format, state.lastFormat = v, v
     frame.format:SetValue(v, desc.strings.format .. lib.FORMAT_LABEL[v])
     refreshButton()
   end
 
   local function pickDataset(key)
+    if state.cancel then state.cancel() end
     state.dataset = key
     state.lastDataset[tostring(view.title)] = key
     refreshDataset()
@@ -330,29 +359,195 @@ function lib.Window(d)
     state.dataset = key
   end
 
-  --- The button's body, callable headless: the dataset's rows, serialized, into the copy window.
-  --- Answers the text, or nil with no view open or no such dataset.
-  function win.Export(_, key, format)
-    if not view then return nil end
-    key = key or state.dataset
-    format = format or state.format or formatsOf(view)[1]
-    local ds = findDataset(view, key)
-    if not (ds and type(ds.get) == "function") then return nil end
-    local data = ds.get() or { columns = {}, rows = {} }
-    local text, info = lib.Serialize(data, format, view.opts)
+  local function rowCount(data)
+    if lib.IsBook(data) then
+      local n = 0
+      for _, tbl in ipairs(data.tables) do n = n + (type(tbl.rows) == "table" and #tbl.rows or 0) end
+      return n
+    end
+    return type(data.rows) == "table" and #data.rows or 0
+  end
+
+  --- True when `data` is small enough to export in the click's own frame: at most the descriptor's
+  --- `stepRows`, else STEP_ROWS (1000).
+  local function smallEnough(data)
+    local limit = desc.stepRows or tonumber(lib.STEP_ROWS) or 1000
+    return rowCount(data) <= limit
+  end
+
+  --- The dataset's data in this call: its `prepare` run to its end with no budget, else its `get`.
+  local function dataNow(ds)
+    local data
+    if type(ds.prepare) == "function" then
+      local prep, done = {}
+      repeat done, data = ds.prepare(nil, prep) until done
+    else
+      data = ds.get()
+    end
+    return data or { columns = {}, rows = {} }
+  end
+
+  local function usable(ds)
+    return ds and (type(ds.get) == "function" or type(ds.prepare) == "function")
+  end
+
+  --- The text into the copy window, and the host's one line.
+  local function deliver(key, format, text, info, stepped)
     state.lastFormat = format
-    state.lastDataset[tostring(view.title)] = key
+    state.lastDataset[tostring(view and view.title)] = key
     local c = ensureCopy()
     if c then c:Show(text) end
     if type(desc.onExport) == "function" then
-      local out = { format = format, dataset = key, chars = #text }
+      local out = { format = format, dataset = key, chars = #text, stepped = stepped and true or false }
       for k, v in pairs(info) do out[k] = v end
       desc.onExport(out)
     end
     return text
   end
 
-  state.export = function() return win:Export(state.dataset, state.format) end
+  local function writeNow(key, format, data)
+    local text, info = lib.Serialize(data, format, view.opts)
+    return deliver(key, format, text, info, false)
+  end
+
+  -- -- the stepped build ----------------------------------------------------------------------------
+
+  local pending, stepper   -- pending: { key, format, ds, prep, job }
+
+  local function preparing()
+    if not (frame and pending) then return refreshButton() end
+    local p = pending.job and pending.job:Progress() or 0
+    setLabel(frame.button, desc.strings.preparing:format(math.floor(p * 100)))
+  end
+
+  --- Whether the host's lifecycle latch is down (its feature stood down).
+  local function latchDown()
+    local lc = desc.lifecycle
+    return type(lc) == "table" and type(lc.IsDown) == "function" and lc:IsDown() == true
+  end
+
+  --- One step of the build: the provider's, else the job's. A raise drops the build, restores the
+  --- button and goes on up to the Stepper's caller. A step that lands while the host's latch is down
+  --- drops the build too, as a click on the button would: the stand-down cancels it, never freezes it.
+  local function buildStep(budget)
+    local b = pending
+    if not b then return true end
+    if latchDown() then
+      pending = nil
+      if b.job then b.job:Cancel() end
+      refreshButton()
+      return true
+    end
+    local ok, done = pcall(function()
+      if not b.job then
+        local finished, data = b.ds.prepare(budget, b.prep)
+        if not finished then return false end
+        b.job = lib.Job(data or { columns = {}, rows = {} }, b.format, view and view.opts)
+        return false
+      end
+      return b.job:Step(budget)
+    end)
+    if not ok then
+      pending = nil
+      refreshButton()
+      error(done, 0)
+    end
+    if pending == b then preparing() end
+    return done
+  end
+
+  local function buildDone()
+    local b = pending
+    pending = nil
+    refreshButton()
+    if not (b and b.job) then return end
+    local text, info = b.job:Result()
+    if not text then return end
+    -- Not for a modal already closing: a fade-out runs before OnHide (and its cancel) fires.
+    local W, shown = resolve("LibKa0s-Widgets-1.0"), false
+    if frame and W and type(W.FadeShown) == "function" then shown = W.FadeShown(frame)
+    elseif frame then shown = frame:IsShown() end
+    if shown then deliver(b.key, b.format, text, info, true) end
+  end
+
+  local function stepperOf()
+    if stepper then return stepper end
+    local St = resolve("LibKa0s-Stepper-1.0")
+    if not (St and type(St.New) == "function") then return nil end
+    stepper = St:New({
+      -- No `lifecycle` here: a latch the Stepper honored would stop the run with no word to this
+      -- window, leaving the button at "Preparing..." and the job's pieces held. buildStep reads it.
+      name = desc.addonName .. " export", combat = "run", debug = desc.debug,
+      step = function(budget) return buildStep(budget) end,
+      onDone = function() buildDone() end,
+    })
+    return stepper
+  end
+
+  --- Drop the build under way. Answers true when there was one.
+  function win.Cancel(_)
+    if not pending then return false end
+    local b = pending
+    pending = nil
+    if stepper then stepper:Cancel() end
+    if b.job then b.job:Cancel() end
+    refreshButton()
+    return true
+  end
+
+  --- Whether a stepped build is under way.
+  function win.IsPreparing(_) return pending ~= nil end
+
+  --- The build's progress, 0..1, or nil with none under way.
+  function win.Progress(_)
+    if not pending then return nil end
+    return pending.job and pending.job:Progress() or 0
+  end
+
+  --- The button's body: the dataset exported now ("now", text), or a build started a step a frame
+  --- ("stepped"). Nil with no view open or no such dataset. A large export (over STEP_ROWS rows, or
+  --- the descriptor's `stepRows`) or a dataset with `prepare` steps when the Stepper is there.
+  function win.Start(_, key, format)
+    if not view then return nil end
+    key = key or state.dataset
+    format = format or state.format or formatsOf(view)[1]
+    local ds = findDataset(view, key)
+    if not usable(ds) then return nil end
+    win:Cancel()
+    local st = stepperOf()
+    local data
+    if type(ds.prepare) ~= "function" or not st then
+      data = dataNow(ds)
+      if not st or smallEnough(data) then return "now", writeNow(key, format, data) end
+    end
+    pending = { key = key, format = format, ds = ds, prep = {} }
+    if data then pending.job = lib.Job(data, format, view.opts) end
+    if not latchDown() and st:Start() then
+      preparing()
+      return "stepped"
+    end
+    pending = nil
+    refreshButton()
+    return "now", writeNow(key, format, data or dataNow(ds))
+  end
+
+  --- The export, synchronous, callable headless: the dataset's rows (a `prepare` provider run to
+  --- its end), serialized, into the copy window. Answers the text, or nil with no view open or no
+  --- such dataset.
+  function win.Export(_, key, format)
+    if not view then return nil end
+    key = key or state.dataset
+    format = format or state.format or formatsOf(view)[1]
+    local ds = findDataset(view, key)
+    if not usable(ds) then return nil end
+    return writeNow(key, format, dataNow(ds))
+  end
+
+  state.export = function()
+    if pending then return win:Cancel() end
+    return win:Start(state.dataset, state.format)
+  end
+  state.cancel = function() return win:Cancel() end
 
   --- Show the modal for `view`. Answers true, or false and a reason: "view" (no datasets) or
   --- "widgets" (no Dropdown or CopyWindow; nothing is created).
@@ -376,6 +571,7 @@ function lib.Window(d)
 
   function win.Hide(_)
     if not frame then return end
+    win:Cancel()
     local W = widgets()
     if W and type(W.FadeHide) == "function" then W.FadeHide(frame, desc.addonName) else frame:Hide() end
   end

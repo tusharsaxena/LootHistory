@@ -96,7 +96,9 @@ local CEIL = {
   settingsGeneralFilters     = { bytes = 275900, api = 8, frames = 4, widgets = 14, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAHprice     = { bytes = 1885000, api = 49, frames = 36, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralInterface   = { bytes = 279200, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralWindow      = { bytes = 131400, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
+  -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
+  settingsGeneralWindow      = { bytes = 134800, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralKeybindings = { bytes = 257100, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

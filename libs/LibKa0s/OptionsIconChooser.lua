@@ -57,7 +57,9 @@ if not lib then return end
 -- `fileIdOnly = true` to the lease in its Open request, so a host's shared lease is FileDataID-only
 -- for that open alone (LIB-ORB-17, IconBrowser minor 4); and the swatch's picker tracking wraps the
 -- pooled frame's OnClick and puts it back on release, where it hooked it (LIB-QCS-15).
-local CHOOSER_MINOR = 2
+-- Minor 3 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10): the preview's crop reads Core's
+-- ICON_CROP, 0.08 a side, where it was 0.07, and what counts as game icon art is Core's IsIconArt.
+local CHOOSER_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__chooserMinor and lib.__chooserMinor >= CHOOSER_MINOR
   and lib.__chooserShellMinor == lib.MINOR then return end
@@ -88,7 +90,11 @@ local ICON, EDGE, GAP = 32, 2, 8          -- the preview's art, its inset each s
 local PREVIEW_H       = 44
 local CLEAR_ART, CLEAR_W = 16, 24
 local CHOOSE_REL, SWATCH_REL = 0.4, 0.4
-local CROP            = { 0.07, 0.93, 0.07, 0.93 }   -- a game icon's built-in border, cropped
+-- A game icon's built-in border, cropped Core's ICON_CROP a side (CoreIcon.lua, 0.08; 0.08 itself under
+-- a Core that predates it).
+local coreLib         = LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP       = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
+local CROP            = { ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP }
 local REMOVE_ATLAS    = "transmog-icon-remove"
 local WHITE           = { 1, 1, 1 }
 local FALLBACK_ICON   = 134400            -- IB.FALLBACK_ICON, for a copy without the browser
@@ -124,6 +130,7 @@ end
 
 --- A game icon is drawn with its built-in border cropped; a glyph or a marker is drawn whole.
 local function cropped(texture)
+  if coreLib and type(coreLib.IsIconArt) == "function" then return coreLib.IsIconArt(texture) end
   if type(texture) == "number" then return true end
   return type(texture) == "string" and texture:lower():find("^interface\\icons\\") ~= nil
 end

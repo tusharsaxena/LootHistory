@@ -21,7 +21,9 @@ if not lib or not lib.__idsKit then return end
 -- Minor 1: the suggestion half, moved here unchanged from OptionsIds.lua (its minor 6).
 -- Minor 2 (R5-L5 of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND5): a row's icon is cropped 0.07
 -- a side on every fill, hidden with no icon, and on an owned page edged in `icon.outline`.
-local SUGGEST_MINOR = 2
+-- Minor 3 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10): the row icon's crop reads
+-- Core's ICON_CROP, 0.08 a side, where it was 0.07.
+local SUGGEST_MINOR = 3
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__suggestMinor and lib.__suggestMinor >= SUGGEST_MINOR
   and lib.__suggestShellMinor == lib.MINOR then return end
@@ -55,8 +57,10 @@ local SUGGEST_INDEX_CAP = 2000
 local SUGGEST_DEBOUNCE = 0.1
 -- The client's own small icon for a crafted or reagent quality tier, inline.
 local QUALITY_ATLAS = "|A:Professions-Icon-Quality-Tier%d-Small:14:14|a"
--- The icon rule (docs/api/README.md's *Icon art*): the crop, and the window edge's options.
-local ICON_CROP = 0.07
+-- The icon rule (docs/api/README.md's *Icon art*): the crop, Core's ICON_CROP (CoreIcon.lua, 0.08;
+-- 0.08 itself under a Core that predates it), and the window edge's options.
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
 local ICON_EDGE = { fromSkin = true }
 
 --- Every item id in the backpack and the equipped bags (the reagent bag too, where the client has

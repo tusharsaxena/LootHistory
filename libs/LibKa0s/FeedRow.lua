@@ -58,7 +58,7 @@
 --            at its height and edge, in barTrackColor, the skin's `bar.bg` under
 --            barTrackColorFromSkin; made on first use, shown while the countdown runs (a frac over
 --            0, whichever the direction) and hidden with the bar's fade
---   icon     S.IconBorder(holder, { fromSkin, hud, zoom }) crops iconZoom (0.07) and draws
+--   icon     S.IconBorder(holder, { fromSkin, hud, zoom }) crops iconZoom (0.08, Core's ICON_CROP) and draws
 --            the HUD's icon edge, a spec.tint edge over it; iconAlpha (minor 6). Under
 --            iconBorderFromSkin false the skin's edge hides and the icon's own draws as the
 --            row border does (iconBorderStyle, iconBorderSize, spec.iconBorderColor else
@@ -88,12 +88,14 @@
 -- and the bar on whole physical pixels (F34, F38); 6 the corner count, the icon's zoom, alpha and own
 -- edge, barAlpha in every color (#43); 7 glowThickness and glowIntensity, re-applied in Restyle (plan
 -- 2026-12-07 K1), every default drawn as minor 6 drew it; 8 the glow's ADD side strips inset by its
--- thickness so no corner is lit twice (LKA-24), and a zero glowIntensity no glow and no clock (LKA-23).
+-- thickness so no corner is lit twice (LKA-24), and a zero glowIntensity no glow and no clock (LKA-23);
+-- 9 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10 and R11): the crop is Core's
+-- ICON_CROP (0.08), and a looser iconZoom on game icon art draws at the crop, as Core.IconFloor floors it.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local ROW_MINOR = 8
+local ROW_MINOR = 9
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua is.
 if lib.__rowMinor and lib.__rowMinor >= ROW_MINOR and lib.__rowShellMinor == lib.MINOR then return end
 lib.__rowMinor, lib.__rowShellMinor = ROW_MINOR, lib.MINOR
@@ -105,7 +107,8 @@ local sin, pi, max, min, floor = math.sin, math.pi, math.max, math.min, math.flo
 local HUGE = math.huge
 
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
-local ICON_CROP = 0.07
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = coreLib and tonumber(coreLib.ICON_CROP) or 0.08   -- CoreIcon.lua's; 0.08 under an older Core
 local BAR_HEIGHT = 2
 local GLOW_SIZE, GLOW_PEAK = 2, 0.7   -- the glow's width and breath peak unstyled (minor 7)
 local TITLE_GAP, COUNT_GAP, LINE_GAP = 3, 4, 4
@@ -849,14 +852,24 @@ local function paintIconEdge(R, st, on)
   iconBackdrop(R, path, size, r, g, b, a)
 end
 
---- The crop is set before the skin's call, which only tightens, so a looser iconZoom loosens. A
---- skin switch's replay shows a hidden skin edge again until the feed's repaint hides it.
+--- The crop is set before the skin's call, which only tightens, so a looser iconZoom loosens, down
+--- to the crop on game icon art (minor 9, the owner's R11, the floor Core.IconFloor applies). A row whose spec names no
+--- icon keeps the art it drew, which is taken as icon art. A skin switch's replay shows a hidden skin
+--- edge again until the feed's repaint hides it.
+local function iconZoom(st, art)
+  local z = finite(st.iconZoom) and st.iconZoom or ICON_CROP
+  if art == nil or (coreLib and type(coreLib.IsIconArt) == "function" and coreLib.IsIconArt(art)) then
+    return max(z, ICON_CROP)
+  end
+  return z
+end
+
 local function paintIcon(R, S, st)
   local spec, icon = R.spec, R.icon
   if spec.icon ~= nil then icon:SetTexture(spec.icon) end
   local own = st.iconBorderFromSkin == false
   local skin = not own and S and type(S.IconBorder) == "function"
-  local z = finite(st.iconZoom) and st.iconZoom or ICON_CROP
+  local z = iconZoom(st, spec.icon)
   icon:SetTexCoord(z, 1 - z, z, 1 - z)
   if skin then
     R.iconOpts.zoom = z

@@ -20,7 +20,13 @@ if not lib then return end
 -- Minor 4 (PL-LK-X1, X-1 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): KEPT TABS,
 -- below. Opted into with `opts.keep` (or a host tab's `keep`), a tab click keeps the body it leaves
 -- and re-shows a body it kept, refreshing its values; O.ViewSwitch and O.ForgetTabs.
-local TABBED_MINOR = 4
+-- Minor 5 (LibKa0s#160, IR-LK-160 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140): kept bodies
+-- survive every view switch, a structural refresh inside one included (rail, section, profile, skin
+-- and unit switches), each re-shown body checked against its rows and probes and refreshed (values,
+-- and its AceGUI rows painted again after a skin change) rather than rebuilt; O.ViewSwitch(nil, fn)
+-- for every page; `opts.keepKey`; O.KeepProbe; and a first visit drawn above the fold, the rest
+-- stepped (THE FIRST VISIT, below); `opts.step = false` opts a render out of the steps.
+local TABBED_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__tabbedMinor and lib.__tabbedMinor >= TABBED_MINOR
   and lib.__tabbedShellMinor == lib.MINOR then return end
@@ -158,7 +164,7 @@ function lib.__AttachTabbed(O, d, h)
     if scroll and scroll.DoLayout then scroll:DoLayout() end
   end
 
-  -- ── KEPT TABS (minor 4) ───────────────────────────────────────────────────────────────────
+  -- ── KEPT TABS (minor 4; every switch from minor 5) ────────────────────────────────────────
   --
   -- A tab click used to release the whole tab and build the next one from nothing: some 190
   -- widgets and half a megabyte on the audit's largest tabs, every click (X-1). A switch of view
@@ -166,23 +172,45 @@ function lib.__AttachTabbed(O, d, h)
   -- hidden and its refreshers kept with it, and a later click back RE-SHOWS it: the same widgets
   -- put back in place, its refreshers the page's again and run once (values only), one DoLayout.
   --
-  -- WHAT COUNTS AS A SWITCH. A tab click (selectTab, the host's `rerender` included) and a host's
-  -- own change of view run under O.ViewSwitch. Inside one, O.ClearScroll keeps the body on screen
-  -- (Options.lua minor 42 asks lib's __keepOnClear first). EVERY OTHER ClearScroll lets every kept
-  -- body go, back to AceGUI: a structural refresh (RefreshAllPanels, RefreshPanel(ctx, true), a
-  -- profile change, a skin change, a schema registration, a `shownWhen` selector moving), a unit
-  -- switch, a host's own redraw. Those are the dirty marks: nothing kept outlives one.
+  -- WHAT COUNTS AS A SWITCH (minor 5, LibKa0s#160). Anything run under O.ViewSwitch: for one page,
+  -- O.ViewSwitch(ctx, fn); for every page of the instance, O.ViewSwitch(nil, fn). Inside one,
+  -- O.ClearScroll keeps the body on screen (Options.lua asks lib's __keepOnClear first), and a
+  -- structural refresh is one too: RefreshPanel and RefreshAllPanels re-render the page on screen
+  -- inside it, and a hidden page they flag draws on its next show as a switch (Options minor 43),
+  -- unless a refresh outside any switch flagged it as well. The library runs these as switches:
+  --   a tab click (selectTab, the host's `rerender` included) and O.SelectTab;
+  --   a nav rail click (O.NavRail's onSelect, OptionsNav minor 8), the rail's sections;
+  --   a skin change (the instance's OnLooksChanged re-render, OptionsScroll minor 15).
+  -- A host runs its own under it: a profile change (its OnProfileChanged handler's refresh), a unit
+  -- or subject switch (a "Style for" banner), a section seam of its own (AuraMaster's
+  -- SelectSection). EVERY OTHER ClearScroll lets every kept body go, back to AceGUI: a structural
+  -- refresh that changes the page's shape (an id list's add, a drawer toggled, a side tab, a
+  -- `shownWhen` selector moving, a schema registration, a host's own redraw).
   --
   -- WHAT IS KEPT. OPT-IN: `opts.keep = true` keeps every tab of the render, and a host tab's own
   -- `keep` decides for that tab either way. The host vouches that a re-show is a faithful redraw:
   -- the tab's host tab, hooks (afterGroup, beforeGroup, afterSubgroup, pairWith) and makers hold
-  -- no state a second render would have rebuilt, and every value they show has a refresher. Off by
-  -- default because a host suite that reads "the widgets a tab click created" sees none on a
-  -- re-show (AuraMaster's page helpers do). A body is re-shown only for the same page, `ctx.unit`,
-  -- tab, disabled state and scroll width; otherwise it is released and the tab built. A body that
-  -- drew a secondary strip is never kept (ClearScroll drains that ledger). O.ForgetTabs(ctx) lets a
-  -- page's kept bodies go by hand, for a host whose tab reads state it changes without a structural
-  -- refresh.
+  -- no state a second render would have rebuilt, and every value they show has a refresher, or a
+  -- probe (O.KeepProbe) for a shape the refreshers cannot redraw. Off by default because a host
+  -- suite that reads "the widgets a tab click created" sees none on a re-show (AuraMaster's page
+  -- helpers do). A body that drew a secondary strip is never kept (ClearScroll drains that ledger),
+  -- and neither is one still being drawn (THE FIRST VISIT, below). O.ForgetTabs(ctx) lets a page's
+  -- kept bodies go by hand, for a host whose tab reads state it changes without a structural refresh.
+  --
+  -- WHEN A KEPT BODY IS RE-SHOWN, AND HOW IT IS REFRESHED. For the same page, `ctx.unit`, tab,
+  -- disabled state and `opts.keepKey` (minor 5: a host's own subject, a container's id), at the same
+  -- scroll width, and only while it still matches what the render would draw (minor 5):
+  --   its rows   the rows the render hands the tab have the shape it drew: as many, each with the
+  --              same path, type, label and skipRender. Else it is built anew.
+  --   its probes each O.KeepProbe(ctx, fn) a maker took while it was drawn answers what it did then
+  --              (an id list's entries; a host's own list). Else it is built anew.
+  --   its skin   after a skin change (OptionsScroll minor 15 counts them), its AceGUI rows are
+  --              painted again in place (LibKa0s-Skin-1.0's PaintAceTree, the owner's own), unless
+  --              its draw read the skin's tokens for itself (a note's tint, an id list's marks:
+  --              O.__chromeAway or O.__hoverArt, which OptionsScroll counts): that body is built anew.
+  --   its values its refreshers run once, every time it is re-shown.
+  -- A body that cannot be re-shown is released, never leaked, and a page keeps at most KEPT_MAX (24)
+  -- bodies: past it, the one left longest ago is released.
 
   local function scrollWidth(scroll)
     local f = scroll and scroll.frame
@@ -190,9 +218,19 @@ function lib.__AttachTabbed(O, d, h)
     return type(w) == "number" and math.floor(w + 0.5) or nil
   end
 
-  local function bodyKey(ctx, pageKey, tabKey, disabled)
+  --- The render's `opts.keepKey` (minor 5): a string or number, or a function(ctx) answering one.
+  local function keepKeyOf(ctx, opts)
+    local k = opts.keepKey
+    if type(k) == "function" then
+      local ok, v = pcall(k, ctx)
+      k = ok and v or nil
+    end
+    return k
+  end
+
+  local function bodyKey(ctx, pageKey, tabKey, disabled, opts)
     return table.concat({ tostring(pageKey), tostring(ctx.unit), tostring(tabKey),
-      disabled and "off" or "on" }, "\0")
+      disabled and "off" or "on", tostring(keepKeyOf(ctx, opts)) }, "\0")
   end
 
   local function releaseBody(body)
@@ -201,19 +239,52 @@ function lib.__AttachTabbed(O, d, h)
     end
   end
 
+  --- Whether a view switch holds for `ctx`: its own, or the instance's (minor 5).
+  local function inSwitch(ctx)
+    return (type(ctx) == "table" and ctx.__viewSwitch or O.__viewSwitchAll) and true or false
+  end
+  --- For Options.lua's dirty marks (minor 43): a hidden page flagged inside a switch draws as one.
+  O.__inViewSwitch = inSwitch
+
+  --- Stop the first visit `ctx` is stepping (minor 5): its rows drawn so far stay on the scroll for
+  --- the clear that called this to release, and nothing of it is kept.
+  local function cancelJob(ctx)
+    ctx.__tabJob = nil
+    local st = ctx.__tabStepper
+    if st then st:Cancel() end
+  end
+
   --- Let every kept body of `ctx` go.
   local function forget(ctx)
     local kept = ctx.__kept
-    ctx.__kept = nil
+    ctx.__kept, ctx.__keptOrder = nil, nil
     for _, body in pairs(kept or NO_OPTS) do releaseBody(body) end
+  end
+
+  -- The most bodies one page keeps (minor 5): every key a switch visits is kept, and a host's own
+  -- subject (`opts.keepKey`), a unit or a profile's ids can name far more than a player comes back
+  -- to, so past this the body left longest ago goes back to AceGUI.
+  local KEPT_MAX = 24
+
+  --- Drop `key` from the page's kept order (least recently left first).
+  local function unorder(ctx, key)
+    local order = ctx.__keptOrder
+    if not order then return end
+    for i = #order, 1, -1 do
+      if order[i] == key then table.remove(order, i); return end
+    end
+  end
+
+  --- Where `w` sits in `kids`, or nil.
+  local function indexOf(kids, w)
+    for i, x in ipairs(kids) do
+      if x == w then return i end
+    end
   end
 
   --- Where `widgets` sit in `kids`, in order and unbroken, or nil.
   local function findRun(kids, widgets)
-    local at
-    for i, w in ipairs(kids) do
-      if w == widgets[1] then at = i; break end
-    end
+    local at = indexOf(kids, widgets[1])
     if not at then return nil end
     for j = 1, #widgets do
       if kids[at + j - 1] ~= widgets[j] then return nil end
@@ -241,21 +312,86 @@ function lib.__AttachTabbed(O, d, h)
     for i = at, #kids do kids[i] = kids[i + n] end
     hideBody(body)
     ctx.__kept = ctx.__kept or {}
+    ctx.__keptOrder = ctx.__keptOrder or {}
     if ctx.__kept[body.key] then releaseBody(ctx.__kept[body.key]) end
+    unorder(ctx, body.key)
     ctx.__kept[body.key] = body
+    local order = ctx.__keptOrder
+    order[#order + 1] = body.key
+    while #order > KEPT_MAX do
+      local oldest = table.remove(order, 1)
+      local gone = ctx.__kept[oldest]
+      ctx.__kept[oldest] = nil
+      if gone then releaseBody(gone) end
+    end
   end
 
-  --- Options.lua's ClearScroll asks this first (shell minor 42).
+  --- Options.lua's ClearScroll asks this first (shell minor 42). A first visit still stepping is
+  --- stopped (minor 5); inside a view switch the body on screen is kept, outside one every kept
+  --- body goes.
   function O.__keepOnClear(ctx)
+    cancelJob(ctx)
     local shown = ctx.__keptShown
     ctx.__keptShown = nil
-    if not ctx.__viewSwitch then return forget(ctx) end
+    if not inSwitch(ctx) then return forget(ctx) end
     if shown then detach(ctx, shown) end
   end
 
-  --- Put kept `body` back on the scroll: its widgets in order, its refreshers the page's again and
-  --- run once, the heading trackers where its render left them, one DoLayout. At the top, as a
-  --- tab built afresh starts (a change of subject, Options.lua's keepScroll note).
+  --- Take a probe for the body being drawn (minor 5): `fn()` answers a value (compared with ==) that
+  --- names what the draw drew from, and a kept body whose probe answers otherwise when it would be
+  --- re-shown is built anew. For a shape no refresher redraws: an id list's entries, a host tab's
+  --- own list. Taken only while a body is recorded (a kept tab drawing); otherwise a no-op. A probe
+  --- that raises reads as changed.
+  function O.KeepProbe(ctx, fn)
+    local list = type(ctx) == "table" and ctx.__keepProbes
+    if list and type(fn) == "function" then list[#list + 1] = fn end
+  end
+
+  --- The library's own probe on the id list (minor 5): its entries, every scalar field of each, so
+  --- a re-show after a profile switch never shows another profile's list or toggles. Wrapped here so
+  --- OptionsIdList.lua, at its re-check trigger, takes no line for it.
+  local idList = O.IdList
+  if type(idList) == "function" then
+    local function scalarSig(v)
+      if type(v) ~= "table" then return tostring(v) end
+      local keys = {}
+      for k, x in pairs(v) do
+        local t = type(x)
+        if t == "string" or t == "number" or t == "boolean" then keys[#keys + 1] = tostring(k) .. "=" .. tostring(x) end
+      end
+      table.sort(keys)
+      return table.concat(keys, ",")
+    end
+    function O.IdList(ctx, spec, ...)
+      local lines = idList(ctx, spec, ...)
+      if type(ctx) == "table" and ctx.__keepProbes and type(spec) == "table" and type(spec.entries) == "function" then
+        O.KeepProbe(ctx, function()
+          local list = spec.entries()
+          local out = {}
+          for i, e in ipairs(type(list) == "table" and list or NO_OPTS) do out[i] = scalarSig(e) end
+          return table.concat(out, "\0")
+        end)
+      end
+      return lines
+    end
+  end
+
+  --- The skin's change count and the chrome's token reads (OptionsScroll minor 15), or 0.
+  local function skinGen() return O.__skinGen or 0 end
+  local function skinReads() return O.__skinReads or 0 end
+
+  --- The body's AceGUI rows painted again for the page's owner, after a skin change (minor 5).
+  local function repaint(body)
+    local Skin = LibStub and LibStub("LibKa0s-Skin-1.0", true)
+    local owner = d.addonName
+    if not (Skin and type(Skin.PaintAceTree) == "function" and type(owner) == "string") then return end
+    for _, w in ipairs(body.widgets) do pcall(Skin.PaintAceTree, Skin, owner, w) end
+  end
+
+  --- Put kept `body` back on the scroll: its widgets in order, its AceGUI rows painted again when the
+  --- skin changed since it was drawn, its refreshers the page's again and run once, the heading
+  --- trackers where its render left them, one DoLayout. At the top, as a tab built afresh starts (a
+  --- change of subject, Options.lua's keepScroll note).
   local function reshow(ctx, body)
     local scroll = O.EnsureScroll(ctx)
     local st = scroll.status or scroll.localstatus
@@ -265,6 +401,10 @@ function lib.__AttachTabbed(O, d, h)
     for j, w in ipairs(body.widgets) do
       kids[#kids + 1] = w
       if body.shown[j] and w.frame and w.frame.Show then w.frame:Show() end
+    end
+    if body.skinGen ~= skinGen() then
+      repaint(body)
+      body.skinGen = skinGen()
     end
     local refreshers = ctx.refreshers
     for _, fn in ipairs(body.refreshers) do refreshers[#refreshers + 1] = fn end
@@ -281,63 +421,338 @@ function lib.__AttachTabbed(O, d, h)
     return opts.keep == true
   end
 
-  --- `content()` drawn as the body of tab `group`, recorded for keeping when `keep` holds: the
-  --- scroll children and refreshers it added.
-  local function drawRecorded(ctx, key, keep, content)
-    if not keep then return content() end
-    local scroll = O.EnsureScroll(ctx)
-    local n0, r0 = #scroll.children, #ctx.refreshers
-    local sub0 = #(ctx.__subTabKids or NO_OPTS)
-    content()
-    if #(ctx.__subTabKids or NO_OPTS) ~= sub0 or #scroll.children <= n0 then return end
-    local body = { key = key, widgets = {}, refreshers = {}, width = scrollWidth(scroll),
-      lastGroup = ctx.lastGroup, lastSubgroup = ctx.lastSubgroup }
-    for i = n0 + 1, #scroll.children do body.widgets[#body.widgets + 1] = scroll.children[i] end
-    for i = r0 + 1, #ctx.refreshers do body.refreshers[#body.refreshers + 1] = ctx.refreshers[i] end
-    ctx.__keptShown = body
+  -- What a kept body remembers of each row it drew (minor 5): four fields a row, flat.
+  local SHAPE = 4
+
+  --- The shape of `rows`: each row's path, type, label and skipRender, flat in one list.
+  local function rowsShape(rows)
+    local out = {}
+    for i, r in ipairs(rows or NO_OPTS) do
+      local at = (i - 1) * SHAPE
+      out[at + 1], out[at + 2], out[at + 3], out[at + 4] =
+        r.path or r.field or false, r.type or false, r.label or false, r.skipRender and true or false
+    end
+    out.n = #(rows or NO_OPTS)
+    return out
   end
 
-  --- The kept body for `key`, taken out of the cache, when it can be re-shown now; one that cannot
-  --- (the width moved) is released.
-  local function takeKept(ctx, key)
+  --- Whether `now`, the rows this render hands the tab, have the shape `was` recorded: the same
+  --- count, and each row the same path, type, label and skipRender, in the same order.
+  local function sameRows(was, now)
+    now = now or NO_OPTS
+    if was.n ~= #now then return false end
+    for i, r in ipairs(now) do
+      local at = (i - 1) * SHAPE
+      if was[at + 1] ~= (r.path or r.field or false) or was[at + 2] ~= (r.type or false)
+          or was[at + 3] ~= (r.label or false) or was[at + 4] ~= (r.skipRender and true or false) then
+        return false
+      end
+    end
+    return true
+  end
+
+  --- Whether every probe of `body` answers what it did when the body was drawn.
+  local function probesHold(body)
+    for _, p in ipairs(body.probes) do
+      local ok, v = pcall(p.fn)
+      if not ok or v ~= p.value then return false end
+    end
+    return true
+  end
+
+  --- The kept body for `key`, taken out of the cache, when it can be re-shown now for `rows`; one
+  --- that cannot (the width moved, the rows or a probe differ, or the skin changed under a body
+  --- that read its tokens) is released.
+  local function takeKept(ctx, key, rows)
     local body = ctx.__kept and ctx.__kept[key]
     if not body then return nil end
     ctx.__kept[key] = nil
-    if body.width ~= scrollWidth(O.EnsureScroll(ctx)) then
+    unorder(ctx, key)
+    if body.width ~= scrollWidth(O.EnsureScroll(ctx)) or not sameRows(body.rows, rows)
+        or (body.skinBound and body.skinGen ~= skinGen()) or not probesHold(body) then
       releaseBody(body)
       return nil
     end
     return body
   end
 
+  -- ── the record of a body being drawn ─────────────────────────────────────────────────────
+  --
+  -- A body kept must be exactly what its tab drew: the scroll children, refreshers and probes each
+  -- part of its draw added, never the chrome above it or what a host put on the scroll after the
+  -- render returned. So each part is recorded on its own (runRecorded), and a first visit drawn in
+  -- steps adds a part a step.
+
+  local function newRecord(ctx, key, rows)
+    return { key = key, rows = rowsShape(rows), widgets = {}, refreshers = {}, probes = {}, reads = 0,
+      sub = false, scroll = O.EnsureScroll(ctx) }
+  end
+
+  --- `fn()`, a part of a body's draw, recorded into `rec` when there is one. Answers fn's answer.
+  local function runRecorded(ctx, rec, fn)
+    if not rec then return fn() end
+    local kids = rec.scroll.children
+    local n0, r0 = #kids, #ctx.refreshers
+    local sub0, reads0 = #(ctx.__subTabKids or NO_OPTS), skinReads()
+    local outer = ctx.__keepProbes
+    ctx.__keepProbes = rec.probes
+    local ok, ret = pcall(fn)
+    ctx.__keepProbes = outer
+    if not ok then error(ret, 0) end
+    for i = n0 + 1, #kids do rec.widgets[#rec.widgets + 1] = kids[i] end
+    for i = r0 + 1, #ctx.refreshers do rec.refreshers[#rec.refreshers + 1] = ctx.refreshers[i] end
+    if #(ctx.__subTabKids or NO_OPTS) ~= sub0 then rec.sub = true end
+    rec.reads = rec.reads + (skinReads() - reads0)
+    return ret
+  end
+
+  --- The body a finished record makes, now on screen and kept on the next switch. A record that
+  --- drew a secondary strip, or nothing, makes none.
+  local function finishRecord(ctx, rec)
+    if not rec or rec.sub or #rec.widgets == 0 then return end
+    local probes = {}
+    for i, fn in ipairs(rec.probes) do
+      local ok, v = pcall(fn)
+      probes[i] = { fn = fn, value = ok and v or {} }   -- a raise now never matches later
+    end
+    ctx.__keptShown = { key = rec.key, rows = rec.rows, widgets = rec.widgets,
+      refreshers = rec.refreshers, probes = probes, width = scrollWidth(rec.scroll),
+      skinGen = skinGen(), skinBound = rec.reads > 0,
+      lastGroup = ctx.lastGroup, lastSubgroup = ctx.lastSubgroup }
+  end
+
+  -- ── THE FIRST VISIT (minor 5, LibKa0s#160) ───────────────────────────────────────────────
+  --
+  -- A tab drawn from nothing (no kept body for it) used to build every row in the click's frame:
+  -- 20-60 widgets on the collection's feature tabs, some 190 on the largest. Now a schema tab's rows
+  -- (not a host tab's, which draws itself) are drawn ABOVE THE FOLD first, in the click's frame: the
+  -- rows that fill the scroll's viewport, from the top or, for a page re-rendered with its scroll
+  -- carried (Options.lua's keepScroll), down to that offset and a viewport past it. The rest is
+  -- drawn a step a frame through LibKa0s-Stepper-1.0 (the owner's 5 ms step), each step at least to
+  -- the viewport under the CURRENT scroll position, so a player who scrolls before the rows land
+  -- has the rows under their view drawn first, whatever the step's clock says.
+  --
+  -- A PART ENDS ONLY AT A LINE BOUNDARY (OptionsFlow minor 5's cursor), so no line is ever half a
+  -- pair, and every one-shot hook (afterGroup, afterSubgroup, beforeGroup, pairWith) and selector
+  -- watch fires once, as a whole draw does: what is on screen is a page whose lower rows have not
+  -- landed, never one with a broken row. An afterGroup line lands with the group's last row.
+  -- Rows a step draws go under the rows before them and above anything a host put on the scroll
+  -- after the render returned (that tail is lifted off and put back after each step), and the
+  -- heading trackers are the tab's during a step and given back to the host after it.
+  --
+  -- WHAT STOPS IT. Any O.ClearScroll (a switch, a refresh, a page's own redraw), a render on the
+  -- same ctx, or the body no longer where it was drawn: the rows not drawn are never drawn, and the
+  -- rows drawn go with the clear. A body still stepping is never kept; it is kept once its last row
+  -- lands. In combat the stepper waits for its end (the page is covered then anyway).
+  --
+  -- WHEN IT STEPS. Only with a scroll whose viewport has a height (the client's, always; a
+  -- headless suite's only when it gives one), LibKa0s-Stepper-1.0 and a flow engine with the
+  -- cursor; otherwise, and with `opts.step = false`, the tab is drawn whole, as at minor 4.
+
+  -- A child's height where the client measures none (a headless suite): a Flow line and its
+  -- spacer are two children, so a line reads about 48 px.
+  local CHILD_EST = 24
+  -- Lines a step draws where there is no clock at all: about one budget's worth on the client.
+  local STEP_LINES = 12
+
+  local function clock()
+    if type(debugprofilestop) == "function" then return debugprofilestop() end
+    return nil
+  end
+
+  local function viewportHeight(scroll)
+    local f = scroll and scroll.frame
+    local px = f and f.GetHeight and f:GetHeight()
+    if type(px) == "number" and px > 0 then return px end
+    return nil
+  end
+
+  local function stepperLib()
+    local St = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+    if St and type(St.New) == "function" and C_Timer and type(C_Timer.NewTimer) == "function" then
+      return St
+    end
+    return nil
+  end
+
+  --- The height drawn down to the body's last row: each child's own, or CHILD_EST, measured once.
+  local function drawnHeight(job)
+    local kids = job.scroll.children
+    for i = job.measured + 1, #kids do
+      local f = kids[i].frame
+      local px = f and f.GetHeight and f:GetHeight()
+      job.height = job.height + ((type(px) == "number" and px > 0) and px or CHILD_EST)
+    end
+    job.measured = #kids
+    return job.height
+  end
+
+  --- How far down the rows must reach now: the viewport under the scroll position (the carried
+  --- offset on a refresh's first part, else the scroll's own).
+  local function target(job)
+    local off = job.carry
+    if not off then
+      local st = job.scroll.status or job.scroll.localstatus
+      off = st and tonumber(st.offset) or 0
+    end
+    return off + job.view
+  end
+
+  --- The children after `at`, lifted off `kids` in order (put back by the step once it has drawn).
+  local function liftTail(kids, at)
+    local tail = {}
+    for i = at + 1, #kids do tail[#tail + 1] = kids[i] end
+    for i = #kids, at + 1, -1 do kids[i] = nil end
+    return tail
+  end
+
+  --- A first visit's last step: the job let go and its recorded rows finished under its own
+  --- group and subgroup, the host's put back after.
+  local function finishJob(ctx, job)
+    ctx.__tabJob = nil
+    if not job.rec then return end
+    local g, s = ctx.lastGroup, ctx.lastSubgroup
+    ctx.lastGroup, ctx.lastSubgroup = job.lastGroup, job.lastSubgroup
+    finishRecord(ctx, job.rec)
+    ctx.lastGroup, ctx.lastSubgroup = g, s
+  end
+
+  --- Where `ctx`'s job resumes in its scroll's children, or nil when the job no longer fits them.
+  local function resumeAt(ctx, job)
+    local kids = job.scroll.children
+    local at = job.endAt
+    if at > 0 and kids[at] ~= job.anchor then at = indexOf(kids, job.anchor) end
+    if not at or at > #kids or ctx.scroll ~= job.scroll then return nil end
+    return at
+  end
+
+  --- One step of `ctx`'s first visit (budget ms): the body's tail lifted, rows drawn to the view and
+  --- then to the clock, the tail put back. Answers true when nothing is left to draw.
+  local function step(ctx, budget)
+    local job = ctx.__tabJob
+    if not job then return true end
+    local scroll = job.scroll
+    local kids = scroll.children
+    local at = resumeAt(ctx, job)
+    if not at then
+      cancelJob(ctx)
+      return true
+    end
+    local tail = liftTail(kids, at)
+    local hostGroup, hostSub = ctx.lastGroup, ctx.lastSubgroup
+    local untouched = hostGroup == job.lastGroup and hostSub == job.lastSubgroup
+    ctx.lastGroup, ctx.lastSubgroup = job.lastGroup, job.lastSubgroup
+    local t0, lines = clock(), 0
+    local ok, done = pcall(runRecorded, ctx, job.rec, function()
+      return job.cur.run(function()
+        lines = lines + 1
+        if drawnHeight(job) < target(job) then return false end
+        local t = t0 and clock()
+        if t then return t - t0 >= budget end
+        return lines >= STEP_LINES
+      end)
+    end)
+    job.lastGroup, job.lastSubgroup = ctx.lastGroup, ctx.lastSubgroup
+    job.endAt, job.anchor = #kids, kids[#kids]
+    for _, w in ipairs(tail) do kids[#kids + 1] = w end
+    if #tail > 0 and scroll.DoLayout then scroll:DoLayout() end
+    if not untouched then ctx.lastGroup, ctx.lastSubgroup = hostGroup, hostSub end
+    if not ok then
+      cancelJob(ctx)
+      print(lib.STRINGS.RENDER_FAILED:format(tostring(job.pageKey), tostring(done)))
+      return true
+    end
+    if not done then return false end
+    finishJob(ctx, job)
+    return true
+  end
+
+  --- The stepper `ctx`'s first visits run on, made once per ctx.
+  local function stepperFor(ctx, St)
+    local st = ctx.__tabStepper
+    if st then return st end
+    st = St:New({ name = "Options tab " .. tostring(ctx.pageKey or "?"),
+      step = function(budget) return step(ctx, budget) end })
+    ctx.__tabStepper = st
+    return st
+  end
+
+  --- Draw a schema tab's rows: above the fold now and the rest stepped, or whole (see above).
+  local function drawFlowTab(ctx, opts, rows, flow, disabled, rec)
+    local seams = { noHeadings = flow.noHeadings, disabled = disabled, beforeGroup = opts.beforeGroup,
+      afterSubgroup = opts.afterSubgroup }
+    local cur = O.__FlowCursor and O.__FlowCursor(ctx, rows, flow.afterGroup, flow.pairWith, seams)
+    if not cur then
+      runRecorded(ctx, rec, function() O.RenderRows(ctx, rows, flow.afterGroup, flow.pairWith, seams) end)
+      return finishRecord(ctx, rec)
+    end
+    local scroll = O.EnsureScroll(ctx)
+    local view = opts.step ~= false and viewportHeight(scroll)
+    local St = view and stepperLib()
+    if not St then
+      runRecorded(ctx, rec, function() return cur.run() end)
+      return finishRecord(ctx, rec)
+    end
+    local job = { cur = cur, rec = rec, scroll = scroll, view = view, height = 0, measured = 0,
+      carry = ctx.__carryOffset, pageKey = flow.pageKey }
+    local done = runRecorded(ctx, rec, function()
+      return cur.run(function() return drawnHeight(job) >= target(job) end)
+    end)
+    if done then return finishRecord(ctx, rec) end
+    job.carry = nil
+    job.endAt, job.anchor = #scroll.children, scroll.children[#scroll.children]
+    job.lastGroup, job.lastSubgroup = ctx.lastGroup, ctx.lastSubgroup
+    ctx.__tabJob = job
+    stepperFor(ctx, St):Start()
+  end
+
+  --- One step of `ctx`'s first visit, as the stepper runs it: a test and perf seam. Answers true
+  --- when nothing is left to draw. Internal.
+  function O.__tabStep(ctx, budget)
+    if type(ctx) ~= "table" then return true end
+    return step(ctx, type(budget) == "number" and budget or 5)
+  end
+
   --- Everything under the strip: `chrome`, the disabled notice, then the tab's content, re-shown
   --- when a kept body stands for it.
   local function renderBody(ctx, opts, tab, rows, flow)
+    cancelJob(ctx)
     local disabled = pageDisabled(opts)
     if type(opts.chrome) == "function" then opts.chrome(ctx) end
     if disabled then drawDisabledNotice(ctx, opts) end
     if disabled and opts.disabledReplaces then return end
     if not (tab or rows) then return end
-    local key = flow.group ~= nil and bodyKey(ctx, flow.pageKey, flow.group, disabled)
+    local key = flow.group ~= nil and bodyKey(ctx, flow.pageKey, flow.group, disabled, opts)
     local keep = key and keepable(opts, tab)
-    local kept = keep and takeKept(ctx, key)
+    local kept = keep and takeKept(ctx, key, rows)
     if kept then return reshow(ctx, kept) end
-    drawRecorded(ctx, key, keep, function()
-      if tab then
-        renderHostTab(ctx, tab, rows, disabled)
-      else
-        O.RenderRows(ctx, rows, flow.afterGroup, flow.pairWith,
-          { noHeadings = flow.noHeadings, disabled = disabled, beforeGroup = opts.beforeGroup,
-            afterSubgroup = opts.afterSubgroup })
-      end
-    end)
+    local rec = keep and newRecord(ctx, key, rows) or nil
+    if tab then
+      runRecorded(ctx, rec, function() renderHostTab(ctx, tab, rows, disabled) end)
+      return finishRecord(ctx, rec)
+    end
+    drawFlowTab(ctx, opts, rows, flow, disabled, rec)
   end
 
   --- Run `fn(ctx)`, a change of view that moves nothing structural (minor 4): a tabbed body a
   --- ClearScroll inside it takes off the scroll is kept, and a RenderTabbedSchema inside it
   --- re-shows a body it kept. A raise propagates, the flag cleared first.
+  ---
+  --- Minor 5: with no ctx -- O.ViewSwitch(nil, fn) or O.ViewSwitch(fn) -- the switch holds for
+  --- every page of this instance and `fn()` is called with no argument: a profile change, a skin
+  --- change or a unit switch, whose refresh (RefreshAllPanels) re-renders the page on screen inside
+  --- it, and whose hidden pages draw as a switch on their next show.
   function O.ViewSwitch(ctx, fn)
-    if type(ctx) ~= "table" or type(fn) ~= "function" then return end
+    if type(ctx) == "function" and fn == nil then ctx, fn = nil, ctx end
+    if type(fn) ~= "function" then return end
+    if ctx == nil then
+      O.__viewSwitchAll = (O.__viewSwitchAll or 0) + 1
+      local ok, err = pcall(fn)
+      O.__viewSwitchAll = O.__viewSwitchAll > 1 and O.__viewSwitchAll - 1 or nil
+      if not ok then error(err, 0) end
+      return
+    end
+    if type(ctx) ~= "table" then return end
     ctx.__viewSwitch = (ctx.__viewSwitch or 0) + 1
     local ok, err = pcall(fn, ctx)
     ctx.__viewSwitch = ctx.__viewSwitch > 1 and ctx.__viewSwitch - 1 or nil

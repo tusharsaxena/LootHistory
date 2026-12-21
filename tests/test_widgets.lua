@@ -184,7 +184,9 @@ test("Widgets: the seam builds a real library dropdown, art passed as parameters
   -- then. No Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
   -- Minor 34 (LibKa0s v1.137.0, LibKa0s#148) moves W.SearchBox into WidgetsSearchBox.lua (its clear mark and
   -- typing debounce live there); no Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
-  assertEqual(lib.MODULES.Widgets, 34, "this adoption is written against Widgets minor 34 (v1.137.0; 34 moved the search box out, not the dropdown)")
+  -- Minor 35 (LibKa0s v1.138.0, LibKa0s#161/#162) adds the pooled reorder list, IsDragging and W.VirtualBand beside
+  -- the dropdown; no Dropdown, ContextMenu or CloseMenu member moves, so nothing to change here.
+  assertEqual(lib.MODULES.Widgets, 35, "this adoption is written against Widgets minor 35 (v1.138.0; 35 added the reorder pool and band, not the dropdown)")
   local seen
   local stockDropdown = lib.Dropdown
   lib.Dropdown = function(parent, width, opts) seen = opts; return stockDropdown(parent, width, opts) end

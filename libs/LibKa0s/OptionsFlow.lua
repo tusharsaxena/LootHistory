@@ -23,7 +23,10 @@ if not lib or not lib.__widgetsKit then return end
 -- Minor 4 (LG-09, G-39 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): a rendered row with no
 -- `subgroup` that follows a subsection in the same group is reported through geterrorhandler, once
 -- per group per render (THE STRAY ROW, at startSubgroup). The row still draws where it did.
-local FLOW_MINOR = 4
+-- Minor 5 (LibKa0s#160, IR-LK-160 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140): the loop
+-- is a cursor a caller may run in parts (O.__FlowCursor), stopping only at a line boundary, so the
+-- tabbed page draws a first visit above the fold and steps the rest. RenderRows runs it whole.
+local FLOW_MINOR = 5
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__flowMinor and lib.__flowMinor >= FLOW_MINOR
   and lib.__flowShellMinor == lib.MINOR then return end
@@ -373,10 +376,16 @@ function lib.__AttachFlow(O, d, h)
   local selectorKey = switch and switch.selectorKey
   local watchSelector = switch and switch.watchSelector
 
-  --- The flow engine's loop, under the disable flag RenderRows holds for it.
-  local function flowRows(ctx, scroll, allRows, afterGroup, pairWith, seams)
+  --- The flow engine's loop as a CURSOR (minor 5, LibKa0s#160): `run(stop)` draws rows from where
+  --- the last run left off and, at a line boundary (nothing pending), asks `stop()`; true ends the
+  --- run there, false or no `stop` draws on. A run that drew the last row flushes the tail line and
+  --- answers true; any other answers false. Each run ends with one DoLayout. Every one-shot ledger
+  --- and the selector set live on the cursor, so a page drawn over several runs fires each hook and
+  --- watches each selector exactly as one run would. Run under the disable flag the caller holds.
+  local function flowCursor(ctx, scroll, allRows, afterGroup, pairWith, seams)
     local pendingRow, pendingCount = nil, 0
     local rows, selectors = switchedRows(allRows)
+    local i = 1
 
     -- The one-shot bookkeeping below is the LIBRARY's, and it lives in these call-local sets
     -- rather than in the caller's tables. Consuming the caller's entries would make a second render
@@ -392,7 +401,7 @@ function lib.__AttachFlow(O, d, h)
       end
     end
 
-    for i, row in ipairs(rows) do
+    local function drawOne(row, nextRow)
       startGroup(O, ctx, row, flushRow, seams, firedBefore)
       reportStray(ctx, row, reported)
       startSubgroup(O, ctx, row, flushRow)
@@ -411,11 +420,37 @@ function lib.__AttachFlow(O, d, h)
         if selectors and selectors[selectorKey(row)] then watchSelector(ctx, row) end
       end
 
-      endSubgroup(ctx, seams, firedSub, row, rows[i + 1], flushRow)
-      endGroup(ctx, afterGroup, firedAfter, row, rows[i + 1], flushRow)
+      endSubgroup(ctx, seams, firedSub, row, nextRow, flushRow)
+      endGroup(ctx, afterGroup, firedAfter, row, nextRow, flushRow)
     end
-    flushRow()
-    if scroll.DoLayout then scroll:DoLayout() end
+
+    local cursor = {}
+    function cursor.run(stop)
+      while i <= #rows do
+        local row = rows[i]
+        i = i + 1
+        drawOne(row, rows[i])
+        if stop and i <= #rows and not pendingRow and stop() then
+          if scroll.DoLayout then scroll:DoLayout() end
+          return false
+        end
+      end
+      flushRow()
+      if scroll.DoLayout then scroll:DoLayout() end
+      return true
+    end
+    return cursor
+  end
+
+  --- `fn()` under RenderRows' disable flag: `disabled` holds `ctx.__renderDisabled` for the call,
+  --- a nested call with none inherits the outer flag, and the outer value is restored on the way
+  --- out, a raise included (which still propagates).
+  local function underDisabled(ctx, disabled, fn)
+    local outer = ctx.__renderDisabled
+    ctx.__renderDisabled = (disabled or outer) and true or nil
+    local ok, err = pcall(fn)
+    ctx.__renderDisabled = outer
+    if not ok then error(err, 0) end
   end
 
   function O.RenderRows(ctx, rows, afterGroup, pairWith, opts)
@@ -428,11 +463,26 @@ function lib.__AttachFlow(O, d, h)
     -- its own INHERITS the outer flag, since its widgets are part of the same disabled page, and
     -- the outer value is restored on the way out -- a raise included, or the flag would be
     -- stranded on the ctx and dim the next render. The raise still propagates, as it always has.
-    local outer = ctx.__renderDisabled
-    ctx.__renderDisabled = ((opts and opts.disabled) or outer) and true or nil
-    local ok, err = pcall(flowRows, ctx, scroll, rows, afterGroup, pairWith, opts or NO_OPTS)
-    ctx.__renderDisabled = outer
-    if not ok then error(err, 0) end
+    underDisabled(ctx, opts and opts.disabled, function()
+      flowCursor(ctx, scroll, rows, afterGroup, pairWith, opts or NO_OPTS).run()
+    end)
+  end
+
+  --- RenderRows as a cursor the caller drives (minor 5, LibKa0s#160; the tabbed page's stepped
+  --- first visit, OptionsTabbed minor 5). Answers nil with no scroll, else `{ run = function(stop)
+  --- -> done }`: each run draws from where the last left off under `opts.disabled`, asks `stop()`
+  --- at each line boundary, and lays out once. Internal.
+  function O.__FlowCursor(ctx, rows, afterGroup, pairWith, opts)
+    rows = lib.__GateClients(rows)
+    local scroll = O.EnsureScroll(ctx)
+    if not scroll then return nil end
+    local cur = flowCursor(ctx, scroll, rows, afterGroup, pairWith, opts or NO_OPTS)
+    local disabled = opts and opts.disabled
+    return { run = function(stop)
+      local done
+      underDisabled(ctx, disabled, function() done = cur.run(stop) end)
+      return done
+    end }
   end
 
   --- The per-page wrapper. `ctx.unit` is passed through as the host's filter argument, which is

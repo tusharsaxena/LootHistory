@@ -70,6 +70,18 @@ local function onPage(fid, tab, fn)
   if not ok then error(err, 0) end
 end
 
+--- Watch the rows a tab draws: `onRows(ctx, rows)` for each draw. From LibKa0s v1.138.0 (OptionsTabbed 5,
+--- LibKa0s#160) a schema tab draws through the flow cursor (O.__FlowCursor) rather than O.RenderRows, so
+--- both are watched. Answers the restore.
+local function watchRows(onRows)
+  local savedRender, savedCursor = O.RenderRows, O.__FlowCursor
+  O.RenderRows = function(ctx, rows, ...) onRows(ctx, rows); return savedRender(ctx, rows, ...) end
+  if savedCursor then
+    O.__FlowCursor = function(ctx, rows, ...) onRows(ctx, rows); return savedCursor(ctx, rows, ...) end
+  end
+  return function() O.RenderRows, O.__FlowCursor = savedRender, savedCursor end
+end
+
 local function feedRows(fid)
   local out = {}
   for _, row in ipairs(NS.Schema.Schema) do
@@ -163,12 +175,8 @@ end)
 
 test("Toasts page: picking a feed keeps the tab and filters the rows to that feed", function()
   local seen
-  local saved = O.RenderRows
   -- The schema's rows only: a host tab's path-less rows are not the filter's.
-  O.RenderRows = function(ctx, rows, ...)
-    if rows[1] and rows[1].path then seen = rows end
-    return saved(ctx, rows, ...)
-  end
+  local restore = watchRows(function(_, rows) if rows[1] and rows[1].path then seen = rows end end)
   local ok, err = pcall(onPage, "main", "Style", function(_, ctx)
     TP.Select("progress")
     assertEqual(ctx.activeTab, "Style", "a feed pick keeps the tab (options-ui-§14)")
@@ -189,7 +197,7 @@ test("Toasts page: picking a feed keeps the tab and filters the rows to that fee
     assertFalse(TP.Select("nosuch"), "an unknown feed is refused")
     assertEqual(TP.Selected(), "extra")
   end)
-  O.RenderRows = saved
+  restore()
   if not ok then error(err, 0) end
 end)
 
@@ -288,8 +296,7 @@ test("Toasts rows: forever shows the Appearances kind row; the rows follow toast
     assertTrue(row.clients == C.FEATURE_CLIENTS.toastAppearances, leaf .. " is declared on toastAppearances")
   end
   local seen
-  local saved = O.RenderRows
-  O.RenderRows = function(ctx, rows, ...) seen = rows; return saved(ctx, rows, ...) end
+  local restore = watchRows(function(_, rows) seen = rows end)
   local ok, err = pcall(onPage, "main", "Behavior", function()
     local found = false
     for _, row in ipairs(seen or {}) do
@@ -297,7 +304,7 @@ test("Toasts rows: forever shows the Appearances kind row; the rows follow toast
     end
     assertTrue(found, "drawn on both clients, WoW Forever too")
   end)
-  O.RenderRows = saved
+  restore()
   if not ok then error(err, 0) end
 end)
 
