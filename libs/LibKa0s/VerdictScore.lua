@@ -9,7 +9,10 @@
 --            PercentUpgrade), else your spec's; for a looter, their spec's. The drop and the
 --            baseline are both valued on that scale, so the kernel's scoreDelta is a difference on
 --            one scale. A nil answer from Pawn means "not ready": the adapter answers "pending" and
---            the instance retries (VerdictGear.lua's v:Judge). WoW Forever (the class list's
+--            the instance retries (VerdictGear.lua's v:Judge), except for an item the client has
+--            read with no stat (its facts' `stats` empty) that Pawn has no data on: Pawn keeps no
+--            data for an item it reads no stats on, so that answer never changes, and the adapter
+--            answers no score at once (SCORE_MINOR 2, below). WoW Forever (the class list's
 --            PAWN_BY_TREE): Pawn has one scale per talent tree and no specs, so for you: your visible
 --            custom scale, else your top talent tree's (the Druid's Feral 2 or 3 by your role), else
 --            with no tree the best of your class's scales; for a looter the best of their class's.
@@ -34,9 +37,19 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.ClassData then return end
 
-local SCORE_MINOR = 1
+local SCORE_MINOR = 3
 local ORDER = 80   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's scorers, the settings the host's config.
+-- Minor 2 (NS-FIX-7 of Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/): an item the client
+-- has read with no stat, that Pawn has no data on, is no score rather than "pending". On WoW
+-- Forever a random-suffix item's base link and a trinket with only a use or equip effect are such
+-- items: Pawn's PawnGetItemData answers nil for an item whose tooltip it reads no stats on and
+-- caches nothing, so the old "pending" was retried every second and never settled.
+-- Minor 3 (LibKa0s#152): a Pawn scorer keeps each number Pawn answered for an item on a scale
+-- (`values`, never a "pending"), and the class scales bestOfClass valued a drop on, for as long as
+-- it lives; VerdictGear.lua's judge keeps one scorer per snapshot and config instead of one a call,
+-- so the items you wear are valued once per scale, not once per drop. Each memo is cleared past
+-- S.MEMO_CAP entries.
 if lib.__scoreMinor and lib.__scoreMinor >= SCORE_MINOR
   and lib.__scoreShellMinor == lib.MINOR and not lib.__Stale(ORDER) then return end
 lib.__scoreMinor      = SCORE_MINOR
@@ -67,6 +80,10 @@ for _, key in pairs(S.PAWN_STATS) do S.STAT_KEYS[key] = true end
 local PAWN_META = { Class = true, Spec = true }
 
 S.SCORERS = { auto = true, pawn = true, weights = true, none = true }
+
+-- A Pawn scorer's memo entries (scales, no-data links, values) past which it starts them afresh:
+-- a host that judges a whole loot table on one snapshot keeps a bounded memo.
+S.MEMO_CAP = 2048
 
 local function isTable(v) return type(v) == "table" end
 
@@ -260,17 +277,19 @@ local function roleOf(v, candidate)
   return nil
 end
 
-local function bestOfClass(R, classID, dropLink)
+-- `seen(link, scale, value)`, when given, is told each value read, so a scorer need not ask again.
+local function bestOfClass(R, classID, dropLink, seen)
   if R.PawnItemData(dropLink) == nil then return "pending" end
   local best, top
   for _, s in ipairs(R.PawnClassScales(classID)) do
     local val = R.PawnItemValue(dropLink, s.name)
+    if val and seen then seen(dropLink, s.name, val) end
     if val and (top == nil or val > top) then best, top = s.name, val end
   end
   return best
 end
 
-local function treePick(v, candidate, classID, dropLink)
+local function treePick(v, candidate, classID, dropLink, seen)
   local R = v.R
   local tree, mine = num(candidate.tree), candidate.isPlayer == true
   local role = roleOf(v, candidate)
@@ -283,25 +302,39 @@ local function treePick(v, candidate, classID, dropLink)
   end
   if shown and shown ~= starter then return shown, "custom" end
   if starter then return starter, "tree" end
-  return bestOfClass(R, classID, dropLink), "bestOfClass"
+  return bestOfClass(R, classID, dropLink, seen), "bestOfClass"
+end
+
+local function pawnScale(v, candidate, dropLink, seen)
+  dropLink = plainLink(v.R, dropLink)
+  if not (isTable(candidate) and dropLink) then return nil, "none" end
+  local CD = v:ClassData()
+  local scale, how
+  if CD.PAWN_BY_TREE then
+    local classID = CD.CLASS_ID[candidate.classFile]
+    if classID then scale, how = treePick(v, candidate, classID, dropLink, seen) end
+  else
+    scale, how = specPick(v, candidate, dropLink)
+  end
+  if scale == nil then return nil, "none" end
+  return scale, how or "none"
 end
 
 --- The Pawn scale a candidate is scored on for a drop, and how it was chosen: "tree", "custom",
 --- "bestOfClass" or "none"; the scale is "pending" while Pawn has not read the drop.
 --- @return string|nil scale, string how
 function methods:PawnScale(candidate, dropLink)
-  dropLink = plainLink(self.R, dropLink)
-  if not (isTable(candidate) and dropLink) then return nil, "none" end
-  local CD = self:ClassData()
-  local scale, how
-  if CD.PAWN_BY_TREE then
-    local classID = CD.CLASS_ID[candidate.classFile]
-    if classID then scale, how = treePick(self, candidate, classID, dropLink) end
-  else
-    scale, how = specPick(self, candidate, dropLink)
-  end
-  if scale == nil then return nil, "none" end
-  return scale, how or "none"
+  return pawnScale(self, candidate, dropLink)
+end
+
+-- True when Pawn has no data on `f` and never will: the client has read the item (its facts carry
+-- a `stats` table) and shows no stat on it. Pawn's PawnGetItemData answers nil for an item whose
+-- tooltip it reads no stats on, and caches nothing for it, so asking again answers nil again. An
+-- item whose facts show stats is still "pending": Pawn may not have read its tooltip yet.
+local function pawnNone(R, f)
+  if not (isTable(f) and isTable(f.stats) and next(f.stats) == nil) then return false end
+  local link = plainLink(R, f.link)
+  return link ~= nil and R.PawnItemData(link) == nil
 end
 
 local function memoKey(candidate, dropLink)
@@ -310,29 +343,65 @@ local function memoKey(candidate, dropLink)
     tostring(candidate.tree), dropLink)
 end
 
---- The Pawn adapter: a scorer(facts, candidate, drop) for the kernel, one per evaluation pass, so
---- each candidate's scale is chosen once per drop.
+--- The Pawn adapter: a scorer(facts, candidate, drop) for the kernel. Each candidate's scale is
+--- chosen once per drop, and each item's value on a scale read once, for as long as the scorer lives
+--- (from minor 3; v:JudgeFacts keeps one per gear snapshot and config, LibKa0s#152). A "pending"
+--- answer is never kept. An item (the drop, or the item valued) Pawn has no data on, that the
+--- client has read with no stat, is no score (nil) at once, never "pending" (from minor 2): Pawn
+--- would answer the same for ever.
 --- @return function
 function methods:PawnScorer()
-  local memo, R = {}, self.R
+  local memo, none, values, size, R = {}, {}, {}, 0, self.R
+  local function grow()
+    size = size + 1
+    if size > S.MEMO_CAP then memo, none, values, size = {}, {}, {}, 0 end
+  end
+  local function seen(link, scale, val)
+    local key = link .. "\0" .. scale
+    if values[key] == nil then grow(); values[key] = val end
+  end
+  local function noData(f)
+    local link = isTable(f) and plainLink(R, f.link)
+    if not link then return false end
+    if none[link] == nil then
+      grow()
+      none[link] = pawnNone(R, f)
+      if none[link] then
+        self:DebugOnce("pawnNone:" .. link, "SCORE", "Pawn reads no stat on %s: no score, item level decides", link)
+      end
+    end
+    return none[link]
+  end
   local function scaleFor(candidate, dropLink)
     local key = memoKey(candidate, dropLink)
     if memo[key] == nil then
-      local scale = self:PawnScale(candidate, dropLink)
+      local scale = pawnScale(self, candidate, dropLink, seen)
       if scale == "pending" then return "pending" end
+      grow()
       memo[key] = scale or false
     end
     return memo[key] or nil
+  end
+  local function valueOf(link, scale)
+    local key = link .. "\0" .. scale
+    local val = values[key]
+    if val == nil then
+      val = R.PawnItemValue(link, scale)
+      if val == nil then return "pending" end
+      seen(link, scale, val)
+    end
+    return val
   end
   return function(facts, candidate, drop)
     if not R.PawnIsReady() then return "pending" end
     local link = isTable(facts) and plainLink(R, facts.link)
     local dropLink = isTable(drop) and plainLink(R, drop.link) or link
     if not (link and dropLink and isTable(candidate)) then return nil end
+    if noData(isTable(drop) and drop or facts) or noData(facts) then return nil end
     local scale = scaleFor(candidate, dropLink)
     if scale == "pending" then return "pending" end
     if scale == nil then return nil end
-    return R.PawnItemValue(link, scale) or "pending"
+    return valueOf(link, scale)
   end
 end
 

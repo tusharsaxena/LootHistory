@@ -136,6 +136,29 @@ function AuctionPrice:Pick(map)
   return nil, nil
 end
 
+--- The cascade Pick reads, as a string: what a cached row value (the Insights totals, a list sorted
+--- by the Auction column) is keyed on. The settings panel reorders the priority in place and sends
+--- no message, and a profile switch swaps it, so a cache compares this rather than waiting to be told.
+--- The last answer is kept with a copy of the list it came from, so an unchanged cascade (every ask
+--- but the first after a change) is a compare, not a new string.
+local sigList, sigText = {}, nil
+function AuctionPrice:PriceSig()
+  local _, priority = cfg()
+  priority = priority or NS.Constants.AUCTION_PRIORITY_DEFAULT
+  local same = sigText ~= nil and #sigList == #priority
+  if same then
+    for i = 1, #priority do
+      if sigList[i] ~= priority[i] then same = false; break end
+    end
+  end
+  if not same then
+    sigList = {}
+    for i = 1, #priority do sigList[i] = priority[i] end
+    sigText = table.concat(priority, ",")
+  end
+  return sigText
+end
+
 -- True iff the given provider's addon is loaded/present (its API globals exist).
 function AuctionPrice:IsProviderAvailable(provider)
   if provider == "auctionator" then

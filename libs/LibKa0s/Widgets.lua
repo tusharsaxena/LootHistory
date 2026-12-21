@@ -22,7 +22,7 @@
 -- ── WHAT IT DELIBERATELY IS NOT ───────────────────────────────────────────────────────────────
 --
 -- The dropdown's menu has no search box inside it (the filter bar's search box beside it is
--- `lib.SearchBox`, below), no keyboard navigation and no scrolling for a long list. Neither is
+-- `lib.SearchBox`, WidgetsSearchBox.lua), no keyboard navigation and no scrolling for a long list. Neither is
 -- wanted by a shipped consumer, and each is reachable later without a major bump. Row options and a
 -- public open arrived with the hosts that needed them (minor 21), and cascading sub-menus with the
 -- one that needed them (minor 23, W.ContextMenu only; a dropdown's rows are its values).
@@ -60,7 +60,7 @@
 -- drew. The shared popup menu is one frame for every addon, so it is repainted on EVERY open: to
 -- the opening dropdown's owner when it has one, and otherwise, once an owner has painted it, back to
 -- Ka0s Default through a facade no addon registers (`DEFAULT_OWNER` below). The secondary files
--- (DragHandle, ReorderList, LineChart, Autocomplete, CopyWindow) take it the same way and share the
+-- (DragHandle, ReorderList, LineChart, Autocomplete, CopyWindow, SearchBox) take it the same way and share the
 -- helpers below, which are internal (`__`) and not host contract.
 --
 -- ── THE SCOPE SWITCHES (minor 17) ─────────────────────────────────────────────────────────────
@@ -102,7 +102,8 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- a dock measurement the client refuses answers nil. Minor 30 (LibKa0s#94): the footer lays only its
 -- SHOWN marks; and THE OWNER CHECK (SD-LK-97.1, LibKa0s#97). Minor 31 (LibKa0s#120): `dock = "anchor"`.
 -- Minor 32 (LibKa0s#132): the pixel stop (`stopAt`, Footer's `pixelStopAt`). Minor 33: Footer's inset follows its grip.
-local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 33
+-- Minor 34 (LibKa0s#148, PL-LK-148): the search box moved to WidgetsSearchBox.lua, which adds its clear mark.
+local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 34
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -112,7 +113,7 @@ lib.MODULES.Widgets = MINOR
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
--- The house flat skin: the dropdown's button and the search box wear it. Hoisted out of
+-- The house flat skin: the dropdown's button and the search box (WidgetsSearchBox.lua) wear it. Hoisted out of
 -- MakeDropdown's literals at minor 13 with no visible change. FILE-LOCAL on purpose (see the
 -- header's rejections): `focus` is the gold line a search box wears while it has the keys.
 local SKIN = {
@@ -122,10 +123,6 @@ local SKIN = {
   focus  = { 1, 0.82, 0, 0.9 },
   height = 20,
 }
-
--- The gray the search box's icon wears without a skin, and again while a panel-scoped one is given
--- back (minor 17).
-local SEARCH_ICON_TINT = { 0.7, 0.7, 0.72 }
 
 --- Make `f`'s backdrop edge one physical pixel at any UI scale and sub-pixel position, under every
 --- skin and with none (minor 24): Core minor 16's pixel edges, where the live Core has them. A
@@ -326,116 +323,13 @@ local function token(Skin, owner, name, fallback)
   return c
 end
 
--- The locals the shell and WidgetsDropdown.lua share, handed over at load (minor 26, FU-L2 of
+-- The locals the shell, WidgetsDropdown.lua and (minor 34) WidgetsSearchBox.lua share, handed over at load (minor 26, FU-L2 of
 -- Ka0sAddonsCommonTasks docs/2026-11-06-FOLLOWUPS_V1_91): the house flat skin, its edge art, the opts a
 -- panel-scoped control hands its primitive, and the token reader. Read-only.
 lib.__dropdownKit = { SKIN = SKIN, WHITE = WHITE, PANEL = PANEL, token = token }
 
--- ── the search box (minor 13) ───────────────────────────────────────────────────────────────
---
--- WHY THIS IS HERE. LootHistory, BankLedger and DropWatcher each hand-built the same flat EditBox
--- for their filter bars: the dropdown's fill and line, a gray hint while empty, Escape and Enter
--- to let go of the keys. Three copies of a control that sits beside this file's dropdown is the
--- header's argument again (#52). The gold focus line is new for all three (the owner's ruling).
-
-local SEARCH_ICON_SIZE, SEARCH_ICON_X = 11, 5
-local SEARCH_INSET, SEARCH_INSET_ICON = 6, 21
-
-local function searchText(box)
-  local t = box:GetText()
-  return type(t) == "string" and t or ""
-end
-
-local function paintSearchBorder(box, c)
-  if box.SetBackdropBorderColor then box:SetBackdropBorderColor(unpack(c)) end
-end
-
---- A skinned search box's icon in its owner's `icon.tint` (minor 16), or its own gray while a
---- panel-scoped box's owner ignores its settings panel (minor 17).
-local function tintSearchIcon(icon, owner, panel)
-  local Skin = skinOf(owner)
-  local c = Skin and token(Skin, owner, "icon.tint", nil)
-  if panelOff(Skin, owner, panel) then c = SEARCH_ICON_TINT end
-  if c then icon:SetVertexColor(c[1], c[2], c[3]) end
-end
-
---- Build the flat filter-bar search box. A host EXTENDS it with HookScript and never SetScripts the
---- five scripts below, which this constructor sets: OnTextChanged (the hint, then `opts.onChange`),
---- OnEscapePressed and OnEnterPressed (ClearFocus), OnEditFocusGained (the gold line) and
---- OnEditFocusLost (the gray line). There are no setters: the host rewrites `box.hint:SetText`
---- directly, and `lib.Autocomplete(box, ...)` composes after construction. The icon art is
---- HOST-PASSED, a resolved path or a fileID, because this file cannot call Media (the header); a
---- host that passes one declares that icon's name, and it joins no library-drawn icon set.
----
---- @param parent table       the frame to parent it to
---- @param width number|nil   the box's width; nil sets none, for a host that anchors both edges
---- @param opts table|nil     { hint = string|nil, icon = path|fileID|nil,
----                             onChange = function(text, box)|nil, owner = string|nil }; `owner`
----                             (minor 16) is a registered skin owner: the box, its hint, its focus
----                             line and its icon wear that owner's skin; `panel` (minor 17), true
----                             for a box on the owner's settings page (THE SCOPE SWITCHES)
---- @return table  the EditBox, with `box.hint` (FontString) and `box.icon` (Texture or nil)
-function lib.SearchBox(parent, width, opts)
-  opts = opts or {}
-  local box = CreateFrame("EditBox", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  if type(width) == "number" then box:SetWidth(width) end
-  box:SetHeight(SKIN.height)
-  if box.SetBackdrop then
-    box:SetBackdrop({ bgFile = SKIN.edge, edgeFile = SKIN.edge, edgeSize = 1,
-                      insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-    box:SetBackdropColor(unpack(SKIN.fill))
-  end
-  paintSearchBorder(box, SKIN.line)
-  pixelEdged(box)
-  box:SetFontObject("GameFontHighlightSmall")
-  box:SetAutoFocus(false)
-
-  local icon = opts.icon
-  local left = SEARCH_INSET
-  if type(icon) == "string" or type(icon) == "number" then
-    local tex = box:CreateTexture(nil, "ARTWORK")
-    tex:SetSize(SEARCH_ICON_SIZE, SEARCH_ICON_SIZE)
-    tex:SetPoint("LEFT", SEARCH_ICON_X, 0)
-    tex:SetTexture(icon)
-    tex:SetVertexColor(SEARCH_ICON_TINT[1], SEARCH_ICON_TINT[2], SEARCH_ICON_TINT[3])
-    box.icon = tex
-    left = SEARCH_INSET_ICON
-  end
-  box:SetTextInsets(left, SEARCH_INSET, 0, 0)
-
-  local hint = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-  hint:SetPoint("LEFT", left, 0)
-  hint:SetPoint("RIGHT", -SEARCH_INSET, 0)
-  hint:SetJustifyH("LEFT")
-  hint:SetText(type(opts.hint) == "string" and opts.hint or "")
-  box.hint = hint
-
-  local onChange = opts.onChange
-  box:SetScript("OnTextChanged", function(self)
-    local text = searchText(self)
-    self.hint:SetShown(text == "")
-    if onChange then onChange(text, self) end
-  end)
-  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-  box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-  box:SetScript("OnEditFocusGained", function(self) paintSearchBorder(self, SKIN.focus) end)
-  box:SetScript("OnEditFocusLost", function(self) paintSearchBorder(self, SKIN.line) end)
-  hint:SetShown(searchText(box) == "")
-  -- Minor 16: after the scripts, so the facade's focus hooks run after the gold / gray line.
-  -- Minor 17: `opts.panel`, the primitive given back and the icon its own gray while ignored.
-  local Skin = skinOf(opts.owner)
-  if Skin then
-    local panel = opts.panel == true
-    Skin:For(opts.owner).EditBox(box, panel and PANEL or nil)
-    if box.icon then
-      local function tint(tex, owner) tintSearchIcon(tex, owner, panel) end
-      lib.__onSkin(Skin, opts.owner, box.icon, tint)
-      tint(box.icon, opts.owner)
-    end
-  end
-  lib.__checkOwner(box, parent, opts.owner, "SearchBox")
-  return box
-end
+-- The search box (minor 13) moved to WidgetsSearchBox.lua at minor 34 (LibKa0s#148), with its
+-- clear mark; it reads the kit above and the skin helpers.
 
 -- ── the mode strip (test mode or a simulation) ───────────────────────────────────────────────
 

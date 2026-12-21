@@ -73,6 +73,30 @@ Loader.addonName = "LootHistory"
 -- Derived from the XML and the TOC, never hand-listed: a library file left out here does not fail,
 -- it turns NS.Perf into the degradation stub and every scenario measures a stub.
 local mocks = buildMocks()
+-- Frames created, counted at the source for the frame-budget checks below: wrapped BEFORE the load,
+-- so a file that caches `local CreateFrame = CreateFrame` caches the counted one. The wrapper
+-- allocates nothing, so the combat scenarios' bytes are untouched.
+local framesMade = 0
+-- From the frame-budget checks on (set below), a templated FontString answers the client's 12 for its
+-- size, as tests/test_analytics_layout.lua gives it: the mock's answers nil, and the Insights tab's
+-- section dividers scale it. Off through the combat scenarios, so their bytes stay as pinned.
+local templateFontSize = false
+do
+  local create = mocks.CreateFrame
+  mocks.CreateFrame = function(...)
+    framesMade = framesMade + 1
+    local f = create(...)
+    if templateFontSize and f and f.CreateFontString then
+      local createFS = f.CreateFontString
+      rawset(f, "CreateFontString", function(self, name, layer, template)
+        local fs = createFS(self, name, layer, template)
+        if template then fs.__fontSize = fs.__fontSize or 12 end
+        return fs
+      end)
+    end
+    return f
+  end
+end
 local NS = {}
 Loader.loadAll(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), NS, mocks)
 Loader.loadAll(Loader.tocFiles("LootHistory.toc"), NS, mocks)
@@ -282,6 +306,13 @@ local function gate(r)
 end
 for _, r in ipairs(results) do gate(r) end
 NS.Scanner.ScanContainers = baseScan
+
+-- ── Frame budgets (performance-§13, LibKa0s#149, PL-R-LootHistory) ───────────────────────────────
+-- After the combat scenarios, so their figures stay where they were pinned. Every check goes through
+-- the kit's tests/_kit/perf_budget.lua (one `budget:` line each); tests/perf_budget_scenarios.lua
+-- holds them, and answers the breach count, added to `failures` so a breach fails this run.
+templateFontSize = true
+failures = failures + dofile("tests/perf_budget_scenarios.lua")(NS, mocks, function() return framesMade end)
 
 -- The report. Five columns, exactly: tests/_kit/run-automated-tests.sh counts scenarios as the
 -- five-field rows under this header, up to the first blank line.

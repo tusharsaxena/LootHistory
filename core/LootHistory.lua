@@ -154,6 +154,9 @@ end
 function addon:OnEnable()
   NS.StandUp()
   NS.Lifecycle:Set(NS.HOLD_DISABLED, NS.AddonIsOff())
+  -- The History window's warm-up (PL-R-LootHistory): queued here, run by the library's idle queue a
+  -- few seconds after the loading screen, out of combat, never in this frame.
+  NS.WhenIdle("LootHistory.browserWarm", function() NS.Browser:StartWarm() end)
   -- No [Init] line here: the debug flag is session-only and off at login, so a boot-time summary
   -- would always be gated off and never render. It rides the DebugLog:SetEnabled seam instead,
   -- emitted when capture is actually enabled (debug-logging-§5/§8).
@@ -175,8 +178,9 @@ function addon:OnEnterWorld()
   -- are SavedVariables writes on a fuse lit by a game event, and `C_Timer.After` cannot be put out:
   -- a player who switched the addon off inside those first five seconds got the retention prune
   -- anyway, from a game event, while it was disabled -- the exact shape slash-commands-§7 forbids.
-  -- NS.CancelDeferrals, which NS.StandDown calls, reaches these handles.
-  NS.After(5, function()
+  -- NS.CancelDeferrals, which NS.StandDown calls, reaches these handles. Each of the three reads or
+  -- writes the whole store, so each waits out a fight (NS.AfterOutOfCombat, PL-R-LootHistory).
+  NS.AfterOutOfCombat(5, function()
     if NS.Database and NS.Database.PruneOld then NS.Database:PruneOld() end
     if NS.Database and NS.Database.RepairBoundStates then NS.Database:RepairBoundStates() end
     -- The Timeline's rollup: seed once (holdings that predate it), then prune by its own retention.
@@ -186,7 +190,7 @@ function addon:OnEnterWorld()
       NS.Rollup:Prune(time())
     end
   end)
-  NS.After(20, function()
+  NS.AfterOutOfCombat(20, function()
     -- The simulator refuses to start until this has run (req-lh-sim §5.1 item 9): the prune, the
     -- bound-state repair and the rollup seed read and write NS.db.global directly, so they must not
     -- race its session-store swap. Set first, so a failing repair cannot hold the refusal forever.
@@ -195,7 +199,7 @@ function addon:OnEnterWorld()
   end)
   -- Holdings genesis / login scan (timeline-ledger spec §5.6). Three seconds in, after the item
   -- cache has had a moment; cancelable through NS.CancelDeferrals like the prune.
-  NS.After(3, function()
+  NS.AfterOutOfCombat(3, function()
     if NS.Reconciler and NS.Reconciler._enabled then NS.Reconciler:LoginScan() end
   end)
   -- One-time reset recommendation (spec 9.2); in combat it holds for PLAYER_REGEN_ENABLED.

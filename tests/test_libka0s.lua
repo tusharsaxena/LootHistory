@@ -37,6 +37,8 @@ local LIB_FILES = {
   -- New in v1.41.0 (shipped at v1.40.0): LibKa0s-Lifecycle-1.0, the ONE latch both
   -- "be inert" reasons hold (slash-commands-§7). core/LifecycleSetup.lua resolves it at file load.
   "libs/LibKa0s/Lifecycle.lua",
+  -- New in v1.137.0: LibKa0s-Stepper-1.0 (Stepper 1), the frame stepper and idle runner (LibKa0s#149).
+  "libs/LibKa0s/Stepper.lua",
   -- New in v1.55.0, in XML order: LibKa0s-Bus-1.0 (core/Constants.lua takes its `Catalog`) and
   -- LibKa0s-Schema-1.0 (settings/Schema.lua's runtime).
   "libs/LibKa0s/Bus.lua",
@@ -47,6 +49,10 @@ local LIB_FILES = {
   -- addon reads nothing from it since IS-LH-01 removed Item sources; the client loads every file
   -- of the XML, so the suite must too.
   "libs/LibKa0s/ForeverDB.lua",
+  -- New in v1.136.0 (ForeverDBCreatures, the creature lookups) and v1.137.0 (ForeverDBLoad, the load
+  -- scheduler, LibKa0s#150), in XML order.
+  "libs/LibKa0s/ForeverDBCreatures.lua",
+  "libs/LibKa0s/ForeverDBLoad.lua",
   -- New in v1.127.0: LibKa0s-Recipes-1.0 (Recipes 1, RecipesForever 1, GatherNodes 1), WoW Forever's
   -- recipe table and gathering nodes, in XML order. Nothing here wires it; the client loads every file
   -- of the XML, so the suite must too.
@@ -147,6 +153,11 @@ local LIB_FILES = {
   "libs/LibKa0s/WidgetsFramePick.lua",
   -- New in v1.134.0: WidgetsFade, the window fade (LibKa0s#98, LK-FADE).
   "libs/LibKa0s/WidgetsFade.lua",
+  -- New in v1.137.0: WidgetsSearchBox (the search box peeled out, clear mark and debounce), WidgetsLoading
+  -- and WidgetsVirtualList (LibKa0s#148, #149, X-6), in XML order.
+  "libs/LibKa0s/WidgetsSearchBox.lua",
+  "libs/LibKa0s/WidgetsLoading.lua",
+  "libs/LibKa0s/WidgetsVirtualList.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",
@@ -159,6 +170,8 @@ local LIB_FILES = {
   "libs/LibKa0s/DebugLogGates.lua",
   -- New in v1.78.0: the console window peels out of DebugLog.lua (DebugLogWindow 1), no member change.
   "libs/LibKa0s/DebugLogWindow.lua",
+  -- New in v1.137.0: DebugLogTiming, the open timer and the long-frame watch (LibKa0s#149).
+  "libs/LibKa0s/DebugLogTiming.lua",
   "libs/LibKa0s/Slash.lua",
   -- New in v1.66.0: the value parsers peel out of Slash.lua (SlashParse 1), no member change.
   "libs/LibKa0s/SlashParse.lua",

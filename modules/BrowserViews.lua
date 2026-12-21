@@ -213,17 +213,28 @@ B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
 -- Push the current filter to the table and refresh the footer count. B.activeFilter is the ACTIVE
--- tab's filter (P11: each tab keeps its own): it always drives the table (keeping matchCount + the
--- footer current on every tab), and it live-refreshes any other built tab while it is on screen.
--- While SelectTab is putting a tab's state on the bar (`switching`) the tab is not repainted here:
--- SelectTab refreshes it once, after.
+-- tab's filter (P11: each tab keeps its own). On History it rebuilds the table. On any other tab the
+-- table only learns it (BrowserTable:SetFilterQuiet: the footer's count of the rows it keeps, no
+-- filter, sort and group pass over a table nobody sees; PL-R-LootHistory, the audit's ranks 1, 3
+-- and 7), and the tab itself live-refreshes while it is on screen. While SelectTab is putting a
+-- tab's state on the bar (`switching`) the tab is not repainted here: SelectTab refreshes it once,
+-- after.
+-- One pipeline run per transition (PL-R-LootHistory, the audit's ranks 2, 5 and 9): while switching,
+-- the table only takes the filter (History's own refresh, which SelectTab runs once after, builds
+-- the list; another tab's count is taken here) and the footer waits for SelectTab's.
 local switching = false
 local function ApplyFilter()
-  if NS.BrowserTable then NS.BrowserTable:SetFilter(B.activeFilter) end
-  B:UpdateFooter()
+  local BT = NS.BrowserTable
   local tab, win = B:ActiveTab(), B:GetWindow()
+  if BT then
+    if tab ~= "History" then BT:SetFilterQuiet(B.activeFilter)
+    elseif switching then BT.filter = B.activeFilter or {}
+    else BT:SetFilter(B.activeFilter) end
+  end
+  if switching then return end
+  B:UpdateFooter()
   local s = B._tabSpec(tab)
-  if switching or tab == "History" then return end
+  if tab == "History" then return end
   if s and s.refresh and win and win.panes[tab]._built then s.refresh() end
 end
 B._applyFilter = ApplyFilter   -- the filter bar's controls (modules/BrowserFilterBar.lua) push through it
@@ -540,7 +551,12 @@ function B:ApplyView(view, scope)
   -- The id filter's label (#55) is set BEFORE the box's text, so the box's own OnTextChanged echo of
   -- it is recognized (modules/BrowserFilterBar.lua onSearchText) and does not drop the filter.
   self._exactLabel = (type(view.thingKey) == "string" and view.search ~= "") and view.search or nil
+  -- The client's SetText fires the box's OnTextChanged, whose onChange would apply the filter on its
+  -- own, half-built (PL-R-LootHistory, the audit's T1a): the view's text is resolveInto's, below, and
+  -- the SetCharSet after it is the one refresh, so the echo is ignored while the view goes on.
+  self._applyingView = true
   if self._search then self._search:SetText(view.search or "") end
+  self._applyingView = nil
   resolveInto(self.activeFilter, view)
   -- Character scope resets to `scope`: "all", an explicit selection set (a parked tab's, P11), or
   -- by default "current". SetCharSet also calls ApplyFilter, so it is the single refresh that
@@ -553,6 +569,48 @@ function B:ApplyView(view, scope)
     local ck = currentKey()
     self:SetCharSet(ck and { [ck] = true } or nil)
   end
+end
+
+-- ── The idle warm-up (PL-R-LootHistory, the audit's IDLE + STEP 9) ──────────────────────────────
+-- A few seconds after the loading screen, out of combat, once a session (the library's idle queue,
+-- NS.WhenIdle, queued at OnEnable), a stepper reads WARM_ROWS rows a step into the storage estimate,
+-- then into the option sets, then, while the window has never been built, into History's opening
+-- list (BrowserTable:BeginWarmList / WarmList, under the opening view's sort and group). The first
+-- open then finds all three and binds. Paused in combat, latched to the addon, never in the frame of
+-- the login, the loading screen or the fight's end.
+B.WARM_ROWS = 2000
+local warmStage = 0
+
+local function warmStep()
+  local DB, BT = NS.Database, NS.BrowserTable
+  if warmStage == 1 then
+    if DB:WarmStorage(B.WARM_ROWS) then warmStage = 2 end
+    return false
+  end
+  if warmStage == 2 then
+    if B._warmDistinct(B.WARM_ROWS) then warmStage = 3 end
+    return false
+  end
+  if B:GetWindow() or not BT then return true end   -- a built window keeps its own list
+  return BT:WarmList(B.WARM_ROWS)
+end
+
+--- One warm-up step, by hand (tests/perf_budget_scenarios.lua's `browserWarm` check drives it).
+B._WarmStep = warmStep
+
+--- Start the warm-up (NS.WhenIdle's job). Answers whether a stepper took it; without the library
+--- there is none, and the first open does the work as it always did.
+function B:StartWarm()
+  if NS.IsStoodDown and NS.IsStoodDown() then return false end
+  warmStage = 1
+  local BT = NS.BrowserTable
+  if BT and not B:GetWindow() then
+    local view = initialFor("History")
+    applyTableState(view)
+    BT:BeginWarmList(parkedFilter("History"))
+  end
+  B._warmStepper = B._warmStepper or NS.NewStepper({ name = "LootHistory.Warm", step = warmStep })
+  return B._warmStepper ~= nil and B._warmStepper:Start() or false
 end
 
 -- The filter bar's Save / Reset / Clear (P11): each acts on the ACTIVE tab alone.

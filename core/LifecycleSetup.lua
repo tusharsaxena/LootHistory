@@ -75,6 +75,21 @@ function NS.After(delay, fn)
   return h
 end
 
+--- Defer `fn` by `delay` seconds as NS.After does, and then hold it while the player is in combat:
+--- a fuse that burns down in a fight re-arms for COMBAT_RETRY seconds until one burns down out of
+--- it (PL-R-LootHistory, the audit's item 12). The login work that reads or writes the whole store
+--- goes through here, so it never lands in a fight, and never in the regen frame either (the retry
+--- is a timer, not the PLAYER_REGEN_ENABLED handler). Every handle is NS.After's, so a stand-down
+--- cancels a held one with the rest. Returns the first handle.
+NS.COMBAT_RETRY = 2
+function NS.AfterOutOfCombat(delay, fn)
+  local function run()
+    if NS.Compat and NS.Compat.InCombatLockdown() then NS.After(NS.COMBAT_RETRY, run); return end
+    fn()
+  end
+  return NS.After(delay, run)
+end
+
 --- Drop every deferral still waiting. Both halves matter: the flag stops a `C_Timer.After` fallback
 --- body that is already queued, and `Cancel` takes the handle out of the client's own ticker list
 --- so nothing is left to wake up at all.
@@ -275,6 +290,29 @@ end
 --- the addon was off has to be the setting that comes back (performance-§6).
 function NS.StandUp()
   for i = 1, #STAND_UP_STEPS do STAND_UP_STEPS[i]() end
+end
+
+-- ── stepped work (LibKa0s-Stepper-1.0, PL-R-LootHistory) ────────────────────────────────────────
+-- A build that can run past the 5 ms step budget in one frame (the Insights totals over a long
+-- history, the idle warm-up, Export's All data) steps through the library's stepper: one step a
+-- frame, never in the caller's frame, paused in combat, latched to this addon's lifecycle and given
+-- its [TIMING] lines through NS.Debug. nil without the library: the caller then does the work at once.
+local Stepper = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+
+function NS.NewStepper(desc)
+  if not (Stepper and Stepper.New) then return nil end
+  local d = {}
+  for k, v in pairs(desc) do d[k] = v end
+  d.lifecycle = d.lifecycle or NS.Lifecycle
+  d.debug = d.debug or function(tag, message) if NS.Debug then NS.Debug(tag, message) end end
+  return Stepper:New(d)
+end
+
+--- The stepper's idle queue: `fn` once this session at the idle moment (a few seconds after the
+--- loading screen, out of combat). Answers false without the library; the caller decides then.
+function NS.WhenIdle(key, fn)
+  if not (Stepper and Stepper.WhenIdle) then return false end
+  return Stepper.WhenIdle(key, fn) and true or false
 end
 
 -- ── the latch ─────────────────────────────────────────────────────────────────────────────────

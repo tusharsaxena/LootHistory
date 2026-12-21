@@ -92,11 +92,30 @@ local function finishPass(g, fixed, pending, candidates)
   end
 end
 
+-- THE REVISIONS (PL-R-LootHistory). The browser's caches (the History display list, the footer
+-- count, the storage estimate, the option sets, the Insights totals) are keyed by them, so a cache
+-- built before a change is never served after it. `rev` moves on EVERY write this module makes or
+-- sends word of: a row added or amended, deleted, pruned or purged, a bound repair, a blacklist or
+-- whitelist edit (FireHistoryChanged). `baseRev` moves on every write that changes rows already
+-- there (a delete, a prune, a purge, a repair, a list edit), `amendRev` on an amend (a row's quantity
+-- grew), and neither on an append, so a cache built over a store's first N rows can take rows N+1..
+-- on as they come while the ones it reads hold: the storage estimate and the option sets read no
+-- quantity, so an amend costs them nothing. A swapped store (test mode, a simulation, a
+-- rebuild-and-swap) is a different table, which every key carries too.
+local rev, baseRev, amendRev = 0, 0, 0
+local function bumpAppend() rev = rev + 1 end
+local function bumpAmend() rev, amendRev = rev + 1, amendRev + 1 end
+local function bumpBase() rev, baseRev = rev + 1, baseRev + 1 end
+
+--- The revisions: (rev, baseRev, amendRev). See THE REVISIONS above.
+function Database:Rev() return rev, baseRev, amendRev end
+
 function Database:RepairBoundStates()
   local g = NS.db and NS.db.global
   if not (g and g.boundRepairPending) then return 0, 0, 0 end
   local fixed, pending, candidates = scanRows(g)
   finishPass(g, fixed, pending, candidates)
+  if fixed > 0 then bumpBase() end
   -- The window can already be open when a pass lands, and it renders the bound column off these
   -- rows — repaint it rather than leave stale locks until the next open.
   if fixed > 0 and NS.bus then NS.bus:SendMessage(NS.MSG.HISTORY_CHANGED) end
@@ -167,6 +186,7 @@ function Database:Add(record)
   local history = historyStore()
   history[#history + 1] = record
   local index = #history
+  bumpAppend()
   runWriteHooks(record, record.quantity or 1, true)
   if NS.bus then
     NS.bus:SendMessage(NS.MSG.RECORD_ADDED, record, index)
@@ -180,6 +200,7 @@ function Database:Amend(index, addQty)
   local r = historyStore()[index]
   if not r or not addQty or addQty == 0 then return nil end
   r.quantity = (r.quantity or 1) + addQty
+  bumpAmend()
   runWriteHooks(r, addQty, false)
   if NS.bus then NS.bus:SendMessage(NS.MSG.RECORD_ADDED, r, index) end
   return r
@@ -323,7 +344,10 @@ local function compileFilter(filter)
   return p
 end
 
-function Database:QueryList(records, filter)
+-- One walk for QueryList, CountList and QueryRange: each matching record of records[first..last]
+-- (all of them by default) is appended to `out` when there is one, and the matches are counted
+-- either way, so a count allocates nothing.
+local function walkList(records, filter, out, first, last)
   local p = compileFilter(filter or {})
 
   -- Hoist the plan into locals BEFORE the loop. These are plain assignments carrying no decisions,
@@ -337,16 +361,36 @@ function Database:QueryList(records, filter)
   local boundSet, from, to, text = p.boundSet, p.from, p.to, p.text
   local anyLedger, dirSet, minQ, minQEx = p.anyLedger, p.dirSet, p.minQ, p.minQEx
 
-  local out = {}
-  for _, r in ipairs(records) do
+  local n, base = 0, out and #out or 0
+  for i = first or 1, last or #records do
+    local r = records[i]
     if (not anyQ or matchQuality(r, qSet, qExact))
         and (not anyScalar or matchScalarOrSet(r, srcSet, chrSet, itypeSet, isubSet, zoneSet))
         and (not anyRange or matchRange(r, boundSet, from, to, text))
         and (not anyLedger or matchLedger(r, dirSet, minQ, minQEx)) then
-      out[#out + 1] = r
+      n = n + 1
+      if out then out[base + n] = r end
     end
   end
+  return n
+end
+
+function Database:QueryList(records, filter)
+  local out = {}
+  walkList(records, filter, out)
   return out
+end
+
+--- How many of `records` the filter keeps, as #QueryList would answer, without building the list:
+--- the footer's count on a tab that does not show the History table (PL-R-LootHistory).
+function Database:CountList(records, filter)
+  return walkList(records, filter, nil)
+end
+
+--- QueryList over records[first..last] alone, appended to `out` in order; answers how many matched.
+--- The idle warm-up filters the History list a slice a step through it (PL-R-LootHistory).
+function Database:QueryRange(records, filter, out, first, last)
+  return walkList(records, filter, out, first, last)
 end
 
 -- Query the active dataset (live history, or the test dataset in Browser test mode).
@@ -700,6 +744,61 @@ local function derive(A)
   return topZones, topItems, topItemsByValue, activeDays, busiestDay
 end
 
+-- One compiled filter plan (compileFilter) as a test of one record: the stepped Stats reads the
+-- dataset itself, a slice at a time, rather than a QueryList of all of it first.
+local function matchOne(p, r)
+  return (not p.anyQ or matchQuality(r, p.qSet, p.qExact))
+    and (not p.anyScalar or matchScalarOrSet(r, p.srcSet, p.chrSet, p.itypeSet, p.isubSet, p.zoneSet))
+    and (not p.anyRange or matchRange(r, p.boundSet, p.from, p.to, p.text))
+    and (not p.anyLedger or matchLedger(r, p.dirSet, p.minQ, p.minQEx))
+end
+
+-- One record into a Stats build's accumulators: the ledger, the progress, and the loot breakdowns.
+local function accumulateRow(S, r)
+  local qty, dir, kind, value, src = rowFacts(r)
+  local ch = r.char
+  -- The ledger's by-character chart reads the HOLDER (inline Util.RowHolder), as the History
+  -- Character column does, so each half of a holder move lands on its own holder.
+  accumulateLedger(S.L, dir, kind, qty, value, src, r.holder or ch)
+  if S.since and r.ts and r.ts < S.since then S.L.preLedgerRows = S.L.preLedgerRows + 1 end
+  accumulateProgress(S.P, r, kind, dir, qty)
+
+  -- Only gains of items and currency feed the legacy breakdowns, so a pre-ledger history
+  -- produces the numbers it always did. The IN half of a holder move is not loot: it is written
+  -- by the sender (char = the depositor), and these gains-only charts have no OUT to offset it.
+  -- Reputation and appearance rows are progress, not loot: they feed only P and the ledger.
+  if dir == "IN" and (kind == "ITEM" or kind == "CURRENCY") and not S.moveReason[src] then
+    S.loot = S.loot + 1
+    accumulateLoot(S.A, r, ch, src, qty, value, kind == "CURRENCY")
+  end
+end
+
+-- ── A Stats build in steps (PL-R-LootHistory, the audit's CACHE + STEP 6) ──────────────────────
+-- StatsBegin(filter) answers a build over the active dataset; StatsStep(S, rows) reads up to `rows`
+-- more of its rows (all of them by default) and answers whether every row is read; StatsResult(S)
+-- answers the struct below for the rows read so far, and may be asked again after more steps: the
+-- accumulators are only ever added to, so a build that has read a store's first N rows takes rows
+-- N+1.. on as they are appended (the Insights tab's live refresh) and answers again. Stats(filter)
+-- is the three at once.
+function Database:StatsBegin(filter)
+  return { records = self:ActiveHistory(), plan = compileFilter(filter or {}), n = 0,
+           A = newAccumulator(), L = newLedger(), P = newProgress(), loot = 0,
+           since = NS.db and NS.db.global and NS.db.global.ledgerSince,
+           moveReason = NS.Ledger.HOLDER_MOVE_REASON }
+end
+
+function Database:StatsStep(S, rows)
+  local records, plan = S.records, S.plan
+  local last = #records
+  if rows then last = math.min(last, S.n + rows) end
+  for i = S.n + 1, last do
+    local r = records[i]
+    if matchOne(plan, r) then accumulateRow(S, r) end
+  end
+  if last > S.n then S.n = last end
+  return S.n >= #records
+end
+
 -- Aggregate the (optionally filtered) history in one O(n) pass. Returns count maps, value maps,
 -- per-character/type/bound/time breakdowns, pre-sorted top lists, and totals/highlights — the
 -- struct all Insights widgets consume (see docs/browser.md). "Value" is the derived value: (auctionPrice or vendorPrice) × quantity
@@ -708,32 +807,13 @@ end
 -- The per-record work lives in the accumulate* helpers above, one per breakdown group. The single
 -- pass is deliberate and load-bearing (docs/browser.md); the helpers split the *body*, not the pass.
 function Database:Stats(filter)
-  local records = self:Query(filter or {})
-  local A = newAccumulator()
-  local L = newLedger()
-  local P = newProgress()
-  local since = NS.db and NS.db.global and NS.db.global.ledgerSince
-  local loot = 0
-  local HOLDER_MOVE_REASON = NS.Ledger.HOLDER_MOVE_REASON
+  local S = self:StatsBegin(filter)
+  self:StatsStep(S)
+  return self:StatsResult(S)
+end
 
-  for _, r in ipairs(records) do
-    local qty, dir, kind, value, src = rowFacts(r)
-    local ch = r.char
-    -- The ledger's by-character chart reads the HOLDER (inline Util.RowHolder), as the History
-    -- Character column does, so each half of a holder move lands on its own holder.
-    accumulateLedger(L, dir, kind, qty, value, src, r.holder or ch)
-    if since and r.ts and r.ts < since then L.preLedgerRows = L.preLedgerRows + 1 end
-    accumulateProgress(P, r, kind, dir, qty)
-
-    -- Only gains of items and currency feed the legacy breakdowns, so a pre-ledger history
-    -- produces the numbers it always did. The IN half of a holder move is not loot: it is written
-    -- by the sender (char = the depositor), and these gains-only charts have no OUT to offset it.
-    -- Reputation and appearance rows are progress, not loot: they feed only P and the ledger.
-    if dir == "IN" and (kind == "ITEM" or kind == "CURRENCY") and not HOLDER_MOVE_REASON[src] then
-      loot = loot + 1
-      accumulateLoot(A, r, ch, src, qty, value, kind == "CURRENCY")
-    end
-  end
+function Database:StatsResult(S)
+  local A, L, P, loot = S.A, S.L, S.P, S.loot
   L.netValue = L.gainedValue - L.lostValue
   L.netCount = L.gainedCount - L.lostCount
 
@@ -769,6 +849,7 @@ function Database:Stats(filter)
 end
 
 local function fireHistoryChanged()
+  bumpBase()
   if NS.bus then NS.bus:SendMessage(NS.MSG.HISTORY_CHANGED) end
 end
 
@@ -833,17 +914,51 @@ local function estimateRecordBytes(r)
     + strLen(r.itemType) + strLen(r.itemSubType)
 end
 
--- Storage summary for the settings panel: record count, span in days since the earliest
--- record, and an ESTIMATED SavedVariables byte size (see estimateRecordBytes), plus the farm
--- sessions' count and estimate (#39, NS.Farm:StorageStats; the saved store, never a simulation's).
--- `now` is injectable for tests; it defaults to time().
-function Database:StorageStats(now)
+-- The estimate's running state over the saved store (PL-R-LootHistory, the audit's CACHE 4): the
+-- store it read, how many of its rows, the earliest ts and the bytes so far, and the baseRev it was
+-- read at (THE REVISIONS above). An append is read on as it comes (rows n+1..); a write that changes
+-- rows already there (a delete, prune, purge, repair or list edit), or another store, reads it again
+-- from the top. `scanned` counts rows read, for the suite.
+local storage = { n = 0, bytes = 0, scanned = 0 }
+
+-- Read up to `rows` more of the store's rows (all of them by default) into the running state;
+-- answers whether every row has been read. The idle warm-up (the browser's) reads it a slice at a time.
+local function readStorage(rows)
   local history = NS.db.global.history
-  local firstTs, bytes = nil, 0
-  for _, r in ipairs(history) do
+  local s = storage
+  if s.store ~= history or s.base ~= baseRev or s.n > #history then
+    s.store, s.base, s.n, s.firstTs, s.bytes = history, baseRev, 0, nil, 0
+  end
+  local last = rows and math.min(#history, s.n + rows) or #history
+  local firstTs, bytes = s.firstTs, s.bytes
+  for i = s.n + 1, last do
+    local r = history[i]
     if r.ts and (not firstTs or r.ts < firstTs) then firstTs = r.ts end
     bytes = bytes + estimateRecordBytes(r)
   end
+  s.scanned = s.scanned + math.max(0, last - s.n)
+  s.n, s.firstTs, s.bytes = math.max(s.n, last), firstTs, bytes
+  return s.n >= #history
+end
+
+--- Read up to `rows` more rows of the storage estimate (the idle warm-up's slice); answers whether
+--- the estimate is complete.
+function Database:WarmStorage(rows)
+  return readStorage(rows or 0)
+end
+
+--- Rows the storage estimate has read since load (tests/test_browser_perf.lua).
+function Database:StorageRowsRead() return storage.scanned end
+
+-- Storage summary for the settings panel: record count, span in days since the earliest
+-- record, and an ESTIMATED SavedVariables byte size (see estimateRecordBytes), plus the farm
+-- sessions' count and estimate (#39, NS.Farm:StorageStats; the saved store, never a simulation's).
+-- `now` is injectable for tests; it defaults to time(). Incremental (readStorage above): only rows
+-- not yet read are walked.
+function Database:StorageStats(now)
+  local history = NS.db.global.history
+  readStorage()
+  local firstTs, bytes = storage.firstTs, storage.bytes
   local days = 0
   if firstTs then
     now = now or time()

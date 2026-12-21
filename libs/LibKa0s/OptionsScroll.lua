@@ -44,7 +44,11 @@ if not lib then return end
 -- with a flat rule; Ka0s Default states none, so its atlas stays, tinted.
 -- Minor 13 (cause L6 of the same bundle): lib.__chromeMark and O.__chromeMark, the Ka0s icon a mark
 -- wears while the chrome is skinned.
-local SCROLL_MINOR = 13
+-- Minor 14 (PL-LK-X7 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): the font preload
+-- runs in idle time, a few seconds after login and a few faces a frame, through LibKa0s-Stepper-1.0's
+-- idle queue; a panel shown before that starts the stepped preload instead of loading every face in
+-- its own frame (the foot of the file).
+local SCROLL_MINOR = 14
 -- Paired on the SHELL's minor as well as this file's own. The scroll counter alone is not enough:
 -- two vendored copies can ship the same scroll minor over different Options.lua minors, and then
 -- the higher shell wins the LibStub race while the first-loaded copy's patch stays attached to it.
@@ -596,11 +600,23 @@ end
 -- library does is have every face loaded before a dropdown can be opened, which is after a panel
 -- has been shown.
 --
--- WHEN: a settings panel's show, never load or PLAYER_LOGIN. Loading every face costs memory, and
--- some of Blizzard's CJK faces are large; a player who never opens settings must not pay for it.
--- Opening a font dropdown would load every face anyway, so a player who does open settings pays
--- nothing extra, only earlier. The two call sites are in Options.lua's `lib:New` —
--- `O.SetRenderer`'s OnShow and `O.CreatePanel`'s hook — and each says why it is where it is.
+-- WHEN (minor 14, PL-LK-X7 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): in idle
+-- time. Until minor 13 it ran on a settings panel's show, in the frame the page was drawn in, and
+-- loading every face there cost that frame 20-150 ms (the perf audit's X-7, PanelMaster's rank 1).
+-- The owner's ruling of 2026-12-19 puts work like this in the idle slot, once a session across
+-- hosts. So `lib:New` with a `getLSM` and `fontPreload = "idle"` queues it on LibKa0s-Stepper-1.0's
+-- idle queue (WhenIdle, key FONT_IDLE_KEY): a few seconds after PLAYER_ENTERING_WORLD, out of
+-- combat, a stepper loads the faces about BUDGET_MS a frame. (Opt-in per host, since a host suite
+-- that fires PLAYER_ENTERING_WORLD sees the library's timer; Options.lua says more.) A panel shown
+-- before that moment, or with no host opted in, is the fallback: its show starts the stepped
+-- preload at once (RunIdle spends a queued job) and loads nothing in its own frame.
+-- Once a pass has finished, a show runs the one-go walk below, which loads nothing already loaded,
+-- so it only picks up a face a show found missing. A font picker acquired while the stepped preload
+-- is under way loads only the face its closed row wears (lib.__LoadFace, OptionsMedia.lua minor 6);
+-- its pull-out's open still loads every face, as it always did. A copy without
+-- LibKa0s-Stepper-1.0 (or a client with no C_Timer) keeps minor 13's show-time load. The two call
+-- sites are in Options.lua's `lib:New` -- `O.SetRenderer`'s OnShow and `O.CreatePanel`'s hook --
+-- and each says why it is where it is.
 --
 -- WHY THIS MAJOR and not Media.lua: the trigger is the panel lifecycle, which this major owns and
 -- Media.lua has none of; `getLSM` is already on this major's descriptor; and `Ka0sMedia_Font` is the
@@ -642,12 +658,17 @@ local function preloadFrame(state)
   return f
 end
 
+--- Whether `path` is one this preload would still try.
+local function untried(state, path)
+  return type(path) == "string" and path ~= "" and not state.paths[path]
+end
+
 --- Load one face: a FontString per distinct PATH, since several LSM keys can name one file. The path
 --- is marked BEFORE it is tried, so a face the client refuses is tried once, not on every show; and
 --- the two calls are pcall'd together, because a SetFont that fails without raising leaves a string
 --- whose SetText raises instead.
 local function preloadPath(state, f, path)
-  if type(path) ~= "string" or path == "" or state.paths[path] then return false end
+  if not untried(state, path) then return false end
   state.paths[path] = true
   local fs = f:CreateFontString(nil, "BACKGROUND")
   if not fs then return false end
@@ -679,16 +700,146 @@ end
 --- @param LSM table|nil  LibSharedMedia-3.0, as the host's `getLSM()` returns it.
 --- @return number
 function lib.__PreloadFonts(LSM)
-  if type(LSM) ~= "table" or type(LSM.HashTable) ~= "function" then return 0 end
+  local n = lib.__PreloadFontsStep(LSM, nil)
+  return n
+end
+
+-- ── the stepped preload and its idle slot (minor 14) ────────────────────────────────────────
+
+--- The idle queue's key: one job a session for every host and every vendored copy.
+local FONT_IDLE_KEY = "LibKa0s-Options.fonts"
+--- Faces a step tries where there is no debugprofilestop to spend a budget by.
+local FACES_NO_CLOCK = 4
+
+local function clock()
+  if type(debugprofilestop) == "function" then return debugprofilestop() end
+  return nil
+end
+
+--- Whether a step that began at `t0` (nil: no clock) and tried `tried` faces has spent `budgetMs`.
+local function spent(t0, tried, budgetMs)
+  if not t0 then return tried >= FACES_NO_CLOCK end
+  local t1 = clock()
+  return t1 ~= nil and t1 - t0 >= budgetMs
+end
+
+--- `LSM`'s font table, or nil for anything that is not an LSM with a `HashTable`.
+local function fontTable(LSM)
+  if type(LSM) ~= "table" or type(LSM.HashTable) ~= "function" then return nil end
   local ok, fonts = pcall(LSM.HashTable, LSM, "font")
-  if not ok or type(fonts) ~= "table" then return 0 end
+  if not ok or type(fonts) ~= "table" then return nil end
+  return fonts
+end
+
+--- Load LSM faces not loaded yet until `budgetMs` is spent (nil: every one, minor 13's walk), at
+--- least one face a call. Answers how many this call loaded and whether none is left; the pass that
+--- leaves none subscribes (once) to faces registered later. Not an LSM, or no CreateFrame: 0 and
+--- true, nothing marked, so a later call tries again.
+--- @param LSM table|nil
+--- @param budgetMs number|nil
+--- @return number, boolean
+function lib.__PreloadFontsStep(LSM, budgetMs)
+  local fonts = fontTable(LSM)
+  if not fonts then return 0, true end
   local state = preloadState()
   local f = preloadFrame(state)
-  if not f then return 0 end
-  local n = 0
+  if not f then return 0, true end
+  local n, tried, t0 = 0, 0, budgetMs and clock()
   for _, path in pairs(fonts) do
-    if preloadPath(state, f, path) then n = n + 1 end
+    if untried(state, path) then
+      if budgetMs and tried > 0 and spent(t0, tried, budgetMs) then return n, false end
+      tried = tried + 1
+      if preloadPath(state, f, path) then n = n + 1 end
+    end
   end
   subscribeLate(state, LSM)
-  return n
+  return n, true
+end
+
+--- The LSM the stepped preload loads from: the getLSM a host handed over (the last panel shown, else
+--- the first host made), under pcall.
+local function stepLSM(state)
+  local get = state.getLSM
+  if type(get) ~= "function" then return nil end
+  local ok, LSM = pcall(get)
+  if ok then return LSM end
+  return nil
+end
+
+--- The stepped preload's step: about `budgetMs` of faces. Looked up on `lib` at call time by the
+--- stepper, so a newer minor's step runs. A pass that found an LSM and a frame and left nothing
+--- marks the preload ready; one that found no LSM ends without, so the next show starts another.
+function lib.__fontPreloadStep(budgetMs)
+  local state = preloadState()
+  local LSM = stepLSM(state)
+  if not fontTable(LSM) then return true end
+  local _, done = lib.__PreloadFontsStep(LSM, budgetMs)
+  if done and state.frame then state.ready = true end
+  return done
+end
+
+local function stepperLib()
+  local S = LibStub("LibKa0s-Stepper-1.0", true)
+  if type(S) == "table" and type(S.New) == "function" then return S end
+  return nil
+end
+
+--- Start the stepped preload: its first step a frame later. Answers true while it is under way
+--- (started now or already), false when it need not or cannot run (ready, or no stepper or timer).
+function lib.__StartFontPreload()
+  local state = preloadState()
+  if state.ready then return false end
+  local st = state.stepper
+  if not st then
+    local S = stepperLib()
+    if not S then return false end
+    st = S:New({ name = "font preload", step = function(budgetMs)
+      local step = lib.__fontPreloadStep
+      return type(step) ~= "function" or step(budgetMs)
+    end })
+    state.stepper = st
+  end
+  return st:Start() == true
+end
+
+--- `lib:New`'s half: hand the preload a getLSM (the first host's is kept) and queue it on the idle
+--- queue, once a session. Answers true when this call queued it.
+function lib.__QueueFontPreload(getLSM)
+  if type(getLSM) ~= "function" then return false end
+  local state = preloadState()
+  state.getLSM = state.getLSM or getLSM
+  local S = stepperLib()
+  if not (S and type(S.WhenIdle) == "function") then return false end
+  return S.WhenIdle(FONT_IDLE_KEY, function()
+    local start = lib.__StartFontPreload
+    if type(start) == "function" then start() end
+  end)
+end
+
+--- A panel show's half, the fallback: before the idle pass finished, start it now (the queued job is
+--- spent) and answer true, so the show loads nothing in its own frame. False once it is ready, or
+--- where it cannot step: the show then walks the faces in one go.
+function lib.__KickFontPreload(getLSM)
+  local state = preloadState()
+  if state.ready then return false end
+  if type(getLSM) == "function" then state.getLSM = getLSM end
+  local S = stepperLib()
+  if S and type(S.RunIdle) == "function" then S.RunIdle(FONT_IDLE_KEY) end
+  return lib.__StartFontPreload()
+end
+
+--- Whether the stepped preload is under way (armed, or waiting for combat's end).
+function lib.__FontPreloadPending()
+  local st = preloadState().stepper
+  return st ~= nil and st:IsRunning() == true
+end
+
+--- Load one face now (a font picker's closed row while the stepped preload is under way). Answers
+--- true when this call loaded it; a path already tried, or no CreateFrame, is false.
+function lib.__LoadFace(path)
+  local state = preloadState()
+  if not untried(state, path) then return false end
+  local f = preloadFrame(state)
+  if not f then return false end
+  return preloadPath(state, f, path)
 end

@@ -700,25 +700,61 @@ function HT:Attach(pane)
   scroll:SetScrollChild(content)
   self.content = content
   scroll:SetScript("OnSizeChanged", function() HT:Refresh() end)
+  -- A scroll binds the slice it brings into view (HT:BindSlice); the template's own handler runs first.
+  scroll:HookScript("OnVerticalScroll", function() HT:BindSlice() end)
   -- The template's bar is the skin's, under every skin; a recorded frame the library repaints.
   if scroll.ScrollBar then NS.Skin.ScrollBar(scroll.ScrollBar) end
   self.rows = NS.Pool.New()
   self:Refresh()
 end
 
--- Rebuild the visible list off the shared filter. Every row goes back to the pool first and comes
--- out again per line, so a refresh reuses the frames the last one made instead of adding to them.
+-- Rebuild the list off the shared filter: the model, the columns and the content's height for every
+-- line, and then rows for the lines in view alone (HT:BindSlice).
 function HT:Refresh()
   if not self.pane then return end
   local filter = NS.Browser and NS.Browser.CurrentFilter and NS.Browser:CurrentFilter("Holdings") or {}
   local lines = HT.BuildModel(filter, self.expanded, self.sortKey, self.sortAsc, self.groupBy, self.collapsed)
-  NS.Pool.ReleaseAll(self.rows)
   local w = math.max(1, (self.scroll.GetWidth and self.scroll:GetWidth()) or 1)
   local layout = HT.ColumnLayout(w, HT.PresentColumns(lines))
   self:LayoutHeader(layout)
-  local now = time()
+  self._lines, self._layout, self._w, self._now = lines, layout, w, time()
+  self.content:SetSize(w, math.max(1, #lines * ROW_H))
+  self._visible = #lines
+  self:BindSlice(true)
+  if NS.State.debug and NS.Debug then NS.Debug("UI", "holdings: %d line(s), sort=%s", #lines, self.sortKey) end
+end
+
+-- ── Rows for the lines in view (PL-R-LootHistory, the audit's VIRT 11) ────────────────────────
+-- The content stays as tall as every line, so the scroll bar and the wheel move as they did, but a
+-- row is bound only for the lines the scroll frame shows, SLICE_PAD lines either side; a scroll that
+-- brings another slice into view rebinds through the same pool. Before the client has laid the frame
+-- out (no height yet), the first SLICE_FALLBACK lines are bound, more than a window ever shows.
+HT.SLICE_PAD, HT.SLICE_FALLBACK = 4, 60
+
+--- The first and last line indices to bind for `n` lines.
+function HT:SliceRange(n)
+  local h = self.scroll.GetHeight and self.scroll:GetHeight()
+  if type(h) ~= "number" or h <= 0 then h = HT.SLICE_FALLBACK * ROW_H end
+  local off = self.scroll.GetVerticalScroll and self.scroll:GetVerticalScroll()
+  if type(off) ~= "number" or off < 0 then off = 0 end
+  local first = math.max(1, math.floor(off / ROW_H) + 1 - HT.SLICE_PAD)
+  local last = math.min(n, math.floor(off / ROW_H) + math.ceil(h / ROW_H) + HT.SLICE_PAD)
+  return first, last
+end
+
+--- Bind rows for the slice in view; nothing when the slice is the one bound (unless `force`). Every
+--- row goes back to the pool first and comes out again per line, so a rebind makes no new frame.
+function HT:BindSlice(force)
+  local lines = self._lines
+  if not lines then return end
+  local first, last = self:SliceRange(#lines)
+  if not force and self._sliceFirst == first and self._sliceLast == last then return end
+  self._sliceFirst, self._sliceLast = first, last
+  NS.Pool.ReleaseAll(self.rows)
+  local w, layout, now = self._w, self._layout, self._now
   self._rowList = {}
-  for i, l in ipairs(lines) do
+  for i = first, last do
+    local l = lines[i]
     local row = NS.Pool.Acquire(self.rows, function() return makeRow(self.content) end)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -(i - 1) * ROW_H)
@@ -734,9 +770,6 @@ function HT:Refresh()
     end
     self._rowList[i] = row
   end
-  self.content:SetSize(w, math.max(1, #lines * ROW_H))
-  self._visible = #lines
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "holdings: %d line(s), sort=%s", #lines, self.sortKey) end
 end
 
 function HT:Toggle(key)
@@ -767,9 +800,10 @@ function HT:ToggleCollapse(key)
   self:Refresh()
 end
 
---- Test seams: how many rows the last Refresh acquired, those rows in line order, and the text
---- each visible header cell was given.
+--- Test seams: how many lines the last Refresh listed, the rows bound for them keyed by line index
+--- (the slice in view, from its first line), and the text each visible header cell was given.
 function HT:VisibleRowCount() return self._visible or 0 end
+function HT:BoundSlice() return self._sliceFirst, self._sliceLast end
 function HT:Rows() return self._rowList or {} end
 function HT:HeaderLabels() return self._headerText or {} end
 

@@ -1,0 +1,413 @@
+-- tests/perf_budget_scenarios.lua -- the offline frame-budget checks (performance-§13, LibKa0s#149,
+-- PL-R-LootHistory), run by tests/perf.lua after its combat scenarios. Not a suite: tests/run.lua
+-- never loads it. It returns one function, `run(NS, mocks, frames)`, which answers the breach count.
+--
+-- WHAT IS JUDGED HOW. Wall clock (`ms`, the largest iteration) is held to the owner's budgets times
+-- the kit's machine factor: a first open 50 ms, a transition or repaint 16 ms, any other frame 16 ms.
+-- The deterministic figures are held strictly to the ceilings in CEIL: bytes allocated (gross, the
+-- collector stopped), client API calls, frames created, AceGUI widgets, and this addon's own work
+-- counters (and `steps`, a stepped check's count): `refresh` (BrowserTable:Refresh, the History pipeline: filter, sort, group), `queries`
+-- (Database:QueryList walks), `stats` (Database:StatsBegin, the Insights passes begun), `storage` (Database:StorageStats
+-- walks), `rows` (History rows bound) and, for the reports, the console `lines` written. The frames
+-- are the kit's MOCK, so the ms is the Lua logic alone; the counts carry the in-client cost, and a
+-- count that grows is the regression this file exists to catch.
+--
+-- THE FIXTURE. The addon's own invented test-mode sample (BrowserTable:BuildTestData, 318 rows)
+-- replicated to HISTORY_ROWS rows, one a minute, all on the current character: the audit's 20k
+-- synthetic store, the size of the owner's largest history. The holdings and daily stores are the
+-- sample's own (TestData.Build), the farm store the farm sample's (FarmTestData.Build). Nothing is
+-- copied from a player's SavedVariables.
+--
+-- WHAT IS NOT HERE. The audit (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS,
+-- inputs/audit/LootHistory.md) measured the browser over budget at this size; PL-R-LootHistory's step
+-- 3 brought each check under it and added it here (the idle warm-up and the first open, every tab
+-- switch, sort, group, the search keystroke and its suggestions, the live repaint and a loot burst,
+-- the Insights build, filter and unfold, a settings change, test mode's start and end, the
+-- simulator's start, /lh diagnostics and the General page's History tab). Two are still over or too
+-- near the line to hold, and are not here (docs/performance.md): Export "All data" (1.6-2.2 s at
+-- 20,000 rows, the library serializer's one call) and test mode's second start (19-31 ms, its
+-- holdings and daily samples generated again, TestData.Publish).
+
+local PB = dofile("tests/_kit/perf_budget.lua")
+
+local HISTORY_ROWS = 20000
+
+-- THE CEILINGS, one row per check: the figures measured when the scenario was added (2026-12-20,
+-- both kit profiles, the larger of the two) plus about 2%: bytes and API calls rounded up, the work
+-- counts exact where they are small (a doubled bind or walk is a breach). A count that has to grow
+-- moves its row in the same commit, and the commit says why. (farmOfferFirstOpen's bytes moved
+-- 187300 -> 193500 when the browser checks were added before it: its run allocates 189,653 on
+-- Retail after them, 1% over the old row, with no change to the offer's code, 2026-12-20.)
+local CEIL = {
+  browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
+  windowFirstOpen            = { bytes = 6080800, api = 2607, frames = 143, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
+  windowReopen               = { bytes = 304500, api = 767, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
+  tabInsights                = { bytes = 1149000, api = 322, frames = 46, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
+  tabTimeline                = { bytes = 459200, api = 858, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabHoldings                = { bytes = 4911700, api = 2894, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabFarm                    = { bytes = 273300, api = 146, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabFarmInsights            = { bytes = 617800, api = 236, frames = 33, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabHistory                 = { bytes = 312400, api = 773, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
+  tabAgainInsights           = { bytes = 74500, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainTimeline           = { bytes = 193500, api = 441, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainHoldings           = { bytes = 343700, api = 932, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainFarm               = { bytes = 97200, api = 95, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainFarmInsights       = { bytes = 94200, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainHistory            = { bytes = 301700, api = 770, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
+  historySort                = { bytes = 396800, api = 717, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
+  historyGroup               = { bytes = 387700, api = 679, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
+  searchKey                  = { bytes = 752000, api = 887, frames = 17, widgets = 0, rows = 20, refresh = 1, queries = 2, stats = 0, storage = 0 },
+  searchKeyNarrow            = { bytes = 79100, api = 81, frames = 0, widgets = 0, rows = 0, refresh = 1, queries = 1, stats = 0, storage = 0 },
+  searchSuggest              = { bytes = 2600, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  historyLive                = { bytes = 253400, api = 733, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
+  historyBurst               = { bytes = 259100, api = 738, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 1 },
+  settingsChanged            = { bytes = 237100, api = 730, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 0 },
+  insightsBuild              = { bytes = 826100, api = 957, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 14 },
+  insightsFilter             = { bytes = 12400, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
+  insightsLive               = { bytes = 24000, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  windowUnfold               = { bytes = 10200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  testStart                  = { bytes = 9349100, api = 3397, frames = 412, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  testEnd                    = { bytes = 311700, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
+  settingsGeneralHistory     = { bytes = 136500, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
+  simStart                   = { bytes = 829400, api = 259, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
+  historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  windowFold                 = { bytes = 9200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  rowMenuFirstOpen           = { bytes = 96300, api = 49, frames = 7, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  exportFirstOpen            = { bytes = 184700, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  holdingsRefresh            = { bytes = 267700, api = 872, bound = 32, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmPanelShow              = { bytes = 3900, api = 29, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmSessionsFirstOpen      = { bytes = 519600, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsFirstOpen       = { bytes = 928400, api = 182, frames = 46, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabItems        = { bytes = 72500, api = 41, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabMoney        = { bytes = 224000, api = 56, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabCurrencies   = { bytes = 143800, api = 33, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabCosts        = { bytes = 183800, api = 53, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabActivity     = { bytes = 562400, api = 174, frames = 23, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabKills        = { bytes = 842900, api = 161, frames = 30, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabLog          = { bytes = 1297300, api = 301, frames = 30, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmDetailsTabAgain        = { bytes = 113400, api = 98, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmSummaryFirstOpen       = { bytes = 1315900, api = 407, frames = 56, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmOfferFirstOpen         = { bytes = 193500, api = 27, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmTestStart              = { bytes = 962900, api = 457, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmTestEnd                = { bytes = 21300, api = 90, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralFirstOpen   = { bytes = 499900, api = 15, frames = 12, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralCapture     = { bytes = 484500, api = 3, frames = 0, widgets = 44, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralFilters     = { bytes = 275900, api = 8, frames = 4, widgets = 14, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralAHprice     = { bytes = 1885000, api = 49, frames = 36, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralInterface   = { bytes = 279200, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralWindow      = { bytes = 131400, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralKeybindings = { bytes = 257100, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsTooltipContainers  = { bytes = 1086300, api = 22, frames = 20, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsPresets      = { bytes = 455000, api = 3, frames = 0, widgets = 17, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsLayout       = { bytes = 1935500, api = 138, frames = 57, widgets = 64, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsStyle        = { bytes = 1324900, api = 21, frames = 0, widgets = 114, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsMotion       = { bytes = 260700, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsCountdown    = { bytes = 511200, api = 5, frames = 0, widgets = 48, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsToastsBehavior     = { bytes = 950400, api = 3, frames = 0, widgets = 94, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsFarmFirstOpen      = { bytes = 431600, api = 6, frames = 4, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsFarmActivity       = { bytes = 319000, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  reportHoldings             = { bytes = 320000, api = 162, frames = 18, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 13 },
+  reportList                 = { bytes = 250500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 425 },
+}
+
+local function ceil(name) return assert(CEIL[name], "no ceilings for " .. name) end
+
+return function(NS, mocks, frames)
+  local s = NS.db.profile.settings
+  s.visibility = "always"
+  -- No fades: a fade is a timer, and the checks measure the work, not the clock.
+  s.fadeIn, s.fadeOut = 0, 0
+  mocks.__timers = {}
+
+  -- ── The fixture ───────────────────────────────────────────────────────────────────────────────
+  local BT, B, DB = NS.BrowserTable, NS.Browser, NS.Database
+  local now = mocks.time()
+  local sample = BT:BuildTestData()
+  do
+    local me, hist = NS.Util.PlayerKey(), {}
+    for i = 1, HISTORY_ROWS do
+      local src, r = sample[(i - 1) % #sample + 1], {}
+      for k, v in pairs(src) do r[k] = v end
+      r.ts = now - (HISTORY_ROWS - i) * 60
+      r.char = me
+      if r.holder then r.holder = me end
+      hist[i] = r
+    end
+    local g = NS.db.global
+    g.history = hist
+    g.holdings, g.daily = NS.TestData.Build(sample, now)
+    g.farm = NS.FarmTestData.Build(now)
+  end
+
+  -- ── Counters ──────────────────────────────────────────────────────────────────────────────────
+  local counts = { refresh = 0, queries = 0, stats = 0, storage = 0, rows = 0 }
+  local function countCalls(owner, key, counter)
+    local real = owner[key]
+    owner[key] = function(...)
+      counts[counter] = counts[counter] + 1
+      return real(...)
+    end
+  end
+  countCalls(BT, "Refresh", "refresh")
+  countCalls(DB, "QueryList", "queries")
+  countCalls(DB, "StatsBegin", "stats")   -- every Insights pass starts here, stepped or not
+  countCalls(DB, "StorageStats", "storage")
+  countCalls(BT, "BindRow", "rows")
+  local function counter(name) return function() return counts[name] end end
+  local AceGUI = mocks.__libs["AceGUI-3.0"]
+  local api = PB.countCalls(mocks)
+  local Bud = PB.new{ counters = {
+    api     = api.count,
+    frames  = frames,
+    widgets = function() return #AceGUI.__created end,
+    refresh = counter("refresh"),
+    queries = counter("queries"),
+    stats   = counter("stats"),
+    storage = counter("storage"),
+    rows    = counter("rows"),
+  } }
+
+  -- ── The Loot History window ───────────────────────────────────────────────────────────────────
+  -- The idle warm-up first (B:StartWarm, NS.WhenIdle's job a few seconds after the loading screen):
+  -- the storage estimate, the option sets and History's opening list, B.WARM_ROWS rows a step. The
+  -- library stepper it starts is canceled and the steps driven here, one a "frame".
+  Bud:stepped("browserWarm", function() return B._WarmStep() end, {
+    start = function()
+      assert(B:StartWarm(), "no stepper took the warm-up")
+      B._warmStepper:Cancel()
+    end, ceilings = ceil("browserWarm") })
+  -- The first open (the audit's rank 5) then binds what the warm-up read.
+  Bud:open("windowFirstOpen", function() B:Show() end, { ceilings = ceil("windowFirstOpen") })
+  local win = B:GetWindow()
+  assert(win and win:IsShown(), "the Loot History window opened")
+  assert(B:ActiveTab() == "History", "the window opened on History, not " .. tostring(B:ActiveTab()))
+  Bud:open("windowReopen", function() B:Show() end, { iters = 3, setup = function() B:Hide() end,
+    ceilings = ceil("windowReopen") })
+  B:Show()
+
+  -- A scroll step (T4): one Bind of the visible slice. A resize's release binds the same way.
+  Bud:frame("historyScrollBind", function() BT:Bind() end, { iters = 20, ceilings = ceil("historyScrollBind") })
+
+  -- Every tab's first switch, then each again (from History, or to History from Insights). Insights'
+  -- first switch begins its stepped build (the loading state); the build is `insightsBuild` below.
+  local TABS = { "Insights", "Timeline", "Holdings", "Farm", "Farm Insights", "History" }
+  for _, tab in ipairs(TABS) do
+    local id = "tab" .. tab:gsub(" ", "")
+    Bud:transition(id, function() B:SelectTab(tab) end, { ceilings = ceil(id) })
+  end
+  for _, tab in ipairs(TABS) do
+    local id = "tabAgain" .. tab:gsub(" ", "")
+    Bud:transition(id, function() B:SelectTab(tab) end, { ceilings = ceil(id),
+      setup = function() B:SelectTab(tab == "History" and "Insights" or "History") end })
+  end
+
+  -- A header sort and Group by (T1, T2), each from the opening view and back.
+  Bud:repaint("historySort", function() BT:SetSort("qty") end, { iters = 3,
+    setup = function() BT:SetSort("date"); if BT.sortAsc then BT:SetSort("date") end end, ceilings = ceil("historySort") })
+  BT:SetSort("date"); if BT.sortAsc then BT:SetSort("date") end
+  Bud:repaint("historyGroup", function() B:SetGroup("zone") end, { setup = function() B:SetGroup("none") end,
+    ceilings = ceil("historyGroup") })
+  B:SetGroup("none")
+
+  -- The Search box (T3): a keystroke's apply once its debounce runs out, the box empty before; then
+  -- a keystroke that adds to the text (the narrowing), and the suggestions for it.
+  local box = B._search
+  local function typed(text)
+    box:SetText(text)
+    box:GetScript("OnTextChanged")(box, true)
+    mocks.__fireTimers()
+  end
+  Bud:repaint("searchKey", function() typed("a") end, { iters = 3, setup = function() typed("") end,
+    ceilings = ceil("searchKey") })
+  Bud:repaint("searchKeyNarrow", function() typed("ro") end, { iters = 3, setup = function() typed("r") end,
+    ceilings = ceil("searchKeyNarrow") })
+  Bud:frame("searchSuggest", function() B.SuggestNames("ro") end, { iters = 3,
+    setup = function() B.SuggestNames("r") end, ceilings = ceil("searchSuggest") })
+  typed("")
+
+  -- The live repaint (T7): OnHistoryChanged with nothing new, then a loot burst of three rows.
+  Bud:repaint("historyLive", function() B:OnHistoryChanged() end, { iters = 3, ceilings = ceil("historyLive") })
+  do
+    local me, ts = NS.Util.PlayerKey(), now + 10
+    Bud:repaint("historyBurst", function()
+      for k = 1, 3 do
+        local r = {}
+        for key, v in pairs(sample[k]) do r[key] = v end
+        ts = ts + 1
+        r.ts, r.char = ts, me
+        if r.holder then r.holder = me end
+        DB:Add(r)
+      end
+      B:OnHistoryChanged()
+    end, { iters = 3, ceilings = ceil("historyBurst") })
+  end
+  -- A settings change with the window up (the fan-out's repaint).
+  Bud:repaint("settingsChanged", function() B:OnSettingsChanged() end, { iters = 3, ceilings = ceil("settingsChanged") })
+
+  -- Insights (T1c): the stepped build behind the loading state, a filter change on the built
+  -- totals, the live repaint, and the unfold.
+  B:SelectTab("Insights")
+  do
+    local A = NS.Analytics
+    Bud:stepped("insightsBuild", function() return A:_StepBuild() end, {
+      start = function()
+        A:DropStats()
+        A:Refresh()
+        if A.stepper then A.stepper:Cancel() end
+      end, ceilings = ceil("insightsBuild") })
+    A:Refresh()
+  end
+  Bud:repaint("insightsFilter", function() B:SetCharSet(nil) end, { ceilings = ceil("insightsFilter") })
+  Bud:repaint("insightsLive", function() B:OnHistoryChanged(); NS.Analytics:Refresh() end, {
+    ceilings = ceil("insightsLive") })
+  Bud:transition("windowUnfold", function() B:SetFolded(false) end, { iters = 2,
+    setup = function() B:SetFolded(true) end, ceilings = ceil("windowUnfold") })
+  B:SelectTab("History")
+
+  -- Test mode (`/lh test`, every part): its first start is the first open of the windows its parts
+  -- show (the farm panel's sample sessions, the toast previews, the tooltip placeholder: some 400
+  -- frames), so it is judged as an open; its end as a transition. A second start is not here (WHAT
+  -- IS NOT HERE).
+  Bud:open("testStart", function() BT:ToggleTestMode() end, { ceilings = ceil("testStart") })
+  Bud:transition("testEnd", function() BT:ToggleTestMode() end, { ceilings = ceil("testEnd") })
+
+  -- The window's fold (T6), from unfolded; the unfold refreshes the shown tab and is step 3's.
+  Bud:transition("windowFold", function() B:SetFolded(true) end, { iters = 3,
+    setup = function() B:SetFolded(false) end, ceilings = ceil("windowFold") })
+  B:SetFolded(false)
+
+  -- The row context menu's first open (W7).
+  do
+    local record = BT.displayList and BT.displayList[1]
+    record = record and (record.record or record) or NS.db.global.history[1]
+    Bud:open("rowMenuFirstOpen", function() BT:ShowRowMenu(win, record) end, { ceilings = ceil("rowMenuFirstOpen") })
+    if BT.HideRowMenu then BT:HideRowMenu() end
+  end
+
+  -- The Export modal's first open (W2): the modal alone; "All data" is over (WHAT IS NOT HERE).
+  Bud:open("exportFirstOpen", function() B:OpenExport() end, { ceilings = ceil("exportFirstOpen") })
+  NS.Export:Hide()
+
+  -- The Holdings list's repaint (T1d, the audit's rank 16): HoldingsTab:Refresh over the sample's
+  -- holdings, the tab selected untimed (the switch is `tabHoldings` above).
+  -- `bound` is the rows it binds: the lines in view and HT.SLICE_PAD either side (HT:BindSlice), so a
+  -- list that binds every line again breaches it.
+  B:SelectTab("Holdings")
+  do
+    local HT, bound = NS.HoldingsTab, 0
+    Bud:repaint("holdingsRefresh", function()
+      HT:Refresh()
+      local first, last = HT:BoundSlice()
+      bound = bound + (first and (last - first + 1) or 0)
+    end, { iters = 5, counters = { bound = function() return bound end }, ceilings = ceil("holdingsRefresh") })
+  end
+  B:SelectTab("History")
+  B:Hide()
+
+  -- ── The farm windows ──────────────────────────────────────────────────────────────────────────
+  local FP, FD = NS.FarmPanel, NS.FarmDetails
+  -- The panel's frame already exists: tests/perf.lua's farm-gain scenario started a session, which
+  -- built it (offline, its first build measured 2-3 ms and 52 frames). So this is a show of it.
+  FP:Hide()
+  Bud:open("farmPanelShow", function() FP:Show() end, { iters = 5, setup = function() FP:Hide() end,
+    ceilings = ceil("farmPanelShow") })
+  Bud:open("farmSessionsFirstOpen", function() FP:ShowSessions() end, { ceilings = ceil("farmSessionsFirstOpen") })
+  FP:HideSessions()
+
+  local ref
+  do
+    local keys = {}
+    for k in pairs(NS.db.global.farm) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+      local mine = NS.db.global.farm[k]
+      if mine.sessions and mine.sessions[1] then ref = { store = "live", char = k, id = mine.sessions[1].id }; break end
+    end
+  end
+  assert(ref, "the farm sample has a finished session")
+  Bud:open("farmDetailsFirstOpen", function() FD:Open(ref) end, { ceilings = ceil("farmDetailsFirstOpen") })
+  -- Each Details tab's first select (it builds that tab's list), then the seven again (bound only).
+  for _, tab in ipairs(FD.TABS) do
+    Bud:transition("farmDetailsTab" .. tab, function() FD:SelectTab(tab) end, { ceilings = ceil("farmDetailsTab" .. tab) })
+  end
+  do
+    local i = 0
+    Bud:transition("farmDetailsTabAgain", function()
+      i = i % #FD.TABS + 1
+      FD:SelectTab(FD.TABS[i])
+    end, { iters = #FD.TABS, ceilings = ceil("farmDetailsTabAgain") })
+  end
+  FD:Hide()
+  Bud:open("farmSummaryFirstOpen", function() FD:OpenSummary(ref) end, { ceilings = ceil("farmSummaryFirstOpen") })
+  FD:HideSummary()
+  Bud:open("farmOfferFirstOpen", function() NS.FarmOffer:Window():Show() end, { ceilings = ceil("farmOfferFirstOpen") })
+  NS.FarmOffer:Hide()
+
+  -- Test mode's farm part (#51): the sample sessions published, and gone again.
+  Bud:transition("farmTestStart", function() assert(FP:ToggleTestSample()) end, { ceilings = ceil("farmTestStart") })
+  Bud:transition("farmTestEnd", function() assert(FP:ToggleTestSample()) end, { ceilings = ceil("farmTestEnd") })
+  FP:Hide()
+
+  -- ── The settings pages: each first draw, and each tab this addon draws or shapes ──────────────
+  -- The page's canvas shown, then its OnShow (the mock's Show fires none). A tab click is checked by
+  -- the tab it selected, so a reordered strip fails here rather than measuring another tab.
+  local PAGES = {
+    { name = "General", ctx = function() return NS.Panel.general end,
+      tabs = { "Capture", "Filters", "AH price", "Interface", "History", "Window", "Appearance", "Keybindings" } },
+    { name = "Tooltip", ctx = function() return NS.TooltipPage.ctx end, tabs = { "Containers" } },
+    { name = "Toasts", ctx = function() return NS.ToastsPage.ctx end,
+      tabs = { "Presets", "Layout", "Style", "Motion", "Countdown", "Behavior" } },
+    { name = "Farm", ctx = function() return NS.FarmPage.ctx end, tabs = { "Activity" } },
+  }
+  for _, page in ipairs(PAGES) do
+    local panel = assert(mocks.__subcategories[page.name], "no settings page " .. page.name)
+    Bud:open("settings" .. page.name .. "FirstOpen", function() panel:Show(); panel:__fire("OnShow") end, {
+      ceilings = ceil("settings" .. page.name .. "FirstOpen") })
+    local ctx = assert(page.ctx(), page.name .. " has no ctx")
+    local buttons = ctx.__tabLayout.buttons
+    local home = buttons[1]
+    -- Each tab reached from the strip's first.
+    for i, label in ipairs(page.tabs) do
+      local id = "settings" .. page.name .. label:gsub("[^%w]", "")
+      Bud:transition(id, function()
+        buttons[i + 1]:__fire("OnClick")
+        assert(ctx.activeTab == label, "the click selected " .. tostring(ctx.activeTab) .. ", not " .. label)
+      end, { iters = 3, setup = function() home:__fire("OnClick") end, ceilings = ceil(id) })
+    end
+    home:__fire("OnClick")
+    panel:Hide()
+  end
+
+  -- ── The report verbs that walk SavedVariables ─────────────────────────────────────────────────
+  -- `/lh holdings <query>` searches the holdings store; `/lh list` writes every schema row;
+  -- `/lh diagnostics` tallies the whole history (its first report; a second reads on).
+  -- `lines` is what the verb wrote: console lines plus chat lines (a report's pointer, a list's rows).
+  local D, chatN = NS.DebugLog, 0
+  local function lines() return #(D.buffer or {}) + chatN end
+  local function chatless(fn)
+    local saved = mocks.DEFAULT_CHAT_FRAME.AddMessage
+    mocks.DEFAULT_CHAT_FRAME.AddMessage = function() chatN = chatN + 1 end
+    local ok, err = pcall(fn)
+    mocks.DEFAULT_CHAT_FRAME.AddMessage = saved
+    if not ok then error(err, 0) end
+  end
+  for _, verb in ipairs({ { "reportHoldings", "holdings a" }, { "reportList", "list" }, { "reportDiagnostics", "diagnostics" } }) do
+    Bud:frame(verb[1], function() chatless(function() NS.Slash:OnSlash(verb[2]) end) end, {
+      counters = { lines = lines }, ceilings = ceil(verb[1]) })
+    if D.IsShown and D:IsShown() then D:Hide() end
+  end
+
+  -- The simulator's start (`/lh sim start loot`), the window closed: its session store swapped in.
+  -- Login settled first: the simulator refuses to start before the 20 s login work has run.
+  NS.State.cleanupDone, NS.State.loginSettled = true, true
+  Bud:transition("simStart", function() chatless(function() NS.Slash:OnSlash("sim start loot") end) end, {
+    ceilings = ceil("simStart") })
+  chatless(function() NS.Slash:OnSlash("sim stop") end)
+
+  api.restore()
+  return Bud:finish(true)
+end

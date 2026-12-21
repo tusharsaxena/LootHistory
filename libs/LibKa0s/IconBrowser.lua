@@ -9,7 +9,8 @@
 --              `spec.hide` names (the host's Options instance's tab strip)
 --     toolbar  Game icons: Show All / Spells / Items. Glyphs: Show All or one icon set (Open
 --              Iconic / Phosphor / Game-icons, from the library), then the glyph color swatch (any
---              tab whose descriptor says `swatch`). Then the search box (a magnifier, a clear mark),
+--              tab whose descriptor says `swatch`). Then the search box (LibKa0s-Widgets-1.0's
+--              lib.SearchBox from minor 6: a magnifier, a hint, its own clear mark),
 --              and at the right how many icons the tab holds, or "N of M icons" while a search
 --              narrows it.
 --     grid     COLS x ROWS icons and a scrollbar, GRID_GAP under the toolbar; the mouse wheel
@@ -34,7 +35,17 @@
 -- Choose waits for one.
 --
 -- SEARCH filters the shown tab as it is typed (Sources.Search), from the top. The text is the
--- browser's for the session: a tab switch and a later open keep it and filter again.
+-- browser's for the session: a tab switch and a later open keep it and filter again. From minor 6 the
+-- box is LibKa0s-Widgets-1.0's search box (X-10 of Ka0sAddonsCommonTasks
+-- docs/2026-12-19-PERF_LOADS_WINDOWS/01_AUDIT.md, PL-LK-X2): one clear mark, the box's own (the
+-- owner's ruling: one "x", never a second clear control), and the box's typing debounce, so the Game
+-- icons tab's tens of thousands of ids are searched once a burst of keys, not once a key. Enter and
+-- the mark apply at once; a tab switch or a redraw first applies a search still waiting
+-- (lib.SearchFlush), so what was typed is never written back over. Its scope is the settings page's
+-- (`panel`), with the mark kept (`clear = true`): the browser is a window over that page. And once a
+-- tab with WARM_MIN icons or more shows (Game icons), its search text is built a step at a time
+-- (Sources.WarmSearch through LibKa0s-Stepper-1.0, resolved at call time), so the first key typed
+-- builds none in its frame; a close or a stand-down cancels the next step, a later show goes on.
 --
 -- THE GRID IS VIRTUALIZED: COLS x ROWS cell buttons are built once and re-dressed from the tab's
 -- list at the scroll offset, so the Game icons tab's thousands of entries cost a few dozen frames.
@@ -49,8 +60,10 @@
 -- browser stays open, and `spec.print` gets one gray line.
 --
 -- THE SKIN. Every color is a token read through the owner's facade (IconBrowserWindow.lua): the
--- selected cell `ib.selStrong`, the empty footer line `ib.note`, the search magnifier `log.tag` and
--- its clear mark `ib.markGray`, the hint box `drawer.boxBg` / `drawer.boxBorder`, the texts their
+-- selected cell `ib.selStrong`, the empty footer line `ib.note`, the hint box `drawer.boxBg` /
+-- `drawer.boxBorder`, the search box the library's search box's own (`input.*`, its magnifier and
+-- mark `icon.tint` / `icon.hot`; to minor 5 a hand-drawn magnifier in `log.tag` and a clear mark in
+-- `ib.markGray`, which stays registered for a host that reads it), the texts their
 -- roles in the skin's body face (the count `text.disabled`, the icon's name `text.heading`, the status
 -- and the hint `text.highlight`), the tooltip's title `gtip.title`, its lines `gtip.value` and the
 -- credit `gtip.subtle`. The scroller is the skin's ScrollBar. A cell's hover keeps the client's art,
@@ -87,7 +100,13 @@ if not lib then return end   -- the shell refused (no Core or Media): nothing to
 -- Its close stays immediate: a close is a teardown of the request, the click-catcher, the swatch's
 -- picker, the address window and the AceGUI panel in one pass, and a reopen re-dresses all of them,
 -- so a fade-out of the frame alone would leave those out of step with it.
-local BROWSER_MINOR = 5
+-- Minor 6 (PL-LK-X2 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, X-10 of its
+-- 01_AUDIT.md): the search box is LibKa0s-Widgets-1.0's lib.SearchBox (resolved at build time,
+-- guarded), debounced, with its one clear mark; the AceGUI EditBox, its inset re-applier, the
+-- hand-drawn magnifier and the hand-rolled clear button are gone. Widgets() answers the box as
+-- `search`, its mark as `clear`, its magnifier as `magnifier` and the mark's art as `clearGlyph`.
+-- And a large tab's search text is warmed a step at a time once it shows (Sources minor 2).
+local BROWSER_MINOR = 6
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__browserMinor and lib.__browserMinor >= BROWSER_MINOR
   and lib.__browserShellMinor == lib.MINOR then return end
@@ -148,10 +167,12 @@ local GRID_TOP = TOOLBAR_H + GRID_GAP
 -- The game filter is TOOL_W wide; the search box sits SEARCH_GAP after the tab's controls, SEARCH_W
 -- wide. Glyphs carries two controls, the set filter (SET_W) and the swatch (SWATCH_W), so its search
 -- box is narrower (SEARCH_W_GLYPHS) and the count keeps its room at the right.
-local TOOL_W, SEARCH_GAP, SEARCH_W, SEARCH_GLYPH = 180, 10, 190, 14
+local TOOL_W, SEARCH_GAP, SEARCH_W = 180, 10, 190
+-- The search box's offset down the toolbar band: its 20 px sit where AceGUI's label-less EditBox
+-- drew its input, level with the dropdowns' boxes beside it.
+local SEARCH_Y = -6
 local SET_W, SWATCH_W, SEARCH_W_GLYPHS = 130, 110, 160
 local SELECTED, NOTE = "ib.selStrong", "ib.note"
-local MUTED_GOLD, MARK_GRAY = "log.tag", "ib.markGray"
 local HINT_FILL, HINT_EDGE = "drawer.boxBg", "drawer.boxBorder"
 -- The combat refusal's chat line: chat output, not a skinned surface.
 local CHAT_GRAY = "|cffaaaaaa"
@@ -406,14 +427,6 @@ local function setOffset(b, v)
   draw(b)
 end
 
--- The search box's text inset between its magnifier and its clear mark. AceGUI's EditBox resets
--- its input's insets to 0 (HideButton) on SetText, Enter and a drop, so each of those re-applies it.
-local function applyInsets(b)
-  local box = b.w.search
-  local input = box and (box.editbox or box.frame)
-  if input and input.SetTextInsets then input:SetTextInsets(SEARCH_GLYPH + 4, SEARCH_GLYPH + 6, 3, 3) end
-end
-
 local function isSwatchTab(b) return b.byKey[b.tab] ~= nil and b.byKey[b.tab].swatch == true end
 
 -- Where the swatch and the search box sit on the shown tab: after the tab's own controls.
@@ -424,17 +437,24 @@ local function toolbarX(b)
   return nil, 0, SEARCH_W
 end
 
+-- The box placed for the tab, then its text made the browser's. A search still waiting on the
+-- box's debounce is applied first (minor 6), so a tab switch never writes the old text over the new.
+--- Apply a search still waiting on the box's debounce (minor 6); true when one was.
+local function flushSearch(b)
+  local box = b.w.search
+  local Widgets = box and LibStub("LibKa0s-Widgets-1.0", true)
+  return Widgets ~= nil and type(Widgets.SearchFlush) == "function" and Widgets.SearchFlush(box) == true
+end
+
 local function drawSearch(b)
-  local w = b.w
+  local box = b.w.search
+  if not box then return end
   local _, x, width = toolbarX(b)
-  w.search:SetWidth(width)
-  w.search.frame:ClearAllPoints()
-  w.search.frame:SetPoint("TOPLEFT", w.area, "TOPLEFT", x, 0)
-  if w.search:GetText() ~= b.search then
-    w.search:SetText(b.search)
-    applyInsets(b)
-  end
-  w.clear:SetShown(b.search ~= "")
+  box:SetWidth(width)
+  box:ClearAllPoints()
+  box:SetPoint("TOPLEFT", b.w.area, "TOPLEFT", x, SEARCH_Y)
+  if flushSearch(b) then return end
+  if box:GetText() ~= b.search then box:SetText(b.search) end
 end
 
 -- The toolbar's controls for the tab, the swatch's color, the search box and the hint row.
@@ -491,6 +511,7 @@ local function fill(b, icon)
   local desc = b.byKey[b.tab]
   local all
   all, b.loaded = Src.List(desc, filterFor(b))
+  b.all = all
   b.total = #all
   b.list = Src.Search(all, desc, b.search)
   b.offset = 0
@@ -503,12 +524,38 @@ local function fill(b, icon)
   end
 end
 
+-- THE SEARCH TEXT WARM (minor 6). A tab list this long has its search text built a step at a time
+-- once it shows, through LibKa0s-Stepper-1.0's budgeted steps (5 ms, one a frame, paused in combat);
+-- shorter lists cost a search less than a step. Without the Stepper major, or a Sources copy with no
+-- WarmSearch, nothing is warmed and the first search builds the text, as before.
+local WARM_MIN = 2000
+
+local function warmSearch(b, list, desc)
+  if type(list) ~= "table" or #list < WARM_MIN or type(Src.WarmSearch) ~= "function" then return end
+  local w = b.warm
+  if w and w.list == list and w.tab == desc then
+    if not w.done then w.st:Start() end
+    return
+  end
+  local Stepper = LibStub("LibKa0s-Stepper-1.0", true)
+  if not (Stepper and type(Stepper.New) == "function") then return end
+  if w then w.st:Cancel() end
+  w = { list = list, tab = desc }
+  w.st = Stepper:New({ name = b.name .. " search warm", step = function(budget)
+    w.done = Src.WarmSearch(list, desc, budget) == true
+    return w.done
+  end })
+  b.warm = w
+  w.st:Start()
+end
+
 local function showTab(b, key, icon)
   b.tab = key
   fill(b, icon)
   drawTabs(b)
   drawToolbar(b)
   draw(b)
+  warmSearch(b, b.all, b.byKey[key])
 end
 
 -- ── the window's parts ──────────────────────────────────────────────────────────────────────
@@ -588,6 +635,7 @@ end
 --- instance's `__tipColor`), placed above the control (SR-L1; below only without room above).
 local function tip(b, widget, titleKey, bodyKey)
   local anchor = widget.frame or widget
+  local ace = widget.frame ~= nil   -- an AceGUI widget; a plain frame (the search box) is hooked
   local title, body = text(b, titleKey), text(b, bodyKey)
   local function tipColor(token, r, g, bl)
     local fn = b.helpers.__tipColor
@@ -607,7 +655,7 @@ local function tip(b, widget, titleKey, bodyKey)
     placeTip(gt, anchor)
   end
   local function hide() if GameTooltip then GameTooltip:Hide() end end
-  if widget.SetCallback then
+  if ace and widget.SetCallback then
     widget:SetCallback("OnEnter", show)
     widget:SetCallback("OnLeave", hide)
   elseif widget.HookScript then
@@ -652,51 +700,22 @@ local function buildToolbar(b, AceGUI)
   w.count:SetPoint("TOPRIGHT", w.area, "TOPRIGHT", 0, -6)
 end
 
-local function paintGlyph(b, t, token)
-  local r, g, bl = color(b, token)
-  if r then t:SetVertexColor(r, g, bl) end
-end
-
--- A LibKa0s glyph drawn on `parent` in color token `token`, SEARCH_GLYPH square, at the host's
--- folder (Media.Icon); no texture without the Media major.
-local function glyph(b, parent, name, token)
-  local t = parent:CreateTexture(nil, "OVERLAY")
-  t:SetSize(SEARCH_GLYPH, SEARCH_GLYPH)
-  local Media = LibStub("LibKa0s-Media-1.0", true)
-  t:SetTexture(Media and type(Media.Icon) == "function" and Media.Icon(b.owner, name) or nil)
-  b.glyphs[t] = token
-  paintGlyph(b, t, token)
-  return t
-end
-
--- The search box: an EditBox with its Okay button off (it filters as it is typed), a magnifier
--- inside its left edge and a clear mark inside its right, the text inset between them.
-local function buildSearch(b, AceGUI)
+-- The search box (minor 6): LibKa0s-Widgets-1.0's, owned by the host and scoped to the settings page
+-- it opens over, keeping its clear mark, its magnifier the library's `search` art in the host's copy.
+-- Typed text reaches SetSearch after the box's debounce; Enter and the mark at once. Without the
+-- Widgets search box (an older copy won LibStub) the browser has no search box and still works.
+local function buildSearch(b)
   local w = b.w
-  w.search = AceGUI:Create("EditBox")
-  w.search:SetLabel("")
-  w.search:SetWidth(SEARCH_W)
-  w.search:DisableButton(true)
-  w.search:SetCallback("OnTextChanged", function(_, _, value) b:SetSearch(value) end)
-  tip(b, w.search, "SEARCH", "SEARCH_TIP")
-  place(b, w.search, "TOPLEFT", TOOL_W + SEARCH_GAP, 0)
-  local input = w.search.editbox or w.search.frame
-  applyInsets(b)
-  if input.HookScript then
-    local function again() applyInsets(b) end
-    input:HookScript("OnEnterPressed", again)
-    input:HookScript("OnReceiveDrag", again)
-    input:HookScript("OnMouseDown", again)
-  end
-  w.magnifier = glyph(b, input, "search", MUTED_GOLD)
-  w.magnifier:SetPoint("LEFT", input, "LEFT", 0, 0)
-  w.clear = CreateFrame("Button", nil, input)
-  w.clear:SetSize(SEARCH_GLYPH, SEARCH_GLYPH)
-  w.clear:SetPoint("RIGHT", input, "RIGHT", -2, 0)
-  w.clearGlyph = glyph(b, w.clear, "close", MARK_GRAY)
-  w.clearGlyph:SetPoint("CENTER", w.clear, "CENTER", 0, 0)
-  w.clear:SetScript("OnClick", function() b:SetSearch("") end)
-  w.clear:Hide()
+  local Widgets = LibStub("LibKa0s-Widgets-1.0", true)
+  if not (Widgets and type(Widgets.SearchBox) == "function") then return end
+  local Media = LibStub("LibKa0s-Media-1.0", true)
+  local icon = Media and type(Media.Icon) == "function" and Media.Icon(b.owner, "search") or nil
+  local box = Widgets.SearchBox(w.area, SEARCH_W, { owner = b.owner, panel = true, clear = true,
+    icon = icon, hint = text(b, "SEARCH"), onChange = function(value) b:SetSearch(value) end })
+  box:SetPoint("TOPLEFT", w.area, "TOPLEFT", TOOL_W + SEARCH_GAP, SEARCH_Y)
+  w.search, w.clear, w.magnifier = box, box.clear, box.icon
+  w.clearGlyph = box.clear and (box.clear.icon or box.clear.label) or nil
+  tip(b, box, "SEARCH", "SEARCH_TIP")
 end
 
 -- The hint box's fill and its four edges in their tokens.
@@ -787,7 +806,6 @@ end
 -- the library's recorded paint), and the footer's note line redrawn in its escape.
 local function repaint(b)
   for _, cell in ipairs(b.cells) do cell.selected:SetColorTexture(color(b, SELECTED)) end
-  for t, token in pairs(b.glyphs) do paintGlyph(b, t, token) end
   paintHint(b)
   if b.request then drawFooter(b) end
 end
@@ -805,7 +823,7 @@ local function build(b)
   local AceGUI = b.helpers.AceGUI
   buildGrid(b)
   buildToolbar(b, AceGUI)
-  buildSearch(b, AceGUI)
+  buildSearch(b)
   buildHint(b, AceGUI)
   buildFooter(b, AceGUI)
   -- Hidden while open (Escape) is a Cancel.
@@ -821,6 +839,7 @@ local function close(b)
   if GameTooltip then GameTooltip:Hide() end
   if b.w.swatch then releasePicker(b, b.w.swatch) end   -- the picker goes with the browser
   if b.linkWin then b.linkWin:Hide() end                 -- and so does the address
+  if b.warm then b.warm.st:Cancel() end                  -- and the search text warm's next step
   if b.ctx then b.ctx.panel:Hide() end
   if b.frame then b.frame:Hide() end
   if b.catcher then b.catcher:Hide() end
@@ -880,7 +899,7 @@ function lib.New(_, spec)
     layers = { strata = layers.strata or "DIALOG", level = layers.level, over = layers.over,
       popup = layers.popup or W().Above(layers.strata or "DIALOG") },
     COLS = COLS, ROWS = ROWS, GRID_TOP = GRID_TOP,
-    cells = {}, w = {}, glyphs = {}, footerIcon = {}, lifted = {}, pending = {},
+    cells = {}, w = {}, footerIcon = {}, lifted = {}, pending = {},
     filter = "all", glyphSet = "all", search = "", list = {}, total = 0, loaded = true, offset = 0,
   }, Browser)
   b.fileIdOnly = spec.fileIdOnly == true
@@ -977,6 +996,8 @@ end
 --- typed; from the top. The text is kept for the session, across tabs and opens.
 function Browser:SetSearch(value)
   if not self.request then return end
+  -- What the player typed and the box still holds back lands first, so this call is the newer one.
+  flushSearch(self)
   value = tostring(value or "")
   if value == self.search then return end
   self.search = value

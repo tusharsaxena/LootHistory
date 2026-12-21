@@ -327,6 +327,7 @@ function B:SelectTab(name)
   -- Per-tab views (P11): the outgoing tab's live state is parked and the incoming tab's put on the
   -- shared bar before the tab's controls are grayed and its options rebuilt. A re-select of the
   -- active tab (Show) keeps what is on the bar.
+  local timer = name ~= lastTab and NS.OpenTimer and NS.OpenTimer("tab " .. name, "transition")
   if name ~= lastTab then
     B._stashLive(lastTab)
     lastTab = name
@@ -345,6 +346,7 @@ function B:SelectTab(name)
   if tabSpecs[name].refresh then tabSpecs[name].refresh() end
   B:UpdateFooter()
   B:UpdateDbSize()
+  if timer then timer:Done() end
   if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabLabel(name)) end
 end
 
@@ -617,7 +619,8 @@ B:RegisterTab{ name = "History", order = 10,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
-  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh(); B:RefreshFilterOptions() end end,
+  -- The table alone: SelectTab's ApplyTabFilters has rebuilt the options (PL-R-LootHistory).
+  refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end end,
   -- The loot rows, every column; CSV and TSV only, since some 60 columns read as nothing in Markdown
   -- or a padded text table (LibKa0s#122).
   export = function(title) return NS.Export:Open({ title = title, formats = { "csv", "tsv" },
@@ -1048,7 +1051,8 @@ local function EnsureFrame()
     onResizeStop = function()
       if folded() then return end   -- the grip is hidden folded; a stray release saves nothing (MIN-LH)
       SaveWindow()
-      if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end
+      -- A new size moves no row: the visible slice is bound again (PL-R-LootHistory, the audit's T5).
+      if NS.BrowserTable and NS.BrowserTable.Bind then NS.BrowserTable:Bind() end
     end,
   })
   -- The footer learns its grip (R9-LH2): it was built with `grip = true` before the grip existed, so
@@ -1297,6 +1301,7 @@ function B:Show()
     print("the window is hidden by the General visibility setting.")
     return
   end
+  local timer = NS.OpenTimer and NS.OpenTimer(frame and "History window show" or "History window open", frame and "transition" or "open")
   local f = EnsureFrame()
   -- Through the fader (FF-2, LibKa0s#98): a fade-in, or the reversal of a fade-out under way.
   NS.FadeShow(f)
@@ -1305,6 +1310,7 @@ function B:Show()
   BuildPane("History")
   B:SelectTab(lastTab)
   B:UpdateTestStrip()
+  if timer then timer:Done() end
 end
 
 function B:Hide()
@@ -1372,6 +1378,11 @@ function B:OnSettingsChanged(reason)
   -- every unrelated chrome message would be a second writer of one state (launcher-§3).
   -- The minimum-quality floor follows the setting live while the window is up.
   if frame and frame:IsShown() and B.activeFilter then
+    -- The Auction column's sort reads the preferred price source, which this change may have moved.
+    local BT = NS.BrowserTable
+    if BT and BT.sortKey == "auction" and BT.DropList then BT:DropList() end
+    -- The Insights totals value every row through the same source.
+    if NS.Analytics and NS.Analytics.DropStats then NS.Analytics:DropStats() end
     B._applyQualityFloor(B.activeFilter)
     if B._dd and B._dd.quality then B._dd.quality:SetOptions(qualityOptions()) end
     B._applyFilter()
@@ -1382,14 +1393,35 @@ end
 -- prune, or a blacklist/whitelist edit — issue #14). The shared filter bar + footer (issue #13)
 -- refresh on either tab; the table repaints only when it's the visible tab. Insights live-refreshes
 -- itself through its own bus subscription.
-function B:OnHistoryChanged()
+--
+-- IN COMBAT (PL-R-LootHistory, the audit's CACHE 7) the window can be open through a boss kill: the
+-- new rows still go into the History list in hand (BrowserTable:CanAppend, a slice of the burst),
+-- and the option sets and the storage estimate read only them, but anything that would read the
+-- whole history again (another sort, a delete, another tab's count) is marked and done once the
+-- fight ends, a frame after PLAYER_REGEN_ENABLED, never in it.
+-- `fromLoot` marks the coalesced RECORD_ADDED burst: only that is put off in a fight (when it cannot
+-- go into the list in hand). HISTORY_CHANGED is the player's own delete, blacklist edit or purge,
+-- and repaints at once, in combat too, so a deleted row never stays listed.
+function B:OnHistoryChanged(fromLoot)
   if not (frame and frame:IsShown()) then return end
-  if lastTab == "History" and NS.BrowserTable and NS.BrowserTable.Refresh then
-    NS.BrowserTable:Refresh()
+  local BT = NS.BrowserTable
+  if fromLoot and InCombatLockdown()
+      and not (lastTab == "History" and BT and BT.CanAppend and BT:CanAppend()) then
+    B._liveDirty = true
+    return
+  end
+  B._liveDirty = nil
+  if BT then
+    if lastTab == "History" then BT:Refresh() else BT:SetFilterQuiet(B.activeFilter) end
   end
   self:RefreshFilterOptions()
   self:UpdateFooter()
   self:UpdateDbSize()
+end
+
+--- The repaint a fight put off (OnHistoryChanged), a frame after it ended.
+function B:FlushLive()
+  if B._liveDirty and not InCombatLockdown() then B:OnHistoryChanged(true) end
 end
 
 -- Subscribe once the addon (bus) is available.
@@ -1414,7 +1446,7 @@ function B:Enable()
     -- blacklist edit — a deliberate user action that arrives one at a time and should repaint at
     -- once. Only the automatic, bursty message needs collapsing.
     B.__ev:RegisterMessage(NS.MSG.RECORD_ADDED,
-      NS.Coalesce(function() B:OnHistoryChanged() end, NS.Constants.RECORD_ADDED_COALESCE))
+      NS.Coalesce(function() B:OnHistoryChanged(true) end, NS.Constants.RECORD_ADDED_COALESCE))
     -- The two transitions the General visibility dropdown is about. Only ever HIDES: a window the
     -- setting stops allowing goes away, and one it starts allowing is still the player's to open.
     -- The combat start also ends test mode (preview-mode, options-ui-§15): no sample row may sit
@@ -1429,6 +1461,7 @@ function B:Enable()
       end
     end, NS.RejectedEvents)
     NS.SafeRegisterEvent(B.__ev, "PLAYER_REGEN_ENABLED", function()
+      if B._liveDirty then NS.After(0.1, function() B:FlushLive() end) end
       B:ApplyVisibility(false)
       if NS.FarmPanel and NS.FarmPanel.ApplyVisibility then NS.FarmPanel:ApplyVisibility(false) end
       if NS.FarmDetails and NS.FarmDetails.ApplyVisibility then NS.FarmDetails:ApplyVisibility(false) end

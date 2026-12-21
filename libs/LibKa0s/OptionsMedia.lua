@@ -41,7 +41,8 @@
 -- again after acquiring whatever that call loaded: the panel's show preloads in the same tick as its
 -- render, so the closed row's face may be one frame old with the call answering nothing new. Rows are
 -- dressed on open, not in SetList: a page refresh rebuilds every list, and only an opened list needs
--- its faces. A caller that may not load every face yet makes its row with lib.__createLazyMedia (a
+-- its faces. While the stepped preload runs (minor 6), an acquire loads only the closed row's own face.
+-- A caller that may not load every face yet makes its row with lib.__createLazyMedia (a
 -- host: lib.CreateMediaPicker(kind, { lazy = true }), minor 5), and
 -- that row's first load is its first open: the skin picker can come up for a player who never opens
 -- settings (OptionsSkinPicker.lua), and has loaded the faces its closed rows wear itself.
@@ -59,7 +60,10 @@ if not lib then return end
 -- Minor 5 (LIB-LKST-17 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP, LibKa0sSkinTester's
 -- review F-009): lib.CreateMediaPicker(kind [, opts]), the public maker for a host that draws the
 -- picker outside a settings row, in place of reaching for lib.__createLazyMedia. No picker changed.
-local MEDIA_MINOR = 5
+-- Minor 6 (PL-LK-X7 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): while the stepped
+-- font preload is under way (OptionsScroll minor 14), a font picker's acquire walks no face; the face
+-- its closed row wears is loaded on its own (lib.__LoadFace), and the open loads every face as before.
+local MEDIA_MINOR = 6
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__mediaMinor and lib.__mediaMinor >= MEDIA_MINOR
   and lib.__mediaShellMinor == lib.MINOR then return end
@@ -284,11 +288,25 @@ local function dressRows(self)
   end
 end
 
+--- Whether OptionsScroll.lua's stepped preload is under way (minor 6). A copy without it: never.
+local function passPending()
+  local pending = lib.__FontPreloadPending
+  return type(pending) == "function" and pending() == true
+end
+
+--- While the stepped preload is under way, load the one face the closed row wears now, so the row
+--- never waits for the pass to reach it.
+local function loadOwnFace(path)
+  local load = lib.__LoadFace
+  if path and type(load) == "function" and passPending() then pcall(load, path) end
+end
+
 --- The closed row's face: the preview's at `plain`'s size and flags, else `plain` itself.
 local function dressFace(self)
   local m, fs, plain = self.__media, self.text, self.__media.plain
   if not plain[1] then return end
   local path = resolve("font", previewOf(m, self.value))
+  loadOwnFace(path)
   m.dressing = true
   if not (path and setFace(fs, path, plain[2], plain[3])) then
     setFace(fs, plain[1], plain[2], plain[3])
@@ -335,9 +353,11 @@ local function redressNext(self)
 end
 
 --- Have every face loaded (OptionsScroll.lua). A face loaded by this call may draw blank this frame,
---- so it dresses again next frame; `always` does so whatever the call loaded.
+--- so it dresses again next frame; `always` (the acquire) does so whatever the call loaded. An
+--- acquire while the stepped preload is under way walks no face: dressFace loads the row's own.
 local function loadFaces(self, always)
   if self.__media.kind ~= "font" then return end
+  if always and passPending() then return redressNext(self) end
   local preload, LSM = lib.__PreloadFonts, getLSM()
   local ok, loaded = false, 0
   if type(preload) == "function" and LSM then ok, loaded = pcall(preload, LSM) end

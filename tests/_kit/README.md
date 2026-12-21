@@ -3,7 +3,8 @@
 The shared headless test harness for the Ka0s addon collection: the test registry and assertions,
 the source loader, the universal half of the WoW-API mock and its opt-in id lookups, the
 consolidated automated-test runner and the sighted shadow its complexity suite measures, the
-consumer-side vendoring gate, and nine suites of its own.
+consumer-side vendoring gate, the frame-budget helpers a `tests/perf.lua` reports through, and ten
+suites of its own.
 
 **The full surface — every function, every mock seam, every fidelity rule — is documented in the
 LibKa0s repo under `docs/api/testkit/`, one document per kit revision:**
@@ -31,6 +32,9 @@ so a relative path that resolved from one would be broken in the others.
 | `client_globals_live.lua`, `client_globals_forever.lua` | The generated name sets: the global function names and `C_Name.Member` pairs of Ketho/BlizzardInterfaceResources' `live` and `forever` branches, each with its commit SHA; the forever file is stored as its difference from live. Written by LibKa0s's `tools/client_globals_data.lua`, never by hand (kit revision 53), and re-checked against Ketho's branches by LibKa0s's seed contract, `docs/validate-seeds.md`; the forever set was regenerated at `e230342` in kit revision 62 |
 | `test_client_globals.lua` | The missing-globals gate (`clients-§6`, LibKa0s#77), a kit suite: no call, in the addon's tracked source (`libs/` in, `tests/` out), of a global function a client lacks, unguarded and undeclared. `live` always, `forever` only on a 16xxx `## Interface`. Names the addon calls on purpose go in `tests/client_globals_allow.lua`, `{ name, reason }` each (kit revision 53) |
 | `toc_paths.lua` | The TOC-comment path check behind `test_toc_paths.lua`: `commentPaths`, `candidate`, `normalize`, `index`, `resolves`, `tocsOf`, `stale`, `collect`, `read` and `diskProbe`, and the reading its header documents. `test_toc_paths.lua` loads it from its own folder; nothing else does (kit revision 68) |
+| `foreverdb_loads.lua` | The ForeverDB load check behind `test_foreverdb_loads.lua`: `isLarge`, `scanFile`, `scan`, `format`, `judge`, `collect` and `allowlist`, and the reading its header documents. `test_foreverdb_loads.lua` loads it from its own folder; nothing else does (kit revision 78) |
+| `test_foreverdb_loads.lua` | The ForeverDB load gate (`performance-§14`, LibKa0s#150), a kit suite: no addon code outside `libs/` and `tests/` calls `LoadAddOn` or `C_AddOns.LoadAddOn` on ForeverDB, ForeverDB_Full, ForeverDB_Locales or any `ForeverDB_<Part>`; those load through LibKa0s-ForeverDB-1.0's gate and scheduler. A recorded exemption is a row in `tests/foreverdb_loads_allow.lua`, `{ path, reason }` each (kit revision 78) |
+| `perf_budget.lua` | The frame-budget helpers for an addon's `tests/perf.lua` (`performance-§13`, LibKa0s#149): `PB.BUDGETS` (open 50, transition 16, repaint 16, frame 16, step 5 ms), `PB.FACTOR` (2), `PB.countCalls(mocks)` and `PB.new(opts)`, whose `open`, `transition`, `repaint`, `frame`, `check` and `stepped` each print one `budget:` line and whose `finish` exits 1 on a breach. Loaded by a host's `tests/perf.lua`, never by a suite (kit revision 78) |
 | `test_toc_paths.lua` | The TOC-comment path gate (`toc-file-§5`, LibKa0s#112), a kit suite: every `core\`, `modules\` or `settings\` path (either slash) a comment line of a root `.toc` names resolves to a tracked file on disk or a folder one sits in (a `*` glob to at least one file); a stale path fails. A repo with no root `.toc` is a skip (kit revision 68) |
 | `mock_record.lua` | The recording surveys; `mock_base.lua` loads it from its own folder |
 | `mock_events.lua` | `EventRegistry`, `C_EventUtils.IsEventValid`, and the raw frame registration's `__badEvents` raise; `mock_base.lua` loads it from its own folder (kit revision 26). A frame is held, per build, while it has a raw registration, so a collection cannot silence a frame the addon let go of (`M.__heldFrame`, `M.__releaseFrame`; kit revision 57) |
@@ -66,7 +70,7 @@ so a relative path that resolved from one would be broken in the others.
 
 They vendor as one folder. A copy that leaves out `asserts.lua`, `inventory.lua`, `secrets.lua`, `latch.lua`, `bindings_xml.lua`, `glyphs.lua`, `flush_notes.lua`, `real_name.lua`, `client_globals.lua`, `client_globals_live.lua`, `client_globals_forever.lua`, `mock_ace.lua`, `mock_record.lua`,
 `mock_events.lua`, `mock_resize.lua`, `mock_lines.lua`, `prose_lists.lua`, `prose_coverage.lua`, `prose_selftests.lua`,
-`skin_values.lua`, `skin_switch.lua`, `toc_paths.lua` or `lizard_sighted.lua` fails at load rather than passing over nothing; without `lizard_sighted.lua` the
+`skin_values.lua`, `skin_switch.lua`, `toc_paths.lua`, `foreverdb_loads.lua` or `lizard_sighted.lua` fails at load rather than passing over nothing; without `lizard_sighted.lua` the
 runner's complexity suite is a skip.
 
 ## `run-automated-tests.sh`
@@ -115,6 +119,14 @@ about it are load-bearing:
   count is a number, and `RESULTS.md`'s Perf table is as wide as its widest row, each column named
   by the `scenario  iters ...` header line. Through revision 73 only five-column rows counted, so a
   host that printed a sixth column recorded 0 scenarios and an empty table.
+- **A host's frame-budget checks are a summary field of the Perf record** (kit revision 78,
+  LibKa0s#149). Every `budget: <name> <kind> <ok|OVER> ...` line `tests/perf.lua` prints through
+  `perf_budget.lua` is counted: the console reads `N scenarios, budgets K/M within`, `manifest.json`
+  carries `suites.perf.budgets = { checked, over }`, the `RESULTS.md` row's Perf cell reads
+  `pass (budgets K/M)`, and the Perf section adds a *Frame budgets* table, one row a check. It is a
+  field in the existing cell rather than a new column, so no `RESULTS.md` on disk is widened; a host
+  that prints no budget line records exactly what it did before. A breach fails `perf` (the helper
+  exits 1), which turns the verdict amber and blocks the tag, never the run or the commit.
 - **An empty watch-list table prints its header row and separator, then `None.`** under a blank
   line (`automated-tests-§4` and the playbook's Step 3). Revision 25 printed `None.` in place of the
   header, and revisions 26 to 29 printed the header alone; from kit revision 30 it is both. The
@@ -637,6 +649,76 @@ Kit.run{ dir = "tests/", suites = { ..., { name = "test_toc_paths", dir = "tests
 A runner whose repository is not at `.` sets `Kit.tocPaths = { root = "<path>" }`. A repository with
 no root `.toc` (a library) is one skip carrying that reason. The fix for a failure is the comment:
 name the file as it is now called, or drop the reference.
+
+## `test_foreverdb_loads.lua`
+
+The tenth, new in kit revision 78 (`performance-§14`, LibKa0s#150). ForeverDB and its parts are tens
+of megabytes, and the owner's ruling of 2026-12-19 puts every load of them behind
+LibKa0s-ForeverDB-1.0: the base loads idle a few seconds after login, out of combat, once a session
+across every addon (`ScheduleLoad`, `RequestLoad`), and Full through `LoadFull()` on the host's own
+policy. A host that calls `LoadAddOn` on them itself brings back the long frame in a hover, a key
+press or combat. The gate reads every tracked `.lua` outside `libs/` and `tests/`, comments blanked,
+and fails each call of a function whose name ends `LoadAddOn` (or a local alias of one), passed by
+reference to `pcall` included, whose addon argument is a ForeverDB literal, or is computed in a file
+that names ForeverDB in a string literal (the check cannot follow a constant to its value). A
+definition, a comment, a mention in a string and a load of any other addon are not findings. A third
+case plants a load and must see it flagged.
+
+```lua
+Kit.run{ dir = "tests/", suites = { ..., { name = "test_foreverdb_loads", dir = "tests/_kit/" } } }
+```
+
+A recorded exemption is a row in `tests/foreverdb_loads_allow.lua`, which most addons never have:
+
+```lua
+return { { path = "modules/Probe.lua", reason = "the owner's ruling of <date>: <why>" } }
+```
+
+A row excuses every finding under its path (a file, or a folder ending `/`). A row with no path or
+no reason fails the second case, and so does a row that excuses nothing, since a stale exemption is a
+record that has stopped being true. `Kit.foreverdbLoads = { root, allow, skip }` moves the repository,
+the allowlist or leaves more folders out (LibKa0s leaves out `testkit/` and `tools/`, and its one row
+is `LibKa0s/ForeverDB.lua`, the gate itself).
+
+## Frame budgets in `tests/perf.lua` (`perf_budget.lua`)
+
+Not a suite: a helper a host's `tests/perf.lua` loads (kit revision 78, `performance-§13`,
+LibKa0s#149). It times a window's first open, a repaint, a transition and stepped work against the
+owner's budgets of 2026-12-19 (`PB.BUDGETS`: open 50, transition 16, repaint 16, frame 16, step 5
+ms; LibKa0s-DebugLog-1.0 publishes the same figures in game as `FRAME_BUDGETS`).
+
+Offline wall clock varies by machine, so it judges two kinds of figure two ways:
+
+- **Deterministic figures, strictly:** the bytes one iteration allocates (gross, the collector stopped
+  while it runs), client API calls (`PB.countCalls(mocks)` wraps the mock's functions and `C_*`
+  members, the way every addon's perf.lua counts `api/iter`), rows built, steps taken and any counter
+  the host adds, against `ceilings` (at most) and `exact` (equal).
+- **Wall clock (`os.clock`), with slack:** the largest iteration, or the largest step, against the
+  budget times the machine factor, `PB.FACTOR` = 2 (Item Search's "twice the step budget"). A slow
+  host widens it with `KA0S_PERF_FACTOR=<n>`; the summary line prints the factor used.
+
+```lua
+local PB = dofile("tests/_kit/perf_budget.lua")
+local api = PB.countCalls(mocks)
+local B = PB.new{ counters = { api = api.count } }
+B:open("mainOpen", function() NS.Window.Show() end, { ceilings = { bytes = 120000, api = 40 } })
+B:transition("tabGear", function() NS.Window.SelectTab("gear") end,
+  { iters = 50, ceilings = { bytes = 9000, api = 6 } })
+B:stepped("indexBuild", function(budget) return Index.Step(budget) end,
+  { start = Index.Reset, ceilings = { steps = 60 } })
+B:finish()   -- after the host's own table and JSON: one summary line, exit 1 on any breach
+```
+
+Each check prints one line, which `run-automated-tests.sh` reads into the record:
+
+```text
+budget: mainOpen open ok ms=12.402/100 bytes=4096/120000 api=31/40
+budget: 3 checks, 0 over (factor 2)
+```
+
+A ceiling naming a figure the check did not measure, a scenario that raises and stepped work past
+`maxSteps` raise rather than report. The full surface is
+[`docs/api/testkit/version-78-docs.md`](https://github.com/tusharsaxena/LibKa0s/tree/master/docs/api/testkit).
 
 ## It is not a library
 

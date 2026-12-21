@@ -46,7 +46,14 @@ if not widgets or (widgets.MINOR or 0) < NEEDS_WIDGETS then return end
 -- console's Show, Hide and Toggle go through LibKa0s-Widgets-1.0's fader for the descriptor's
 -- `addonName` (resolved at call time, guarded: without it, the plain Show and Hide), and IsShown
 -- reads the logical state, so a press during a fade-out reverses it.
-local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 25
+-- Minor 26 (PL-LK-149 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, LibKa0s#149): New
+-- installs DebugLogTiming.lua's members (OpenTimer, TimingNote, WatchLongFrames, Timings,
+-- TimingSection) when that file loaded, and SetEnabled moves its long-frame watch with the flag.
+-- Also in 26 (PL-LK-X9): with the descriptor's `stepReports = true`, a long D:Report fills a step a
+-- frame (DebugLogDiagnostics.lua), so the status line names the lines still to come
+-- (REPORT_FILLING), Clear stops the fill and Copy writes it whole first, through the instance's
+-- private __statusNote, __dropReport and __flushReport.
+local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 26
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -155,6 +162,12 @@ lib.STRINGS = {
   -- The one chat line `D:Report` prints (minor 23, DebugLogDiagnostics.lua minor 11): the report's
   -- title, then the lines written, its header included. The same shape as DIAG_WRITTEN's.
   REPORT_WRITTEN   = "%s: %d lines written to the debug console. Use Copy to share it.",
+  -- The same pointer while a long report still fills a step at a time (PL-LK-R2): the title, the
+  -- report's lines, and how many are still to come. Copy writes the rest first, so it shares all.
+  REPORT_QUEUED    = "%s: %d lines going to the debug console, %d still to write. Use Copy to share it.",
+  -- Beside the line count while a long report is still being written, a step a frame (minor 26,
+  -- PL-LK-X9): the lines still to come.
+  REPORT_FILLING   = "writing %d more...",
   -- The console's title-bar tooltips (minor 23; SR-L2 of the same bundle, smoke round 1, ruling 3):
   -- one each for the toggle, the Diagnostics link, Copy, Clear and settings, saying what it does.
   -- The close says Core's CLOSE_STRINGS / CloseTip, the owner's words for every close it draws.
@@ -307,6 +320,9 @@ end
 ---                         counts the identical calls it holds back per key, and the line that
 ---                         finally writes ends `(after N unchanged passes)`. Read when DebugLogGates.lua
 ---                         is loaded; absent, DebugChanged is unchanged.
+---   stepReports boolean   optional, minor 26 (PL-LK-X9). true: a `D:Report` longer than
+---                         REPORT_SYNC_LINES writes its header now and the rest a step a frame
+---                         (DebugLogDiagnostics.lua). Read at each report; anything else, one go.
 function lib.New(_, d)
   d = checkDescriptor(field(d, "table", {}))
   local fontSize    = field(d.fontSize, "number", DEFAULT_FONT_SIZE)
@@ -322,6 +338,7 @@ function lib.New(_, d)
   -- minor 12 — it is Widgets' now, and only that one function touches it.
   local D = {}
   local frame, rearm, flushAtEnable   -- DebugLogGates.lua's gate reset and queue flush, or nil
+  local followTiming                  -- DebugLogTiming.lua's long-frame watch follower (minor 26), or nil
 
   D.buffer = {}
   -- Minor 23: the colored message of each buffered line that carried an escape, at the same index,
@@ -574,6 +591,7 @@ function lib.New(_, d)
   end
 
   function D.Clear(_)
+    if D.__dropReport then D.__dropReport() end   -- a report still filling stops (minor 26)
     if frame and frame.log then frame.log:Clear() end
     for i = #D.buffer, 1, -1 do D.buffer[i] = nil end
     for i in pairs(D.__view) do D.__view[i] = nil end
@@ -601,7 +619,11 @@ function lib.New(_, d)
 
   function D.UpdateStatus(_)
     if not (frame and frame.lineCount) then return end
-    frame.lineCount:SetText(D:Text("LINES"):format(D:BufferSize(), lib.MAX_BUFFER))
+    local text = D:Text("LINES"):format(D:BufferSize(), lib.MAX_BUFFER)
+    -- Minor 26 (PL-LK-X9): while a long report fills, the lines still to come follow the count.
+    local note = D.__statusNote and D.__statusNote()
+    if note then text = text .. "  " .. note end
+    frame.lineCount:SetText(text)
   end
 
   --- Exactly what the copy window puts in front of the user. Split out from ShowCopy because an
@@ -636,6 +658,7 @@ function lib.New(_, d)
   function D.ShowCopy(_)
     local win = EnsureCopyWindow()
     if not win then return end
+    if D.__flushReport then D.__flushReport() end   -- Copy carries a filling report whole (minor 26)
     -- The width/text/cursor/show/focus/highlight order this used to spell out is CopyWindow's now,
     -- and it is load-bearing there for the same reasons it was here.
     if lib.TIME_COPY then timedShowCopy(win) else win:Show(D:CopyText()) end
@@ -718,6 +741,7 @@ function lib.New(_, d)
       if line ~= nil then D:Add("Init", safeToString(line)) end
     end
     if on and flushAtEnable then flushAtEnable() end   -- the at-enable queue, after the bracket
+    if followTiming then followTiming(on) end           -- the long-frame watch runs only while on
   end
 
   -- ── the checkbox data contract ───────────────────────────────────────────────────────────
@@ -752,6 +776,7 @@ function lib.New(_, d)
     lib.__installDiagnostics(D, { d = d, emit = emit, safeToString = safeToString, append = append,
       repaint = function() D:UpdateScrollBar(); D:UpdateStatus() end })
   end
+  if type(lib.__installTiming) == "function" then followTiming = lib.__installTiming(D) end
 
   return D
 end

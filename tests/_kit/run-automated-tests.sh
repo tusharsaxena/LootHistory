@@ -354,6 +354,11 @@ PERF_SCENARIOS=0; PERF_FAILED=0
 # its own RESULTS.md to compensate -- which `automated-tests-§4` forbids (Disposition is the ONE
 # authored cell) and which the next re-vendor would revert anyway. Fixed at source.
 PERF_TABLE=""
+# The frame-budget checks (kit revision 78, LibKa0s#149): every `budget: <name> <kind> <ok|OVER> ...`
+# line a host's `tests/perf.lua` prints through `tests/_kit/perf_budget.lua`. Counted and tabled the
+# way the scenario rows are, from the run's own output; a host that prints none records none, and its
+# Perf cell and section read exactly as they did before revision 78.
+PERF_BUDGETS=0; PERF_BUDGET_OVER=0; PERF_BUDGET_TABLE=""
 CCN_WARN=0; CCN_NLOC=0; CCN_FUNCS=0; CCN_AVG=0; CCN_MAX=0; CCN_BAND=0; CCN_OVER=0; CX_INVALID=0
 # The watch list's own rows, TAB-separated, in `lizard`'s own order. `automated-tests-§4` wants
 # the two tables generated from the run that measured them, so they are captured where the
@@ -506,6 +511,18 @@ if wants perf; then
                     for (i = 2; i <= w; i++) out = out (i <= fn ? " " f[i] " |" : "  |")
                     print out
                 }
+            }')
+        # THE BUDGET LINES, read by their shape and never by position in the output: the word
+        # `budget:`, a name, a kind, then `ok` or `OVER`. The helper's closing `budget: N checks, ...`
+        # line has a number where the kind goes and no verdict after it, so it is not a check.
+        PERF_BUDGET_ROW='/^budget: [^ ]+ [a-z]+ (ok|OVER)( |$)/'
+        PERF_BUDGETS=$(printf '%s\n' "$raw" | awk "$PERF_BUDGET_ROW"' { n++ } END { print n+0 }')
+        PERF_BUDGET_OVER=$(printf '%s\n' "$raw" | awk "$PERF_BUDGET_ROW"' && $4 == "OVER" { n++ } END { print n+0 }')
+        PERF_BUDGET_TABLE=$(printf '%s\n' "$raw" | awk "$PERF_BUDGET_ROW"' {
+                rest = ""
+                for (i = 5; i <= NF; i++) rest = rest (rest == "" ? "" : " ") $i
+                if (++n == 1) { print "| Check | Kind | Result | Figures |"; print "|---|---|---|---|" }
+                print "| `" $2 "` | " $3 " | " ($4 == "OVER" ? "**OVER**" : "ok") " | `" rest "` |"
             }')
         if [ "$rc" -eq 0 ]; then ST[perf]="pass"; else ST[perf]="fail"; PERF_FAILED=1; fi
     fi
@@ -726,7 +743,9 @@ fmt() {
     case "$1" in
         lint)       printf '%s warnings / %s errors in %s files' "$LINT_WARN" "$LINT_ERR" "$LINT_FILES" ;;
         tests)      printf '%s passed, %s failed, %s skipped, %s total' "$TESTS_PASS" "$TESTS_FAIL" "$TESTS_SKIP" "$TESTS_TOTAL" ;;
-        perf)       printf '%s scenarios' "$PERF_SCENARIOS" ;;
+        perf)       printf '%s scenarios' "$PERF_SCENARIOS"
+                    [ "$PERF_BUDGETS" -gt 0 ] && printf ', budgets %s/%s within' "$((PERF_BUDGETS - PERF_BUDGET_OVER))" "$PERF_BUDGETS"
+                    ;;
         complexity) if [ "${CX_INVALID:-0}" -eq 1 ]; then
                         printf 'n/a warnings (fun rate n/a), n/a NLOC / n/a funcs, avg NLOC n/a, avg CCN n/a (max n/a), avg tokens n/a'
                     else printf '%s warnings (fun rate %s), %s NLOC / %s funcs, avg NLOC %s, avg CCN %s (max %s), avg tokens %s' \
@@ -788,7 +807,7 @@ if [ "$WRITE_BUNDLE" -eq 1 ]; then
         printf '  "suites": {\n'
         suite_json lint       ", \"warnings\": $LINT_WARN, \"errors\": $LINT_ERR, \"files\": $LINT_FILES, $GATE_COMMIT"; printf ',\n'
         suite_json tests      ", \"passed\": $TESTS_PASS, \"failed\": $TESTS_FAIL, \"skipped\": $TESTS_SKIP, \"total\": $TESTS_TOTAL, $GATE_COMMIT"; printf ',\n'
-        suite_json perf       ", \"scenarios\": $PERF_SCENARIOS, $GATE_RECORD"; printf ',\n'
+        suite_json perf       ", \"scenarios\": $PERF_SCENARIOS, \"budgets\": { \"checked\": $PERF_BUDGETS, \"over\": $PERF_BUDGET_OVER }, $GATE_RECORD"; printf ',\n'
         suite_json complexity ", \"warnings\": $CCN_WARN, \"maxCcn\": $CCN_MAX, \"nloc\": $CCN_NLOC, \"functions\": $CCN_FUNCS, \"avgCcn\": $CCN_AVG, \"avgNloc\": $CCN_AVG_NLOC, \"avgToken\": $CCN_AVG_TOKEN, \"warnFunRatio\": $CCN_FUN_RT, \"warnNlocRatio\": $CCN_NLOC_RT, \"bandFiles\": $CCN_BAND, \"overCapFiles\": $CCN_OVER, \"blindFiles\": $CCN_BLIND, \"crashedFiles\": $CCN_CRASHED, $GATE_RECORD"; printf '\n'
         printf '  },\n'
         printf '  "verdict": "%s"\n' "$VERDICT"
@@ -831,7 +850,13 @@ if [ "$WRITE_BUNDLE" -eq 1 ]; then
     # The Tests cell is passed/skipped/total. The column name does not change — ten files' history
     # depends on the header — but a two-part `passed/total` cell could not show a skip at all, and
     # a skip is precisely the figure this run learned to read.
-    ROW="| [\`$STAMP\`]($STAMP/) | $COMMIT_CELL | $TREE_CELL | $VERSION_CELL | $(cell lint "$LINT_WARN/$LINT_ERR") | $(cell lint "$LINT_FILES") | $(cell tests "$TESTS_PASS/$TESTS_SKIP/$TESTS_TOTAL") | $(cell perf "${ST[perf]}") | $(cell complexity "$CCN_NLOC") | $(cell complexity "$CCN_FUNCS") | $(cell complexity "$CCN_AVG_NLOC") | $(cell complexity "$CCN_AVG") | $(cell complexity "$CCN_MAX") | $(cell complexity "$CCN_WARN") | **$VERDICT** |"
+    # THE PERF CELL CARRIES THE BUDGET SUMMARY when the host checks budgets (kit revision 78):
+    # `pass (budgets 6/6)`, within over checked. It is a field in the existing cell, not a new column,
+    # so every RESULTS.md on disk keeps the header it has and no widening is owed; a host that prints
+    # no budget line renders the bare status, byte for byte as before.
+    PERF_CELL="${ST[perf]}"
+    [ "$PERF_BUDGETS" -gt 0 ] && PERF_CELL="${ST[perf]} (budgets $((PERF_BUDGETS - PERF_BUDGET_OVER))/$PERF_BUDGETS)"
+    ROW="| [\`$STAMP\`]($STAMP/) | $COMMIT_CELL | $TREE_CELL | $VERSION_CELL | $(cell lint "$LINT_WARN/$LINT_ERR") | $(cell lint "$LINT_FILES") | $(cell tests "$TESTS_PASS/$TESTS_SKIP/$TESTS_TOTAL") | $(cell perf "$PERF_CELL") | $(cell complexity "$CCN_NLOC") | $(cell complexity "$CCN_FUNCS") | $(cell complexity "$CCN_AVG_NLOC") | $(cell complexity "$CCN_AVG") | $(cell complexity "$CCN_MAX") | $(cell complexity "$CCN_WARN") | **$VERDICT** |"
 
     RESULTS="docs/automated-tests/RESULTS.md"
     HEADER='| Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |'
@@ -1133,6 +1158,11 @@ TOTALS
             printf '%s\n\n' "$PERF_TABLE"
         else
             printf 'This run'"'"'s `tests/perf.lua` printed no scenario table this generator could read, so the\nnames are in [`%s/perf.txt`](%s/perf.txt) rather than here.\n\n' "$STAMP" "$STAMP"
+        fi
+        if [ "$PERF_BUDGETS" -gt 0 ]; then
+            printf '**Frame budgets: %s of %s checks within budget** (`performance-§13`; the kit'"'"'s\n' "$((PERF_BUDGETS - PERF_BUDGET_OVER))" "$PERF_BUDGETS"
+            printf '`perf_budget.lua`: ms against the budget times the machine factor, the other figures against\n'
+            printf 'their ceilings).\n\n%s\n\n' "$PERF_BUDGET_TABLE"
         fi
         printf '`perf` never fails a run and never blocks a commit — it is recorded, read and compared, not\nthresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).\n\n'
     }

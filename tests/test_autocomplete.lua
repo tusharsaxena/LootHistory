@@ -258,3 +258,47 @@ case("Autocomplete: a tab with no suggest, or with Search grayed, offers nothing
   B:_UnregisterTabForTest("Plain"); B:_UnregisterTabForTest("Grayed")
   if not ok then error(err, 0) end
 end)
+
+-- ── the clear mark (PL-R-LootHistory, standalone-windows search boxes) ──
+-- The browser's Search box is a window box, so it carries the library's clear mark (WidgetsSearchBox
+-- 1): shown while the box holds text, and a click empties the box and the filter at once, as an
+-- emptied box always did, dropping an Open in Loot History id filter (#55) with it. The bar's own
+-- Clear button stays: it returns the whole view (every filter, the group and the sort) to the tab's
+-- saved view, which the mark does not. A typed key waits for the box's default debounce.
+
+case("Search box: the clear mark shows with text and a click empties the box and the filter", function()
+  NS.State.testRecords = RECORDS
+  open("History")
+  local box = B._search
+  assertTrue(box.clear ~= nil, "the window's Search box has no clear mark")
+  box:SetText("")
+  box:GetScript("OnTextChanged")(box, false)
+  assertFalse(box.clear:IsShown(), "the mark shows on an empty box")
+  box:SetText("rob")
+  box:GetScript("OnTextChanged")(box, true)
+  assertTrue(box.clear:IsShown(), "the mark hides while the box holds text")
+  assertEqual(B.activeFilter.text, nil, "a typed key applied before the box's debounce")
+  T.mocks.__fireTimers()
+  assertEqual(B.activeFilter.text, "rob", "the debounced key did not apply")
+  local narrowed = NS.BrowserTable.matchCount
+
+  box.clear:GetScript("OnClick")(box.clear)
+  assertEqual(box:GetText(), "")
+  assertEqual(B.activeFilter.text, nil, "the mark left the text filter on")
+  assertFalse(box.clear:IsShown(), "the mark outlived the text")
+  assertTrue(NS.BrowserTable.matchCount > narrowed, "the table was not widened again")
+  assertTrue(B._barCtl.clear ~= nil, "the bar's Clear (a whole-view reset) must stay")
+end)
+
+case("Search box: the clear mark drops an Open in Loot History id filter", function()
+  NS.State.testRecords = RECORDS
+  open("History")
+  local box = B._search
+  B._exactLabel, B.activeFilter.thing = "Robe of Rot (exact)", { itemID = 11 }
+  box:SetText(B._exactLabel)
+  box:GetScript("OnTextChanged")(box, false)
+  assertTrue(B.activeFilter.thing ~= nil, "the box's echo of its own label kept the id filter")
+  box.clear:GetScript("OnClick")(box.clear)
+  assertEqual(B.activeFilter.thing, nil, "the mark left the id filter on")
+  assertEqual(B._exactLabel, nil)
+end)

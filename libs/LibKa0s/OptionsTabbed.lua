@@ -17,7 +17,10 @@ if not lib then return end
 
 -- Minor 1: the tabbed page, moved here unchanged from OptionsTabs.lua (its minor 12).
 -- Minor 2 (LibKa0s#59): `opts.beforeGroup` and `opts.afterSubgroup`, handed to the flow.
-local TABBED_MINOR = 3
+-- Minor 4 (PL-LK-X1, X-1 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): KEPT TABS,
+-- below. Opted into with `opts.keep` (or a host tab's `keep`), a tab click keeps the body it leaves
+-- and re-shows a body it kept, refreshing its values; O.ViewSwitch and O.ForgetTabs.
+local TABBED_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__tabbedMinor and lib.__tabbedMinor >= TABBED_MINOR
   and lib.__tabbedShellMinor == lib.MINOR then return end
@@ -155,34 +158,212 @@ function lib.__AttachTabbed(O, d, h)
     if scroll and scroll.DoLayout then scroll:DoLayout() end
   end
 
-  --- Everything under the strip: `chrome`, the disabled notice, then the tab's content.
+  -- ── KEPT TABS (minor 4) ───────────────────────────────────────────────────────────────────
+  --
+  -- A tab click used to release the whole tab and build the next one from nothing: some 190
+  -- widgets and half a megabyte on the audit's largest tabs, every click (X-1). A switch of view
+  -- moves nothing structural, so the body a click leaves is TAKEN OFF the scroll, its frames
+  -- hidden and its refreshers kept with it, and a later click back RE-SHOWS it: the same widgets
+  -- put back in place, its refreshers the page's again and run once (values only), one DoLayout.
+  --
+  -- WHAT COUNTS AS A SWITCH. A tab click (selectTab, the host's `rerender` included) and a host's
+  -- own change of view run under O.ViewSwitch. Inside one, O.ClearScroll keeps the body on screen
+  -- (Options.lua minor 42 asks lib's __keepOnClear first). EVERY OTHER ClearScroll lets every kept
+  -- body go, back to AceGUI: a structural refresh (RefreshAllPanels, RefreshPanel(ctx, true), a
+  -- profile change, a skin change, a schema registration, a `shownWhen` selector moving), a unit
+  -- switch, a host's own redraw. Those are the dirty marks: nothing kept outlives one.
+  --
+  -- WHAT IS KEPT. OPT-IN: `opts.keep = true` keeps every tab of the render, and a host tab's own
+  -- `keep` decides for that tab either way. The host vouches that a re-show is a faithful redraw:
+  -- the tab's host tab, hooks (afterGroup, beforeGroup, afterSubgroup, pairWith) and makers hold
+  -- no state a second render would have rebuilt, and every value they show has a refresher. Off by
+  -- default because a host suite that reads "the widgets a tab click created" sees none on a
+  -- re-show (AuraMaster's page helpers do). A body is re-shown only for the same page, `ctx.unit`,
+  -- tab, disabled state and scroll width; otherwise it is released and the tab built. A body that
+  -- drew a secondary strip is never kept (ClearScroll drains that ledger). O.ForgetTabs(ctx) lets a
+  -- page's kept bodies go by hand, for a host whose tab reads state it changes without a structural
+  -- refresh.
+
+  local function scrollWidth(scroll)
+    local f = scroll and scroll.frame
+    local w = f and f.GetWidth and f:GetWidth()
+    return type(w) == "number" and math.floor(w + 0.5) or nil
+  end
+
+  local function bodyKey(ctx, pageKey, tabKey, disabled)
+    return table.concat({ tostring(pageKey), tostring(ctx.unit), tostring(tabKey),
+      disabled and "off" or "on" }, "\0")
+  end
+
+  local function releaseBody(body)
+    for _, w in ipairs(body.widgets) do
+      if type(w.Release) == "function" then pcall(w.Release, w) end
+    end
+  end
+
+  --- Let every kept body of `ctx` go.
+  local function forget(ctx)
+    local kept = ctx.__kept
+    ctx.__kept = nil
+    for _, body in pairs(kept or NO_OPTS) do releaseBody(body) end
+  end
+
+  --- Where `widgets` sit in `kids`, in order and unbroken, or nil.
+  local function findRun(kids, widgets)
+    local at
+    for i, w in ipairs(kids) do
+      if w == widgets[1] then at = i; break end
+    end
+    if not at then return nil end
+    for j = 1, #widgets do
+      if kids[at + j - 1] ~= widgets[j] then return nil end
+    end
+    return at
+  end
+
+  --- Hide a body's frames, remembering which were shown, so a re-show shows only those.
+  local function hideBody(body)
+    body.shown = {}
+    for j, w in ipairs(body.widgets) do
+      local f = w.frame
+      body.shown[j] = not (f and f.IsShown) or f:IsShown() and true or false
+      if f and f.Hide then f:Hide() end
+    end
+  end
+
+  --- Take the body on screen off the scroll, frames hidden, and keep it under its key. A body no
+  --- longer where it was drawn (a host moved the scroll's children) is left to ReleaseChildren.
+  local function detach(ctx, body)
+    local kids = ctx.scroll and ctx.scroll.children
+    local at = kids and findRun(kids, body.widgets)
+    if not at then return end
+    local n = #body.widgets
+    for i = at, #kids do kids[i] = kids[i + n] end
+    hideBody(body)
+    ctx.__kept = ctx.__kept or {}
+    if ctx.__kept[body.key] then releaseBody(ctx.__kept[body.key]) end
+    ctx.__kept[body.key] = body
+  end
+
+  --- Options.lua's ClearScroll asks this first (shell minor 42).
+  function O.__keepOnClear(ctx)
+    local shown = ctx.__keptShown
+    ctx.__keptShown = nil
+    if not ctx.__viewSwitch then return forget(ctx) end
+    if shown then detach(ctx, shown) end
+  end
+
+  --- Put kept `body` back on the scroll: its widgets in order, its refreshers the page's again and
+  --- run once, the heading trackers where its render left them, one DoLayout. At the top, as a
+  --- tab built afresh starts (a change of subject, Options.lua's keepScroll note).
+  local function reshow(ctx, body)
+    local scroll = O.EnsureScroll(ctx)
+    local st = scroll.status or scroll.localstatus
+    if st then st.offset, st.scrollvalue = 0, 0 end
+    if scroll.scrollbar and scroll.scrollbar.SetValue then scroll.scrollbar:SetValue(0) end
+    local kids = scroll.children
+    for j, w in ipairs(body.widgets) do
+      kids[#kids + 1] = w
+      if body.shown[j] and w.frame and w.frame.Show then w.frame:Show() end
+    end
+    local refreshers = ctx.refreshers
+    for _, fn in ipairs(body.refreshers) do refreshers[#refreshers + 1] = fn end
+    for _, fn in ipairs(body.refreshers) do pcall(fn) end
+    ctx.lastGroup, ctx.lastSubgroup = body.lastGroup, body.lastSubgroup
+    if scroll.DoLayout then scroll:DoLayout() end
+    ctx.__keptShown = body
+  end
+
+  --- Whether the active tab's body may be kept: a host tab's own `keep` when it says, else the
+  --- render's `opts.keep`.
+  local function keepable(opts, tab)
+    if tab and tab.keep ~= nil then return tab.keep and true or false end
+    return opts.keep == true
+  end
+
+  --- `content()` drawn as the body of tab `group`, recorded for keeping when `keep` holds: the
+  --- scroll children and refreshers it added.
+  local function drawRecorded(ctx, key, keep, content)
+    if not keep then return content() end
+    local scroll = O.EnsureScroll(ctx)
+    local n0, r0 = #scroll.children, #ctx.refreshers
+    local sub0 = #(ctx.__subTabKids or NO_OPTS)
+    content()
+    if #(ctx.__subTabKids or NO_OPTS) ~= sub0 or #scroll.children <= n0 then return end
+    local body = { key = key, widgets = {}, refreshers = {}, width = scrollWidth(scroll),
+      lastGroup = ctx.lastGroup, lastSubgroup = ctx.lastSubgroup }
+    for i = n0 + 1, #scroll.children do body.widgets[#body.widgets + 1] = scroll.children[i] end
+    for i = r0 + 1, #ctx.refreshers do body.refreshers[#body.refreshers + 1] = ctx.refreshers[i] end
+    ctx.__keptShown = body
+  end
+
+  --- The kept body for `key`, taken out of the cache, when it can be re-shown now; one that cannot
+  --- (the width moved) is released.
+  local function takeKept(ctx, key)
+    local body = ctx.__kept and ctx.__kept[key]
+    if not body then return nil end
+    ctx.__kept[key] = nil
+    if body.width ~= scrollWidth(O.EnsureScroll(ctx)) then
+      releaseBody(body)
+      return nil
+    end
+    return body
+  end
+
+  --- Everything under the strip: `chrome`, the disabled notice, then the tab's content, re-shown
+  --- when a kept body stands for it.
   local function renderBody(ctx, opts, tab, rows, flow)
     local disabled = pageDisabled(opts)
     if type(opts.chrome) == "function" then opts.chrome(ctx) end
     if disabled then drawDisabledNotice(ctx, opts) end
     if disabled and opts.disabledReplaces then return end
-    if tab then
-      renderHostTab(ctx, tab, rows, disabled)
-    elseif rows then
-      O.RenderRows(ctx, rows, flow.afterGroup, flow.pairWith,
-        { noHeadings = flow.noHeadings, disabled = disabled, beforeGroup = opts.beforeGroup,
-          afterSubgroup = opts.afterSubgroup })
-    end
+    if not (tab or rows) then return end
+    local key = flow.group ~= nil and bodyKey(ctx, flow.pageKey, flow.group, disabled)
+    local keep = key and keepable(opts, tab)
+    local kept = keep and takeKept(ctx, key)
+    if kept then return reshow(ctx, kept) end
+    drawRecorded(ctx, key, keep, function()
+      if tab then
+        renderHostTab(ctx, tab, rows, disabled)
+      else
+        O.RenderRows(ctx, rows, flow.afterGroup, flow.pairWith,
+          { noHeadings = flow.noHeadings, disabled = disabled, beforeGroup = opts.beforeGroup,
+            afterSubgroup = opts.afterSubgroup })
+      end
+    end)
+  end
+
+  --- Run `fn(ctx)`, a change of view that moves nothing structural (minor 4): a tabbed body a
+  --- ClearScroll inside it takes off the scroll is kept, and a RenderTabbedSchema inside it
+  --- re-shows a body it kept. A raise propagates, the flag cleared first.
+  function O.ViewSwitch(ctx, fn)
+    if type(ctx) ~= "table" or type(fn) ~= "function" then return end
+    ctx.__viewSwitch = (ctx.__viewSwitch or 0) + 1
+    local ok, err = pcall(fn, ctx)
+    ctx.__viewSwitch = ctx.__viewSwitch > 1 and ctx.__viewSwitch - 1 or nil
+    if not ok then error(err, 0) end
+  end
+
+  --- Let every body `ctx` keeps go, back to AceGUI (minor 4). The body on screen stays.
+  function O.ForgetTabs(ctx)
+    if type(ctx) == "table" then forget(ctx) end
   end
 
   --- A tab click: the host's `rerender` when it passed one (minor 8), else ClearScroll and a render
-  --- with the same arguments.
+  --- with the same arguments. Both run as a view switch (minor 4).
   local function selectTab(ctx, key, pageKey, afterGroup, pairWith, opts)
     if key == ctx.activeTab then return end
     ctx.activeTab = key
     -- The re-render a change of subject takes. In combat the tab button refuses the click.
     if type(opts.rerender) == "function" then
-      local ok, err = pcall(opts.rerender, ctx)
+      local ok, err = pcall(O.ViewSwitch, ctx, opts.rerender)
       if not ok then print(lib.STRINGS.RENDER_FAILED:format(tostring(pageKey), tostring(err))) end
       return
     end
-    O.ClearScroll(ctx)
-    O.RenderTabbedSchema(ctx, pageKey, afterGroup, pairWith, opts)
+    O.ViewSwitch(ctx, function()
+      O.ClearScroll(ctx)
+      O.RenderTabbedSchema(ctx, pageKey, afterGroup, pairWith, opts)
+    end)
   end
 
   --- Render one page as a tab strip over its sections (options-ui-§13). The partition is by
@@ -249,7 +430,8 @@ function lib.__AttachTabbed(O, d, h)
 
     local active = ctx.activeTab
     renderBody(ctx, opts, bespoke[active], byGroup[active],
-      { afterGroup = afterGroup, pairWith = pairWith, noHeadings = true })
+      { afterGroup = afterGroup, pairWith = pairWith, noHeadings = true, group = active,
+        pageKey = pageKey })
 
     local keys = {}
     for i, t in ipairs(tabs) do keys[i] = t.key end

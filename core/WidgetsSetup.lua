@@ -143,6 +143,11 @@ end
 --- the hint has been toggled. A host EXTENDS it with HookScript (NS.MakeAutocomplete does) and never
 --- SetScripts it. No icon is passed: the box draws none, so this addon's icon declaration is unchanged.
 ---
+--- THE CLEAR MARK (WidgetsSearchBox 1, PL-R-LootHistory): a window's box, so the library draws its "x"
+--- (the owner's `close` art) while the box holds text, and a click empties it through `onChange`. It is
+--- the box's only clear control; the bar's Clear button is a whole-view reset, not a box clear. A typed
+--- key reaches `onChange` after the box's default debounce (SEARCH_BOX.DEBOUNCE); the host keeps none.
+---
 --- NIL IS A REAL ANSWER and the caller builds a plain box instead (see the header).
 ---
 --- @param parent table       the frame to parent it to
@@ -155,6 +160,17 @@ function NS.MakeSearchBox(parent, width, opts)
     for k, v in pairs(opts or {}) do o[k] = v end
     o.owner = addonName
     return W.SearchBox(parent, width, o)
+end
+
+--- The library's loading state (LibKa0s-Widgets-1.0 WidgetsLoading 1, PL-LK-149) over `parent`,
+--- painted for this addon's skin: a pane waiting on a stepped build says so meanwhile. nil on a
+--- degraded install; the caller shows nothing then.
+function NS.MakeLoadingState(parent, opts)
+    if not (W and W.LoadingState) then return nil end
+    local o = {}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    o.owner = addonName
+    return W.LoadingState(parent, o)
 end
 
 --- Close the shared popup menu behind every dropdown in the process, if one is open.

@@ -121,10 +121,18 @@ end
 --- shared filter shows with the typed text set aside, from the ACTIVE dataset (the sample in test
 --- mode), each in its quality's color. Gold rows are not names a player searches for, so they are
 --- left out. A name is offered once, colored by the first row that carries it.
-function B.SuggestNames(text)
-  if trimLower(text) == "" then return {} end
-  local f = B:CurrentFilter()
-  f.text = nil
+---
+--- KEPT AND NARROWED (PL-R-LootHistory, the audit's DEBOUNCE 8): the names are kept per (rows,
+--- filter without its text), so a keystroke walks no row; and a text that adds to the last one ranks
+--- only the names the last one matched.
+local suggestState = {}
+
+local function suggestKey(f)
+  local records = NS.Database:ActiveHistory()
+  return tostring(records) .. "#" .. #records .. "@" .. NS.Database:Rev() .. "|" .. NS.BrowserTable.FilterSig(f)
+end
+
+local function distinctNames(f)
   local seen, items = {}, {}
   for _, r in ipairs(NS.Database:QueryList(NS.Database:ActiveHistory(), f)) do
     local name = r.itemName
@@ -133,7 +141,26 @@ function B.SuggestNames(text)
       items[#items + 1] = { text = name, value = name, color = qualityColor(r.quality) }
     end
   end
-  return B._rankSuggestions(items, text, SUGGEST_MAX)
+  return items
+end
+
+function B.SuggestNames(text)
+  local t = trimLower(text)
+  if t == "" then return {} end
+  local f = B:CurrentFilter()
+  f.text = nil
+  local key, st = suggestKey(f), suggestState
+  if st.key ~= key then
+    st = { key = key, items = distinctNames(f) }
+    suggestState = st
+  end
+  local pool = (st.lastText and st.lastHits and t:find(st.lastText, 1, true)) and st.lastHits or st.items
+  local hits = {}
+  for _, it in ipairs(pool) do
+    if it.text:lower():find(t, 1, true) then hits[#hits + 1] = it end
+  end
+  st.lastText, st.lastHits = t, hits
+  return B._rankSuggestions(hits, text, SUGGEST_MAX)
 end
 
 --- A name picked from History's, Insights' or Holdings' list: Search reads exactly that name and the
@@ -661,6 +688,7 @@ function B:BuildFilterBar(bar)
   -- B:LayoutFilterBar sizes it. The library's SearchBox (LibKa0s#52) owns the hint and the gold
   -- focus line; onSearchText is only the filter. A Widgets shell without SearchBox gets the plain box.
   local function onSearchText(t)
+    if B._applyingView then return end   -- ApplyView's own SetText echo (it applies the text itself)
     t = t or ""
     -- The Open in Loot History id filter (#55): the box echoing its own "<name> (exact)" label keeps
     -- it; any other text (a keystroke, a pick, an emptied box) drops it for the substring search.

@@ -38,6 +38,77 @@ local function dataset()
   return NS.Database:History()
 end
 
+-- ── The distinct values (PL-R-LootHistory, the audit's CACHE 4) ──────────────────────────────
+-- The seven builders below each walked the whole dataset, on every tab switch and every loot burst.
+-- One walk now notes each field's distinct values, in first-seen order (the order the builders saw
+-- them in, so their lists come out as before), and each holder's first row (its class is read from
+-- it at build time, as before). Appended rows are read on as they come; a write that changes rows
+-- already there (Database baseRev) or another dataset (test mode, a simulation) starts it again.
+local FIELDS = { "source", "holder", "itemType", "itemSubType", "zone", "quality", "bound" }
+local distinctState = { n = 0, scanned = 0 }
+
+-- The other dataset's values, parked as the History list is (BrowserTable's swapParked): test mode's
+-- end finds the live history's values it left, read on from where they stopped.
+local parkedDistinct
+
+local function resetDistinct(ds, base)
+  local back = parkedDistinct
+  if distinctState.ds and distinctState.ds ~= ds then parkedDistinct = distinctState end
+  if back and back.ds == ds and back.base == base and back.n <= #ds then
+    back.scanned = distinctState.scanned
+    distinctState = back
+    return
+  end
+  local d = { ds = ds, base = base, n = 0, seen = {}, lists = {}, firstRow = {}, scanned = distinctState.scanned }
+  for _, f in ipairs(FIELDS) do d.seen[f], d.lists[f] = {}, {} end
+  distinctState = d
+end
+
+local function note(d, f, v)
+  local seen = d.seen[f]
+  if seen[v] then return false end
+  seen[v] = true
+  local l = d.lists[f]
+  l[#l + 1] = v
+  return true
+end
+
+local function noteRow(d, r)
+  if r.source then note(d, "source", r.source) end
+  local c = r.holder or r.char
+  if c and note(d, "holder", c) then d.firstRow[c] = r end
+  local ty, st = r.itemType, r.itemSubType
+  if ty and ty ~= "" then note(d, "itemType", ty) end
+  if st and st ~= "" then note(d, "itemSubType", st) end
+  note(d, "zone", r.zone or "")
+  if r.quality ~= nil then note(d, "quality", r.quality) end
+  note(d, "bound", r.bound or "NONE")
+end
+
+-- The distinct values, read on from where the last call stopped: up to `rows` more rows (all of them
+-- by default). Answers the state.
+local function distinct(rows)
+  local ds = dataset() or {}
+  local _, base = NS.Database:Rev()
+  local d = distinctState
+  if d.ds ~= ds or d.base ~= base or d.n > #ds then resetDistinct(ds, base); d = distinctState end
+  local last = rows and math.min(#ds, d.n + rows) or #ds
+  for i = d.n + 1, last do noteRow(d, ds[i]) end
+  d.scanned = d.scanned + math.max(0, last - d.n)
+  d.n = math.max(d.n, last)
+  return d
+end
+
+--- Read up to `rows` more rows into the distinct values (the idle warm-up's slice); answers whether
+--- the whole dataset is read.
+function B._warmDistinct(rows)
+  local d = distinct(rows or 0)
+  return d.n >= #(dataset() or {})
+end
+
+--- Rows the distinct values have read since load (tests/test_browser_perf.lua).
+function B._distinctRowsRead() return distinctState.scanned end
+
 -- Sort distinct options by label and prefix the "All" sentinel (kept first regardless of sort).
 --
 -- `sortText` is an optional per-item sort key, and exactly one caller needs it: the Character rows
@@ -53,13 +124,9 @@ end
 
 -- Distinct { value, label } option lists from the current dataset, each prefixed with "All".
 local function sourceOptions()
-  local seen, items = {}, {}
-  for _, r in ipairs(dataset()) do
-    local s = r.source
-    if s and not seen[s] then
-      seen[s] = true
-      items[#items + 1] = { value = s, label = (NS.Constants.SourceLabel[s] or s) }
-    end
+  local items = {}
+  for i, s in ipairs(distinct().lists.source) do
+    items[i] = { value = s, label = (NS.Constants.SourceLabel[s] or s) }
   end
   return withAll("Source: All", items)
 end
@@ -107,14 +174,8 @@ end
 -- row's holder is its char, and the Warband half of a holder move lists the Warband, under the name
 -- a player reads and with no class art (BrowserTable:HolderClassFile, which the column reads too).
 local function historyCharItems()
-  local seen, items = {}, {}
-  for _, r in ipairs(dataset()) do
-    local c = r.holder or r.char
-    if c and not seen[c] then
-      seen[c] = true
-      items[#items + 1] = charItem(c, rowHolderClass(r))
-    end
-  end
+  local d, items = distinct(), {}
+  for i, c in ipairs(d.lists.holder) do items[i] = charItem(c, rowHolderClass(d.firstRow[c])) end
   return items
 end
 
@@ -165,25 +226,13 @@ local function charOptions(mode)
   return opts
 end
 local function typeOptions()
-  local seen, items = {}, {}
-  for _, r in ipairs(dataset()) do
-    local ty = r.itemType
-    if ty and ty ~= "" and not seen[ty] then
-      seen[ty] = true
-      items[#items + 1] = { value = ty, label = ty }
-    end
-  end
+  local items = {}
+  for i, ty in ipairs(distinct().lists.itemType) do items[i] = { value = ty, label = ty } end
   return withAll("Type: All", items)
 end
 local function subtypeOptions()
-  local seen, items = {}, {}
-  for _, r in ipairs(dataset()) do
-    local st = r.itemSubType
-    if st and st ~= "" and not seen[st] then
-      seen[st] = true
-      items[#items + 1] = { value = st, label = st }
-    end
-  end
+  local items = {}
+  for i, st in ipairs(distinct().lists.itemSubType) do items[i] = { value = st, label = st } end
   return withAll("SubType: All", items)
 end
 -- Keyed by zone NAME, not mapID: a single named zone spans many UiMapIDs — every dungeon floor and
@@ -195,9 +244,7 @@ end
 -- zones, NS.Farm:Zones; farm spec §7.5).
 local function zoneNames(mode)
   if mode == "farm" then return NS.Farm and NS.Farm:Zones() or {} end
-  local out = {}
-  for i, r in ipairs(dataset()) do out[i] = r.zone or "" end
-  return out
+  return distinct().lists.zone
 end
 
 local function zoneOptions(mode)
@@ -216,13 +263,9 @@ end
 -- well — unlike the Insights "Quality distribution", which stays item-only (excludes currency).
 -- Quality filters an EXACT quality (not "that and above"). "all" (kept first) is the no-filter sentinel.
 local function qualityOptions()
-  local seen, items = {}, {}
-  for _, r in ipairs(dataset()) do
-    local q = r.quality
-    if q ~= nil and not seen[q] then
-      seen[q] = true
-      items[#items + 1] = { value = q, label = NS.Item.QualityLabel(q), color = qualityColor(q) }
-    end
+  local items = {}
+  for i, q in ipairs(distinct().lists.quality) do
+    items[i] = { value = q, label = NS.Item.QualityLabel(q), color = qualityColor(q) }
   end
   table.sort(items, function(a, b) return a.value < b.value end)
   -- With a minimum-quality setting above Poor, "all" is not all: the default view floors items at
@@ -236,8 +279,7 @@ end
 -- BOUND_ORDER (not data order). Data-driven like the other value filters, so e.g. Warbound only
 -- appears once some loot is warbound. "all" (kept first) is the no-filter sentinel.
 local function boundOptions()
-  local present = {}
-  for _, r in ipairs(dataset()) do present[r.bound or "NONE"] = true end
+  local present = distinct().seen.bound
   local items = { { value = "all", label = "Bound: All" } }
   for _, k in ipairs(BOUND_ORDER) do
     if present[k] then items[#items + 1] = { value = k, label = BOUND_LABEL[k] } end
