@@ -61,7 +61,7 @@ Total.
 - Constants: TOOLTIP_MODIFIER_OPTIONS is the ordered value/text array
 - Constants: TIP_ICONS names one Blizzard item icon per container (D29)
 
-### test_mediasetup.lua (12)
+### test_mediasetup.lua (13)
 
 - MediaSetup: NS.Icon answers the vendored path, extensionless
 - MediaSetup: an icon the library does not ship answers nil
@@ -75,6 +75,7 @@ Total.
 - MediaSetup: NS.IconMarkup splices the extensionless path and never answers nil
 - MediaSetup: NS.IconTextureMarkup draws an item icon trimmed, untinted, and never a catalog name
 - MediaSetup: with no library there is no art and no face, and that is not an error
+- MediaSetup: with no Widgets library an item icon is still cropped by Core's ICON_CROP, never a literal
 
 ### test_envsetup.lua (11)
 
@@ -2751,7 +2752,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (47)
+### test_libka0s_releases.lua (49)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2800,6 +2801,8 @@ Total.
 - v1.135.0: the vendored minors and the kit revision match the release
 - v1.137.0: the vendored minors and the kit revision match the release
 - v1.138.0: the vendored minors and the kit revision match the release
+- v1.139.0: the vendored minors and the kit revision match the release
+- v1.139.1: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4040,7 +4043,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_constants.lua | 50 |
-| test_mediasetup.lua | 12 |
+| test_mediasetup.lua | 13 |
 | test_envsetup.lua | 11 |
 | test_poolsetup.lua | 3 |
 | test_itemsetup.lua | 8 |
@@ -4140,7 +4143,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 47 |
+| test_libka0s_releases.lua | 49 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4194,4 +4197,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3561** |
+| **Total** | **3564** |

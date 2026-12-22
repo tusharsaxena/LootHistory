@@ -57,7 +57,13 @@ if not lib then return end
 -- `list:IsDragging()`, the documented read of a drag in flight (`list.dragging` stays, an internal
 -- alias), and the drag published as `lib.__reorderEngine` for the pooled list in
 -- WidgetsReorderPool.lua, so both lists share one gesture rather than two copies of it.
-local REORDER_MINOR = 8
+-- Minor 9 (FU-LK-POOL of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, E1): the drag takes a
+-- list's own drop geometry and clamp when it carries them (`list.__dropAt(row, dy)`, a hit test by
+-- tops, and `list.__clamp(from, to)`, for any number of sections), so a pooled list of mixed heights
+-- and headings drags by the same gesture; a list with neither drags by the stride and the boundary
+-- exactly as before. And the row box on its own, `lib.RowBox(parent, opts)` and
+-- `lib.ReleaseRowBox(box)`, for a list that draws boxes and is not reordered.
+local REORDER_MINOR = 9
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsDragHandle.lua is: a list that
 -- attached to an older shell would publish `lib.ReorderList` beside a `lib.MODULES` the shell owns,
 -- and nothing would say the two came from different vendored copies.
@@ -238,6 +244,15 @@ local function dropIndex(from, rows, count, boundary)
   if to < lo then to = lo end
   if to > hi then to = hi end
   return to
+end
+
+--- Where `row`'s drag lands now (minor 9): the list's own clamp when it carries one, else the
+--- stride arithmetic's clamp to the boundary, as every minor before it.
+local function targetOf(row)
+  local list = row.list
+  local clamp = list.__clamp
+  if clamp then return clamp(row.index, row.index + (row.rows or 0)) end
+  return dropIndex(row.index, row.rows or 0, #list.rows, list.boundary)
 end
 
 --- Is the left button still down? Answers nil when the question cannot be asked.
@@ -450,7 +465,7 @@ local function finishDrag(row)
   row.sawDown = nil
   list.dragging = nil
 
-  local to = dropIndex(row.index, row.rows or 0, #list.rows, list.boundary)
+  local to = targetOf(row)
   list.say("drop %d -> %d (%d rows)", row.index, to, row.rows or 0)
   -- A drag that lands where it started is not a reorder, and reporting one would have the host
   -- rewrite its list and repaint for no change at all.
@@ -466,13 +481,21 @@ local function trackDrag(row)
   local _, y = GetCursorPosition()
   local scale = UIParent:GetEffectiveScale()
   if type(y) == "number" and type(scale) == "number" and scale ~= 0 then
-    -- +0.5 then floor is round-to-nearest: a row dragged 60% of the way to the next slot has
-    -- visibly left its own, and rounding down would drop it back where it started.
-    row.rows = math.floor(((row.startY - (y / scale)) / list.stride) + 0.5)
+    local dy = row.startY - (y / scale)
+    local dropAt = list.__dropAt
+    if dropAt then
+      -- Minor 9: the list's own hit test by tops, for rows of more than one height.
+      local to = dropAt(row, dy)
+      if type(to) == "number" then row.rows = to - row.index end
+    else
+      -- +0.5 then floor is round-to-nearest: a row dragged 60% of the way to the next slot has
+      -- visibly left its own, and rounding down would drop it back where it started.
+      row.rows = math.floor((dy / list.stride) + 0.5)
+    end
   end
 
   moveGhost()
-  showLine(row, dropIndex(row.index, row.rows or 0, #list.rows, list.boundary))
+  showLine(row, targetOf(row))
 
   -- THE POLL MAY NOT ACT ALONE, and this is why it has to see the button held first. If
   -- IsMouseButtonDown is unavailable, protected, or simply not true yet on the first frame, a poll
@@ -684,7 +707,40 @@ lib.__reorderEngine = {
   stopDrag   = stopDrag,
   isDragging = isDragging,
   fallback   = HANDLE_FALLBACK,
+  attic      = atticFrame,   -- minor 9: where a pooled list parks (`rl:Park()`)
 }
+
+--- Minor 9: one row box on its own, behind `parent`, for a list that draws the collection's boxes
+--- and is not reordered (a table of labels, a list whose order is fixed). Taken from the same free
+--- list a ReorderList's boxes come from, placed one level below `parent` and painted from the
+--- owner's skin as a reorder list's are. `opts`: `inset` (px, 0), `dimmed` (the muted pair),
+--- `owner` and `panel` (as ReorderList's). The box rides `parent` until `ReleaseRowBox` gives it
+--- back, which a host whose `parent` goes back to a framework's pool must call first.
+--- @param parent table
+--- @param opts table|nil
+--- @return table box
+function lib.RowBox(parent, opts)
+  opts = opts or {}
+  local pal = skinPalette(opts.owner, opts.panel)
+  local box = table.remove(boxPool) or newBox()
+  placeBox(box, parent, opts.inset or 0)
+  paintRowBox(box, opts.dimmed == true, pal and pal.box)
+  box.__rowBoxLive = true
+  box:Show()
+  return box
+end
+
+--- Minor 9: give a box from `RowBox` back: hidden, unanchored, off its parent, in one step.
+--- Idempotent; a box that is not a live `RowBox` box is left alone. Answers whether it was given
+--- back.
+--- @param box table
+--- @return boolean
+function lib.ReleaseRowBox(box)
+  if type(box) ~= "table" or not box.__rowBoxLive then return false end
+  box.__rowBoxLive = nil
+  reclaim({ box }, boxPool)
+  return true
+end
 
 --- Build a reorderable list controller.
 ---

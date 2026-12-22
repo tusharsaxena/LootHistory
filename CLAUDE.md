@@ -59,7 +59,7 @@ cases, [docs/validate-seeds.md](docs/validate-seeds.md)'s `## Gate`; `python3 -m
 
 ## Vendored LibKa0s
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.138.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.139.1 (MIT).
 LibKa0s icons: all (icon browser).
 LibKa0s forever: no.
 

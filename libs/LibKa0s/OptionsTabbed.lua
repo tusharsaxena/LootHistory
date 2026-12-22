@@ -26,7 +26,10 @@ if not lib then return end
 -- and its AceGUI rows painted again after a skin change) rather than rebuilt; O.ViewSwitch(nil, fn)
 -- for every page; `opts.keepKey`; O.KeepProbe; and a first visit drawn above the fold, the rest
 -- stepped (THE FIRST VISIT, below); `opts.step = false` opts a render out of the steps.
-local TABBED_MINOR = 5
+-- Minor 6 (FU-LK-KEEP of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, the owner's C6): a kept
+-- body carries the host's own objects (O.KeepOwn: onDetach, onReshow, onRelease) and takes a host's
+-- later fill (O.KeepDefer: part, done). THE HOST'S OWN OBJECTS, below.
+local TABBED_MINOR = 6
 -- Paired on the SHELL's minor as well as this file's own: see OptionsScroll.lua.
 if lib.__tabbedMinor and lib.__tabbedMinor >= TABBED_MINOR
   and lib.__tabbedShellMinor == lib.MINOR then return end
@@ -233,7 +236,35 @@ function lib.__AttachTabbed(O, d, h)
       disabled and "off" or "on", tostring(keepKeyOf(ctx, opts)) }, "\0")
   end
 
-  local function releaseBody(body)
+  -- ── THE HOST'S OWN OBJECTS (minor 6, FU-LK-KEEP) ─────────────────────────────────────────
+  --
+  -- A host tab may hang objects of its own on its widgets (a reorder list's handles and boxes on the
+  -- row frames, a pooled list on a holder, a timer filling the rest). Canceled when the tab is
+  -- left, they leave a kept body with dead rows; never canceled, they ride the frames back into
+  -- AceGUI's pool. O.KeepOwn(ctx, hooks), called while the body is drawn, rides with it: onDetach(ctx)
+  -- when a switch keeps it, onReshow(ctx, skinChanged) after a re-show's refreshers and layout, and
+  -- onRelease(ctx), once, BEFORE its widgets go back to AceGUI, on every path that lets it go. A raise
+  -- is reported through the page's sink. O.KeepDefer(ctx) takes a host fill that lands after the
+  -- render returned into the body: `part(fn)`, then `done()`; only a done body is kept.
+
+  --- Call `name` on each hook set in `owns` (once for onRelease), under pcall, reporting a raise.
+  local function fireOwns(ctx, owns, name, ...)
+    if not owns or #owns == 0 then return end
+    if name == "onRelease" then
+      if owns.released then return end
+      owns.released = true
+    end
+    for _, hooks in ipairs(owns) do
+      local fn = hooks[name]
+      if type(fn) == "function" then
+        local ok, err = pcall(fn, ctx, ...)
+        if not ok then print(lib.STRINGS.RENDER_FAILED:format(tostring(owns.page), tostring(err))) end
+      end
+    end
+  end
+
+  local function releaseBody(ctx, body)
+    fireOwns(ctx, body.owns, "onRelease")
     for _, w in ipairs(body.widgets) do
       if type(w.Release) == "function" then pcall(w.Release, w) end
     end
@@ -247,18 +278,32 @@ function lib.__AttachTabbed(O, d, h)
   O.__inViewSwitch = inSwitch
 
   --- Stop the first visit `ctx` is stepping (minor 5): its rows drawn so far stay on the scroll for
-  --- the clear that called this to release, and nothing of it is kept.
+  --- the clear that called this to release, and nothing of it is kept. Minor 6: so is a body a host
+  --- fill holds open (O.KeepDefer), and the objects either carried are released.
   local function cancelJob(ctx)
-    ctx.__tabJob = nil
+    local job, open = ctx.__tabJob, ctx.__keepOpen
+    ctx.__tabJob, ctx.__keepOpen = nil, nil
+    if open then
+      open.dead = true
+      fireOwns(ctx, open.owns, "onRelease")
+    end
+    if job and job.rec then fireOwns(ctx, job.rec.owns, "onRelease") end
     local st = ctx.__tabStepper
     if st then st:Cancel() end
+  end
+
+  --- Release the objects of bodies drawn but never kept (minor 6), with the clear taking their widgets.
+  local function releaseLoose(ctx)
+    local loose = ctx.__keepLoose
+    ctx.__keepLoose = nil
+    for _, owns in ipairs(loose or NO_OPTS) do fireOwns(ctx, owns, "onRelease") end
   end
 
   --- Let every kept body of `ctx` go.
   local function forget(ctx)
     local kept = ctx.__kept
     ctx.__kept, ctx.__keptOrder = nil, nil
-    for _, body in pairs(kept or NO_OPTS) do releaseBody(body) end
+    for _, body in pairs(kept or NO_OPTS) do releaseBody(ctx, body) end
   end
 
   -- The most bodies one page keeps (minor 5): every key a switch visits is kept, and a host's own
@@ -303,17 +348,22 @@ function lib.__AttachTabbed(O, d, h)
   end
 
   --- Take the body on screen off the scroll, frames hidden, and keep it under its key. A body no
-  --- longer where it was drawn (a host moved the scroll's children) is left to ReleaseChildren.
+  --- longer where it was drawn (a host moved the scroll's children) is left to ReleaseChildren, its
+  --- objects released (minor 6). Answers true when kept.
   local function detach(ctx, body)
     local kids = ctx.scroll and ctx.scroll.children
     local at = kids and findRun(kids, body.widgets)
-    if not at then return end
+    if not at then
+      fireOwns(ctx, body.owns, "onRelease")
+      return false
+    end
     local n = #body.widgets
     for i = at, #kids do kids[i] = kids[i + n] end
     hideBody(body)
+    fireOwns(ctx, body.owns, "onDetach")
     ctx.__kept = ctx.__kept or {}
     ctx.__keptOrder = ctx.__keptOrder or {}
-    if ctx.__kept[body.key] then releaseBody(ctx.__kept[body.key]) end
+    if ctx.__kept[body.key] then releaseBody(ctx, ctx.__kept[body.key]) end
     unorder(ctx, body.key)
     ctx.__kept[body.key] = body
     local order = ctx.__keptOrder
@@ -322,8 +372,9 @@ function lib.__AttachTabbed(O, d, h)
       local oldest = table.remove(order, 1)
       local gone = ctx.__kept[oldest]
       ctx.__kept[oldest] = nil
-      if gone then releaseBody(gone) end
+      if gone then releaseBody(ctx, gone) end
     end
+    return true
   end
 
   --- Options.lua's ClearScroll asks this first (shell minor 42). A first visit still stepping is
@@ -331,9 +382,13 @@ function lib.__AttachTabbed(O, d, h)
   --- body goes.
   function O.__keepOnClear(ctx)
     cancelJob(ctx)
+    releaseLoose(ctx)
     local shown = ctx.__keptShown
     ctx.__keptShown = nil
-    if not inSwitch(ctx) then return forget(ctx) end
+    if not inSwitch(ctx) then
+      if shown then fireOwns(ctx, shown.owns, "onRelease") end
+      return forget(ctx)
+    end
     if shown then detach(ctx, shown) end
   end
 
@@ -412,6 +467,9 @@ function lib.__AttachTabbed(O, d, h)
     ctx.lastGroup, ctx.lastSubgroup = body.lastGroup, body.lastSubgroup
     if scroll.DoLayout then scroll:DoLayout() end
     ctx.__keptShown = body
+    local skinChanged = body.shownGen ~= skinGen()
+    body.shownGen = skinGen()
+    fireOwns(ctx, body.owns, "onReshow", skinChanged)
   end
 
   --- Whether the active tab's body may be kept: a host tab's own `keep` when it says, else the
@@ -470,7 +528,7 @@ function lib.__AttachTabbed(O, d, h)
     unorder(ctx, key)
     if body.width ~= scrollWidth(O.EnsureScroll(ctx)) or not sameRows(body.rows, rows)
         or (body.skinBound and body.skinGen ~= skinGen()) or not probesHold(body) then
-      releaseBody(body)
+      releaseBody(ctx, body)
       return nil
     end
     return body
@@ -483,21 +541,25 @@ function lib.__AttachTabbed(O, d, h)
   -- render returned. So each part is recorded on its own (runRecorded), and a first visit drawn in
   -- steps adds a part a step.
 
-  local function newRecord(ctx, key, rows)
+  local function newRecord(ctx, key, rows, pageKey)
     return { key = key, rows = rowsShape(rows), widgets = {}, refreshers = {}, probes = {}, reads = 0,
-      sub = false, scroll = O.EnsureScroll(ctx) }
+      sub = false, scroll = O.EnsureScroll(ctx), owns = { page = pageKey }, open = 0, running = 0 }
   end
 
   --- `fn()`, a part of a body's draw, recorded into `rec` when there is one. Answers fn's answer.
   local function runRecorded(ctx, rec, fn)
     if not rec then return fn() end
+    if rec.running > 0 then return fn() end   -- a part inside the draw: the outer run records it
     local kids = rec.scroll.children
     local n0, r0 = #kids, #ctx.refreshers
+    if rec.before == nil then rec.before = kids[n0] or false end
     local sub0, reads0 = #(ctx.__subTabKids or NO_OPTS), skinReads()
-    local outer = ctx.__keepProbes
-    ctx.__keepProbes = rec.probes
+    local outerProbes, outerRec = ctx.__keepProbes, ctx.__keepRec
+    ctx.__keepProbes, ctx.__keepRec = rec.probes, rec
+    rec.running = rec.running + 1
     local ok, ret = pcall(fn)
-    ctx.__keepProbes = outer
+    rec.running = rec.running - 1
+    ctx.__keepProbes, ctx.__keepRec = outerProbes, outerRec
     if not ok then error(ret, 0) end
     for i = n0 + 1, #kids do rec.widgets[#rec.widgets + 1] = kids[i] end
     for i = r0 + 1, #ctx.refreshers do rec.refreshers[#rec.refreshers + 1] = ctx.refreshers[i] end
@@ -507,9 +569,21 @@ function lib.__AttachTabbed(O, d, h)
   end
 
   --- The body a finished record makes, now on screen and kept on the next switch. A record that
-  --- drew a secondary strip, or nothing, makes none.
+  --- drew a secondary strip, or nothing, makes none (its objects let go with the next clear). A
+  --- record a host's fill holds open (minor 6) waits for its done().
   local function finishRecord(ctx, rec)
-    if not rec or rec.sub or #rec.widgets == 0 then return end
+    if not rec then return end
+    if rec.open > 0 then
+      ctx.__keepOpen = rec
+      return
+    end
+    if rec.sub or #rec.widgets == 0 then
+      if #rec.owns > 0 then
+        ctx.__keepLoose = ctx.__keepLoose or {}
+        ctx.__keepLoose[#ctx.__keepLoose + 1] = rec.owns
+      end
+      return
+    end
     local probes = {}
     for i, fn in ipairs(rec.probes) do
       local ok, v = pcall(fn)
@@ -517,7 +591,7 @@ function lib.__AttachTabbed(O, d, h)
     end
     ctx.__keptShown = { key = rec.key, rows = rec.rows, widgets = rec.widgets,
       refreshers = rec.refreshers, probes = probes, width = scrollWidth(rec.scroll),
-      skinGen = skinGen(), skinBound = rec.reads > 0,
+      skinGen = skinGen(), shownGen = skinGen(), skinBound = rec.reads > 0, owns = rec.owns,
       lastGroup = ctx.lastGroup, lastSubgroup = ctx.lastSubgroup }
   end
 
@@ -713,6 +787,89 @@ function lib.__AttachTabbed(O, d, h)
     return step(ctx, type(budget) == "number" and budget or 5)
   end
 
+  --- Hang the host's own objects on the body being drawn (minor 6): `hooks` = { onDetach, onReshow,
+  --- onRelease }, each optional. Answers true when they ride with a recorded body; false (no keep,
+  --- or outside a tab's draw) leaves the objects' life to the host, as before.
+  function O.KeepOwn(ctx, hooks)
+    local rec = type(ctx) == "table" and ctx.__keepRec
+    if not (rec and type(hooks) == "table") then return false end
+    rec.owns[#rec.owns + 1] = hooks
+    return true
+  end
+
+  --- Where a part goes in the scroll's children: after the body's last widget, or where the body
+  --- began; nil when the body is no longer where it was drawn.
+  local function bodyEnd(rec)
+    local kids = rec.scroll.children
+    local last = rec.widgets[#rec.widgets]
+    if last then return indexOf(kids, last) end
+    if rec.before == false then return 0 end
+    return rec.before and indexOf(kids, rec.before) or nil
+  end
+
+  --- Give up a deferred body whose widgets moved: not kept, its objects released.
+  local function dropOpen(ctx, rec)
+    if ctx.__keepOpen == rec then ctx.__keepOpen = nil end
+    rec.dead = true
+    fireOwns(ctx, rec.owns, "onRelease")
+  end
+
+  --- Where a deferred part goes in the scroll's children: where a first visit's steps reached, or
+  --- after the body; falsy when the body is no longer where it was drawn.
+  local function partAt(ctx, rec, job)
+    if ctx.scroll ~= rec.scroll then return false end
+    if job then return resumeAt(ctx, job) end
+    return bodyEnd(rec)
+  end
+
+  --- Draw one deferred part at `at`: the host tail lifted off, fn recorded into the body, the tail
+  --- put back under it. A raise in fn is re-raised once the children are whole again.
+  local function drawPart(ctx, rec, job, at, fn)
+    local kids = rec.scroll.children
+    local tail = liftTail(kids, at)
+    local ok, err = pcall(runRecorded, ctx, rec, fn)
+    if job then job.endAt, job.anchor = #kids, kids[#kids] end
+    for _, w in ipairs(tail) do kids[#kids + 1] = w end
+    if #tail > 0 and rec.scroll.DoLayout then rec.scroll:DoLayout() end
+    if not ok then error(err, 0) end
+    return true
+  end
+
+  --- Hold a host tab's body open for its later fill (minor 6): answers `part`, `done`, and whether a
+  --- body is recorded. `part(fn)` records what fn adds under the body's rows (above any host tail;
+  --- while a first visit steps, where its steps reached), answering false with nothing drawn once
+  --- the body was cleared; `done()` (idempotent) finishes it. No body: `part(fn)` just runs fn.
+  function O.KeepDefer(ctx)
+    local rec = type(ctx) == "table" and ctx.__keepRec
+    if not rec then
+      return function(fn) if type(fn) == "function" then fn() end return true end, function() end, false
+    end
+    rec.open = rec.open + 1
+    local finished = false
+    local function part(fn)
+      if type(fn) ~= "function" or finished or rec.dead then return false end
+      if rec.running > 0 then fn(); return true end
+      local job = ctx.__tabJob and ctx.__tabJob.rec == rec and ctx.__tabJob or nil
+      if ctx.__keepOpen ~= rec and not job then return false end
+      local at = partAt(ctx, rec, job)
+      if not at then
+        dropOpen(ctx, rec)
+        return false
+      end
+      return drawPart(ctx, rec, job, at, fn)
+    end
+    local function done()
+      if finished then return end
+      finished = true
+      rec.open = rec.open - 1
+      if rec.open == 0 and not rec.dead and ctx.__keepOpen == rec then
+        ctx.__keepOpen = nil
+        finishRecord(ctx, rec)
+      end
+    end
+    return part, done, true
+  end
+
   --- Everything under the strip: `chrome`, the disabled notice, then the tab's content, re-shown
   --- when a kept body stands for it.
   local function renderBody(ctx, opts, tab, rows, flow)
@@ -726,7 +883,7 @@ function lib.__AttachTabbed(O, d, h)
     local keep = key and keepable(opts, tab)
     local kept = keep and takeKept(ctx, key, rows)
     if kept then return reshow(ctx, kept) end
-    local rec = keep and newRecord(ctx, key, rows) or nil
+    local rec = keep and newRecord(ctx, key, rows, flow.pageKey) or nil
     if tab then
       runRecorded(ctx, rec, function() renderHostTab(ctx, tab, rows, disabled) end)
       return finishRecord(ctx, rec)

@@ -58,6 +58,8 @@
 --      by every later tooltip. LineFont never calls SetFont on them: it points the string at a font
 --      object of the block's (CreateFont, one per block and role) and puts the string's own object
 --      back on the clear. Width and line spacing set on the shared tooltip are reset on the clear.
+--      From minor 5 a show puts a held string another addon re-pointed back on its role object
+--      (EllesmereUI's tooltip skin re-fonts every line OnShow; TooltipBlockRoles.lua, FU-LK-TIPFONT).
 --   6. NEVER A FORBIDDEN TOOLTIP. Every entry that writes asks Writable first (AddLine and
 --      AddDoubleLine present, IsForbidden() not true).
 --   7. BOTH CLIENTS. Everything is gated on what the client has: TooltipDataProcessor and
@@ -70,9 +72,10 @@
 -- tall, without Skin colors come from Ka0s Default's values below. No frames of its own, no events,
 -- no SavedVariables, no addon framework.
 
-local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 4
+local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 5
 -- Minor 4 (IR-LK-142, LibKa0s#142): the role tokens in DEFAULTS, lib.__parts and lib.__ext for
--- TooltipBlockRoles.lua.
+-- TooltipBlockRoles.lua. Minor 5 (FU-LK-TIPFONT): the role font kept per held string, and watch
+-- hooks OnShow too, for TooltipBlockRoles.lua's show reassert.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -407,16 +410,27 @@ end
 -- ── the clear (rule 3) ───────────────────────────────────────────────────────────────────────
 
 -- The hook every watched tooltip's OnHide and OnTooltipCleared run, kept from the first minor that
--- made it and reaching this minor's __clearTip at call time.
+-- made it and reaching this minor's __clearTip at call time. OnShow's (minor 5) reaches __showTip.
 lib.__onTipClear = lib.__onTipClear or function(tip)
   local f = lib.__clearTip
   if f then f(tip) end
 end
+lib.__onTipShow = lib.__onTipShow or function(tip)
+  local f = lib.__showTip
+  if f then f(tip) end
+end
+lib.__showWatched = lib.__showWatched or setmetatable({}, { __mode = "k" })
 
 -- Hook `tip`'s OnHide, and its OnTooltipCleared where HasScript says it has one, once per tooltip
--- across every block and minor.
+-- across every block and minor; and its OnShow once (minor 5, kept apart so an older minor's
+-- watched tooltip takes it too).
 local function watch(tip)
-  if lib.__watched[tip] or type(tip.HookScript) ~= "function" then return end
+  if type(tip.HookScript) ~= "function" then return end
+  if not lib.__showWatched[tip] then
+    lib.__showWatched[tip] = true
+    tip:HookScript("OnShow", lib.__onTipShow)
+  end
+  if lib.__watched[tip] then return end
   lib.__watched[tip] = true
   tip:HookScript("OnHide", lib.__onTipClear)
   if type(tip.HasScript) == "function" and tip:HasScript("OnTooltipCleared") then
@@ -468,6 +482,7 @@ local function restoreFonts(b, tip)
     local fs = st.fs[k]
     fs:SetFontObject(st.obj[k])
     st.at[fs], st.fs[k], st.obj[k] = nil, nil, nil
+    if st.role then st.role[k] = nil end
   end
   st.n = 0
 end
@@ -774,17 +789,19 @@ local function fontable(fs)
     and type(fs.GetFontObject) == "function"
 end
 
--- Record `fs` (first touched since the clear) and its own object `base` on `tip`'s held list, so the
--- clear (or RestoreFonts) puts it back.
-local function holdString(b, tip, fs, base)
+-- Record `fs` (first touched since the clear), its own object `base` and the role object `obj` it was
+-- given on `tip`'s held list, so the clear (or RestoreFonts) puts it back and a show reasserts `obj`.
+local function holdString(b, tip, fs, base, obj)
   local st = b.held[tip]
   if not st then
-    st = { n = 0, at = {}, fs = {}, obj = {} }
+    st = { n = 0, at = {}, fs = {}, obj = {}, role = {} }
     b.held[tip] = st
   end
   local k = st.n + 1
   st.n = k
   st.at[fs], st.fs[k], st.obj[k] = k, fs, base
+  st.role = st.role or {}   -- a list an older minor made
+  st.role[k] = obj
 end
 
 --- Draw font string `fs` (a line the block wrote on `tip`; LeftLine / RightLine) in the block's font
@@ -816,8 +833,12 @@ function B:LineFont(tip, fs, role, size)
   if not k and own == px then return false end
   local obj = paintRole(roleOf(self, role or "body"), px, base, face, flags)
   if not obj then return false end
-  if not k then holdString(self, tip, fs, base) end
-  if k then cur = fs:GetFontObject() end
+  if k then
+    if st.role then st.role[k] = obj end
+    cur = fs:GetFontObject()
+  else
+    holdString(self, tip, fs, base, obj)
+  end
   if cur ~= obj then fs:SetFontObject(obj) end
   watch(tip)
   return true

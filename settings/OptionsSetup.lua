@@ -89,6 +89,13 @@ if not lib then
     -- O.KeepProbe (LibKa0s v1.138.0, OptionsTabbed 5, LibKa0s#160): a kept body's draw-time probe.
     -- Nothing is kept without the library, so there is nothing to probe.
     KeepProbe = noop,
+    -- O.KeepOwn and O.KeepDefer (LibKa0s v1.139.0, OptionsTabbed 6): a kept body's host-owned objects and a
+    -- host's later fill. Nothing is kept without the library: KeepOwn records nothing, and KeepDefer's part
+    -- just runs its fill, as the live one does with no body recorded.
+    KeepOwn = function() return false end,
+    KeepDefer = function()
+        return function(fn) if type(fn) == "function" then fn() end return true end, noop, false
+    end,
     PatchAlwaysShowScrollbar = noop,
     LSMValues = function() return function() return {} end end,
     __pages = function() return {} end,

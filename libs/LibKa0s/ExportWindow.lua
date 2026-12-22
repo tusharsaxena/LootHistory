@@ -28,11 +28,26 @@
 -- in one frame: the client lays a multi-MB string out in that call and no Lua can slice it. That
 -- frame is accepted (the lead's call on #159, 2026-12-21); every step before it is within budget.
 --
+-- -- PRINT TO CHAT, HOST ROWS AND MEMORY (minor 4, LibKa0s#163) ----------------------------------
+--
+-- Ka0s MultiMeters' modal, promoted (the owner's C7), every part opt-in: a descriptor that passes none
+-- of `memory`, `rows`, `chat`, `available`, `hideSingleFormat` or `chevron` builds minor 3's modal,
+-- frame for frame and call for call (tests/test_export_window_pin.lua). `rows` are the host's own
+-- dropdowns; `chat` adds a Channel row, a Whisper-to row under it while the channel wants a name, and
+-- a Print to Chat button beside Export, whose send is ExportChat.lua's `ChatSend`, called in the
+-- click's own frame and never stepped (SAY, YELL and CHANNEL need the click); `memory` hands each
+-- choice to the host's own store (`get(key)`, `set(key, value)`); `available()` disables both buttons
+-- and says why on a status line. The order is the owner's O1: Data set, Format, the host's rows,
+-- Channel, Whisper to, the status line, then [Export] [Print to Chat], 166 wide each.
+--
 -- -- WHAT IT READS, AND WHEN ------------------------------------------------------------------------
 --
 -- LibKa0s-Widgets-1.0 (`Dropdown`, `CopyWindow`, `CloseMenu`, `HeaderButtons`, `FadeShown`),
 -- LibKa0s-Core-1.0 (`ApplySkin`, `MakeCloseButton`), LibKa0s-Skin-1.0 (`For(owner)`: `Header`,
--- `Button`) and LibKa0s-Stepper-1.0 (`New`, the stepped build), each looked up at CALL time.
+-- `Button`, and from minor 4 `Inset`, `Text`, `EditBox` on the whisper row and the status line),
+-- LibKa0s-Stepper-1.0 (`New`, the stepped build) and this major's ExportChat.lua (`ChatSend`,
+-- `ChatChannel`, `ChatRecipient`, `CHAT_CHANNELS`, `CHAT_STRINGS`; without it a `chat` field is
+-- ignored), each looked up at CALL time.
 -- `Dropdown` and `CopyWindow` are required: without them `Open` answers `false, "widgets"` before
 -- it creates anything, and the host prints its own degraded line. The rest are optional. No
 -- `NEEDS_*` floor.
@@ -53,7 +68,11 @@ if not lib or type(lib.Serialize) ~= "function" then return end
 -- Minor 3 (IR-LK-159, LibKa0s#159): the stepped build: `win:Start`, `win:Cancel`, `win:IsPreparing`,
 -- `win:Progress`, a dataset's `prepare` provider, the descriptor's `stepRows`, `lifecycle` and
 -- `debug`, `STEP_ROWS` and the `preparing` string.
-local WINDOW_MINOR = 3
+-- Minor 4 (FU-LK-163, LibKa0s#163, the owner's C7): opt-in `memory`, `rows`, `chat`, `available`,
+-- `hideSingleFormat`, `chevron` and `statusRole`; a dataset `get` (or `prepare`) answering `false,
+-- reason` refuses; `win:Print`, `win:CancelSend`, `win:IsSending`, `win:Refresh`,
+-- `win:NoteSystemMessage`, `win:GetChannel`; the `channel`, `whisperTo` and `print` strings.
+local WINDOW_MINOR = 4
 if lib.__windowMinor and lib.__windowMinor >= WINDOW_MINOR
   and lib.__windowShellMinor == lib.MINOR then return end
 lib.__windowMinor      = WINDOW_MINOR
@@ -70,6 +89,9 @@ lib.WINDOW_STRINGS = {
   format  = "Format: ",
   button  = "Export to %s",
   preparing = "Preparing... %d%% (click to cancel)",
+  channel   = "Channel: ",
+  whisperTo = "Whisper to: ",
+  print     = "Print to Chat",
 }
 
 --- An export over this many rows is built a step a frame (a descriptor's `stepRows` overrides it).
@@ -109,11 +131,28 @@ local function knownFormats(list)
   return #out > 0 and out or nil
 end
 
+--- Minor 4's fields onto `out`, each nil unless the host passes it, and `extended`: whether the
+--- modal has rows minor 3 did not (only then does the layout touch anything new). A payload without
+--- ExportChat.lua keeps minor 3's modal whatever the host passes, `memory` and `chevron` aside.
+local function minor4(out, d)
+  local function fn(v) if type(v) == "function" then return v end end
+  local function tbl(v) if type(v) == "table" then return v end end
+  out.memory, out.chevron, out.statusRole = tbl(d.memory), d.chevron, d.statusRole
+  if type(lib.__chatRows) ~= "table" then return out end
+  local rows, chat = tbl(d.rows), tbl(d.chat)
+  if rows and #rows > 0 then out.rows = rows end
+  if chat and fn(chat.lines) and fn(lib.ChatSend) then out.chat = chat end
+  out.available = fn(d.available)
+  if d.hideSingleFormat == true then out.hideSingleFormat = true end
+  out.extended = (out.rows or out.chat or out.available or out.hideSingleFormat) and true or nil
+  return out
+end
+
 local function descriptor(d)
   local strings = {}
   for k, v in pairs(lib.WINDOW_STRINGS) do strings[k] = v end
   for k, v in pairs(type(d.strings) == "table" and d.strings or {}) do strings[k] = v end
-  return {
+  local out = {
     addonName  = d.addonName,
     name       = d.name or (d.addonName .. "ExportWindow"),
     copyName   = d.copyName or (d.addonName .. "ExportCopyWindow"),
@@ -133,6 +172,7 @@ local function descriptor(d)
     formats    = knownFormats(d.formats) or lib.FORMATS,
     strings    = strings,
   }
+  return minor4(out, d)
 end
 
 -- -- the frame --------------------------------------------------------------------------------------
@@ -210,6 +250,20 @@ local function place(region, i)
   region:SetPoint("TOPRIGHT", -G.PAD, rowY(i))
 end
 
+-- -- minor 4's rows -------------------------------------------------------------------------------
+--
+-- Built and laid out by ExportChat.lua's `__chatRows` kit, handed this file's `place`, `rowY`,
+-- `defaultButton` and `skinOf`, so this file stays out of the 1000-line band.
+
+local KIT
+local function rows()
+  if KIT then return KIT end
+  local R = lib.__chatRows
+  if type(R) ~= "table" then return nil end
+  KIT = R.Kit({ place = place, rowY = rowY, defaultButton = defaultButton, skinOf = skinOf })
+  return KIT
+end
+
 local function build(desc, W, state)
   local f = CreateFrame("Frame", desc.name, UIParent, "BackdropTemplate")
   f:SetSize(G.WIDTH, G.HEIGHT)
@@ -223,6 +277,7 @@ local function build(desc, W, state)
   local bar = titleBar(f, desc)
   local right = marks(f, bar, desc, W, core)
   local dd = { owner = desc.addonName }
+  if desc.chevron then dd.chevron = desc.chevron end
   f.dataset = W.Dropdown(f, G.WIDTH - 2 * G.PAD, dd)
   f.format = W.Dropdown(f, G.WIDTH - 2 * G.PAD, dd)
   f.dataset:SetHeight(G.ROW_H)
@@ -230,9 +285,12 @@ local function build(desc, W, state)
   local onClick = function() state.export() end
   local make = desc.makeButton
   local label = desc.strings.button:format(lib.FORMAT_LABEL.csv)
-  f.button = make and make(f, label, G.WIDTH - 2 * G.PAD, G.ROW_H, onClick, MARK.csv)
-    or defaultButton(f, label, G.WIDTH - 2 * G.PAD, G.ROW_H, onClick, desc.addonName)
+  local width = desc.chat and rows().HALF or G.WIDTH - 2 * G.PAD
+  f.button = make and make(f, label, width, G.ROW_H, onClick, MARK.csv)
+    or defaultButton(f, label, width, G.ROW_H, onClick, desc.addonName)
+  if desc.extended then rows().Build(f, desc, W, dd, state) end
   paint(f, desc, right, core)
+  if desc.extended then rows().Paint(f, desc) end
   f:SetScript("OnHide", function()
     if state.cancel then state.cancel() end
     local Wn = resolve("LibKa0s-Widgets-1.0")
@@ -270,20 +328,31 @@ local function validView(view)
   return type(view) == "table" and type(view.datasets) == "table" and #view.datasets > 0
 end
 
---- Lay the rows out for `n` datasets: one hides the Data set row and shortens the frame.
-local function layout(f, n)
+--- Lay the rows out for `n` datasets: one hides the Data set row and shortens the frame. `x` (minor
+--- 4, nil for a descriptor with none of its rows) says whether the Format row, the Whisper-to row and
+--- the status line show; the order is the owner's O1, and the height 86 + 32 per row (+24 with the
+--- status line), which is minor 3's 182 and 150.
+local function layout(f, n, x)
+  local i, drop = 0, 0
   if n > 1 then
     f.dataset:Show()
+    i = 1
     place(f.dataset, 1)
-    place(f.format, 2)
-    place(f.button, 3)
-    f:SetHeight(G.HEIGHT)
   else
     f.dataset:Hide()
-    place(f.format, 1)
-    place(f.button, 2)
-    f:SetHeight(G.SHORT)
   end
+  if not x or x.format then
+    if x then f.format:Show() end
+    i = i + 1
+    place(f.format, i)
+  else
+    f.format:Hide()
+  end
+  if x then i, drop = rows().Layout(f, i, x)
+  elseif f.status then f.status:Hide() end   -- a refusal's line, made since, cleared
+  i = i + 1
+  if f.print or drop > 0 then rows().PlaceButtons(f, i, drop) else place(f.button, i) end
+  f:SetHeight(G.SHORT + (i - 2) * (G.ROW_H + G.GAP) + drop)
 end
 
 --- An export modal handle, or nil with no client or no `descriptor.addonName`. docs/api/Export/ has
@@ -296,7 +365,37 @@ function lib.Window(d)
   local desc = descriptor(d)
   local win = { __descriptor = desc }
   local frame, copy, view
-  local state = { format = nil, dataset = nil, lastFormat = nil, lastDataset = {} }
+  local state = { format = nil, dataset = nil, lastFormat = nil, lastDataset = {},
+    -- Minor 4: the host rows' values, the channel and the whisper name, each also in `session`
+    -- (the fallback when the host's memory answers nil); the status line's text; the last send.
+    rowValues = {}, session = {}, channel = nil, whisperTo = "", statusText = nil, send = nil }
+
+  -- -- memory (minor 4) ------------------------------------------------------------------------------
+
+  --- The host's stored value for `key`, or nil (no memory, or none stored).
+  local function memGet(key)
+    local m = desc.memory
+    if m and type(m.get) == "function" then return m.get(key) end
+    return nil
+  end
+
+  --- Hand `value` to the host's store. A write refused so that `get` answers nil leaves the
+  --- session's copy to answer; a `get` still answering an older value it kept wins (`recall`).
+  local function memSet(key, value)
+    local m = desc.memory
+    if m and type(m.set) == "function" then m.set(key, value) end
+  end
+
+  local function recall(key)
+    local v = memGet(key)
+    if v ~= nil then return v end
+    return state.session[key]
+  end
+
+  local function remember(key, value)
+    state.session[key] = value
+    memSet(key, value)
+  end
 
   local function ensureCopy()
     if copy then return copy end
@@ -324,11 +423,12 @@ function lib.Window(d)
     frame.dataset:SetValue(state.dataset, desc.strings.dataSet .. tostring(ds and ds.label or state.dataset))
   end
 
-  local function pickFormat(v)
+  local function pickFormat(v, picked)
     if state.cancel then state.cancel() end
     state.format, state.lastFormat = v, v
     frame.format:SetValue(v, desc.strings.format .. lib.FORMAT_LABEL[v])
     refreshButton()
+    if picked then memSet("format", v) end
   end
 
   local function pickDataset(key)
@@ -336,6 +436,139 @@ function lib.Window(d)
     state.dataset = key
     state.lastDataset[tostring(view.title)] = key
     refreshDataset()
+    memSet("dataset:" .. tostring(view.title), key)
+  end
+
+  -- -- minor 4's rows ------------------------------------------------------------------------------
+
+  local function channelsOf()
+    local list = desc.chat and desc.chat.channels
+    return type(list) == "table" and #list > 0 and list or lib.CHAT_CHANNELS
+  end
+
+  local function channelRow() return desc.chat and lib.ChatChannel(state.channel, channelsOf()) or nil end
+
+  --- `{ value, label }` options of host row `row` for the open view.
+  local function optionsOf(row)
+    local opts = row.options
+    if type(opts) == "function" then opts = opts(view) end
+    return type(opts) == "table" and opts or {}
+  end
+
+  local function optionLabel(opts, v)
+    for _, o in ipairs(opts) do if o.value == v then return o.label or tostring(v) end end
+    return tostring(v)
+  end
+
+  local function offered(opts, v)
+    if v == nil then return false end
+    for _, o in ipairs(opts) do if o.value == v then return true end end
+    return false
+  end
+
+  --- What the Format, Whisper-to and status rows show now, or nil for a minor 3 descriptor (and
+  --- for any descriptor in a payload without ExportChat.lua's row kit, whose modal is minor 3's).
+  local function extras()
+    if not (desc.extended or state.statusText) or not rows() then return nil end
+    local row = channelRow()
+    return {
+      format  = not (desc.hideSingleFormat and #formatsOf(view) == 1),
+      whisper = row and row.needsName and true or false,
+      status  = state.statusText,
+    }
+  end
+
+  local function relayout()
+    if frame and view then layout(frame, #view.datasets, extras()) end
+  end
+
+  --- Read the host's `available()`: both buttons follow it and its reason is the status line.
+  local function availability()
+    if not desc.available then return true end
+    local ok, why = desc.available()
+    ok = ok and true or false
+    if frame then
+      rows().SetEnabled(frame.button, ok)
+      rows().SetEnabled(frame.print, ok)
+    end
+    state.statusText = (not ok and why ~= nil) and tostring(why) or nil
+    return ok, why
+  end
+
+  --- Say why an action was refused: through the chat printer when the host gave one, else on the
+  --- status line.
+  local function refuse(why)
+    if why == nil then return end
+    local chat = desc.chat
+    if chat and type(chat.print) == "function" then return chat.print(why) end
+    state.statusText, state.refused = tostring(why), true
+    if frame and not frame.status and rows() then rows().Status(frame, desc) end
+    relayout()
+  end
+
+  local function setRow(i, row, v)
+    state.rowValues[row.key] = v
+    local opts = optionsOf(row)
+    frame.hostRows[i]:SetValue(v, tostring(row.label or "") .. optionLabel(opts, v))
+  end
+
+  local function setChannel(key)
+    state.channel = key
+    local row = channelRow()
+    frame.channel:SetValue(key, desc.strings.channel .. tostring(row and row.label or key))
+  end
+
+  --- The host rows', the channel's and the whisper name's values for the open view, from memory.
+  local function chooseExtras()
+    for _, row in ipairs(desc.rows or {}) do
+      local opts = optionsOf(row)
+      local v = recall(row.key)
+      if not offered(opts, v) then
+        v = row.default
+        if type(v) == "function" then v = v(view) end
+        if not offered(opts, v) then v = opts[1] and opts[1].value end
+      end
+      state.rowValues[row.key] = v
+    end
+    if desc.chat then
+      local list, key = channelsOf(), recall("channel")
+      if not lib.ChatChannel(key, list) or type(key) ~= "string" then
+        key = lib.ChatChannel("SELF", list) and "SELF" or list[1].key
+      end
+      state.channel = key
+      local name = recall("whisperTo")
+      state.whisperTo = type(name) == "string" and name or ""
+    end
+  end
+
+  local function fillExtras()
+    for i, row in ipairs(desc.rows or {}) do
+      local opts = optionsOf(row)
+      local dd = frame.hostRows[i]
+      dd:SetOptions(opts)
+      dd.onSelect = function(v)
+        remember(row.key, v)
+        setRow(i, row, v)
+      end
+      setRow(i, row, state.rowValues[row.key])
+    end
+    if desc.chat then
+      local opts = {}
+      for _, row in ipairs(channelsOf()) do opts[#opts + 1] = { value = row.key, label = row.label or row.key } end
+      frame.channel:SetOptions(opts)
+      frame.channel.onSelect = function(key)
+        remember("channel", key)
+        setChannel(key)
+        relayout()
+      end
+      setChannel(state.channel)
+      frame.whisperBox:SetText(state.whisperTo)
+    end
+  end
+
+  state.whisper = function(text)
+    state.whisperTo = tostring(text or "")
+    remember("whisperTo", state.whisperTo)
   end
 
   local function fill()
@@ -346,17 +579,22 @@ function lib.Window(d)
     local fopts = {}
     for _, f in ipairs(formatsOf(view)) do fopts[#fopts + 1] = { value = f, label = lib.FORMAT_LABEL[f] } end
     frame.format:SetOptions(fopts)
-    frame.format.onSelect = pickFormat
+    frame.format.onSelect = function(v) return pickFormat(v, true) end
     frame.title:SetText(view.title or desc.strings.title)
-    layout(frame, #view.datasets)
+    if desc.extended then fillExtras() end
+    layout(frame, #view.datasets, extras())
   end
 
   local function choose()
     local formats = formatsOf(view)
-    state.format = contains(formats, state.lastFormat) and state.lastFormat or formats[1]
-    local key = state.lastDataset[tostring(view.title)]
+    local stored = memGet("format")
+    if contains(formats, stored) then state.format = stored
+    else state.format = contains(formats, state.lastFormat) and state.lastFormat or formats[1] end
+    local key = memGet("dataset:" .. tostring(view.title))
+    if not findDataset(view, key) then key = state.lastDataset[tostring(view.title)] end
     if not findDataset(view, key) then key = findDataset(view, view.default) and view.default or view.datasets[1].key end
     state.dataset = key
+    if desc.extended then chooseExtras() end
   end
 
   local function rowCount(data)
@@ -376,14 +614,16 @@ function lib.Window(d)
   end
 
   --- The dataset's data in this call: its `prepare` run to its end with no budget, else its `get`.
+  --- `false, reason` (minor 4) is a refusal, passed on; nil is an empty table, as before.
   local function dataNow(ds)
-    local data
+    local data, why
     if type(ds.prepare) == "function" then
       local prep, done = {}
-      repeat done, data = ds.prepare(nil, prep) until done
+      repeat done, data, why = ds.prepare(nil, prep) until done
     else
-      data = ds.get()
+      data, why = ds.get()
     end
+    if data == false then return false, why end
     return data or { columns = {}, rows = {} }
   end
 
@@ -393,6 +633,11 @@ function lib.Window(d)
 
   --- The text into the copy window, and the host's one line.
   local function deliver(key, format, text, info, stepped)
+    if state.refused then   -- a refusal's line goes with the export that succeeded after it
+      state.refused, state.statusText = nil, nil
+      availability()
+      relayout()
+    end
     state.lastFormat = format
     state.lastDataset[tostring(view and view.title)] = key
     local c = ensureCopy()
@@ -440,8 +685,12 @@ function lib.Window(d)
     end
     local ok, done = pcall(function()
       if not b.job then
-        local finished, data = b.ds.prepare(budget, b.prep)
+        local finished, data, why = b.ds.prepare(budget, b.prep)
         if not finished then return false end
+        if data == false then
+          b.refused, b.why = true, why
+          return true
+        end
         b.job = lib.Job(data or { columns = {}, rows = {} }, b.format, view and view.opts)
         return false
       end
@@ -460,6 +709,7 @@ function lib.Window(d)
     local b = pending
     pending = nil
     refreshButton()
+    if b and b.refused then return refuse(b.why) end
     if not (b and b.job) then return end
     local text, info = b.job:Result()
     if not text then return end
@@ -504,6 +754,17 @@ function lib.Window(d)
     return pending.job and pending.job:Progress() or 0
   end
 
+  --- "now" and the text written in this call, or nil and the reason of a dataset that refused
+  --- (`false, reason`, said through `refuse`). `data` and `why` are the dataset's, when already read.
+  local function writeOrRefuse(key, format, ds, data, why)
+    if data == nil then data, why = dataNow(ds) end
+    if data == false then
+      refuse(why)
+      return nil, why
+    end
+    return "now", writeNow(key, format, data)
+  end
+
   --- The button's body: the dataset exported now ("now", text), or a build started a step a frame
   --- ("stepped"). Nil with no view open or no such dataset. A large export (over STEP_ROWS rows, or
   --- the descriptor's `stepRows`) or a dataset with `prepare` steps when the Stepper is there.
@@ -515,10 +776,10 @@ function lib.Window(d)
     if not usable(ds) then return nil end
     win:Cancel()
     local st = stepperOf()
-    local data
+    local data, why
     if type(ds.prepare) ~= "function" or not st then
-      data = dataNow(ds)
-      if not st or smallEnough(data) then return "now", writeNow(key, format, data) end
+      data, why = dataNow(ds)
+      if data == false or not st or smallEnough(data) then return writeOrRefuse(key, format, ds, data, why) end
     end
     pending = { key = key, format = format, ds = ds, prep = {} }
     if data then pending.job = lib.Job(data, format, view.opts) end
@@ -528,7 +789,7 @@ function lib.Window(d)
     end
     pending = nil
     refreshButton()
-    return "now", writeNow(key, format, data or dataNow(ds))
+    return writeOrRefuse(key, format, ds, data)
   end
 
   --- The export, synchronous, callable headless: the dataset's rows (a `prepare` provider run to
@@ -540,12 +801,119 @@ function lib.Window(d)
     format = format or state.format or formatsOf(view)[1]
     local ds = findDataset(view, key)
     if not usable(ds) then return nil end
-    return writeNow(key, format, dataNow(ds))
+    local data, why = dataNow(ds)
+    if data == false then
+      refuse(why)
+      return nil, why
+    end
+    return writeNow(key, format, data)
+  end
+
+  --- A click refused while the host's `available()` says no: its reason said, the rows refreshed.
+  local function unavailable()
+    if not desc.available then return nil end
+    local ok, why = availability()
+    if ok then return nil end
+    relayout()
+    if desc.chat and type(desc.chat.print) == "function" and why ~= nil then desc.chat.print(why) end
+    return why or false
   end
 
   state.export = function()
     if pending then return win:Cancel() end
+    if unavailable() ~= nil then return nil end
     return win:Start(state.dataset, state.format)
+  end
+
+  -- -- print to chat (minor 4) ---------------------------------------------------------------------
+
+  local function chatStrings()
+    local out = {}
+    for k, v in pairs(lib.CHAT_STRINGS or {}) do out[k] = v end
+    for k, v in pairs(desc.strings) do out[k] = v end
+    return out
+  end
+
+  local function choices()
+    local c = { format = state.format, dataset = state.dataset, channel = state.channel,
+      whisperTo = state.whisperTo, rows = {} }
+    for k, v in pairs(state.rowValues) do
+      c.rows[k] = v
+      if c[k] == nil then c[k] = v end
+    end
+    return c
+  end
+
+  --- The Print to Chat button's body, in the click's own frame and never stepped: the recipient
+  --- checked first (a blank whisper name, no target), then the host's lines built and sent through
+  --- `ChatSend`. `channel` and `name` override the modal's choice. Answers the send, or nil and the
+  --- reason (already said through `chat.print`).
+  local function sayChat(message)
+    local chat = desc.chat
+    if message ~= nil and chat and type(chat.print) == "function" then chat.print(message) end
+  end
+
+  --- The host's lines for `row` and `name`, or nil and the reason: the recipient asked first (a
+  --- blank whisper name, no target), so the lines are never built for a send that cannot go.
+  local function chatLines(row, name, S)
+    local _, _, refusal = lib.ChatRecipient(row, name, S)
+    if refusal then return nil, refusal end
+    local lines, reason = desc.chat.lines(view, choices())
+    if type(lines) ~= "table" or #lines == 0 then return nil, reason end
+    return lines
+  end
+
+  function win.Print(_, channel, name)
+    local chat = desc.chat
+    if not (view and chat) then return nil end
+    local why = unavailable()
+    if why ~= nil then return nil, why end
+    local S = chatStrings()
+    name = name or state.whisperTo
+    local row = lib.ChatChannel(channel or state.channel, channelsOf())
+    local lines, reason = chatLines(row, name, S)
+    if not lines then
+      sayChat(reason)
+      return nil, reason
+    end
+    local send, refused = lib.ChatSend(lines, {
+      channel = row, target = name, print = chat.print, sender = chat.sender, strings = S,
+      lifecycle = desc.lifecycle, debug = desc.debug, supersede = state.send,
+      noteSystem = chat.noteSystem,
+    })
+    if not send then return nil, refused end
+    state.send = send
+    if send.mode == "burst" or send.mode == "staggered" then
+      sayChat(S.sent:format(math.max(#lines - (tonumber(chat.headerLines) or 0), 0)))
+    end
+    return send
+  end
+
+  state.print = function() return win:Print() end
+
+  --- Drop the rest of a chat send still queued. Answers true when there was one. Hiding the modal
+  --- does not cancel a send; this, a newer send and the descriptor's `lifecycle` latch do.
+  function win.CancelSend(_)
+    return state.send ~= nil and state.send:Cancel("canceled") or false
+  end
+
+  --- Whether a chat send still has lines queued.
+  function win.IsSending(_) return state.send ~= nil and state.send:IsSending() or false end
+
+  --- One CHAT_MSG_SYSTEM line, for a host that set `chat.noteSystem = false` and feeds them itself.
+  function win.NoteSystemMessage(_, message)
+    return state.send ~= nil and state.send:NoteSystemMessage(message) or false
+  end
+
+  --- The channel key and the whisper name the modal holds now.
+  function win.GetChannel(_) return state.channel, state.whisperTo end
+
+  --- Read `available()` again and lay the rows out: a host calls it when its reason changes (Ka0s
+  --- MultiMeters on RESTRICTION_CHANGED). Nothing before the first Open.
+  function win.Refresh(_)
+    if not (frame and view) then return end
+    availability()
+    relayout()
   end
   state.cancel = function() return win:Cancel() end
 
@@ -557,7 +925,9 @@ function lib.Window(d)
     if not W then return false, "widgets" end
     frame = frame or build(desc, W, state)
     view = v
+    state.statusText, state.refused = nil, nil
     choose()
+    if desc.available then availability() end
     fill()
     pickFormat(state.format)
     refreshDataset()
