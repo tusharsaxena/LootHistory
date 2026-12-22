@@ -256,6 +256,8 @@ Every tooltip the addon places opens beside the hovered element, never at the po
 
 The windows, toasts and holdings block wear the player's skin through owner tokens, picked on the Skin tab or the `/lh skin` chooser. The owner seam, the pickers, the repaint flow, the gates and the intentional exceptions are in [skins.md](skins.md).
 
+Three shapes come from LibKa0s rather than from this addon (IR-R-LootHistory): game icon art is cropped by the library's `ICON_CROP` (8% a side, through `W.IconText` in `NS.IconTextureMarkup`, and the toast Zoom's floor); the holdings block colors and sizes each line by TooltipBlock's shared line roles (`TB.ROLES`, LibKa0s#142); and the settings pages' reorder lists are pooled lists (`W.ReorderPool` through `NS.MakeReorderPool`, LibKa0s#161), built once a host and bound again on every repaint. The History and Insights exports gather and write in steps under the library's *Preparing* state (Export 2, LibKa0s#159; [performance.md](performance.md)).
+
 ---
 
 ## Taint notes

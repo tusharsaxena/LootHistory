@@ -809,7 +809,7 @@ Total.
 - ToastModel: LiftShown lifts Config and LayoutFor shown to stored + n, capped; nil clears it
 - ToastModel: LiftPreview lifts shown by the samples, on top of LiftShown, capped; nil clears it
 - ToastModel: layout sets countEdge (F45)
-- ToastModel: the default style keeps today's icon: 7% crop, opaque, the skin's edge (F47)
+- ToastModel: the default style's icon: the library's 8% crop, opaque, the skin's edge (F47, R11)
 - ToastModel: style maps icon leaves (F47)
 
 ### test_toast_layout.lua (33)
@@ -1577,6 +1577,15 @@ Total.
 - export: Insights table rows equal the CSV's lines, in all four formats
 - export: the export line names the format and data set, never the text
 
+### test_export_step.lua (6)
+
+- ExportStep: a build read a slice at a time copies what Export copies, in order
+- Export.Prepared: a nil budget runs the build whole; a budget reads at most PREPARE_ROWS a call
+- export: History's All Data is a stepped provider and writes what the whole export writes
+- export: both Insights data sets are stepped providers over the Stats build
+- export: All Data builds a step a frame behind Preparing, then the copy window shows the text
+- export: closing the modal cancels a build under way, and nothing reaches the copy window
+
 ### test_debuglog.lua (21)
 
 - FONT_MONO constant is a JetBrains Mono TTF path
@@ -2031,7 +2040,7 @@ Total.
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
 
-### test_holdings_tip.lua (48)
+### test_holdings_tip.lua (49)
 
 - HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
@@ -2067,7 +2076,7 @@ Total.
 - HoldingsTip: with no Currency data type, items still draw
 - HoldingsTip: its bus target is registered while up and gone after Disable
 - HoldingsTip: an Open in Loot History with no key draws no hint line
-- HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted
+- HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History', a hint-action line
 - HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)
 - HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
 - HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks
@@ -2075,6 +2084,7 @@ Total.
 - HoldingsTip: a picked icon and the icon size draw on the next refresh
 - HoldingsTip: a picked glyph draws whole and in its container's color; an item icon never takes one (F22)
 - HoldingsTip: the split layout puts the total on the line and the breakdown under it, smaller
+- HoldingsTip: every line's color is its role's from the library's table (LibKa0s#142, R16)
 - HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used
 - HoldingsTip: Show the Total line off drops the Total, whatever the holder count
 - HoldingsTip: a stray layout or icon size is read as the default
@@ -2082,7 +2092,7 @@ Total.
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 - HoldingsTip: while a simulation runs the player's own line reads as the sample "you" (LibKa0s#138)
 
-### test_holdings_tip_paint.lua (25)
+### test_holdings_tip_paint.lua (26)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
@@ -2098,6 +2108,7 @@ Total.
 - HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
 - HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
 - HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)
+- HoldingsTipPaint: the key line draws in the note role's font, one point down, and goes back on the clear (LibKa0s#142)
 - HoldingsTipPaint: no comparison tooltip takes the block, a rule or a font, for an item or a currency
 - HoldingsTipPaint: a refill whose client lines moved (an uncached item's data arriving) re-hangs the rule and the header font
 - HoldingsTipPaint: test mode's placeholder draws the rule and the header font, and test mode off puts them away
@@ -2393,7 +2404,7 @@ Total.
 - Panel: the cascade is a reorder list — a handle per draggable row, a box under every row
 - Panel: the host draws no row chrome of its own — the library owns the box and the handle
 - Panel: a drag is one splice to index, and it repaints
-- Panel: the reorder controller is canceled at the TOP of the page render
+- Panel: the pooled list outlives a render of another tab, its rows kept, and a drag is ended at the TOP
 - Panel: toggling a source's Enabled box writes the capture set and repaints
 - Panel: the AH status colors are saturated, not muted
 - Panel: AH price: the price-sources note has the standard row gap under it (LibKa0s#127)
@@ -2441,7 +2452,7 @@ Total.
 - Keybindings tab: the General page's Defaults tooltip ends with O.KEYBINDS_UNCHANGED
 - Panel: the General Defaults tooltip is the library's Reset all settings tooltip (item 020)
 
-### test_panel_tooltip.lua (33)
+### test_panel_tooltip.lua (34)
 
 - IconBrowser seam: NS.IconBrowserLib is the library's major, and degrades to a stub with no New
 - Tooltip editor: one row per container this client has, in the stored order, atop the Containers tab
@@ -2450,6 +2461,7 @@ Total.
 - Tooltip editor: the shown box writes hidden whole, inverted, and the block leaves it out
 - Tooltip editor: a pick, and the row's reset mark puts the D29 default back
 - Tooltip editor: the icon preview follows Icon size, kept between 12 and 24 px
+- Tooltip editor: a repaint binds the pooled rows again and makes none (LibKa0s#161)
 - Tooltip editor: under the breakdown off, every control grays and nothing can be dragged
 - Tooltip editor: the warband bank's row is live on Retail and left out on WoW Forever (F53)
 - Tooltip editor: a skin switch repaints the rows through the skin seam
@@ -2739,7 +2751,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (46)
+### test_libka0s_releases.lua (47)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2787,6 +2799,7 @@ Total.
 - v1.134.0: the vendored minors and the kit revision match the release
 - v1.135.0: the vendored minors and the kit revision match the release
 - v1.137.0: the vendored minors and the kit revision match the release
+- v1.138.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -3111,9 +3124,10 @@ Total.
 - Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 - Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 
-### test_farm_details.lua (43)
+### test_farm_details.lua (44)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
+- FarmDetails: a title that changes is laid again, bounded against the marks (LibKa0s#140)
 - FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list
 - FarmDetails: Items reads both prices per unit and in total, AH desc, n/a with no AH price
 - FarmDetails: Money shares, Costs by reason then currency, Currencies by quantity
@@ -3477,7 +3491,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (47)
+### test_panel_toast_layout.lua (48)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3494,6 +3508,7 @@ Total.
 - Layout tab: an empty slot draws its editor: Add element, its own rows, Copy and reset (#50 F75)
 - Layout tab: Add element's tooltip and the list rows' tooltips carry each element's description (F37)
 - Layout tab: the list's remove control and a drag write the whole layout, once (F20)
+- Layout tab: the element list is pooled, so a redraw binds its rows and makes none (LibKa0s#161)
 - Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)
 - Layout tab: each text style control writes its own field of the slot (F17)
 - Layout tab: the slot color swatch shows for one slot color and the class color, and writes (options-ui-§17)
@@ -4075,6 +4090,7 @@ Total.
 | test_fade.lua | 9 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
+| test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
@@ -4092,8 +4108,8 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 46 |
-| test_holdings_tip.lua | 48 |
-| test_holdings_tip_paint.lua | 25 |
+| test_holdings_tip.lua | 49 |
+| test_holdings_tip_paint.lua | 26 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_export_views.lua | 9 |
@@ -4108,7 +4124,7 @@ Total.
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
 | test_panel_keybinds.lua | 8 |
-| test_panel_tooltip.lua | 33 |
+| test_panel_tooltip.lua | 34 |
 | test_refuse_combat.lua | 7 |
 | test_skinsetup.lua | 15 |
 | test_skin_overrides.lua | 10 |
@@ -4124,7 +4140,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 46 |
+| test_libka0s_releases.lua | 47 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4136,7 +4152,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_panel.lua | 46 |
-| test_farm_details.lua | 43 |
+| test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
 | test_farm_tab.lua | 47 |
@@ -4150,7 +4166,7 @@ Total.
 | test_toast_preset_picker.lua | 20 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
-| test_panel_toast_layout.lua | 47 |
+| test_panel_toast_layout.lua | 48 |
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -4178,4 +4194,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3549** |
+| **Total** | **3561** |

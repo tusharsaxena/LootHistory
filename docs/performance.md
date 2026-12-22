@@ -188,6 +188,12 @@ first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
   the library cannot cut). The copy window's `SetText` of the finished multi-megabyte text is then one
   client frame, the one the library documents and the lead accepted (#159); before, the whole export
   (1.6-2.2 s) was in the click's frame.
+- **The settings reorder lists are pooled** (LibKa0s#161, IR-R-LootHistory). The AH price cascade, the
+  tooltip's container list and a toast slot's element list are each one `W.ReorderPool` built on the
+  first draw of their tab and bound again on every repaint (a drag, a toggle, a revisit), so a
+  repaint makes no frame; the suites hold it through `Stats().built`. The first draw now makes each
+  row's handle and box with the row (ReorderList took them per paint), so the AH price and Containers
+  transitions' ceilings were re-measured: 47 and 26 frames, 1.99 MB and 1.38 MB allocated.
 - **[TIMING] lines.** The window's open and show and every tab switch run through the library's open
   timer (`NS.OpenTimer`); `/lh diagnostics` prints the kept counts in its `timing` section.
 
