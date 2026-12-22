@@ -398,29 +398,33 @@ function Database:Query(filter)
   return self:QueryList(self:ActiveHistory(), filter)
 end
 
+-- One history row as the export's plain copy (Database:Export, Database:ExportStep).
+local function exportRow(r)
+  return {
+    ts = r.ts, char = r.char, classFile = r.classFile, itemID = r.itemID, currencyID = r.currencyID, itemLink = r.itemLink,
+    itemName = r.itemName, quality = r.quality, itemLevel = r.itemLevel, bound = r.bound,
+    vendorPrice = r.vendorPrice, auctionPrice = r.auctionPrice and NS.Util.DeepCopy(r.auctionPrice),
+    itemType = r.itemType, itemSubType = r.itemSubType,
+    quantity = r.quantity,
+    source = r.source or "OTHER", sourceDetail = r.sourceDetail and NS.Util.DeepCopy(r.sourceDetail),
+    zone = r.zone, mapID = r.mapID, subzone = r.subzone, confidence = r.confidence,
+    dir = NS.Util.RowDir(r), kind = NS.Util.RowKind(r), holder = NS.Util.RowHolder(r),
+    from = r.from, to = r.to, claimed = r.claimed,
+    -- Reputation and appearance fields (rep-appearance spec §2), nil on every other kind.
+    factionID = r.factionID, repType = r.repType, rank = r.rank, standing = r.standing,
+    accountWide = r.accountWide, sourceID = r.sourceID, appearanceID = r.appearanceID,
+    newLook = r.newLook,
+  }
+end
+
 -- Plain, metatable-free copy of the (optionally filtered) history, nested auctionPrice/sourceDetail
 -- deep-copied so an export never aliases a live row: the v2 export contract (docs/schema.md). Field
--- shape is stable except for schema bumps (v4 dropped the retired `sourceName`).
+-- shape is stable except for schema bumps (v4 dropped the retired `sourceName`). It is the stepped
+-- build below (ExportBegin, ExportStep) run to its end in one call.
 function Database:Export(filter)
-  local out = {}
-  for _, r in ipairs(self:Query(filter or {})) do
-    out[#out + 1] = {
-      ts = r.ts, char = r.char, classFile = r.classFile, itemID = r.itemID, currencyID = r.currencyID, itemLink = r.itemLink,
-      itemName = r.itemName, quality = r.quality, itemLevel = r.itemLevel, bound = r.bound,
-      vendorPrice = r.vendorPrice, auctionPrice = r.auctionPrice and NS.Util.DeepCopy(r.auctionPrice),
-      itemType = r.itemType, itemSubType = r.itemSubType,
-      quantity = r.quantity,
-      source = r.source or "OTHER", sourceDetail = r.sourceDetail and NS.Util.DeepCopy(r.sourceDetail),
-      zone = r.zone, mapID = r.mapID, subzone = r.subzone, confidence = r.confidence,
-      dir = NS.Util.RowDir(r), kind = NS.Util.RowKind(r), holder = NS.Util.RowHolder(r),
-      from = r.from, to = r.to, claimed = r.claimed,
-      -- Reputation and appearance fields (rep-appearance spec §2), nil on every other kind.
-      factionID = r.factionID, repType = r.repType, rank = r.rank, standing = r.standing,
-      accountWide = r.accountWide, sourceID = r.sourceID, appearanceID = r.appearanceID,
-      newLook = r.newLook,
-    }
-  end
-  return out
+  local S = self:ExportBegin(filter)
+  self:ExportStep(S)
+  return S.out
 end
 
 -- The keystone breakdown (byKeystone) only where the keystone is a feature (C.FEATURE.mythicPlus,
@@ -771,6 +775,28 @@ local function accumulateRow(S, r)
     S.loot = S.loot + 1
     accumulateLoot(S.A, r, ch, src, qty, value, kind == "CURRENCY")
   end
+end
+
+-- ── An Export build in steps (IR-R-LootHistory, LibKa0s#159) ───────────────────────────────────
+-- ExportBegin(filter) answers a build over the active dataset; ExportStep(S, rows) filters and copies
+-- up to `rows` more of its rows (all of them by default) into S.out, in order, and answers whether
+-- every row is read. The History tab's All Data export hands it to the library's export modal as a
+-- stepped dataset provider (modules/Export.lua's E.Prepared), so 20,000 rows are gathered a slice a
+-- frame behind the modal's "Preparing..." button rather than in the click's frame.
+function Database:ExportBegin(filter)
+  return { records = self:ActiveHistory(), plan = compileFilter(filter or {}), n = 0, out = {} }
+end
+
+function Database:ExportStep(S, rows)
+  local records, plan, out = S.records, S.plan, S.out
+  local last = #records
+  if rows then last = math.min(last, S.n + rows) end
+  for i = S.n + 1, last do
+    local r = records[i]
+    if matchOne(plan, r) then out[#out + 1] = exportRow(r) end
+  end
+  if last > S.n then S.n = last end
+  return S.n >= #records
 end
 
 -- ── A Stats build in steps (PL-R-LootHistory, the audit's CACHE + STEP 6) ──────────────────────

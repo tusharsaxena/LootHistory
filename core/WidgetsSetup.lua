@@ -300,6 +300,11 @@ function NS.ExportWindow()
                     tostring(info.dataset), info.chars or 0)
             end
         end,
+        -- The stepped build (ExportWindow 3, LibKa0s#159): a step that lands while the addon is stood
+        -- down drops the build, as a cancel does, and the build's Stepper writes its TIMING lines to
+        -- the gated debug sink, as every other stepper here does (NS.NewStepper).
+        lifecycle = NS.Lifecycle,
+        debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,
     })
 end
 

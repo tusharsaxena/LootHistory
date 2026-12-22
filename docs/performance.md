@@ -131,7 +131,8 @@ and fold, every tab's first switch and a switch again, a header sort, Group by, 
 a keystroke that narrows and its suggestions, the live repaint and a three-row loot burst, a
 settings change with the window up, the Insights build (stepped), filter change, live repaint and
 the unfold, test mode's start (judged as an open: it builds some 400 frames of test windows) and
-end, the row menu's and the Export modal's first opens and the Holdings repaint; the farm panel,
+end, the row menu's and the Export modal's first opens, History's All Data export (its gather and its
+write, both stepped) and the Holdings repaint; the farm panel,
 the Sessions, Details (and each of its seven tabs, first and again), summary and offer windows; the
 farm sample's start and end; each settings page's first draw and each tab of its strip (the General
 page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; and the simulator's
@@ -175,17 +176,23 @@ first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
   table (weak-keyed on it), so a swapped store or a dropped sample takes its entries with it.
 - **The login work waits out a fight.** The 3, 5 and 20 s login deferrals go through
   `NS.AfterOutOfCombat`, which re-arms in combat.
+- **The export steps** (LibKa0s#159, IR-R-LootHistory). History's All Data and both Insights data
+  sets hand LibKa0s-Export-1.0's modal (ExportWindow 3) a `prepare` provider (`NS.Export.Prepared`
+  over `Database:ExportBegin` / `ExportStep`, or `StatsBegin` / `StatsStep` / `StatsResult`): the
+  rows are gathered `E.PREPARE_ROWS` (1000) at most a step, fewer once the step's budget is spent,
+  and the library's job then writes the text a slice a frame, while the button reads
+  "Preparing... N% (click to cancel)". A click on it, a new pick, the close and a stand-down
+  (`lifecycle`) cancel it. Current View hands the rows the table holds, and the library steps it past
+  `STEP_ROWS` (1000). Offline at 20,000 rows: the gather 21 steps, 3.5-5.6 ms the largest; the write
+  668 steps at 30 rows, its largest the last join (about 9-12 ms, one call over the whole text, which
+  the library cannot cut). The copy window's `SetText` of the finished multi-megabyte text is then one
+  client frame, the one the library documents and the lead accepted (#159); before, the whole export
+  (1.6-2.2 s) was in the click's frame.
 - **[TIMING] lines.** The window's open and show and every tab switch run through the library's open
   timer (`NS.OpenTimer`); `/lh diagnostics` prints the kept counts in its `timing` section.
 
 **Still over, and not in the file:**
 
-- **Export "All data"**: 1.6-2.2 s and some 150 MB allocated at 20,000 rows, in one frame. Some 290 ms
-  is this addon's cells, the rest the library's `Serialize`, which LibKa0s-Export-1.0's modal calls
-  once, synchronously, on the button: a dataset has no stepped or prepared form, so the addon cannot
-  step it or show "Preparing..." without a library change (a stepped dataset provider in
-  `ExportWindow.lua`). The copy window's `SetText` of a multi-megabyte string is one client frame in
-  any case. "Current view" exports are as large as the view.
 - **Test mode's second start**: 19-31 ms offline, nearly all `TestData.Publish` generating the
   holdings and daily samples again (a seeded walk over every sample holder's days). Too near the
   32 ms offline line to hold as a check.
