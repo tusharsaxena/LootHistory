@@ -44,6 +44,14 @@
 --   laid out yet, and a harness's frames) the draw paints every entry, as a host's list did before
 --   it had a band.
 --
+--   A PASS (a layout, or a draw) is never re-entered (minor 2). Reading the viewport's height can
+--   make the client fire OnSizeChanged inside the read, and a host hook, or a bind, may redraw the
+--   band from there, before the running pass has laid out the new entries. Inside a pass `Redraw`
+--   answers nil and the band is drawn once after the pass, only if the view moved off the band just
+--   drawn; `SetItems`, `Refresh`, `Remeasure` and `Release` wait for the pass the same way (the last
+--   list given wins, and what waited runs at most WAIT_ROUNDS times). `Redraw` over entries not laid
+--   out yet lays them out first.
+--
 -- ── WHAT IT DOES NOT DO ──────────────────────────────────────────────────────────────────────
 --
 --   It paints nothing of its own and makes no scroll frame, bar or skin call: the frames are the
@@ -61,8 +69,12 @@ local core = LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end
 
-local BAND_MINOR = 1
+local BAND_MINOR = 2
 -- Minor 1 (IR-LK-162, LibKa0s#162): the virtual band.
+-- Minor 2 (FU-LK-VB of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS/): a pass is never
+-- re-entered; a redraw over entries not laid out lays them out (the owner's :272 error). In the same
+-- unreleased minor (FU-LK-POOL), the binary search over tops is published as the internal
+-- `lib.__bandTops` for the pooled reorder list's hit test; nothing the band does moves.
 if lib.__vbandMinor and lib.__vbandMinor >= BAND_MINOR
   and lib.__vbandShellMinor == lib.MINOR then return end
 lib.__vbandMinor      = BAND_MINOR
@@ -75,7 +87,11 @@ lib.MODULES.WidgetsVirtualBand = BAND_MINOR
 --- two scrolls without a draw; Drop Watcher's WindowSpan figure).
 lib.VIRTUAL_BAND = { OVERSCAN = 120 }
 
-local floor, max = math.floor, math.max
+local floor, max, min = math.floor, math.max, math.min
+
+--- How many times what waited for a pass runs after it, so a host that asks again from every pass
+--- cannot loop.
+local WAIT_ROUNDS = 3
 
 local function num(v) return type(v) == "number" and v == v and v or nil end
 
@@ -263,29 +279,51 @@ local function layOut(vb, lo, hi)
   if vb.sizeContent then vb.content:SetHeight(max(y, 1)) end
 end
 
---- The first entry whose bottom is below `lo` (binary search over the tops, which never decrease).
-local function firstFrom(vb, lo)
-  local ys, hs = vb.ys, vb.hs
-  local a, b = 1, #vb.items
+--- How many entries the last layout covers: never past the entries, the tops or the heights.
+local function laidCount(vb)
+  return min(#vb.items, #vb.ys, #vb.hs)
+end
+
+--- The first of entries 1..n whose bottom (`ys[i] + hs[i]`) is below `lo`: a binary search over
+--- tops that never decrease; n when none is (1 with none laid out). The layout core's search, shared
+--- with the pooled reorder list's hit test by tops (WidgetsReorderPool minor 2) as
+--- `lib.__bandTops`, so the two never hold two copies of it. `__`-prefixed is internal.
+local function searchTops(ys, hs, n, lo)
+  local a, b = 1, max(1, n)
   while a < b do
     local m = floor((a + b) / 2)
     if ys[m] + hs[m] > lo then b = m else a = m + 1 end
   end
   return a
 end
+lib.__bandTops = searchTops
+
+--- The first entry whose bottom is below `lo`, bounded by the entries laid out.
+local function firstFrom(vb, lo)
+  return searchTops(vb.ys, vb.hs, laidCount(vb), lo)
+end
+
+--- Entry i's kind when it is to be painted now: not a spacer, not already painted this draw, and
+--- not wholly above `lo`; nil otherwise. The paint itself stays in paintBand: one call deeper, it grew
+--- the Lua stack inside a measured refresh (perf's virtualBand.refresh, 640 bytes over).
+local function paintableKind(vb, i, y, h, lo)
+  local kind = vb.kindAt[i] and vb.kinds[vb.kindAt[i]]
+  if not kind or kind.spacer or vb.frameAt[i] or (lo and y + h <= lo) then return nil end
+  return kind
+end
 
 --- Paint the entries crossing the band lo..hi (every entry with no band) not yet painted this draw.
 --- Answers true when a measured entry painted at a height other than the one kept.
 local function paintBand(vb, lo, hi)
-  local n = #vb.items
+  local n = laidCount(vb)
   if n == 0 then return false end
-  local ys, hs, kindAt, frameAt = vb.ys, vb.hs, vb.kindAt, vb.frameAt
+  local ys, hs = vb.ys, vb.hs
   local moved = false
   for i = lo and firstFrom(vb, lo) or 1, n do
     local y, h = ys[i], hs[i]
-    if hi and y >= hi then break end
-    local kind = kindAt[i] and vb.kinds[kindAt[i]]
-    if kind and not kind.spacer and not frameAt[i] and (not lo or y + h > lo) then
+    if not (y and h) or (hi and y >= hi) then break end
+    local kind = paintableKind(vb, i, y, h, lo)
+    if kind then
       local _, mh = paint(vb, i, y)
       if kind.measured and mh ~= h then
         vb.measured[keyOf(vb, vb.items[i], i)] = mh
@@ -318,6 +356,110 @@ local function covers(vb)
   if not h then return true end
   local top = offsetOf(vb)
   return top >= vb.lo and top + h <= vb.hi
+end
+
+--- A redraw: nothing while the band last drawn covers the viewport (unless `force`), the entries
+--- laid out first when the last layout does not cover them (minor 2), else the band the scroll shows
+--- now painted over the layout already made (a measured entry painted at a new height lays out
+--- again). Answers the frames painted, or nil.
+local function redrawPass(vb, force)
+  if #vb.ys ~= #vb.items then
+    fullPass(vb)
+    return vb.painted
+  end
+  if not force and covers(vb) then return nil end
+  releaseAll(vb)
+  local lo, hi = bandNow(vb)
+  if paintBand(vb, lo, hi) then
+    fullPass(vb)   -- a measured entry painted at a new height: the entries under it move
+    return vb.painted
+  end
+  vb.lo, vb.hi, vb.drawn = lo, hi, true
+  vb.draws = vb.draws + 1
+  return vb.painted
+end
+
+--- What waits for the running pass, made on first ask.
+local function waiting(vb)
+  local w = vb.wait
+  if not w then
+    w = {}
+    vb.wait = w
+  end
+  return w
+end
+
+--- Run `fn(vb, a)` as a pass: while it runs every public entry that lays out or draws waits. A raise
+--- leaves the pass, drops what waited and reaches the caller.
+local function inPass(vb, fn, a)
+  vb.laying = true
+  local ok, ret = pcall(fn, vb, a)
+  vb.laying = false
+  if not ok then
+    vb.wait = nil
+    error(ret, 0)
+  end
+  return ret
+end
+
+--- Drop the measured heights a waiting layout named (`true`: every one).
+local function dropMeasured(vb, which)
+  if which == true then
+    vb.measured = {}
+  elseif which then
+    for key in pairs(which) do vb.measured[key] = nil end
+  end
+end
+
+--- Run what waited for the pass just ended: a layout (the last list given wins), then a Release, else
+--- a redraw only if the view moved off the band just drawn. What those passes ask runs the same way,
+--- at most WAIT_ROUNDS times.
+local function afterPass(vb)
+  for _ = 1, WAIT_ROUNDS do
+    local w = vb.wait
+    if not w then return end
+    vb.wait = nil
+    if w.layout then
+      if w.items then vb.items, vb.top = w.items, w.top end
+      dropMeasured(vb, w.measured)
+      inPass(vb, fullPass)
+    end
+    if w.release then
+      releaseAll(vb)
+      vb.drawn = false
+    elseif w.redraw and not w.layout then
+      inPass(vb, redrawPass, false)
+    end
+  end
+  vb.wait = nil
+end
+
+--- A public entry's pass: run, then what waited for it. Answers what the pass answered. inPass is
+--- written out here, not called, so a public call stays one Lua frame shallower (a deeper call
+--- chain grows a fresh coroutine's call-info array, which the perf byte ceilings see).
+local function runPass(vb, fn, a)
+  vb.laying = true
+  local ok, ret = pcall(fn, vb, a)
+  vb.laying = false
+  if not ok then
+    vb.wait = nil
+    error(ret, 0)
+  end
+  if vb.wait then afterPass(vb) end
+  return ret
+end
+
+--- A layout asked inside a pass: kept for after it. `measured` is true (drop every kept height) or a
+--- set of keys to drop.
+local function waitLayout(vb, measured)
+  local w = waiting(vb)
+  w.layout = true
+  if measured == true or w.measured == true then
+    w.measured = true
+  else
+    w.measured = w.measured or {}
+    for key in pairs(measured) do w.measured[key] = true end
+  end
 end
 
 -- The argument checks, peeled out of VirtualBand so its CCN stays at or under 15. Each error's level
@@ -382,52 +524,69 @@ function lib.VirtualBand(scroll, opts)
   }
 
   --- Lay out `items` (the host's list, kept, not copied) from `top` px (0) and draw the band. Kept
-  --- measured heights are dropped. Answers the total height.
+  --- measured heights are dropped. Answers the total height. Inside the band's own pass it waits for
+  --- the pass (the last list given wins) and answers the height so far.
   function vb.SetItems(self, items, top)
-    self.items = type(items) == "table" and items or {}
+    items = type(items) == "table" and items or {}
+    if self.laying then
+      waitLayout(self, true)
+      self.wait.items, self.wait.top = items, num(top) or 0
+      return self.total
+    end
+    self.items = items
     self.top = num(top) or 0
     self.measured = {}
-    return fullPass(self)
+    return runPass(self, fullPass)
   end
 
   --- The same entries laid out again and drawn (their data or the heights changed), measured
-  --- heights painted afresh. Answers the total height.
+  --- heights painted afresh. Answers the total height (inside a pass: waits, the height so far).
   function vb.Refresh(self)
+    if self.laying then
+      waitLayout(self, true)
+      return self.total
+    end
     self.measured = {}
-    return fullPass(self)
+    return runPass(self, fullPass)
   end
 
-  --- Draw the band the scroll shows now over the layout already made (no layout). With the band last
-  --- drawn still covering the viewport nothing is drawn and nil is answered, unless `force`; else
-  --- the number of frames painted.
+  --- Draw the band the scroll shows now over the layout already made (no layout; entries not laid
+  --- out yet are laid out first). With the band last drawn still covering the viewport nothing is
+  --- drawn and nil is answered, unless `force`; else the number of frames painted. Inside the band's
+  --- own pass nil, and the band is drawn after the pass if the view moved.
   function vb.Redraw(self, force)
-    if not force and covers(self) then return nil end
-    releaseAll(self)
-    local lo, hi = bandNow(self)
-    if paintBand(self, lo, hi) then
-      fullPass(self)   -- a measured entry painted at a new height: the entries under it move
-      return self.painted
+    if self.laying then
+      waiting(self).redraw = true
+      return nil
     end
-    self.lo, self.hi, self.drawn = lo, hi, true
-    self.draws = self.draws + 1
-    return self.painted
+    return runPass(self, redrawPass, force)
   end
 
   --- Drop the kept height of a measured entry (every one with no argument), lay out and draw again.
-  --- Answers the total height.
+  --- Answers the total height (inside a pass: waits, the height so far).
   function vb.Remeasure(self, item)
-    if item == nil then
-      self.measured = {}
-    else
+    local drop = true
+    if item ~= nil then
+      drop = {}
       for i, it in ipairs(self.items) do
-        if it == item then self.measured[keyOf(self, it, i)] = nil end
+        if it == item then drop[keyOf(self, it, i)] = true end
       end
     end
-    return fullPass(self)
+    if self.laying then
+      waitLayout(self, drop)
+      return self.total
+    end
+    dropMeasured(self, drop)
+    return runPass(self, fullPass)
   end
 
   --- Every frame back to its pool, hidden; the layout is kept, the next scroll or Redraw draws again.
+  --- Inside the band's own pass, right after it.
   function vb.Release(self)
+    if self.laying then
+      waiting(self).release = true
+      return
+    end
     releaseAll(self)
     self.drawn = false
   end
@@ -442,8 +601,8 @@ function lib.VirtualBand(scroll, opts)
   --- The entry at `y` px from the content's top, or nil above the first or below the last.
   function vb.IndexAt(self, y)
     y = num(y)
-    local n = #self.items
-    if not y or n == 0 or y < self.ys[1] or y >= self.total then return nil end
+    local y1 = self.ys[1]
+    if not (y and y1) or laidCount(self) == 0 or y < y1 or y >= self.total then return nil end
     return firstFrom(self, y)
   end
 

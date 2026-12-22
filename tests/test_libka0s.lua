@@ -162,6 +162,8 @@ local LIB_FILES = {
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",
+  -- New in v1.139.0: ExportChat 1, the export window's Print to Chat send, after ExportWindow.lua (XML order).
+  "libs/LibKa0s/ExportChat.lua",
   "libs/LibKa0s/DebugLog.lua",
   -- New in v1.60.0: the diagnostics report, a second file of LibKa0s-DebugLog-1.0 (key 14.1) that
   -- lib:New installs on each instance. Loaded after DebugLog.lua, as the XML orders it.

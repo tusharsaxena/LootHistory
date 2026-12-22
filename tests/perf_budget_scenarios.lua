@@ -80,7 +80,9 @@ local CEIL = {
   exportAllWrite             = { bytes = 99448300, api = 42200, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 668 },
   -- bytes moved 184700 -> 188500 at IR-R-LootHistory (#159): the descriptor's stepped-build fields
   -- (lifecycle, the debug sink's closure), 184,748 measured on Retail; ceiling = measured + 2%.
-  exportFirstOpen            = { bytes = 188500, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes moved 188500 -> 192800 at FU-RV-LootHistory (LibKa0s v1.139.0, ExportWindow 4 with ExportChat 1 loaded):
+  -- the same frames and calls (minor 3's modal), 189,003 measured on Retail; ceiling = measured + 2%.
+  exportFirstOpen            = { bytes = 192800, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   holdingsRefresh            = { bytes = 267700, api = 872, bound = 32, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmPanelShow              = { bytes = 3900, api = 29, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmSessionsFirstOpen      = { bytes = 519600, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

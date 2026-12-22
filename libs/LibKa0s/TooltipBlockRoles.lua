@@ -18,7 +18,7 @@
 --   block:Rule(tip, n, opts), block:Band(tip, n, opts), block:DropRules(tip), block:DropBands(tip),
 --   block:RoleColor(role, side), block:RoleText(role, text, side), block:RoleFont(tip, n, role, base),
 --   block:AppendRoles(tip, lines, opts, n), and the diagnostics block:Rules(tip), block:RuleAt(tip, n),
---   block:Bands(tip), block:BandAt(tip, n).
+--   block:Bands(tip), block:BandAt(tip, n). From minor 2, the show reassert (internal, below).
 --
 -- ── HOW A RULE IS KEPT ───────────────────────────────────────────────────────────────────────
 --
@@ -31,7 +31,21 @@
 -- measured: each hangs from two invisible edges of the tooltip's own, pinned from its top corners to
 -- the line's left font string, as the separator does.
 --
--- Depends on LibStub and TooltipBlock.lua's shell at minor 4 or later (its private helpers arrive as
+-- ── HOW A ROLE FONT SURVIVES ANOTHER ADDON'S SHOW (minor 2, FU-LK-TIPFONT) ─────────────────────
+--
+-- EllesmereUI's tooltip skin hooks OnShow and points every line of the tooltip at its own body font
+-- object (SetFontObject), the strings a block had just put in its role fonts among them; a data refresh
+-- refills the tooltip with no new show and the block's sizes come back, so the line flipped between
+-- the two sizes mid-fight. The shell (minor 5) hooks each watched tooltip's OnShow once and keeps the
+-- role object per held string; on a show, every string any block holds on that tooltip and someone
+-- else has since pointed elsewhere goes back on its role object, and if one moved the tooltip is laid
+-- out again once (pcall(tip.Show), under a per-tooltip re-entry guard). One more check runs on the
+-- next frame, for a skin whose hook runs after the library's. A tooltip no block holds a string on is
+-- left alone; a string the clear or RestoreFonts put back is no longer held, so it is never
+-- reasserted. Each tooltip's state and its next-frame closure are made once: a show allocates
+-- nothing. The role fonts copy the face of the string's own object, so the other skin's face carries.
+--
+-- Depends on LibStub and TooltipBlock.lua's shell at minor 5 or later (its private helpers arrive as
 -- lib.__parts). Paired on the shell's minor, as CorePixel.lua is on Core's. Retail and WoW Forever run
 -- the same code.
 
@@ -40,9 +54,10 @@ if not lib then return end
 local P = lib.__parts
 if not (P and lib.__ext and lib.__blockMeta and lib.__blockMeta.__index) then return end
 
-local ROLES_MINOR = 1
+local ROLES_MINOR = 2
 -- Minor 1 (IR-LK-142, LibKa0s#142): Rule, Band, the role table, RoleColor, RoleText, RoleFont,
--- AppendRoles. Paired on the SHELL's minor as well as this file's own.
+-- AppendRoles. Paired on the SHELL's minor as well as this file's own. Minor 2 (FU-LK-TIPFONT): the
+-- show reassert, lib.__showTip.
 if lib.__rolesMinor and lib.__rolesMinor >= ROLES_MINOR
   and lib.__rolesShellMinor == lib.MINOR then return end
 lib.__rolesMinor      = ROLES_MINOR
@@ -434,4 +449,68 @@ function B:AppendRoles(tip, lines, opts, n)
     end
   end
   return before and before + 1 or true
+end
+
+-- ── the show reassert (minor 2) ──────────────────────────────────────────────────────────────
+
+-- Per tooltip: { busy, pending, recheck }, made on its first show with a held string.
+lib.__showState = lib.__showState or setmetatable({}, { __mode = "k" })
+
+-- Every string a block holds on `tip` back on its role object where it was pointed elsewhere.
+-- Answers whether one moved and whether any block holds one.
+local function reassert(tip)
+  local moved, held = false, false
+  for _, b in pairs(lib.__blocks) do
+    local st = b.held and b.held[tip]
+    local role = st and st.role
+    if role and st.n > 0 then
+      held = true
+      for k = 1, st.n do
+        local fs, obj = st.fs[k], role[k]
+        if obj and fs:GetFontObject() ~= obj then
+          fs:SetFontObject(obj)
+          moved = true
+        end
+      end
+    end
+  end
+  return moved, held
+end
+
+-- Lay `tip` out again once (a string moved), under the re-entry guard. A raising Show is swallowed,
+-- as EllesmereUI's own re-layout does.
+local function relayout(tip, s)
+  if type(tip.Show) ~= "function" then return end
+  s.busy = true
+  pcall(tip.Show, tip)
+  s.busy = false
+end
+
+local function stateOf(tip)
+  local s = lib.__showState[tip]
+  if s then return s end
+  s = { busy = false, pending = false }
+  s.recheck = function()
+    s.pending = false
+    if not s.busy and writable(tip) and reassert(tip) then relayout(tip, s) end
+  end
+  lib.__showState[tip] = s
+  return s
+end
+
+--- A watched tooltip's show (the shell's OnShow hook reaches it at call time). Internal.
+function lib.__showTip(tip)
+  if not writable(tip) then return end
+  local s = lib.__showState[tip]
+  if s and s.busy then return end
+  local moved, held = reassert(tip)
+  if not held then return end
+  s = s or stateOf(tip)
+  if moved then relayout(tip, s) end
+  if s.pending then return end
+  local timer = C_Timer
+  if type(timer) == "table" and type(timer.After) == "function" then
+    s.pending = true
+    timer.After(0, s.recheck)
+  end
 end

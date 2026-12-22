@@ -1172,18 +1172,19 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   end
   assertEqual(mods("LibKa0s-Core-1.0").CoreIcon, 1)
   local tb = mods("LibKa0s-TooltipBlock-1.0")
-  assertEqual(tb.TooltipBlock, 4); assertEqual(tb.TooltipBlockRoles, 1)
+  assertTrue(tb.TooltipBlock >= 4); assertTrue(tb.TooltipBlockRoles >= 1) -- 5 and 2 since v1.139.0, pinned there
   assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrowProvider, 1)
   local sk = mods("LibKa0s-Skin-1.0")
   assertEqual(sk.SkinPaintTitle, 1); assertEqual(sk.SkinPaintExtras, 20)
   assertEqual(sk.SkinPaintControls, 22); assertEqual(sk.SkinEUI, 6)
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.Widgets, 35); assertEqual(w.WidgetsReorder, 8); assertEqual(w.WidgetsReorderPool, 1)
-  assertEqual(w.WidgetsVirtualBand, 1); assertEqual(w.WidgetsAutocomplete, 9); assertEqual(w.WidgetsHeader, 8)
+  assertEqual(w.Widgets, 35); assertTrue(w.WidgetsReorder >= 8); assertTrue(w.WidgetsReorderPool >= 1) -- 9 and 2 since v1.139.0
+  assertTrue(w.WidgetsVirtualBand >= 1) -- 2 since v1.139.0, pinned there
+  assertEqual(w.WidgetsAutocomplete, 9); assertEqual(w.WidgetsHeader, 8)
   local ex = mods("LibKa0s-Export-1.0")
-  assertEqual(ex.Export, 2); assertEqual(ex.ExportWindow, 3)
+  assertEqual(ex.Export, 2); assertTrue(ex.ExportWindow >= 3) -- 4 since v1.139.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
-  assertEqual(o.Options, 43); assertEqual(o.OptionsFlow, 5); assertEqual(o.OptionsTabbed, 5)
+  assertEqual(o.Options, 43); assertEqual(o.OptionsFlow, 5); assertTrue(o.OptionsTabbed >= 5) -- 6 since v1.139.0, pinned there
   assertEqual(o.OptionsScroll, 15); assertEqual(o.OptionsNav, 8); assertEqual(o.OptionsIdList, 10)
   assertEqual(o.OptionsIdSuggest, 3); assertEqual(o.OptionsIconChooser, 3)
   local feed = mods("LibKa0s-Feed-1.0")
@@ -1193,5 +1194,26 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowserWindow, 4)
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
   assertEqual(T.mocks.LibStub("LibKa0s-Recipes-1.0", true), nil, "LibKa0s forever: no. ships no Recipes")
+  assertEqual(T.KIT_VERSION, 81)
+end)
+-- v1.139.0 (2026-12-22, the library half of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, FU-RV-LootHistory):
+-- a tooltip's role fonts survive another addon's show (TooltipBlock 5, TooltipBlockRoles 2), the band never redraws
+-- inside its own pass (WidgetsVirtualBand 2), the pooled reorder list's kinds, heights and stepped build (WidgetsReorder 9,
+-- WidgetsReorderPool 2), kept bodies with host-owned objects (OptionsTabbed 6), and the export window's chat, host rows
+-- and memory (ExportWindow 4, the new ExportChat 1), all opt-in. The kit stays at revision 81. This addon's export
+-- descriptor passes none of the new fields, so its modal is minor 3's frame for frame.
+test("v1.139.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.139.0")
+    return lib.MODULES
+  end
+  local tb = mods("LibKa0s-TooltipBlock-1.0")
+  assertEqual(tb.TooltipBlock, 5); assertEqual(tb.TooltipBlockRoles, 2)
+  local w = mods("LibKa0s-Widgets-1.0")
+  assertEqual(w.WidgetsReorder, 9); assertEqual(w.WidgetsReorderPool, 2); assertEqual(w.WidgetsVirtualBand, 2)
+  local ex = mods("LibKa0s-Export-1.0")
+  assertEqual(ex.Export, 2); assertEqual(ex.ExportWindow, 4); assertEqual(ex.ExportChat, 1)
+  assertEqual(mods("LibKa0s-Options-1.0").OptionsTabbed, 6)
   assertEqual(T.KIT_VERSION, 81)
 end)
