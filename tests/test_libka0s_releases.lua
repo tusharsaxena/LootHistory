@@ -1143,7 +1143,7 @@ test("v1.137.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-Skin-1.0").Skin, 20)
   local w = mods("LibKa0s-Widgets-1.0")
   assertTrue(w.Widgets >= 34) -- 35 since v1.138.0, pinned there
-  assertEqual(w.WidgetsSearchBox, 1)
+  assertTrue(w.WidgetsSearchBox >= 1) -- 2 since v1.139.1, pinned there
   assertEqual(w.WidgetsLoading, 1); assertEqual(w.WidgetsVirtualList, 1)
   local dl = mods("LibKa0s-DebugLog-1.0")
   assertTrue(dl.DebugLog >= 26); assertTrue(dl.DebugLogDiagnostics >= 18) -- 27 and 19 since v1.138.0, pinned there
@@ -1215,5 +1215,15 @@ test("v1.139.0: the vendored minors and the kit revision match the release", fun
   local ex = mods("LibKa0s-Export-1.0")
   assertEqual(ex.Export, 2); assertEqual(ex.ExportWindow, 4); assertEqual(ex.ExportChat, 1)
   assertEqual(mods("LibKa0s-Options-1.0").OptionsTabbed, 6)
+  assertEqual(T.KIT_VERSION, 81)
+end)
+-- v1.139.1 (2026-12-22, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, FU-RV2-LootHistory): the search box never
+-- re-fires itself (WidgetsSearchBox 2, FU-LK-SBLOOP): it sets its insets only when they move, and a change that is not
+-- typed and carries the text it already held is inert. B:SetSearchText applies the filter itself when the box's echo
+-- did not, so nothing here depends on the re-fire. No other file moved; the kit stays at revision 81.
+test("v1.139.1: the vendored minors and the kit revision match the release", function()
+  local w = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
+  assertTrue(w ~= nil and type(w.MODULES) == "table", "LibKa0s-Widgets-1.0 missing: re-vendor v1.139.1")
+  assertEqual(w.MODULES.WidgetsSearchBox, 2)
   assertEqual(T.KIT_VERSION, 81)
 end)

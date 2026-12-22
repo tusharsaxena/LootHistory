@@ -1,6 +1,6 @@
 -- LibKa0s-Widgets-1.0 — WidgetsSearchBox: the flat filter-bar search box (`lib.SearchBox`) and,
 -- from minor 1, its clear mark (an "x" inside the right edge while the box holds text) and its
--- typing debounce (`opts.debounce`).
+-- typing debounce (`opts.debounce`); from minor 2, no loop on the client's own re-fire.
 --
 -- ── WHY IT IS A FILE OF ITS OWN AND NOT MORE OF Widgets.lua ──────────────────────────────────
 --
@@ -23,11 +23,14 @@
 --
 --   SHOWN        Only while the text is non-empty, read in the box's own OnTextChanged, so a host's
 --                SetText shows and hides it too. While it shows, the text's right inset grows from
---                SEARCH_INSET to SEARCH_INSET_CLEAR, so the text never runs under it.
+--                SEARCH_INSET to SEARCH_INSET_CLEAR, so the text never runs under it. From minor 2
+--                the inset is set only when it moves, as the mark appears or goes, never on a change
+--                that leaves it where it is (THE CLIENT'S RE-FIRE below).
 --   CLICK        Empties the box. The client's SetText fires OnTextChanged, which is the box's own
 --                path: the hint, the mark, `opts.onChange("", box)` and every host hook, once. A
 --                client that did not fire it gets the same path run by hand, still once. The box
---                then takes the keys (SetFocus).
+--                then takes the keys (SetFocus). The click always runs onChange, even over a box
+--                already empty whose "" onChange already had: it is never a re-fire.
 --   TOOLTIP      `SEARCH_STRINGS.CLEAR_TIP` ("Clear"), or `opts.clearTip`, in the owner's
 --                `gtip.title`, attached above the mark (LibKa0s-Tooltip-1.0's PlaceAttached,
 --                resolved at hover time), as a window header's marks do.
@@ -62,6 +65,7 @@
 --                applied search), the clear mark, and any change that is not typing: a host's
 --                SetText (`userInput` false in the client) or a script call with no argument. Each
 --                drops a pending change first, so nothing runs twice and nothing stale runs later.
+--                From minor 2 a change that is no change is not one of these (THE CLIENT'S RE-FIRE).
 --   FLUSH        `lib.SearchFlush(box)` runs a pending change now (a host that redraws the box
 --                from its own state, or switches what the box filters, calls it first). The box
 --                runs it itself when it lets go of the keys (OnEditFocusLost: Escape, or anything
@@ -77,6 +81,28 @@
 -- The timer is a generation stamp under C_Timer.After (read at call time), not a handle: no
 -- Cancel is needed on either client, and a superseded timer finds its stamp moved and does nothing.
 --
+-- ── THE CLIENT'S RE-FIRE (minor 2, FU-LK-SBLOOP) ─────────────────────────────────────────────
+--
+-- The owner's debug log of 2026-12-22 (WoW Forever 1.60.1; Ka0sAddonsCommonTasks
+-- docs/2026-12-22-IR_FOLLOWUPS/): Item Search's box (`debounce = 0`) handed its onChange the same
+-- text once a frame, hundreds of `typed "frostsabe"` lines a second after the last key, and the empty
+-- box ran its host's empty path once a frame before any key. The host's own 0.25 s type-ahead timer,
+-- re-armed by each call, never ran, and no caret blinked in any library box. The cause was minor 1's
+-- OnTextChanged setting the text insets on EVERY change: in the client SetTextInsets re-lays the edit
+-- text and fires OnTextChanged again (`userInput` false, on the next frame), which set the insets
+-- again, for as long as the box was shown, each pass resetting the caret's blink. So, from minor 2:
+--
+--   INSETS       Set only when the right inset moves (the mark appearing or going); the last one set
+--                is kept on the box from construction.
+--   NO CHANGE    A change that is not typed and carries the text the box held at its previous change
+--                does not reach onChange when it arrives inside the box's own inset call, or while a
+--                typed change waits (which it leaves waiting), or when onChange last had that same
+--                text. A client re-fire is therefore inert, wherever it comes from.
+--   STILL AT ONCE A host's SetText of different text, a host's first SetText before onChange had
+--                anything, Enter, SearchFlush, the focus loss and the clear mark's click. A host that
+--                sets the box to the text it already holds and onChange already had gets no second
+--                onChange: it already has that search.
+--
 -- Depends on LibStub, on the Widgets shell and on LibKa0s-Core-1.0, with the shell's attach floor.
 
 local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
@@ -86,11 +112,13 @@ local core = LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE or type(lib.__dropdownKit) ~= "table" then return end
 
-local SEARCH_MINOR = 1
+local SEARCH_MINOR = 2
 -- Minor 1 (PL-LK-148 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, LibKa0s#148): the
 -- search box moved here unchanged from Widgets.lua (its minor 34), and the clear mark. Unreleased
 -- when PL-LK-X2 of the same bundle added the typing debounce, `lib.SearchFlush` and `clear = true`
 -- on a panel box, so they are minor 1 too.
+-- Minor 2 (FU-LK-SBLOOP of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS): the insets are set
+-- only when they move and a client re-fire of the same text is inert (THE CLIENT'S RE-FIRE).
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsDropdown.lua is.
 if lib.__searchMinor and lib.__searchMinor >= SEARCH_MINOR
   and lib.__searchShellMinor == lib.MINOR then return end
@@ -215,23 +243,31 @@ local function dressClear(b, owner)
   b.label = fs
 end
 
---- Show the mark while `box` holds text, and move the text's right inset with it.
+--- Show the mark while `box` holds text, and move the text's right inset with it. The inset is set
+--- only when it moves (minor 2, THE CLIENT'S RE-FIRE above): in the client SetTextInsets fires
+--- OnTextChanged again, so setting it on every change re-fired the box forever.
 local function syncClear(box, text)
   local b = box.clear
   if not b then return end
   local on = text ~= ""
   b:SetShown(on)
-  box:SetTextInsets(box.__insetLeft, on and SEARCH_INSET_CLEAR or SEARCH_INSET, 0, 0)
+  local right = on and SEARCH_INSET_CLEAR or SEARCH_INSET
+  if box.__insetRight == right then return end
+  box.__insetRight = right
+  box:SetTextInsets(box.__insetLeft, right, 0, 0)
 end
 
---- Empty `box` through its own OnTextChanged path, exactly once, and give it the keys.
+--- Empty `box` through its own OnTextChanged path, exactly once, and give it the keys. The click
+--- always runs the path (`__searchForce`), even over an empty box whose "" onChange already had.
 local function clearBox(box)
   box.__changed = false
+  box.__searchForce = true
   box:SetText("")
   if not box.__changed then
     local fn = box.GetScript and box:GetScript("OnTextChanged")
     if fn then fn(box, false) end
   end
+  box.__searchForce = nil
   if type(box.SetFocus) == "function" then box:SetFocus() end
 end
 
@@ -266,12 +302,15 @@ local function debounceOf(opts)
   return d > 0 and d or 0
 end
 
---- Run `box`'s change now, with the text it holds now, and drop any pending one.
+--- Run `box`'s change now, with the text it holds now, and drop any pending one. The text handed
+--- is remembered (`__searchHanded`, minor 2), so a re-fire of the same text stays inert.
 local function fireChange(box)
   box.__searchSeq = (box.__searchSeq or 0) + 1
   box.__searchPending = nil
+  local text = searchText(box)
+  box.__searchHanded = text
   local onChange = box.__searchOnChange
-  if onChange then onChange(searchText(box), box) end
+  if onChange then onChange(text, box) end
 end
 
 --- One change: typed text waits for the debounce (re-armed by each key), anything else runs now.
@@ -297,16 +336,34 @@ function lib.SearchFlush(box)
   return true
 end
 
+--- A change that is no change (minor 2, THE CLIENT'S RE-FIRE above): not typed, the text the box
+--- held at its previous change, and either arriving inside the box's own inset call, or over a
+--- typed change still waiting, or carrying the text onChange last had. The clear mark's click is
+--- never one.
+local function inert(box, userInput, same)
+  if userInput == true or not same then return false end
+  if box.__searchSyncing then return true end
+  if box.__searchForce then return false end
+  return box.__searchPending or box.__searchHanded == searchText(box)
+end
+
 --- The box's typing: the hint and the mark follow every key, `opts.onChange` the debounce; Enter
 --- applies a waiting change before the box lets go of the keys.
 local function wireChange(box, opts)
   box.__searchOnChange = type(opts.onChange) == "function" and opts.onChange or nil
   box.__searchDebounce = debounceOf(opts)
+  box.__searchSeen = searchText(box)
   box:SetScript("OnTextChanged", function(self, userInput)
     self.__changed = true
     local text = searchText(self)
+    local same = text == self.__searchSeen
+    self.__searchSeen = text
     self.hint:SetShown(text == "")
+    local syncing = self.__searchSyncing
+    self.__searchSyncing = true
     syncClear(self, text)
+    self.__searchSyncing = syncing
+    if inert(self, userInput, same) then return end
     change(self, userInput)
   end)
   box:SetScript("OnEnterPressed", function(self)
@@ -368,7 +425,7 @@ function lib.SearchBox(parent, width, opts)
     box.icon = tex
     left = SEARCH_INSET_ICON
   end
-  box.__insetLeft = left
+  box.__insetLeft, box.__insetRight = left, SEARCH_INSET
   box:SetTextInsets(left, SEARCH_INSET, 0, 0)
 
   local hint = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
