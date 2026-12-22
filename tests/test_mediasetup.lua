@@ -224,17 +224,18 @@ test("MediaSetup: NS.IconMarkup splices the extensionless path and never answers
 end)
 
 test("MediaSetup: NS.IconTextureMarkup draws an item icon trimmed, untinted, and never a catalog name", function()
-  -- #34b, D29: the holdings tooltip's marks are Blizzard item icons. The trimmed texcoords (4-60 of 64)
-  -- keep the item border off the line; a texture id draws as well as a path; a non-texture draws the
-  -- fallback. red under: the untrimmed short form, a vertex tint, or a nil icon spliced bare.
+  -- #34b, D29: the holdings tooltip's marks are Blizzard item icons. The library's crop (W.IconText,
+  -- exactly 8..92 of 100, Core's ICON_CROP 0.08; skinning-§11, IR-R-LootHistory) keeps the item border
+  -- off the line; a texture id draws as well as a path; a non-texture draws the fallback. red under:
+  -- the untrimmed short form, the old 4-60 of 64 hand-written crop, a vertex tint, or a nil icon spliced bare.
   local FB = "Interface\\Icons\\INV_Misc_QuestionMark"
   assertEqual(NS.IconTextureMarkup("Interface\\Icons\\INV_Box_02", FB, 12),
-    "|TInterface\\Icons\\INV_Box_02:12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup("", FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(0, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup({}, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
+    "|TInterface\\Icons\\INV_Box_02:12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup("", FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(0, FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup({}, FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
 end)
 
 -- ---------------------------------------------------------------------------

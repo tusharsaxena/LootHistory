@@ -28,6 +28,9 @@ local PD = NS.defaults.profile
 -- color swatch is ever disabled (anti-pattern #74).
 
 local PAGE = "Toasts"
+-- The library's icon crop, the Zoom slider's floor (Core's ICON_CROP, 0.08; skinning-§11, R11).
+local CoreLib = LibStub and LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = CoreLib and tonumber(CoreLib.ICON_CROP) or 0.08
 ST.PAGE = PAGE
 -- F28 (options-ui-§13/§14): General first, holding the switch, the placement and the acts; then the
 -- Layout tab, its one row drawn by the page's layout editor (N3.3b, settings/PanelToastLayout.lua).
@@ -290,8 +293,11 @@ local function iconRows(out, fid)
       .. "its kind's icon." })
   needsIcon("iconSize", { type = "number", min = 16, max = 64, step = 1, label = "Icon size (px)",
     tooltip = "The icon's edge." })
-  needsIcon("iconZoom", { type = "number", min = 0, max = 0.3, step = 0.01, isPercent = true,
-    label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side." })
+  -- skinning-§11, R11: the slider's floor is the library's crop (8%), below which game icon art never
+  -- draws (the Feed floors a stored lower value at draw time, Core.IconFloor), so the slider shows it.
+  needsIcon("iconZoom", { type = "number", min = ICON_CROP, max = 0.3, step = 0.01, isPercent = true,
+    label = "Zoom (%)", tooltip = "How much of the icon's edge is cropped away, on every side. Never below 8%, "
+      .. "so the game art's own edge never shows." })
   needsIcon("iconAlpha", { type = "number", min = 0, max = 1, step = 0.05, isPercent = true,
     label = "Opacity", tooltip = "How opaque the icon is." })
   -- `needs` (OptionsCompose 22, LibKa0s v1.130.0; options-ui-§21): every composed border row ends with

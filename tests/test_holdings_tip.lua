@@ -762,7 +762,7 @@ test("HoldingsTip: a picked icon and the icon size draw on the next refresh", fu
     put(ANN, "bags", { [ITEM] = 3 })
     setTip("icons", { bags = 133784 }); setTip("iconSize", 16)
     h.show(tip, "Item", { id = ITEM })
-    assertEqual(lineOf(tip, short(ANN)).right, "|T133784:16:16:0:0:64:64:4:60:4:60|t 3")
+    assertEqual(lineOf(tip, short(ANN)).right, "|T133784:16:16:0:0:100:100:8:92:8:92|t 3")
   end)
 end)
 
@@ -777,7 +777,7 @@ test("HoldingsTip: a picked glyph draws whole and in its container's color; an i
     setTip("iconColors", { bags = "ff8000", bank = "00ff00" })
     h.show(tip, "Item", { id = ITEM })
     assertEqual(lineOf(tip, short(ANN)).right, "|T" .. star .. ":12:12:0:0:64:64:0:64:0:64:255:128:0|t 3  "
-      .. "|T133784:12:12:0:0:64:64:4:60:4:60|t 2", "the glyph tinted and whole, the item icon as it was")
+      .. "|T133784:12:12:0:0:100:100:8:92:8:92|t 2", "the glyph tinted and whole, the item icon cropped 0.08")
     setTip("iconColors", {})
     h.refresh(tip, "Item", { id = ITEM })
     assertTrue(lineOf(tip, short(ANN)).right:find("|T" .. star .. ":12:12|t 3", 1, true) == 1, "no color: white, whole")

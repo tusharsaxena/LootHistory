@@ -605,8 +605,11 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
     if row.subgroup == "Size" then assertTrue(row.path ~= P .. "iconSize", "Icon size moved off Size") end
   end
   local zoom, alpha = NS.Schema:FindRow(P .. "iconZoom"), NS.Schema:FindRow(P .. "iconAlpha")
-  assertEqual(zoom.min, 0); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01); assertTrue(zoom.isPercent)
-  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
+  -- skinning-§11, R11 (IR-R-LootHistory): the default is the library's crop, 0.08, and the slider's
+  -- floor shows it: game icon art never draws looser (the Feed floors a stored 0.07 at draw time).
+  assertEqual(zoom.min, 0.08, "the floor shows as 8%"); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01)
+  assertTrue(zoom.isPercent)
+  assertEqual(zoom.default, 0.08, "the library's crop"); assertTrue(zoom.tooltip:find("8%%") ~= nil, "the floor named"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
   assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
   assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
   assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")
