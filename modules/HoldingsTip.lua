@@ -67,6 +67,26 @@ local block = TB and TB.NewBlock({
 }) or nil
 HT.block = block
 
+-- The line roles (LibKa0s#142, TooltipBlock Roles 1; the owner's R16, IR-R-LootHistory): every line's
+-- color is its role's token from the library's one table, never a token picked here. The header is a
+-- `heading`, a holder a `row` (its name in its class color, a meaning color, over the role's), the split
+-- layout's indented breakdown a `subrow`, the Total a `row` with its label in the heading's color, the
+-- key line a `note` and the hint a `hint-action` whose key is drawn in `hint-key`'s color. The note and
+-- the hint draw at their role's size step (block:RoleFont, one point down); the header keeps the
+-- player's own Header text size (settings.tooltip.headerSize), which wins over the role's step. The
+-- block's one rule stays block:Separator, above the header: this tooltip has no second section to
+-- rule off, so there is no block:Rule to claim.
+local ROLES = TB and TB.ROLES
+local function tok(role, side)
+  local s = ROLES and ROLES[role]
+  if not s then return side == "right" and "gtip.value" or "gtip.body" end
+  return side == "right" and s.value or s.token
+end
+local HEAD, ROW_L, ROW_R = tok("heading"), tok("row"), tok("row", "right")
+local SUB, NOTE, HINT, HINT_KEY = tok("subrow"), tok("note"), tok("hint-action"), tok("hint-key")
+HT.ROLE_TOKENS = { heading = HEAD, row = ROW_L, rowValue = ROW_R, subrow = SUB, note = NOTE, hint = HINT,
+                   hintKey = HINT_KEY }   -- tests only
+
 -- The separator's one constant opts table (block:Separator sets a part again only when it moved).
 local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
 
@@ -87,6 +107,7 @@ HT.ORDER = ORDER
 
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
+              hintKey = nil,
               showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, separator = true,
               headerSize = C.TIP_HEADER_SIZE, cfgVer = 0 }
 HT._cfg = cfg
@@ -108,7 +129,7 @@ local OPEN_ITEM = "CLICK LootHistoryOpenItem:LeftButton"
 -- the client skipped the default because the chord was taken).
 local function hintText()
   local key = NS.Compat.BindingKeyText(OPEN_ITEM)
-  return key and NS.L["%s: open in Loot History"]:format(key) or nil
+  return key and NS.L["%s: open in Loot History"]:format(key) or nil, key
 end
 
 --- The order to draw the containers in (pure): `stored`'s known containers, each once and in its
@@ -199,7 +220,7 @@ function HT.RefreshConfig()
   cfg.warband = t.warband ~= false
   cfg.totalMin2 = t.totalMin2 ~= false
   cfg.modifier = type(t.modifier) == "string" and t.modifier or "none"
-  cfg.hint = t.showHint ~= false and hintText() or nil
+  if t.showHint ~= false then cfg.hint, cfg.hintKey = hintText() else cfg.hint, cfg.hintKey = nil, nil end
   cfg.showTotal = t.showTotal ~= false
   cfg.showAge = t.showAge == true
   cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
@@ -214,29 +235,34 @@ end
 
 -- ── tints ─────────────────────────────────────────────────────────────────────────────────────
 
-local tint = { vr = nil, vg = nil, vb = nil, mr = nil, mg = nil, mb = nil, wr = nil, wg = nil, wb = nil }
+local tint = { vr = nil, vg = nil, vb = nil, mr = nil, mg = nil, mb = nil, wr = nil, wg = nil, wb = nil,
+               er = nil, eg = nil, eb = nil }
 
 local function color(token)
   local r, g, b = NS.Skin.Color(token)
   return r, g, b
 end
 
--- The value and muted tint triples, and the warband's meaning color: a skin switch changes them, so
--- they are a signature of the memo and of the icon markup (tokens read at call time, skinning-§9).
+-- The value and muted tint triples, the warband's meaning color and the hint key's role color (baked
+-- into the hint's text as an escape): a skin switch changes them, so they are a signature of the memo
+-- and of the icon markup (tokens read at call time, skinning-§9).
 local function readTints(out)
   out.vr, out.vg, out.vb = color("gtip.value")
   out.mr, out.mg, out.mb = color("gtip.muted")
   out.wr, out.wg, out.wb = color("sem.warbandAlt")
+  out.er, out.eg, out.eb = color(HINT_KEY)
 end
 
 local function sameTints(a, b)
   return a.vr == b.vr and a.vg == b.vg and a.vb == b.vb and a.mr == b.mr and a.mg == b.mg
     and a.mb == b.mb and a.wr == b.wr and a.wg == b.wg and a.wb == b.wb
+    and a.er == b.er and a.eg == b.eg and a.eb == b.eb
 end
 
 local function copyTints(from, to)
   to.vr, to.vg, to.vb, to.mr, to.mg, to.mb = from.vr, from.vg, from.vb, from.mr, from.mg, from.mb
   to.wr, to.wg, to.wb = from.wr, from.wg, from.wb
+  to.er, to.eg, to.eb = from.er, from.eg, from.eb
 end
 
 -- ── the lines ─────────────────────────────────────────────────────────────────────────────────
@@ -270,18 +296,19 @@ local function countShorts(rows, n)
   end
 end
 
--- The name column: the account holder in sem.warbandAlt, a character in its class color, else body.
+-- The name column: the account holder in sem.warbandAlt, a character in its class color, else the
+-- row role's label color.
 local function nameLine(l, r)
   if r.isWarband then
     l.left = C.ACCOUNT.holder
-    if tint.wr then l.lr, l.lg, l.lb = tint.wr, tint.wg, tint.wb else l.lt = "gtip.body" end
+    if tint.wr then l.lr, l.lg, l.lb = tint.wr, tint.wg, tint.wb else l.lt = ROW_L end
     return
   end
   local name = labelOf(r.holder)
   local s = shortName(name)
   l.left = (SHORTS[s] or 0) > 1 and name or s
   local cr, cg, cb = NS.Compat.ClassColor(r.classFile)
-  if cr then l.lr, l.lg, l.lb = cr, cg, cb else l.lt = "gtip.body" end
+  if cr then l.lr, l.lg, l.lb = cr, cg, cb else l.lt = ROW_L end
 end
 
 local PARTS = {}
@@ -342,7 +369,7 @@ local function holderLines(lines, k, r, now)
   local parts = breakdown(r, now, split and HT._smallIcons or HT._icons)
   local total = NS.Compat.FormatCount(r.count)
   k = k + 1
-  local l = line(lines, k, nil, nil, nil, "gtip.value")
+  local l = line(lines, k, nil, nil, nil, ROW_R)
   nameLine(l, r)
   if not parts or split then
     l.right = total
@@ -353,7 +380,7 @@ local function holderLines(lines, k, r, now)
   end
   if parts and split then
     k = k + 1
-    line(lines, k, SUB_INDENT .. parts, nil, "gtip.value")
+    line(lines, k, SUB_INDENT .. parts, nil, SUB)
   end
   return k
 end
@@ -372,27 +399,34 @@ local function keyText()
 end
 
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
--- Total only with 2 is off), the key line, and an item's hint (D28), drawn gtip.muted, while the
--- binding has a key and the hint row is on; a currency's has none, since the binding opens items only.
--- The hint has a blank line above it, which paint draws half a line tall in the gap font (F21); its
--- index is kept on the memo (`gapAt`) for that claim.
+-- Total only with 2 is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
+-- in `hint-key`'s color), while the binding has a key and the hint row is on; a currency's has none,
+-- since the binding opens items only. The hint has a blank line above it, which paint draws half a
+-- line tall in the gap font (F21). The gap's, the key line's and the hint's indexes are kept on the
+-- memo (`gapAt`, `keyAt`, `hintAt`) for paint's font claims.
 local function footLines(memo, k, shown, sum, kind)
   local lines = memo.lines
   if cfg.showTotal and (not cfg.totalMin2 or shown >= 2) then
     k = k + 1
-    line(lines, k, "Total", NS.Compat.FormatCount(sum), "gtip.title", "gtip.value")
+    line(lines, k, "Total", NS.Compat.FormatCount(sum), HEAD, ROW_R)
   end
   local key = cfg.layout == "key" and keyText()
   if key then
     k = k + 1
-    line(lines, k, key, nil, "gtip.muted")
+    line(lines, k, key, nil, NOTE)
+    memo.keyAt = k
   end
   if kind == ITEM and cfg.hint then
     k = k + 1
     line(lines, k, " ")
     memo.gapAt = k
     k = k + 1
-    line(lines, k, cfg.hint, nil, "gtip.muted")
+    local hint = cfg.hint
+    if block and block.RoleText and cfg.hintKey then
+      hint = NS.L["%s: open in Loot History"]:format(block:RoleText("hint-key", cfg.hintKey))
+    end
+    line(lines, k, hint, nil, HINT)
+    memo.hintAt = k
   end
   return k
 end
@@ -401,7 +435,7 @@ end
 -- separator's spacer, left out (no `left`, so block:AppendRows skips it) with Separator line off.
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
-  memo.gapAt = nil
+  memo.gapAt, memo.keyAt, memo.hintAt = nil, nil, nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
   local k, shown, sum = 2, 0, 0
@@ -414,7 +448,7 @@ local function buildLines(memo, rows, n, now, kind)
   end
   if shown == 0 then return 0 end
   line(lines, 1, cfg.separator and " " or nil)
-  line(lines, 2, NS.L["Loot History: Holdings"], nil, "gtip.title")
+  line(lines, 2, NS.L["Loot History: Holdings"], nil, HEAD)
   return footLines(memo, k, shown, sum, kind)
 end
 
@@ -460,18 +494,19 @@ local function linesFor(kind, id)
   local minute = math.floor(now / 60)
   readLive(kind, id)
   readTints(tint)
-  if memoMatches(m, minute) then return m.lines, m.nLines, m.gapAt end
+  if memoMatches(m, minute) then return m.lines, m.nLines, m end
   HT._builds = HT._builds + 1
   if not HT._iconsBuilt then HT.RefreshConfig() end
   local _, rows, n
   if kind == ITEM then _, rows, n = Tally:Item(id, now, LIVE) else _, rows, n = Tally:Currency(id, now) end
   m.nLines = buildLines(m, rows, n, now, kind)
   stamp(m, minute)
-  return m.lines, m.nLines, m.gapAt
+  return m.lines, m.nLines, m
 end
 
--- The tooltip line the hint's gap took: memo line `gapAt`, counted from `first`, less the spacer
--- line 1 when Separator line is off (block:AppendRows skips it). Nil: no hint.
+-- The tooltip line a memo line took (the hint's gap, the key line, the hint): memo line `gapAt`,
+-- counted from `first`, less the spacer line 1 when Separator line is off (block:AppendRows skips it).
+-- Nil: no such line.
 local function gapLine(first, gapAt)
   if type(first) ~= "number" or not gapAt then return nil end
   return first + gapAt - (cfg.separator and 1 or 2)
@@ -488,16 +523,22 @@ local function gapFont(size) return math.max(1, math.floor(size * C.TIP_GAP_SCAL
 
 -- After the block was appended to `tip` from line `first` on: with Separator line on the spacer is
 -- line `first` and the separator is claimed for it (off, it comes down at once), the header (the
--- next line, or `first` itself with no spacer) is drawn in the header font unless its size is 0, and
--- the hint's gap line, when there is one, in the gap font. Nothing for a `first` that is not a line
+-- next line, or `first` itself with no spacer) is drawn in the header font unless its size is 0, the
+-- hint's gap line, when there is one, in the gap font, and the key line and the hint at their roles'
+-- size (`note`, `hint-action`: one point down, LibKa0s#142). Nothing for a `first` that is not a line
 -- index (AppendRows read no plain NumLines, so no line is guessed).
-local function paint(tip, first, gapAt)
+local function paint(tip, first, memo)
   if type(first) ~= "number" then return end
   block:Separator(tip, cfg.separator and first or nil, RULE)
   if cfg.headerSize > 0 then
     block:LineFont(tip, TB.LeftLine(tip, cfg.separator and first + 1 or first), "header", headerFont)
   end
+  local gapAt = gapLine(first, memo.gapAt)
   if gapAt then block:LineFont(tip, TB.LeftLine(tip, gapAt), "gap", gapFont) end
+  if not block.RoleFont then return end
+  local keyAt, hintAt = gapLine(first, memo.keyAt), gapLine(first, memo.hintAt)
+  if keyAt then block:RoleFont(tip, keyAt, "note") end
+  if hintAt then block:RoleFont(tip, hintAt, "hint-action") end
 end
 
 local function thingID(kind, data)
@@ -517,10 +558,10 @@ local function onTooltip(tip, data, kind)
   local mark = kind == ITEM and id or -id
   if block:Marked(tip, mark) then return false end
   if cfg.modifier ~= "none" and not NS.Compat.ModifierDown(cfg.modifier) then return false end
-  local lines, n, gapAt = linesFor(kind, id)
+  local lines, n, memo = linesFor(kind, id)
   if n == 0 then return false end
   local first = block:AppendRows(tip, lines, nil, n)
-  paint(tip, first, gapLine(first, gapAt))
+  paint(tip, first, memo)
   block:Mark(tip, mark)
   return true
 end
@@ -704,7 +745,7 @@ function HT.PaintPlaceholder()
     local n = buildLines(placeholderMemo, rows, #rows, now, ITEM)
     if n > 0 then
       local first = block:AppendRows(tip, placeholderMemo.lines, nil, n)
-      paint(tip, first, gapLine(first, placeholderMemo.gapAt))
+      paint(tip, first, placeholderMemo)
     end
   end
   tip:Show()

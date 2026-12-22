@@ -19,6 +19,9 @@ local ANN = T.nameKey("Ann")
 local ITEM = 990101
 local B = function() return NS.HoldingsTip.block end
 local HEADER_FONT, GAP_FONT = "LibKa0sTipBlockLootHistoryHoldingsheaderFont", "LibKa0sTipBlockLootHistoryHoldingsgapFont"
+-- The roles' font objects (LibKa0s#142, TooltipBlock Roles 1): the hint's and the key line's left strings.
+local HINT_FONT = "LibKa0sTipBlockLootHistoryHoldingsrolehintactionLeftFont"
+local NOTE_FONT = "LibKa0sTipBlockLootHistoryHoldingsrolenoteLeftFont"
 
 local function setTip(key, v) NS.Schema:Set("settings.tooltip." .. key, v) end
 
@@ -252,7 +255,12 @@ end)
 -- ── the hint's gap (F21) ──────────────────────────────────────────────────────────────────────
 
 local OPEN_ITEM_BINDING = "CLICK LootHistoryOpenItem:LeftButton"
-local HINT = "Ctrl-Alt-L: open in Loot History"
+-- The hint's text: its key in `hint-key`'s color (gtip.emphasis) inside the line (LibKa0s#142).
+local function hex(v) return math.floor(v * 255 + 0.5) end
+local function hintText()
+  local r, g, b = NS.Skin.Color("gtip.emphasis")
+  return ("|cff%02x%02x%02xCtrl-Alt-L|r: open in Loot History"):format(hex(r), hex(g), hex(b))
+end
 
 --- Run `fn()` with CTRL-ALT-L bound to Open in Loot History, so an item's block ends with the hint.
 local function withKey(fn)
@@ -269,7 +277,7 @@ test("HoldingsTipPaint: the blank line above the hint draws in a font half its s
     withKey(function()
       show(h, tip)
       local n = #tip.__lines
-      assertEqual(tip.__lines[n].text, HINT, "the hint closes the block")
+      assertEqual(tip.__lines[n].text, hintText(), "the hint closes the block")
       assertEqual(tip.__lines[n - 1].text, " ", "the gap above it")
       local fs = h.leftLine(tip, n - 1)
       local obj = fs:GetFontObject()
@@ -279,9 +287,10 @@ test("HoldingsTipPaint: the blank line above the hint draws in a font half its s
       assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size * C.TIP_GAP_SCALE); assertEqual(flags, "")
       assertEqual(C.TIP_GAP_SCALE, 0.5, "half a line")
       assertTrue(fs.__face == nil, "never SetFont on the client's string")
-      assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the hint keeps its font")
+      assertEqual(h.leftLine(tip, n):GetFontObject():GetName(), HINT_FONT, "the hint in its role's font (#142)")
+      assertEqual(select(2, h.leftLine(tip, n):GetFont()), TDP.LINE_FONT.size - 1, "one point down, hint-action's step")
       assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the separator's spacer keeps its font")
-      assertEqual(B():Held(tip), 2, "the header's string and the gap's")
+      assertEqual(B():Held(tip), 3, "the header's string, the gap's and the hint's")
     end)
   end)
 end)
@@ -307,7 +316,7 @@ test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, an
       n = #tip.__lines
       assertEqual(tip.__lines[n - 1].text, " ")
       assertEqual(h.leftLine(tip, n - 1):GetFontObject():GetName(), GAP_FONT, "found with no spacer")
-      assertEqual(B():Held(tip), 1, "the gap alone, with the header at 0")
+      assertEqual(B():Held(tip), 2, "the gap and the hint (#142), with the header at 0")
     end)
   end)
 end)
@@ -317,9 +326,25 @@ test("HoldingsTipPaint: with no hint there is no gap, and no font is touched for
   with({ fonts = true }, function(h, tip)
     show(h, tip)
     local n = #tip.__lines
-    assertTrue(tip.__lines[n].text ~= HINT, "no key, no hint")
+    assertTrue(tip.__lines[n].text ~= hintText(), "no key, no hint")
     assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the last line keeps its font")
     assertEqual(B():Held(tip), 1, "the header alone")
+  end)
+end)
+
+test("HoldingsTipPaint: the key line draws in the note role's font, one point down, and goes back on the clear (LibKa0s#142)", function()
+  -- red under: the key line left at the body size, a role size set with SetFont, or a font kept past
+  -- the clear on the client's pooled line.
+  with({ fonts = true }, function(h, tip)
+    setTip("layout", "key")
+    show(h, tip)
+    local n = #tip.__lines
+    local fs = h.leftLine(tip, n)
+    assertEqual(fs:GetFontObject():GetName(), NOTE_FONT, "the key line closes the block, in the note font")
+    assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size - 1, "one point down, note's step")
+    assertTrue(fs.__face == nil, "never SetFont on the client's string")
+    tip:ClearLines()
+    assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the clear put the client's object back")
   end)
 end)
 

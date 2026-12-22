@@ -84,6 +84,14 @@ local function markup(container, size)
   return NS.IconTextureMarkup(C.TIP_ICONS[container], C.TIP_ICON_FALLBACK, size or C.TIP_ICON_SIZE)
 end
 
+-- The hint as the block writes it (LibKa0s#142, the roles): the key in `hint-key`'s color (the skin's
+-- gtip.emphasis) inside the `hint-action` line.
+local function hintOf(key)
+  local r, g, b = NS.Skin.Color("gtip.emphasis")
+  local function hex(v) return math.floor(v * 255 + 0.5) end
+  return ("|cff%02x%02x%02x%s|r: open in Loot History"):format(hex(r), hex(g), hex(b), key)
+end
+
 local function assertColor(line, token, label, right)
   local r, g, b = NS.Skin.Color(token)
   if right then
@@ -647,9 +655,10 @@ test("HoldingsTip: an Open in Loot History with no key draws no hint line", func
   end)
 end)
 
-test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History' in gtip.muted", function()
-  -- red under: the client's ALT-CTRL order, a hint before the Total, a hint in another token, or
-  -- one on a currency block (the binding opens items only).
+test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History', a hint-action line", function()
+  -- red under: the client's ALT-CTRL order, a hint before the Total, a hint in another token than the
+  -- hint-action role's (gtip.muted), its key not in hint-key's (gtip.emphasis, LibKa0s#142), or one
+  -- on a currency block (the binding opens items only).
   with({ quantity = 7 }, function(h, tip)
     withKey("ALT-CTRL-L", function()
       put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
@@ -657,8 +666,8 @@ test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot Hi
       local got = block(h, tip)
       assertEqual(got[#got - 2], "Total | 7", "the Total, then the gap, then the hint")
       assertEqual(got[#got - 1], " ", "a blank line above the hint (F21)")
-      assertEqual(got[#got], "Ctrl-Alt-L: open in Loot History")
-      assertColor(lineOf(tip, "Ctrl-Alt-L: open in Loot History"), "gtip.muted", "the hint")
+      assertEqual(got[#got], hintOf("Ctrl-Alt-L"))
+      assertColor(lineOf(tip, hintOf("Ctrl-Alt-L")), "gtip.muted", "the hint")
       NS.Holdings:ApplyCurrency(ANN, { [CUR] = 5 }, time())
       h.refresh(tip, "Currency", { id = CUR })
       for _, t in ipairs(block(h, tip)) do
@@ -711,11 +720,11 @@ test("HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, an
       put(ANN, "bags", { [ITEM] = 3 })
       withKey("CTRL-ALT-L", function()
         h.show(tip, "Item", { id = ITEM })
-        assertEqual(block(h, tip)[#block(h, tip)], "Ctrl-Alt-L: open in Loot History")
+        assertEqual(block(h, tip)[#block(h, tip)], hintOf("Ctrl-Alt-L"))
         M.SetBinding("CTRL-ALT-L", nil)
         M.SetBinding("SHIFT-F9", OPEN_ITEM_BINDING)
         h.refresh(tip, "Item", { id = ITEM })
-        assertEqual(block(h, tip)[#block(h, tip)], "Shift-F9: open in Loot History", "the new key")
+        assertEqual(block(h, tip)[#block(h, tip)], hintOf("Shift-F9"), "the new key")
         setTip("showHint", false)
         h.refresh(tip, "Item", { id = ITEM })
         for _, t in ipairs(block(h, tip)) do
@@ -798,7 +807,18 @@ test("HoldingsTip: the split layout puts the total on the line and the breakdown
     assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER,
       short(ANN) .. " | 13", "    " .. markup("bags", 10) .. " 3  " .. markup("bank", 10) .. " 10",
       short(BOB) .. " | 4", "    " .. markup("bags", 10) .. " 4", "Total | 17" }, "\n"))
+    assertColor(tip.__lines[5], "gtip.subtle", "the indented breakdown, a subrow (LibKa0s#142)")
   end)
+end)
+
+test("HoldingsTip: every line's color is its role's from the library's table (LibKa0s#142, R16)", function()
+  -- red under: a token picked here in place of the role's, or a role table the block does not read.
+  local TB = T.mocks.LibStub("LibKa0s-TooltipBlock-1.0")
+  local R, got = TB.ROLES, HT().ROLE_TOKENS
+  assertEqual(got.heading, R.heading.token); assertEqual(got.row, R.row.token)
+  assertEqual(got.rowValue, R.row.value); assertEqual(got.subrow, R.subrow.token)
+  assertEqual(got.note, R.note.token); assertEqual(got.hint, R["hint-action"].token)
+  assertEqual(got.hintKey, R["hint-key"].token)
 end)
 
 test("HoldingsTip: the lineTotal layout ends each line with '= n'; the key layout names the icons used", function()
@@ -813,7 +833,7 @@ test("HoldingsTip: the lineTotal layout ends each line with '= n'; the key layou
     assertEqual(got[#got - 1], "Total | 13", "the Total, then the key line")
     local want = markup("bags") .. " Bags   " .. markup("bank") .. " Bank"
     assertEqual(got[#got], want, "only the containers drawn, in order")
-    assertColor(lineOf(tip, want), "gtip.muted", "the key line")
+    assertColor(lineOf(tip, want), "gtip.footer", "the key line, a note (LibKa0s#142)")
   end)
 end)
 
