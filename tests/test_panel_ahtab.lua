@@ -19,6 +19,19 @@ local tabAt         = S.tabAt
 -- ── the AH price tab ─────────────────────────────────────────────────────────────────────────
 
 --- Render the AH price tab and hand back its context.
+-- The pooled list's shown handles and its row boxes (LibKa0s#161: the rows, handles and boxes are the
+-- list's own frames, `list.frames`, a row past the count hidden).
+local function handlesShown(list)
+  local n = 0
+  for _, f in ipairs(list.frames) do if f:IsShown() and f.handle and f.handle:IsShown() then n = n + 1 end end
+  return n
+end
+local function boxed(list)
+  local n = 0
+  for _, f in ipairs(list.frames) do if f:IsShown() and f.box then n = n + 1 end end
+  return n
+end
+
 local function ahTab()
   local ctx = NS.Panel.general
   clickTab(mocks.__subcategories["General"], ctx, tabAt("AH price"))
@@ -115,9 +128,9 @@ test("Panel: the cascade is a reorder list — a handle per draggable row, a box
     -- row background beside the library's.
     local ctx = ahTab()
     local list = ctx._priList
-    assertTrue(list ~= nil, "the tab must build a reorder controller")
+    assertTrue(list ~= nil, "the tab must build a reorder list")
     assertEqual(#list.rows, #NS.Constants.AUCTION_KEYS, "every slot is registered, in display order")
-    assertEqual(#list.boxes, #NS.Constants.AUCTION_KEYS, "and every one of them is boxed")
+    assertEqual(boxed(list), #NS.Constants.AUCTION_KEYS, "and every one of them is boxed")
 
     -- No provider addon is present in the harness, so every source partitions to "not installed":
     -- nothing is draggable and the boundary is zero. That IS the invariant — handles follow the
@@ -131,7 +144,7 @@ test("Panel: the cascade is a reorder list — a handle per draggable row, a box
       end
     end
     assertEqual(list.boundary, collecting, "the boundary is the collecting partition's size")
-    assertEqual(#list.handles, collecting, "a handle only where a drag has meaning")
+    assertEqual(handlesShown(list), collecting, "a handle only where a drag has meaning")
     homeTab(ctx)
   end)
 
@@ -165,6 +178,7 @@ test("Panel: a drag is one splice to index, and it repaints", function()
 
   local ctx = ahTab()
   local list = ctx._priList
+  local built, binds = list:Stats().built, list:Stats().binds
   assertEqual(list.boundary, 4, "four sources are collecting, so four rows are draggable")
   local collecting = {}
   for _, tag in ipairs(NS.AuctionPrice:ReconcilePriority()) do
@@ -177,25 +191,33 @@ test("Panel: a drag is one splice to index, and it repaints", function()
   local pos
   for i, tag in ipairs(after) do if tag == moving then pos = i end end
   assertEqual(pos, 4, "the row landed at index 4 in one move, not three")
-  assertTrue(ctx._priList ~= list, "the repaint built a fresh controller")
+  -- LibKa0s#161: the repaint is the same pooled list binding its rows again, never a new one.
+  assertTrue(ctx._priList == list, "the repaint keeps the pooled list")
+  assertEqual(list:Stats().built, built, "and makes no row")
+  assertTrue(list:Stats().binds >= binds + #NS.Constants.AUCTION_KEYS, "it binds every row again")
 
   NS.AuctionPrice.IsProviderAvailable = savedAvail
   NS.Schema:Set("settings.auction.capture", savedCapture)
   homeTab(ctx)
 end)
 
-test("Panel: the reorder controller is canceled at the TOP of the page render", function()
-  -- options-ui-§18's shipped-bug lesson, and the single most common way this adoption goes wrong:
-  -- handles and boxes are pooled, and a controller released after ClearScroll is reclaiming chrome
-  -- from widgets that already belong to something else.
-  -- red under: moving cancelReorder below O.ClearScroll, or dropping it from renderGeneral.
+test("Panel: the pooled list outlives a render of another tab, its rows kept, and a drag is ended at the TOP", function()
+  -- LibKa0s#161: the rows, handles and boxes are the list's own frames on the session's host, so a
+  -- render of another tab (ClearScroll) cannot reclaim them, and coming back binds them again. The
+  -- render still ends a drag in flight before it clears the scroll.
+  -- red under: a list made per render (a frame leak per visit), rows lost on another tab's render, or
+  -- cancelReorder moved below O.ClearScroll.
   local ctx = ahTab()
   local list = ctx._priList
-  assertFalse(list.dead == true, "the live controller is not dead")
+  local built = list:Stats().built
   homeTab(ctx)                                    -- render another tab
-  assertTrue(list.dead == true, "the previous render's controller must have been canceled")
-  assertEqual(#list.handles, 0, "and its handles given back")
-  assertEqual(#list.boxes, 0, "and its boxes with them")
+  assertEqual(ctx._priList, nil, "off the page while another tab is drawn")
+  assertEqual(#list.frames, built, "its rows kept")
+  ahTab()
+  assertTrue(ctx._priList == list, "the same list back")
+  assertEqual(list:Stats().built, built, "no row made again")
+  assertEqual(boxed(list), #NS.Constants.AUCTION_KEYS, "every row boxed again")
+  homeTab(ctx)
 
   local src = Loader.readFile("settings/Panel.lua")
   local cancelAt = src:find("cancelReorder(ctx)", src:find("local function renderGeneral"), true)

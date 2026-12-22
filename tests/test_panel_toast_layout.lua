@@ -515,6 +515,19 @@ test("Layout tab: the list's remove control and a drag write the whole layout, o
   end)
 end)
 
+test("Layout tab: the element list is pooled, so a redraw binds its rows and makes none (LibKa0s#161)", function()
+  -- red under: a list or a row set made per redraw, or a redraw that binds the old slot's rows.
+  onLayout("main", K.ITEM, function(_, ctx)
+    local list = ctx._tlList
+    local made = list:Stats().built
+    redrawn(function() ctx._tlList.onMove(2, 1) end)
+    assertTrue(ctx._tlList == list, "the same list after the drag's redraw")
+    assertEqual(list:Stats().built, made, "no row made")
+    assertEqual(#list.rows, #stored().ITEM.slots.tl.elements, "one bound row an element")
+    redrawn(function() ctx._tlList.onMove(1, 2) end)
+  end)
+end)
+
 -- ── the inspector: the separator and the style ───────────────────────────────────────────────
 
 --- The widget labeled `label` in `widgets`, asserted present.

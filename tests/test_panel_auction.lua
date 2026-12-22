@@ -37,6 +37,13 @@ end
 
 --- Render the AH price tab under a provider-availability stub and a capture set, with the ⓘ
 --- textures recording their tint, and describe every row and the reorder controller.
+-- The pooled list's shown handles (LibKa0s#161: each row frame carries its own, hidden when inert).
+local function handlesShown(list)
+  local n = 0
+  for _, f in ipairs(list.frames) do if f:IsShown() and f.handle and f.handle:IsShown() then n = n + 1 end end
+  return n
+end
+
 local function paint(available, capture)
   local ctx = NS.Panel.general
   local savedAvail = NS.AuctionPrice.IsProviderAvailable
@@ -57,7 +64,7 @@ local function paint(available, capture)
     local lines = {}
     local list = ctx._priList
     lines[#lines + 1] = ("list boundary=%s rows=%d handles=%d"):format(tostring(list.boundary),
-      #list.rows, #list.handles)
+      #list.rows, handlesShown(list))
     for i, r in ipairs(ctx._priRows) do
       local p = r.info.__lastPoint and r.info:__lastPoint()
       lines[#lines + 1] = ("row%d tag=%s tick=%s addon=%s module=%s status=%s info.x=%s vc=%s check=%s disabled=%s ghost=%q")

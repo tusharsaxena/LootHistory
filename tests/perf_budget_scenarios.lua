@@ -100,7 +100,11 @@ local CEIL = {
   settingsGeneralFirstOpen   = { bytes = 499900, api = 15, frames = 12, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralCapture     = { bytes = 484500, api = 3, frames = 0, widgets = 44, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralFilters     = { bytes = 275900, api = 8, frames = 4, widgets = 14, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralAHprice     = { bytes = 1885000, api = 49, frames = 36, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- AH price and Tooltip Containers re-measured at the pooled reorder list (LibKa0s#161, IR-R-LootHistory):
+  -- the pool makes each row's handle and box once, with the row, where ReorderList took them per paint
+  -- (none on the harness's AH page, where no source collects); AH 1988737 bytes, 60 api, 47 frames, and
+  -- Containers 1379065, 34, 26. A repaint now makes no frame. Ceiling = measured + 2%.
+  settingsGeneralAHprice     = { bytes = 2028500, api = 61, frames = 48, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralInterface   = { bytes = 279200, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
   -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
@@ -108,7 +112,7 @@ local CEIL = {
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralKeybindings = { bytes = 257100, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsTooltipContainers  = { bytes = 1086300, api = 22, frames = 20, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsTooltipContainers  = { bytes = 1406700, api = 35, frames = 27, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsPresets      = { bytes = 455000, api = 3, frames = 0, widgets = 17, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsLayout       = { bytes = 1935500, api = 138, frames = 57, widgets = 64, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
