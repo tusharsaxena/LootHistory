@@ -822,6 +822,8 @@ if not Skin then
   function NS.SkinPaintAce() return false end
   function NS.SkinPaintAceTree() return 0 end
   NS.SkinOnRelease = releaseByCallback
+  -- No library, no title to lay again: the title keeps its one point.
+  function NS.SkinRelayTitle() return nil end
   -- No library, no Scope: the settings panel is never "ignored", and a panel paint is a plain one.
   function NS.SkinPanelIgnored() return false end
   NS.SkinPanelColor = NS.SkinColor
@@ -887,6 +889,14 @@ end
 function NS.SkinOnRelease(widget, fn)
   if type(Skin.OnRelease) ~= "function" then return releaseByCallback(widget, fn) end
   return Skin:OnRelease(widget, fn)
+end
+
+--- Lay a window title again after its text changed (Skin:RelayTitle, SkinPaintTitle 1, LibKa0s#140):
+--- the header bounded it against the bar's marks for the text it had then, and a longer text must end
+--- in an ellipsis before them. A no-op on an older library.
+function NS.SkinRelayTitle(fs)
+  if type(Skin.RelayTitle) ~= "function" then return nil end
+  return Skin:RelayTitle(fs)
 end
 
 function NS.SkinPanelIgnored()

@@ -1068,6 +1068,7 @@ function FD:Refresh()
     return self:Hide()
   end
   f.title:SetText(detailsTitle(f.ref, s))
+  if NS.SkinRelayTitle then NS.SkinRelayTitle(f.title) end   -- bounded again for its new text (LibKa0s#140)
   paintStrips(f, f.ref)
   self:LayoutDetails()
   bindTab(f, s)
@@ -1375,6 +1376,7 @@ function FD:RefreshSummary()
   end
   f.model = FD.SummaryModel(s)
   f.title:SetText(L["Session summary"] .. ": " .. (s.name ~= "" and s.name or L["Unknown"]))
+  if NS.SkinRelayTitle then NS.SkinRelayTitle(f.title) end
   paintStrips(f, f.ref)
   paintSummary(f, s, f.model)
   self:LayoutSummary()

@@ -177,6 +177,26 @@ test("FarmDetails: settings and close, not a companion; on WINDOW; the title nam
   end)
 end)
 
+test("FarmDetails: a title that changes is laid again, bounded against the marks (LibKa0s#140)", function()
+  -- The session name changes after the header laid the title, so each window asks the library to
+  -- lay it again (Skin:RelayTitle, SkinPaintTitle 1): a long name ends in an ellipsis before the
+  -- marks, a centered one stays centered. red under: a SetText of the title with no relay after it.
+  world(function()
+    local Sk = M.LibStub("LibKa0s-Skin-1.0")
+    local laid, real = {}, Sk.RelayTitle
+    Sk.RelayTitle = function(self, fs, ...) laid[fs] = true; return real(self, fs, ...) end
+    local ok, err = pcall(function()
+      local ref = save(mockFinished())
+      FD:Open(ref)
+      assertTrue(laid[dw().title], "the Details title laid again after its text")
+      FD:OpenSummary(ref)
+      assertTrue(laid[sw().title], "the summary title laid again after its text")
+    end)
+    Sk.RelayTitle = real
+    if not ok then error(err, 0) end
+  end)
+end)
+
 test("FarmDetails: seven tabs in order, Items first, Kills between Activity and Log, each tab its own list", function()
   world(function()
     FD:Open(save(mockFinished()))
