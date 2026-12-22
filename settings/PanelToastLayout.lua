@@ -23,7 +23,7 @@ local O = NS.Options
 --                      skill-up), the library's O.IconChooser under the preview, on the addon's one icon
 --                      browser (the Tooltip page's lease, TT.Lease), writing the type's `layout.icon`
 --                      (#43 F46); its clear puts the type's default (C.TOAST_KIND_ICON) back
---   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove; a click on a
+--   the INSPECTOR      the selected slot: its elements as a pooled reorder list (drag, remove; a click on a
 --                      row selects it, #52 F88), the selected element's editor under the list
 --                      (settings/PanelToastElement.lua, TEE.Draw), then the flow engine's controls
 --                      over path-less rows bound to the slot: Add element (every element placed in
@@ -332,7 +332,7 @@ function TLP.Remove(id)
   return ok
 end
 
---- One drag of the list (ReorderList's onMove): the element at `from` moves to `to`. Redraws.
+--- One drag of the list (the reorder pool's onMove): the element at `from` moves to `to`. Redraws.
 function TLP.Move(from, to)
   local ok = editSlot(function(layout, s)
     local id = s.elements[from]
@@ -599,8 +599,6 @@ if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() TLP
 -- ── the element list (options-ui-§18) ────────────────────────────────────────────────────────
 
 local ROW_H = 24
-local MAX_ROWS = 0
-for _, k in ipairs(KIND_ORDER) do MAX_ROWS = math.max(MAX_ROWS, #TL.ElementsFor(k)) end
 
 local function entryOf(kind, id)
   for _, e in ipairs(TL.ElementsFor(kind)) do
@@ -642,88 +640,97 @@ local function handleGutter()
   return (box and box.HANDLE_W) or 0
 end
 
---- Release the live reorder controller, if there is one: called at the top of every render of the
---- page, before any widget is made (options-ui-§18).
+--- End a drag in flight on the element list, and take it off the page (an empty slot draws none):
+--- called at the top of every render of the page. The pooled list itself is kept for the session
+--- (ctx._tlPool), so the next draw binds its rows again and makes no frame (LibKa0s#161).
 function TLP.Cancel(ctx)
   local list = ctx and ctx._tlList
   if ctx then ctx._tlList = nil end
   if list then list:Cancel() end
 end
 
-local function buildRows(hf)
-  local gutter, rows = handleGutter(), {}
-  for i = 1, MAX_ROWS do
-    local rf = CreateFrame("Frame", nil, hf)
-    rf:SetPoint("TOPLEFT", hf, "TOPLEFT", 0, -((i - 1) * ROW_H))
-    rf:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -((i - 1) * ROW_H))
-    rf:SetHeight(ROW_H)
-    local fs = rf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    fs:SetPoint("LEFT", rf, "LEFT", gutter + 4, 0)
-    fs:SetJustifyH("LEFT")
-    local r = { frame = rf, label = fs }
-    -- The selected element's wash (#52 F88), under the label.
-    r.wash = rf:CreateTexture(nil, "BACKGROUND")
-    r.wash:SetAllPoints(rf)
-    r.wash:Hide()
-    -- The row's tooltip: the element's name and its description (F37). The drag reads the cursor,
-    -- not the row's mouse, so a hover here never takes a drag from the handle.
-    rf:EnableMouse(true)
-    rf:SetScript("OnEnter", function()
-      if r.id then NS.Compat.ShowTextTooltip(rf, fullLabelOf(r.kind, r.id), descOf(r.kind, r.id)) end
-    end)
-    rf:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(rf) end)
-    -- A click on the row (not its handle, not its remove mark) opens the element's editor (#52 F88).
-    rf:SetScript("OnMouseUp", function() if r.id and not r.disabled then TLP.SelectElement(r.id) end end)
-    local x = CreateFrame("Button", nil, rf)
-    x:SetSize(14, 14)
-    x:SetPoint("RIGHT", rf, "RIGHT", -6, 0)
-    local tex = x:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
-    local art = NS.Icon and NS.Icon("close")
-    if art then tex:SetTexture(art) end
-    x.tex = tex
-    x:SetScript("OnClick", function() if r.id then TLP.Remove(r.id) end end)
-    x:SetScript("OnEnter", function()
-      NS.Compat.ShowTextTooltip(x, L["Remove"], L["Take this element out of the toast."])
-    end)
-    x:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(x) end)
-    r.remove = x
-    rows[i] = r
-  end
-  return rows
+-- One element row, dressed once on the pooled list's row frame `rf` (its create): the label, the
+-- selected wash, the row's tooltip and click, and the remove mark. bindRow fills it per element.
+local function makeRow(rf)
+  local gutter = handleGutter()
+  local fs = rf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  fs:SetPoint("LEFT", rf, "LEFT", gutter + 4, 0)
+  fs:SetJustifyH("LEFT")
+  local r = { frame = rf, label = fs }
+  -- The selected element's wash (#52 F88), under the label.
+  r.wash = rf:CreateTexture(nil, "BACKGROUND")
+  r.wash:SetAllPoints(rf)
+  r.wash:Hide()
+  -- The row's tooltip: the element's name and its description (F37). The drag reads the cursor,
+  -- not the row's mouse, so a hover here never takes a drag from the handle.
+  rf:EnableMouse(true)
+  rf:SetScript("OnEnter", function()
+    if r.id then NS.Compat.ShowTextTooltip(rf, fullLabelOf(r.kind, r.id), descOf(r.kind, r.id)) end
+  end)
+  rf:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(rf) end)
+  -- A click on the row (not its handle, not its remove mark) opens the element's editor (#52 F88).
+  rf:SetScript("OnMouseUp", function() if r.id and not r.disabled then TLP.SelectElement(r.id) end end)
+  local x = CreateFrame("Button", nil, rf)
+  x:SetSize(14, 14)
+  x:SetPoint("RIGHT", rf, "RIGHT", -6, 0)
+  local tex = x:CreateTexture(nil, "ARTWORK")
+  tex:SetAllPoints()
+  local art = NS.Icon and NS.Icon("close")
+  if art then tex:SetTexture(art) end
+  x.tex = tex
+  x:SetScript("OnClick", function() if r.id then TLP.Remove(r.id) end end)
+  x:SetScript("OnEnter", function()
+    NS.Compat.ShowTextTooltip(x, L["Remove"], L["Take this element out of the toast."])
+  end)
+  x:SetScript("OnLeave", function() NS.Compat.HideTooltipFor(x) end)
+  r.remove = x
+  return r
 end
 
---- Paint the selected slot's elements into the row slots and hand them to a new reorder controller.
-local function paintList(ctx, disabled)
-  local rows = ctx._tlRows
-  if not rows then return end
-  local kind = TLP.Kind()
-  local s = TLP.Layout(feed(), kind).slots[TLP.Slot()]
-  local picked = TLP.Element()
-  TLP.Cancel(ctx)
-  local list = NS.MakeReorderList{
+-- What the element list binds from: the slot's elements, the type, the picked element and the
+-- page's disabled state, set by paintList before each Refresh.
+local LIST = { kind = nil, elements = {}, picked = nil, disabled = false }
+
+-- Fill row `r` for element `i` of the slot; answers the pool's row spec (the handle, the ghost).
+local function bindRow(r, i)
+  local id, kind, disabled = LIST.elements[i], LIST.kind, LIST.disabled
+  r.id, r.kind, r.disabled = id, kind, disabled
+  r.selected = id ~= nil and id == LIST.picked or nil
+  r.wash:SetShown(r.selected == true and tint(r.wash, "list.sel"))
+  r.label:SetText(id and fullLabelOf(kind, id) or "")
+  paintText(r.label, disabled and "text.disabled" or "text.body")
+  r.remove:SetEnabled(not disabled)
+  r.remove.tex:SetVertexColor(NS.SkinPanelColor(disabled and "icon.dim" or "icon.hot"))
+  return { draggable = not disabled, ghostText = id and fullLabelOf(kind, id) or nil }
+end
+
+--- The session's pooled element list on host `hf` (LibKa0s#161), made on the first draw: one row a
+--- slot element, made once and bound again on every repaint. ctx._tlRows holds each row's cells, by
+--- slot, for the suites.
+local function ensureList(ctx, hf)
+  if ctx._tlPool then return ctx._tlPool end
+  local rows = ctx._tlRows or {}
+  ctx._tlRows = rows
+  ctx._tlPool = NS.MakeReorderPool and NS.MakeReorderPool(hf, {
     stride = ROW_H,
     handleTooltip = L["Drag to reorder"],
+    count = function() return #LIST.elements end,
+    create = function(row) row.r = makeRow(row); rows[row.slot] = row.r end,
+    bind = function(row, i) return bindRow(row.r, i) end,
     onMove = function(from, to) TLP.Move(from, to) end,
-  }
+  }) or nil
+  return ctx._tlPool
+end
+
+--- Paint the selected slot's elements into the pooled list's rows: its rows bound again, no frame
+--- made (LibKa0s#161). Answers the element count.
+local function paintList(ctx, disabled)
+  local list = ctx._tlPool
+  if not list then return end
+  local s = TLP.Layout(feed(), TLP.Kind()).slots[TLP.Slot()]
+  LIST.kind, LIST.elements, LIST.picked, LIST.disabled = TLP.Kind(), s.elements, TLP.Element(), disabled and true or false
+  list:Refresh()
   ctx._tlList = list
-  for i, r in ipairs(rows) do
-    local id = s.elements[i]
-    r.id, r.kind, r.disabled = id, kind, disabled
-    r.selected = id ~= nil and id == picked or nil
-    r.wash:SetShown(r.selected == true and tint(r.wash, "list.sel"))
-    if id then
-      r.label:SetText(fullLabelOf(kind, id))
-      paintText(r.label, disabled and "text.disabled" or "text.body")
-      r.remove:SetEnabled(not disabled)
-      r.remove.tex:SetVertexColor(NS.SkinPanelColor(disabled and "icon.dim" or "icon.hot"))
-      r.frame:Show()
-      if list then list:AddRow(r.frame, { draggable = not disabled, ghostText = fullLabelOf(kind, id) }) end
-    else
-      r.frame:Hide()
-    end
-  end
-  if list then list:Finish(ctx._tlListHost) end
   return #s.elements
 end
 
@@ -1109,7 +1116,7 @@ local function drawList(ctx, scroll, disabled)
   -- every row after it (Add element, the slot's rows, Copy and reset) resolving nowhere, undrawn.
   if n == 0 then TLP.Cancel(ctx); return end
   local hf, placeholder = hosted(ctx, scroll, "_tlListHost", n * ROW_H)
-  if not ctx._tlRows then ctx._tlRows = buildRows(hf) end
+  ensureList(ctx, hf)
   placeholder:SetHeight(n * ROW_H)
   paintList(ctx, disabled)
 end

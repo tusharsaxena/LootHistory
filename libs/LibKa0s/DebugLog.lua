@@ -53,7 +53,10 @@ if not widgets or (widgets.MINOR or 0) < NEEDS_WIDGETS then return end
 -- frame (DebugLogDiagnostics.lua), so the status line names the lines still to come
 -- (REPORT_FILLING), Clear stops the fill and Copy writes it whole first, through the instance's
 -- private __statusNote, __dropReport and __flushReport.
-local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 26
+-- Minor 27 (IR-LK-154 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#154): the
+-- string DIAG_QUEUED, the diagnostics report's chat line while a stepped report still has lines to
+-- come (DebugLogDiagnostics minor 19 steps RunDiagnostics on a `stepReports` console). No member change.
+local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 27
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -159,6 +162,9 @@ lib.STRINGS = {
   -- like every string here; the report BODY is English diagnostic text and never goes through `L`.
   DIAG_WRITTEN     = "Diagnostic report written to the debug console: %d lines. " ..
     "Use Copy to share it.",
+  -- The same while a stepped diagnostics report still has lines to come (minor 27, LibKa0s#154,
+  -- DebugLogDiagnostics.lua minor 19): the lines written now, then the lines still to come.
+  DIAG_QUEUED      = "Diagnostics: %d lines written, %d to come",
   -- The one chat line `D:Report` prints (minor 23, DebugLogDiagnostics.lua minor 11): the report's
   -- title, then the lines written, its header included. The same shape as DIAG_WRITTEN's.
   REPORT_WRITTEN   = "%s: %d lines written to the debug console. Use Copy to share it.",

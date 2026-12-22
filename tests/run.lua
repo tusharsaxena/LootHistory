@@ -106,7 +106,7 @@ local SUITES = {
   "test_fade",
   -- The History test mode's switch, peeled out of test_browsertable (LH-105): straight after it.
   "test_browsertable_testmode",
-  "test_export", "test_debuglog",
+  "test_export", "test_export_step", "test_debuglog",
   -- Frame layering (frame-layering, item 030): the LAYERS table and where each own frame sits.
   -- Builds its own layer-recording instance, so its slot is free.
   "test_layers",

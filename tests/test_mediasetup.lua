@@ -224,17 +224,18 @@ test("MediaSetup: NS.IconMarkup splices the extensionless path and never answers
 end)
 
 test("MediaSetup: NS.IconTextureMarkup draws an item icon trimmed, untinted, and never a catalog name", function()
-  -- #34b, D29: the holdings tooltip's marks are Blizzard item icons. The trimmed texcoords (4-60 of 64)
-  -- keep the item border off the line; a texture id draws as well as a path; a non-texture draws the
-  -- fallback. red under: the untrimmed short form, a vertex tint, or a nil icon spliced bare.
+  -- #34b, D29: the holdings tooltip's marks are Blizzard item icons. The library's crop (W.IconText,
+  -- exactly 8..92 of 100, Core's ICON_CROP 0.08; skinning-§11, IR-R-LootHistory) keeps the item border
+  -- off the line; a texture id draws as well as a path; a non-texture draws the fallback. red under:
+  -- the untrimmed short form, the old 4-60 of 64 hand-written crop, a vertex tint, or a nil icon spliced bare.
   local FB = "Interface\\Icons\\INV_Misc_QuestionMark"
   assertEqual(NS.IconTextureMarkup("Interface\\Icons\\INV_Box_02", FB, 12),
-    "|TInterface\\Icons\\INV_Box_02:12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup("", FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup(0, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
-  assertEqual(NS.IconTextureMarkup({}, FB, 12), "|T" .. FB .. ":12:12:0:0:64:64:4:60:4:60|t")
+    "|TInterface\\Icons\\INV_Box_02:12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup("", FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup(0, FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
+  assertEqual(NS.IconTextureMarkup({}, FB, 12), "|T" .. FB .. ":12:12:0:0:100:100:8:92:8:92|t")
 end)
 
 -- ---------------------------------------------------------------------------
@@ -254,4 +255,23 @@ test("MediaSetup: with no library there is no art and no face, and that is not a
   assertEqual(ns.Constants.FONT_MONO, mocks.STANDARD_TEXT_FONT)
   assertEqual(ns.IconMarkup("lock", "Interface\\Buttons\\WHITE8X8"),
     "|TInterface\\Buttons\\WHITE8X8:0|t")
+end)
+
+test("MediaSetup: with no Widgets library an item icon is still cropped by Core's ICON_CROP, never a literal", function()
+  -- skinning-§11, anti-pattern #140 (IR-R-LootHistory review fix): the fallback reads the crop from
+  -- Core (feature-detected, 0.08 when Core is older than v1.138.0, docs/api/README.md *Icon art*), so
+  -- no hand-written `|T` crop sits in the tree. Proved with a Core whose crop is 0.10: red under the
+  -- old literal 8:92.
+  local mocks = dofile("tests/wow_mock.lua")()
+  local ns = {}
+  Loader.loadAll(Loader.tocFiles("LootHistory.toc"), ns, mocks)
+  local FB = "Interface\\Icons\\INV_Misc_QuestionMark"
+  assertEqual(ns.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:100:100:8:92:8:92|t",
+    "no Core either: the documented 0.08 stands in")
+  mocks.LibStub = function(major)
+    if major == "LibKa0s-Core-1.0" then return { ICON_CROP = 0.10 } end
+    return nil
+  end
+  assertEqual(ns.IconTextureMarkup(133784, FB, 10), "|T133784:10:10:0:0:100:100:10:90:10:90|t")
+  assertEqual(ns.IconTextureMarkup(nil, FB), "|T" .. FB .. ":0:0:0:0:100:100:10:90:10:90|t")
 end)

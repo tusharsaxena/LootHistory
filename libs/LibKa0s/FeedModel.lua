@@ -44,11 +44,14 @@
 -- Minor 8 (Loot History, plan 2026-12-07 K1): style glowThickness (whole UI units, GLOW_THICKNESS_MIN..
 -- GLOW_THICKNESS_MAX, default GLOW_THICKNESS 2) and glowIntensity (the breath's peak alpha, 0..1,
 -- default GLOW_INTENSITY 0.7). The defaults are the old glow.
+-- Minor 9 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10 and R11): ICON_ZOOM, the iconZoom
+-- default, is Core's ICON_CROP (0.08), where it was 0.07. A stored iconZoom keeps its value here; the
+-- row floors game icon art at the crop when it draws (FeedRow minor 9), so nothing saved is rewritten.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 8
+local MODEL_MINOR = 9
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -149,7 +152,9 @@ M.BAR_COLOR = { 1, 1, 1, 1 }
 M.GLOW_COLOR = { 1, 0.82, 0, 1 }
 M.BAR_TRACK_COLOR = { 0, 0, 0, 0.5 }   -- the Default skin's own `bar.bg`
 M.ICON_BORDER_COLOR = { 0, 0, 0, 1 }   -- the icon's own edge off the skin: black, the HUD's
-M.ICON_ZOOM, M.ICON_ZOOM_MAX = 0.07, 0.3   -- the icon's crop on every side
+-- The icon's crop on every side: Core's ICON_CROP (CoreIcon.lua, 0.08; 0.08 itself under a Core without it).
+local coreLib = LibStub("LibKa0s-Core-1.0", true)
+M.ICON_ZOOM, M.ICON_ZOOM_MAX = coreLib and tonumber(coreLib.ICON_CROP) or 0.08, 0.3
 M.BAR_HEIGHT, M.BAR_HEIGHT_MIN, M.BAR_HEIGHT_MAX = 2, 1, 12   -- px
 M.GLOW_THICKNESS, M.GLOW_THICKNESS_MIN, M.GLOW_THICKNESS_MAX = 2, 1, 4   -- whole UI units, unsnapped (minor 8)
 M.GLOW_INTENSITY = 0.7   -- the glow's breath at its peak, an alpha (minor 8)

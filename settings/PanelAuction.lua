@@ -20,11 +20,11 @@ local acquire, runRebuilders = P._acquire, P._runRebuilders
 -- ── WHAT R6 CHANGED, AND WHAT IT DELIBERATELY DID NOT ─────────────────────────────────────────
 --
 -- The ▲▼ arrows are gone (anti-pattern #75, options-ui-§18): the cascade is dragged now, through
--- LibKa0s-Widgets-1.0's shared ReorderList. That needed a REAL FRAME per row — the widget anchors
--- its handle to it, fades it to 0.35 while it is carried, and draws the bounded box behind it — so
--- each slot is a Frame with its FontStrings parented to it instead of eleven sets of regions on one
--- host. THE POOLING IS UNCHANGED: the slots are still created once and repainted in place, which is
--- the whole reason this page does not freeze the client.
+-- LibKa0s-Widgets-1.0's pooled reorder list (ReorderPool, LibKa0s#161; ReorderList before it). The
+-- list owns a REAL FRAME per row — it anchors its handle to it, fades it to 0.35 while it is carried,
+-- and draws the bounded box behind it — and each row's FontStrings are parented to it instead of
+-- eleven sets of regions on one host. THE POOLING IS UNCHANGED: the rows are still created once and
+-- repainted in place, which is the whole reason this page does not freeze the client.
 --
 -- The host draws NO row background and NO row border. The library owns both now, and a host copy
 -- beside them is double chrome (options-ui-§18). It never had one, so there was nothing to delete.
@@ -166,15 +166,11 @@ local function tipScripts(btn, getTitle, getBody)
   btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
---- Release the live reorder controller, if there is one.
----
---- CALLED AT THE TOP OF THE PAGE RENDER, before the first widget is created — not merely before the
---- list is rebuilt. Handles and row boxes are POOLED, and releasing one is what takes it off the
---- host frame it was parented to; that frame goes back to AceGUI's pool the moment ClearScroll runs,
---- so a Cancel that ran afterwards would be reclaiming chrome from a widget that already belongs to
---- something else. This is the single most common way an adoption of this widget goes wrong
---- (options-ui-§18), so it is a named function called from exactly two places rather than a line
---- someone can move.
+--- End a drag in flight on the price list and take it off the page, at the top of the page render and
+--- at the stand-down. The list is the pooled one (LibKa0s#161, ctx._priPool): its rows, handles and
+--- boxes are its own frames on the session's host, never AceGUI's, so a render's ClearScroll cannot
+--- reclaim them and this is no longer the ordering rule ReorderList's controller needed
+--- (options-ui-§18); the list is kept, and the next paint binds its rows again.
 local function cancelReorder(ctx)
   local list = ctx._priList
   ctx._priList = nil
@@ -238,54 +234,26 @@ local function paintAuctionRow(r, tag, capture)
   r.check:SetDisabled(not avail)
 end
 
--- Re-partition the tags into three groups and repaint the reused row slots. Only the Collecting
+-- What the pooled list binds from, set by readPartition before each Refresh: the tags in display
+-- order, the capture map and the Collecting group (display slots 1..#collecting).
+local PART = { order = {}, capture = {}, collecting = {} }
+local function readPartition()
+  local capture = NS.db.profile.settings.auction.capture or {}
+  PART.order, PART.collecting = partitionTags(NS.AuctionPrice:ReconcilePriority(), capture)
+  PART.capture = capture
+end
+
+-- Re-partition the tags into three groups and repaint the pooled list's rows. Only the Collecting
 -- group (top) is draggable, and `boundary` is what stops a drag leaving it. The partition, the row
 -- paint and the status cell are the helpers above (GI-LH-02: this was one function at CCN 36 once
--- lizard could see it); tests/test_panel_auction.lua pins every row's paint.
+-- lizard could see it); tests/test_panel_auction.lua pins every row's paint. The list is the
+-- session's (LibKa0s#161): a repaint binds its rows again and makes no frame.
 local function refreshAuctionTable(ctx)
-  local rows = ctx._priRows
-  if not rows then return end
-  local hf = ctx._priHost
-  local priority = NS.AuctionPrice:ReconcilePriority()
-  local capture = NS.db.profile.settings.auction.capture or {}
-  local order, collecting = partitionTags(priority, capture)
-  local nActive = #collecting
-
-  -- A repaint is a NEW controller: it holds the rows of the pass that built it (the library says so
-  -- in as many words), and the old one is describing a partition that no longer exists. Safe here
-  -- without the top-of-render rule above, because a repaint creates no AceGUI widget and releases
-  -- none — the handles go back to the pool and come straight out of it again.
-  cancelReorder(ctx)
-  local list = NS.MakeReorderList{
-    stride   = AROW_H,
-    boundary = nActive,
-    handleTooltip = "Drag to re-rank",
-    -- ONE WRITE, not a run of adjacent swaps. `from`/`to` are display indices, and the collecting
-    -- group occupies display slots 1..nActive, so they are indices into `collecting` directly.
-    onMove = function(from, to)
-      NS.AuctionPrice:MovePriorityWithin(collecting, from, to)
-      runRebuilders(ctx)
-    end,
-  }
+  local list = ctx._priPool
+  if not list then return end
+  readPartition()
+  list:Refresh()
   ctx._priList = list
-
-  for i, tag in ipairs(order) do
-    local r = rows[i]
-    paintAuctionRow(r, tag, capture)
-
-    -- Registered in DISPLAY order, every row, draggable or not: an inert row is still a place a drag
-    -- can LAND, still counts for the index arithmetic, and still wants the bounded box — a stack
-    -- where only some rows have an edge reads as a rendering fault rather than as a rule.
-    if list then
-      list:AddRow(r.frame, {
-        draggable = i <= nActive,
-        dimmed    = i > nActive,
-        ghostText = providerNameOf(tag) .. " — " .. dataLabelOf(tag),
-      })
-    end
-  end
-
-  if list then list:Finish(hf) end
 end
 
 -- The context whose host holds the table: one per session (the host is built once and parked).
@@ -310,6 +278,56 @@ local function repaintAuctionTable()
   end
 end
 if NS.Skin then NS.Skin.OnLooksChanged(repaintAuctionTable) end
+
+-- One price source's row, made once on the pooled list's row frame `rf` (its create, LibKa0s#161):
+-- FontStrings for the text cells, the ⓘ and an AceGUI checkbox parented to the ROW (never a scroll
+-- child, so ClearScroll cannot reclaim it). paintAuctionRow fills it for a tag on every bind.
+local function makeAuctionRow(ctx, rf)
+  local gutter = handleGutter()
+  local r = { frame = rf, _gutter = gutter }
+
+  -- The text cells take their face and color from paintAuctionRow (paintText); the tick column
+  -- holds only an inline texture, so its face sets nothing a player sees.
+  local function fs(x)
+    local f = rf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    f:SetPoint("LEFT", rf, "LEFT", gutter + x, 0); f:SetJustifyH("LEFT"); return f
+  end
+  r.tick = fs(ACOL.tick); r.addon = fs(ACOL.addon)
+  r.module = fs(ACOL.module); r.status = fs(ACOL.status)
+
+  local info = CreateFrame("Button", nil, rf)
+  info:SetSize(16, 16)
+  info:SetPoint("LEFT", rf, "LEFT", gutter + ACOL.module, 0)   -- repositioned per row
+  local itex = info:CreateTexture(nil, "ARTWORK"); itex:SetAllPoints()
+  -- White catalog art is what the per-row SetVertexColor below wants: it dims the mark to 0.55
+  -- for an inactive row, and a multiply only reads as "dimmed" against white.
+  itex:SetTexture((NS.Icon and NS.Icon("info")) or INFO_ICON)
+  info.tex = itex; r.info = info
+  tipScripts(info, function() return (keyMetaOf(r._tag or "")) end,
+                   function() return (select(2, keyMetaOf(r._tag or ""))) end)
+
+  -- AceGUI CheckBox (the standard gold-tick control used across the panel) rather than a raw
+  -- UICheckButtonTemplate — the template left a scaling artifact at this size. Parented to the
+  -- ROW, never added as a scroll child, so ClearScroll cannot reclaim it either.
+  local cb = acquire("CheckBox")
+  cb:SetLabel("")
+  cb.frame:SetParent(rf); cb.frame:ClearAllPoints()
+  cb.frame:SetPoint("LEFT", rf, "LEFT", gutter + ACOL.enabled, 0); cb.frame:SetWidth(26)
+  cb.frame:Show()
+  cb:SetCallback("OnValueChanged", function(_, _, val)
+    local tag = r._tag
+    if not tag then return end
+    local src = NS.Schema:Get("settings.auction.capture") or {}
+    local c = {}
+    for k, v in pairs(src) do c[k] = v end
+    c[tag] = val or nil
+    NS.Schema:Set("settings.auction.capture", c)
+    runRebuilders(ctx)
+  end)
+  r.check = cb
+
+  return r
+end
 
 -- Build the unified AH price table: gold left-aligned column headers and 11 reusable row slots (one
 -- per known price source). Slots + their frames are created ONCE here; refreshAuctionTable repaints
@@ -374,59 +392,37 @@ local function buildAuctionTable(ctx)
     header(ACOL.addon, "Addon"); header(ACOL.module, "Price module")
     header(ACOL.enabled, "On"); header(ACOL.status, "Status")
 
-    -- Reusable row slots (created once). Each is a real Frame, because that is what ReorderList
-    -- anchors its handle and its bounded box to and what it fades while the row is carried; the
-    -- cells inside it are FontStrings plus the ⓘ and an AceGUI checkbox.
+    -- The rows are the pooled list's (LibKa0s#161): its own frames, a stride apart, each dressed once
+    -- by makeAuctionRow and bound to a tag on every repaint. Its frame sits under the header band.
+    readPartition()
     local rows = {}
-    for i = 1, N do
-      local rf = CreateFrame("Frame", nil, hf)
-      rf:SetPoint("TOPLEFT",  hf, "TOPLEFT",  0, -(AHEAD_H + (i - 1) * AROW_H))
-      rf:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -(AHEAD_H + (i - 1) * AROW_H))
-      rf:SetHeight(AROW_H)
-      local r = { frame = rf, _gutter = gutter }
-
-      -- The text cells take their face and color from paintAuctionRow (paintText); the tick column
-      -- holds only an inline texture, so its face sets nothing a player sees.
-      local function fs(x)
-        local f = rf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        f:SetPoint("LEFT", rf, "LEFT", gutter + x, 0); f:SetJustifyH("LEFT"); return f
-      end
-      r.tick = fs(ACOL.tick); r.addon = fs(ACOL.addon)
-      r.module = fs(ACOL.module); r.status = fs(ACOL.status)
-
-      local info = CreateFrame("Button", nil, rf)
-      info:SetSize(16, 16)
-      info:SetPoint("LEFT", rf, "LEFT", gutter + ACOL.module, 0)   -- repositioned per row
-      local itex = info:CreateTexture(nil, "ARTWORK"); itex:SetAllPoints()
-      -- White catalog art is what the per-row SetVertexColor below wants: it dims the mark to 0.55
-      -- for an inactive row, and a multiply only reads as "dimmed" against white.
-      itex:SetTexture((NS.Icon and NS.Icon("info")) or INFO_ICON)
-      info.tex = itex; r.info = info
-      tipScripts(info, function() return (keyMetaOf(r._tag or "")) end,
-                       function() return (select(2, keyMetaOf(r._tag or ""))) end)
-
-      -- AceGUI CheckBox (the standard gold-tick control used across the panel) rather than a raw
-      -- UICheckButtonTemplate — the template left a scaling artifact at this size. Parented to the
-      -- ROW, never added as a scroll child, so ClearScroll cannot reclaim it either.
-      local cb = acquire("CheckBox")
-      cb:SetLabel("")
-      cb.frame:SetParent(rf); cb.frame:ClearAllPoints()
-      cb.frame:SetPoint("LEFT", rf, "LEFT", gutter + ACOL.enabled, 0); cb.frame:SetWidth(26)
-      cb.frame:Show()
-      cb:SetCallback("OnValueChanged", function(_, _, val)
-        local tag = r._tag
-        if not tag then return end
-        local src = NS.Schema:Get("settings.auction.capture") or {}
-        local c = {}
-        for k, v in pairs(src) do c[k] = v end
-        c[tag] = val or nil
-        NS.Schema:Set("settings.auction.capture", c)
+    local list = NS.MakeReorderPool and NS.MakeReorderPool(hf, {
+      stride   = AROW_H,
+      handleTooltip = "Drag to re-rank",
+      count    = function() return #PART.order end,
+      boundary = function() return #PART.collecting end,
+      create   = function(row) row.r = makeAuctionRow(ctx, row); rows[row.slot] = row.r end,
+      -- Every row is bound, draggable or not: an inert row is still a place a drag can LAND, still
+      -- counts for the index arithmetic, and still wants the bounded box.
+      bind = function(row, i)
+        local tag, nActive = PART.order[i], #PART.collecting
+        paintAuctionRow(row.r, tag, PART.capture)
+        return { draggable = i <= nActive, dimmed = i > nActive,
+                 ghostText = providerNameOf(tag) .. " \226\128\148 " .. dataLabelOf(tag) }
+      end,
+      -- ONE WRITE, not a run of adjacent swaps. `from`/`to` are display indices, and the collecting
+      -- group occupies display slots 1..#collecting, so they are indices into it directly.
+      onMove = function(from, to)
+        NS.AuctionPrice:MovePriorityWithin(PART.collecting, from, to)
         runRebuilders(ctx)
-      end)
-      r.check = cb
-
-      rows[i] = r
+      end,
+    }) or nil
+    if list then
+      list.frame:ClearAllPoints()
+      list.frame:SetPoint("TOPLEFT", hf, "TOPLEFT", 0, -AHEAD_H)
+      list.frame:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -AHEAD_H)
     end
+    ctx._priPool = list
     ctx._priRows = rows
   end
 

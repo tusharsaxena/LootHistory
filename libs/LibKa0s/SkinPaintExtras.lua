@@ -41,7 +41,13 @@ if lib.__paintShellMinor ~= lib.MINOR or not lib.__P then return end   -- no hel
 -- Minor 19 (FU-L2 of Ka0sAddonsCommonTasks docs/2026-11-06-FOLLOWUPS_V1_91): the HUD's shared looks moved,
 -- unchanged, to SkinPaintHud.lua, and AceConfigDialog's confirmation box to SkinAceConfirm.lua
 -- (layout-§1). No member and no behavior changes.
-local EXTRAS_MINOR = 19
+-- Minor 20 (IR-LK-140 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#140): the
+-- header title and a placed title bar's text are laid by SkinPaintTitle.lua's P.layTitle, bounded
+-- against the controls on both sides, one line, a CENTER title sliding LEFT when it does not fit;
+-- without that file, the one point they always had. Then (IR-LK-143, LibKa0s#143 item 2, the same
+-- unreleased minor): S.Font takes a role in the color's place, `S.Font(fs, "title")`, the title's
+-- face and size without its color.
+local EXTRAS_MINOR = 20
 if lib.__extrasMinor and lib.__extrasMinor >= EXTRAS_MINOR
   and lib.__extrasShellMinor == lib.MINOR then return end
 lib.__extrasMinor      = EXTRAS_MINOR
@@ -116,12 +122,20 @@ local function anchorTitle(anchor, fs, align, left, right)
   fs:SetPoint(align, anchor, align, x, 0)
 end
 
-local function place(bar, fs, T, spec)
+--- A title on `anchor` by `align`, bounded against the controls `left` and `right` px in (minor 20,
+--- SkinPaintTitle.lua's P.layTitle), else the one point. Answers the alignment it took.
+local function layTitle(rec, anchor, fs, align, left, right)
+  if P.layTitle then return (P.layTitle(rec, anchor, fs, align, left, right)) end
+  anchorTitle(anchor, fs, align, left, right)
+  return align
+end
+
+local function place(rec, bar, fs, T, spec)
   if T["title.height"] then bar:SetHeight(T["title.height"]) end
   local align = T["title.align"]
-  if not (fs and align) then return end
+  if not (fs and align) then return nil end
   local reserve = type(spec) == "table" and spec or {}
-  anchorTitle(bar, fs, align, reserve.left, reserve.right)
+  return layTitle(rec, bar, fs, align, reserve.left, reserve.right)
 end
 
 --- S.TitleBar(bar, opts): a title bar. Its fill is `title.bg` (or the `title.bgTop` / `bgBottom`
@@ -129,8 +143,9 @@ end
 --- `bar.title` / `bar.text`) takes `title.text`, the title font and `title.align`, every one given
 --- back by P.unpaint (the alignment since SkinPaint minor 12). `opts.place` (minor 11), true or
 --- `{ left, right }`, the px a LEFT or RIGHT title stays clear of for the bar's controls (default 8),
---- gives a hand-built bar `title.height` and anchors its text by `title.align`; that is geometry,
---- so P.unpaint leaves it. Draws no Media icon.
+--- gives a hand-built bar `title.height` and anchors its text by `title.align`, bounded against the
+--- far side too from minor 20 (S.Header's title rule); that is geometry, so P.unpaint leaves it.
+--- Draws no Media icon.
 prim.TitleBar = function(owner, bar, opts)
   if type(bar) ~= "table" then return end
   local rec = P.track(owner, bar, "TitleBar", opts)
@@ -138,11 +153,11 @@ prim.TitleBar = function(owner, bar, opts)
   local T = P.T(owner)
   P.box(rec, bar, T, TITLE, opts)
   local fs = textOf(bar, opts, "text", { "title", "text" })
-  if opts.place then place(bar, fs, T, opts.place) end
+  local placed = opts.place and place(rec, bar, fs, T, opts.place) or nil
   if not fs then return end
   P.tint(rec, fs, T, "title.text")
   P.font(owner, rec, fs, "title")
-  justify(rec, fs, T["title.align"])
+  justify(rec, fs, placed or T["title.align"])
 end
 
 -- ── the band and the header (minor 17) ───────────────────────────────────────────────────────
@@ -239,20 +254,21 @@ local function layBars(band, bars)
 end
 
 --- `spec.title` on the band by `spec.align`, else `title.align`, clear of the controls that reach
---- `left` and `right` in from its edges (`spec.inset` with none), and justified to it.
+--- `left` and `right` in from its edges (`spec.inset` with none), and justified to it. From minor 20
+--- bounded on both sides, one line; a CENTER title that does not fit slides LEFT (SkinPaintTitle.lua).
 local function headerTitle(rec, band, T, spec, left, right, gap)
   local fs = spec.title
   if not P.isFS(fs) then return end
   local align = spec.align or T["title.align"] or "CENTER"
-  anchorTitle(band, fs, align, left > 0 and left + gap or spec.inset, right > 0 and right + gap or spec.inset)
+  align = layTitle(rec, band, fs, align, left > 0 and left + gap or spec.inset, right > 0 and right + gap or spec.inset)
   justify(rec, fs, align)
 end
 
 --- S.Header(frame, spec): a window's header on its band (S.Band). `spec.right` and `spec.left` are its
 --- controls, outermost first, each anchored RIGHT or LEFT to the band at y 0, `spec.pad` (6) in and
 --- `spec.gap` (4) apart, an entry `{ frame, width, x }` naming its own; `spec.title` is anchored by
---- `spec.align`, else `title.align`, clear of the controls on its side (8 px with none), and justified
---- to it; `spec.bars` (drag strips) take the band's whole rect. Every child is vertically centered on
+--- `spec.align`, else `title.align`, clear of the controls on both sides (8 px with none), one line,
+--- a CENTER title sliding LEFT when it does not fit (minor 20), and justified to it; `spec.bars` (drag strips) take the band's whole rect. Every child is vertically centered on
 --- the band's geometric middle in every skin, and the call is recorded, so a switch places it again.
 --- Geometry only: P.unpaint leaves the anchors and gives back the justification. Draws nothing.
 prim.Header = function(owner, frame, spec)
@@ -729,11 +745,21 @@ prim.Text = function(owner, fs, role, opts)
   P.font(owner, rec, fs, TEXT_FONT[role] or "body")
 end
 
+-- The roles S.Font names (minor 20, LibKa0s#143 item 2): a face and a size, never a color.
+local FONT_ROLES = { body = "body", title = "title" }
+
 --- S.Font(fs, r, g, b): the skin's body font on `fs`, and the color when one is given.
-prim.Font = function(owner, fs, r, g, b)
+--- S.Font(fs, role[, r, g, b]) (minor 20, LibKa0s#143 item 2): a string in the color's place is a
+--- role, "title" or "body" (any other string draws as "body"): that role's face and size, scaled
+--- from the string's own size as every skinned string is, and the color after it only when one is
+--- given. So "title" is the title's face and size without the title color, which S.Text(fs, "title")
+--- would paint. Recorded, so a skin switch replays the role; Ignore fonts reaches it through P.font.
+prim.Font = function(owner, fs, r, g, b, x)
   if type(fs) ~= "table" then return end
-  local rec = P.track(owner, fs, "Font", r, g, b)
-  P.font(owner, rec, fs, "body")
+  local rec = P.track(owner, fs, "Font", r, g, b, x)
+  local role = "body"
+  if type(r) == "string" then role, r, g, b = FONT_ROLES[r] or "body", g, b, x end
+  P.font(owner, rec, fs, role)
   if type(r) == "number" and type(fs.SetTextColor) == "function" then fs:SetTextColor(r, g, b) end
 end
 

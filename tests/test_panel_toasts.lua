@@ -70,6 +70,18 @@ local function onPage(fid, tab, fn)
   if not ok then error(err, 0) end
 end
 
+--- Watch the rows a tab draws: `onRows(ctx, rows)` for each draw. From LibKa0s v1.138.0 (OptionsTabbed 5,
+--- LibKa0s#160) a schema tab draws through the flow cursor (O.__FlowCursor) rather than O.RenderRows, so
+--- both are watched. Answers the restore.
+local function watchRows(onRows)
+  local savedRender, savedCursor = O.RenderRows, O.__FlowCursor
+  O.RenderRows = function(ctx, rows, ...) onRows(ctx, rows); return savedRender(ctx, rows, ...) end
+  if savedCursor then
+    O.__FlowCursor = function(ctx, rows, ...) onRows(ctx, rows); return savedCursor(ctx, rows, ...) end
+  end
+  return function() O.RenderRows, O.__FlowCursor = savedRender, savedCursor end
+end
+
 local function feedRows(fid)
   local out = {}
   for _, row in ipairs(NS.Schema.Schema) do
@@ -163,12 +175,8 @@ end)
 
 test("Toasts page: picking a feed keeps the tab and filters the rows to that feed", function()
   local seen
-  local saved = O.RenderRows
   -- The schema's rows only: a host tab's path-less rows are not the filter's.
-  O.RenderRows = function(ctx, rows, ...)
-    if rows[1] and rows[1].path then seen = rows end
-    return saved(ctx, rows, ...)
-  end
+  local restore = watchRows(function(_, rows) if rows[1] and rows[1].path then seen = rows end end)
   local ok, err = pcall(onPage, "main", "Style", function(_, ctx)
     TP.Select("progress")
     assertEqual(ctx.activeTab, "Style", "a feed pick keeps the tab (options-ui-§14)")
@@ -189,7 +197,7 @@ test("Toasts page: picking a feed keeps the tab and filters the rows to that fee
     assertFalse(TP.Select("nosuch"), "an unknown feed is refused")
     assertEqual(TP.Selected(), "extra")
   end)
-  O.RenderRows = saved
+  restore()
   if not ok then error(err, 0) end
 end)
 
@@ -288,8 +296,7 @@ test("Toasts rows: forever shows the Appearances kind row; the rows follow toast
     assertTrue(row.clients == C.FEATURE_CLIENTS.toastAppearances, leaf .. " is declared on toastAppearances")
   end
   local seen
-  local saved = O.RenderRows
-  O.RenderRows = function(ctx, rows, ...) seen = rows; return saved(ctx, rows, ...) end
+  local restore = watchRows(function(_, rows) seen = rows end)
   local ok, err = pcall(onPage, "main", "Behavior", function()
     local found = false
     for _, row in ipairs(seen or {}) do
@@ -297,7 +304,7 @@ test("Toasts rows: forever shows the Appearances kind row; the rows follow toast
     end
     assertTrue(found, "drawn on both clients, WoW Forever too")
   end)
-  O.RenderRows = saved
+  restore()
   if not ok then error(err, 0) end
 end)
 
@@ -598,8 +605,11 @@ test("Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity
     if row.subgroup == "Size" then assertTrue(row.path ~= P .. "iconSize", "Icon size moved off Size") end
   end
   local zoom, alpha = NS.Schema:FindRow(P .. "iconZoom"), NS.Schema:FindRow(P .. "iconAlpha")
-  assertEqual(zoom.min, 0); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01); assertTrue(zoom.isPercent)
-  assertEqual(zoom.default, 0.07, "today's crop"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
+  -- skinning-§11, R11 (IR-R-LootHistory): the default is the library's crop, 0.08, and the slider's
+  -- floor shows it: game icon art never draws looser (the Feed floors a stored 0.07 at draw time).
+  assertEqual(zoom.min, 0.08, "the floor shows as 8%"); assertEqual(zoom.max, 0.3); assertEqual(zoom.step, 0.01)
+  assertTrue(zoom.isPercent)
+  assertEqual(zoom.default, 0.08, "the library's crop"); assertTrue(zoom.tooltip:find("8%%") ~= nil, "the floor named"); assertEqual(zoom.label, "Zoom (%)", "options-ui-§21: the unit")
   assertEqual(alpha.min, 0); assertEqual(alpha.max, 1); assertEqual(alpha.step, 0.05); assertTrue(alpha.isPercent)
   assertEqual(alpha.default, 1); assertEqual(alpha.label, "Opacity")
   assertEqual(NS.Schema:FindRow(P .. "iconShow").label, "Show icon")

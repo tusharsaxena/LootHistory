@@ -622,10 +622,12 @@ B:RegisterTab{ name = "History", order = 10,
   -- The table alone: SelectTab's ApplyTabFilters has rebuilt the options (PL-R-LootHistory).
   refresh = function() if NS.BrowserTable and NS.BrowserTable.Refresh then NS.BrowserTable:Refresh() end end,
   -- The loot rows, every column; CSV and TSV only, since some 60 columns read as nothing in Markdown
-  -- or a padded text table (LibKa0s#122).
+  -- or a padded text table (LibKa0s#122). All Data is gathered in steps (Database ExportBegin /
+  -- ExportStep through E.Prepared) behind the modal's Preparing state, and its text is written a step
+  -- a frame by the library's job (LibKa0s#159); Current View hands the rows the table already holds.
   export = function(title) return NS.Export:Open({ title = title, formats = { "csv", "tsv" },
-    providers = { allData = function() return NS.Database:Export({}) end,
-      currentView = function()
+    prepare = { allData = NS.Export.HistoryPrepared() },
+    providers = { currentView = function()
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
@@ -636,10 +638,12 @@ B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,
   refresh = function() if NS.Analytics and NS.Analytics.Refresh then NS.Analytics:Refresh() end end,
-  -- The analytics summary off the same filter, in all four formats (LibKa0s#122).
+  -- The analytics summary off the same filter, in all four formats (LibKa0s#122). Both data sets read
+  -- the whole history, so both are gathered in steps (Database StatsBegin / StatsStep / StatsResult
+  -- through E.Prepared, LibKa0s#159) behind the modal's Preparing state.
   export = function(title) return NS.Export:Open({ title = title,
-    providers = { allData = function() return NS.Database:Stats({}) end,
-                  currentView = function() return NS.Database:Stats(B:CurrentFilter("Insights")) end },
+    prepare = { allData = NS.Export.StatsPrepared(function() return {} end),
+                currentView = NS.Export.StatsPrepared(function() return B:CurrentFilter("Insights") end) },
     table = function(stats) return NS.Export:InsightsTable(stats) end }) end }
 
 -- ── The fold: the window collapses to its title bar (MIN-LH) ──────────────────────────────────

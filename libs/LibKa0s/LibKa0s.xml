@@ -1,8 +1,10 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Core.lua"/>
 	<Script file="CorePixel.lua"/>
+	<Script file="CoreIcon.lua"/>
 	<Script file="Tooltip.lua"/>
 	<Script file="TooltipBlock.lua"/>
+	<Script file="TooltipBlockRoles.lua"/>
 	<Script file="Env.lua"/>
 	<Script file="Compat.lua"/>
 	<Script file="Role.lua"/>
@@ -12,12 +14,6 @@
 	<Script file="Schema.lua"/>
 	<Script file="Pool.lua"/>
 	<Script file="Item.lua"/>
-	<Script file="ForeverDB.lua"/>
-	<Script file="ForeverDBCreatures.lua"/>
-	<Script file="ForeverDBLoad.lua"/>
-	<Script file="Recipes.lua"/>
-	<Script file="RecipesForever.lua"/>
-	<Script file="GatherNodes.lua"/>
 	<Script file="Verdict.lua"/>
 	<Script file="VerdictConstants.lua"/>
 	<Script file="VerdictClassData.lua"/>
@@ -43,6 +39,7 @@
 	<Script file="CalloutSettings.lua"/>
 	<Script file="WaypointArrow.lua"/>
 	<Script file="WaypointArrowSettings.lua"/>
+	<Script file="WaypointArrowProvider.lua"/>
 	<Script file="Charts.lua"/>
 	<Script file="ChartsRender.lua"/>
 	<Script file="Media.lua"/>
@@ -53,6 +50,7 @@
 	<Script file="SkinDefsOthers.lua"/>
 	<Script file="SkinPaint.lua"/>
 	<Script file="SkinPaintExtras.lua"/>
+	<Script file="SkinPaintTitle.lua"/>
 	<Script file="SkinPaintHud.lua"/>
 	<Script file="SkinAceConfirm.lua"/>
 	<Script file="SkinPaintControls.lua"/>
@@ -75,6 +73,8 @@
 	<Script file="WidgetsSearchBox.lua"/>
 	<Script file="WidgetsLoading.lua"/>
 	<Script file="WidgetsVirtualList.lua"/>
+	<Script file="WidgetsReorderPool.lua"/>
+	<Script file="WidgetsVirtualBand.lua"/>
 	<Script file="Export.lua"/>
 	<Script file="ExportWindow.lua"/>
 	<Script file="DebugLog.lua"/>

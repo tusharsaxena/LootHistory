@@ -59,8 +59,9 @@ cases, [docs/validate-seeds.md](docs/validate-seeds.md)'s `## Gate`; `python3 -m
 
 ## Vendored LibKa0s
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.137.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.138.0 (MIT).
 LibKa0s icons: all (icon browser).
+LibKa0s forever: no.
 
 That is the Ka0s-owned shared library behind the chat printer, the debug console, the
 slash-command interface, the settings panel and the filter-bar dropdowns, vendored whole-folder

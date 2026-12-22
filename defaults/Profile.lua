@@ -8,6 +8,11 @@ local _, NS = ...
 -- (docs/profiles.md).
 NS.defaults = NS.defaults or {}
 
+-- The library's icon crop (Core's ICON_CROP, 0.08; skinning-§11, the owner's R11): the toast icon's
+-- default zoom. A Core older than v1.138.0 has none, so 0.08 stands in (docs/api/README.md *Icon art*).
+local CoreLib = LibStub and LibStub("LibKa0s-Core-1.0", true)
+local ICON_CROP = CoreLib and tonumber(CoreLib.ICON_CROP) or 0.08
+
 -- One loot toast feed's defaults (#38, toast spec §9.2), with `over` laid on top. Each call builds
 -- fresh tables, so no two feeds (and no profile) share a nested table.
 local function feed(over)
@@ -26,11 +31,12 @@ local function feed(over)
     useClassColorFont = false, fontFlags = "@skin", fontShadow = true,
     fontFromSkin = true, fontColorFromSkin = true, fontShadowFromSkin = true,
     width = 320, rowHeight = 48, iconSize = 36, padding = 6, gap = 0,
-    -- The toast icon's look (#43, F47): shown, today's 7% crop, opaque, the skin's edge; the edge's own
+    -- The toast icon's look (#43, F47): shown, the library's 8% crop (R11; a stored 7% draws at 8% on
+    -- game icon art, the Feed's floor), opaque, the skin's edge; the edge's own
     -- style is the canonical border block on its `icon…` leaves, plus Use the quality color.
     -- Use the item's icon (#57): an item or appearance toast draws its item's own icon; off, an item
     -- the generic bag (C.TOAST_KIND_ICON.ITEM) and an appearance its kind's icon.
-    iconShow = true, itemIcon = true, iconZoom = 0.07, iconAlpha = 1,
+    iconShow = true, itemIcon = true, iconZoom = ICON_CROP, iconAlpha = 1,
     iconBorderStyle = "Solid", iconBorderSize = 1, iconBorderColor = { r = 0, g = 0, b = 0, a = 1 },
     useClassColorIconBorder = false, iconBorderStyleFromSkin = true, iconBorderColorFromSkin = true,
     iconBorderByQuality = false,

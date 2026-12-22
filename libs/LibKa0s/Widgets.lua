@@ -103,7 +103,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- SHOWN marks; and THE OWNER CHECK (SD-LK-97.1, LibKa0s#97). Minor 31 (LibKa0s#120): `dock = "anchor"`.
 -- Minor 32 (LibKa0s#132): the pixel stop (`stopAt`, Footer's `pixelStopAt`). Minor 33: Footer's inset follows its grip.
 -- Minor 34 (LibKa0s#148, PL-LK-148): the search box moved to WidgetsSearchBox.lua, which adds its clear mark.
-local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 34
+-- Minor 35 (IR-LK-ICON, the owner's R10): `lib.IconText` crops exactly Core's ICON_CROP (0.08) on a 100 grid,
+-- 8..92, where it drew 5..59 of 64 (0.078), and takes an optional inset `z`.
+local MAJOR, MINOR = "LibKa0s-Widgets-1.0", 35
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -877,17 +879,25 @@ end
 
 --- Inline `|T...|t` markup for Blizzard icon art (an item, spell, spec, class or currency fileID or
 --- path) in a tooltip or chat line, cropped as the icon rule asks (docs/api/README.md's *Icon art*):
---- texcoords 5..59 of 64 a side, 0.078, past the art's own bevel. Markup cannot take an edge, so it
---- is cropped only. `size` is the height, 0 or nil for the line's own; `width` defaults to it. A
---- nil icon answers "". Not for an atlas glyph or a Ka0s catalog mark, which are drawn whole
---- (S.MarkText).
+--- Core's ICON_CROP a side (0.08) on a 100 grid, exactly `0:0:100:100:8:92:8:92`, past the art's own
+--- bevel (minor 35; 5..59 of 64, 0.078, before). `z` sets another inset, rounded to the grid and kept
+--- in 0..49. Markup cannot take an edge, so it is cropped only. `size` is the height, 0 or nil for
+--- the line's own; `width` defaults to it. A nil icon answers "". Not for an atlas glyph or a Ka0s
+--- catalog mark, which are drawn whole (S.MarkText).
 --- @param icon number|string|nil
 --- @param size number|nil
 --- @param width number|nil
+--- @param z number|nil
 --- @return string
-function lib.IconText(icon, size, width)
+function lib.IconText(icon, size, width, z)
   if icon == nil then return "" end
   size = tonumber(size) or 0
   width = tonumber(width) or size
-  return ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t"):format(tostring(icon), size, width)
+  if type(z) ~= "number" or z ~= z then
+    local c = LibStub and LibStub("LibKa0s-Core-1.0", true)
+    z = c and tonumber(c.ICON_CROP) or 0.08
+  end
+  local lo = math.floor(z * 100 + 0.5)
+  if lo < 0 then lo = 0 elseif lo > 49 then lo = 49 end
+  return ("|T%s:%d:%d:0:0:100:100:%d:%d:%d:%d|t"):format(tostring(icon), size, width, lo, 100 - lo, lo, 100 - lo)
 end

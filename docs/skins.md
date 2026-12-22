@@ -151,7 +151,7 @@ Outside the gate's reach, also on purpose:
 - **`GameTooltip`'s backdrop is never restyled.** Host tooltip lines take `gtip.*` tokens through
   `core/Compat.lua`'s Show* helpers; the frame is Blizzard's.
 - **The holdings tooltip's container icons** (#34b, D29) are Blizzard item icons
-  (`C.TIP_ICONS`, `Interface\Icons\...`, or the player's pick), drawn full color and trimmed through
+  (`C.TIP_ICONS`, `Interface\Icons\...`, or the player's pick), drawn full color and cropped 8% a side (the library's `ICON_CROP`, through `W.IconText`) by
   `NS.IconTextureMarkup` and never tinted by the skin; the toasts' container counts draw the six defaults.
   The separator above the block's header is one physical pixel of the owner token `lh.tipRule`
   (`core/SkinSetup.lua`), painted again on a skin switch by the LibKa0s-TooltipBlock-1.0 block's own looks listener

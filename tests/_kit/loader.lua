@@ -181,4 +181,25 @@ function Loader.xmlFiles(xmlPath)
   return out
 end
 
+--- Every `.lua` file of a LibKa0s payload at `dir` (default `"libs/LibKa0s"`), in load order:
+--- `LibKa0s.xml`'s, then `LibKa0sForever.xml`'s when that file is there (kit revision 80, LibKa0s#153).
+---
+--- From LibKa0s v1.138.0 the WoW Forever data files (ForeverDB, Recipes and their data) load from a
+--- second aggregate that only an addon declaring `LibKa0s forever: yes.` keeps and lists in its TOC,
+--- right after `LibKa0s.xml`; every other addon's re-vendor prunes it. So the file's presence IS the
+--- declaration as far as a runner is concerned, and a runner that read `LibKa0s.xml` alone would
+--- leave the Forever majors undefined in exactly the addons that use them. A missing `LibKa0s.xml`
+--- still raises, as `xmlFiles` does.
+function Loader.libKa0sFiles(dir)
+  dir = tostring(dir or "libs/LibKa0s"):gsub("\\", "/"):gsub("/+$", "")
+  local out = Loader.xmlFiles(dir .. "/LibKa0s.xml")
+  local forever = dir .. "/LibKa0sForever.xml"
+  local f = io.open(forever, "r")
+  if f then
+    f:close()
+    for _, path in ipairs(Loader.xmlFiles(forever)) do out[#out + 1] = path end
+  end
+  return out
+end
+
 return Loader

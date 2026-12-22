@@ -477,7 +477,7 @@ test("v1.85.0: the vendored minors and the kit revision match the release", func
   local options = modules("LibKa0s-Options-1.0")
   assertTrue(options.OptionsWidgets >= 44) -- 45 since v1.92.0, pinned there
   assertEqual(options.OptionsIds, 7)
-  assertEqual(options.OptionsIdList, 9) -- 9 since R5-L5
+  assertTrue(options.OptionsIdList >= 9) -- 9 since R5-L5, 10 since v1.138.0, pinned there
   assertTrue(options.OptionsTabs >= 15) -- 16 since v1.92.0, pinned there
   assertTrue(options.OptionsCompose >= 19) -- 19 since R6-SIM-L (the Sim mode checkbox); 20 since v1.108.0, pinned there
   assertTrue(options.OptionsScroll >= 13) -- OptionsScroll 14 since v1.137.0, pinned there
@@ -486,7 +486,7 @@ test("v1.85.0: the vendored minors and the kit revision match the release", func
   assertTrue(options.OptionsKeybinds >= 7) -- 8 since v1.92.0, pinned there
   assertTrue(options.OptionsAppearance >= 6) -- 7 since v1.90.0 (keepScope copy), pinned there
   assertTrue(options.OptionsSkinPicker >= 11) -- 11 since R6-L1 (spec.preview); 12 since v1.105.0, pinned there
-  assertEqual(options.OptionsIdSuggest, 2) -- 2 since R5-L5
+  assertTrue(options.OptionsIdSuggest >= 2) -- 2 since R5-L5, 3 since v1.138.0, pinned there
   assertTrue(options.OptionsMedia >= 4) -- OptionsMedia 5 since v1.129.0, pinned there
   assertEqual(options.OptionsCombat, 4)
   local perf = modules("LibKa0s-Perf-1.0")
@@ -534,7 +534,7 @@ test("v1.90.0: the vendored minors and the kit revision match the release", func
   assertTrue(widgets.Widgets >= 25) -- 26 since v1.91.0 (the WidgetsDropdown peel), pinned there
   assertTrue(widgets.WidgetsReorder >= 6) -- 7 since v1.105.0, pinned there
   assertTrue(widgets.WidgetsDragHandle >= 13) -- 14 since v1.105.0, pinned there
-  assertEqual(widgets.WidgetsAutocomplete, 8)
+  assertTrue(widgets.WidgetsAutocomplete >= 8) -- 9 since v1.138.0, pinned there
   local skin = modules("LibKa0s-Skin-1.0")
   assertTrue(skin.Skin >= 17) -- 18 since v1.105.0, pinned there
   assertTrue(skin.SkinPaint >= 19) -- 20 since v1.108.0, pinned there
@@ -562,7 +562,7 @@ test("v1.91.0: the vendored minors and the kit revision match the release", func
   assertTrue(widgets.WidgetsDropdown >= 1) -- 2 since v1.105.0, pinned there
   assertTrue(widgets.WidgetsLineChart >= 7) -- 8 since v1.108.0, pinned there
   local skin = modules("LibKa0s-Skin-1.0")
-  assertEqual(skin.SkinPaintExtras, 19)
+  assertTrue(skin.SkinPaintExtras >= 19) -- 20 since v1.138.0, pinned there
   assertTrue(skin.SkinPaintHud >= 1) -- 2 since v1.108.0, pinned there
   assertEqual(skin.SkinAceConfirm, 1)
   assertTrue(T.KIT_VERSION >= 51) -- 52 since v1.92.0, pinned there
@@ -630,7 +630,7 @@ test("v1.105.0: the vendored minors and the kit revision match the release", fun
   assertTrue(skin.SkinPaintControls >= 18) -- 19 since v1.108.0, pinned there
   assertTrue(widgets.Widgets >= 28)   -- v1.106.0: the HUD dock guards its measurements; 29 since v1.107.0, pinned there
   assertTrue(widgets.WidgetsDropdown >= 2) -- 3 since v1.108.0, pinned there
-  assertEqual(widgets.WidgetsReorder, 7)
+  assertTrue(widgets.WidgetsReorder >= 7) -- 8 since v1.138.0, pinned there
   assertTrue(widgets.WidgetsDragHandle >= 14) -- 15 since v1.107.0, pinned there
   assertTrue(widgets.WidgetsDragHandleTip >= 1) -- 2 since v1.107.0, pinned there
   assertTrue(widgets.WidgetsCopyWindow >= 6) -- 7 since v1.112.0, pinned there
@@ -640,7 +640,7 @@ test("v1.105.0: the vendored minors and the kit revision match the release", fun
   assertTrue(debugLog.DebugLogDiagnostics >= 11) -- 12 since v1.114.0, pinned there
   assertTrue(debugLog.DebugLogWindow >= 5) -- 6 since v1.133.0, pinned there
   assertTrue(options.OptionsWidgets >= 46) -- OptionsWidgets 47 since v1.129.0, pinned there
-  assertEqual(options.OptionsNav, 7)
+  assertTrue(options.OptionsNav >= 7) -- 8 since v1.138.0, pinned there
   assertTrue(options.OptionsSkinPicker >= 12) -- 13 since v1.131.0, pinned there
   assertTrue(options.OptionsSkinPickerQueue >= 1) -- OptionsSkinPickerQueue 2 since v1.129.0, pinned there
   assertTrue(browser.IconBrowserWindow >= 2) -- 3 since v1.112.0, pinned there
@@ -744,11 +744,11 @@ test("v1.112.0: the vendored minors and the kit revision match the release", fun
   local widgets, skin = modules("LibKa0s-Widgets-1.0"), modules("LibKa0s-Skin-1.0")
   assertTrue(modules("LibKa0s-Core-1.0").Core >= 20) -- Core 21 since v1.129.0, pinned there
   assertEqual(skin.SkinDefsOthers, 11)
-  assertEqual(skin.SkinPaintControls, 21)
+  assertTrue(skin.SkinPaintControls >= 21) -- 22 since v1.138.0, pinned there
   assertTrue(widgets.WidgetsHeader >= 2) -- 3 since v1.123.0, pinned there
   assertTrue(widgets.WidgetsCopyWindow >= 7) -- WidgetsCopyWindow 8 since v1.129.0, pinned there
   assertTrue(widgets.WidgetsDragHandle >= 17) -- 18 since v1.123.0, pinned there
-  assertEqual(modules("LibKa0s-IconBrowser-1.0").IconBrowserWindow, 3)
+  assertTrue(modules("LibKa0s-IconBrowser-1.0").IconBrowserWindow >= 3) -- 4 since v1.138.0, pinned there
   assertTrue(T.KIT_VERSION >= 60) -- 62 since v1.114.0, pinned there
 end)
 
@@ -775,7 +775,7 @@ test("v1.114.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.114.0")
     return lib.MODULES
   end
-  assertTrue(modules("LibKa0s-ForeverDB-1.0").ForeverDB >= 1) -- 4 since v1.118.0, pinned there
+  -- ForeverDB: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   assertTrue(modules("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 12) -- 14 since v1.121.0, pinned there
   assertTrue(T.KIT_VERSION >= 62) -- 65 since v1.118.0, pinned there
 end)
@@ -789,7 +789,7 @@ test("v1.118.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.118.0")
     return lib.MODULES
   end
-  assertTrue(modules("LibKa0s-ForeverDB-1.0").ForeverDB >= 4) -- 5 since v1.127.0, pinned at v1.128.0
+  -- ForeverDB: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   assertEqual(modules("LibKa0s-Media-1.0").Media, 14)
   assertTrue(T.KIT_VERSION >= 65) -- 67 since v1.121.0, pinned there
 end)
@@ -925,12 +925,11 @@ test("v1.128.0: the vendored minors and the kit revision match the release", fun
     assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.128.0")
     return lib.MODULES
   end
-  assertTrue(mods("LibKa0s-ForeverDB-1.0").ForeverDB >= 5) -- ForeverDB 6 since v1.129.0, pinned there
-  local r = mods("LibKa0s-Recipes-1.0")
-  assertTrue(r.Recipes >= 1); assertEqual(r.RecipesForever, 1); assertEqual(r.GatherNodes, 1) -- Recipes 2 since v1.129.0, pinned there
+  -- ForeverDB and Recipes: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   assertTrue(mods("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 16) -- DebugLogDiagnostics 17 since v1.129.0, pinned there
   local feed = mods("LibKa0s-Feed-1.0")
-  assertEqual(feed.Feed, 5); assertEqual(feed.FeedModel, 8); assertTrue(feed.FeedRow >= 7) -- FeedRow 8 since v1.129.0, pinned there
+  assertEqual(feed.Feed, 5); assertTrue(feed.FeedModel >= 8) -- FeedModel 9 since v1.138.0, pinned there
+  assertTrue(feed.FeedRow >= 7) -- FeedRow 8 since v1.129.0, pinned there
   assertEqual(feed.FeedRowFit, 3); assertEqual(feed.FeedInput, 3); assertTrue(feed.FeedPreview >= 3) -- FeedPreview 4 since v1.137.0, pinned there
   assertTrue(T.KIT_VERSION >= 71) -- KIT_VERSION 72 since v1.129.0, pinned there
 end)
@@ -955,7 +954,7 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   local o = mods("LibKa0s-Options-1.0")
   assertTrue(o.Options >= 40); assertTrue(o.OptionsWidgets >= 47) -- 41 and 48 since v1.130.0, pinned there
   assertTrue(o.OptionsAppearance >= 8) -- OptionsAppearance 9 since v1.134.0, pinned there
-  assertTrue(o.OptionsMedia >= 5); assertEqual(o.OptionsIconChooser, 2) -- OptionsMedia 6 since v1.137.0, pinned there
+  assertTrue(o.OptionsMedia >= 5); assertTrue(o.OptionsIconChooser >= 2) -- OptionsMedia 6 since v1.137.0, OptionsIconChooser 3 since v1.138.0, pinned there
   assertTrue(o.OptionsSkinPickerQueue >= 2) -- 3 since v1.131.0, pinned there
   local ib = mods("LibKa0s-IconBrowser-1.0")
   assertTrue(ib.IconBrowser >= 4); assertEqual(ib.IconBrowserLease, 1) -- IconBrowser 5 since v1.134.0, pinned there
@@ -965,12 +964,11 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   local dl = mods("LibKa0s-DebugLog-1.0")
   assertTrue(dl.DebugLog >= 24); assertTrue(dl.DebugLogDiagnostics >= 17); assertEqual(dl.DebugLogGates, 2) -- DebugLog 25 since v1.134.0, pinned there; DebugLogDiagnostics 18 since v1.137.0, pinned there
   assertTrue(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock >= 2) -- 3 since v1.131.0, pinned there
-  assertTrue(mods("LibKa0s-ForeverDB-1.0").ForeverDB >= 6) -- ForeverDB 8 since v1.137.0, pinned there
-  assertEqual(mods("LibKa0s-Recipes-1.0").Recipes, 2)
-  assertEqual(mods("LibKa0s-Feed-1.0").FeedRow, 8)
+  -- ForeverDB and Recipes: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
+  assertTrue(mods("LibKa0s-Feed-1.0").FeedRow >= 8) -- 9 since v1.138.0, pinned there
   assertEqual(mods("LibKa0s-Toast-1.0").Toast, 5)
   local ex = mods("LibKa0s-Export-1.0")
-  assertEqual(ex.Export, 1); assertTrue(ex.ExportWindow >= 1) -- ExportWindow 2 since v1.134.0, pinned there
+  assertTrue(ex.Export >= 1); assertTrue(ex.ExportWindow >= 1) -- Export 2 since v1.138.0, ExportWindow 2 since v1.134.0, pinned there
   assertTrue(T.KIT_VERSION >= 72) -- KIT_VERSION 73 since v1.130.0, pinned there
 end)
 
@@ -987,7 +985,7 @@ test("v1.130.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local o = mods("LibKa0s-Options-1.0")
-  assertTrue(o.Options >= 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4) -- Options 42 since v1.137.0, pinned there
+  assertTrue(o.Options >= 41); assertEqual(o.OptionsWidgets, 48); assertTrue(o.OptionsFlow >= 4) -- Options 42 since v1.137.0, OptionsFlow 5 since v1.138.0, pinned there
   assertEqual(o.OptionsHeader, 2); assertEqual(o.OptionsCompose, 22)
   assertTrue(o.OptionsComposeMaster >= 2) -- 3 since v1.132.0, pinned there
   local sim = mods("LibKa0s-Sim-1.0")
@@ -1008,7 +1006,7 @@ test("v1.130.1: no vendored minor moved, and the kit is revision 74", function()
     return lib.MODULES
   end
   local o = mods("LibKa0s-Options-1.0")
-  assertTrue(o.Options >= 41); assertEqual(o.OptionsWidgets, 48); assertEqual(o.OptionsFlow, 4) -- Options 42 since v1.137.0, pinned there
+  assertTrue(o.Options >= 41); assertEqual(o.OptionsWidgets, 48); assertTrue(o.OptionsFlow >= 4) -- Options 42 since v1.137.0, OptionsFlow 5 since v1.138.0, pinned there
   local sim = mods("LibKa0s-Sim-1.0")
   assertTrue(sim.Sim >= 8); assertEqual(sim.SimPanel, 13) -- Sim 9 since v1.132.0, pinned there
   assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
@@ -1027,7 +1025,7 @@ test("v1.131.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   assertTrue(mods("LibKa0s-Perf-1.0").Perf >= 18) -- 19 since v1.132.0, pinned there
-  assertEqual(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock, 3)
+  assertTrue(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock >= 3) -- 4 since v1.138.0, pinned there
   local o = mods("LibKa0s-Options-1.0")
   assertTrue(o.OptionsSkinPicker >= 13); assertTrue(o.OptionsSkinPickerQueue >= 3) -- OptionsSkinPicker 14 since v1.134.0, pinned there; OptionsSkinPickerQueue 4 since v1.137.0, pinned there
   assertTrue(T.KIT_VERSION >= 74) -- 75 since v1.132.0, pinned there
@@ -1061,7 +1059,7 @@ test("v1.132.0: the vendored minors and the kit revision match the release", fun
   assertEqual(o.OptionsTabs, 19); assertTrue(o.OptionsComposeMaster >= 3) -- 4 since v1.135.0, pinned there
   local w = mods("LibKa0s-Widgets-1.0")
   assertTrue(w.WidgetsHeader >= 5); assertEqual(w.WidgetsFramePick, 1) -- WidgetsHeader 6 since v1.134.0, pinned there
-  assertEqual(mods("LibKa0s-Skin-1.0").SkinEUI, 5)
+  assertTrue(mods("LibKa0s-Skin-1.0").SkinEUI >= 5) -- 6 since v1.138.0, pinned there
   assertEqual(mods("LibKa0s-Sim-1.0").Sim, 9)
   assertEqual(mods("LibKa0s-Perf-1.0").Perf, 19)
   assertTrue(T.KIT_VERSION >= 75) -- kit 76 since v1.134.0, pinned there
@@ -1095,7 +1093,7 @@ test("v1.134.0: the vendored minors and the kit revision match the release", fun
   local o = mods("LibKa0s-Options-1.0")
   assertEqual(o.OptionsAppearance, 9); assertTrue(o.OptionsSkinPicker >= 14) -- OptionsSkinPicker 15 since v1.137.0, pinned there
   assertTrue(mods("LibKa0s-DebugLog-1.0").DebugLog >= 25) -- DebugLog 26 since v1.137.0, pinned there
-  assertEqual(mods("LibKa0s-Export-1.0").ExportWindow, 2)
+  assertTrue(mods("LibKa0s-Export-1.0").ExportWindow >= 2) -- 3 since v1.138.0, pinned there
   assertEqual(mods("LibKa0s-Perf-1.0").PerfPanel, 15)
   assertEqual(mods("LibKa0s-Sim-1.0").SimPanelRender, 8)
   assertTrue(mods("LibKa0s-IconBrowser-1.0").IconBrowser >= 5) -- IconBrowser 6 since v1.137.0, pinned there
@@ -1118,7 +1116,7 @@ test("v1.135.0: the vendored minors and the kit revision match the release", fun
   assertEqual(cm.Core, 22)
   assertEqual(type(core.SyncResizeGrips), "function")
   local _, w = mods("LibKa0s-Widgets-1.0")
-  assertTrue(w.Widgets >= 33); assertEqual(w.WidgetsHeader, 7) -- Widgets 34 since v1.137.0, pinned there
+  assertTrue(w.Widgets >= 33); assertTrue(w.WidgetsHeader >= 7) -- Widgets 34 since v1.137.0; WidgetsHeader 8 since v1.138.0, pinned there
   local _, o = mods("LibKa0s-Options-1.0")
   assertEqual(o.OptionsComposeMaster, 4)
   assertTrue(T.KIT_VERSION >= 76) -- the kit revision 78 since v1.137.0, pinned there
@@ -1138,21 +1136,62 @@ test("v1.137.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   assertEqual(mods("LibKa0s-Stepper-1.0").Stepper, 1)
-  local f = mods("LibKa0s-ForeverDB-1.0")
-  assertEqual(f.ForeverDB, 8); assertEqual(f.ForeverDBCreatures, 2); assertEqual(f.ForeverDBLoad, 1)
+  -- ForeverDB 8, ForeverDBCreatures 2, ForeverDBLoad 1: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   local v = mods("LibKa0s-Verdict-1.0")
   assertEqual(v.VerdictScore, 3); assertEqual(v.VerdictGear, 4)
   assertEqual(mods("LibKa0s-Feed-1.0").FeedPreview, 4)
   assertEqual(mods("LibKa0s-Skin-1.0").Skin, 20)
   local w = mods("LibKa0s-Widgets-1.0")
-  assertEqual(w.Widgets, 34); assertEqual(w.WidgetsSearchBox, 1)
+  assertTrue(w.Widgets >= 34) -- 35 since v1.138.0, pinned there
+  assertEqual(w.WidgetsSearchBox, 1)
   assertEqual(w.WidgetsLoading, 1); assertEqual(w.WidgetsVirtualList, 1)
   local dl = mods("LibKa0s-DebugLog-1.0")
-  assertEqual(dl.DebugLog, 26); assertEqual(dl.DebugLogDiagnostics, 18); assertEqual(dl.DebugLogTiming, 1)
+  assertTrue(dl.DebugLog >= 26); assertTrue(dl.DebugLogDiagnostics >= 18) -- 27 and 19 since v1.138.0, pinned there
+  assertEqual(dl.DebugLogTiming, 1)
   local o = mods("LibKa0s-Options-1.0")
-  assertEqual(o.Options, 42); assertEqual(o.OptionsTabbed, 4); assertEqual(o.OptionsScroll, 14)
+  assertTrue(o.Options >= 42); assertTrue(o.OptionsTabbed >= 4); assertTrue(o.OptionsScroll >= 14) -- 43, 5 and 15 since v1.138.0, pinned there
   assertEqual(o.OptionsMedia, 6); assertEqual(o.OptionsSkinPicker, 15); assertEqual(o.OptionsSkinPickerQueue, 4)
   local ib = mods("LibKa0s-IconBrowser-1.0")
   assertEqual(ib.IconBrowserSources, 2); assertEqual(ib.IconBrowser, 6)
-  assertEqual(T.KIT_VERSION, 78)
+  assertTrue(T.KIT_VERSION >= 78) -- 81 since v1.138.0, pinned there
+end)
+-- v1.138.0 (2026-12-21, the library half of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, IR-RV-LootHistory):
+-- the icon crop (CoreIcon 1), the tooltip roles (TooltipBlock 4, TooltipBlockRoles 1), the shared waypoint providers
+-- (WaypointArrowProvider 1), the bounded centered title (SkinPaintTitle 1, SkinPaintExtras 20, SkinPaintControls 22,
+-- SkinEUI 6), the pooled reorder list and the virtual band (Widgets 35, WidgetsReorder 8, WidgetsReorderPool 1,
+-- WidgetsVirtualBand 1, WidgetsAutocomplete 9, WidgetsHeader 8), the stepped export job (Export 2, ExportWindow 3),
+-- kept bodies (Options 43, OptionsFlow 5, OptionsTabbed 5, OptionsScroll 15, OptionsNav 8, OptionsIdList 10,
+-- OptionsIdSuggest 3, OptionsIconChooser 3), FeedModel 9, FeedRow 9, DebugLog 27, DebugLogDiagnostics 19,
+-- IconBrowserWindow 4, and kit revision 81. The Forever data files moved to the opt-in LibKa0sForever.xml; this
+-- addon declares `LibKa0s forever: no.`, so LibKa0s-ForeverDB-1.0 and LibKa0s-Recipes-1.0 are not vendored.
+test("v1.138.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.138.0")
+    return lib.MODULES
+  end
+  assertEqual(mods("LibKa0s-Core-1.0").CoreIcon, 1)
+  local tb = mods("LibKa0s-TooltipBlock-1.0")
+  assertEqual(tb.TooltipBlock, 4); assertEqual(tb.TooltipBlockRoles, 1)
+  assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrowProvider, 1)
+  local sk = mods("LibKa0s-Skin-1.0")
+  assertEqual(sk.SkinPaintTitle, 1); assertEqual(sk.SkinPaintExtras, 20)
+  assertEqual(sk.SkinPaintControls, 22); assertEqual(sk.SkinEUI, 6)
+  local w = mods("LibKa0s-Widgets-1.0")
+  assertEqual(w.Widgets, 35); assertEqual(w.WidgetsReorder, 8); assertEqual(w.WidgetsReorderPool, 1)
+  assertEqual(w.WidgetsVirtualBand, 1); assertEqual(w.WidgetsAutocomplete, 9); assertEqual(w.WidgetsHeader, 8)
+  local ex = mods("LibKa0s-Export-1.0")
+  assertEqual(ex.Export, 2); assertEqual(ex.ExportWindow, 3)
+  local o = mods("LibKa0s-Options-1.0")
+  assertEqual(o.Options, 43); assertEqual(o.OptionsFlow, 5); assertEqual(o.OptionsTabbed, 5)
+  assertEqual(o.OptionsScroll, 15); assertEqual(o.OptionsNav, 8); assertEqual(o.OptionsIdList, 10)
+  assertEqual(o.OptionsIdSuggest, 3); assertEqual(o.OptionsIconChooser, 3)
+  local feed = mods("LibKa0s-Feed-1.0")
+  assertEqual(feed.FeedModel, 9); assertEqual(feed.FeedRow, 9)
+  local dl = mods("LibKa0s-DebugLog-1.0")
+  assertEqual(dl.DebugLog, 27); assertEqual(dl.DebugLogDiagnostics, 19)
+  assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowserWindow, 4)
+  assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
+  assertEqual(T.mocks.LibStub("LibKa0s-Recipes-1.0", true), nil, "LibKa0s forever: no. ships no Recipes")
+  assertEqual(T.KIT_VERSION, 81)
 end)

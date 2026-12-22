@@ -53,7 +53,11 @@ if not lib then return end
 -- handle's tooltip opens beside the window the list sits in (LibKa0s-Tooltip-1.0's body rule, the
 -- group `GroupOf` finds), where it owned at ANCHOR_RIGHT on the handle; unreadable geometry attaches
 -- it above the handle (SR-L1 of the same bundle's smoke round 1; it was below).
-local REORDER_MINOR = 7
+-- Minor 8 (IR-LK-161 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#161):
+-- `list:IsDragging()`, the documented read of a drag in flight (`list.dragging` stays, an internal
+-- alias), and the drag published as `lib.__reorderEngine` for the pooled list in
+-- WidgetsReorderPool.lua, so both lists share one gesture rather than two copies of it.
+local REORDER_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsDragHandle.lua is: a list that
 -- attached to an older shell would publish `lib.ReorderList` beside a `lib.MODULES` the shell owns,
 -- and nothing would say the two came from different vendored copies.
@@ -567,6 +571,121 @@ local function listColors(list, opts, pal)
   list.tipText     = (pal and pal.tip) or TIP_TEXT
 end
 
+--- Build one handle. Called only when no free one is at hand. File-level from minor 8 (it closed
+--- over nothing of the controller before either), so the pooled list builds the same handle.
+local function newHandle()
+  local handle = CreateFrame("Button", nil, atticFrame())
+  handle:EnableMouse(true)
+  handle:RegisterForDrag("LeftButton")
+
+  handle.art = handle:CreateTexture(nil, "ARTWORK")
+  handle.art:SetPoint("CENTER", handle, "CENTER", 0, 0)
+
+  -- READ AT FIRE TIME, never captured. A pooled handle outlives the controller that last used
+  -- it, so a handler closing over either the row or the controller would drive a dead one --
+  -- which is a drag that works once and then freezes.
+  handle:SetScript("OnMouseDown", function(self) beginDrag(self.__row) end)
+  handle:SetScript("OnDragStart", function(self) beginDrag(self.__row) end)
+  handle:SetScript("OnMouseUp",   function(self) finishDrag(self.__row) end)
+  handle:SetScript("OnDragStop",  function(self) finishDrag(self.__row) end)
+
+  -- GOLD ON HOVER, so the handle says it is a control before you press it. The tint is the
+  -- host's to choose and the default is the collection's gold; a host that wants its list's
+  -- affordance to match its own palette says so, and one that says nothing matches everyone
+  -- else's.
+  handle:SetScript("OnEnter", function(self)
+    local h = self.__hoverColor
+    self.art:SetVertexColor(h[1], h[2], h[3])
+    local tip = self.__tooltip
+    if tip and GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_NONE")
+      local c = self.__tipColor or TIP_TEXT
+      GameTooltip:AddLine(tip, c[1], c[2], c[3])
+      GameTooltip:Show()
+      local Tip = LibStub("LibKa0s-Tooltip-1.0", true)
+      if not (Tip and Tip.PlaceBeside(GameTooltip, self)) then
+        GameTooltip:ClearAllPoints()
+        GameTooltip:SetPoint("BOTTOM", self, "TOP", 0, 2)
+      end
+    end
+  end)
+  handle:SetScript("OnLeave", function(self)
+    local c = self.__restColor
+    self.art:SetVertexColor(c[1], c[2], c[3])
+    if GameTooltip then GameTooltip:Hide() end
+  end)
+
+  return handle
+end
+
+--- Build one row box (minor 8 split it from the controller's attach): a frame with its five
+--- textures, parked on the attic until it is placed.
+local function newBox()
+  local box = CreateFrame("Frame", nil, atticFrame())
+  buildRowBox(box)
+  return box
+end
+
+--- Put a box behind `parent`, inset `inset` px.
+---
+--- The frame LEVEL is the whole of it and the reason is not obvious: a child frame sits one level
+--- ABOVE its parent, so a box parented to the row and left at its natural level is a box painted
+--- over the row's own label and glyphs. One level below the row draws it behind everything the row
+--- puts on itself, which is the only place a background belongs. Clamped at zero, because a
+--- negative level is not a thing the client accepts.
+local function placeBox(box, parent, inset)
+  box:SetParent(parent)
+  local level = parent.GetFrameLevel and parent:GetFrameLevel()
+  if type(level) == "number" and box.SetFrameLevel then
+    box:SetFrameLevel(math.max(level - 1, 0))
+  end
+  box:ClearAllPoints()
+  box:SetPoint("TOPLEFT",     parent, "TOPLEFT",      inset, -inset)
+  box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset,  inset)
+end
+
+--- Stop `list`'s drag in flight, if it has one: its line back, the picked-up row at full alpha, the
+--- ghost down when it is carrying this list's row. Never `onMove`. Idempotent. The drag half of
+--- `Cancel`, from minor 8, shared with the pooled list, whose Cancel keeps its rows.
+local function stopDrag(list)
+  releaseLine(list)
+  local row = list.dragging
+  if row then
+    if ghost and ghost.__row == row then
+      ghost.__row = nil
+      ghost:Hide()
+    end
+    if row.frame.SetAlpha then row.frame:SetAlpha(1) end
+    row.startY  = nil
+    row.sawDown = nil
+  end
+  list.dragging = nil
+end
+
+--- `list:IsDragging()` (minor 8): true and the index of the row being carried while a drag is in
+--- flight (from the press on a handle to the drop, the Cancel, or the next render), else false.
+--- The documented read of what `list.dragging` holds; that field stays, an internal alias.
+local function isDragging(list)
+  local row = list.dragging
+  if row then return true, row.index end
+  return false
+end
+
+-- THE DRAG, PUBLISHED FOR THE POOLED LIST (minor 8). `__`-prefixed is internal: WidgetsReorderPool.lua
+-- reads it at call time, so a pool always drives the gesture of the newest WidgetsReorder loaded, and
+-- the two lists can never drift into two copies of one gesture. A host must not call it.
+lib.__reorderEngine = {
+  palette    = skinPalette,
+  colors     = listColors,
+  newHandle  = newHandle,
+  newBox     = newBox,
+  placeBox   = placeBox,
+  paintBox   = paintRowBox,
+  stopDrag   = stopDrag,
+  isDragging = isDragging,
+  fallback   = HANDLE_FALLBACK,
+}
+
 --- Build a reorderable list controller.
 ---
 --- One controller per RENDER, not one per list: it holds the rows of the pass that built it, and a
@@ -643,15 +762,7 @@ function lib.ReorderList(opts)
   function list:Cancel()
     self.dead = true
     if ghost then ghost:Hide() end
-    releaseLine(self)
-
-    local row = self.dragging
-    if row then
-      if ghost and ghost.__row == row then ghost.__row = nil end
-      if row.frame.SetAlpha then row.frame:SetAlpha(1) end
-      row.startY = nil
-    end
-    self.dragging = nil
+    stopDrag(self)
 
     -- Both ledgers, always, and in one place: a box left on a host's frame is the same bug a
     -- handle left on one is, and a Cancel that reclaimed only half of them would be a fix that
@@ -663,78 +774,16 @@ function lib.ReorderList(opts)
     end
   end
 
-  --- Build one handle. Called only when the free list is empty.
-  local function newHandle()
-    local handle = CreateFrame("Button", nil, atticFrame())
-    handle:EnableMouse(true)
-    handle:RegisterForDrag("LeftButton")
+  --- Minor 8: true and the carried row's index while a drag is in flight, else false. The
+  --- documented read; `list.dragging` (the carried row) stays as an internal alias.
+  function list:IsDragging() return isDragging(self) end
 
-    handle.art = handle:CreateTexture(nil, "ARTWORK")
-    handle.art:SetPoint("CENTER", handle, "CENTER", 0, 0)
-
-    -- READ AT FIRE TIME, never captured. A pooled handle outlives the controller that last used
-    -- it, so a handler closing over either the row or the controller would drive a dead one --
-    -- which is a drag that works once and then freezes.
-    handle:SetScript("OnMouseDown", function(self) beginDrag(self.__row) end)
-    handle:SetScript("OnDragStart", function(self) beginDrag(self.__row) end)
-    handle:SetScript("OnMouseUp",   function(self) finishDrag(self.__row) end)
-    handle:SetScript("OnDragStop",  function(self) finishDrag(self.__row) end)
-
-    -- GOLD ON HOVER, so the handle says it is a control before you press it. The tint is the
-    -- host's to choose and the default is the collection's gold; a host that wants its list's
-    -- affordance to match its own palette says so, and one that says nothing matches everyone
-    -- else's.
-    handle:SetScript("OnEnter", function(self)
-      local h = self.__hoverColor
-      self.art:SetVertexColor(h[1], h[2], h[3])
-      local tip = self.__tooltip
-      if tip and GameTooltip then
-        GameTooltip:SetOwner(self, "ANCHOR_NONE")
-        local c = self.__tipColor or TIP_TEXT
-        GameTooltip:AddLine(tip, c[1], c[2], c[3])
-        GameTooltip:Show()
-        local Tip = LibStub("LibKa0s-Tooltip-1.0", true)
-        if not (Tip and Tip.PlaceBeside(GameTooltip, self)) then
-          GameTooltip:ClearAllPoints()
-          GameTooltip:SetPoint("BOTTOM", self, "TOP", 0, 2)
-        end
-      end
-    end)
-    handle:SetScript("OnLeave", function(self)
-      local c = self.__restColor
-      self.art:SetVertexColor(c[1], c[2], c[3])
-      if GameTooltip then GameTooltip:Hide() end
-    end)
-
-    return handle
-  end
-
-  --- Put a bounded box behind one row, from the free list or newly built.
-  ---
-  --- Its own function rather than six lines inside AddRow, because the frame LEVEL is the whole of
-  --- it and the reason is not obvious: a child frame sits one level ABOVE its parent, so a box
-  --- parented to the row and left at its natural level is a box painted over the row's own label
-  --- and glyphs. One level below the row draws it behind everything the row puts on itself, which
-  --- is the only place a background belongs. Clamped at zero, because a negative level is not a
-  --- thing the client accepts.
+  --- Put a bounded box behind one row, from the free list or newly built, one level below it
+  --- (`placeBox`, which says why the level is the whole of it).
   local function attachBox(parent, dimmed)
-    local box = table.remove(boxPool)
-    if not box then
-      box = CreateFrame("Frame", nil, atticFrame())
-      buildRowBox(box)
-    end
+    local box = table.remove(boxPool) or newBox()
     list.boxes[#list.boxes + 1] = box
-
-    box:SetParent(parent)
-    local level = parent.GetFrameLevel and parent:GetFrameLevel()
-    if type(level) == "number" and box.SetFrameLevel then
-      box:SetFrameLevel(math.max(level - 1, 0))
-    end
-
-    local inset = opts.rowBoxInset or 0
-    box:ClearAllPoints()
-    box:SetPoint("TOPLEFT",     parent, "TOPLEFT",      inset, -inset)
-    box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset,  inset)
+    placeBox(box, parent, opts.rowBoxInset or 0)
     paintRowBox(box, dimmed, pal and pal.box)
     box:Show()
     return box

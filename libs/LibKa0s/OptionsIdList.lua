@@ -34,7 +34,9 @@ if not lib then return end
 -- skinned the X is the Ka0s `close` icon in `icon.tint`, on `__removeIcon`; `__removeAtlas` is stock's.
 -- Minor 9 (R5-L5 of Ka0sAddonsCommonTasks docs/2026-11-03-SMOKE_ROUND5): the entry icon is cropped
 -- 0.07 a side and, on an owned page, edged in `icon.outline` on a frame the list owns (entryIconEdge).
-local IDLIST_MINOR = 9
+-- Minor 10 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10): the entry icon's crop reads
+-- Core's ICON_CROP, 0.08 a side, where it was 0.07.
+local IDLIST_MINOR = 10
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__idListMinor and lib.__idListMinor >= IDLIST_MINOR
@@ -863,7 +865,10 @@ function lib.__AttachIdList(O, d, ids)
   -- edge is NOT a record on `lbl.image`: AceGUI pools that Texture across every addon and never hides
   -- it, so an edge there outlives the entry. It is a plain frame of this instance's own, laid over the
   -- image while the entry is drawn and handed back to the pool by entryRelease.
-  local ID_ICON_CROP = { 0.07, 0.93, 0.07, 0.93 }
+  -- Core's ICON_CROP a side (CoreIcon.lua, 0.08; 0.08 itself under a Core that predates it).
+  local coreLib = LibStub("LibKa0s-Core-1.0", true)
+  local crop = coreLib and tonumber(coreLib.ICON_CROP) or 0.08
+  local ID_ICON_CROP = { crop, 1 - crop, crop, 1 - crop }
   local ID_ICON_EDGE = { fromSkin = true, zoom = false }
   local iconEdges = {}
 

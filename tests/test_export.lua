@@ -478,8 +478,8 @@ test("export: History view offers csv and tsv, All Data and Current View", funct
   local cfg = openedBy("History")
   assertTrue(cfg ~= nil, "History's spec opens the modal")
   assertEqual(table.concat(cfg.formats, ","), "csv,tsv", "History: CSV and TSV only")
-  assertTrue(type(cfg.providers.allData) == "function" and type(cfg.providers.currentView) == "function",
-    "both data sets")
+  assertTrue(type(cfg.prepare.allData) == "function" and type(cfg.providers.currentView) == "function",
+    "both data sets: All Data gathered in steps (LibKa0s#159), Current View the table's rows")
   local h = NS.Export:Handle()
   assertTrue(h ~= nil and NS.Export:Window() ~= nil, "the library's modal is open")
   local fmt, ds = h:GetChoice()

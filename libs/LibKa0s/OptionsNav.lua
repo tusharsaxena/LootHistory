@@ -39,7 +39,11 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- and the selected one's body on the right, both scrolling with the page. The rail is page chrome,
 -- pinned beside the strip; a side-tab group divides one section, so it belongs to the content (the
 -- reason O.SubTabStrip scrolls). The Callout's settings tab draws its Look and Sound with it.
-local NAV_MINOR = 7
+-- Minor 8 (LibKa0s#160, IR-LK-160 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140): a rail
+-- click runs the host's onSelect as a view switch (O.ViewSwitch, OptionsTabbed minor 5), so the
+-- section it leaves keeps its kept tab body and a section clicked back is re-shown, not rebuilt. A
+-- side tab (O.SideTabs) is not a switch: it redraws a body that stays under the same tab.
+local NAV_MINOR = 8
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__navMinor and lib.__navMinor >= NAV_MINOR
   and lib.__navShellMinor == lib.MINOR then return end
@@ -358,10 +362,15 @@ function lib.__AttachNav(O)
     ctx.railWidth = width
     local rail = placeRail(ctx, width)
     local factory = function() return newEntry(rail) end
+    -- Minor 8: the click is a view switch on this page.
+    local onSelect = spec.onSelect
+    if type(onSelect) == "function" and O.ViewSwitch then
+      onSelect = function(key) O.ViewSwitch(ctx, function() spec.onSelect(key) end) end
+    end
     local buttons = {}
     for i, entry in ipairs(entries) do
       local b = Pool.Acquire(ctx.__railPool, factory)
-      dressEntry(O, b, entry, entry.key == spec.value, spec.onSelect)
+      dressEntry(O, b, entry, entry.key == spec.value, onSelect)
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT",  rail, "TOPLEFT",   ENTRY_INSET, entryY(i))
       b:SetPoint("TOPRIGHT", rail, "TOPRIGHT", -ENTRY_INSET, entryY(i))

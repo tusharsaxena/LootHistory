@@ -29,6 +29,10 @@
 --     block:LineFont(tip, fs, role, size), block:RestoreFonts(tip), block:Hang(tip, n, region, opts),
 --     block:MinWidth(tip, width), block:ResetWidth(tip), block:Repaint(), block:ReleaseAll(),
 --     block:Color(token), and the diagnostics block:RuleOf(tip), block:Held(tip), block:Hung(tip).
+--   TooltipBlockRoles.lua (paired on this file's minor, LibKa0s#142): several rules per tooltip
+--     (block:Rule), the heading band (block:Band), the line-role table (lib.ROLES, lib.SIZES) and
+--     block:RoleColor / RoleText / RoleFont / AppendRoles. It reaches this file's private helpers
+--     through lib.__parts and joins the clear, the repaint and the stand-down through lib.__ext.
 --
 -- -- THE RULES EVERY MEMBER OBEYS -----------------------------------------------------------------
 --
@@ -66,7 +70,9 @@
 -- tall, without Skin colors come from Ka0s Default's values below. No frames of its own, no events,
 -- no SavedVariables, no addon framework.
 
-local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 3
+local MAJOR, MINOR = "LibKa0s-TooltipBlock-1.0", 4
+-- Minor 4 (IR-LK-142, LibKa0s#142): the role tokens in DEFAULTS, lib.__parts and lib.__ext for
+-- TooltipBlockRoles.lua.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -90,6 +96,10 @@ local DEFAULTS = {
   ["gtip.title"] = { 1, 0.82, 0, 1 }, ["gtip.body"] = { 0.9, 0.9, 0.9, 1 },
   ["gtip.value"] = { 1, 1, 1, 1 }, ["gtip.muted"] = { 0.5, 0.5, 0.5, 1 },
   ["gtip.line"] = { 1, 0.82, 0, 1 }, ["divider"] = { 0.24, 0.24, 0.27, 0.85 },
+  -- The role table's tokens (TooltipBlockRoles.lua, minor 4).
+  ["gtip.subtle"] = { 0.7, 0.7, 0.7, 1 }, ["gtip.footer"] = { 0.6, 0.6, 0.6, 1 },
+  ["gtip.emphasis"] = { 1, 1, 0, 1 }, ["sem.info"] = { 0.3, 0.8, 1, 1 },
+  ["list.header.bg"] = { 0, 0, 0, 0.35 },
 }
 
 -- State kept across a minor upgrade: the trampolines the client holds, the hook lists they dispatch
@@ -99,6 +109,9 @@ lib.__hooks = lib.__hooks or {}
 lib.__blocks = lib.__blocks or {}
 lib.__watched = lib.__watched or setmetatable({}, { __mode = "k" })
 lib.__blockMeta = lib.__blockMeta or {}
+-- The secondary files' share of the clear, the repaint and the stand-down: fields clear(b, tip),
+-- repaint(b) and release(b), each set by the file that owns that state (TooltipBlockRoles.lua).
+lib.__ext = lib.__ext or {}
 
 -- ── the plain-value guards ───────────────────────────────────────────────────────────────────
 
@@ -479,6 +492,7 @@ function lib.__clearTip(tip)
     if b.widened[tip] then resetWidth(b, tip) end
     markStale(b.rules[tip])
     staleHung(b.hung[tip])
+    if lib.__ext.clear then lib.__ext.clear(b, tip) end
     if had and b.onClear then
       local ok, err = pcall(b.onClear, tip)
       if not ok then report(err) end
@@ -672,6 +686,7 @@ end
 --- whose owner is a skin owner; a host can call it from its own looks listener).
 function B:Repaint()
   for _, st in pairs(self.rules) do paintRule(self, st) end
+  if lib.__ext.repaint then lib.__ext.repaint(self) end
 end
 
 --- The block's separator texture on `tip`, or nil before its first claim (tests and diagnostics).
@@ -939,8 +954,16 @@ function B:ReleaseAll()
   for tip in pairs(self.widened) do
     if writable(tip) then resetWidth(self, tip) end
   end
+  if lib.__ext.release then lib.__ext.release(self) end
   for tip in pairs(self.marks) do self.marks[tip] = nil end
 end
 
 -- Every block, old minors' included, takes this minor's methods.
 lib.__blockMeta.__index = B
+
+-- This minor's private helpers, for TooltipBlockRoles.lua (paired on this minor). Internal.
+lib.__parts = {
+  keep = keep, markStale = markStale, dropKept = dropKept, watch = watch, edgeOf = edgeOf,
+  snapped = snapped, onePixel = onePixel, anchorRule = anchorRule, hookLooks = hookLooks,
+  plainPositive = plainPositive, plainFont = plainFont,
+}

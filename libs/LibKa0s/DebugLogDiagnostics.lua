@@ -47,7 +47,11 @@
 local lib = LibStub and LibStub("LibKa0s-DebugLog-1.0", true)
 if not lib then return end
 
-local DIAG_MINOR = 18
+local DIAG_MINOR = 19
+-- Minor 19 (IR-LK-154 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#154):
+-- RunDiagnostics goes through D:Report's stepped fill when the descriptor sets `stepReports = true`,
+-- each line under its own tag, and its chat line is DIAG_QUEUED while lines are still to come.
+-- Without the opt-in it is unchanged.
 -- Minor 18 (PL-LK-149 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, LibKa0s#149): the
 -- identity header names LibKa0s-Stepper-1.0 among the running majors, directly after Lifecycle. No
 -- member change. Also in 18 (PL-LK-150, LibKa0s#150): once a host asked LibKa0s-ForeverDB-1.0's load
@@ -112,6 +116,9 @@ local MAJORS = {
 -- The chat line's English, for the one case where the shell's STRINGS table does not carry it.
 local DIAG_WRITTEN =
   "Diagnostic report written to the debug console: %d lines. Use Copy to share it."
+-- The same while a stepped report is still being written (minor 19, IR-LK-154): the lines written
+-- now, and the lines still to come.
+local DIAG_QUEUED = "Diagnostics: %d lines written, %d to come"
 
 -- ── plain text ─────────────────────────────────────────────────────────────────────────────
 --
@@ -631,8 +638,10 @@ end
 --               (a large load's) still puts a step off a frame, as for any stepper.
 --   STAND-DOWN  `D:CancelReport()`, from the host's standDown: the pending step is canceled, the rest
 --               dropped, and one `<n> report line(s) not written: stopped` line says so. `Clear` drops
---               the rest silently. Copy (`ShowCopy`) and `RunDiagnostics` write the rest first, so
---               Copy carries the whole report and the diagnostics report lands after it.
+--               the rest silently. Copy (`ShowCopy`) writes the rest first, so Copy carries the whole
+--               report. `RunDiagnostics` on an opted-in console goes through the same fill (minor 19,
+--               LibKa0s#154) and queues behind a report that is filling; without the opt-in it writes
+--               the rest first, so the diagnostics report lands after it.
 --   NO TIMER    With no LibKa0s-Stepper-1.0 or no C_Timer.NewTimer, a long report writes in the
 --               caller's frame, as every report did before.
 --   OPT-IN      Without `stepReports = true` (read at each report) every report writes in the
@@ -745,21 +754,31 @@ local function stepsReport(ctx, q, n)
   return stepperLib()
 end
 
---- Write `lines` under `tag`: in this frame when the host did not opt in, or they are few and nothing
---- is queued; otherwise the header now (when nothing is queued ahead of it) and the rest through the
---- fill.
-local function writeReport(ctx, tag, lines)
+--- Write `n` lines, `at(i)` answering line i's tag and text: in this frame when the host did not opt
+--- in, or they are few and nothing is queued; otherwise the first line now (when nothing is queued
+--- ahead of it) and the rest through the fill.
+local function writeLines(ctx, n, at)
   local q = ctx.fill
-  local S = stepsReport(ctx, q, #lines)
+  local S = stepsReport(ctx, q, n)
   if not S then
     q.flush()
-    for _, line in ipairs(lines) do ctx.append(tag, line) end
+    for i = 1, n do ctx.append(at(i)) end
     return
   end
   local from = 1
-  if q.pending() == 0 then ctx.append(tag, lines[1]); from = 2 end
-  for i = from, #lines do q.push(tag, lines[i]) end
+  if q.pending() == 0 then ctx.append(at(1)); from = 2 end
+  for i = from, n do q.push(at(i)) end
   if not q.start(S) then q.flush() end
+end
+
+--- `lines` under one `tag` (D:Report).
+local function writeReport(ctx, tag, lines)
+  writeLines(ctx, #lines, function(i) return tag, lines[i] end)
+end
+
+--- `{ tag, msg }` pairs, each line under its own tag (the diagnostics report, IR-LK-154).
+local function writeTagged(ctx, entries)
+  writeLines(ctx, #entries, function(i) return entries[i][1], entries[i][2] end)
 end
 
 local function runReport(D, ctx, tag, title, fn)
@@ -829,15 +848,29 @@ function lib.__installDiagnostics(D, ctx)
   --- Never clears. With logging off it first turns logging on through SetEnabled (minor 2), unless
   --- the descriptor sets `diagnosticsEnablesLogging = false`; it never turns logging off. Returns
   --- the number of report lines written (the enable line and the summary are SetEnabled's).
+  ---
+  --- Stepped (minor 19, IR-LK-154, LibKa0s#154): on a console whose descriptor sets `stepReports =
+  --- true`, the report goes through D:Report's fill, each line under its own tag. One longer than
+  --- REPORT_SYNC_LINES writes its begin marker in the verb's frame and the rest a step a frame, and
+  --- one made while a report fills queues behind it, so it never interleaves with one (the enable
+  --- line and the `[Init]` summary are trace lines, written now, as any trace line is). While lines
+  --- are still to come the chat line is `DIAG_QUEUED`, the lines written now and the lines to come.
+  --- Without the opt-in a report still filling is written whole first and every line in this frame.
   function D.RunDiagnostics(_, spec)
-    ctx.fill.flush()   -- a report still filling lands whole first (PL-LK-X9)
+    local stepped = ctx.d.stepReports == true
+    if not stepped then ctx.fill.flush() end   -- a report still filling lands whole first (PL-LK-X9)
     if ctx.d.diagnosticsEnablesLogging ~= false and not D:IsEnabled() then D:SetEnabled(true) end
     local report = build(D, ctx, spec)
-    for _, line in ipairs(report.lines) do ctx.append(line[1], line[2]) end
+    local n = #report.lines
+    writeTagged(ctx, report.lines)
     ctx.repaint()
     if not D:IsShown() then D:Show() end
-    local n = #report.lines
-    ctx.emit((D:Text("DIAG_WRITTEN") or DIAG_WRITTEN):format(n))
+    local left = math.min(ctx.fill.pending(), n)
+    if left > 0 then
+      ctx.emit((D:Text("DIAG_QUEUED") or DIAG_QUEUED):format(n - left, left))
+    else
+      ctx.emit((D:Text("DIAG_WRITTEN") or DIAG_WRITTEN):format(n))
+    end
     return n
   end
 

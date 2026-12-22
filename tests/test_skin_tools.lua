@@ -14,7 +14,7 @@
 --     counter stayed on the constants. The hook is gone; the descriptor names the folder only.
 --   * the export copy window. W.CopyWindow has the same rule (Widgets minor 16): modules/Export.lua's
 --     `applySkin` kept the dense fill and the scroll bar off the skin.
---   * the AH price drag list. W.ReorderList takes `opts.owner` (WidgetsReorder minor 2); the seam
+--   * the AH price drag list. W.ReorderPool (W.ReorderList before LibKa0s#161) takes `opts.owner` (WidgetsReorder minor 2); the seam
 --     never passed it, so the row boxes, the handle tints and the ghost stayed on the constants.
 --
 -- And one host line: the launcher tooltip's record count reads gtip.subtle (Ka0s Default .7 gray,
@@ -144,9 +144,9 @@ test("the reorder list seam names the owner", function()
   -- palette is nil while the owner ignores its panel, the case below.
   local wasPanel, wasFonts = Skin:GetIgnore(OWNER)
   NS.ApplySkinIgnore(false, nil)
-  local list = NS.MakeReorderList({ stride = 20 })
+  local list = NS.MakeReorderPool(T.mocks.CreateFrame("Frame"), { stride = 20, bind = function() end })
   local ok, err = pcall(function()
-    assertTrue(list ~= nil, "the reorder controller")
+    assertTrue(list ~= nil, "the pooled reorder list (LibKa0s#161)")
     assertTrue(list.skin ~= nil, "the drag list takes no skin palette: the seam passed no owner")
   end)
   if list then list:Cancel() end
@@ -162,10 +162,10 @@ test("the AH drag list follows Ignore settings panel: stock while it is on, skin
   local lists = {}
   local ok, err = pcall(function()
     NS.ApplySkinIgnore(true, nil)
-    lists[1] = NS.MakeReorderList({ stride = 20 })
+    lists[1] = NS.MakeReorderPool(T.mocks.CreateFrame("Frame"), { stride = 20, bind = function() end })
     assertTrue(lists[1] ~= nil and lists[1].skin == nil, "stock while the panel is ignored")
     NS.ApplySkinIgnore(false, nil)
-    lists[2] = NS.MakeReorderList({ stride = 20 })
+    lists[2] = NS.MakeReorderPool(T.mocks.CreateFrame("Frame"), { stride = 20, bind = function() end })
     assertTrue(lists[2] ~= nil and lists[2].skin ~= nil, "the skin's palette while it is not")
   end)
   for _, list in pairs(lists) do list:Cancel() end
@@ -182,7 +182,7 @@ test("every remaining factory seam passes the owner", function()
   assertTrue(perf:find("addonName%s*=%s*addonName") ~= nil, "the Perf descriptor's addonName")
   local w = Loader.readFile("core/WidgetsSetup.lua")
   local _, owners = w:gsub("owner%s*=%s*addonName", "")
-  -- Dropdown, SearchBox, ReorderList, LineChart, Autocomplete, TestStrip, Footer (AD-89-LH),
+  -- Dropdown, SearchBox, ReorderPool (ReorderList before LibKa0s#161), LineChart, Autocomplete, TestStrip, Footer (AD-89-LH),
   -- HeaderButtons (AD-86-LH), and Fold (FF-3: the fold's mode marker paints in the owner's strip
   -- colors, so NS.MakeFold defaults its spec's owner), and LoadingState (the Insights pane's stepped
   -- read, PL-R-LootHistory).

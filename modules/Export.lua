@@ -376,17 +376,72 @@ local DATASETS = {
   { key = "currentView", label = "Current View" },
 }
 
+-- ── The stepped gather (IR-R-LootHistory, LibKa0s#159) ────────────────────────────────────────
+-- LibKa0s-Export-1.0's modal (ExportWindow 3) builds an export over STEP_ROWS rows a step a frame
+-- behind its "Preparing... N%" button, and a dataset whose rows are themselves costly to gather hands
+-- a `prepare(budgetMs, state)` provider in its `get`'s place. E.Prepared makes one from a build in
+-- the Database's Begin / Step / Result shape (Database ExportBegin / ExportStep, StatsBegin /
+-- StatsStep / StatsResult): each call reads PREPARE_CHECK rows at a time until the step's budget is
+-- spent, and at most PREPARE_ROWS rows whatever the clock says (a client clock that does not move
+-- still steps); a nil budget (the modal's synchronous win:Export, or no Stepper) runs it to its end.
+E.PREPARE_ROWS, E.PREPARE_CHECK = 1000, 100
+
+--- A dataset's stepped provider over `begin() -> S`, `step(S, rows) -> done` and `result(S) -> data`.
+--- @return function  prepare(budgetMs, state) -> done, data
+function E.Prepared(begin, step, result)
+  return function(budgetMs, state)
+    local S = state.S
+    if S == nil then S = begin(); state.S = S end
+    if budgetMs == nil then step(S); return true, result(S) end
+    local clock = debugprofilestop
+    local t0, read, done = clock and clock(), 0, false
+    while not done and read < E.PREPARE_ROWS do
+      done = step(S, E.PREPARE_CHECK)
+      read = read + E.PREPARE_CHECK
+      if t0 and clock() - t0 >= budgetMs then break end
+    end
+    if done then return true, result(S) end
+    return false
+  end
+end
+
+--- The History tab's All Data gather: every row, copied a slice a step (Database ExportBegin / ExportStep).
+function E.HistoryPrepared()
+  local DB = NS.Database
+  return E.Prepared(function() return DB:ExportBegin({}) end,
+    function(S, rows) return DB:ExportStep(S, rows) end, function(S) return S.out end)
+end
+
+--- An Insights gather: a Stats build over the filter `filterOf()` answers when the gather starts,
+--- read a slice a step (Database StatsBegin / StatsStep / StatsResult).
+function E.StatsPrepared(filterOf)
+  local DB = NS.Database
+  return E.Prepared(function() return DB:StatsBegin(filterOf()) end,
+    function(S, rows) return DB:StatsStep(S, rows) end, function(S) return DB:StatsResult(S) end)
+end
+
 --- A view for the library from the older config shape: `cfg.providers` (allData / currentView,
---- each answering the rows), `cfg.table` (rows -> an Export table; default the History columns),
---- `cfg.formats`, `cfg.title`. A config that already carries `datasets` is a view as it stands.
+--- each answering the rows), `cfg.prepare` (the same keys, each a stepped `prepare(budgetMs, state)
+--- -> done, rows` provider, E.Prepared's, used in the provider's place), `cfg.table` (rows -> an
+--- Export table; default the History columns), `cfg.formats`, `cfg.title`. A config that already
+--- carries `datasets` is a view as it stands.
 local function viewOf(cfg)
   if type(cfg.datasets) == "table" then return cfg end
-  local providers, toTable = cfg.providers or {}, cfg.table or function(rows) return E:Table(rows) end
+  local providers, prepared = cfg.providers or {}, cfg.prepare or {}
+  local toTable = cfg.table or function(rows) return E:Table(rows) end
   local datasets = {}
   for i, d in ipairs(DATASETS) do
-    local provider = providers[d.key]
-    datasets[i] = { key = d.key, label = d.label,
-      get = function() return toTable((provider and provider()) or {}) end }
+    local provider, prepare = providers[d.key], prepared[d.key]
+    if prepare then
+      datasets[i] = { key = d.key, label = d.label, prepare = function(budgetMs, state)
+        local done, rows = prepare(budgetMs, state)
+        if not done then return false end
+        return true, toTable(rows or {})
+      end }
+    else
+      datasets[i] = { key = d.key, label = d.label,
+        get = function() return toTable((provider and provider()) or {}) end }
+    end
   end
   return { title = cfg.title or "Export", datasets = datasets, formats = cfg.formats, anchorTo = cfg.anchorTo }
 end

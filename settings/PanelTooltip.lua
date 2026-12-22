@@ -135,7 +135,7 @@ local function keepUnavailable(order, shown, moved)
   return shown
 end
 
---- One drag (ReorderList's onMove): the row at index `from` moves to `to`, both indices of the drawn
+--- One drag (the reorder pool's onMove): the row at index `from` moves to `to`, both indices of the drawn
 --- rows (TT.ShownOrder), written as one splice of the whole stored order, one write and one
 --- SETTINGS_CHANGED (spec 2.1). A container this client lacks keeps its stored place (#45, F53).
 function TT.MoveSegment(from, to)
@@ -379,8 +379,9 @@ local function handleGutter()
   return (box and box.HANDLE_W) or 0
 end
 
---- Release the live reorder controller, if there is one. Called at the top of every render of the
---- page, before any widget is made, and before each repaint (options-ui-§18).
+--- End a drag in flight on the container list and take it off the page: called at the top of every
+--- render and at the stand-down. The pooled list itself (ctx._segPool) is kept for the session, so
+--- the next draw binds its rows again and makes no frame (LibKa0s#161).
 local function cancelSegments(ctx)
   local list = ctx._segList
   ctx._segList = nil
@@ -596,23 +597,16 @@ chooserFor = function(c)
   return nil
 end
 
---- The row slots, one per container this client has (#45, F53), made once on the host.
-local function buildRows(hf)
+--- One container row's cells, made once on the pooled list's row frame `rf` (its create): the tick,
+--- the name and the chooser's spec. paintRow fills it for a container on every bind.
+local function makeRow(rf)
   local gutter = handleGutter()
-  local rows = {}
-  for i = 1, #TT.ShownOrder(NS.HoldingsTip.ALL) do
-    local rf = CreateFrame("Frame", nil, hf)
-    rf:SetPoint("TOPLEFT", hf, "TOPLEFT", 0, -((i - 1) * ROW_H))
-    rf:SetPoint("TOPRIGHT", hf, "TOPRIGHT", 0, -((i - 1) * ROW_H))
-    rf:SetHeight(ROW_H)
-    local r = { frame = rf, gutter = gutter }
-    checkCell(rf, r, gutter)
-    nameCell(rf, r, gutter)
-    r.spec = chooserSpec(r)
-    r.paint = function(self) paintRow(self, self._c, stored(HIDDEN), previewSize()) end
-    rows[i] = r
-  end
-  return rows
+  local r = { frame = rf, gutter = gutter }
+  checkCell(rf, r, gutter)
+  nameCell(rf, r, gutter)
+  r.spec = chooserSpec(r)
+  r.paint = function(self) paintRow(self, self._c, stored(HIDDEN), previewSize()) end
+  return r
 end
 
 --- Repaint a slot's chooser for container `c`: the library paints the pick (IB.Resolve: the stored
@@ -651,29 +645,45 @@ paintRow = function(r, c, hidden, size)
   return live
 end
 
---- Repaint every slot in the stored order and hand the rows to a new reorder controller. A repaint
---- is a new controller (it holds the rows of the pass that built it); it makes and releases no AceGUI
---- widget, so it is safe outside a render.
-local function paintSegments(ctx)
-  local rows = ctx._segRows
-  if not rows then return end
-  local order, hidden, size = TT.ShownOrder(), stored(HIDDEN), previewSize()
-  local off = NS.SchemaTooltip._offBreakdown()
-  cancelSegments(ctx)
-  local list = NS.MakeReorderList{
+-- What the container list binds from, set by paintSegments before each Refresh: the stored order,
+-- the hidden set, the icon size and whether the breakdown is off (no drag then).
+local SEG = { order = {}, hidden = {}, size = 0, off = false }
+local function readSeg()
+  SEG.order, SEG.hidden, SEG.size = TT.ShownOrder(), stored(HIDDEN), previewSize()
+  SEG.off = NS.SchemaTooltip._offBreakdown() and true or false
+end
+
+--- The session's pooled container list on host `hf` (LibKa0s#161), made on the first draw: one row a
+--- container this client has (#45, F53), made once and bound to a container on every repaint.
+--- ctx._segRows holds each row's cells, by slot.
+local function ensureSegments(ctx, hf)
+  if ctx._segPool then return ctx._segPool end
+  readSeg()   -- the pool binds as it is made, so its rows (and the choosers drawn on them) exist now
+  local rows = {}
+  ctx._segRows = rows
+  ctx._segPool = NS.MakeReorderPool and NS.MakeReorderPool(hf, {
     stride = ROW_H,
     handleTooltip = L["Drag to reorder"],
+    count = function() return #SEG.order end,
+    create = function(row) row.r = makeRow(row); rows[row.slot] = row.r end,
+    bind = function(row, i)
+      local c = SEG.order[i]
+      local live = paintRow(row.r, c, SEG.hidden, SEG.size)
+      return { draggable = not SEG.off, dimmed = not live, ghostText = C.TIP_CONTAINER_LABEL[c] }
+    end,
     onMove = function(from, to) TT.MoveSegment(from, to) end,
-  }
+  }) or nil
+  return ctx._segPool
+end
+
+--- Repaint every slot in the stored order: the pooled list binds its rows again and makes no frame
+--- (LibKa0s#161), so it is safe outside a render.
+local function paintSegments(ctx)
+  local list = ctx._segPool
+  if not list then return end
+  readSeg()
+  list:Refresh()
   ctx._segList = list
-  for i, c in ipairs(order) do
-    local live = paintRow(rows[i], c, hidden, size)
-    if list then
-      list:AddRow(rows[i].frame, { draggable = not off, dimmed = not live,
-        ghostText = C.TIP_CONTAINER_LABEL[c] })
-    end
-  end
-  if list then list:Finish(ctx._segHost) end
 end
 TT._paintSegments = paintSegments   -- tests only
 
@@ -738,7 +748,7 @@ local function drawSegments(ctx)
   hf:SetAllPoints(placeholder.frame)
   hf:Show()
   parkOnRelease(ctx, hf, placeholder)
-  if not ctx._segRows then ctx._segRows = buildRows(hf) end
+  ensureSegments(ctx, hf)
   releaseChoosers(ctx)
   for _, r in ipairs(ctx._segRows) do buildChooser(ctx, r) end
   -- Registered on every render: ClearScroll reassigns the refreshers, and a slash write or a

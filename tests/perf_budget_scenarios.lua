@@ -23,10 +23,11 @@
 -- 3 brought each check under it and added it here (the idle warm-up and the first open, every tab
 -- switch, sort, group, the search keystroke and its suggestions, the live repaint and a loot burst,
 -- the Insights build, filter and unfold, a settings change, test mode's start and end, the
--- simulator's start, /lh diagnostics and the General page's History tab). Two are still over or too
--- near the line to hold, and are not here (docs/performance.md): Export "All data" (1.6-2.2 s at
--- 20,000 rows, the library serializer's one call) and test mode's second start (19-31 ms, its
--- holdings and daily samples generated again, TestData.Publish).
+-- simulator's start, /lh diagnostics and the General page's History tab). One is still too near the
+-- line to hold, and is not here (docs/performance.md): test mode's second start (19-31 ms, its
+-- holdings and daily samples generated again, TestData.Publish). Export "All data" was over (1.6-2.2 s
+-- at 20,000 rows in one frame) until LibKa0s#159 stepped it (IR-R-LootHistory): exportAllGather and
+-- exportAllWrite below.
 
 local PB = dofile("tests/_kit/perf_budget.lua")
 
@@ -74,7 +75,12 @@ local CEIL = {
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
   windowFold                 = { bytes = 9200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   rowMenuFirstOpen           = { bytes = 96300, api = 49, frames = 7, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  exportFirstOpen            = { bytes = 184700, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- History's All Data export, stepped (LibKa0s#159, IR-R-LootHistory, 2026-12-22, both kit profiles).
+  exportAllGather            = { bytes = 59658200, api = 227, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 21 },
+  exportAllWrite             = { bytes = 99448300, api = 42200, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 668 },
+  -- bytes moved 184700 -> 188500 at IR-R-LootHistory (#159): the descriptor's stepped-build fields
+  -- (lifecycle, the debug sink's closure), 184,748 measured on Retail; ceiling = measured + 2%.
+  exportFirstOpen            = { bytes = 188500, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   holdingsRefresh            = { bytes = 267700, api = 872, bound = 32, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmPanelShow              = { bytes = 3900, api = 29, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmSessionsFirstOpen      = { bytes = 519600, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -94,13 +100,19 @@ local CEIL = {
   settingsGeneralFirstOpen   = { bytes = 499900, api = 15, frames = 12, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralCapture     = { bytes = 484500, api = 3, frames = 0, widgets = 44, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralFilters     = { bytes = 275900, api = 8, frames = 4, widgets = 14, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralAHprice     = { bytes = 1885000, api = 49, frames = 36, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- AH price and Tooltip Containers re-measured at the pooled reorder list (LibKa0s#161, IR-R-LootHistory):
+  -- the pool makes each row's handle and box once, with the row, where ReorderList took them per paint
+  -- (none on the harness's AH page, where no source collects); AH 1988737 bytes, 60 api, 47 frames, and
+  -- Containers 1379065, 34, 26. A repaint now makes no frame. Ceiling = measured + 2%.
+  settingsGeneralAHprice     = { bytes = 2028500, api = 61, frames = 48, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralInterface   = { bytes = 279200, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralWindow      = { bytes = 131400, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
+  -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
+  settingsGeneralWindow      = { bytes = 134800, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralKeybindings = { bytes = 257100, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsTooltipContainers  = { bytes = 1086300, api = 22, frames = 20, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsTooltipContainers  = { bytes = 1406700, api = 35, frames = 27, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsPresets      = { bytes = 455000, api = 3, frames = 0, widgets = 17, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsLayout       = { bytes = 1935500, api = 138, frames = 57, widgets = 64, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -288,9 +300,38 @@ return function(NS, mocks, frames)
     if BT.HideRowMenu then BT:HideRowMenu() end
   end
 
-  -- The Export modal's first open (W2): the modal alone; "All data" is over (WHAT IS NOT HERE).
+  -- The Export modal's first open (W2): the modal alone.
   Bud:open("exportFirstOpen", function() B:OpenExport() end, { ceilings = ceil("exportFirstOpen") })
   NS.Export:Hide()
+
+  -- History's All Data export (LibKa0s#159, IR-R-LootHistory), as the modal's stepped build runs it,
+  -- a step a frame: the gather (NS.Export.HistoryPrepared: Database ExportBegin / ExportStep, a slice
+  -- a step) and then the write (LibKa0s-Export-1.0's Job over this addon's History columns, csv). The
+  -- kit's clock stands still, so each step runs to its row cap and the step counts are exact: the
+  -- gather's E.PREPARE_ROWS (1000), and for the write the library's JOB_ROWS cut to 30, about what the
+  -- 5 ms step budget holds of these some 60 columns, which in game the clock decides (every JOB_CHECK
+  -- rows). The copy window's SetText of the finished text is the one frame the library cannot cut
+  -- (docs/performance.md) and is not here.
+  do
+    local prepare, state, data, job = NS.Export.HistoryPrepared(), {}, nil, nil
+    Bud:stepped("exportAllGather", function(budget)
+      local done, rows = prepare(budget, state)
+      data = rows
+      return done
+    end, { ceilings = ceil("exportAllGather") })
+    assert(type(data) == "table" and #data == #NS.Database:ActiveHistory(), "the gather read every row")
+    local X = NS.ExportLib()
+    local jobRows = X.JOB_ROWS
+    X.JOB_ROWS = 30
+    -- Judged as a frame (16 ms), not a step: its largest step is the last join, one call over the
+    -- whole text (some 9 ms headless at 20,000 rows, however few rows a step reads), which the
+    -- library documents as the one step it cannot cut, a frame of its own.
+    Bud:stepped("exportAllWrite", function(budget) return job:Step(budget) end, {
+      budget = PB.BUDGETS.frame,
+      start = function() job = X.Job(NS.Export:Table(data), "csv") end,
+      ceilings = ceil("exportAllWrite") })
+    X.JOB_ROWS = jobRows
+  end
 
   -- The Holdings list's repaint (T1d, the audit's rank 16): HoldingsTab:Refresh over the sample's
   -- holdings, the tab selected untimed (the switch is `tabHoldings` above).

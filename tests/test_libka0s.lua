@@ -24,11 +24,15 @@ local LIB_FILES = {
   -- (SkinPaintHud 1, SkinAceConfirm 1) and the dropdown and its shared menu out of Widgets.lua
   -- (WidgetsDropdown 1). No member moves; the client loads every file of the XML, so the suite must too.
   "libs/LibKa0s/CorePixel.lua",
+  -- New in v1.138.0: the icon crop (CoreIcon 1, lib.ICON_CROP / CropIcon / SetIcon).
+  "libs/LibKa0s/CoreIcon.lua",
   -- New in v1.105.0: LibKa0s-Tooltip-1.0 (Tooltip 1), the tooltip placers. This addon wires
   -- nothing from it at re-vendor (adoption is owed, LibKa0s#92); the client loads it, so the suite must too.
   "libs/LibKa0s/Tooltip.lua",
   -- New in v1.123.0: LibKa0s-TooltipBlock-1.0, content in a tooltip someone else owns (LibKa0s#124).
   "libs/LibKa0s/TooltipBlock.lua",
+  -- New in v1.138.0: the tooltip role table (TooltipBlockRoles 1, LibKa0s#142).
+  "libs/LibKa0s/TooltipBlockRoles.lua",
   "libs/LibKa0s/Env.lua",
   -- New in v1.55.0: LibKa0s-Compat-1.0. core/Compat.lua wires its GetSpellName.
   "libs/LibKa0s/Compat.lua",
@@ -45,20 +49,9 @@ local LIB_FILES = {
   "libs/LibKa0s/Schema.lua",
   "libs/LibKa0s/Pool.lua",
   "libs/LibKa0s/Item.lua",
-  -- New in v1.114.0: LibKa0s-ForeverDB-1.0 (ForeverDB 1), the ForeverDB reader (LibKa0s#105). The
-  -- addon reads nothing from it since IS-LH-01 removed Item sources; the client loads every file
-  -- of the XML, so the suite must too.
-  "libs/LibKa0s/ForeverDB.lua",
-  -- New in v1.136.0 (ForeverDBCreatures, the creature lookups) and v1.137.0 (ForeverDBLoad, the load
-  -- scheduler, LibKa0s#150), in XML order.
-  "libs/LibKa0s/ForeverDBCreatures.lua",
-  "libs/LibKa0s/ForeverDBLoad.lua",
-  -- New in v1.127.0: LibKa0s-Recipes-1.0 (Recipes 1, RecipesForever 1, GatherNodes 1), WoW Forever's
-  -- recipe table and gathering nodes, in XML order. Nothing here wires it; the client loads every file
-  -- of the XML, so the suite must too.
-  "libs/LibKa0s/Recipes.lua",
-  "libs/LibKa0s/RecipesForever.lua",
-  "libs/LibKa0s/GatherNodes.lua",
+  -- v1.114.0 (ForeverDB), v1.127.0 (Recipes, RecipesForever, GatherNodes) and v1.136.0/v1.137.0
+  -- (ForeverDBCreatures, ForeverDBLoad) left LibKa0s.xml at v1.138.0 for the opt-in LibKa0sForever.xml
+  -- (LibKa0s#153). This addon declares `LibKa0s forever: no.`, so none of them ships here.
   -- New in v1.119.0 (master; carried here from v1.121.0): LibKa0s-Verdict-1.0 (the Verdict shell and
   -- its ten secondaries, in XML order), Drop Watcher's verdict engine. Nothing here wires it; the
   -- client loads every file of the XML, so the suite must too.
@@ -98,6 +91,8 @@ local LIB_FILES = {
   "libs/LibKa0s/CalloutSettings.lua",
   "libs/LibKa0s/WaypointArrow.lua",
   "libs/LibKa0s/WaypointArrowSettings.lua",
+  -- New in v1.138.0: the shared waypoint provider list (WaypointArrowProvider 1, LibKa0s#141).
+  "libs/LibKa0s/WaypointArrowProvider.lua",
   -- New in v1.84.0: LibKa0s-Charts-1.0 (Charts 1, ChartsRender 1), the Insights chart renderers.
   "libs/LibKa0s/Charts.lua",
   "libs/LibKa0s/ChartsRender.lua",
@@ -117,6 +112,8 @@ local LIB_FILES = {
   "libs/LibKa0s/SkinDefsOthers.lua",
   "libs/LibKa0s/SkinPaint.lua",
   "libs/LibKa0s/SkinPaintExtras.lua",
+  -- New in v1.138.0: the bounded centered title (SkinPaintTitle 1, LibKa0s#140).
+  "libs/LibKa0s/SkinPaintTitle.lua",
   "libs/LibKa0s/SkinPaintHud.lua",
   "libs/LibKa0s/SkinAceConfirm.lua",
   "libs/LibKa0s/SkinPaintControls.lua",
@@ -158,6 +155,10 @@ local LIB_FILES = {
   "libs/LibKa0s/WidgetsSearchBox.lua",
   "libs/LibKa0s/WidgetsLoading.lua",
   "libs/LibKa0s/WidgetsVirtualList.lua",
+  -- New in v1.138.0: the pooled reorder list (WidgetsReorderPool 1, LibKa0s#161) and W.VirtualBand
+  -- (WidgetsVirtualBand 1, LibKa0s#162), in XML order.
+  "libs/LibKa0s/WidgetsReorderPool.lua",
+  "libs/LibKa0s/WidgetsVirtualBand.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",

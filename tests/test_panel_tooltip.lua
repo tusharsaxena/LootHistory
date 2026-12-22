@@ -78,6 +78,13 @@ local function iconShown(r)
   return type(image) == "table" and image[1] or nil
 end
 
+-- The pooled list's shown handles (LibKa0s#161: each row frame carries its own, hidden when inert).
+local function handlesShown(list)
+  local n = 0
+  for _, f in ipairs(list.frames) do if f:IsShown() and f.handle and f.handle:IsShown() then n = n + 1 end end
+  return n
+end
+
 local function rowFor(ctx, c)
   for _, r in ipairs(ctx._segRows) do
     if r._c == c then return r end
@@ -147,7 +154,7 @@ test("Tooltip editor: one row per container this client has, in the stored order
     assertEqual(iconShown(r), C.TIP_ICONS[CONT.MAIL], "the D29 default icon")
     assertEqual(r.check.value, true, "shown by default")
     assertEqual(#ctx._segList.rows, ROWS, "every row registered with the reorder list")
-    assertEqual(#ctx._segList.handles, ROWS, "a handle on every row")
+    assertEqual(handlesShown(ctx._segList), ROWS, "a handle on every row")
   end)
 end)
 
@@ -245,6 +252,18 @@ test("Tooltip editor: the icon preview follows Icon size, kept between 12 and 24
   end)
 end)
 
+test("Tooltip editor: a repaint binds the pooled rows again and makes none (LibKa0s#161)", function()
+  -- red under: a list made per repaint (a new set of frames each time), or a repaint that skips rows.
+  onContainers(function(_, ctx)
+    local list = ctx._segList
+    local s = list:Stats()
+    TT._paintSegments(ctx)
+    assertTrue(ctx._segList == list, "the same list")
+    assertEqual(list:Stats().built, s.built, "no row made")
+    assertEqual(list:Stats().binds, s.binds + ROWS, "every row bound again")
+  end)
+end)
+
 test("Tooltip editor: under the breakdown off, every control grays and nothing can be dragged", function()
   -- options-ui-§22, spec 2.3: the editor needs the block and the breakdown. red under: a live box,
   -- icon or handle on a grayed tab, or a reason that names the wrong parent.
@@ -254,7 +273,7 @@ test("Tooltip editor: under the breakdown off, every control grays and nothing c
     local r = rowFor(ctx, CONT.BAGS)
     assertTrue(r.check.disabled, "the box grays")
     assertTrue(r.chooser.preview.disabled, "the icon button grays")
-    assertEqual(#ctx._segList.handles, 0, "no handle")
+    assertEqual(handlesShown(ctx._segList), 0, "no handle")
     assertEqual(#ctx._segList.rows, ROWS, "the boxes stay")
     assertEqual(select(2, TT._iconState(CONT.BAGS)), "Needs Show the per-container breakdown (Tooltip > General).")
     assertEqual(TT._rowReason(CONT.BAGS), NS.SchemaTooltip.NEEDS_BREAKDOWN_TAB, "the schema's own clause")

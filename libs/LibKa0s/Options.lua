@@ -62,7 +62,12 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- `fontPreload = "idle"` queues it on the idle queue after login. No member.
 -- Still minor 42 (PL-LK-X8): a descriptor's `skinPickerWarm = "idle"` queues the skin picker's warm
 -- (OptionsSkinPickerQueue minor 4) on the same queue. No member.
-local MAJOR, MINOR = "LibKa0s-Options-1.0", 42
+-- Minor 43 (LibKa0s#160, IR-LK-160 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140): a hidden
+-- page flagged only inside a view switch (OptionsTabbed minor 5) draws as one on its next show or at
+-- combat's end, so its kept bodies survive; a refresh outside any switch still flags it hard. A
+-- structural refresh hands the tabbed page the scroll offset it carries (`ctx.__carryOffset`), and
+-- O.SelectTab runs as a view switch. No member.
+local MAJOR, MINOR = "LibKa0s-Options-1.0", 43
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -1096,6 +1101,13 @@ function lib.New(_, d)
     for _, fn in ipairs(ctx.refreshers) do pcall(fn) end
   end
 
+  --- Flag `ctx` owed a render. HARD unless a view switch holds (minor 43, OptionsTabbed minor 5):
+  --- a page flagged only inside switches draws as one, so its kept tab bodies survive the render.
+  local function markDirty(ctx)
+    ctx._dirty = true
+    if not (O.__inViewSwitch and O.__inViewSwitch(ctx)) then ctx._dirtyHard = true end
+  end
+
   --- Re-render one ctx through its declared renderer, reporting rather than propagating a failure:
   --- a raising renderer inside AceGUI's own dispatch would take the click handling of every widget
   --- on the frame down with it.
@@ -1104,12 +1116,15 @@ function lib.New(_, d)
     -- Structural, so refused in combat (minor 22): the page is owed the render, and gets it when
     -- combat ends if it is on screen, or on its next show if not.
     if lib.__IsCombatLocked() then
-      ctx._dirty = true
+      markDirty(ctx)
       return
     end
+    local soft = ctx._rendered and ctx._dirty and not ctx._dirtyHard and O.ViewSwitch
     ctx._rendered = true
     ctx._dirty    = false
-    local ok, err = pcall(ctx._renderFn, ctx)
+    ctx._dirtyHard = nil
+    local ok, err
+    if soft then ok, err = pcall(O.ViewSwitch, ctx, ctx._renderFn) else ok, err = pcall(ctx._renderFn, ctx) end
     if not ok then
       print(lib.STRINGS.RENDER_FAILED:format(tostring(ctx.pageKey or "?"), tostring(err)))
     end
@@ -1155,7 +1170,11 @@ function lib.New(_, d)
     local sc = ctx.scroll
     local st = sc and (sc.status or sc.localstatus)
     local off = st and st.offset
-    fn()
+    -- Minor 43: the tabbed page draws a first visit down to this offset before it steps the rest.
+    ctx.__carryOffset = off
+    local ok, err = pcall(fn)
+    ctx.__carryOffset = nil
+    if not ok then error(err, 0) end
     if st and off then
       st.offset = off
       if sc.FixScroll then sc:FixScroll() end
@@ -1168,7 +1187,7 @@ function lib.New(_, d)
     -- needs from them.
     if type(ctx._renderFn) ~= "function" then return runRefreshers(ctx) end
     if not isShown(ctx) then
-      ctx._dirty = true
+      markDirty(ctx)
       return
     end
     if structural then keepScroll(ctx, function() renderCtx(ctx) end) else runRefreshers(ctx) end
@@ -1308,7 +1327,12 @@ function lib.New(_, d)
     local ctx = O.__panelFor(pageKey)
     if not ctx then return false end
     ctx.activeTab = tabKey
-    O.RefreshPanel(ctx, true)
+    -- Minor 43: a tab switch, so the body it leaves is kept (OptionsTabbed minor 5).
+    if O.ViewSwitch then
+      O.ViewSwitch(ctx, function() O.RefreshPanel(ctx, true) end)
+    else
+      O.RefreshPanel(ctx, true)
+    end
     return true
   end
 

@@ -70,11 +70,10 @@
 -- build at all and says why through the shared NS.LIBKA0S_MISSING clause.
 -- NS.CloseMenu is then a no-op, because there is no menu that could be open.
 --
--- NS.MakeReorderList answers nil for the same reason, and its caller degrades DIFFERENTLY on
--- purpose: the AH price tab still draws its eleven price rows, just without a handle, without the
--- bounded box and without a way to re-rank them. That is the accepted cosmetic degradation
--- options-ui-§18 names, and it is stated there precisely so nobody re-adds up/down arrows as a
--- fallback -- a host-drawn affordance beside the library's is the drift the shared widget ends.
+-- NS.MakeReorderPool answers nil for the same reason. The pooled list owns its rows (LibKa0s#161),
+-- so without the library a reorder list draws nothing; nobody re-adds up/down arrows as a
+-- fallback (options-ui-§18) -- a host-drawn affordance beside the library's is the drift the shared
+-- widget ends.
 --
 -- NS.CopyWindow answers nil for the same reason, and nothing downstream has to notice: the
 -- export modal that would have shown the copy window declines to build in the first place, so
@@ -181,10 +180,16 @@ function NS.CloseMenu()
     if W then W.CloseMenu() end
 end
 
---- One drag-to-reorder controller for a list of rows, or nil when the library is absent.
+--- One pooled drag-to-reorder list on `parent`, or nil when the library is absent (LibKa0s#161,
+--- WidgetsReorderPool 1; IR-R-LootHistory).
 ---
---- ONE CONTROLLER PER RENDER, never one per list: it holds the rows of the pass that built it, and
---- the caller must :Cancel() the previous one at the TOP of its render (options-ui-§18).
+--- ONE LIST PER HOST, MADE ONCE: the list owns its rows (each row frame, its handle and its row box
+--- are made once, dressed by `opts.create(row, rl)`), and every repaint binds the shown rows again
+--- through `opts.bind(row, index, rl)` with `rl:Refresh()`, making no frame. The rows are the
+--- library's, never AceGUI's, so there is no Cancel-before-render rule to keep (the ReorderList
+--- controller it replaced needed one, options-ui-§18); a `Cancel()` only ends a drag in flight.
+--- Every settings-page list here is one: the AH price cascade, the tooltip's containers and a toast
+--- slot's elements.
 ---
 --- The handle art arrives as a PARAMETER for the reason the header gives -- `Media.Icon` needs the
 --- consuming addon's folder name and a vendored library cannot know it -- so it is resolved here,
@@ -194,21 +199,20 @@ end
 --- The caller's table is COPIED rather than stamped, because a host is expected to hoist its opts
 --- to a file constant and this function would otherwise write into it.
 ---
---- NIL IS A REAL ANSWER: the degraded path draws no handle and no row box and the list is simply
---- not reorderable, which is the accepted cosmetic degradation (options-ui-§18). Every caller must
---- branch on it rather than re-adding arrows as a fallback.
+--- NIL IS A REAL ANSWER: with no library there is no settings page to draw the list on either.
 ---
---- @param opts table  stride / onMove / boundary / handleTooltip / ... (see LibKa0s Widgets)
---- @return table|nil  the library's reorder controller
-function NS.MakeReorderList(opts)
-    if not W then return nil end
+--- @param parent table  the host frame the rows stack on, from its top edge
+--- @param opts table    stride / bind / create / count / onMove / boundary / handleTooltip / ...
+--- @return table|nil  the library's pooled reorder list
+function NS.MakeReorderPool(parent, opts)
+    if not (W and W.ReorderPool) then return nil end
     local o = {}
     for k, v in pairs(opts or {}) do o[k] = v end
     o.handleIcon = NS.Icon and NS.Icon("segment")
     -- The skin owner (WidgetsReorder minor 2, LH-05): the row boxes, the handle's two tints and the
-    -- drag ghost come from this addon's skin, resolved once per controller (one per render).
+    -- drag ghost come from this addon's skin, read again on every Refresh.
     o.owner = addonName
-    return W.ReorderList(o)
+    return W.ReorderPool(parent, o)
 end
 
 --- The reorder widget's published chrome constants, or nil when the library is absent.
@@ -300,6 +304,11 @@ function NS.ExportWindow()
                     tostring(info.dataset), info.chars or 0)
             end
         end,
+        -- The stepped build (ExportWindow 3, LibKa0s#159): a step that lands while the addon is stood
+        -- down drops the build, as a cancel does, and the build's Stepper writes its TIMING lines to
+        -- the gated debug sink, as every other stepper here does (NS.NewStepper).
+        lifecycle = NS.Lifecycle,
+        debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,
     })
 end
 
@@ -310,7 +319,7 @@ end
 --- index. Leased here, behind the same named seam as the dropdown, for the reason the header gives:
 --- one file leases LibKa0s-Widgets-1.0.
 ---
---- The caller's opts are COPIED, as NS.MakeReorderList's are: a host hoists its opts to a file
+--- The caller's opts are COPIED, as NS.MakeReorderPool's are: a host hoists its opts to a file
 --- constant, and the default face below must not be written into it.
 ---
 --- NIL IS A REAL ANSWER. The Timeline refuses to draw and says why through NS.LIBKA0S_MISSING
