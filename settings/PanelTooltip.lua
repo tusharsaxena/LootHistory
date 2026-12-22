@@ -135,7 +135,7 @@ local function keepUnavailable(order, shown, moved)
   return shown
 end
 
---- One drag (ReorderList's onMove): the row at index `from` moves to `to`, both indices of the drawn
+--- One drag (the reorder pool's onMove): the row at index `from` moves to `to`, both indices of the drawn
 --- rows (TT.ShownOrder), written as one splice of the whole stored order, one write and one
 --- SETTINGS_CHANGED (spec 2.1). A container this client lacks keeps its stored place (#45, F53).
 function TT.MoveSegment(from, to)

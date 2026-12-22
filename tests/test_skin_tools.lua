@@ -14,7 +14,7 @@
 --     counter stayed on the constants. The hook is gone; the descriptor names the folder only.
 --   * the export copy window. W.CopyWindow has the same rule (Widgets minor 16): modules/Export.lua's
 --     `applySkin` kept the dense fill and the scroll bar off the skin.
---   * the AH price drag list. W.ReorderList takes `opts.owner` (WidgetsReorder minor 2); the seam
+--   * the AH price drag list. W.ReorderPool (W.ReorderList before LibKa0s#161) takes `opts.owner` (WidgetsReorder minor 2); the seam
 --     never passed it, so the row boxes, the handle tints and the ghost stayed on the constants.
 --
 -- And one host line: the launcher tooltip's record count reads gtip.subtle (Ka0s Default .7 gray,

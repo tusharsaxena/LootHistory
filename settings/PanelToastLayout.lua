@@ -23,7 +23,7 @@ local O = NS.Options
 --                      skill-up), the library's O.IconChooser under the preview, on the addon's one icon
 --                      browser (the Tooltip page's lease, TT.Lease), writing the type's `layout.icon`
 --                      (#43 F46); its clear puts the type's default (C.TOAST_KIND_ICON) back
---   the INSPECTOR      the selected slot: its elements as a ReorderList (drag, remove; a click on a
+--   the INSPECTOR      the selected slot: its elements as a pooled reorder list (drag, remove; a click on a
 --                      row selects it, #52 F88), the selected element's editor under the list
 --                      (settings/PanelToastElement.lua, TEE.Draw), then the flow engine's controls
 --                      over path-less rows bound to the slot: Add element (every element placed in
@@ -332,7 +332,7 @@ function TLP.Remove(id)
   return ok
 end
 
---- One drag of the list (ReorderList's onMove): the element at `from` moves to `to`. Redraws.
+--- One drag of the list (the reorder pool's onMove): the element at `from` moves to `to`. Redraws.
 function TLP.Move(from, to)
   local ok = editSlot(function(layout, s)
     local id = s.elements[from]

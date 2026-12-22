@@ -135,7 +135,8 @@ end
 --- never reaches the seam (#34b, D29). Drawn in its own colors and cropped by the library's
 --- `W.IconText` (exactly 8..92 of 100, Core's ICON_CROP 0.08; skinning-§11, anti-pattern #140,
 --- IR-R-LootHistory) so the item art's bevel does not show; never a hand-written crop here. A payload
---- with no Widgets library falls back to the same markup. A non-texture `icon` (nil, a blank or a
+--- with no Widgets library builds the same markup from Core's ICON_CROP, feature-detected with the
+--- library's documented 0.08 stand-in (docs/api/README.md *Icon art*). A non-texture `icon` (nil, a blank or a
 --- stray type) draws `fallback`.
 ---
 --- @param icon number|string|nil  a texture id or path
@@ -148,7 +149,9 @@ function NS.IconTextureMarkup(icon, fallback, size)
     local px = size or 0
     local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
     if W and W.IconText then return W.IconText(icon, px) end
-    return "|T" .. icon .. ":" .. px .. ":" .. px .. ":0:0:100:100:8:92:8:92|t"
+    local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
+    local lo = floor((Core and tonumber(Core.ICON_CROP) or 0.08) * 100 + 0.5)
+    return ("|T%s:%d:%d:0:0:100:100:%d:%d:%d:%d|t"):format(tostring(icon), px, px, lo, 100 - lo, lo, 100 - lo)
 end
 
 --- The markup for one LibKa0s glyph picked in the icon browser (a catalog path, feedback round F22):
