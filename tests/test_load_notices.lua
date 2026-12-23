@@ -4,7 +4,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 
 -- The load-time indexing notice (LN-AD-LootHistory, Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES;
 -- the owner, 2026-12-23: "whatever indexing is going on at load, give a start and end notification in
--- the chat frame ... also time taken"). LibKa0s-Stepper-1.0 minor 2's announcer prints the lines; this
+-- the chat frame ... also time taken"). LibKa0s-Stepper-1.0 minor 3's announcer prints the line; this
 -- addon registers as its host "LootHistory" with no shared job (it loads no ForeverDB and no recipe
 -- index), gates it on the "Announce load-time indexing in chat" setting (default on), the stand-down,
 -- the perf hold and test mode, and names its one load-time job, the History window's idle warm-up
@@ -60,10 +60,10 @@ test("load notices: the enable path registers the host, with no shared job and t
     assertTrue(h.enabled == NS.AnnounceEnabled, "enabled() is NS.AnnounceEnabled")
     local savedPrint, got = NS.Print, nil
     NS.Print = function(line) got = line end
-    local ok, err = pcall(h.print, "Indexing: History...")
+    local ok, err = pcall(h.print, "Indexing done: History 0.42 s")
     NS.Print = savedPrint
     if not ok then error(err, 0) end
-    assertEqual(got, "Indexing: History...", "print goes through NS.Print (the addon's chat prefix)")
+    assertEqual(got, "Indexing done: History 0.42 s", "print goes through NS.Print (the addon's chat prefix)")
   end)
 end)
 

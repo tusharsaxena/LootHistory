@@ -512,10 +512,10 @@ Result:
 
 **PANEL-32. Load-time indexing is announced in chat (LN-AD-LootHistory).** Client: both, run on each.
 `/lh config` → General → **Interface** → **Chat** → **Announce load-time indexing in chat** is ticked (the
-default). `/reload` with the setting on and wait out the loading screen → one `Indexing: ...` line and one
-`Indexing done: ...` line with times in chat, under this addon prefix (`History` with its seconds and
-steps). Untick the box and `/reload` → no lines. Fail: no lines with the box on, more than one start or
-end line, lines without the addon's prefix, any line with the box off, or a Lua error.
+default). `/reload` with the setting on and wait out the loading screen → one `Indexing done: ...` line
+with times in chat, under this addon prefix (`History` with its seconds and steps), and no `Indexing: ...`
+start line (LibKa0s v1.140.1). Untick the box and `/reload` → no lines. Fail: no line with the box on, any
+`Indexing: ...` start line, more than one done line, lines without the addon's prefix, any line with the box off, or a Lua error.
 Result:
 
 ## Profiles

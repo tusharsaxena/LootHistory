@@ -1235,9 +1235,21 @@ end)
 test("v1.140.0: the vendored minors and the kit revision match the release", function()
   local st = T.mocks.LibStub("LibKa0s-Stepper-1.0", true)
   assertTrue(st ~= nil and type(st.MODULES) == "table", "LibKa0s-Stepper-1.0 missing: re-vendor v1.140.0")
-  assertEqual(st.MODULES.Stepper, 2)
+  assertTrue(st.MODULES.Stepper >= 2) -- 3 since v1.140.1, pinned there
   assertEqual(type(st.Announce), "table")
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
   assertEqual(T.mocks.LibStub("LibKa0s-Recipes-1.0", true), nil, "LibKa0s forever: no. ships no Recipes")
+  assertEqual(T.KIT_VERSION, 81)
+end)
+-- v1.140.1 (2026-12-23, Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES, LN-RV2-LootHistory): the load-time
+-- notice is the end line alone (Stepper 3): the announcer prints only "Indexing done: ...", never "Indexing: ...";
+-- ANNOUNCE_STRINGS.ANNOUNCE_START is gone. The member list is unchanged and no other file moved; the kit stays at
+-- revision 81.
+test("v1.140.1: the vendored minors and the kit revision match the release", function()
+  local st = T.mocks.LibStub("LibKa0s-Stepper-1.0", true)
+  assertTrue(st ~= nil and type(st.MODULES) == "table", "LibKa0s-Stepper-1.0 missing: re-vendor v1.140.1")
+  assertEqual(st.MODULES.Stepper, 3)
+  assertEqual(st.ANNOUNCE_STRINGS.ANNOUNCE_START, nil, "the start line is gone")
+  assertEqual(type(st.ANNOUNCE_STRINGS.ANNOUNCE_DONE), "string")
   assertEqual(T.KIT_VERSION, 81)
 end)

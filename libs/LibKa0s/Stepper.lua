@@ -42,7 +42,8 @@
 --                      host's Announce key) marks the run as load-time work: the stepper calls
 --                      `Announce:Begin` at its first real step and `Announce:End` when it finishes,
 --                      with its step count and whether it waited for combat (THE LOAD-TIME
---                      ANNOUNCER, at the end of this file).
+--                      ANNOUNCER, at the end of this file). From minor 3 the host's chat sees the
+--                      end line alone.
 --
 -- Depends on LibStub and LibKa0s-Core-1.0, and on no addon framework.
 
@@ -50,11 +51,14 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Stepper-1.0", 2
+local MAJOR, MINOR = "LibKa0s-Stepper-1.0", 3
 -- Minor 1 (PL-LK-149, LibKa0s#149): the stepper, the frame skip and the holds.
 -- Minor 2 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/, the owner's request of
 -- 2026-12-23): the load-time announcer (`Announce`, ANNOUNCE_LINGER, ANNOUNCE_STRINGS, ANNOUNCE_JOBS)
 -- and the descriptor's `announce` and `host` fields.
+-- Minor 3 (LN-LK-02, the owner's ruling of 2026-12-23: "change the indexing message to just the done
+-- message to reduce clutter and spam"): no start line. The summary prints its end line alone;
+-- ANNOUNCE_STRINGS.ANNOUNCE_START and the next-frame handle that printed the start line are gone.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -508,13 +512,15 @@ function lib.__resetIdle()
   end
 end
 
--- ── the load-time announcer (minor 2) ────────────────────────────────────────────────────────
+-- ── the load-time announcer (minor 2; the end line alone from minor 3) ────────────────────────
 --
 -- The owner's request of 2026-12-23 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/):
--- whatever indexing runs at load says so in the chat frame, a start line and an end line with the
--- time each job took. The rulings: ONE SUMMARY PER ADDON (one start line naming the jobs it runs,
--- one end line with each job's time once all of them are done), and a per-addon setting, default
--- on, that the host passes as its `enabled()`.
+-- whatever indexing runs at load says so in the chat frame, with the time each job took. The
+-- rulings: ONE SUMMARY PER ADDON (one end line with each job's time once all of them are done), and
+-- a per-addon setting, default on, that the host passes as its `enabled()`. Minor 2 also printed a
+-- start line, "Indexing: a, b...", the frame after a host's first Begin; the owner's ruling of the
+-- same day (LN-LK-02: "change the indexing message to just the done message to reduce clutter and
+-- spam") removed it at minor 3, so a summary prints nothing until its end line.
 --
 --   HOSTS      `Announce:Host(hostKey, opts)` registers a host: its `print(text)` (the host adds its
 --              own chat prefix), `enabled()` (the host's setting AND not stood down AND not
@@ -533,16 +539,13 @@ end
 --              the first registered whose `shared` lists it and whose enabled() answers true.
 --              Every other host that wished it prints nothing about it (no "shared with" note:
 --              the owner asked for two to four lines a login). No such host, nothing prints.
---   THE SUMMARY  A host's summary opens at its first Begin. Its start line, "Indexing: a, b...",
---              is printed on the next frame (a C_Timer.NewTimer(0) handle) if a job is still
---              running then, naming every job begun so far; a job that begins and ends in one
---              frame (the ForeverDB load) needs none of its own. A job beginning later joins the
---              summary: it is named in the end line, and in the start line if that line is still
---              to come. When every job the summary holds has ended, it lingers ANNOUNCE_LINGER
---              seconds (3) for a job that chains on the last (the creature indexes start a frame
---              after the ForeverDB load); then the end line, "Indexing done: a 0.52 s, b 1.94 s
---              (374 steps)", closes it. A job beginning after that opens a new summary. With no
---              C_Timer, the start line prints at Begin and the end line at the last End.
+--   THE SUMMARY  A host's summary opens at its first Begin and prints nothing while a job runs. A
+--              job beginning later joins the summary and is named in its end line. When every job
+--              the summary holds has ended, it lingers ANNOUNCE_LINGER seconds (3) for a job that
+--              chains on the last (the creature indexes start a frame after the ForeverDB load);
+--              then the end line, "Indexing done: a 0.52 s, b 1.94 s (374 steps)", closes it. A
+--              job beginning after that opens a new summary. With no C_Timer, the end line prints
+--              at the last End.
 --   COMBAT     A job running when combat starts (PLAYER_REGEN_DISABLED, heard on one frame only
 --              while a job runs) is noted "paused for combat" in the end line; End's `paused`
 --              says the same from the host's side.
@@ -564,7 +567,6 @@ lib.ANNOUNCE_JOBS = {
 
 --- The announcer's own words, keyed for a host override through its `L` (read with rawget).
 lib.ANNOUNCE_STRINGS = {
-  ANNOUNCE_START = "Indexing: %s...",
   ANNOUNCE_DONE = "Indexing done: %s",
   ANNOUNCE_SECONDS = "%.2f s",
   ANNOUNCE_STEPS = "%d steps",
@@ -674,7 +676,6 @@ end
 -- ── the summary ──────────────────────────────────────────────────────────────────────────────
 
 local function cancelTimers(sum)
-  if sum.flush then sum.flush:Cancel(); sum.flush = nil end
   if sum.linger then sum.linger:Cancel(); sum.linger = nil end
 end
 
@@ -694,12 +695,6 @@ local function discard(hostKey)
   watchCombat()
 end
 
-local function startLine(h, sum)
-  local names = {}
-  for i, job in ipairs(sum.jobs) do names[i] = labelOf(h, job.key) end
-  return word(h, "ANNOUNCE_START"):format(table.concat(names, ", "))
-end
-
 local function jobPart(h, job)
   local text = labelOf(h, job.key)
   if job.ms then text = text .. " " .. word(h, "ANNOUNCE_SECONDS"):format(job.ms / 1000) end
@@ -716,18 +711,6 @@ local function endLine(h, sum)
   return word(h, "ANNOUNCE_DONE"):format(table.concat(parts, ", "))
 end
 
---- The frame after a Begin: the start line, once, while a job still runs.
-function lib.__announceFlush(hostKey)
-  local A = aState()
-  local sum, h = A.sums[hostKey], A.hosts[hostKey]
-  if not sum then return end
-  sum.flush = nil
-  if not h or not isEnabled(h) then return discard(hostKey) end
-  if sum.started or sum.running == 0 then return end
-  sum.started = true
-  say(h, startLine(h, sum))
-end
-
 --- ANNOUNCE_LINGER seconds after the last End: the end line, and the summary closes.
 function lib.__announceClose(hostKey)
   local A = aState()
@@ -739,15 +722,6 @@ function lib.__announceClose(hostKey)
   A.sums[hostKey] = nil
   cancelTimers(sum)
   say(h, endLine(h, sum))
-end
-
-local function armFlush(hostKey, sum)
-  if sum.started or sum.flush then return end
-  sum.flush = newTimer(0, function()
-    local live = LibStub(MAJOR, true)
-    if live and type(live.__announceFlush) == "function" then live.__announceFlush(hostKey) end
-  end)
-  if not sum.flush then lib.__announceFlush(hostKey) end
 end
 
 local function armLinger(hostKey, sum)
@@ -801,7 +775,7 @@ local function jobIn(hostKey, jobKey)
   local A = aState()
   local sum = A.sums[hostKey]
   if not sum then
-    sum = { jobs = {}, byKey = {}, running = 0, started = false }
+    sum = { jobs = {}, byKey = {}, running = 0 }
     A.sums[hostKey] = sum
   end
   local job = sum.byKey[jobKey]
@@ -895,7 +869,6 @@ function Announce.Begin(...)
   if SHARED_LABEL[jobKey] then A.shared[jobKey] = job end
   if sum.linger then sum.linger:Cancel(); sum.linger = nil end
   watchCombat()
-  armFlush(hostKey, sum)
   return true
 end
 

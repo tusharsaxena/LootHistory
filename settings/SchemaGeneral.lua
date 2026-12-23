@@ -255,9 +255,8 @@ local ROWS = {
   -- the library's announcer is about to print, so no onChange: nothing caches it.
   { path = "settings.announceIndexing", default = PD.settings.announceIndexing, type = "bool", widget = "CheckBox",
     page = "General", group = "Interface", subgroup = "Chat", label = "Announce load-time indexing in chat",
-    tooltip = "Prints one line in chat when Loot History starts indexing at load (the History window's "
-      .. "warm-up, a few seconds after the loading screen) and one when it is done, with the time it "
-      .. "took. Shared work (the ForeverDB load, the recipe index) is announced once, by one addon." },
+    tooltip = "Prints one line in chat when Loot History is done indexing at load (the History window's "
+      .. "warm-up, a few seconds after the loading screen), with the time it took. Shared work (the ForeverDB load, the recipe index) is announced once, by one addon." },
 
   -- ── General ▸ History ──
   -- What is kept and how to get rid of it. Late on the strip because it is the one a player sets
