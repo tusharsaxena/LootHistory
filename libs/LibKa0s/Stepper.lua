@@ -38,6 +38,12 @@
 --                      one for each step over OVER_FACTOR x the budget.
 --   NO CLOCK           Where debugprofilestop is missing, the stepper still steps and counts; the
 --                      ms fields are nil and the finished line says "no clock".
+--   ANNOUNCED          From minor 2, a descriptor's `announce = <jobKey>` (with `host`, the
+--                      host's Announce key) marks the run as load-time work: the stepper calls
+--                      `Announce:Begin` at its first real step and `Announce:End` when it finishes,
+--                      with its step count and whether it waited for combat (THE LOAD-TIME
+--                      ANNOUNCER, at the end of this file). From minor 3 the host's chat sees the
+--                      end line alone.
 --
 -- Depends on LibStub and LibKa0s-Core-1.0, and on no addon framework.
 
@@ -45,8 +51,14 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Stepper-1.0", 1
+local MAJOR, MINOR = "LibKa0s-Stepper-1.0", 3
 -- Minor 1 (PL-LK-149, LibKa0s#149): the stepper, the frame skip and the holds.
+-- Minor 2 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/, the owner's request of
+-- 2026-12-23): the load-time announcer (`Announce`, ANNOUNCE_LINGER, ANNOUNCE_STRINGS, ANNOUNCE_JOBS)
+-- and the descriptor's `announce` and `host` fields.
+-- Minor 3 (LN-LK-02, the owner's ruling of 2026-12-23: "change the indexing message to just the done
+-- message to reduce clutter and spam"): no start line. The summary prints its end line alone;
+-- ANNOUNCE_STRINGS.ANNOUNCE_START and the next-frame handle that printed the start line are gone.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -156,12 +168,12 @@ end
 -- ── the stepper ──────────────────────────────────────────────────────────────────────────────
 
 local function fresh()
-  return { steps = 0, ms = nil, largest = nil, over = 0, skipped = 0 }
+  return { steps = 0, ms = nil, largest = nil, over = 0, skipped = 0, announced = false, paused = false }
 end
 
 local function copyStats(run, runs, state)
   return { steps = run.steps, ms = run.ms, largest = run.largest, over = run.over,
-           skipped = run.skipped, runs = runs, state = state }
+           skipped = run.skipped, runs = runs, state = state, paused = run.paused }
 end
 
 local function checkDescriptor(d)
@@ -172,6 +184,20 @@ local function checkDescriptor(d)
   if type(d.step) ~= "function" then
     error(MAJOR .. ":New requires descriptor.step, function(budgetMs, stepper) -> done", 3)
   end
+  if d.announce ~= nil and (type(d.announce) ~= "string" or d.announce == "") then
+    error(MAJOR .. ":New: descriptor.announce must be a non-empty job key", 3)
+  end
+  if d.host ~= nil and (type(d.host) ~= "string" or d.host == "") then
+    error(MAJOR .. ":New: descriptor.host must be the host's non-empty Announce key", 3)
+  end
+end
+
+--- The live announcer (the newest minor's), or nil.
+local function announcer()
+  local live = LibStub(MAJOR, true)
+  local A = live and live.Announce
+  if type(A) == "table" and type(A.Active) == "function" and A:Active() then return A end
+  return nil
 end
 
 --- Create a stepper. Descriptor fields:
@@ -185,6 +211,11 @@ end
 ---   onDone     function  optional. onDone(stats) when a run finishes.
 ---   debug      function  optional. debug(tag, message), the host's gated sink: one TIMING line a
 ---                        finished run, one a step over OVER_FACTOR x the budget.
+---   announce   string    optional (minor 2). A job key: the run is announced through `Announce`,
+---                        Begin at its first real step, End at its finish with its step count and
+---                        `paused` when it waited for combat; a canceled run is dropped unprinted.
+---   host       string    optional (minor 2). The host's `Announce:Host` key the job belongs to (a
+---                        shared library job key needs none).
 --- @param descriptor table
 --- @return table  the stepper: Start, Cancel, State, IsRunning, Stats
 function lib.New(_, descriptor)
@@ -229,8 +260,29 @@ function lib.New(_, descriptor)
     end
   end
 
+  local function announceEnd()
+    if not run.announced then return end
+    run.announced = false
+    local A = announcer()
+    if A then A:End(d.host, d.announce, { steps = run.steps, paused = run.paused }) end
+  end
+
+  local function announceDrop()
+    if not run.announced then return end
+    run.announced = false
+    local A = announcer()
+    if A then A:Drop(d.host, d.announce) end
+  end
+
+  local function announceBegin()
+    if not d.announce or run.steps > 0 or run.announced then return end
+    local A = announcer()
+    run.announced = A ~= nil and A:Begin(d.host, d.announce) == true
+  end
+
   local function finish()
     state, runs = "done", runs + 1
+    announceEnd()
     if run.ms then
       log("%s: %d steps, %.1f ms of steps in all, largest step %.1f ms", d.name, run.steps, run.ms,
         run.largest or 0)
@@ -244,7 +296,12 @@ function lib.New(_, descriptor)
     timer = nil
     if down() then state = "down"; return end
     if not lib.FrameFree() then run.skipped = run.skipped + 1; return arm() end
-    if pauseInCombat and inCombat() then state = "combat"; return waitCombat(st) end
+    if pauseInCombat and inCombat() then
+      state = "combat"
+      if run.steps > 0 then run.paused = true end
+      return waitCombat(st)
+    end
+    announceBegin()
     -- Idle while the host's step runs: a step that raises arms nothing and leaves a stepper that
     -- Start can arm again, never one stuck "armed" with no handle.
     state = "idle"
@@ -271,6 +328,7 @@ function lib.New(_, descriptor)
   function st.Start(_)
     if state == "armed" or state == "combat" then return true end
     if down() then state = "down"; return false end
+    announceDrop()   -- a run a raising step left unfinished is never ended
     run = fresh()
     return arm()
   end
@@ -283,6 +341,7 @@ function lib.New(_, descriptor)
     if timer then timer:Cancel(); timer = nil end
     lib.__waiting[st] = nil
     if state == "armed" or state == "combat" or state == "down" then state = "idle" end
+    announceDrop()
     return pending
   end
 
@@ -296,7 +355,8 @@ function lib.New(_, descriptor)
 
   --- The current or last run's counts (a fresh table): steps, ms (nil with no clock), largest,
   --- over (steps over OVER_FACTOR x the budget), skipped (frames a hold or skip cost), runs
-  --- (finished this session) and state.
+  --- (finished this session), state and, from minor 2, paused (the run waited for combat's end
+  --- after its first step).
   --- @return table
   function st.Stats(_) return copyStats(run, runs, state) end
 
@@ -450,4 +510,431 @@ function lib.__resetIdle()
     f:UnregisterEvent("PLAYER_REGEN_ENABLED")
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
   end
+end
+
+-- ── the load-time announcer (minor 2; the end line alone from minor 3) ────────────────────────
+--
+-- The owner's request of 2026-12-23 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/):
+-- whatever indexing runs at load says so in the chat frame, with the time each job took. The
+-- rulings: ONE SUMMARY PER ADDON (one end line with each job's time once all of them are done), and
+-- a per-addon setting, default on, that the host passes as its `enabled()`. Minor 2 also printed a
+-- start line, "Indexing: a, b...", the frame after a host's first Begin; the owner's ruling of the
+-- same day (LN-LK-02: "change the indexing message to just the done message to reduce clutter and
+-- spam") removed it at minor 3, so a summary prints nothing until its end line.
+--
+--   HOSTS      `Announce:Host(hostKey, opts)` registers a host: its `print(text)` (the host adds its
+--              own chat prefix), `enabled()` (the host's setting AND not stood down AND not
+--              perf-held AND not in test mode; absent reads as on), `label(jobKey)` (a localized
+--              job name), `L` (the host's locale table, read with rawget for the ANNOUNCE_STRINGS
+--              keys, English otherwise) and `shared` (the shared library jobs it takes part in).
+--   JOBS       `Begin(hostKey, jobKey)` and `End(hostKey, jobKey, { steps, paused })` mark one job;
+--              the wall time between them is read off debugprofilestop (GetTime x 1000 where it
+--              is missing), never a debug-gated clock. `Drop` forgets a job unprinted (canceled,
+--              raised). A job begun again while it runs is a no-op; End and Drop on a job not
+--              running are no-ops. Nothing begins in combat.
+--   SHARED     The library's own jobs (ANNOUNCE_JOBS: the ForeverDB base load, an idle
+--              ForeverDB_Full load, the creature indexes and their rebuild, the recipe index) are
+--              begun by the library's seams with hostKey nil (a host key passed for one is
+--              ignored, so a host cannot double one). Each is attributed at Begin to ONE host:
+--              the first registered whose `shared` lists it and whose enabled() answers true.
+--              Every other host that wished it prints nothing about it (no "shared with" note:
+--              the owner asked for two to four lines a login). No such host, nothing prints.
+--   THE SUMMARY  A host's summary opens at its first Begin and prints nothing while a job runs. A
+--              job beginning later joins the summary and is named in its end line. When every job
+--              the summary holds has ended, it lingers ANNOUNCE_LINGER seconds (3) for a job that
+--              chains on the last (the creature indexes start a frame after the ForeverDB load);
+--              then the end line, "Indexing done: a 0.52 s, b 1.94 s (374 steps)", closes it. A
+--              job beginning after that opens a new summary. With no C_Timer, the end line prints
+--              at the last End.
+--   COMBAT     A job running when combat starts (PLAYER_REGEN_DISABLED, heard on one frame only
+--              while a job runs) is noted "paused for combat" in the end line; End's `paused`
+--              says the same from the host's side.
+--   SILENT     No host registered: every call returns at once and allocates nothing (the seams'
+--              hot paths call `Announce:Active()` first). A disabled host's job is never recorded,
+--              and a summary whose host reads disabled when a line is due is dropped unprinted.
+--
+-- The state lives on `lib.__announce`, shared by every vendored copy as the holds are; the event
+-- frame's handler and every timer resolve the live copy at call time.
+
+--- Seconds a summary whose jobs have all ended waits for another before its end line.
+lib.ANNOUNCE_LINGER = 3
+
+--- The shared library job keys (the seams' Begin/End keys), for a host's `shared` list and `label`.
+lib.ANNOUNCE_JOBS = {
+  FOREVERDB = "foreverdb", FOREVERDB_FULL = "foreverdbFull", CREATURES = "creatures",
+  CREATURES_REBUILD = "creaturesRebuild", RECIPES = "recipes",
+}
+
+--- The announcer's own words, keyed for a host override through its `L` (read with rawget).
+lib.ANNOUNCE_STRINGS = {
+  ANNOUNCE_DONE = "Indexing done: %s",
+  ANNOUNCE_SECONDS = "%.2f s",
+  ANNOUNCE_STEPS = "%d steps",
+  ANNOUNCE_PAUSED = "paused for combat",
+  ANNOUNCE_JOB_FOREVERDB = "ForeverDB",
+  ANNOUNCE_JOB_FOREVERDB_FULL = "ForeverDB_Full",
+  ANNOUNCE_JOB_CREATURES = "creatures",
+  ANNOUNCE_JOB_CREATURES_REBUILD = "creature rebuild",
+  ANNOUNCE_JOB_RECIPES = "recipes",
+}
+
+-- jobKey -> its ANNOUNCE_STRINGS label key: the shared jobs, and only those.
+local SHARED_LABEL = {
+  foreverdb = "ANNOUNCE_JOB_FOREVERDB", foreverdbFull = "ANNOUNCE_JOB_FOREVERDB_FULL",
+  creatures = "ANNOUNCE_JOB_CREATURES", creaturesRebuild = "ANNOUNCE_JOB_CREATURES_REBUILD",
+  recipes = "ANNOUNCE_JOB_RECIPES",
+}
+
+lib.Announce = lib.Announce or {}
+local Announce = lib.Announce
+
+local function aState()
+  lib.__announce = lib.__announce or { order = {}, hosts = {}, sums = {}, shared = {}, count = 0, running = 0 }
+  return lib.__announce
+end
+aState()
+
+--- A colon call hands the Announce table first: drop it.
+local function unself(a, ...)
+  if a == Announce then return ... end
+  return a, ...
+end
+
+local function wallMs()
+  if type(debugprofilestop) == "function" then return debugprofilestop() end
+  if type(GetTime) == "function" then return GetTime() * 1000 end
+  return nil
+end
+
+local function report(err)
+  local handler = type(geterrorhandler) == "function" and geterrorhandler() or nil
+  if type(handler) == "function" then handler(err) end
+end
+
+local function isEnabled(h)
+  if type(h.enabled) ~= "function" then return true end
+  local ok, on = pcall(h.enabled)
+  if not ok then report(on); return false end
+  return on == true
+end
+
+local function word(h, key)
+  local L = h.L
+  local v = type(L) == "table" and rawget(L, key) or nil
+  if type(v) == "string" and v ~= "" then return v end
+  return lib.ANNOUNCE_STRINGS[key]
+end
+
+local function labelOf(h, jobKey)
+  if type(h.label) == "function" then
+    local ok, text = pcall(h.label, jobKey)
+    if ok and type(text) == "string" and text ~= "" then return text end
+    if not ok then report(text) end
+  end
+  local key = SHARED_LABEL[jobKey]
+  return key and word(h, key) or jobKey
+end
+
+local function say(h, text)
+  local ok, err = pcall(h.print, text)
+  if not ok then report(err) end
+end
+
+local function newTimer(delay, fn)
+  local T = C_Timer
+  if type(T) ~= "table" or type(T.NewTimer) ~= "function" then return nil end
+  return T.NewTimer(delay, fn)
+end
+
+-- ── the combat note ──────────────────────────────────────────────────────────────────────────
+
+--- PLAYER_REGEN_DISABLED: every running job is noted paused.
+function lib.__announceEvent()
+  for _, sum in pairs(aState().sums) do
+    for _, job in ipairs(sum.jobs) do
+      if not job.done then job.paused = true end
+    end
+  end
+end
+
+--- Hear combat's start only while a job runs; the frame is made at the first job.
+local function watchCombat()
+  local A = aState()
+  local f = A.frame
+  if not f and A.running > 0 and type(CreateFrame) == "function" then
+    f = CreateFrame("Frame")
+    f:SetScript("OnEvent", function()
+      local live = LibStub(MAJOR, true)
+      if live and type(live.__announceEvent) == "function" then live.__announceEvent() end
+    end)
+    A.frame = f
+  end
+  if not f then return end
+  if A.running > 0 then f:RegisterEvent("PLAYER_REGEN_DISABLED") else f:UnregisterEvent("PLAYER_REGEN_DISABLED") end
+end
+
+-- ── the summary ──────────────────────────────────────────────────────────────────────────────
+
+local function cancelTimers(sum)
+  if sum.linger then sum.linger:Cancel(); sum.linger = nil end
+end
+
+--- Close `hostKey`'s summary unprinted: its timers canceled, its running jobs forgotten.
+local function discard(hostKey)
+  local A = aState()
+  local sum = A.sums[hostKey]
+  if not sum then return end
+  cancelTimers(sum)
+  for _, job in ipairs(sum.jobs) do
+    if not job.done then
+      A.running = A.running - 1
+      if A.shared[job.key] == job then A.shared[job.key] = nil end
+    end
+  end
+  A.sums[hostKey] = nil
+  watchCombat()
+end
+
+local function jobPart(h, job)
+  local text = labelOf(h, job.key)
+  if job.ms then text = text .. " " .. word(h, "ANNOUNCE_SECONDS"):format(job.ms / 1000) end
+  local extras = {}
+  if type(job.steps) == "number" and job.steps > 1 then extras[1] = word(h, "ANNOUNCE_STEPS"):format(job.steps) end
+  if job.paused then extras[#extras + 1] = word(h, "ANNOUNCE_PAUSED") end
+  if #extras > 0 then text = text .. " (" .. table.concat(extras, ", ") .. ")" end
+  return text
+end
+
+local function endLine(h, sum)
+  local parts = {}
+  for i, job in ipairs(sum.jobs) do parts[i] = jobPart(h, job) end
+  return word(h, "ANNOUNCE_DONE"):format(table.concat(parts, ", "))
+end
+
+--- ANNOUNCE_LINGER seconds after the last End: the end line, and the summary closes.
+function lib.__announceClose(hostKey)
+  local A = aState()
+  local sum, h = A.sums[hostKey], A.hosts[hostKey]
+  if not sum then return end
+  sum.linger = nil
+  if sum.running > 0 then return end
+  if not h or not isEnabled(h) then return discard(hostKey) end
+  A.sums[hostKey] = nil
+  cancelTimers(sum)
+  say(h, endLine(h, sum))
+end
+
+local function armLinger(hostKey, sum)
+  if sum.linger then sum.linger:Cancel() end
+  sum.linger = newTimer(lib.ANNOUNCE_LINGER, function()
+    local live = LibStub(MAJOR, true)
+    if live and type(live.__announceClose) == "function" then live.__announceClose(hostKey) end
+  end)
+  if not sum.linger then lib.__announceClose(hostKey) end
+end
+
+-- ── the members ──────────────────────────────────────────────────────────────────────────────
+
+--- The first registered host that takes part in shared job `jobKey` and is enabled now, or nil.
+local function sharedHost(jobKey)
+  local A = aState()
+  for _, key in ipairs(A.order) do
+    local h = A.hosts[key]
+    if h and h.shared[jobKey] and isEnabled(h) then return key end
+  end
+  return nil
+end
+
+--- The running job `jobKey` of `hostKey` (a shared key's wherever it was attributed), its host key
+--- and its summary; nil when it is not running.
+local function running(hostKey, jobKey)
+  local A = aState()
+  local job
+  if SHARED_LABEL[jobKey] then
+    job = A.shared[jobKey]
+  else
+    local sum = hostKey ~= nil and A.sums[hostKey] or nil
+    job = sum and sum.byKey[jobKey] or nil
+  end
+  if not job or job.done then return nil end
+  return job, job.host, A.sums[job.host]
+end
+
+--- The host a Begin of `jobKey` is recorded for: a shared job's attributed host, else `hostKey` when
+--- it is registered and enabled; nil when none.
+local function ownerOf(hostKey, jobKey)
+  if SHARED_LABEL[jobKey] then return sharedHost(jobKey) end
+  local h = type(hostKey) == "string" and aState().hosts[hostKey] or nil
+  if h and isEnabled(h) then return hostKey end
+  return nil
+end
+
+--- `hostKey`'s summary (opened when none) and its entry for `jobKey` (added when none; a job begun
+--- again in the same summary keeps its place).
+local function jobIn(hostKey, jobKey)
+  local A = aState()
+  local sum = A.sums[hostKey]
+  if not sum then
+    sum = { jobs = {}, byKey = {}, running = 0 }
+    A.sums[hostKey] = sum
+  end
+  local job = sum.byKey[jobKey]
+  if not job then
+    job = { key = jobKey, host = hostKey }
+    sum.jobs[#sum.jobs + 1] = job
+    sum.byKey[jobKey] = job
+  end
+  return sum, job
+end
+
+--- Register (or re-register, keeping its place) a host. `opts`:
+---   print    function  required. print(text): the host's chat print, adding its own prefix.
+---   enabled  function  optional. enabled() -> boolean: the host's "Announce load-time indexing in
+---                      chat" setting AND not stood down AND not perf-held AND not in test mode.
+---                      Read at each Begin and when each line is due. Absent: always on.
+---   label    function  optional. label(jobKey) -> the job's localized name; nil or "" falls back
+---                      to the host's `L` / ANNOUNCE_STRINGS for a shared job, else the key.
+---   L        table     optional. The host's locale table, read with rawget for ANNOUNCE_STRINGS'
+---                      keys; a missing key reads English.
+---   shared   table     optional. The shared jobs (ANNOUNCE_JOBS values) this host takes part in,
+---                      as a list or a set; a host is attributed only the shared jobs it lists.
+--- @param hostKey string
+--- @param opts table
+function Announce.Host(...)
+  local hostKey, opts = unself(...)
+  if type(hostKey) ~= "string" or hostKey == "" then
+    error(MAJOR .. ": Announce:Host requires a non-empty host key", 2)
+  end
+  if type(opts) ~= "table" or type(opts.print) ~= "function" then
+    error(MAJOR .. ": Announce:Host requires opts.print, function(text)", 2)
+  end
+  local shared = {}
+  if type(opts.shared) == "table" then
+    for k, v in pairs(opts.shared) do
+      if type(k) == "number" and type(v) == "string" then shared[v] = true
+      elseif type(k) == "string" and v then shared[k] = true end
+    end
+  end
+  local A = aState()
+  if not A.hosts[hostKey] then
+    A.order[#A.order + 1] = hostKey
+    A.count = A.count + 1
+  end
+  A.hosts[hostKey] = { print = opts.print, enabled = opts.enabled, label = opts.label, L = opts.L, shared = shared }
+end
+
+--- Forget a host: its summary closes unprinted, and a shared job attributed to it is forgotten
+--- (the seam's later End is a no-op). Answers whether it was registered.
+--- @param hostKey string
+--- @return boolean
+function Announce.Unhost(...)
+  local hostKey = unself(...)
+  local A = aState()
+  if type(hostKey) ~= "string" or not A.hosts[hostKey] then return false end
+  discard(hostKey)
+  A.hosts[hostKey] = nil
+  for i, key in ipairs(A.order) do
+    if key == hostKey then table.remove(A.order, i); break end
+  end
+  A.count = A.count - 1
+  return true
+end
+
+--- Whether any host is registered: the seams' guard, so the hot paths allocate nothing without one.
+--- @return boolean
+function Announce.Active()
+  local A = lib.__announce
+  return A ~= nil and A.count > 0
+end
+
+--- A job begins now. `hostKey` nil for a shared library job (ANNOUNCE_JOBS; a host key given for
+--- one is ignored and the job attributed as SHARED says). Answers true when the job was recorded:
+--- false with no host, a disabled or unregistered host, no host for a shared job, in combat, or
+--- while the same job runs.
+--- @param hostKey string|nil
+--- @param jobKey string
+--- @return boolean
+function Announce.Begin(...)
+  local A = lib.__announce
+  if not A or A.count == 0 then return false end
+  local hostKey, jobKey = unself(...)
+  if type(jobKey) ~= "string" or jobKey == "" or inCombat() then return false end
+  if running(hostKey, jobKey) then return false end
+  hostKey = ownerOf(hostKey, jobKey)
+  if not hostKey then return false end
+  local sum, job = jobIn(hostKey, jobKey)
+  job.t0, job.ms, job.steps, job.paused, job.done = wallMs(), nil, nil, false, false
+  sum.running = sum.running + 1
+  A.running = A.running + 1
+  if SHARED_LABEL[jobKey] then A.shared[jobKey] = job end
+  if sum.linger then sum.linger:Cancel(); sum.linger = nil end
+  watchCombat()
+  return true
+end
+
+--- A job ends now. `opts` (optional): `steps`, the frames it took (named in the end line when more
+--- than one), and `paused`, true when it waited for combat's end. Answers true when a running job
+--- was ended; the host's end line follows once every job its summary holds has ended.
+--- @param hostKey string|nil
+--- @param jobKey string
+--- @param opts table|nil
+--- @return boolean
+function Announce.End(...)
+  local A = lib.__announce
+  if not A or A.count == 0 then return false end
+  local hostKey, jobKey, opts = unself(...)
+  local job, owner, sum = running(hostKey, jobKey)
+  if not job or not sum then return false end
+  local t1 = wallMs()
+  job.ms = (t1 and job.t0) and math.max(0, t1 - job.t0) or nil
+  if type(opts) == "table" then
+    if type(opts.steps) == "number" then job.steps = opts.steps end
+    if opts.paused then job.paused = true end
+  end
+  job.done = true
+  sum.running = sum.running - 1
+  A.running = A.running - 1
+  if A.shared[jobKey] == job then A.shared[jobKey] = nil end
+  watchCombat()
+  if sum.running == 0 then armLinger(owner, sum) end
+  return true
+end
+
+--- Forget a running job unprinted (canceled, or its build raised). Answers true when one was
+--- running. A summary left with no job closes unprinted; one whose other jobs have all ended
+--- lingers to its end line as after an End.
+--- @param hostKey string|nil
+--- @param jobKey string
+--- @return boolean
+function Announce.Drop(...)
+  local A = lib.__announce
+  if not A or A.count == 0 then return false end
+  local hostKey, jobKey = unself(...)
+  local job, owner, sum = running(hostKey, jobKey)
+  if not job or not sum then return false end
+  for i, j in ipairs(sum.jobs) do
+    if j == job then table.remove(sum.jobs, i); break end
+  end
+  sum.byKey[jobKey] = nil
+  sum.running = sum.running - 1
+  A.running = A.running - 1
+  if A.shared[jobKey] == job then A.shared[jobKey] = nil end
+  watchCombat()
+  if #sum.jobs == 0 then
+    cancelTimers(sum)
+    A.sums[owner] = nil
+  elseif sum.running == 0 then
+    armLinger(owner, sum)
+  end
+  return true
+end
+
+--- Forget every host and summary, canceling their timers. For tests; a host never calls it.
+function lib.__resetAnnounce()
+  local A = aState()
+  for key in pairs(A.sums) do discard(key) end
+  local f = A.frame
+  lib.__announce = nil
+  aState().frame = f
+  if f then f:UnregisterEvent("PLAYER_REGEN_DISABLED") end
 end

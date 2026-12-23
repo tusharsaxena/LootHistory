@@ -609,7 +609,11 @@ function B:StartWarm()
     applyTableState(view)
     BT:BeginWarmList(parkedFilter("History"))
   end
-  B._warmStepper = B._warmStepper or NS.NewStepper({ name = "LootHistory.Warm", step = warmStep })
+  -- `announce` / `host` (LibKa0s-Stepper-1.0 minor 2, LN-AD-LootHistory): the warm-up is load-time
+  -- work, so the library's announcer prints its start and end lines under this addon's host
+  -- (core/LifecycleSetup.lua NS.AnnounceHost, which names the job "History").
+  B._warmStepper = B._warmStepper or NS.NewStepper({ name = "LootHistory.Warm", step = warmStep,
+    announce = "historyWarm", host = NS.ANNOUNCE_HOST })
   return B._warmStepper ~= nil and B._warmStepper:Start() or false
 end
 

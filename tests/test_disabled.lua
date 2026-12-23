@@ -1107,7 +1107,7 @@ test("slash-commands-§7: the latch persists NOTHING, and the stored switch is t
 -- so they call the two callbacks directly; nothing here reaches the real modules.
 local SURFACES = { "addon", "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Attribution", "Browser", "Analytics", "HoldingsTab",
   "Timeline", "Farm", "FarmOffer", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "CancelDeferrals", "CloseMenu",
-  "BrowserTable", "SafeRegisterEvent", "DebugAtEnable", "Debug" }
+  "BrowserTable", "SafeRegisterEvent", "DebugAtEnable", "Debug", "AnnounceHost", "AnnounceUnhost" }
 
 local function withSurfaces(fill, body)
   local saved, savedDebug = {}, NS.State.debug
@@ -1142,7 +1142,7 @@ local function fillAll(log)
   NS.Export = recorder(log, "Export", { "Hide" })
   NS.BrowserTable = recorder(log, "BrowserTable", { "HideMenu" })
   NS.DebugLog = recorder(log, "DebugLog", { "Hide" })
-  for _, k in ipairs({ "SimStop", "DropLedgerResetOffer", "CloseMenu" }) do
+  for _, k in ipairs({ "SimStop", "DropLedgerResetOffer", "CloseMenu", "AnnounceHost", "AnnounceUnhost" }) do
     NS[k] = function() log[#log + 1] = k end
   end
   NS.CancelDeferrals = function() log[#log + 1] = "CancelDeferrals"; return 3 end
@@ -1161,6 +1161,7 @@ test("lifecycle: NS.StandDown reaches every surface exactly once, in order", fun
     assertEqual(table.concat(log, "\n"), table.concat({
       -- H6: the simulation stops FIRST, while every module still holds its state.
       "SimStop",
+      "AnnounceUnhost",
       "addon:UnregisterAllEvents",
       "Collector:Disable", "Reputation:Disable", "Appearance:Disable", "Progress:Disable", "Reconciler:Disable",
       "Attribution:Disable", "Browser:Disable", "Analytics:Disable",
@@ -1186,6 +1187,7 @@ test("lifecycle: NS.StandUp reaches every surface exactly once, in order", funct
       "GainFeed:Enable", "Collector:Enable", "Reputation:Enable", "Appearance:Enable", "Progress:Enable", "Reconciler:Enable", "Rollup:Enable", "Farm:Enable", "FarmOffer:Enable", "Browser:Enable", "Analytics:Enable",
       "HoldingsTab:Enable", "Timeline:Enable", "FarmPanel:Enable", "FarmDetails:Enable", "FarmTab:Enable", "Toasts:Enable", "HoldingsTally:Enable", "HoldingsTip:Enable",
       "HoldingsAPI:Enable",
+      "AnnounceHost",
       "Debug:State:stand-up: capture registered",
       "DebugAtEnable:State",
     }, "\n"))

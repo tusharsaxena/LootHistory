@@ -249,6 +249,15 @@ local ROWS = {
     tooltip = "Paces /lh sim: how many seconds the simulator waits between steps as it plays. "
       .. "A change takes effect from the next step." },
 
+  -- The load-time indexing notice (LN-AD-LootHistory; the owner, 2026-12-23: a start and an end line
+  -- in chat for whatever indexing runs at load, with the time it took). A third subject on the tab,
+  -- so its own *Chat* heading. core/LifecycleSetup.lua's NS.AnnounceEnabled reads it at each line
+  -- the library's announcer is about to print, so no onChange: nothing caches it.
+  { path = "settings.announceIndexing", default = PD.settings.announceIndexing, type = "bool", widget = "CheckBox",
+    page = "General", group = "Interface", subgroup = "Chat", label = "Announce load-time indexing in chat",
+    tooltip = "Prints one line in chat when Loot History is done indexing at load (the History window's "
+      .. "warm-up, a few seconds after the loading screen), with the time it took. Shared work (the ForeverDB load, the recipe index) is announced once, by one addon." },
+
   -- ── General ▸ History ──
   -- What is kept and how to get rid of it. Late on the strip because it is the one a player sets
   -- once and leaves; only the Appearance and Keybindings tabs follow it. Filters, which declares

@@ -191,6 +191,9 @@ local STAND_DOWN_STEPS = {
   -- state, so its stop steps reset the Reconciler and release the session stores before the
   -- modules below take themselves down. modules/Sim.lua's NS.SimStop, reason `standDown`.
   call("SimStop"),
+  -- The load-time notice's host (LN-AD-LootHistory): unhosted, so a summary still open closes
+  -- unprinted; the stand-up hosts it again.
+  call("AnnounceUnhost"),
   -- Blizzard's alert toasts back (#38, toast spec §10.2) while everything else is still up.
   method("ToastBlizz", "Disable"),
   -- The AceAddon target's OWN registrations -- PLAYER_ENTERING_WORLD plus the Collector's three,
@@ -277,6 +280,8 @@ local STAND_UP_STEPS = {
   method("TooltipPage", "StandUp"),
   -- The Toasts page Layout tab's Icon picker (#43 F46), on that lease: its openers live again.
   method("ToastLayoutPage", "StandUp"),
+  -- The load-time notice's host (LN-AD-LootHistory): OnEnable reaches it through this stand-up.
+  call("AnnounceHost"),
   standUpLogStep,
 }
 
@@ -306,6 +311,52 @@ function NS.NewStepper(desc)
   d.lifecycle = d.lifecycle or NS.Lifecycle
   d.debug = d.debug or function(tag, message) if NS.Debug then NS.Debug(tag, message) end end
   return Stepper:New(d)
+end
+
+-- ── the load-time notice (LibKa0s-Stepper-1.0 minor 2's announcer, LN-AD-LootHistory) ─────────
+-- The owner, 2026-12-23: "whatever indexing is going on at load, give a start and end notification in
+-- the chat frame ... also time taken". This addon's one load-time job is the History window's idle
+-- warm-up (modules/BrowserViews.lua, `announce = "historyWarm"`); it takes part in no shared job (it
+-- loads no ForeverDB and no recipe index: `LibKa0s forever: no.`), so its host lists none. Hosted on
+-- the stand-up and unhosted on the stand-down, beside every other registration this addon owns (the
+-- two steps below); the library prints nothing while no host is registered. An older winning copy of
+-- the library has no Announce: then nothing is hosted and nothing prints.
+NS.ANNOUNCE_HOST = "LootHistory"
+local ANNOUNCE_LABELS = { historyWarm = "History" }
+
+--- The host's enabled(): the "Announce load-time indexing in chat" setting AND not stood down AND
+--- not perf-held AND not in test mode. The library reads it at each Begin and when each line is due.
+function NS.AnnounceEnabled()
+  if not (NS.db and NS.db.profile and NS.Schema) then return false end
+  if NS.Schema:Get("settings.announceIndexing") == false then return false end
+  if NS.IsStoodDown() then return false end
+  if NS.Lifecycle and NS.Lifecycle:IsHeld(NS.HOLD_PERF) then return false end
+  local BT = NS.BrowserTable
+  if BT and BT.AnyTestOn and BT.AnyTestOn() then return false end
+  return true
+end
+
+--- Register this addon with the announcer. Answers whether the library carries one.
+function NS.AnnounceHost()
+  local A = Stepper and Stepper.Announce
+  if not A then return false end
+  A:Host(NS.ANNOUNCE_HOST, {
+    -- Late-bound: core/LootHistory.lua reclaims NS.Print after this file has run.
+    print   = function(line) NS.Print(line) end,
+    enabled = NS.AnnounceEnabled,
+    label   = function(jobKey)
+      local key = ANNOUNCE_LABELS[jobKey]
+      return key and NS.L[key] or nil
+    end,
+    L       = NS.L,
+  })
+  return true
+end
+
+--- Forget this addon's host: a summary still open closes unprinted. Answers whether one was hosted.
+function NS.AnnounceUnhost()
+  local A = Stepper and Stepper.Announce
+  return A ~= nil and A:Unhost(NS.ANNOUNCE_HOST) or false
 end
 
 --- The stepper's idle queue: `fn` once this session at the idle moment (a few seconds after the

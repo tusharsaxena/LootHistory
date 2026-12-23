@@ -510,6 +510,14 @@ every tab repaints in the new skin when you return to it. Fail: a tab that shows
 body, rows drawn twice, or a Lua error.
 Result:
 
+**PANEL-32. Load-time indexing is announced in chat (LN-AD-LootHistory).** Client: both, run on each.
+`/lh config` → General → **Interface** → **Chat** → **Announce load-time indexing in chat** is ticked (the
+default). `/reload` with the setting on and wait out the loading screen → one `Indexing done: ...` line
+with times in chat, under this addon prefix (`History` with its seconds and steps), and no `Indexing: ...`
+start line (LibKa0s v1.140.1). Untick the box and `/reload` → no lines. Fail: no line with the box on, any
+`Indexing: ...` start line, more than one done line, lines without the addon's prefix, any line with the box off, or a Lua error.
+Result:
+
 ## Profiles
 
 **PROFILE-1. The Profiles page.** Open **Settings → AddOns → Ka0s Loot History → Profiles** → it is
@@ -5821,3 +5829,6 @@ the stored chord repaired at login).
 Added by the Item Search redesign run (IR-R-LootHistory, Ka0sAddonsCommonTasks
 `docs/2026-12-21-IS_REDESIGN_LK140/`), awaiting the owner, each new, on both clients: PANEL-30, PANEL-31,
 TIP-30, TIP-31, TOAST-42, TOAST-43, HIST-79, INS-25 and FARM-73.
+
+Added by the load-time notices run (LN-AD-LootHistory, Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`),
+awaiting the owner, new, on both clients: PANEL-32.

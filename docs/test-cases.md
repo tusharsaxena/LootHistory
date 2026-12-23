@@ -2346,6 +2346,15 @@ Total.
 - Browser perf: a second /lh diagnostics reads only the rows added since
 - Browser perf: the window's open and a tab switch are timed
 
+### test_load_notices.lua (6)
+
+- load notices: the library carries the announcer this addon hosts
+- load notices: the setting is a General > Interface switch, default on
+- load notices: the enable path registers the host, with no shared job and the addon's printer
+- load notices: the stand-down unhosts the announcer and the stand-up hosts it again
+- load notices: enabled() is the setting AND not stood down AND not perf-held AND not test mode
+- load notices: the History warm-up's stepper carries announce = historyWarm and host = LootHistory
+
 ### test_panel.lua (45)
 
 - Panel: the parent category and its four sub-pages are registered
@@ -2752,7 +2761,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (49)
+### test_libka0s_releases.lua (51)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2803,6 +2812,8 @@ Total.
 - v1.138.0: the vendored minors and the kit revision match the release
 - v1.139.0: the vendored minors and the kit revision match the release
 - v1.139.1: the vendored minors and the kit revision match the release
+- v1.140.0: the vendored minors and the kit revision match the release
+- v1.140.1: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4122,6 +4133,7 @@ Total.
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
 | test_browser_perf.lua | 26 |
+| test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -4143,7 +4155,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 49 |
+| test_libka0s_releases.lua | 51 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4197,4 +4209,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3564** |
+| **Total** | **3572** |

@@ -123,6 +123,10 @@ NS.defaults.profile = {
     -- (modules/Sim.lua Host.StepDelay). A new key with a default, so AceDB merges it into every
     -- existing profile and no migration is owed.
     sim              = { stepDelay = 1 },
+    -- The load-time indexing notice (LN-AD-LootHistory, LibKa0s-Stepper-1.0 minor 3's announcer): one
+    -- "Indexing done: ..." line in chat when the History window's idle warm-up ends (no start line
+    -- since v1.140.1). On by default (the owner, 2026-12-23). A new key with a default: no migration owed.
+    announceIndexing = true,
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
     -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.
