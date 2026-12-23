@@ -596,8 +596,9 @@ local SUBGROUPS = {
   -- Master controls with the launcher adoption, and drew none while every row was about the window.
   -- The window subsection names its window (item 020, LOO-L03).
   -- The holdings tooltip's rows (#34) were a third subject here until #34b (D33) moved them to the
-  -- Tooltip page of their own.
-  ["Interface"]       = { "History window", "Simulator" },
+  -- Tooltip page of their own. The load-time indexing notice (LN-AD-LootHistory) is a third subject
+  -- again, under **Chat**.
+  ["Interface"]       = { "History window", "Simulator", "Chat" },
   ["History"]         = {},
   -- The Window tab (options-ui-§24): one subject, so no subsection heading (§7).
   ["Window"]          = {},

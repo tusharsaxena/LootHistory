@@ -744,8 +744,8 @@ local PARTITION = {
     -- Show transfers by default moved from History to Interface (item 020, LOO-L02). The holdings
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
     -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
-    -- History window block.
-    { "Interface", 7 }, { "History", 2 },
+    -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight.
+    { "Interface", 8 }, { "History", 2 },
     -- The fade's three composed rows (options-ui-§24, LibKa0s#98, FF-2), after History.
     { "Window", 3 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
@@ -912,7 +912,7 @@ local NUMBER_WORD = {
   ["twenty-five"] = 25, ["twenty-six"] = 26, ["twenty-seven"] = 27, ["twenty-eight"] = 28,
   ["twenty-nine"] = 29, thirty = 30, ["thirty-one"] = 31, ["thirty-two"] = 32, ["thirty-three"] = 33,
   ["thirty-four"] = 34, ["thirty-five"] = 35, ["thirty-six"] = 36, ["thirty-seven"] = 37,
-  ["thirty-eight"] = 38, ["thirty-nine"] = 39, forty = 40, ["forty-one"] = 41,
+  ["thirty-eight"] = 38, ["thirty-nine"] = 39, forty = 40, ["forty-one"] = 41, ["forty-two"] = 42,
 }
 
 local COUNT_CLAIMS = {

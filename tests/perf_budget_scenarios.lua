@@ -107,12 +107,17 @@ local CEIL = {
   -- (none on the harness's AH page, where no source collects); AH 1988737 bytes, 60 api, 47 frames, and
   -- Containers 1379065, 34, 26. A repaint now makes no frame. Ceiling = measured + 2%.
   settingsGeneralAHprice     = { bytes = 2028500, api = 61, frames = 48, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralInterface   = { bytes = 279200, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 279200 -> 342600 and widgets 21 -> 26 at LN-AD-LootHistory (2026-12-23): the tab's third subsection,
+  -- Chat, and its Announce load-time indexing in chat checkbox (the heading, the row and its flow cells);
+  -- 335,792 bytes measured on Retail (307,120 on Forever), 26 widgets; ceiling = measured + 2%.
+  settingsGeneralInterface   = { bytes = 342600, api = 3, frames = 0, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
   -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
   settingsGeneralWindow      = { bytes = 134800, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsGeneralKeybindings = { bytes = 257100, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 257100 -> 314500 at LN-AD-LootHistory (2026-12-23): the switch from Interface releases its five more
+  -- widgets (the Chat subsection); 308,306 measured on both clients, the same 20 widgets drawn; ceiling = measured + 2%.
+  settingsGeneralKeybindings = { bytes = 314500, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipContainers  = { bytes = 1406700, api = 35, frames = 27, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

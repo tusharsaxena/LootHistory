@@ -2346,6 +2346,15 @@ Total.
 - Browser perf: a second /lh diagnostics reads only the rows added since
 - Browser perf: the window's open and a tab switch are timed
 
+### test_load_notices.lua (6)
+
+- load notices: the library carries the announcer this addon hosts
+- load notices: the setting is a General > Interface switch, default on
+- load notices: the enable path registers the host, with no shared job and the addon's printer
+- load notices: the stand-down unhosts the announcer and the stand-up hosts it again
+- load notices: enabled() is the setting AND not stood down AND not perf-held AND not test mode
+- load notices: the History warm-up's stepper carries announce = historyWarm and host = LootHistory
+
 ### test_panel.lua (45)
 
 - Panel: the parent category and its four sub-pages are registered
@@ -4123,6 +4132,7 @@ Total.
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
 | test_browser_perf.lua | 26 |
+| test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
@@ -4198,4 +4208,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3565** |
+| **Total** | **3571** |

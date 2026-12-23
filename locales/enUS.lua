@@ -174,6 +174,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI
 -- skin that painted this session) --
 --   "Reload your interface (/reload) to finish changing the skin."
+-- and the load-time indexing notice (LN-AD-LootHistory, core/LifecycleSetup.lua NS.AnnounceHost) --
+--   "History"                                                 the History window warm-up's job name
+--   the library's ANNOUNCE_STRINGS keys (ANNOUNCE_START "Indexing: %s...", ANNOUNCE_DONE "Indexing
+--   done: %s", ANNOUNCE_SECONDS, ANNOUNCE_STEPS, ANNOUNCE_PAUSED and the ANNOUNCE_JOB_* names): the
+--   host passes NS.L as its `L`, read with rawget, so a key listed here overrides the English
 -- (The General page's Defaults tooltip is no longer this addon's: since item 020 it is the library's
 -- O.ResetAllTooltip(O.KEYBINDS_UNCHANGED), the words Reset all settings carries.)
 

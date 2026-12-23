@@ -371,6 +371,7 @@ end
 local STORED_SETTINGS = [[
 minimap.shown | bool | true | nil | nil | nil
 settings.alpha | number | 1 | 0 | 1 | 0.05
+settings.announceIndexing | bool | true | nil | nil | nil
 settings.appearance.font | string | "" | nil | nil | nil
 settings.appearance.ignoreFonts | bool | false | nil | nil | nil
 settings.appearance.ignorePanel | bool | true | nil | nil | nil
@@ -525,9 +526,10 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.sim.stepDelay",
+    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.sim.stepDelay "
+    .. "settings.announceIndexing",
     "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
-      .. "close the block (F67, MIN-LH)")
+      .. "close the block (F67, MIN-LH); the load-time indexing notice closes the tab (LN-AD-LootHistory)")
   for _, path in ipairs({ "settings.windowScale", "settings.rowHeight", "settings.timelineMaxLines",
                           "settings.showTransfers", "settings.windowLocked", "settings.windowFolded" }) do
     assertEqual(row(path).subgroup, "History window", path .. " subsection")

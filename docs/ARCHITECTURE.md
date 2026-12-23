@@ -108,7 +108,7 @@ decision D6; see [profiles.md](profiles.md)), `settings.rollupRetentionDays` for
 Timeline's rollup), and `settings.farm.keep`, which caps the account-wide saved farm sessions (D18). The runtime behind the
 seam is **`LibKa0s-Schema-1.0`** (`NS.SchemaRuntime`): every host name is a one-line delegate to it,
 and a write-completing, log-silent stub in the same file stands in when the library is absent.
-Forty-one rows ship today on the **General** page, the General subcategory, whose nine tabs are
+Forty-two rows ship today on the **General** page, the General subcategory, whose nine tabs are
 Master controls, Capture, Filters, AH price, Interface, History, Window, Skin and Keybindings; Filters and
 Keybindings hold no rows (Keybindings is the library's, options-ui-§20). The Window tab
 (options-ui-§24, LibKa0s#98) holds the fade's three rows, composed by the library's `O.FadeRows` at
