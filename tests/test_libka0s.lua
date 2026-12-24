@@ -124,7 +124,8 @@ local LIB_FILES = {
   "libs/LibKa0s/Widgets.lua",
   "libs/LibKa0s/WidgetsDropdown.lua",
   -- New in v1.66.0: ReorderList PEELS out of Widgets.lua into its own file and its own minor
-  -- (WidgetsReorder 1), with no member change; NS.MakeReorderList still calls W.ReorderList.
+  -- (WidgetsReorder 1), with no member change. The seam is NS.MakeReorderPool -> W.ReorderPool today
+  -- (core/WidgetsSetup.lua; W.ReorderList before LibKa0s#161).
   "libs/LibKa0s/WidgetsReorder.lua",
   -- New in v1.48.0: the drag handle PEELS out of Widgets.lua as its own file and its own
   -- LibStub minor. This addon adopts nothing from it -- ConsumableMaster and Aura Master are
