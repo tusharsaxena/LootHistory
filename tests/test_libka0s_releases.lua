@@ -1253,3 +1253,14 @@ test("v1.140.1: the vendored minors and the kit revision match the release", fun
   assertEqual(type(st.ANNOUNCE_STRINGS.ANNOUNCE_DONE), "string")
   assertEqual(T.KIT_VERSION, 81)
 end)
+-- v1.141.0 (2026-12-24, the pre-release remediation run feat/2026-12-24-pre-release-remediation, PRR-LK):
+-- ForeverDB 11 (IsToy) and the new ForeverDBSpots 1 (WorldToMap and Spots peeled out of ForeverDB.lua), both
+-- loaded only by LibKa0sForever.xml. This addon declares `LibKa0s forever: no.`, so neither ships here and no
+-- file it loads moved; the kit stays at revision 81.
+test("v1.141.0: the vendored minors and the kit revision match the release", function()
+  assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
+  local st = T.mocks.LibStub("LibKa0s-Stepper-1.0", true)
+  assertTrue(st ~= nil and type(st.MODULES) == "table", "LibKa0s-Stepper-1.0 missing: re-vendor v1.141.0")
+  assertEqual(st.MODULES.Stepper, 3)
+  assertEqual(T.KIT_VERSION, 81)
+end)
