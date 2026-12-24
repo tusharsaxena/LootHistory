@@ -47,11 +47,14 @@
 -- (PlaceFromRect) and onMoved takes the slot as a third argument, so a drop far from the slot no
 -- longer snaps back; the handle docks on the edge the stack grows away from, as wide as the
 -- toasts; `d.onAnchorClick(button)`.
+-- Minor 4 (PBR-LK-2, the v1.142.0 review): the drag handle and every strip ignore the container's
+-- alpha, so the feed's opacity (shell minor 6, `layout.alpha`) never dims the edit chrome a player
+-- needs to find the feed (frame-layering-§2, as the call-out's handle).
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local INPUT_MINOR = 3
+local INPUT_MINOR = 4
 -- Paired on the SHELL's minor as well as this file's own, as FeedModel.lua and FeedRow.lua are.
 if lib.__inputMinor and lib.__inputMinor >= INPUT_MINOR and lib.__inputShellMinor == lib.MINOR then return end
 lib.__inputMinor, lib.__inputShellMinor = INPUT_MINOR, lib.MINOR
@@ -125,7 +128,11 @@ function I.Strip(S)
   local kind, W = S.stripKind, widgets()
   if kind and not S.strips[kind] and W and type(W.TestStrip) == "function" then
     local strip = W.TestStrip(S.container, stripDock(S, { kind = kind, owner = S.d.owner, text = S.stripText }))
-    if strip then S.strips[kind] = strip end
+    if strip then
+      -- Minor 4: the strip keeps full opacity under the feed's own (frame-layering-§2).
+      if type(strip.SetIgnoreParentAlpha) == "function" then strip:SetIgnoreParentAlpha(true) end
+      S.strips[kind] = strip
+    end
   end
   local strip = kind and S.strips[kind]
   if strip and strip.text then strip.text:SetText(S.stripText) end
@@ -250,6 +257,7 @@ local function buildHandle(S)
   local onRight, onSettings = anchorClicks(S)
   local handle = W.DragHandle(S.container, {
     label = label, moveFrame = S.container, owner = S.d.owner,
+    ignoreParentAlpha = true,   -- minor 4: the handle keeps full opacity under the feed's own
     tooltip = type(tip) == "string" and { title = label, body = { tip } } or nil,
     canDrag = function() return not S.locked end,
     onDragStart = function() S.moving = true end,

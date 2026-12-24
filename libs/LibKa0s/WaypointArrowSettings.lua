@@ -50,7 +50,10 @@ if not lib or type(lib.__methods) ~= "table" then return end
 -- on WaypointArrow minor 2 (the larger art); the Text and Position blocks and the Lock toggle.
 -- Minor 3 (LibKa0s#97, `SD-LK-97` Batch C): paired on WaypointArrow minor 3; the Text block's color and
 -- shadow companions, built here and kept from the composer's rows (minor 2 dropped them).
-local SETTINGS_MINOR = 3
+-- Minor 4 (SC-1 of docs/settings-coverage/2026-12-24/, the owner's ruling of 2026-12-24): paired on
+-- WaypointArrow minor 6; the Arrow opacity row (`alpha`, a percent readout, 10 to 100% in 5% steps,
+-- default 100%) directly after Arrow scale, for a host that names an `alpha` path.
+local SETTINGS_MINOR = 4
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -69,6 +72,8 @@ lib.SETTINGS_STRINGS = {
   FAR = "Far color", FAR_TIP = "The arrow's color 300 yards away or more. Not read while Use the skin's colors is on.",
   NEAR = "Near color", NEAR_TIP = "The arrow's color 30 yards away or closer. Not read while Use the skin's colors is on.",
   SCALE = "Arrow scale", SCALE_TIP = "The size of the arrow and its distance, 0.5 to 2.",
+  -- Minor 4: options-ui's glossary words, the tooltip ending with its default.
+  ALPHA = "Arrow opacity", ALPHA_TIP = "Opacity of the arrow and its distance. Default: 100%.",
   -- Minor 2: the Text block (the Font block's words are OptionsCompose's FontGroup's).
   FONT = "Font", FONT_TIP = "The face this text is drawn in.",
   FONT_SIZE = "Font size", FONT_SIZE_TIP = "Height of the text, in points.",
@@ -108,6 +113,7 @@ lib.SETTINGS_STRINGS = {
 local STYLE_WORD = { flat = "STYLE_FLAT", ridge = "STYLE_RIDGE", raised = "STYLE_RAISED",
   faceted = "STYLE_FACETED", ground = "STYLE_GROUND" }
 lib.SCALE_STEP = 0.05
+lib.ALPHA_STEP = 0.05   -- minor 4: the Arrow opacity row's step, 5%
 
 local function word(L, key)
   local v = type(L) == "table" and rawget(L, key)
@@ -171,6 +177,11 @@ local ROWS = {
       return { type = "number", label = word(L, "SCALE"), desc = word(L, "SCALE_TIP"),
         min = lib.SCALE_MIN, max = lib.SCALE_MAX, step = lib.SCALE_STEP, commitOn = "change",
         default = lib.DEFAULTS.scale }
+    end },
+  { key = "alpha", make = function(_, L)   -- minor 4
+      return { type = "number", label = word(L, "ALPHA"), desc = word(L, "ALPHA_TIP"), isPercent = true,
+        min = lib.ALPHA_MIN, max = lib.ALPHA_MAX, step = lib.ALPHA_STEP, commitOn = "change",
+        default = lib.DEFAULTS.alpha }
     end },
 }
 
@@ -401,7 +412,7 @@ local function place(opts, row, subgroup)
   return row
 end
 
---- The look's rows (minor 1's five), into `out`.
+--- The look's rows (minor 1's five, and from minor 4 Arrow opacity after Arrow scale), into `out`.
 local function lookRows(opts, L, paths, out)
   for _, spec in ipairs(ROWS) do
     local path = paths[spec.key]
@@ -415,7 +426,7 @@ local function lookRows(opts, L, paths, out)
 end
 
 --- The arrow's settings rows, for the host's schema. `opts.paths` names the host's path for each
---- setting (`style`, `useSkinColors`, `farColor`, `nearColor`, `scale`; from minor 2 the Text
+--- setting (`style`, `useSkinColors`, `farColor`, `nearColor`, `scale`; from minor 4 `alpha`; from minor 2 the Text
 --- block's `font`, `fontSize`, `fontColor`, `useClassColorFont`, `fontFlags`, `fontShadow`,
 --- `textPosition`, `showLabel`, `distanceUnits`; "Use the skin's font" sits at the font path plus
 --- "FromSkin"; and the Position block's `x`, `y` and `lock`); a setting with no path has no row.
