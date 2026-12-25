@@ -31,6 +31,12 @@
 -- close; the head sits at the saved point and each after it hangs off the one before. Visible() and
 -- FrameFor(key) name what is up; Stats() adds visible, visibleKeys, stack and grow. Without
 -- d.stack, or with 1, it is the minor 3 toast.
+-- Minor 6 (SC-2 and SC-50 of docs/settings-coverage/2026-12-24/, the owner's rulings of 2026-12-24):
+-- d.alpha (a value or a getter, clamped to ALPHA_MIN .. ALPHA_MAX, 1 when it answers no number) is every
+-- toast's opacity, set as each shows; SetAlpha(a) sets it at runtime on every toast on screen, and
+-- Refresh re-reads it. d.channel (a value or a getter, one of CHANNELS, DEFAULT_CHANNEL otherwise) is
+-- the game sound channel the alert plays on, the file and the kit path alike. Without either field a
+-- toast draws and sounds exactly as at minor 5.
 --
 -- ── WHAT THE SHELL DOES ──────────────────────────────────────────────────────────────────────
 --
@@ -65,7 +71,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Toast-1.0", 5
+local MAJOR, MINOR = "LibKa0s-Toast-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -82,6 +88,9 @@ lib.POINT = { "TOP", "TOP", 0, -160 }    -- under the top of the screen, in UIPa
 lib.STRATA = "HIGH"                      -- frame-layering's T5 alert tier
 lib.PREVIEW = "LibKa0s-Toast-preview"    -- the key Preview queues under
 lib.STACK_GAP = 6                        -- px between stacked toasts, in the toast's own units (minor 4)
+lib.ALPHA_MIN, lib.ALPHA_MAX = 0.1, 1     -- d.alpha's range, clamped (minor 6)
+lib.CHANNELS = { "Master", "SFX", "Dialog" }   -- the channels d.channel may name (minor 6), the call-out's
+lib.DEFAULT_CHANNEL = "Master"            -- the alert's channel when d.channel names none (minor 6)
 
 local TAG = "TOAST"
 local MIN_RESUME = 1    -- a resumed countdown never has less than this left
@@ -119,6 +128,32 @@ end
 local function scaleOf(S) return positive(read(S.d.scale)) or 1 end
 
 local function durationOf(S) return positive(read(S.d.duration)) or lib.DURATION end
+
+--- Every toast's opacity (minor 6): SetAlpha's, else d.alpha's, clamped to ALPHA_MIN .. ALPHA_MAX; 1
+--- for anything that is no plain number (a secret is asked about before anything compares it).
+local function alphaOf(S)
+  local a = S.alphaN
+  if a == nil then a = read(S.d.alpha) end
+  local secret = issecretvalue
+  if (secret and secret(a)) or type(a) ~= "number" or a ~= a then return 1 end
+  return math.max(lib.ALPHA_MIN, math.min(lib.ALPHA_MAX, a))
+end
+
+--- The opacity onto every toast on screen. Answers it.
+local function applyAlpha(S)
+  local a = alphaOf(S)
+  for _, R in ipairs(S.shown) do R.frame:SetAlpha(a) end
+  return a
+end
+
+--- The alert's sound channel (minor 6): d.channel when it is one of CHANNELS, else DEFAULT_CHANNEL.
+local function channelOf(S)
+  local c = read(S.d.channel)
+  for _, v in ipairs(lib.CHANNELS) do
+    if v == c then return v end
+  end
+  return lib.DEFAULT_CHANNEL
+end
 
 --- How many toasts may be on screen at once: SetStack's, else d.stack's, floored, never under 1.
 local function stackOf(S)
@@ -335,6 +370,9 @@ local function decorate(R, f)
   if type(core.MakeCloseButton) ~= "function" then return end
   local close = core.MakeCloseButton(f, function() dismiss(R) end, owner)
   if not close then return end
+  -- The close mark keeps full opacity under d.alpha: it is the one way to dismiss a sticky toast
+  -- (frame-layering-§2; PBR-LK-4, minor 6).
+  if type(close.SetIgnoreParentAlpha) == "function" then close:SetIgnoreParentAlpha(true) end
   close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -CLOSE_INSET, -CLOSE_INSET)
   hookPointer(R, close, false)
   f.close = close
@@ -406,14 +444,14 @@ local function playSound(S)
   if read(S.d.sound) ~= true then return end
   local file = soundFileOf(S)
   if file then
-    if type(PlaySoundFile) == "function" then PlaySoundFile(file, "Master") end
+    if type(PlaySoundFile) == "function" then PlaySoundFile(file, channelOf(S)) end   -- minor 6: d.channel
     return
   end
   if type(PlaySound) ~= "function" then return end
   local kit = type(SOUNDKIT) == "table" and SOUNDKIT or {}
   local id = read(S.d.soundKit)
   if type(id) ~= "number" then id = kit.UI_EPICLOOT_TOAST or kit.RAID_WARNING end
-  if type(id) == "number" then PlaySound(id, "Master") end
+  if type(id) == "number" then PlaySound(id, channelOf(S)) end
 end
 
 --- The builder, under pcall: a raise costs this payload, reported through the error handler, and
@@ -443,6 +481,7 @@ local function present(S, entry, at)
   R.entry, R.remaining, R.dragHeld = entry, nil, nil
   table.insert(S.shown, at or #S.shown + 1, R)
   applyLayout(S)
+  R.frame:SetAlpha(alphaOf(S))   -- minor 6: the toast's opacity as it shows
   R.frame:Show()
   playSound(S)
   if S.moving and not entry.sticky then
@@ -632,12 +671,22 @@ function METHODS:Attach(widget)
   hookPointer(R, widget, false)
 end
 
---- Re-read the scale, the saved position and the stack (after the host's settings rows or a
+--- Re-read the scale, the saved position, the stack and (minor 6) the opacity (after the host's settings rows or a
 --- profile switch). The descriptor answers again: an earlier SetStack lasts until this call.
 function METHODS:Refresh()
   local S = state(self)
-  S.stackN, S.stackGrow = nil, nil
+  S.stackN, S.stackGrow, S.alphaN = nil, nil, nil
   fitStack(S)
+  applyAlpha(S)   -- minor 6: d.alpha answers again
+end
+
+--- Every toast's opacity at runtime (minor 6, the host's settings row): `a` replaces d.alpha until the
+--- next Refresh, clamped to ALPHA_MIN .. ALPHA_MAX, and reaches every toast on screen at once; nil goes
+--- back to d.alpha. Answers the opacity now in force.
+function METHODS:SetAlpha(a)
+  local S = state(self)
+  S.alphaN = a
+  return applyAlpha(S)
 end
 
 --- How many toasts show at once and the way they grow, at runtime (the host's settings rows):

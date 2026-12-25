@@ -6,7 +6,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3573%2F3573_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3574%2F3574_passing-green)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
 

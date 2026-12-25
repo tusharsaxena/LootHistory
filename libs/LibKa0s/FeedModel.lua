@@ -47,11 +47,14 @@
 -- Minor 9 (IR-LK-ICON of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, the owner's R10 and R11): ICON_ZOOM, the iconZoom
 -- default, is Core's ICON_CROP (0.08), where it was 0.07. A stored iconZoom keeps its value here; the
 -- row floors game icon art at the crop when it draws (FeedRow minor 9), so nothing saved is rewritten.
+-- Minor 10 (SC-3 of docs/settings-coverage/2026-12-24/, the owner's ruling of 2026-12-24): layout.alpha,
+-- the whole feed's opacity, clamped to the shell's ALPHA_MIN .. ALPHA_MAX; 1 (today's draw) when it is
+-- no finite number. The shell (minor 6) sets it on the container.
 
 local lib = LibStub and LibStub("LibKa0s-Feed-1.0", true)
 if not lib then return end
 
-local MODEL_MINOR = 9
+local MODEL_MINOR = 10
 -- Paired on the SHELL's minor as well as this file's own: a model attached to an older shell would
 -- answer shapes that shell does not read, and nothing would say the two came from different copies.
 if lib.__modelMinor and lib.__modelMinor >= MODEL_MINOR and lib.__modelShellMinor == lib.MINOR then return end
@@ -189,6 +192,8 @@ local function snapLayout(raw)
   L.iconSide = oneOf(rawget(raw, "iconSide"), SIDE, "left")
   L.countEdge = bool(rawget(raw, "countEdge"), false)
   L.scale = positive(rawget(raw, "scale"), 1)
+  local alpha = rawget(raw, "alpha")   -- minor 10: the whole feed's opacity
+  L.alpha = finite(alpha) and clamp(alpha, lib.ALPHA_MIN or 0.1, lib.ALPHA_MAX or 1) or 1
   return L
 end
 

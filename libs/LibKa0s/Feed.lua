@@ -77,6 +77,10 @@
 -- container's children and inherit it, and Widgets' HUD docking copies it onto the strips, so they
 -- follow with no code here. An invalid value falls back rather than raising, as every optional
 -- field does.
+-- Minor 6 (SC-3 of docs/settings-coverage/2026-12-24/, the owner's ruling of 2026-12-24):
+-- `layout.alpha`, the whole feed's opacity (lib.ALPHA_MIN .. lib.ALPHA_MAX, default 1, today's draw),
+-- set on the container as it anchors, so on the build and on every Refresh. The rows' own enter,
+-- fade and drop alphas run inside it. FeedModel minor 10 snapshots it.
 --
 -- == DEPENDENCIES =============================================================================
 --
@@ -88,7 +92,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 20   -- ClassColor (Core minor 20)
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Feed-1.0", 5
+local MAJOR, MINOR = "LibKa0s-Feed-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -105,6 +109,7 @@ lib.SLOTS = {         -- the nine anchor slots, in reading order; never mutate i
 lib.MAX_QUEUE = 10      -- payloads waiting while frozen or held, the oldest dropped past it
 lib.SHOWN = 5           -- rows on screen at once
 lib.SHOWN_MAX = 10      -- the most rows layout.shown may ask for
+lib.ALPHA_MIN, lib.ALPHA_MAX = 0.1, 1   -- layout.alpha's range, the whole feed's opacity (minor 6)
 lib.WIDTH = 320         -- px, the container's and every row's width
 lib.ROW_HEIGHT = 48     -- px, the least a row is high
 lib.ICON_SIZE = 36      -- px, clamped to the row's inner height
@@ -331,6 +336,7 @@ local function anchor(S)
   local L, M = S.cfg.layout, model()
   local c = S.container
   c:SetScale(L.scale)
+  c:SetAlpha(L.alpha or 1)   -- minor 6: the whole feed's opacity; the rows' own alphas run inside it
   c:SetWidth(L.width)
   local slot, ox, oy = M.SlotOffset(L.slot, L.x, L.y)
   c:ClearAllPoints()

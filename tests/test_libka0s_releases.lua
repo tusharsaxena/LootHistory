@@ -681,7 +681,7 @@ test("v1.108.0: the vendored minors and the kit revision match the release", fun
   assertTrue(callout.Callout >= 5) -- 6 since v1.109.0, pinned there
   assertTrue(callout.CalloutSettings >= 6) -- CalloutSettings 7 since v1.129.0, pinned there
   assertTrue(arrow.WaypointArrow >= 3) -- 4 since v1.130.0, pinned there
-  assertEqual(arrow.WaypointArrowSettings, 3)
+  assertTrue(arrow.WaypointArrowSettings >= 3) -- WaypointArrowSettings 4 since v1.142.0, pinned there
   assertTrue(charts.Charts >= 3) -- Charts 4 since v1.129.0, pinned there
   assertEqual(charts.ChartsRender, 2)
   assertEqual(skin.SkinPaint, 20)
@@ -874,7 +874,7 @@ test("v1.124.1: the vendored minors and the kit revision match the release", fun
   assertTrue(mods("LibKa0s-Widgets-1.0").WidgetsDragPlace >= 2) -- WidgetsDragPlace 3 since v1.129.0, pinned there
   local feed = mods("LibKa0s-Feed-1.0")
   assertTrue(feed.Feed >= 4) -- 5 since v1.126.0, pinned there
-  assertEqual(feed.FeedInput, 3)
+  assertTrue(feed.FeedInput >= 3) -- FeedInput 4 since v1.142.0, pinned there
   -- FeedModel, FeedRow, FeedRowFit and FeedPreview moved one minor in v1.125.0, pinned there.
   assertTrue(feed.FeedModel >= 6); assertTrue(feed.FeedRow >= 5)
   assertTrue(feed.FeedRowFit >= 2); assertTrue(feed.FeedPreview >= 2)
@@ -891,7 +891,7 @@ test("v1.125.0: the vendored minors and the kit revision match the release", fun
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.125.0")
   assertTrue(feed.MODULES.Feed >= 4) -- 5 since v1.126.0, pinned there
   assertTrue(feed.MODULES.FeedModel >= 7); assertTrue(feed.MODULES.FeedRow >= 6) -- 8 and 7 since v1.128.0, pinned there
-  assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
+  assertEqual(feed.MODULES.FeedRowFit, 3); assertTrue(feed.MODULES.FeedInput >= 3) -- FeedInput 4 since v1.142.0, pinned there
   assertTrue(feed.MODULES.FeedPreview >= 3) -- FeedPreview 4 since v1.137.0, pinned there
   assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
@@ -907,9 +907,9 @@ test("v1.126.0: the vendored minors and the kit revision match the release", fun
   assertTrue(W.MODULES.Widgets >= 31) -- Widgets 32 since v1.129.0, pinned there
   local feed = T.mocks.LibStub("LibKa0s-Feed-1.0", true)
   assertTrue(feed ~= nil and type(feed.MODULES) == "table", "Feed missing: re-vendor v1.126.0")
-  assertEqual(feed.MODULES.Feed, 5)
+  assertTrue(feed.MODULES.Feed >= 5) -- Feed 6 since v1.142.0, pinned there
   assertTrue(feed.MODULES.FeedModel >= 7); assertTrue(feed.MODULES.FeedRow >= 6) -- 8 and 7 since v1.128.0, pinned there
-  assertEqual(feed.MODULES.FeedRowFit, 3); assertEqual(feed.MODULES.FeedInput, 3)
+  assertEqual(feed.MODULES.FeedRowFit, 3); assertTrue(feed.MODULES.FeedInput >= 3) -- FeedInput 4 since v1.142.0, pinned there
   assertTrue(feed.MODULES.FeedPreview >= 3) -- FeedPreview 4 since v1.137.0, pinned there
   assertTrue(T.KIT_VERSION >= 68) -- 71 since v1.128.0, pinned there
 end)
@@ -928,9 +928,9 @@ test("v1.128.0: the vendored minors and the kit revision match the release", fun
   -- ForeverDB and Recipes: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   assertTrue(mods("LibKa0s-DebugLog-1.0").DebugLogDiagnostics >= 16) -- DebugLogDiagnostics 17 since v1.129.0, pinned there
   local feed = mods("LibKa0s-Feed-1.0")
-  assertEqual(feed.Feed, 5); assertTrue(feed.FeedModel >= 8) -- FeedModel 9 since v1.138.0, pinned there
+  assertTrue(feed.Feed >= 5); assertTrue(feed.FeedModel >= 8) -- Feed 6 since v1.142.0, FeedModel 9 since v1.138.0, pinned there
   assertTrue(feed.FeedRow >= 7) -- FeedRow 8 since v1.129.0, pinned there
-  assertEqual(feed.FeedRowFit, 3); assertEqual(feed.FeedInput, 3); assertTrue(feed.FeedPreview >= 3) -- FeedPreview 4 since v1.137.0, pinned there
+  assertEqual(feed.FeedRowFit, 3); assertTrue(feed.FeedInput >= 3); assertTrue(feed.FeedPreview >= 3) -- FeedInput 4 since v1.142.0, FeedPreview 4 since v1.137.0, pinned there
   assertTrue(T.KIT_VERSION >= 71) -- KIT_VERSION 72 since v1.129.0, pinned there
 end)
 
@@ -966,7 +966,7 @@ test("v1.129.0: the vendored minors and the kit revision match the release", fun
   assertTrue(mods("LibKa0s-TooltipBlock-1.0").TooltipBlock >= 2) -- 3 since v1.131.0, pinned there
   -- ForeverDB and Recipes: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   assertTrue(mods("LibKa0s-Feed-1.0").FeedRow >= 8) -- 9 since v1.138.0, pinned there
-  assertEqual(mods("LibKa0s-Toast-1.0").Toast, 5)
+  assertTrue(mods("LibKa0s-Toast-1.0").Toast >= 5) -- Toast 6 since v1.142.0, pinned there
   local ex = mods("LibKa0s-Export-1.0")
   assertTrue(ex.Export >= 1); assertTrue(ex.ExportWindow >= 1) -- Export 2 since v1.138.0, ExportWindow 2 since v1.134.0, pinned there
   assertTrue(T.KIT_VERSION >= 72) -- KIT_VERSION 73 since v1.130.0, pinned there
@@ -991,7 +991,7 @@ test("v1.130.0: the vendored minors and the kit revision match the release", fun
   local sim = mods("LibKa0s-Sim-1.0")
   assertTrue(sim.Sim >= 8); assertEqual(sim.SimPanel, 13) -- Sim 9 since v1.132.0, pinned there
   assertTrue(sim.SimPanelRender >= 6) -- 7 since v1.131.1, pinned there
-  assertEqual(mods("LibKa0s-Callout-1.0").Callout, 8)
+  assertTrue(mods("LibKa0s-Callout-1.0").Callout >= 8) -- Callout 9 since v1.142.0, pinned there
   assertTrue(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow >= 4) -- WaypointArrow 5 since v1.134.0, pinned there
   assertTrue(T.KIT_VERSION >= 73) -- KIT_VERSION 74 since v1.130.1, pinned there
 end)
@@ -1097,7 +1097,7 @@ test("v1.134.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-Perf-1.0").PerfPanel, 15)
   assertEqual(mods("LibKa0s-Sim-1.0").SimPanelRender, 8)
   assertTrue(mods("LibKa0s-IconBrowser-1.0").IconBrowser >= 5) -- IconBrowser 6 since v1.137.0, pinned there
-  assertEqual(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow, 5)
+  assertTrue(mods("LibKa0s-WaypointArrow-1.0").WaypointArrow >= 5) -- WaypointArrow 6 since v1.142.0, pinned there
   assertTrue(T.KIT_VERSION >= 76) -- the kit revision 78 since v1.137.0, pinned there
 end)
 
@@ -1188,7 +1188,7 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   assertEqual(o.OptionsScroll, 15); assertEqual(o.OptionsNav, 8); assertEqual(o.OptionsIdList, 10)
   assertEqual(o.OptionsIdSuggest, 3); assertEqual(o.OptionsIconChooser, 3)
   local feed = mods("LibKa0s-Feed-1.0")
-  assertEqual(feed.FeedModel, 9); assertEqual(feed.FeedRow, 9)
+  assertTrue(feed.FeedModel >= 9); assertEqual(feed.FeedRow, 9) -- FeedModel 10 since v1.142.0, pinned there
   local dl = mods("LibKa0s-DebugLog-1.0")
   assertEqual(dl.DebugLog, 27); assertEqual(dl.DebugLogDiagnostics, 19)
   assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowserWindow, 4)
@@ -1262,5 +1262,27 @@ test("v1.141.0: the vendored minors and the kit revision match the release", fun
   local st = T.mocks.LibStub("LibKa0s-Stepper-1.0", true)
   assertTrue(st ~= nil and type(st.MODULES) == "table", "LibKa0s-Stepper-1.0 missing: re-vendor v1.141.0")
   assertEqual(st.MODULES.Stepper, 3)
+  assertEqual(T.KIT_VERSION, 81)
+end)
+-- v1.142.0 (2026-12-25, Ka0sAddonsCommonTasks pre-release remediation round 2, PRR2-LK): the library's settings
+-- coverage pass. Callout 9 and CalloutSettings 8 (alpha, tagScale, fade), WaypointArrow 6 and WaypointArrowSettings 4
+-- (alpha), Toast 6 (d.alpha, d.channel, SetAlpha) and LibKa0s-Feed-1.0 key 6.10.9.3.4.4 (Feed 6, FeedModel 10,
+-- FeedInput 4: layout.alpha, the whole feed's opacity, default 1 = today's draw). No new major, no file it loads added
+-- or removed; this addon adopts none of the new settings yet. The kit stays at revision 81.
+test("v1.142.0: the vendored minors and the kit revision match the release", function()
+  local function mods(major)
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.142.0")
+    return lib.MODULES
+  end
+  local feed = mods("LibKa0s-Feed-1.0")
+  assertEqual(feed.Feed, 6); assertEqual(feed.FeedModel, 10); assertEqual(feed.FeedInput, 4)
+  assertEqual(feed.FeedRow, 9); assertEqual(feed.FeedRowFit, 3)
+  local callout = mods("LibKa0s-Callout-1.0")
+  assertEqual(callout.Callout, 9); assertEqual(callout.CalloutSettings, 8)
+  local arrow = mods("LibKa0s-WaypointArrow-1.0")
+  assertEqual(arrow.WaypointArrow, 6); assertEqual(arrow.WaypointArrowSettings, 4)
+  assertEqual(mods("LibKa0s-Toast-1.0").Toast, 6)
+  assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
   assertEqual(T.KIT_VERSION, 81)
 end)

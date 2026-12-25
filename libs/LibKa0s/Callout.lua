@@ -95,7 +95,13 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- color, on the content frame, so it animates, holds and fades with the word; the voice still says
 -- the stock line. preview-mode (WowAddonStandards v2.129.0) has a test or simulated call-out carry
 -- the mode's tag in its own text. Without a tag nothing differs from minor 7.
-local MAJOR, MINOR = "LibKa0s-Callout-1.0", 8
+-- Minor 9 (SC-4, SC-5 and SC-6 of docs/settings-coverage/2026-12-24/, the owner's rulings of 2026-12-24):
+-- three settings, each defaulting to minor 8's literal, so nothing differs until a host stores one.
+-- `alpha` (0.1 to 1, default 1) is the call-out's opacity at its peak, and the end fade runs from it to
+-- 0; `tagScale` (0.2 to 1, default 0.45, the old TAG_SCALE) is the tag line's size over the word's;
+-- `fade` (0 to 2 seconds, default 0.25, the old FADE) is the end fade's length, 0 hiding the call-out
+-- at its hold's end with no fade. Look() answers all three.
+local MAJOR, MINOR = "LibKa0s-Callout-1.0", 9
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -185,6 +191,9 @@ lib.GLOWS = { "off", "soft", "strong" }    -- the retired glow choice (to minor 
 lib.ANIMS = { "slam", "pulse", "glow", "blink", "shake", "none" }
 lib.CHANNELS = { "Master", "SFX", "Dialog" }
 lib.SIZE_MIN, lib.SIZE_MAX = 32, 200
+lib.ALPHA_MIN, lib.ALPHA_MAX = 0.1, 1      -- minor 9: the opacity's range (the floor keeps it findable)
+lib.TAG_SCALE_MIN, lib.TAG_SCALE_MAX = 0.2, 1   -- minor 9: the tag line's share of the word's size
+lib.FADE_MAX = 2                          -- minor 9: the longest end fade, seconds (0 is no fade)
 -- frame-layering-§1's T5 non-interactive screen alert (`SCREEN_ALERT`): FULLSCREEN, mouse disabled
 -- while locked. HIGH is the interactive toast's tier, and the Blizzard Settings panel (HIGH, toplevel)
 -- would cover a call-out unlocked or tested from it.
@@ -208,6 +217,9 @@ lib.DEFAULTS = {
   glow = true, glowIntensity = 1, glowThickness = 1, glowX = 1, glowY = -1,
   glowCustom = true, glowColor = { 0, 0, 0 }, useClassColorGlow = false, glowColorFromSkin = true,
   anim = "slam", hold = 1.5,
+  -- Minor 9: the opacity at its peak, the tag line's share of the word, and the end fade's seconds,
+  -- each minor 8's literal.
+  alpha = 1, tagScale = 0.45, fade = 0.25,
   point = { "CENTER", "CENTER", 0, 180 },
   voice = "male-arena-john", channel = "Master", speakFrom = 5,
   ttsVoice = false, ttsRate = 0, ttsVolume = 100,   -- false: the client's first voice
@@ -241,10 +253,8 @@ local FOLLOW_TO = { font = lib.FONT_SKIN, outline = lib.FROM_SKIN, glowColorFrom
 
 local TAG = "CALLOUT"
 local HEIGHT_FACTOR = 1.5                 -- the frame's height over the font size
-local FADE = 0.25                         -- seconds a call-out takes to fade at the end of its hold
 local HANDLE_GAP = 2
 local HANDLE_LEVEL = 10                   -- the drag strip's level over the frame's
-local TAG_SCALE = 0.45                    -- minor 8: the tag line's size over the word's
 
 -- ── small readers ────────────────────────────────────────────────────────────────────────────
 
@@ -318,6 +328,8 @@ local VALID = {
   glowX = between(-20, 20), glowY = between(-20, 20), glowCustom = isBool, glowColor = validColor,
   useClassColorGlow = isBool, glowColorFromSkin = isBool,
   anim = oneOf(lib.ANIMS), hold = between(0.2, 10),
+  alpha = between(lib.ALPHA_MIN, lib.ALPHA_MAX), tagScale = between(lib.TAG_SCALE_MIN, lib.TAG_SCALE_MAX),
+  fade = between(0, lib.FADE_MAX),   -- minor 9
   point = validPoint, voice = validVoice, channel = oneOf(lib.CHANNELS),
   speakFrom = function(v) return between(1, lib.MAX_FROM)(v) and v == math.floor(v) end,
   ttsVoice = function(v) return v == false or finite(v) end,
@@ -637,7 +649,7 @@ local function applyFace(S, path, size, flags)
     local shadow = get(S, "shadow") and { get(S, "shadowX"), get(S, "shadowY"), 0, 0, 0, 1 } or false
     facade.HudFont(S.text, { face = path, size = size, flags = flags, shadow = shadow,
       shadowFromSkin = get(S, "fontShadowFromSkin") })
-    facade.HudFont(S.tagLine, { face = path, size = math.max(1, math.floor(size * TAG_SCALE + 0.5)),
+    facade.HudFont(S.tagLine, { face = path, size = math.max(1, math.floor(size * get(S, "tagScale") + 0.5)),
       flags = flags, shadow = shadow, shadowFromSkin = get(S, "fontShadowFromSkin") })   -- minor 8
     facade.HudFont(S.halo, { face = path, size = size + thick, flags = "THICKOUTLINE", shadow = false,
       shadowFromSkin = false })
@@ -645,7 +657,7 @@ local function applyFace(S, path, size, flags)
   end
   setFont(S.text, path, size, flags)
   setFont(S.halo, path, size + thick, "THICKOUTLINE")
-  setFont(S.tagLine, path, math.max(1, math.floor(size * TAG_SCALE + 0.5)), flags)   -- minor 8
+  setFont(S.tagLine, path, math.max(1, math.floor(size * get(S, "tagScale") + 0.5)), flags)   -- minor 8, 9
   local on = get(S, "shadow")
   for _, fs in ipairs({ S.text, S.tagLine }) do
     fs:SetShadowOffset(on and get(S, "shadowX") or 0, on and get(S, "shadowY") or 0)
@@ -660,6 +672,8 @@ local function applyLook(S)
   S.halo:SetPoint("CENTER", S.content, "CENTER", get(S, "glowX"), get(S, "glowY"))
   S.frame:SetSize(lib.WIDTH, math.floor(size * HEIGHT_FACTOR + 0.5))
   paint(S, S.current and S.current.kind or "info")
+  -- Minor 9: a shown call-out takes its opacity at once; a running end fade keeps its own.
+  if not (S.fade and S.fade:IsPlaying()) then S.frame:SetAlpha(get(S, "alpha")) end
 end
 
 local function applyPosition(S)
@@ -732,16 +746,22 @@ end
 
 local function finishFade(S)
   S.frame:Hide()
-  S.frame:SetAlpha(1)
+  S.frame:SetAlpha(get(S, "alpha"))   -- minor 9: the stored opacity, where minor 8 set 1
   S.current = nil
   S.tagLine:SetText("")   -- minor 8: the tag goes with the word
   S.tagLine:Hide()
 end
 
+--- The end fade, built once. Minor 9: its from and its length are set as it starts (startFade), from
+--- the stored `alpha` and `fade`; these are only the values it is built with.
 local function buildFade(S)
-  local ag = buildGroup(S.frame, { { type = "Alpha", from = 1, to = 0, dur = FADE, order = 1 } })
+  local ag = S.frame:CreateAnimationGroup()
+  local a = ag:CreateAnimation("Alpha")
+  a:SetDuration(lib.DEFAULTS.fade)
+  a:SetOrder(1)
+  STEP_SETUP.Alpha(a, { from = lib.DEFAULTS.alpha, to = 0 })
   ag:SetScript("OnFinished", function() finishFade(S) end)
-  S.fade = ag
+  S.fade, S.fadeAlpha = ag, a
 end
 
 local tick   -- forward: the clock's OnUpdate calls it; defined with the countdown below
@@ -799,6 +819,18 @@ local function startFade(S)
   S.hideAt = nil
   if not S.locked then return end   -- unlocked, the sample stays up to be placed
   for _, ag in pairs(S.anims) do ag:Stop() end
+  -- Minor 9: from the stored opacity to 0 over the stored length; 0 seconds is no fade at all.
+  local dur = get(S, "fade")
+  if dur <= 0 then
+    S.fade:Stop()
+    finishFade(S)
+    return
+  end
+  local a = S.fadeAlpha
+  if a then
+    a:SetFromAlpha(get(S, "alpha"))
+    a:SetDuration(dur)
+  end
   S.fade:Play()
 end
 
@@ -860,7 +892,7 @@ local function present(S, entry)
   S.tagLine:SetShown(entry.tag ~= nil)
   paint(S, entry.kind)
   stopAnims(S)
-  S.frame:SetAlpha(1)
+  S.frame:SetAlpha(get(S, "alpha"))   -- minor 9: the stored opacity, where minor 8 set 1
   S.frame:Show()
   local anim = inList(lib.ANIMS, entry.anim) and entry.anim or get(S, "anim")
   local ag = animGroup(S, anim)
@@ -1058,7 +1090,8 @@ function METHODS:Look()
   return { font = fontPath(S), size = get(S, "size"), flags = fontFlags(S), shadow = get(S, "shadow"),
     shadowX = get(S, "shadowX"), shadowY = get(S, "shadowY"), glow = get(S, "glow"),
     glowIntensity = get(S, "glowIntensity"), glowThickness = get(S, "glowThickness"),
-    glowX = get(S, "glowX"), glowY = get(S, "glowY") }
+    glowX = get(S, "glowX"), glowY = get(S, "glowY"),
+    alpha = get(S, "alpha"), tagScale = get(S, "tagScale"), fade = get(S, "fade") }   -- minor 9
 end
 
 --- The glow's color as a call-out of `kind` ("info" when not a kind) is drawn with it (minor 3).

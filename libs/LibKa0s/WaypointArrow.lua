@@ -64,7 +64,12 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- arrow is a HUD display, so it fades in when it comes up and out when it is taken down, through
 -- LibKa0s-Widgets-1.0's fader for the descriptor's `addon` (else `skin`), resolved at call time and
 -- guarded. Its OnUpdate is armed and disarmed exactly as before: the fader never touches it.
-local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 5
+-- Minor 6 (SC-1 of docs/settings-coverage/2026-12-24/, the owner's ruling of 2026-12-24): the `alpha`
+-- setting, the arrow's and its text's opacity (ALPHA_MIN to ALPHA_MAX, 0.1 to 1, default 1, today's
+-- draw), after `scale` in SETTINGS. It is the fader's display opacity (`W.Fader(frame, { alpha })` and
+-- `SetRestingAlpha`), so a fade-in ends at it and a shown arrow takes a change at once; with no
+-- Widgets major the frame's alpha is set directly.
+local MAJOR, MINOR = "LibKa0s-WaypointArrow-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -112,6 +117,7 @@ lib.GROUND = {
 -- ── the settings ─────────────────────────────────────────────────────────────────────────────
 
 lib.SCALE_MIN, lib.SCALE_MAX = 0.5, 2
+lib.ALPHA_MIN, lib.ALPHA_MAX = 0.1, 1   -- minor 6: the opacity's range (the floor keeps a placed arrow findable)
 
 -- The distance text (minor 2, L2): the canonical Font block's six leaves and its "Use the skin's
 -- font" companion (OptionsCompose's FontGroup with `fromSkin` and `flagsFromSkin`), where the text
@@ -134,14 +140,14 @@ lib.DEFAULTS = {
   useSkinColors = true,
   farColor = { 1, 0.82, 0, 1 },
   nearColor = { 0.35, 0.80, 0.45, 1 },
-  scale = 1,
+  scale = 1, alpha = 1,   -- alpha: minor 6
   font = lib.FONT_DEFAULT, fontFromSkin = true, fontSize = 12, fontColor = { 1, 1, 1, 1 },
   useClassColorFont = false, fontFlags = lib.FLAGS_FROM_SKIN, fontShadow = true,
   fontColorFromSkin = true, fontShadowFromSkin = true,   -- minor 3
   textPosition = "BELOW", showLabel = false, distanceUnits = "yards",
   x = 0, y = 200, lock = false,
 }
-lib.SETTINGS = { "style", "useSkinColors", "farColor", "nearColor", "scale",
+lib.SETTINGS = { "style", "useSkinColors", "farColor", "nearColor", "scale", "alpha",
   "font", "fontFromSkin", "fontSize", "fontColor", "useClassColorFont", "fontFlags", "fontShadow",
   "fontColorFromSkin", "fontShadowFromSkin", "textPosition", "showLabel", "distanceUnits", "x", "y", "lock" }
 lib.SKIN_FAR, lib.SKIN_NEAR = "text.accent", "sem.good"   -- the skin's tokens "Use the skin's colors" reads
@@ -198,6 +204,7 @@ local VALID = {
   farColor = isColor,
   nearColor = isColor,
   scale = function(v) return plainNumber(v) and v >= lib.SCALE_MIN and v <= lib.SCALE_MAX end,
+  alpha = function(v) return plainNumber(v) and v >= lib.ALPHA_MIN and v <= lib.ALPHA_MAX end,   -- minor 6
   font = function(v) return type(v) == "string" and v ~= "" end,
   fontFromSkin = isBool,
   fontSize = function(v) return plainNumber(v) and v >= lib.FONT_SIZE_MIN and v <= lib.FONT_SIZE_MAX end,
@@ -724,8 +731,16 @@ local function applyStyle(S)
   S.style = style
 end
 
+--- The display's size and opacity. Minor 6: the opacity is the fader's resting alpha, through its
+--- display-opacity hook, so the next fade-in ends at it and a shown arrow not fading takes it now; a
+--- plain SetAlpha would be overwritten by the next FadeShow. With no Widgets major, set directly.
 local function applyScale(S)
   S.frame:SetScale(setting(S, "scale"))
+  local a = setting(S, "alpha")
+  local W = resolve("LibKa0s-Widgets-1.0")
+  local fd = W and type(W.Fader) == "function"
+    and W.Fader(S.frame, { alpha = function() return setting(S, "alpha") end }) or nil
+  if fd and type(fd.SetRestingAlpha) == "function" then fd:SetRestingAlpha(a) else S.frame:SetAlpha(a) end
 end
 
 -- ── drawing ──────────────────────────────────────────────────────────────────────────────────
@@ -1115,6 +1130,10 @@ local function sampleStrip(S)
   local ok, strip = pcall(W.TestStrip, S.frame, stripOpts(S, spec))
   if not ok then return debugOut(S, "sample strip failed: " .. tostring(strip)) end
   S.strip = type(strip) == "table" and strip or nil
+  -- Minor 6: the strip keeps full opacity under the arrow's `alpha`, so the line that marks the
+  -- sample stays readable (preview-mode, frame-layering-§2; PBR-LK-3). It still shows and hides
+  -- with the frame.
+  if S.strip and type(S.strip.SetIgnoreParentAlpha) == "function" then S.strip:SetIgnoreParentAlpha(true) end
   return S.strip
 end
 

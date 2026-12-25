@@ -103,7 +103,13 @@ if not lib or type(lib.__methods) ~= "table" or type(lib.__validFor) ~= "functio
 -- Minor 7 (LibKa0s#127, ISS-LK127 of Ka0sAddonsCommonTasks docs/2026-12-08-COLLECTION_SWEEP): the
 -- sample line asks TextRow for its gapBelow (OptionsWidgets minor 47), the schema row gap, so it no
 -- longer sits flush on the Test countdown / Play pair under it. An older Options copy draws it flush.
-local SETTINGS_MINOR = 7
+-- Minor 8 (SC-4, SC-5 and SC-6 of docs/settings-coverage/2026-12-24/, the owner's rulings of 2026-12-24):
+-- three Look rows for the shell's minor-9 settings, in Look's main section. Opacity (`alpha`, a percent
+-- readout, 10 to 100%) and Tag line scale (`tagScale`, 20 to 100%) after Size, on a line of their
+-- own; Fade-out duration (seconds, 0 = no fade) (`fade`, 0 to 2) after Hold, opening its line. The
+-- section is 12 rows, options-ui-§34's soft ceiling, so no row moves. Paired on the shell's minor, so
+-- an older shell (with no such settings) never draws them.
+local SETTINGS_MINOR = 8
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -160,6 +166,12 @@ lib.SETTINGS_STRINGS = {
   ANIM_SLAM = "Slam", ANIM_PULSE = "Pulse", ANIM_GLOW = "Glow", ANIM_BLINK = "Blink",
   ANIM_SHAKE = "Shake", ANIM_NONE = "None",
   HOLD = "Hold (seconds)", HOLD_TIP = "How long a call-out stays before it fades, 0.2 to 10 seconds.",
+  -- Minor 8: the three coverage rows (options-ui's glossary words, each tooltip ending with its default).
+  ALPHA = "Opacity", ALPHA_TIP = "Opacity of the call-out at its peak; its end fade runs from here. Default: 100%.",
+  TAG_SCALE = "Tag line scale",
+  TAG_SCALE_TIP = "Scales the smaller line under a call-out's word, as a share of the word's size. Default: 45%.",
+  FADE = "Fade-out duration (seconds, 0 = no fade)",
+  FADE_TIP = "How long the fade at the end of a call-out's hold lasts. 0 hides it at once. Default: 0.25 seconds.",
   VOICE = "Voice",
   VOICE_TIP = "A bundled voice, the game's text to speech (the voices your system has installed), or off.",
   TTS_VOICE = "Text to speech voice", TTS_VOICE_TIP = "Which of the game's voices speaks.",
@@ -399,6 +411,12 @@ local function lookRows(B, L, out)
   row(out, "look", g, nil, bind(B, "font", { type = "string", label = word(L, "FONT"), tooltip = word(L, "FONT_TIP"),
     dialogControl = "Ka0sMedia_Font", values = fontChoices, startsLine = true }, nil, { skinValue = skinFace }))
   row(out, "look", g, nil, slider(B, word(L, "SIZE"), word(L, "SIZE_TIP"), "size", lib.SIZE_MIN, lib.SIZE_MAX, 1))
+  -- Minor 8: Opacity and Tag line scale, a line of their own after Size, each a percent readout.
+  local alpha = row(out, "look", g, nil, slider(B, word(L, "ALPHA"), word(L, "ALPHA_TIP"), "alpha",
+    lib.ALPHA_MIN, lib.ALPHA_MAX, 0.05))
+  local tag = row(out, "look", g, nil, slider(B, word(L, "TAG_SCALE"), word(L, "TAG_SCALE_TIP"), "tagScale",
+    lib.TAG_SCALE_MIN, lib.TAG_SCALE_MAX, 0.05))
+  alpha.startsLine, alpha.isPercent, tag.isPercent = true, true, true
   row(out, "look", g, nil, choice(B, word(L, "OUTLINE"), word(L, "OUTLINE_TIP"), "outline", outlineValues(L)))
   local skinShadow = function() return inst:Get("fontShadowFromSkin") == true end
   local shadow = row(out, "look", g, nil, bind(B, "shadow", { type = "bool", label = word(L, "SHADOW"),
@@ -412,6 +430,8 @@ local function lookRows(B, L, out)
   local anim = row(out, "look", g, nil, choice(B, word(L, "ANIM"), word(L, "ANIM_TIP"), "anim", animValues(L)))
   anim.startsLine = true
   row(out, "look", g, nil, slider(B, word(L, "HOLD"), word(L, "HOLD_TIP"), "hold", 0.2, 10, 0.1))
+  local fade = row(out, "look", g, nil, slider(B, word(L, "FADE"), word(L, "FADE_TIP"), "fade", 0, lib.FADE_MAX, 0.05))
+  fade.startsLine = true   -- minor 8
   glowRows(B, L, out, g)
 end
 
