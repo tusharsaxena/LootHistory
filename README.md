@@ -109,7 +109,7 @@ For a farming run, type `/lh farm start` or press a key bound to **Start or fini
 
 To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window; `/lh test history`, `toast`, `farm` or `tooltip` (the last also `/lh tooltip test`) tests that part alone. Combat turns it off. `/lh sim start loot` runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window. The other scenarios are `vendor`, `ah`, `bank`, `social`, `craft`, `farm` and, on Retail, `key`. A simulation only starts when you're solo, out of combat and outside instances, stops if anything real happens and saves nothing; `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine skins to preview it on the addon's windows, then press **Apply** to keep it, or close the window to put things back.
 
-Everything else is on the addon's page under Settings > AddOns, which `/lh` (or `/loothistory`) opens; `/lh help` lists every command.
+Everything else is on the addon's page under Settings → AddOns, which `/lh` (or `/loothistory`) opens, and `/lh help` (or `/loothistory help`) lists every command.
 
 ## How attribution works
 
