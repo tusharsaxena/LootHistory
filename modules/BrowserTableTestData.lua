@@ -223,16 +223,18 @@ end
 --- The sample character of class `cls`, as its holder key on this client.
 local function testCharKey(cls) return SAMPLE_KEYS[cls] or NS.Util.PlayerKey() end
 
--- Real currencies under their own names, so a hover's tooltip agrees with the row, one list per
--- client (clients-§5). `account` marks the one the Warband holds. WoW Forever's are the two the
+-- Real currencies under their own names and qualities, so a hover's tooltip agrees with the row, one
+-- list per client (clients-§5). `account` marks the one the Warband holds. Retail's are the current
+-- Midnight season's (12.1.7: Hero Mistcrest, Voidlight Marl and the delves' Undercoin, each under
+-- Midnight in the DB2's currency categories; test-sim 2026-12-26 TS-3). WoW Forever's are the two the
 -- owner's characters hold there (Honor Points, Merchant's Favor); neither is known to be account-wide,
 -- so its account holder holds none until a probe says otherwise. Moved here from modules/TestData.lua
 -- (test-sim TS-5) so the History sample's currency rows and the Holdings sample share one list.
 local TEST_CURRENCIES = ({
   retail = {
-    { id = 3008, name = "Valorstones",        quality = 3 },
-    { id = 2815, name = "Resonance Crystals", quality = 3 },
-    { id = 2803, name = "Undercoin",          quality = 1, account = true },
+    { id = 3445, name = "Hero Mistcrest", quality = 4 },
+    { id = 3316, name = "Voidlight Marl", quality = 1 },
+    { id = 2803, name = "Undercoin",      quality = 3, account = true },
   },
   forever = {
     { id = 1792, name = "Honor Points",     quality = 1 },
@@ -315,7 +317,7 @@ local PROGRESS_ROWS = {
   { age = 7200, who = 2, kind = "REPUTATION", dir = "OUT", factionID = 21, itemName = "Booty Bay",
     itemSubType = "Neutral", quantity = 25, repType = "base", rank = 4, standing = 1475,
     source = "KILL", confidence = "INFERRED" },
-  { age = 10800, who = 1, kind = "REPUTATION", dir = "IN", factionID = 2590, itemName = "Council of Dornogal",
+  { age = 10800, who = 1, kind = "REPUTATION", dir = "IN", factionID = 2710, itemName = "Silvermoon Court",
     itemSubType = "Renown 11", quantity = 1250, repType = "renown", rank = 11, standing = 1250,
     accountWide = true, source = "KILL", confidence = "INFERRED", retailOnly = true },
   { age = 5400, who = 1, kind = "APPEARANCE", dir = "IN", sourceID = 41001, appearanceID = 31001,

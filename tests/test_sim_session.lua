@@ -580,7 +580,7 @@ test("Sim: the start seeds the baseline from the world; the stop restores the re
       assertEqual(Rep:Baseline(72).standing, 3250, "a simulated change moves the session baseline")
       Sim:Stop("stop")
       assertEqual(Rep:Baseline(72).standing, 100, "after the stop the baseline is the pre-session one")
-      assertEqual(Rep:Baseline(2590), nil, "no simulated faction survives the stop")
+      assertEqual(Rep:Baseline(2710), nil, "no simulated faction survives the stop")
       assertEqual(#h.calls, 0, "the stop walked no faction list")
     end)
     h.factions[72].standing = 150

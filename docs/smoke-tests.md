@@ -755,22 +755,25 @@ same names each time. TM-3's Holdings sentence now points here; its Rogue was th
 `Sampleshade`. Fail: a `Sampleshade`, `Sampletotem`, `Mockhex` or other name not listed here, a name
 that moves between runs, or a Lua error. Result: owner reported pass (2026-12-25)
 
-**TM-5. The samples' hovers, currency and gold rows, and zones are the client's own (test-sim TS-1,
-TS-2, TS-3, TS-5; docs/test-sim/2026-12-09/).** Client: both. `/lh test`. Open **Holdings** and hover an
-item line → the tooltip is the gray *Test-mode sample* tooltip naming the row's own item, never another
-item's tooltip. Open the **Farm** tab, open a sample session's **Details** and hover an item there → the
-same sample tooltip, without the right-click hint. On the toast feed, hover the currency toast → its own
-name and *1,910 / 2,000*, never a currency tooltip or an empty one. Open **History** → set **Type** to
-**Currency**: one gain of each sample currency (Retail: Valorstones, Resonance Crystals, Undercoin; WoW
-Forever: Honor Points, Merchant's Favor) and a spend of the first, each in its quality color, and
-hovering one shows that currency's own tooltip; clear Type → three Gold rows (a kill's 4g 82s 50c, a
-sale's 12g 50s, a repair's 8g 75s out). **Insights** → the CURRENCY block's four charts draw bars. The
-**Farm** tab's sessions name the client's own zones and subzones: Retail Eversong Woods (Fairbreeze
-Village, Falconwing Square), Isle of Quel'Danas (Sun's Reach) and Tirisfal Glades (Brill); WoW Forever
-Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskwood (Darkshire). Read each name
-against the client's own map and record any that does not exist. Fail: a client item or currency
-tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a zone
-or subzone the client does not have, or a Lua error. Result: pass (owner-marked 2026-12-10)
+**TM-5. The samples' hovers, currency and gold rows, and zones are the client's own (test-sim TS-1, TS-2,
+TS-3, TS-5; docs/test-sim/2026-12-09/; Retail's Midnight content, test-sim 2026-12-26 TS-3).** Client:
+both. `/lh test`. Open **Holdings** and hover an item line → the tooltip is the gray *Test-mode sample*
+tooltip naming the row's own item, never another item's tooltip. Open the **Farm** tab, open a sample
+session's **Details** and hover an item there → the same sample tooltip, without the right-click hint. On
+the toast feed, hover the currency toast → its own name and *1,910 / 2,000*, never a currency tooltip or
+an empty one. Open **History** → set **Type** to **Currency**: one gain of each sample currency (Retail:
+Hero Mistcrest, Voidlight Marl, Undercoin; WoW Forever: Honor Points, Merchant's Favor) and a spend of the
+first, each in its quality color, and hovering one shows that currency's own tooltip, name and icon; on
+Retail set **Type** to **Reputation** → the renown row names *Silvermoon Court* (*Renown 11*); clear Type
+→ three Gold rows (a kill's 4g 82s 50c, a sale's 12g 50s, a repair's 8g 75s out). **Insights** → the
+CURRENCY block's four charts draw bars. On Retail, `/lh toast test` → the skill-up toast's expansion reads
+*Midnight*. The **Farm** tab's sessions name the client's own zones and subzones: Retail Eversong Woods
+(Fairbreeze Village, Falconwing Square), Isle of Quel'Danas (Sun's Reach) and Tirisfal Glades (Brill); WoW
+Forever Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskwood (Darkshire). Read each
+name against the client's own map and record any that does not exist. Fail: a client item or currency
+tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a The War
+Within currency, faction or expansion on Retail, a zone or subzone the client does not have, or a Lua
+error. Result:
 
 **TM-6. The 2026-12-13 batch's features in test mode (test-sim 2026-12-14 TS-1, TS-4 to TS-7;
 docs/test-sim/2026-12-14/).** Client: both, run on each. `/lh test`. Open the farm panel's sessions list:
@@ -1658,7 +1661,7 @@ the text or the suggestions, a click that leaves the table filtered, a missing *
 Result: owner reported pass (2026-12-25)
 
 **HIST-79. The History export gathers and writes in steps (LibKa0s#159, IR-R-LootHistory).** Client:
-both, run on each. With a few thousand rows (or `/lh test`), `/lh show` → History → **Export** →
+both, run on each. With a few thousand rows, `/lh show` → History → **Export** →
 Data set **All Data**, Format CSV → click **Export to CSV** → the button reads *Preparing... N% (click
 to cancel)* with N rising, the game keeps drawing frames, and the copy window opens with the CSV; its
 first line is the header and its row count matches the footer. Do it again and click the button
@@ -3661,7 +3664,7 @@ and *AH …* right; money its coins and *Kill* on Row 1 and *Total:* below; the 
 appearance reads *Chest (Plate)* on Row 2 and nothing else under its name; reputation its faction and
 *+250*, its progress and *Quest*, then *Honored* on Row 3; XP *Experience* and the gain, the percent and
 *Kill*, then *to level* and, while a farm session runs, the time to level; the skill-up its progress and
-*to cap*, then *Journeyman* on WoW Forever or *Khaz Algar* on Retail. `/lh toast preset advanced` → every
+*to cap*, then *Journeyman* on WoW Forever or *Midnight* on Retail. `/lh toast preset advanced` → every
 toast is the default (Settings > Toasts > Layout → **Reset <type> layout** changes nothing on any type);
 over Intermediate, money adds *Session: …* (with a farm session), the currency *to cap*, the appearance
 its source and *New look* on Row 3, reputation *to next*. `/lh toast preset expert` → the item's Row 2
@@ -5833,6 +5836,14 @@ TIP-30, TIP-31, TOAST-42, TOAST-43, HIST-79, INS-25 and FARM-73.
 
 Added by the load-time notices run (LN-AD-LootHistory, Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`),
 awaiting the owner, new, on both clients: PANEL-32.
+
+Amended by the test and sim mode re-look (docs/test-sim/2026-12-26/, test-sim 2026-12-26 TS-2, TS-3):
+TM-5, its Result cleared and awaiting the owner on Retail (Retail's sample currencies, renown faction
+and toast expansion are Midnight's: Hero Mistcrest, Voidlight Marl, Undercoin, Silvermoon Court,
+*Midnight*); PRESET-14, its expected skill-up word on Retail now *Midnight* (was *Khaz Algar*), the
+sample's word alone, read under TM-5, so its pass stands; HIST-79, its route no longer offers
+`/lh test` (the sample is one prepare step, so it cannot show *Preparing*), the steps unchanged, so its
+pass stands.
 
 ## Release load check
 

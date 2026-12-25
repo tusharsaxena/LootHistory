@@ -73,7 +73,7 @@ local SAMPLES = {
   { sample = "xp", kind = K.XP, dir = "IN", qty = 1500, level = XP.level, cur = XP.cur, max = XP.max, sampleRested = 12000,
     source = "KILL", sampleSession = { 182000, 410000 } },
   { sample = "skill", kind = K.SKILL, dir = "IN", id = 900010, qty = 1, name = L["Sample profession"], new = 87,
-    max = 100, sampleRankCap = 150, sampleExpansion = L["Khaz Algar"] },
+    max = 100, sampleRankCap = 150, sampleExpansion = L["Midnight"] },
   { sample = "upgrade", kind = K.ITEM, dir = "IN", id = 900001, qty = 1, name = L["Sample upgrade"], quality = 4,
     icon = ICON .. "INV_Sword_04", source = "KILL", extrasRead = true, ilvl = 639, sellUnit = 52000,
     sampleUpgrade = 13, sampleAH = 4800000, sampleCounts = { 1 }, sampleType = L["Plate"], sampleSlot = L["Chest"],

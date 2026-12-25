@@ -116,7 +116,7 @@ end)
 local FIXTURE_WANT = {
   retail = { herb = 236761, ore = 237359, trinket = 273796, cache = 279287,
     currencies = { { 3444, false }, { 3316, true } }, zone = "Silvermoon City", mapID = 2393,
-    junk = 4865, dust = 219946, potion = 211880, npc = 219000 },
+    junk = 4865, dust = 243599, potion = 241305, npc = 219000 },
   forever = { herb = 2449, ore = 2770, trinket = 19149, cache = 248683,
     currencies = { { 1792, false }, { 3402, false } }, zone = "Stormwind City", mapID = 1453,
     junk = 4865, dust = 10940, potion = 13446, npc = 38 },

@@ -26,7 +26,7 @@ local EXPECT = {
   loot = {
     "IN GOLD x12345 KILL @me",
     "IN GOLD x9000 QUEST @me",
-    "IN ITEM:219946 x1 CONTAINER @me",
+    "IN ITEM:243599 x1 CONTAINER @me",
     "IN ITEM:236761 x1 KILL @me",
     "IN ITEM:236761 x2 CONTAINER @me",
     "IN ITEM:237359 x3 KILL @me",
@@ -38,17 +38,17 @@ local EXPECT = {
   },
   key = {
     "IN CURRENCY:3444 x15 MPLUS @me",
-    "IN ITEM:219946 x2 ROLL @me",
+    "IN ITEM:243599 x2 ROLL @me",
     "IN ITEM:236761 x3 MPLUS @me",
     "IN ITEM:237359 x2 KILL @me",
     "IN ITEM:273796 x1 BONUS_ROLL @me",
     "IN ITEM:273796 x1 KILL @me",
-    "OUT ITEM:211880 x2 CONSUME @me",
+    "OUT ITEM:241305 x2 CONSUME @me",
   },
   vendor = {
     "IN GOLD x450 SELL @me",
-    "IN ITEM:211880 x2 VENDOR @me",
-    "IN ITEM:219946 x3 DISENCHANT @me",
+    "IN ITEM:241305 x2 VENDOR @me",
+    "IN ITEM:243599 x3 DISENCHANT @me",
     -- The buyback (test-sim TS-8): the stack returns as a VENDOR gain, and its 450 copper joins the next
     -- step's purchase on one BUY row, amended inside the ledger's coalesce window (core/Ledger.lua).
     "IN ITEM:236761 x3 VENDOR @me",
@@ -60,7 +60,7 @@ local EXPECT = {
   },
   ah = {
     "IN GOLD x60000 AH_SOLD @me",
-    "IN ITEM:219946 x2 AH @me",
+    "IN ITEM:243599 x2 AH @me",
     "MOVE ITEM:236761 x5 TRANSFER @me me/bags>me/auctions",
     "MOVE ITEM:237359 x4 TRANSFER @me me/bags>me/auctions",
     "MOVE ITEM:237359 x4 TRANSFER @me me/mail>me/bags",
@@ -73,7 +73,7 @@ local EXPECT = {
     "IN GOLD x250000 WARBAND_DEPOSIT @§warband me/money>§warband/money",
     "IN ITEM:236761 x55 WARBAND_WITHDRAW @me §warband/tabs>me/bags",
     "IN ITEM:237359 x11 WARBAND_DEPOSIT @§warband me/bags>§warband/tabs",
-    "MOVE ITEM:219946 x6 TRANSFER @me me/bags>me/bank",
+    "MOVE ITEM:243599 x6 TRANSFER @me me/bags>me/bank",
     "MOVE ITEM:236761 x15 TRANSFER @me me/bags>me/bank",
     "OUT GOLD x250000 WARBAND_DEPOSIT @me me/money>§warband/money",
     "OUT ITEM:236761 x55 WARBAND_WITHDRAW @§warband §warband/tabs>me/bags",
@@ -81,11 +81,11 @@ local EXPECT = {
   },
   social = {
     "IN CURRENCY:3444 x20 CURRENCY_TRANSFER @alt me/currency>alt/currency",
-    "IN ITEM:211880 x1 ALT_TRADE @me",
+    "IN ITEM:241305 x1 ALT_TRADE @me",
     "IN ITEM:236761 x4 TRADE @me",
     "OUT CURRENCY:3444 x20 CURRENCY_TRANSFER @me me/currency>alt/currency",
     "OUT GOLD x50000 ALT_MAIL @me me/money>alt/mail",
-    "OUT ITEM:219946 x1 TRADE_GIVE @me",
+    "OUT ITEM:243599 x1 TRADE_GIVE @me",
     "OUT ITEM:236761 x2 ALT_TRADE @me",
     "OUT ITEM:237359 x11 ALT_MAIL @me me/bags>alt/mail",
   },
@@ -96,7 +96,7 @@ local EXPECT = {
 -- red under: no craft scenario, so neither GATHERING nor CRAFT has a step. The craft's two herbs leave
 -- as CRAFT_REAGENT, and a milled or prospected stack as DECONSTRUCT, as a disenchanted item does.
 EXPECT.craft = {
-  "IN ITEM:211880 x1 CRAFT @me",
+  "IN ITEM:241305 x1 CRAFT @me",
   "IN ITEM:236761 x2 GATHERING @me",
   "OUT ITEM:236761 x2 CRAFT_REAGENT @me",
 }
@@ -126,7 +126,7 @@ EXPECT.farm = {
 local ALT_MAIL_ORE = T.forever and 15 or 11
 if T.forever then
   EXPECT.bank = {
-    "MOVE ITEM:219946 x8 TRANSFER @me me/bags>me/bank",
+    "MOVE ITEM:243599 x8 TRANSFER @me me/bags>me/bank",
     "MOVE ITEM:236761 x17 TRANSFER @me me/bags>me/bank",
   }
   local social = EXPECT.social
@@ -145,7 +145,7 @@ end
 -- What the Collector alone writes with the ledger off: no diff row, no gold, no move.
 local EXPECT_NO_LEDGER = {
   loot = {
-    "IN ITEM:219946 x1 CONTAINER @me",
+    "IN ITEM:243599 x1 CONTAINER @me",
     "IN ITEM:236761 x1 KILL @me",
     "IN ITEM:236761 x2 CONTAINER @me",
     "IN ITEM:237359 x3 KILL @me",
@@ -154,7 +154,7 @@ local EXPECT_NO_LEDGER = {
   },
   key = {
     "IN CURRENCY:3444 x15 MPLUS @me",
-    "IN ITEM:219946 x2 ROLL @me",
+    "IN ITEM:243599 x2 ROLL @me",
     "IN ITEM:236761 x3 MPLUS @me",
     "IN ITEM:237359 x2 KILL @me",
     "IN ITEM:273796 x1 BONUS_ROLL @me",
@@ -175,7 +175,7 @@ end
 -- on WoW Forever each id reads as that client's item or currency of the same fixture key (LH-05,
 -- modules/SimWorld.lua and modules/SimScenario.lua's per-client sets). The identity on Retail.
 local RETAIL_IDS = { herb = 236761, ore = 237359, trinket = 273796, cache = 279287, junk = 4865,
-  dust = 219946, potion = 211880 }
+  dust = 243599, potion = 241305 }
 local CLIENT_ID = {}
 for key, id in pairs(RETAIL_IDS) do CLIENT_ID[id] = (World.ITEMS[key] or Host.SCENARIO_ITEMS[key]).id end
 CLIENT_ID[3444], CLIENT_ID[3316] = World.FIXTURE.currencies[1][1], World.FIXTURE.currencies[2][1]
@@ -304,7 +304,7 @@ local CHECKS = {
     end
     local C = NS.Constants.Confidence.CERTAIN
     assertEqual(find(rows, "IN ITEM:273796 x1 BONUS_ROLL @me").confidence, C, "key: the bonus roll is CERTAIN")
-    assertEqual(find(rows, "IN ITEM:219946 x2 ROLL @me").confidence, C, "key: the won roll is CERTAIN")
+    assertEqual(find(rows, "IN ITEM:243599 x2 ROLL @me").confidence, C, "key: the won roll is CERTAIN")
     assertEqual(NS.State.keystone, nil, "key: the keystone context is cleared after the zone-out")
   end,
   -- The farm scenario's finished session (test-sim 2026-12-14 TS-3). red under: no farm scenario.

@@ -366,7 +366,10 @@ test("TestData: the seeded sample stores are byte-identical to the pinned build"
     -- 2629:796976170): the location post-pass splits three holders' hot items into the mail, the auction
     -- house and the bank and stamps the mail and auction scans; every total is unchanged, so the daily
     -- did not move.
-    local pin = ({ retail = { "3244:1654032519", "119816:639097464" }, forever = { "2695:156811768", "95965:706053146" } })[CLIENT]
+    -- Re-pinned by test-sim 2026-12-26 TS-3 (Retail was 3244:1654032519 and 119816:639097464): Retail's
+    -- sample currencies are Midnight's (Hero Mistcrest 3445 and Voidlight Marl 3316 for Valorstones
+    -- and Resonance Crystals), so the currency keys moved in both stores; WoW Forever's pins did not.
+    local pin = ({ retail = { "3244:2094147985", "119816:310504601" }, forever = { "2695:156811768", "95965:706053146" } })[CLIENT]
     assertEqual(#hs .. ":" .. checksum(hs), pin[1], "holdings")
     assertEqual(#ds .. ":" .. checksum(ds), pin[2], "daily")
   end)
@@ -600,9 +603,9 @@ test("Test mode: the History sample's items are the client's own names and item 
 end)
 
 test("Test mode: the sample currencies are the client's own", function()
-  local want = ({ retail = { 3008, "Valorstones" }, forever = { 1792, "Honor Points" } })[CLIENT]
-  local other = ({ retail = 1792, forever = 3008 })[CLIENT]
-  -- red under: Retail's Valorstones, Resonance Crystals and Undercoin on WoW Forever.
+  local want = ({ retail = { 3445, "Hero Mistcrest" }, forever = { 1792, "Honor Points" } })[CLIENT]
+  local other = ({ retail = 1792, forever = 3445 })[CLIENT]
+  -- red under: Retail's Hero Mistcrest, Voidlight Marl and Undercoin on WoW Forever.
   assertEqual((NS.TestData.Describe("c:" .. want[1]) or {}).name, want[2])
   assertEqual(NS.TestData.Describe("c:" .. other), nil, "the other client's currency is not in the sample")
   local holdings = NS.TestData.Build(NS.BrowserTable:BuildTestData(), os.time())
@@ -611,6 +614,49 @@ test("Test mode: the sample currencies are the client's own", function()
       assertTrue(NS.TestData.Describe("c:" .. id) ~= nil, key .. " holds a currency off the sample: " .. id)
     end
   end
+end)
+
+-- test-sim 2026-12-26 TS-3 (preview-mode, Kept current at every release): Retail's sample and simulated
+-- content is the current Midnight season's (12.1.7), each id checked against the wago.tools DB2 at build
+-- 12.1.7.71586 (docs/test-sim/2026-12-26/TS3_EVIDENCE.md). WoW Forever's content is unchanged.
+local MIDNIGHT = {
+  currencies = { { 3445, "Hero Mistcrest", 4 }, { 3316, "Voidlight Marl", 1 }, { 2803, "Undercoin", 3, true } },
+  renown = { 2710, "Silvermoon Court" },
+  dust = { 243599, "Eversinging Dust" }, potion = { 241305, "Silvermoon Health Potion" },
+  expansion = "Midnight",
+}
+
+local function sampleRenownRow()
+  for _, r in ipairs(NS.BrowserTable:BuildTestData()) do
+    if r.kind == "REPUTATION" and r.repType == "renown" then return r end
+  end
+end
+
+test("Test mode and sim: Retail's season content is Midnight's, WoW Forever's unchanged", function()
+  local cur = NS.BrowserTable.TestSample.currencies
+  local Host = NS.SimHost
+  if CLIENT == "forever" then
+    assertEqual(cur[1].id, 1792); assertEqual(Host.SCENARIO_ITEMS.dust.id, 10940)
+    assertEqual(sampleRenownRow(), nil, "WoW Forever has no renown")
+    return
+  end
+  -- red under: Valorstones 3008, Resonance Crystals 2815, the Council of Dornogal 2590, Storm Dust
+  -- 219946, the Algari Healing Potion 211880 and "Khaz Algar" (The War Within's).
+  assertEqual(#cur, #MIDNIGHT.currencies)
+  for i, w in ipairs(MIDNIGHT.currencies) do
+    assertEqual(cur[i].id, w[1]); assertEqual(cur[i].name, w[2]); assertEqual(cur[i].quality, w[3], w[2])
+    assertEqual(cur[i].account == true, w[4] == true, w[2] .. " account-wide")
+  end
+  local rep = sampleRenownRow()
+  assertEqual(rep.factionID, MIDNIGHT.renown[1]); assertEqual(rep.itemName, MIDNIGHT.renown[2])
+  local f = Host.World.FIXTURE.factions[3]
+  assertEqual(f[1], MIDNIGHT.renown[1]); assertEqual(f[2], MIDNIGHT.renown[2]); assertEqual(f[3], "renown")
+  for _, key in ipairs({ "dust", "potion" }) do
+    local spec = Host.SCENARIO_ITEMS[key]
+    assertEqual(spec.id, MIDNIGHT[key][1], key); assertEqual(spec.name, MIDNIGHT[key][2], key)
+    assertEqual(spec.level, 90, key .. ": the link's level is Midnight's player level")
+  end
+  assertEqual(NS.ToastSample.ForKind(NS.Constants.GainKind.SKILL).sampleExpansion, MIDNIGHT.expansion)
 end)
 
 test("Sim: the stranger the social scenario trades with is a shared sample character", function()

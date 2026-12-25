@@ -50,8 +50,9 @@ Host.SCENARIOS = SC
 --- Items only the scenarios use, by key (World.Spec reads the world's own `items` first), one set
 --- per client (Host.SIM_CLIENT, picked once by modules/SimWorld.lua). `junk` is a poor-quality drop
 --- below the default collection threshold (Ruined Pelt, on both); `dust` is an enchanting material
---- (The War Within's Storm Dust; 1.x's Strange Dust); `potion` a combat consumable (the Algari
---- Healing Potion; the Major Healing Potion). Real ids, so the live item reads answer for them.
+--- (Midnight's Eversinging Dust; 1.x's Strange Dust); `potion` a combat consumable (Midnight's
+--- Silvermoon Health Potion; the Major Healing Potion), Retail's two at their first crafting quality
+--- (test-sim 2026-12-26 TS-3). Real ids, so the live item reads answer for them.
 --- Retail's `pigment` and `gem` are what the craft scenario's mill and prospect yield (Alabaster
 --- Pigment, Malachite: long-standing ids on Retail); WoW Forever has neither deconstruct (R2).
 --- `fish` is the farm scenario's catch (Raw Brilliant Smallfish, a long-standing id on both clients;
@@ -63,8 +64,8 @@ Host.SCENARIO_ITEMS = ({
   retail = {
     fish    = { id = 6291, name = "Raw Brilliant Smallfish", quality = 1, level = 1 },
     junk    = { id = 4865, name = "Ruined Pelt", quality = 0, level = 1 },
-    dust    = { id = 219946, name = "Storm Dust", quality = 1, level = 80 },
-    potion  = { id = 211880, name = "Algari Healing Potion", quality = 1, level = 80 },
+    dust    = { id = 243599, name = "Eversinging Dust", quality = 1, level = 90 },
+    potion  = { id = 241305, name = "Silvermoon Health Potion", quality = 1, level = 90 },
     pigment = { id = 39151, name = "Alabaster Pigment", quality = 1, level = 1 },
     gem     = { id = 774, name = "Malachite", quality = 2, level = 1 },
   },

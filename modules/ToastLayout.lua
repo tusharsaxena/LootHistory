@@ -196,7 +196,7 @@ local OWN = {
     -- #52 F92: the rank the trainable cap names (WoW Forever), and the skill line's expansion (Retail).
     { id = "proficiency", label = "Proficiency", desc = "The rank your skill cap names (Journeyman)",
       feature = "toastProficiency" },
-    { id = "expansion", label = "Expansion", desc = "The expansion this skill line belongs to (Khaz Algar)",
+    { id = "expansion", label = "Expansion", desc = "The expansion this skill line belongs to (Midnight)",
       feature = "toastExpansion" },
   },
 }
