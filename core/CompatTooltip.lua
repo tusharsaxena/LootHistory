@@ -48,8 +48,8 @@ end
 
 -- ── Open in Loot History (#34, D28): the bound key ────────────────────────────────────────────
 
--- The modifiers a chord can carry, in the order the hint writes them (Item Search's ChordText,
--- ../ItemSearch/core/CompatSearch.lua: Ctrl, Alt, Shift, never the client's ALT-CTRL order).
+-- The modifiers a chord can carry, in the order the hint writes them (Search Master's ChordText,
+-- ../SearchMaster/core/CompatSearch.lua: Ctrl, Alt, Shift, never the client's ALT-CTRL order).
 local MODIFIERS = {
   { key = "CTRL", word = "Ctrl" }, { key = "ALT", word = "Alt" }, { key = "SHIFT", word = "Shift" },
   { key = "META", word = "Meta" },
