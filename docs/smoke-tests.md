@@ -61,6 +61,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
 | FOREVER-1 to 25 | [WoW Forever](#wow-forever) | both | The Forever port on WoW Forever: the install and its listing (FOREVER-1), no Warband (FOREVER-2), no Mythic+, Bonus Roll, Milling or Prospecting (FOREVER-3), no keystone Insights, diagnostics line or `key` scenario (FOREVER-4), two-word names (FOREVER-5), the bank and the keyring (FOREVER-6), a group roll won (FOREVER-7), coin glyphs (FOREVER-8), the Wowhead link (FOREVER-9), test mode (FOREVER-10), the simulator (FOREVER-11), the probe session (FOREVER-12, both clients), running the `both` checks on Forever (FOREVER-13); then the Retail regression checks (ruling R8): the bank at a banker and a warband-only banker (FOREVER-14), money text and the roll-won line (FOREVER-15), everything Forever lacks still there on Retail (FOREVER-16); then the holdings tooltip on Forever: the item block and `GetItemCount` (FOREVER-17), the currency block or its documented absence (FOREVER-18); then reputation and appearances on Forever: no appearance capture, reputation still recorded (FOREVER-19); then the loot toasts on Forever: skill-ups from the profession lines only (FOREVER-20), the alert hiding and its probe (FOREVER-21); then farm mode on Forever: the logout routing (FOREVER-22); then appearance toasts on Forever: a toast of their own, no History row, nothing at login (FOREVER-23); then the toast elements' client gates: Proficiency, Expansion and money's Held by container (FOREVER-24), the XP sample's level (FOREVER-25) |
+| REL-LOAD-1 | [Release load check](#release-load-check) | both | The release build loads clean at login and after `/reload` on each client (releasing-§2.B7) |
 
 ## Before you start
 
@@ -500,7 +501,7 @@ and the Status column and ticks repaint. Untick a source → it drops to Not col
 Go to another tab and back three times → the rows are the same, nothing doubled or offset under the
 header band. Fail: a handle on an inert row, a row that snaps back, rows drawn twice or under the
 column headers, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **PANEL-31. Settings tabs come back as they were (LibKa0s#160, IR-R-LootHistory).** Client: both, run
 on each. `/lh config` → General → click through every tab, then back → each tab's rows show the values
@@ -508,7 +509,7 @@ they held, scrolled to the top, with no flicker of an empty body. Change **Fade-
 Window, switch to Skin and back → the slider reads the new value. Switch skin with the panel open →
 every tab repaints in the new skin when you return to it. Fail: a tab that shows stale values, an empty
 body, rows drawn twice, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **PANEL-32. Load-time indexing is announced in chat (LN-AD-LootHistory).** Client: both, run on each.
 `/lh config` → General → **Interface** → **Chat** → **Announce load-time indexing in chat** is ticked (the
@@ -516,7 +517,7 @@ default). `/reload` with the setting on and wait out the loading screen → one 
 with times in chat, under this addon prefix (`History` with its seconds and steps), and no `Indexing: ...`
 start line (LibKa0s v1.140.1). Untick the box and `/reload` → no lines. Fail: no line with the box on, any
 `Indexing: ...` start line, more than one done line, lines without the addon's prefix, any line with the box off, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 ## Profiles
 
@@ -668,7 +669,7 @@ toast feed on. Click the History window's header lock mark → the History windo
 stop dragging, the farm panel still drags, and the farm panel's lock mark tip reads *Lock the farm
 panel* with no Lock frame clause. Click the farm panel's lock mark → the farm panel and a Session
 details window stop dragging and resizing; the History window is unchanged. `/lh toast unlock` → the
-feeds unlock and neither window moves. Fail: one lock reaching another part. Result:
+feeds unlock and neither window moves. Fail: one lock reaching another part. Result: owner reported pass (2026-12-25)
 
 **STATE-20. Lock frame is lock all (#50 F67).** With History and the farm locked and no toast feed
 unlocked, Master controls → **Lock frame** is ticked. `/lh toast unlock` → the box unticks; enter
@@ -676,13 +677,13 @@ combat (a target dummy) → the feeds re-lock and the box ticks again. Untick **
 History window, the farm panel and the enabled toast feeds all unlock, with no chat line; tick it →
 all three lock. The launcher's right-click **Locked** entry shows the same value and flips all three.
 `/lh get settings.locked` answers the box. Fail: a box out of step with the parts, a chat line from
-the checkbox, or a part left behind. Result:
+the checkbox, or a part left behind. Result: owner reported pass (2026-12-25)
 
 **STATE-21. The upgrade keeps a locked player locked (#50 F67, schema v21).** On a profile saved by
 the previous release with **Lock frame** ticked, log in → the History window and the farm panel are
 both locked, Interface → *Lock the History window* and Farm → *Lock the farm panel* are ticked, and
 `/lh get settings.locked` answers true. On a new profile → both unlocked. Fail: an upgrade that
-unlocks a window, or a new profile that starts locked. Result:
+unlocks a window, or a new profile that starts locked. Result: owner reported pass (2026-12-25)
 
 **STATE-22. Four test-mode parts stand alone (#50 F68, F69).** Out of combat, with a toast feed on.
 `/lh history test` → `history test on`, the History window opens on the sample with its amber strip,
@@ -710,7 +711,7 @@ part goes off (`test mode off`). The launcher's right-click **Test mode** entry 
 and runs the same act. Turn on `/lh history test` alone and enter combat (a target dummy) → it ends
 with `test mode off — combat started`; tick the box and enter combat → every part ends. In combat,
 ticking the box → refused with one line, nothing starts. Fail: a box out of step with the parts, a
-part left on after combat, or a start in combat. Result:
+part left on after combat, or a start in combat. Result: owner reported pass (2026-12-25)
 
 **TM-1. Test mode fills Holdings and Timeline too.** `/lh test`, open **Holdings** → sample things
 held by four sample characters and the Warband (expand one to see the holders; the Character list
@@ -727,7 +728,7 @@ own rows shows the real item tooltip as before. Result: pass (owner-marked 2026-
 the sample, moved unchanged. `/lh test` → History fills with the sample rows and Insights draws its
 charts; open **Holdings** and **Timeline** → the same sample items appear there; `/lh test` again → your
 own history is back. Fail: an empty window in test mode, a Lua error on `/lh test`, or a Holdings or
-Timeline tab that fails to fill. Result:
+Timeline tab that fails to fill. Result: owner reported pass (2026-12-25)
 
 **TM-3. Test mode's people are the shared sample characters (AD-87-LH, LibKa0s#87; preview-mode's
 *Sample characters*).** Client: Retail. `/lh test`, open the History **Character** dropdown → thirteen characters, one
@@ -737,7 +738,7 @@ per class, each named `Sample…` or `Mock…` on **Samplerealm** or **Mockrealm
 its class icon. Open **Holdings** → the four characters are the ones TM-4 lists (since FB2-LH-01
 the Rogue is the library's `Mockcopper-Mockrealm`, no longer this addon's own `Sampleshade`), plus the
 Warband; the Timeline's legend names the same. Fail: any `-Ravencrest` name, a name that is not `Sample…` or
-`Mock…`, or a class color that does not match the class. Result:
+`Mock…`, or a class color that does not match the class. Result: owner reported pass (2026-12-25)
 
 **TM-4. Every sample person is the library's (FB2-LH-01; LibKa0s#104, LibKa0s v1.113.0's
 `SampleCrowd`).** Client: both. `/lh test`, open the History **Character** dropdown → one character
@@ -752,7 +753,7 @@ Priest and `Mockcopper-Mockrealm` (Retail; `Mockcopper Samplecoin` on WoW Foreve
 on Retail; the Timeline's legend names the same. `/lh test` off, then on again, and `/reload` → the
 same names each time. TM-3's Holdings sentence now points here; its Rogue was this addon's own
 `Sampleshade`. Fail: a `Sampleshade`, `Sampletotem`, `Mockhex` or other name not listed here, a name
-that moves between runs, or a Lua error. Result:
+that moves between runs, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TM-5. The samples' hovers, currency and gold rows, and zones are the client's own (test-sim TS-1,
 TS-2, TS-3, TS-5; docs/test-sim/2026-12-09/).** Client: both. `/lh test`. Open **Holdings** and hover an
@@ -1025,44 +1026,44 @@ not ([debug.md](debug.md)). The design is `docs/superpowers/specs/2026-11-27-rep
 reputation → History shows a **Gain** row, Type **Reputation**, the faction's name in the Name column
 (in the skin's info blue), its new standing in SubType (for example **Honored** or **Renown 12**),
 the amount gained, and Source **Quest**, CERTAIN. Hovering the row shows the faction and the amount.
-Fail: no row, a row per reward line, Source Other, or the whole standing as the amount. Result:
+Fail: no row, a row per reward line, Source Other, or the whole standing as the amount. Result: owner reported pass (2026-12-25)
 
 **REP-2. Three kills give one coalesced Kill row.** Client: both. Kill three mobs that give
 reputation within a minute → **one** Reputation row for that faction, Source **Kill**, whose amount
 grows with each kill. Wait over a minute and kill one more → a second row. Fail: one row per kill
-inside the minute, or Source Other in combat. Result:
+inside the minute, or Source Other in combat. Result: owner reported pass (2026-12-25)
 
 **REP-3. A loss.** Client: both. Where one can be had (Booty Bay: kill a Bloodsail pirate, which
 costs Booty Bay standing), lose reputation with Track holdings and losses on → a **Loss** row for the
 faction, and Insights' **Reputation By Faction** shows a Lost bar for it. With Track holdings and
 losses off, the same loss writes no row (`[Drop] rep <id> reason=ledger-off`), and the gains still
-record. Fail: a loss recorded as a gain, or a loss row with the ledger off. Result:
+record. Fail: a loss recorded as a gain, or a loss row with the ledger off. Result: owner reported pass (2026-12-25)
 
 **REP-4. `/reload` and login write no reputation rows.** Client: both. Note the History row count,
 then `/reload`, and log out and back in → no new Reputation row appears, and the next real gain is
 one row of the right size (the baseline was reseeded, not read as a gain from zero). Fail: a row per
-faction at load, or a gain the size of the whole standing. Result:
+faction at load, or a gain the size of the whole standing. Result: owner reported pass (2026-12-25)
 
 **REP-5. Record reputation off stops new rows.** Client: both. Settings › General › Capture › Loot:
 untick **Record reputation** → a quest turn-in or a kill that gives reputation writes no row, and with
 `/lh debug on` no `[Rep]` or `[Drop] rep` line appears (the event is unregistered, not ignored). Tick it again → the
-next gain is a row (no burst of old changes). Fail: rows still written while off. Result:
+next gain is a row (no burst of old changes). Fail: rows still written while off. Result: owner reported pass (2026-12-25)
 
 **REP-6. Collecting an appearance gives an Appearance row.** Client: Retail. Loot or buy an item
 whose look you have not collected and learn it → an **Appearance** Gain row named for the item, in
 its quality color, Type **Appearance**, SubType the item's own subtype, marked as a new look
 (the History CSV's `newLook` column reads `true`). Hovering it shows the item's tooltip. Learn a
 second source of a look you already own → a row with `newLook` blank. Fail: no row, a value on the
-row, or every row marked new. Result:
+row, or every row marked new. Result: owner reported pass (2026-12-25)
 
 **REP-7. No appearance burst at login or reload.** Client: Retail. `/reload`, then log out and back
 in → no Appearance rows appear. Fail: a row per collected source after the load (then record it here:
-the follow-up is to ignore the event until the login has settled, the design spec's §3.5). Result:
+the follow-up is to ignore the event until the login has settled, the design spec's §3.5). Result: owner reported pass (2026-12-25)
 
 **REP-8. Record appearances off stops new rows (Retail).** Client: Retail. Untick **Record
 appearances** (beside Record reputation) → collecting a look writes no row. Tick it again → the next
 one does. Refund a purchased item whose look was collected, with Track holdings and losses on → an
-Appearance **Loss** row. Fail: rows while off, or no removal row. Result:
+Appearance **Loss** row. Fail: rows while off, or no removal row. Result: owner reported pass (2026-12-25)
 
 **REP-9. Insights and the CSV.** Client: both. With reputation rows (and on Retail appearance rows)
 in range, Insights ends with a **PROGRESS** divider holding **Reputation By Faction** (gain and loss
@@ -1071,7 +1072,7 @@ shows no PROGRESS block. The History CSV carries `factionID, repType, rank, stan
 appearanceID, newLook` after `to`, filled on these rows and blank on item rows; the Insights CSV
 carries `Reputation Gained`, `Reputation Lost` and `Appearances` rows. The Type filter offers
 **Reputation** (and on Retail **Appearance**) once such rows exist. Fail: the block shown with no
-data, or an item row's progress columns filled. Result:
+data, or an item row's progress columns filled. Result: owner reported pass (2026-12-25)
 
 ## History window
 
@@ -1344,7 +1345,7 @@ bar and the table move back up flush under the title bar. `/lh sim start loot` �
 in the same place, the body moved the same way; `/lh sim stop` → it goes. Drag the window and resize
 it with the strip up → the strip stays under the title bar at the window's width. Repeat on one other
 skin (Settings → General → **Skin**). Fail: a strip between the filter bar and the table, a gap or an
-overlap between the strip and the tabs, or a strip narrower than the window. Result:
+overlap between the strip and the tabs, or a strip narrower than the window. Result: owner reported pass (2026-12-25)
 
 **HIST-46. The footer is the library's (AD-89-LH; standalone-windows' *The footer*, standard
 v2.110.0).** `/lh show` → along the bottom edge the footer is a little taller than before (24 px) with
@@ -1357,7 +1358,7 @@ the window resizes as before (HIST-34), and the footer stays across the full wid
 and **Azeroth** → the hairline and both lines take each skin's colors with no reload. Run a
 simulation (`/lh sim start loot`) → the left line leads with *Simulating: loot · step k/n* as before.
 Fail: a filled band behind the footer, a line cut off or overlapping the grip, or a row drawn under
-the hairline. Result:
+the hairline. Result: owner reported pass (2026-12-25)
 
 **HIST-47. The History title bar reads settings · close (AD-86-LH; standalone-windows' *Title-bar
 controls*, standard v2.113.0).** `/lh show` → the title bar's right end carries two same-size marks, a
@@ -1367,14 +1368,14 @@ it; hover the ✕ → it lights red and says *Close*. Click the gear → this ad
 Ka0s Loot History page), and the History window stays open. Click the ✕ → the window closes as before.
 Pick **Obsidian** → both marks repaint with no reload and keep their places. Fail: no gear, the gear on
 the right of the ✕, a mark off the title bar's middle, a gear that opens nothing or another addon's
-settings, or the window closing on the gear. Result:
+settings, or the window closing on the gear. Result: owner reported pass (2026-12-25)
 
 **HIST-48. The export modal's title bar reads settings · close (AD-86-LH).** `/lh show`, click the
 filter bar's **Export** → the modal's title bar carries the gear and then the ✕ in the corner, as
 HIST-47. Hover each → the same tooltips and colors. Click the gear → the modal closes first and this
 addon's settings open, with nothing left over them. Open the modal again and close it with the ✕ →
 it closes as before. Fail: no gear, the modal left drawn over the settings panel, or a gear that opens
-nothing. Result:
+nothing. Result: owner reported pass (2026-12-25)
 Superseded on 2026-11-24 by HIST-53: the export modal is a companion and carries no gear.
 
 **HIST-49. Where the History window's tooltips open (AD-92-LH, LibKa0s#92; standalone-windows'
@@ -1392,7 +1393,7 @@ hover the lowest row of an item you have not looked at this session (its data is
 the tooltip may grow a moment after it opens, and when it does it stays whole on the screen, moved up
 rather than running off the bottom. Fail: a tooltip at the cursor, one on top of the window, one hanging off a corner of
 its button, a grown tooltip cut off by the screen's bottom edge, or a comparison tooltip covering the
-row tooltip. Result:
+row tooltip. Result: owner reported pass (2026-12-25)
 
 **HIST-50. The History title bar reads lock · settings · close (AF-HDR-LH; standalone-windows' *Which
 marks a window owes*, standard v2.115.0).** Unlocked (`/lh unlock`), `/lh show` → the title bar's
@@ -1406,7 +1407,7 @@ corner grip no longer resizes it, while the toasts and the farm panel still drag
 → its title bar still reads gear · ✕, with no padlock. Pick **Obsidian** → the three marks repaint
 with no reload and keep their places. Fail: no padlock, a padlock right of the gear, a mark that
 keeps its old face or tooltip after a click, a lock that does not stop the drag, or a padlock on the
-export modal. Result:
+export modal. Result: owner reported pass (2026-12-25)
 
 **HIST-51. History's own lock, and lock all (AF-HDR-LH; amended by #50 F67, F69).** With everything
 unlocked (`/lh unlock`) and the History window open, click the padlock → Settings → General →
@@ -1420,7 +1421,7 @@ toasts drag again, and **Locked** clears; click **Locked** → all three lock an
 <name>`) → the padlock shows closed and its Interface box is ticked; switch back → both match that
 profile's own `windowLocked`. Fail: a padlock that disagrees with its Interface box or the `history`
 verb, **Lock frame** or **Locked** ticked while a part is unlocked, a cleared **Lock frame** that leaves
-a part locked, or a mark that only updates after `/reload`. Result:
+a part locked, or a mark that only updates after `/reload`. Result: owner reported pass (2026-12-25)
 
 **HIST-52. A cut-off character name is named whole on hover (owner ruling F2, K101-FU-02).** Client:
 both. Run it on Retail and on WoW Forever. With a character whose name is long enough to be cut off
@@ -1434,7 +1435,7 @@ hover an entry cut off at the menu's edge → its whole name beside the menu; ho
 nothing. Pick that long character alone so the collapsed button reads it cut off, hover the button →
 the whole name attached above it; pick a short name or "Character: All" → no tooltip. Fail: a cut-off
 name with no full-name hover, a tooltip over a name drawn whole, a click on the cell that no longer
-reaches the row, or a Lua error. Result:
+reaches the row, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **HIST-53. The export modal carries the close alone; the History window keeps its gear (FB-LH-01;
 standalone-windows, *Settings is on every window but a companion*, standard v2.119.0, S-T5).**
@@ -1443,7 +1444,7 @@ alone in the corner, 6 px in, with no gear and no padlock beside it; hover it �
 click it → the modal closes. The History window's own title bar still reads padlock · gear · ✕ and
 its gear opens this addon's settings. Pick **Obsidian** → the same. This replaces HIST-48, and the
 export-modal sentence of HIST-50 now reads "its title bar reads ✕ alone". Fail: a gear on the export
-modal, a History window without its gear, or a Lua error. Result:
+modal, a History window without its gear, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **HIST-54. The Character menu's selected rows are gold in every skin (FB2-LH-01, FB2-LH-02;
 LibKa0s v1.113.0, WidgetsDropdown 4; skinning-§4, *A selected entry reads apart*, standard v2.120.0).**
@@ -1458,7 +1459,7 @@ Open any other filter dropdown (Quality, Source) with an entry picked → the pi
 same gold. Fail: a selected row in the skin's accent (WoW Forever's tan included), in the same color
 as a plain row or as its class color, Character: Current not lit while only you are selected, or a
 Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-55. The title-bar marks swap their faces (RV124A-LH; LibKa0s v1.124.0, WidgetsHeader 3's
 SetArt).** Client: both. `/lh show` → the History title bar's padlock is open while the window is
@@ -1467,7 +1468,7 @@ window*. `/lh farm`, then on the farm panel click the padlock (the same flip) an
 it turns from *fullscreen-exit* to *fullscreen-enter* and back, with its tooltip following. Every face
 is drawn whole and the same size as before, sharp, never cropped, stretched or blank; hover each mark
 → it lights as before. Pick **Obsidian** on the Skin tab → the marks keep their current faces. Fail: a
-mark that keeps its old face after a click, a blank or resized face, or a Lua error. Result:
+mark that keeps its old face after a click, a blank or resized face, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **HIST-56. Tooltips stay placed as they fill in, and close only for their own element (RV124A-LH;
 LibKa0s v1.124.0, Tooltip 2's PlaceOr, FollowGrowth and HideFor).** Client: both. Right after a
@@ -1480,16 +1481,16 @@ as it fills. Move from one row straight onto the next → the tooltip follows th
 blinks off. Hover a toast, then move onto an item in your bags → the bag item's tooltip stays up.
 Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one left behind on the
 wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. History Insights → **Export** → **Export History Insights** (#54), Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-58. The Timeline exports its chart (LibKa0s#122, RV-LootHistory).** Timeline → pick Gold, range 30 d → **Export** is enabled → the modal reads **Export Timeline**, no Data set row, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**. Export CSV → paste into a spreadsheet: a **Holdings over time** block (Date, one column per line in the legend, Total last, each with its Raw copper column) and a **Flows** block (Date, In, Out), money as `Ng Ns Nc`, no coin icons. Hide a character in the legend, export again → its column is gone. Pick Today → the Date column carries the time too. Turn ledger tracking off (Settings, Capture) → Export prints why in chat and opens nothing. Fail: a texture code (`|T`) in a cell, a hidden line exported, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-59. Holdings exports every group and thing (LibKa0s#122, RV-LootHistory).** Holdings → Group by Type, collapse one group, leave every thing closed → **Export** is enabled → the modal reads **Export Holdings**, Data set **Current View** and **Current View, per character**. Current View → CSV → a Group column first, one row per thing, the collapsed group's things included, AH price, Total and Value as `Ng Ns Nc` with their Raw copper. Per character → one row per thing and holder, with Holder, Count, Containers and Scanned. Group None → the Group column is gone. Fail: a collapsed group missing, a Group column ungrouped, coin icons, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Open the **Farm Insights** tab (#54) → Export → the modal reads **Export Farm Insights**, one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -1597,7 +1598,7 @@ then `/lh debug on` and `/lh show` → the window opens with the History list fi
 hitch; the debug console has a `[TIMING]` line `History window open (first): <N> ms`. Close it and
 `/lh show` again → a `History window show` line. Fail: a hitch you can feel on the first open, no
 `[TIMING]` line, an empty list, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-72. Tab switches, sorts, groups and searches stay smooth on a large history (PL-R-LootHistory).**
 Client: both. With a large history, `/lh show`, then switch through every tab and back to History, click
@@ -1607,7 +1608,7 @@ list, footer count and suggestions match what is typed (a suggestion list narrow
 deleting a letter widens it again). With `/lh debug on` each tab switch writes a `[TIMING]` line
 `tab <name>`. Fail: a hitch you can feel, a wrong count or list, a suggestion that does not match, or a
 Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-73. History Insights builds behind a loading line (PL-R-LootHistory).** Client: both. With more
 than 4,000 rows in the history (the read walks every row and filters each, so the size of the whole
@@ -1618,34 +1619,34 @@ Change the Character filter → it reads again, behind the loading line again on
 rows, however few rows the new filter keeps. Drag another price source to the top of General → AH
 price and come back → the totals read again, valued by the new source. Fail: partial or jumping totals,
 values that keep the old price source, the loading line left on screen, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-74. Loot while the window is open, in and out of combat (PL-R-LootHistory).** Client: both.
 `/lh show` on History (Date sort, no group), then loot a few items out of combat → each lands at the
 top at once, the footer count rising. Sort by Qty, pull a mob and loot it in combat → the list may hold
 until the fight ends, then shows the new rows within a moment of leaving combat. Fail: a new row missing
 after the fight, rows out of order, a hitch on the loot, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-75. Holdings scrolls a long list (PL-R-LootHistory).** Client: both. On an account with many
 held things (or `/lh test`), `/lh show`, the Holdings tab, Character: All → scroll the list to the
 bottom with the wheel and with the scroll bar, expand a thing near the bottom, right-click a row →
 every line in view is drawn (no blank rows), the stripes alternate, the expanded holders show under
 their thing, the row menu is that row's. Fail: blank or repeated rows, wrong menu, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-76. Test mode on and off on a large history (PL-R-LootHistory).** Client: both. With a large
 history, `/lh show`, then `/lh test` → the sample shows; `/lh test` again → the live history comes back
 at once with the same list, count and filter options it had before. Fail: a hitch you can feel on the
 way back, a wrong list or count, missing filter options, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-77. A login into combat holds the login work (PL-R-LootHistory).** Client: both. `/lh debug on`,
 then log in (or `/reload`) and enter combat within three seconds, staying in combat past twenty seconds
 → no `[Prune]` or `[Migrate] bound repair` line while in combat; within a few seconds of the fight
 ending they appear (a `[Prune]` line needs a retention other than Always). `/lh diagnostics` afterwards → its `timing` section lists the window opens and
 tab switches timed this session. Fail: the login work running mid-fight, never running, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-78. The Search box's clear mark (PL-R-LootHistory).** Client: both. `/lh show` on History, the
 bar's Search box empty → no **x** in the box. Type a word → a small **x** shows at the box's right end,
@@ -1654,7 +1655,7 @@ box empties, the **x** goes, and the table and footer count widen back at once. 
 Quality: Epic, then click the bar's **Clear** → every filter, the group and the sort go back to the
 tab's view (the bar's Clear still resets the whole view). Fail: an **x** on an empty box, one overlapping
 the text or the suggestions, a click that leaves the table filtered, a missing **Clear**, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **HIST-79. The History export gathers and writes in steps (LibKa0s#159, IR-R-LootHistory).** Client:
 both, run on each. With a few thousand rows (or `/lh test`), `/lh show` → History → **Export** →
@@ -1664,7 +1665,7 @@ first line is the header and its row count matches the footer. Do it again and c
 mid-way → it goes back to *Export to CSV* and no copy window opens. Do it again and close the modal
 mid-way → nothing opens later. Current View exports as before. Fail: a freeze on the click, a
 Preparing label that never ends, a copy window after a cancel, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -1767,7 +1768,7 @@ stacked bar's segment, a ranked-list row, a legend chip, a strip column and a GA
 tooltip opens **beside the History window**, outside its right edge with a 2 px gap, its top level
 with the hovered mark's top; moving the pointer along a row does not move it. Drag the window against
 the screen's right edge and hover again → the tooltips open outside its left edge instead. Fail: a
-tooltip at the cursor, one over the window, or one that follows the pointer. Result:
+tooltip at the cursor, one over the window, or one that follows the pointer. Result: owner reported pass (2026-12-25)
 
 **INS-19. Segment tooltips.** Hover one segment of any stacked bar (Loot By Character × Source,
 Currency By Type × Source, Currency By Character × Type) → "<category>: <value>" (e.g. "Kill: 45").
@@ -1794,13 +1795,13 @@ each strip sit higher; with only a few days in range the columns are wide and si
 the left. A label over 16 characters ends in `...` and its hover shows it whole with the value.
 Hover a bar (gold line), a stacked segment and a list row (white line), a legend chip (body gray) and
 a strip column (above the column). Switch skin with the tab open → every chart repaints with no
-reload. Result:
+reload. Result: owner reported pass (2026-12-25)
 
 **INS-25. The Insights export gathers in steps (LibKa0s#159, IR-R-LootHistory).** Client: both, run on
 each. `/lh show` → Insights → **Export** → All Data, CSV → *Preparing... N%* shows briefly, then the
 copy window opens with the `Section,Label,Count,Value` rows. Set an Insights filter, export Current
 View → the rows follow the filter. Fail: a freeze, rows that ignore the filter, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **INS-23. Insights follows the skin (LH-04; SK-LH-INSIGHTS, SK-01, SK-03).** On **Ka0s Default**,
 `/lh show` → **Insights** with a range that has items, currency and a loss (or `/lh test`) → it
@@ -2233,7 +2234,7 @@ matching the Holdings tab (a currency name shows the count); chat prints exactly
 holdings hearthstone: N lines written to the debug console. Use Copy to share it.`; the console's
 toggle still reads **Debug: OFF**. **Copy** pastes the lines as plain words. `/lh holdings zzzz` →
 `no holdings match 'zzzz'.` in chat, and nothing is written to the console. With the addon disabled
-(`/lh disable`), the verb answers the one disabled line and writes nothing. Result:
+(`/lh disable`), the verb answers the one disabled line and writes nothing. Result: owner reported pass (2026-12-25)
 
 **LED-8. The tracking switch.** Untick **Track holdings and losses**, then `/etrace` (filter on
 `BAG_UPDATE`) → no `BAG_UPDATE` handling by LootHistory, and drinking a potion changes nothing on the
@@ -2341,7 +2342,7 @@ outside its right edge with a 2 px gap, its top level with the row's top; Shift 
 opens the comparison further right. Hover a column header → its title and description open beside
 the window, level with the header, not under it. Drag the window against the screen's right edge →
 they open outside its left edge. Fail: a tooltip at the cursor, one on top of the window, or a
-header's hanging below the header. Result:
+header's hanging below the header. Result: owner reported pass (2026-12-25)
 
 **LED-15. Holdings: who holds how many, and where (LH-56, LootHistory#56).** Client: both (Retail has
 a **Warband bank** column, WoW Forever none). `/lh show` → **Holdings**, Character filter widened to
@@ -2532,29 +2533,29 @@ alt both hold → under the client's own lines, a spacer, the **Loot History: Ho
 holder in its class color, each with a container icon (a Blizzard item icon) and a count per place
 it is kept, and a **Total** line with the sum. The holder with the most is first. Fail: a blank square
 or a question mark where an icon should be, a header that reads *Ka0s Loot History*, a holder in the
-wrong color, or a Total that does not add up. Result:
+wrong color, or a Total that does not add up. Result: owner reported pass (2026-12-25)
 
 **TIP-2. An item only this character holds.** Client: both. Hover an item no alt holds → one holder
 line and no Total line (the default **Show the Total only with 2 or more holders**). Fail: a Total
-line. Result:
+line. Result: owner reported pass (2026-12-25)
 
 **TIP-3. Currencies.** Client: both. Hover a character currency in the Currency tab → one line per
 character that holds it, with plain numbers and no marks. On Retail, hover an account-wide (warband)
 currency → one **Warband** line in the Warband color; on WoW Forever, an account-wide currency reads
 **Account**. Fail: a container mark on a currency line, or a per-character line for an account-wide
-currency. Result:
+currency. Result: owner reported pass (2026-12-25)
 
 **TIP-4. Live counts at a banker.** Client: both. At a banker, move a stack from your bags to the
 bank, then hover it → this character's bag and bank counts change at once, before any `/reload`;
 move it back → they change back. On Retail, repeat with the warband bank → the Warband line's
-warband-bank count follows. Fail: a count that only updates after a reload. Result:
+warband-bank count follows. Fail: a count that only updates after a reload. Result: owner reported pass (2026-12-25)
 
 **TIP-5. A stale bank (D31).** Client: both. On an alt whose bank was last read more than a day
 ago, hover an item that bank holds → no age anywhere (**Show the age of old counts** is off by
 default), and no faded icon at the line's end. Tooltip → Containers → tick **Show the age of old
 counts**, hover again → that holder's bank count draws gray with the age after it, `N d`; a holder
 read today shows no age. Untick it. Fail: an age while the row is off, an age on a holder read today,
-none on the old bank, or a faded icon at a line's end. Result:
+none on the old bank, or a faded icon at a line's end. Result: owner reported pass (2026-12-25)
 
 **TIP-6. The General tab's switches.** Client: both. On Tooltip → General, the lead switch **Show
 holdings in item and currency tooltips** sits alone at the top with no heading; under **Lines** come
@@ -2572,17 +2573,17 @@ reload. Result: pass (owner-marked 2026-12-10)
 
 **TIP-7. Off means off.** Client: both. Untick **Track holdings and losses** → no block on any
 tooltip; tick it → the block is back. `/lh disable` → no block; `/lh enable` → back. Fail: a block
-while either is off. Result:
+while either is off. Result: owner reported pass (2026-12-25)
 
 **TIP-8. Every tooltip, once.** Client: both. The block appears on an item in the auction house, a
 chat link, the loot window, a quest reward and another addon's item tooltip. Hold Shift over an
 equippable item → the comparison tooltips beside it carry no block. Hover one item for 10 seconds →
 the block stays one block, never doubled. Fail: a second block, a block on a comparison tooltip, or
-a tooltip that moves or flickers when the block is added. Result:
+a tooltip that moves or flickers when the block is added. Result: owner reported pass (2026-12-25)
 
 **TIP-9. The bank after a reload, away from the bank.** Client: Retail. Away from any banker,
 `/reload`, then hover an item this character keeps in its bank → its bank count equals the Holdings
-tab's for that item, never 0. Fail: a bank count of 0, or none. Result:
+tab's for that item, never 0. Fail: a bank count of 0, or none. Result: owner reported pass (2026-12-25)
 
 **TIP-10. Open in Loot History.** Client: both. Options → Keybindings → Ka0s Loot History lists **Open
 in Loot History** fourth, bound to **Ctrl-Alt-L** on a character that had nothing on that chord (on one that
@@ -2603,7 +2604,7 @@ the Total (or its last holder); bind Ctrl-Alt-L again → the hint is back. Rebi
 tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
 hint** (Tooltip → General) → no hint line and no gap. Fail: a hint while unbound, a stale key after a
 rebind, a hint on a currency, a hint with the row off, a full blank line or no space above the hint,
-or a short line left on another tooltip. Result:
+or a short line left on another tooltip. Result: owner reported pass (2026-12-25)
 
 **TIP-12. The Tooltip page (#34b, D33).** Client: both. `/lh config` → the sidebar reads General,
 Tooltip, Toasts, Farm, Profiles. General → **Interface** has only *History window* and *Simulator*, with
@@ -2614,7 +2615,7 @@ holding, Show the Total line, Show the "open in Loot History" hint, Separator li
 (px, 0 = same). Values set before the update are kept. Hover any row → its tooltip carries *Needs Track holdings
 and losses (the General page > Capture).* Untick **Show holdings in item and currency tooltips** →
 every other row on both tabs grays; tick it. Fail: a tooltip row still on Interface, a missing or
-extra row, a changed value, a row that does not gray, or a Lua error. Result:
+extra row, a changed value, a row that does not gray, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-13. The container icons and their size (D29).** Client: both. With the defaults, hover items you
 hold in each place → Bags draws a blue bag, Equipped a leather chest, Bank a box, Mail a letter and
@@ -2623,7 +2624,7 @@ border, about the height of the text, in that order. Switch the skin to Obsidian
 icons do not change color. Tooltip → Containers → set **Icon size (px)** to 24, hover again → larger
 icons; set it to 8 → smaller; put it back to 12. Fail: a question mark or a blank square, an icon that
 takes the skin's tint, a visible border, a size that changes only after a reload, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **TIP-14. The layouts (D30).** Client: both. Hover an item two characters each keep in two places,
 under each **Layout** (Tooltip → Containers): *One line per holder* → one line each, its icons and
@@ -2633,7 +2634,7 @@ after the Total a gray line naming each icon drawn (for example *Bags   Bank*, e
 *Per-holder total at the end* → the first layout with `= <total>` at each line's end. Untick **Show
 the per-container breakdown** (Tooltip → General) → Layout grays and each holder shows one count.
 Put both back. Fail: a layout that draws like another, a key line naming a container no holder
-showed, a Layout row that stays live, or a Lua error. Result:
+showed, a Layout row that stays live, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-15. The segment editor: show, hide, reorder (D32).** Client: both. Tooltip → Containers → the
 line *Tick a container to show it, drag it by the handle to reorder, and click its icon or Choose
@@ -2647,7 +2648,7 @@ no Warband bank row (#45, F53). Drag **Bags** below **Mail**, then log in on Ret
 profile → the Warband bank row sits right after **Bank**, where it was, and Bags after Mail. Fail: a
 hidden container still drawn, an order that does not hold, a drag while the breakdown is off, a
 Warband bank row on WoW Forever, a Retail order whose Warband bank moved with a Forever drag, or a Lua
-error. Result:
+error. Result: owner reported pass (2026-12-25)
 
 **TIP-16. The icon picker (D32).** Client: both. Tooltip → Containers → click **Bank**'s icon → the
 icon browser opens on Game icons, filtered to items; its tabs are Markers, Game icons and Glyphs
@@ -2658,7 +2659,7 @@ then click the General tab → the browser closes and nothing is written; the sa
 closes. Open it and type `/lh disable` → the browser closes and the icon buttons gray, their tooltip
 the disabled line; `/lh enable` → they work again. Pick an icon, `/reload` → it is kept. Fail: a
 browser that opens on Markers or Glyphs for a default, a pick that is not drawn, a write on Cancel or on leaving, a
-browser left open while disabled, or a Lua error. Result:
+browser left open while disabled, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-17. Reset tooltip layout and the page Defaults.** Client: both. On Tooltip → Containers, drag a
 row, untick one, pick an icon and on another row a glyph with a color, set Icon size to 20 and Layout to *One line plus a key row*; on General
@@ -2667,20 +2668,20 @@ changes. Click it again and accept → the order, the boxes, the icons (the glyp
 it), Icon size 12 and *One line per holder* are back, and Separator line is still unticked. Press the page's **Defaults** → every Tooltip
 row is back (Separator line ticked), and the General and Toasts pages are unchanged. Fail: a reset
 that skips its confirm, a layout row left changed, a General-tab row moved by Reset tooltip layout, a
-Defaults that reaches another page, or a Lua error. Result:
+Defaults that reaches another page, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-18. The separator line (D34).** Client: both. Hover an item you hold → a thin line, one pixel
 tall, runs across the blank line above the **Loot History: Holdings** header, inset from both edges. Hold
 the mouse there for 10 seconds → the line stays still, with no blink. Move straight to an item no one
 holds, then to a spell → no stray line on either. Switch the skin to High Contrast and back → the
 line's color follows the skin. Untick **Separator line** → no blank line and no line above the header.
-Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result:
+Fail: a line that blinks or drifts, a line left on a tooltip with no block, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-19. The larger header (D35).** Client: both. With the default, the **Loot History: Holdings** header
 reads a little larger (2 px) than the tooltip's own text. Set **Header size increase (px, 0 = same)** to 6 → clearly
 larger; to 0 → the same size as the body. Back at 2, hover the item, then a long spell tooltip and an
 item with many lines → their lines draw at their normal size. Fail: a header that stays large on
-another tooltip, a header in another face, or a Lua error. Result:
+another tooltip, a header in another face, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-20. Test mode's placeholder tooltip (F13).** Client: both. `/lh test` → a stand-alone tooltip
 shows at the right of the screen: a purple *Sample item* line, then the holdings block for two sample
@@ -2696,7 +2697,7 @@ middle; move the History window away and put the Farm session panel, its session
 Details window or its Summary window there in turn → the same each time; close them → back to the right
 middle. `/lh test` again → it goes, and a settings change does not bring it back. Fail: a block that
 ignores a setting, a placeholder drawn over a toast or one of those windows while a free spot remains,
-or a placeholder left after test mode. Result:
+or a placeholder left after test mode. Result: owner reported pass (2026-12-25)
 
 **TIP-21. A row's Choose icon…, clear mark and glyph color (F22).** Client: both. Tooltip → Containers
 → each row reads, after the name, the icon, **Choose icon…**, a clear mark right after the button and
@@ -2718,7 +2719,7 @@ change. `/reload` → a picked glyph and its color are kept. Fail: a Choose icon
 another container, a blank Glyphs cell, a glyph drawn cropped or in the wrong color, a tint on a
 Blizzard item icon, a clear that keeps the color, a picker left up after leaving the Containers tab or closing the settings window, a drag that
 leaves the picker writing the moved-in row's color,
-or a Lua error. Result:
+or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-22. The icon browser closes on a profile change; the separator is still one pixel (RV124A-LH;
 LibKa0s v1.124.0, IconBrowser 3's Lease and Core.PixelSize).** Client: both. `/lh config` → Tooltip →
@@ -2730,7 +2731,7 @@ enable` → they open it again. Leave the settings window with the browser open 
 item you hold → the holdings block's separator line is one physical pixel tall and crisp, at UI scale
 1.0 and at a lower UI scale. Fail: a browser left open over another profile, a pick written to the
 wrong profile, a browser that opens while disabled, a separator thicker than a pixel or missing, or
-a Lua error. Result:
+a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-23. The block on the shared TooltipBlock: bags, bank, a chat link, comparisons (TB-LH;
 LibKa0s v1.124.0, LibKa0s-TooltipBlock-1.0).** Client: both. Hover an item in your bags that an alt
@@ -2743,7 +2744,7 @@ never on either comparison tooltip; do the same from the chat link → never on 
 tooltips. Hover a currency in the Currency tab → its block draws with plain counts. `/reload` with
 **Debug** on in the debug console → no Lua error and no LibKa0s-TooltipBlock error line. Fail: no
 block, a block twice on one tooltip, a block or a separator line on a comparison tooltip, a missing
-separator or header size, or a Lua error. Result:
+separator or header size, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-24. Refills on uncached items, other addons' lines and the stand-down (TB-LH).** Client: both.
 After a fresh `/reload` (so the client has not cached it), hover an item you have not looked at this
@@ -2758,7 +2759,7 @@ with an item tooltip up → the block's separator and larger header come off at 
 block draws; `/lh enable` → the block draws again. Fail: a block drawn twice or not at all on a
 refill, a separator line on the wrong line or left on a tooltip with no block, a header that stays
 large on another tooltip, a tooltip too small for the lines, a block while disabled, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **TIP-25. Each row's chooser is the library's icon chooser (IC-LH; LibKa0s v1.124.0, Options 39's
 O.IconChooser).** Client: both. `/lh config` → Tooltip → Containers → the six rows are a little taller
@@ -2779,7 +2780,7 @@ drag that row's color picker while it is off → the color changes and the icon 
 grayed; `/lh enable` → live again. Fail: a control wrapped onto a second line, an "Icon" label on a row, a
 pick or a clear written to another container after a drag, an opener turned live by a color tick
 while off, a write or an open in combat, a hover
-without its reason, or a Lua error. Result:
+without its reason, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TIP-26. The placeholder shows each setting's effect (test-sim TS-6).** Client: both. `/lh tooltip
 test` → the placeholder's block lists the player (worn, bags, bank and auctions counts), the alt (bags
@@ -2824,7 +2825,7 @@ holder's count in the row color, the split breakdown under a holder in the subtl
 smaller and in the note color, and the last line (*Ctrl-Alt-L: open in Loot History*) smaller with the
 key in the emphasis color and the rest in the hint color. Switch skin → every color follows. Fail: a
 gray rim on an icon, the key line or hint at full size, the key not set apart, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **TIP-31. The tooltip container list drags as before on the pooled list (LibKa0s#161, IR-R-LootHistory).**
 Client: both, run on each. `/lh config` → Tooltip → **Containers** → every container row has its
@@ -2832,23 +2833,23 @@ handle; drag Mail to the top → the tooltip's breakdown order follows on the ne
 **Show the per-container breakdown** on General → the rows gray, no handle; tick it → they come
 back. Switch tabs and back → the same rows, nothing doubled. Fail: a handle while the breakdown is off,
 an order that does not stick, doubled rows, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
 per-holder table that matches the tooltip's lines. `/dump LootHistory.API.v1.Version()` → `1`. Fail: a
-different total, or a Lua error. Result:
+different total, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **API-2. The callback.** Client: both. From a test addon (or `/run` with a table of your own), call
 `LootHistory.API.v1.RegisterCallback(t, "HoldingsChanged", function(e, holder) print(e, holder) end)`,
 then move a stack between two bags → after the ledger's short delay one `HoldingsChanged` line naming
 this character. `UnregisterCallback(t, "HoldingsChanged")`, move it back → nothing prints. Fail: no
-line, a line per bag event, or a line after unregistering. Result:
+line, a line per bag event, or a line after unregistering. Result: owner reported pass (2026-12-25)
 
 **API-3. The API while disabled.** Client: both. `/lh disable`, then `/dump
 LootHistory.API.v1.IsAvailable()` → `false`, and `/dump LootHistory.API.v1.Holders()` → an empty
 table; `Version()` still answers `1`. `/lh enable` → `IsAvailable()` is `true` again. Fail: holders
-listed while disabled, or `LootHistory` missing. Result:
+listed while disabled, or `LootHistory` missing. Result: owner reported pass (2026-12-25)
 
 ## Timeline
 
@@ -2992,7 +2993,7 @@ it stays there as the crosshair moves from day to day (its lines change, its pla
 day's strip column and a legend entry → each tooltip opens beside the window, level with what you
 hover. Hover **Total only** → its tooltip is **centered above the button**. Drag the window against the
 screen's right edge → the plot, strip and legend tooltips open outside its left edge. Fail: a tooltip
-at the cursor, one over the chart, or the toggle's hanging below its button. Result:
+at the cursor, one over the chart, or the toggle's hanging below its button. Result: owner reported pass (2026-12-25)
 
 ## Loot toasts
 
@@ -3007,7 +3008,7 @@ second or two apart → two cards at the bottom right, the newer one at the bott
 moved up, each with its icon, its name in its quality color and `x<count>`. Each slides in from the
 right, holds for about five seconds, then slides out to the right (the motion defaults, owner
 2026-12-07). Fail: no card, the newer card above the older, or a card that vanishes without sliding
-out. Result:
+out. Result: owner reported pass (2026-12-25)
 
 **TOAST-2. Every kind on Retail.** Client: Retail. Loot an item, money and a currency, gain and lose
 reputation, collect a new appearance, earn experience and raise a profession a rank → one card each:
@@ -3024,7 +3025,7 @@ amount. Result: PASS (owner, 2026-12-07)
 **TOAST-3. Every kind on WoW Forever.** Client: WoW Forever. The same as TOAST-2, the appearance
 included (#43, F43: the Behavior tab has the Appearances kind and the New appearances highlight, and
 the Layout tab the Appearance type) → item, money, currency, reputation, an appearance, experience and a
-profession skill-up each toast. Fail: no Appearances row on the page, or a kind with no card. Result:
+profession skill-up each toast. Fail: no Appearances row on the page, or a kind with no card. Result: owner reported pass (2026-12-25)
 
 **TOAST-4. Toasts are read before the capture filters.** Client: both. Set Capture's **Minimum
 quality** to Uncommon and loot a Common item → it toasts and writes no History row. Turn **Record
@@ -3035,13 +3036,13 @@ hiding the toast, or the feed's own floor not applied. Result: pass (owner-marke
 **TOAST-5. A repeat merges in place and pulses.** Client: both. Loot the same item twice within three
 seconds → one card whose count rises to `x2`, which pulses and does not slide in again. Loot it again
 after the card faded → a new card. Set **Merge repeats within (seconds, 0 = off)** to 0 → each loot is its own card.
-Fail: two cards inside the window, or the entry animation replayed on a merge. Result:
+Fail: two cards inside the window, or the entry animation replayed on a merge. Result: owner reported pass (2026-12-25)
 
 **TOAST-6. The nine slots and the nudge.** Client: both. On General, step **Screen slot** through all
 nine → the feed moves to each, Grow follows (down at the top and middle, up at the bottom) and the
 nudge resets to 0. Move **X offset (px)** and **Y offset (px)** to each end (±600) → the feed moves that far and
 stays on screen. Set **Text alignment** and **Icon side** to Right → each line and the icon flip.
-Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result:
+Fail: a slot that puts the feed off screen, or a nudge that does not move it. Result: owner reported pass (2026-12-25)
 
 **TOAST-7. Unlock, drag and lock.** Client: both. Press **Unlock** in the header (the band's one row: Feed, New feed, Test feed, Unlock, Reset feed…; F32) → the feed shows a drag
 handle naming it, as wide as its toasts, on the side the feed grows away from (growing up: below the
@@ -3053,12 +3054,12 @@ Drag the feed across the screen, to the far side and right next to another feed,
 the Slot and nudge rows show the new place. `/reload` → it is still there. `/lh toast unlock`,
 `/lh toast lock` (and the other order, `/lh unlock toast`, `/lh lock toast`; F29) do the same to every enabled feed and leave the History
 window's lock alone; `/lh unlock` still frees the windows only (F12). Fail: the place not kept, a
-snap back, or a handle left behind. Result:
+snap back, or a handle left behind. Result: owner reported pass (2026-12-25)
 
 **TOAST-8. Pin on hover.** Client: both. With three cards showing, hover one → no card fades or
 moves while the pointer is on the feed, and a gain looted meanwhile appears only after you move away.
 Turn **Pin a row while hovered** off → only the hovered card stops fading. Fail: a card moving or
-fading under the pointer with pin on. Result:
+fading under the pointer with pin on. Result: owner reported pass (2026-12-25)
 
 **TOAST-9. Combat: hold, click-through and the lock.** Client: both. Turn **Show in combat** off,
 fight two creatures and loot the first while the second is still on you → nothing shows until combat
@@ -3067,13 +3068,13 @@ through the feed onto the world; out of combat the cards take clicks again. Unlo
 → it locks again by itself; do the same with every feed turned off (unlock one on General to place it)
 → it still locks at the pull. During `/lh sim start loot`, pull a dummy → the session stops and the feeds
 lock and hold as without it. Fail: a card during combat with Show in combat off, or an unlocked feed
-in combat. Result:
+in combat. Result: owner reported pass (2026-12-25)
 
 **TOAST-10. Clicks.** Client: both. Shift-click an item card → the link goes into the chat box;
 shift-click a currency card → the currency link. Ctrl-click a gear card → the dressing room opens.
 Right-click a card → it goes. Plain-click an item card → the History window opens on the History tab
 with the item's name in Search; on a money card Search reads Gold. Plain-click an experience or
-skill-up card → nothing. Fail: any of these doing something else. Result:
+skill-up card → nothing. Fail: any of these doing something else. Result: owner reported pass (2026-12-25)
 
 **TOAST-11. The detail lines.** Client: both. On an item card: the bag, bank and (Retail) warband
 bank marks with counts, the source tag on the right, the item level badge on gear, and the value line:
@@ -3081,7 +3082,7 @@ step **Prices** through None, Vendor, AH, Vendor + AH and Highest (AH needs a pr
 **Items** off → **Prices** stays on the tab, grayed (its tooltip says *Needs Items.*). Loot a
 currency near its cap → its count reads `have / max` in the skin's warning color from 70% and its bad color from 90%. Turn
 **Counts**, **Source tag** and **Item level badge** off → each part goes. Fail: a price on None, or a
-part that stays after its switch goes off. Result:
+part that stays after its switch goes off. Result: owner reported pass (2026-12-25)
 
 **TOAST-12. Upgrades, highlights and sounds.** Client: both. Loot a piece of your armor type above
 what you wear in its slot → a green arrow line `+N over equipped` and a glow. A mount, a legendary and
@@ -3090,7 +3091,7 @@ turn **Upgrades** off → its **Sound** row stays, grayed. Loot an item that tea
 card never says *New look* or *New source*; the appearance has its own card, which glows only when the look
 is new to your collection (#43, F42).
 Fail: an upgrade line for armor you cannot wear, a glow with the switch off, or a sound played twice for
-one card. Result:
+one card. Result: owner reported pass (2026-12-25)
 
 **TOAST-13. Every style override, and Reset style to skin, under three skins.** Client: both. Under
 Ka0s Default, WoW Forever and High Contrast in turn: the feed first wears the skin. Then on Style turn
@@ -3099,7 +3100,7 @@ each **Use the skin's** box off and change the background (solid, gradient, text
 size rows, and the three kind colors → each card shows each change. Press **Reset style to skin** →
 every card wears the skin again and the picks stay stored. Switch the skin with cards showing → they
 repaint at once. Fail: an override not drawn, a skin switch not repainting, or Reset changing a pick.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **TOAST-14. Motion.** Client: both. Step **Enter** through None, Fade and the four slides, with
 **Enter time (seconds)**, **Hold (seconds)** and **Exit time (seconds)** changed → each card enters,
@@ -3108,7 +3109,7 @@ way the feed grows (F14). Step **Exit** through None, Fade and the four slides w
 each card's hold, 1 px tall, and the cards touch (#50 F74: **Height (px)** defaults to 1; **Gap
 between toasts (px)** defaults to 0 since the owner's 2026-12-07 call, 1 from #50 F73); turn it off → the bar goes. Set **Gap between toasts (px)** to 0 and to 24 → the
 cards touch, then spread (F15). Turn **Slide rows smoothly when
-they move** off → cards jump to their new place. Fail: a setting with no effect. Result:
+they move** off → cards jump to their new place. Fail: a setting with no effect. Result: owner reported pass (2026-12-25)
 
 **TOAST-15. Hiding Blizzard's alerts.** Client: both. With the Loot feed on, take a reward the game
 shows its own loot pop-up for (a dungeon's end reward, a bonus roll, a world quest's money) → the
@@ -3130,7 +3131,7 @@ samples at once (#43, the owner's follow-up to F41); loot one thing → one live
 second waits (live gains keep the cap). Untick it, or
 pull a dummy → the samples and the strip go, and loot shows one card at a time again. Fail: samples on a
 disabled feed, a sample missing under a low Shown at once, live cards past the cap, or samples left after
-test mode ends. Result:
+test mode ends. Result: owner reported pass (2026-12-25)
 
 **TOAST-17. The feed acts.** Client: both. Pick the Third feed in the Feed bar with it off and press
 **Test feed** → one sample card per kind shows, then fades, each drawn as test mode draws it (F37). With
@@ -3141,7 +3142,7 @@ keep the cap); once they have all faded, loot two things → only one card shows
 turns on and is picked; with all three on it prints *All three feeds are on.* Change a few of a feed's
 rows and press **Reset feed…**, then confirm → only that feed's rows are back to their defaults. Fail:
 Test refused on a disabled feed, a kind missing or doubled, live cards past the cap beside the test
-cards, the cap left lifted after the test cards fade, or Reset feed touching another feed. Result:
+cards, the cap left lifted after the test cards fade, or Reset feed touching another feed. Result: owner reported pass (2026-12-25)
 
 **TOAST-18. The simulator's toasts.** Client: both. `/lh sim start loot` → the simulated loot toasts
 through the same cards, each title led by **SIM** (no feed wears a strip since LibKa0s#135 RV130-SF-1);
@@ -3151,24 +3152,24 @@ a feed strip. Result: pass (owner-marked 2026-12-16)
 
 **TOAST-19. Disabled means no toasts.** Client: both. `/lh disable`, then loot → no card, and the
 Toasts page draws its disabled notice above the rows. `/lh enable` → the next loot toasts. Fail: a card
-while disabled. Result:
+while disabled. Result: owner reported pass (2026-12-25)
 
 **TOAST-20. Without the Feed major.** Client: both. Remove the four `Feed*.lua` lines from
 `libs/LibKa0s/LibKa0s.xml` and `/reload`; put them back and `/reload` when done → no Lua error, no card
 for any gain, History still records, and the Toasts page still reads and writes its settings. Fail: a
-Lua error or a recording change. Result:
+Lua error or a recording change. Result: owner reported pass (2026-12-25)
 
 **TOAST-21. Retail skill-ups on an expansion line.** Client: Retail. Raise a current expansion's
 profession a rank → a skill-up card with the right rank. Run `/lh probe start` and read
 `start.skills.professions` for that profession's line. Fail: no card, or a rank that is not the
-profession's. Result:
+profession's. Result: owner reported pass (2026-12-25)
 
 **TOAST-22. The level-ups.** Client: both. On a character a few hundred XP from a new level, turn in a
 quest that dings it, then kill a creature within three seconds → one XP card reading *Level N* with
 the summed XP, never a percent line, and never a second card worth most of a level. On a character one
 level from the top, ding the top level → its XP card shows. With a sim session running, gain real XP →
 the session stops and the XP card still shows. Fail: no card for the ding to the top, a merged card
-that lost *Level N*, or a gain counted twice. Result:
+that lost *Level N*, or a gain counted twice. Result: owner reported pass (2026-12-25)
 
 **TOAST-23. The hover tooltip.** Client: both. Loot an item, hover its card → the feed holds (Pin on)
 and the item's tooltip opens beside the feed, on the side away from the screen edge, with the
@@ -3194,7 +3195,7 @@ unchanged. **Edge** Top → the bar runs along the top; **Side** From the right 
 strip spans the full width behind the bar; untick its **Use the skin's color** and pick a color →
 the track takes it. Untick **Countdown timer bar** → the bar and track go, and the Shape rows gray.
 Fail: a setting with no effect, a Bar opacity ignored under the skin's or the class color, a toast that
-changes size, or a track left without the bar. Result:
+changes size, or a track left without the bar. Result: owner reported pass (2026-12-25)
 
 **TOAST-25. The Layout editor (F20, F27; round 2's F33, F34, F36, F37; amended by #51 F81).** Client: both. Settings >
 Toasts, pick the Loot feed, open **Layout** (second on the strip), test mode up so a sample of each type
@@ -3262,7 +3263,7 @@ alignment** Right on General → still no icon, the text reaching the right edge
 Use the skin's color on and the border off the skin → the icon edges take the new skin's icon border
 color. Press **Reset style to skin** → the icon follows the skin again. Fail: an icon that ignores a
 setting, a blank square where an icon should be, a gap left where the icon was with Show icon off, or a
-Lua error. Result:
+Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-27. The corner count (#43, F45).** Client: both. Test mode up, the Loot feed's item toast with a
 count (*x3*): the count sits at the toast's top-right text edge, right-aligned with Rows 2 and 3's
@@ -3270,7 +3271,7 @@ right parts (the source tag), not straight after the name. Loot an item with a l
 ends in an ellipsis before the count and never runs under it. Set **Text alignment** Right → the count
 moves to the top-left text edge and the name right-aligns after it. Set **Icon side** Right → the count
 keeps clear of the icon. Fail: a count after the name, a name drawn under the count, or a count over the
-icon. Result:
+icon. Result: owner reported pass (2026-12-25)
 
 **TOAST-28. The Layout tab's Icon picker and the bare preview (#43, F46, F49).** Client: both. Settings >
 Toasts, pick the Loot feed, open **Layout**, test mode up. On **Item** and **Currency** there is no Icon
@@ -3311,7 +3312,7 @@ and the AH price right, and the Layout tab lists **Vendor price** in row 2 left 
 A feed on **Vendor**, **AH** or **Highest** that never had its Item layout edited still shows its one
 price in row 2 left after the login, and its Layout tab lists **Price** there (F54+).
 `/lh debug on` before the login prints `[Migrate] v18 -> v19`. Fail: an AH price drawn in a right slot
-the layout leaves empty, a toast that changed on the migrated profile, or a Lua error. Result:
+the layout leaves empty, a toast that changed on the migrated profile, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-30. The toasts draw above the windows (#45, F57).** Client: both. Open the History window
 (`/lh`) and drag it over the Loot feed's spot, then open the Farm session panel and a farm session's
@@ -3320,7 +3321,7 @@ top of the History window and the farm windows, and a click on a window does not
 `/dump LootHistoryToastFeed_main:GetFrameStrata()` → `DIALOG`. Open the Export modal and a StaticPopup
 confirmation (the General settings page's **Defaults** button, left unanswered) over a toast →
 each still reads and takes its clicks; note which draws on top (the toasts are not toplevel). Fail: a
-toast under the History or a farm window, a toast hiding a popup's buttons, or a Lua error. Result:
+toast under the History or a farm window, a toast hiding a popup's buttons, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-31. A layout customized before #51 keeps its old bottom row (#51, F81).** Client: both. On a
 build before #51, on the Loot feed's **Item** layout, put **Source** in that build's *Row 2 left*, and
@@ -3330,7 +3331,7 @@ Toasts > Layout on **Item** names the slots *Row 1 left* to *Row 3 right*, with 
 left lists Source then Bind type, Row 3 right lists AH price once, and the test-mode item toast draws
 them so. Switch to the second profile → XP's Row 3 left lists Rested. `/reload` → nothing moves again.
 Fail: an element lost, one listed twice in a slot, one on the other side, a fourth row drawn, a move on
-the second login, or a Lua error. Result:
+the second login, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-32. Each type's elements after the review; a layout holding a dropped one (#51, F82).** Client:
 both. On a build before #51, on the Loot feed: put **Count** in Item's *Row 2 left* beside **Held by
@@ -3352,7 +3353,7 @@ draw nothing. Set the Loot feed's **Prices** to None → no price, vendor price 
 glow. On **WoW Forever** a warbound item's **Bind type** reads the account words (*Account Bound*), and
 Reputation's Add element offers no **Warband**. Fail: an element lost or doubled by the update, a dropped
 element still offered, an ordinary faction with no progress, a farm element drawing with no session, a
-price under None, Warband offered on Forever, or a Lua error. Result:
+price under None, Warband offered on Forever, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-33. The element changes (#52, F88-F93).** Client: both. Settings > Toasts > Layout, the Item
 type, Row 1 left: the list reads *Item - Name* and *Item - Upgrade short*, the drag ghost and the
@@ -3395,7 +3396,7 @@ XP toast slot that holds XP at level; ...*, the acronyms kept. Type `a|b {value}
 `Total: {value}` again, Money as kept. `/reload` → every saved template and format is still drawn.
 Fail: a write per keystroke, a refused template saved or the toast going blank, an insert away from the
 cursor, a format on the wrong element (Money as on a count, Numbers as on money), the template changing
-another feed, or a Lua error. Result:
+another feed, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-35. The slot string (#52, F86).** Client: both. Settings > Toasts > Layout, the Item type, Row 3
 left (the default holds Vendor price alone, PL1): add **Upgrade full** and pick the **Dot** separator →
@@ -3433,7 +3434,7 @@ from its end, worded ones included, never splitting *Farm:* from its value. Then
 layouts (**Reset <type> layout**). Optional, on a test profile: in the SavedVariables put a template
 `{nope}` into a layout's `fmt` and log in → that element draws its shipped wording and no error shows.
 Fail: words with no value, a fifth Text element, a piece cut between its words and its value, a stored
-bad template drawing blank or raising, or a Lua error. Result:
+bad template drawing blank or raising, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **TOAST-37. The highlight glow is a thin, soft line (plan 2026-12-07 H1).** Client: both. With Upgrades
 and New appearances on in Behavior › Highlights, `/lh toast test` → the upgrade sample and the
@@ -3496,7 +3497,7 @@ tooltip says it never goes below 8%. `/lh toast test` → no gray rim around any
 count icon. Set Zoom to 20% → the icons zoom in; drag the slider all the way left → 8%, not 0. A
 profile that had Zoom at 7% or lower reads 8% on the slider and draws at 8%. Fail: a slider that goes
 below 8%, a gray rim on an icon, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **TOAST-43. The toast layout element list drags as before on the pooled list (LibKa0s#161, IR-R-LootHistory).**
 Client: both, run on each. `/lh config` → Toasts → **Layout** → pick the title's left slot → each
@@ -3504,7 +3505,7 @@ element row has its handle and remove mark. Drag the last element to the top →
 Remove one → the list shortens by one row; Add element puts it back at the end. Pick another slot and
 another toast type, then come back → each list shows its own elements, no row left over from the last
 one. Fail: a leftover or doubled row, a drag that does not stick, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 ## Toast presets
 
@@ -3524,7 +3525,7 @@ profile's feeds), its description, *Replaces your feeds' whole setup, look inclu
 off**, **Apply** in the primary color and **Not now**, and the footer *Change it later on Toasts >
 Presets.* It sits centered across, three quarters of the way up the screen, above the settings panel;
 drag it by its body → it moves. No skin picker shows while it is up. Fail: the skin picker over it or
-instead of it, a clipped line, or a Lua error. Result:
+instead of it, a clipped line, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-2. A pick previews; Not now puts it back, the close mark and Escape apply Simple on a new profile (F62, PF-PR-LH).** Client: both. On
 `PresetA` with the picker up, pick **Expert - 3 feeds** → the sample toasts appear on three feeds at
@@ -3537,19 +3538,19 @@ the close mark and with Escape → the preview goes, test mode is off and the fe
 then the feeds become **Simple**'s one feed and chat reads `[LH] Toast preset applied: Simple.` (a new
 profile closed with no choice gets the simplest preset, PF-PR-LH; Not now keeps what it found). Fail: a
 preview left on screen, test mode or an unlock left behind, the close leaving Advanced's two feeds, the
-picker offered again after the close, or a Lua error. Result:
+picker offered again after the close, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-3. The first-run Apply keeps the pick, asks nothing (F62).** Client: both. New profile
 `PresetC`, pick **Expert**, press **Apply** → no confirm, the window closes, chat reads `[LH] Toast
 preset applied: Expert.`, test mode is off, the three feeds stay where the preview put them, and the
 skin picker shows next. `/reload` → no preset picker, and Settings > Toasts shows the Wallet (the third
-feed) on, bottom right. Fail: a confirm, a preview undone, or a Lua error. Result:
+feed) on, bottom right. Fail: a confirm, a preview undone, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-4. An upgrade never offers it (F62, v20).** Client: both. On an account last run on a build
 before #46 (schema v19), log in on this build → no preset picker on any profile, the skin picker as
 before (when due). `/lh debug on` before the login prints `[Migrate] v19 -> v20`. A brand-new install
 (no SavedVariables) shows the preset picker at the first login, then the skin picker after it. Fail: the
-picker on an existing profile, or a Lua error. Result:
+picker on an existing profile, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-5. On demand: `/lh toast preset` with no name (F62, F63).** Client: both. On `Default`,
 `/lh toast preset` → the picker opens whatever its key says, without *The skin picker opens next.* when
@@ -3558,7 +3559,7 @@ again, and the confirm asks whether to apply the Intermediate toast preset, sayi
 feeds' whole setup, look included (#50 F76).
 **Cancel** → your feeds stay; repeat and **Apply** → the preset is applied. In combat (a target dummy),
 `/lh toast preset` → `[LH] The toast preset picker cannot open in combat.` and no window. Fail: an
-apply without the confirm, the preview left under the confirm, or a Lua error. Result:
+apply without the confirm, the preview left under the confirm, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-6. Combat, the gear, the stand-down and a profile switch (F62).** Client: both. (a) Make
 profile `PresetD` in combat on a target dummy (Settings > Profiles opens out of combat; enter combat
@@ -3573,7 +3574,7 @@ the picker up and a preset picked, `/lh disable` → the window closes and the p
 picked, `/lh profile Default` → `Default`'s feeds are its own, and switching back to `PresetE` shows
 its feeds as they were before the pick, with the picker offered again. Fail: a skin picker over the
 settings panel, the gear leaving Advanced's two feeds, a preview saved into a profile, the picker marked seen by a stand-down or a switch, or a
-Lua error. Result:
+Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-7. `/lh toast preset <name>` and its alias ask first (F63).** Client: both. On `Default`,
 `/lh toast preset expert` → a confirm asks whether to apply the Expert toast preset, saying it replaces
@@ -3582,7 +3583,7 @@ screen has moved yet. **Cancel** → nothing changes. Repeat and **Apply** → c
 Expert.` and three feeds are on. `/lh preset toast SIMPLE` → the same confirm for Simple (any case).
 `/lh toast preset bogus` → one line naming the four presets, and no confirm. `/lh preset` alone → `[LH]
 Usage: /lh preset toast [name]`. `/lh help` lists `preset`. Fail: an apply without the confirm, a confirm
-that says the look is kept, or a Lua error. Result:
+that says the look is kept, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-8. The Toasts page's Presets tab (#47).** Client: both. `/lh toast preset advanced` and
 Apply, then Settings > Toasts → the strip reads General, **Presets**, Layout, Style, Motion, Countdown,
@@ -3604,7 +3605,7 @@ blank and What it sets reads *Pick a preset to see what it sets.*; **Apply prese
 `[LH] Pick a toast preset first.` and no confirm. `/lh disable` → the tab grays its controls under the
 disabled notice, and a pick or a press prints the disabled line; `/lh enable`. Fail: a Presets row still
 on General, the tab anywhere but second, an apply without the confirm, Cancel ending the preview, a
-clipped button, or a Lua error. Result:
+clipped button, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-9. Each preset places the feeds as the spec says (F61).** Client: both. On a test profile
 `PresetF`, apply each preset in turn with `/lh toast preset <name>` and then `/lh test`, and note the
@@ -3618,7 +3619,7 @@ most; widen Loot on its General tab and apply Expert again → Loot is back to i
 Wallet sits just left of it, as before (#50 F76: the apply resets Loot first). After each, a style change
 you made beforehand (a font size, a background color) is gone: every feed wears its default look. Fail: a
 feed in the wrong place or showing the wrong kinds, the Wallet overlapping Loot, a look kept, or a Lua
-error. Result:
+error. Result: owner reported pass (2026-12-25)
 
 **PRESET-10. The presets on WoW Forever (F61, F63).** Client: WoW Forever. Repeat PRESET-7 with
 `expert` and PRESET-8's tab → the same confirm, the same four presets, the same apply line, and What it
@@ -3626,7 +3627,7 @@ sets names only the kinds this client's Toasts page offers (`C.FEATURE.toastAppe
 **Advanced** and **Expert** → the feeds sit where PRESET-9 says, and no appearance toast shows (the
 kind is masked on this client by the feature gate, as before the presets). A brand-new install on WoW Forever shows the first-run preset picker
 before the skin picker, as PRESET-1. Fail: an appearance toast, a missing preset, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **PRESET-11. Leaving the Presets tab puts the feeds back (#47).** Client: both. On `Default` with your
 own feeds (note where they sit), test mode off and every feed locked, open Settings > Toasts > Presets.
@@ -3637,7 +3638,7 @@ are back, the samples go and the status line reads *Pick a preset…*. (b) Pick 
 feeds are back. (e) Turn test mode on (`/lh test`) and unlock Loot (`/lh toast unlock`) first, pick
 **Expert**, then **Stop preview** → your feeds are back with test mode still on and Loot still unlocked;
 `/lh test` and `/lh toast lock` to put them back. Fail: a preview left on screen after any leave, a test
-mode or lock not as it was found, or a Lua error. Result:
+mode or lock not as it was found, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-12. The tab's preview against a profile switch, the stand-down, the picker and the slash verb
 (#47).** Client: both. Open Settings > Toasts > Presets on `Default` each time and pick **Expert** first.
@@ -3649,7 +3650,7 @@ Settings) → the tab's preview ends first and your feeds are back; pick **Simpl
 own feeds, not Simple. (d) `/lh toast preset simple` and **Apply** in the confirm → Simple is kept, the
 samples go (test mode as you had it) and the tab's status line reads *Pick a preset…*; leaving the tab
 keeps Simple. Fail: a preview saved into a profile, both the picker and the tab previewing, a slash apply
-undone by leaving the tab, or a Lua error. Result:
+undone by leaving the tab, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **PRESET-14. Each preset's own toast layouts (#51, F83; PL1, the owner's SmokeTest1).** Client: both. On
 a test profile `PresetL`, `/lh toast preset simple` and accept → `/lh toast test`: the item toast reads
@@ -3713,63 +3714,63 @@ Kill and loot a mob → the boxes, the numbers and *Mobs looted* / *Items looted
 pause` → a yellow *Paused: manual* badge, the boxes dim, the tables stay (#50 F72), the clock stops, and a loot now changes nothing.
 `/lh farm resume` → the clock runs on from where it stopped. `/lh farm finish` → `farm session
 finished: <zone>, <value> in <time>.` and the summary opens, its numbers matching the panel's last
-ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result:
+ones. Fail: a gain counted while paused, a clock that counted the pause, or no summary. Result: owner reported pass (2026-12-25)
 
 **FARM-2. AFK pauses and resumes.** Client: both. With a session running, type `/afk` → *Paused: AFK*
 at once. `/afk` again → it runs. Turn **Pause when AFK** off and go AFK → the clock keeps running.
-Fail: no pause with the box on, or a pause with it off. Result:
+Fail: no pause with the box on, or a pause with it off. Result: owner reported pass (2026-12-25)
 
 **FARM-3. Idle for a minute.** Client: both. Set **Pause after idle** to 1, start a session, loot once,
 then stand still for about 90 seconds → *Paused: idle 1 min*, and the elapsed clock reads about the
 time of that loot, not the minute after it. Loot again → the clock runs again on its own. Fail: idle
-seconds left on the clock, or a manual Resume needed. Result:
+seconds left on the clock, or a manual Resume needed. Result: owner reported pass (2026-12-25)
 
 **FARM-4. `/reload` keeps the session.** Client: both. With a session running and some loot in it,
 `/reload` → the panel comes back with the same numbers, running, and the elapsed clock does not
 count the loading screen. Repeat paused → it comes back paused. Fail: a finished or lost session, or
-the reload's seconds on the clock. Result:
+the reload's seconds on the clock. Result: owner reported pass (2026-12-25)
 
 **FARM-5. `/logout` finishes it.** Client: Retail (WoW Forever is FOREVER-22). With a session running
 and some loot, `/logout` and wait out the countdown, then log back in → no open session; the Farm tab
 and the sessions list show it, finished. The game menu's Log Out → the same. Fail: a session that
-comes back running. Result:
+comes back running. Result: owner reported pass (2026-12-25)
 
 **FARM-6. A canceled `/camp` keeps it.** Client: both. With a session running, `/camp`, then move to
 cancel the countdown, then `/reload` → the session is still open and running. Fail: a session
-finished by the canceled logout. Result:
+finished by the canceled logout. Result: owner reported pass (2026-12-25)
 
 **FARM-7. Alt-F4 and a disconnect resume within 30 minutes.** Client: both. With a session running and
 some loot, close the client with Alt-F4 and log back in within a few minutes → the session is open
 and running again, and the minutes away are not on the clock. Repeat with a disconnect (pull the
 network) → the same. Repeat Alt-F4 and stay away more than 30 minutes → at login the chat says
 `farm session from <day> was left open; it has been finished and saved.`, and it is in the saved
-list ending when you left. Fail: a session resumed after 30 minutes, or one lost. Result:
+list ending when you left. Fail: a session resumed after 30 minutes, or one lost. Result: owner reported pass (2026-12-25)
 
 **FARM-8. Gathering herbs and ore.** Client: both. With a session running, gather an herb and mine an
 ore node → *Nodes gathered* rises by one per node (a node that takes several taps counts each tap),
 and History records the herbs and ore with the source **Gathering**, not Container. Skin a corpse you
 looted → *Mobs looted* does not rise. On WoW Forever, also confirm the Herb Gathering and Mining casts
 are recognized (the source reads Gathering). Fail: Container on a node, or a skinned corpse counted
-again. Result:
+again. Result: owner reported pass (2026-12-25)
 
 **FARM-9. Fishing.** Client: both. With a session running, catch three fish → *Fish caught* reads 3 and
-the catches count as items. Fail: a catch not counted, or counted twice. Result:
+the catches count as items. Fail: a catch not counted, or counted twice. Result: owner reported pass (2026-12-25)
 
 **FARM-10. AoE loot of three corpses.** Client: Retail. With a session running and AoE looting on,
 kill three mobs together and loot one of them (the window holds all three corpses' loot) → *Mobs
-looted* rises by 3. Fail: 1, or more than 3. Result:
+looted* rises by 3. Fail: 1, or more than 3. Result: owner reported pass (2026-12-25)
 
 **FARM-11. Chests and bag containers.** Client: both. With a session running, open a chest in the world
 and then a lootable bag item (a lockbox or a satchel) → *Containers opened* rises by one each, never
-two for the bag item. Fail: a container missed or counted twice. Result:
+two for the bag item. Fail: a container missed or counted twice. Result: owner reported pass (2026-12-25)
 
 **FARM-12. A repair is a cost.** Client: both. With a session running and gear damaged, repair at a
 vendor → the panel's *Costs* row shows the repair, and with the HUD on **Net** both boxes fall by it. On Retail, a repair paid from the warband bank is not counted. Fail: no cost, the
-cost counted twice, or a warband repair counted. Result:
+cost counted twice, or a warband repair counted. Result: owner reported pass (2026-12-25)
 
 **FARM-13. Costs need ledger capture.** Client: both. Turn **Track holdings and losses** off and start a
 session → the *Costs* line reads `n/a (needs ledger capture)`, dimmed, and net equals gross. Turn it
-back on. Fail: a cost of 0 shown as if counted. Result:
+back on. Fail: a cost of 0 shown as if counted. Result: owner reported pass (2026-12-25)
 
 **FARM-14. Panel minimize, lock and visibility.** Client: both. The title reads the stopwatch, then
 **Farm session**. Click the panel's minimize mark (the shrink arrows) → it shrinks to the HUD and the action row
@@ -3779,36 +3780,36 @@ and the choice survives `/reload`. No rule is drawn above the action buttons, an
 above and below. Tick **Lock frame** (Master controls) → the panel's lock
 mark shows locked and its title will not drag. Set General visibility to *Out of combat* and pull a
 mob → the panel hides, and comes back when combat ends. Let a session auto-pause (stand still past the idle setting) → the hint *The clock is stopped. Your next gain or Resume starts it again.* fits on its one line, with no ellipsis (#50 F72). Untick **Lock frame**, then click the panel's own lock mark (or `/lh farm lock`, or `/lh lock farm`) → the panel will not drag while the History window still does, and **Lock the farm panel** on the Farm page is ticked; `/lh farm unlock` frees it (F30). `/lh farm test` (or `/lh test farm`) with no session → the panel opens on the running sample, the History window's test mode stays off; again → it closes. `/lh tooltip test` (or `/lh test tooltip`) → the placeholder holdings tooltip alone; pull a mob → it goes (F29). Fail: a lost minimize, a drag while locked,
-or a panel left up in combat. Result:
+or a panel left up in combat. Result: owner reported pass (2026-12-25)
 
 **FARM-15. Where the farm windows' tooltips open.** Client: both. Hover a panel button, a sessions-list
 row (open the list with the panel's Sessions button), a Details tab and a Farm tab row → each tooltip
 opens beside its own window, and the panel's and the docked list's tooltips open outside the pair,
 never over the other half or at the pointer. Fail: a tooltip at the pointer or covering the list.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-16. Details resize and the Log.** Client: both. Click the panel's **Details** → six tabs: Items,
 Money, Currencies, Costs, Activity, Log. Drag the corner grip → the lists relayout as it moves and the
 size survives `/reload`. On a session past 2,000 log lines the Log tab reads *Showing the most recent
-2,000 lines.* Fail: a tab missing, a size lost, or a stutter while dragging. Result:
+2,000 lines.* Fail: a tab missing, a size lost, or a stutter while dragging. Result: owner reported pass (2026-12-25)
 
 **FARM-17. The key bindings.** Client: both. Options › Keybindings › Ka0s Loot History shows **Show
 window**, **Toggle farm session** and **Start or finish farm session**. Bind the last two → the first
 shows and hides the panel; the second starts a session, and pressed again finishes it and opens the
 summary. While the addon is disabled each prints the disabled line and does nothing. Fail: a missing
-row, or a binding that runs twice. Result:
+row, or a binding that runs twice. Result: owner reported pass (2026-12-25)
 
 **FARM-18. The launcher entry and the History mark.** Client: both. Right-click the minimap button →
 the menu has **Farm session** after the built-ins, checked while the panel shows; it toggles the panel.
 The History window's title bar has the stopwatch mark first; hover it → `Farm session: shows or
-hides the panel.`, and clicking it toggles the panel. Fail: a missing entry or mark. Result:
+hides the panel.`, and clicking it toggles the panel. Fail: a missing entry or mark. Result: owner reported pass (2026-12-25)
 
 **FARM-19. The Farm tab and the sessions list.** Client: both. Finish two sessions in the same zone
 and subzone (#51 F80, FARM-39) → the History window's **Farm** tab lists them newest first, with a star
 on the better one per hour.
 Click the Measure button beside the tab's title to cycle Money, Vendor and AH → the Total and
 Gross/h columns follow. Click a row → its summary; double-click → its Details. Right-click → Rename and Delete, each through its pop-up; a rename shows in the sessions
-list too. Fail: a missing star, a lost rename, or a delete with no confirm. Result:
+list too. Fail: a missing star, a lost rename, or a delete with no confirm. Result: owner reported pass (2026-12-25)
 
 **FARM-20. Test mode and the simulator's strips.** Client: both. `/lh test` → the Farm tab lists six
 sample sessions over the sample characters with an amber strip on the History window; Rename on one
@@ -3818,7 +3819,7 @@ again closes it. With your own session open, the panel shows yours and no strip.
 `/lh farm start` → the panel wears the cyan *Sim mode* strip (the minimized panel a title badge), and
 the session tallies the simulated loot. `/lh sim stop` → that session is gone, and your real session
 (if one was open) is untouched. Fail: a sample over your own session, a sample left after test mode, or a sim session left behind.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-21. The instance offer starts a session.** Client: both. With no session open and the Farm
 page's **Instances** switches on, enter a dungeon (a follower dungeon or a normal one) → about two
@@ -3834,14 +3835,14 @@ another and press the close mark → each closes it as **Not now**. Press Alt-Z 
 with the UI and is back (still unanswered) on Alt-Z again. Pull a mob as you zone in → it still opens
 in combat, with no Lua error. Fail: a stock Blizzard pop-up, no window, a session started without
 one, a window in the open world, the gear or Escape leaving the instance unanswered, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-22. End and start new, and Keep current.** Client: both. Start a session in the open world and
 loot something, then enter a dungeon → the offer window reads *You entered <dungeon>. End the current farm
 session and start a new one?* with **End and start new** and **Keep current**. **End and start new** →
 the finish line and the summary of the first session, then `farm session started.` for a new one.
 Repeat with a paused session and press **Keep current** → the session is still open and still paused.
-Fail: the first session lost or discarded with loot in it, or a second offer. Result:
+Fail: the first session lost or discarded with loot in it, or a second offer. Result: owner reported pass (2026-12-25)
 
 **FARM-23. No nagging, and leaving hides it.** Client: both. In a dungeon, answer **Not now**. Die and
 run back, `/reload`, leave and come back in → no offer each time. Enter a different instance (a
@@ -3850,7 +3851,7 @@ answering → the window closes as you load out, and coming back in asks again. 
 a dungeon, enter a different instance and walk out of its offer unanswered, then go back into the
 first dungeon → it asks again. With the Start offer up, start a session from the panel or `/lh farm
 start` → the window closes. Fail: an offer on a run-back or a reload, one left open outside the
-instance, or a Start session button left up that does nothing. Result:
+instance, or a Start session button left up that does nothing. Result: owner reported pass (2026-12-25)
 
 **FARM-24. The Instances switches.** Client: both. On Farm → General three headings show, each once:
 **Session** (Pause when AFK | Pause after idle, then Sessions kept per character), **Farm panel** (Show
@@ -3871,7 +3872,7 @@ ranked lists in gold, silver and copper too (#46 F64, FARM-35), an empty amount 
 draws larger coins than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
 icons, and an item toast's vendor and AH prices too. The chat lines (`/lh farm`, the finish line) and
 the CSV exports still write `Ng Ns Nc` letters. On WoW Forever the same icons show. Fail: a letter
-form in a window or toast, a blank or green-box icon, or icons in a chat line. Result:
+form in a window or toast, a blank or green-box icon, or icons in a chat line. Result: owner reported pass (2026-12-25)
 
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
@@ -3881,14 +3882,14 @@ rows: Elapsed and Mobs, then Items and XP (#50 F71). The Vendor value box equals
 (Value / Total / Per hour) and **Activity** (Source / Count, two pairs a row) each have a gold heading
 with a rule, column headers and every second row shaded; there is no **Gold per hour** table (#50 F70). At the panel's width nothing is cut off or overlaps (a long zone name ends in an
 ellipsis before the badge). Fail: a box without the money looted, a Session label cut off, a table without headers, or text
-drawn over another. Result:
+drawn over another. Result: owner reported pass (2026-12-25)
 
 **FARM-27. Gross / Net (F2, F3).** Client: both. With a repair or a vendor buy in the session, click
 **Net** on the HUD → it reads pressed, both boxes fall by the Costs total, and Settings › Farm ›
 General › **Show in the HUD** reads Net; set it back to Gross there → the HUD switch follows. Open the
 Sessions list → its totals and rates follow the same choice. The page has no **Headline value** row.
 After the update a profile that had **Headline** on Net opens on Net. Fail: one box moving and not the
-other, the setting and the switch disagreeing, or Headline value still on the page. Result:
+other, the setting and the switch disagreeing, or Headline value still on the page. Result: owner reported pass (2026-12-25)
 
 **FARM-28. The state colors (F6; amended by #51 F78).** Client: both. With no session, the History
 window's farm mark (beside its lock) is white. Start → it and the panel's badge turn green.
@@ -3898,13 +3899,13 @@ muted gray; close the summary → white. The History window's farm mark shows th
 stopwatch's own color, with no square (#45 F50, FARM-33). The farm panel's own title stopwatch stays
 in the header icons' color through every state (FARM-38). Switch the skin (Settings › Appearance) → the colors
 follow the new skin's palette. Fail: the History mark or the badge left in its old color after a state
-change. Result:
+change. Result: owner reported pass (2026-12-25)
 
 **FARM-29. Details is a toggle (F5).** Client: both. With a session running click the panel's
 **Details** → the Details window opens and the button reads pressed (gold). Click it again → the
 window closes and the button returns to rest. Open Details from a Farm tab row instead → the panel's
 button reads pressed too; close the window with its X → the button returns to rest. Fail: a second
-press that leaves the window open, or a pressed look while the window is closed. Result:
+press that leaves the window open, or a pressed look while the window is closed. Result: owner reported pass (2026-12-25)
 
 **FARM-30. The Details window's tables (F8).** Client: both. With a session that has kills, a
 container, a gathered node, a repair and a vendor buy, open **Details** → on every tab (Items, Money,
@@ -3922,7 +3923,7 @@ Vendor, AH/u and AH, Money's Amount and the Log's Value each show the full `12,3
 `...`, the item names keep a readable column, and all six tabs fit the strip. A width saved by an
 older build under 760 px comes back at 760. Fail: a header or cell cut off at the right edge, a money
 value ending in `...` at the smallest width, a tab without shaded rows, or a Source in the plain
-body color. Result:
+body color. Result: owner reported pass (2026-12-25)
 
 **FARM-31. The sessions list and the summary (F9).** Client: both. Finish three sessions, two in
 one zone with a long name and one elsewhere, then open the panel's **Sessions** → a tool row with
@@ -3941,7 +3942,7 @@ footer and not inside it (#46 F65; Discard… in the danger color, #51); all thr
 closes. Finish a session with only coin looted → the
 summary has no Top items table and is shorter. Fail: a line or table drawn outside the summary's
 frame, a button inside the footer or off center, a Discard that deletes without asking, a cut-off zone name in a wide list, a filter that keeps another zone's rows, or a switch
-that does not move the HUD's. Result:
+that does not move the HUD's. Result: owner reported pass (2026-12-25)
 
 **FARM-32. Tooltips across the farm windows (F23).** Client: both. With a session that has items,
 a currency, a repair, a reputation gain and some experience, hover in turn: the panel's Vendor value
@@ -3957,7 +3958,7 @@ History's Farm tab → a row shows the session's name, zone, character, date, ti
 Vendor and AH per hour. Move off each element → its tooltip goes. `/lh disable` with History's Farm
 tab up, hover a row → no tooltip. Fail: an element above with no tooltip, a tooltip at the pointer or
 over the window, one left up after the pointer leaves, or one drawn while the addon is disabled.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-33. The History window's farm mark is the stopwatch tinted in the state color (#45 F50;
 LibKa0s v1.126.0, WidgetsHeader 4's `SetTint`; amended from HB-LH's badge).** Client: both. Open the
@@ -3969,7 +3970,7 @@ closes. The panel's own title stopwatch stays in the header icons' color (FARM-3
 the hover color and its tooltip opens; move off → it returns to the state color at once. Switch the
 skin (Settings › Appearance, Obsidian then Ka0s Default) with a session running → the stopwatch takes
 each skin's green and keeps it. Fail: a filled square behind the stopwatch, the stopwatch left in a
-previous state's color, or the color lost after a hover or a skin switch. Result:
+previous state's color, or the color lost after a hover or a skin switch. Result: owner reported pass (2026-12-25)
 
 **FARM-34. The chips and the action row sit on the panel's edges (#46 F59, F60; #50 F71).** Client: both. Start
 a session → under the two boxes the four chips sit in two rows of two, Elapsed and Mobs, then Items
@@ -3983,7 +3984,7 @@ Details and Sessions split the same row in four; minimize → the row keeps the 
 with no session, Start and Sessions split it. Fail: a chip wider or narrower than the box above it,
 a chip row that stops short of the boxes' edges, the chips back on one row, a button row starting
 further in than the tables or stopping short of the right edge, or a button wider than another.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-35. Gold in gold, silver and copper on every farm screen (#46 F64).** Client: both. Run a
 session past a minute with coin and items looted, then look at the panel's HUD (each box's `/h`
@@ -3995,7 +3996,7 @@ none rounded to whole gold. Run a session that earns over 1,000 gold an hour →
 rates, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
 the windows' default size, and History's window at its minimum width. The Timeline chart's axis labels
 stay whole gold. Fail: a rate or total with only gold, or an ellipsis in a HUD box's rate or in the
-sessions list's or the Farm tab's money columns. Result:
+sessions list's or the Farm tab's money columns. Result: owner reported pass (2026-12-25)
 
 **FARM-36. A pause keeps the panel as it was (#50 F72).** Client: both. Start a session, loot a few
 items and note the panel's height. `/lh farm pause` → the panel stays full: the HUD with its boxes
@@ -4006,7 +4007,7 @@ height you noted. Minimize the panel, then pause → it stays minimized (the HUD
 and resume → still minimized. Go idle until the session pauses itself → the same full view, the hint
 *Your next gain or Resume starts it again.* Fail: a pause collapsing the panel to the HUD, the tables
 gone while paused, a two-button paused row, a hint wrapping onto a second line, or a pause or resume
-expanding a minimized panel. Result:
+expanding a minimized panel. Result: owner reported pass (2026-12-25)
 
 **FARM-37. Test mode fills every farm window (#51 F77).** Client: both. With no session of your own
 and every part of test mode off, `/lh farm test` → `farm test on`, the farm panel opens on the running
@@ -4025,7 +4026,7 @@ History window's Farm tab, each ending the farm part alone. Then `/lh test`, clo
 (History alone ends), close the History window, `/lh test` → `test mode on`, and the History window, the
 farm panel and its list are all back. Fail: a farm window with no sample, a window left on a sample
 after the part ends, a sample in the saved sessions, a farm strip whose **End test** leaves the sample, a player's window closed by test mode, or `/lh test`
-showing no farm window. Result:
+showing no farm window. Result: owner reported pass (2026-12-25)
 
 **FARM-38. The panel's stopwatch keeps one color; a sessions-list row lights on hover (#51 F78,
 F79).** Client: both. Open the farm panel with no session: the stopwatch before **Farm session** is
@@ -4038,7 +4039,7 @@ and goes dark when the pointer leaves; the row's tooltip still opens. Do the sam
 Switch the skin with the list open, then scroll it → the hover takes the new skin's tint. Fail: the
 panel's stopwatch tinted green, yellow, orange or gray by the state, a sessions row with no hover
 light, a light that stays after the pointer leaves, or a hover in another color than the History
-table's. Result:
+table's. Result: owner reported pass (2026-12-25)
 
 **FARM-39. Bests per zone and subzone (#51 F80).** Client: both. Start a session in a named subzone
 (for example Isle of Dorn, Rambleshire), farm there a few minutes, walk into another subzone of the same
@@ -4053,7 +4054,7 @@ hint line reads "marks the best per hour in its zone and subzone". Rename a sess
 empty → it reads `Isle of Dorn - Rambleshire` again. Farm a session mostly in open ground with no
 subzone text → the Zone column reads the zone alone. Fail: the subzone of another zone, the last subzone
 rather than the one with the most time, one star for the whole zone, a pre-#51 session starred against a
-subzoned one, a subzone line in the Details log, or a Lua error. Result:
+subzoned one, a subzone line in the Details log, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **FARM-40. The Farm tab's Insights view (#48).** Client: both. With three or more saved sessions in
 two or more zones (or `/lh farm test`), open History → **Farm** → it opens on **Sessions**, the list as
@@ -4091,7 +4092,7 @@ Vendor, AH/u and AH as `Ng Ns Nc`, each with its Raw copper. All tabs → one bo
 Currencies, Costs, Activity and Log, a costs row negative, a Log money line reading `Ng Ns Nc looted`.
 Export from the **Log** tab while scrolled → the Log list still shows the same lines afterwards. Fail: a
 coin icon in a cell, the button clipped or over a tab, the Log list repainting wrong, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **FARM-43. Fish caught counts every catch (LH-58, LootHistory#58).** Client: both (the owner's 2.0.0
 capture read 2 of 7; which client it was taken on is still to be recorded here). With a session running,
@@ -4403,7 +4404,7 @@ Client: both, run on each. Rename a finished session to a long name (40 characte
 its **Details** and its summary → each title ends in *...* before the minimize, gear and close marks and
 never runs under them; narrow the Details window → the title shortens with it. A short name sits where
 it always did. Fail: a title under a mark, a title on two lines, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 ## Simulator
 
@@ -4538,7 +4539,7 @@ start social` and let it play → the alt mail, the alt trade and the currency t
 `Sampleblade-Samplerealm` (the Character column and the Holdings tab's holders), and those rows read as
 moves to your own alt (Alt mail, Alt trade); the trade with a stranger names `Mockflame-Mockrealm` and
 reads as a plain trade, not an alt move. `/lh sim stop`. Fail: a `Simalt-` or `Stranger-` name, the
-alt's rows read as plain mail or trades, or a Lua error. Result:
+alt's rows read as plain mail or trades, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **SIM-16. Every start shows the step panel (FB2-LH-01; LibKa0s v1.113.0, Sim 5; preview-mode's sim
 start rule, standard v2.120.0).** Client: both. With the sim panel closed and no simulation running,
@@ -4549,7 +4550,7 @@ open; close it and tick **Sim mode** under **Master controls** → it opens; rig
 button and untick **Sim mode**, tick it again → it opens. In combat, `/lh sim start loot` → refused
 (*A simulation cannot start in combat.*) and no panel opens. On WoW Forever run `/lh sim start loot`
 alone. Fail: a start that plays with the panel closed, a refused start that opens it, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 **SIM-17. The craft scenario, the buyback and the loot scenario's new steps (test-sim TS-8, TS-9).**
 Client: both. `/lh sim start craft` → the step panel shows *Gather*, *Craft* and, on Retail, *Mill* and
@@ -5031,30 +5032,30 @@ list shows its info help mark. Result: pass (owner-marked 2026-10-23)
 
 **ICON-7. The History window's lock marks (AF-HDR-LH).** `/lh unlock`, `/lh show` → the padlock left
 of the gear draws open (the catalog's `unlock`); `/lh lock` → it draws closed (`lock`). Fail: an empty
-square in either state. Result:
+square in either state. Result: owner reported pass (2026-12-25)
 
 **ICON-8. The holdings tooltip's container icons and the Tooltip page's marks (#34, #34b).** Client:
 both. Since #34b the container icons are Blizzard item icons, not vendored ones (TIP-13), so a missing
 one draws the client's question mark rather than a blank. With **Show the per-container breakdown**
 ticked, hover items you hold in each place → six icons on Retail, five on WoW Forever, none a question
 mark or a blank square. On Tooltip → Containers, each row's drag handle (the catalog's `segment`)
-and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark otherwise; IC-LH) draw. Fail: an empty square in place of any of them. Result:
+and clear mark (the catalog's `close` on a Ka0s skin, the client's remove mark otherwise; IC-LH) draw. Fail: an empty square in place of any of them. Result: owner reported pass (2026-12-25)
 
 **SKIN-47. The sort arrow's own color (SF-FIX, not run).** Under a skin whose sort arrow differs from its header text (Obsidian), the History and Holdings sort arrows wear that arrow color; the group chevron keeps the header text color. Result: Passed (owner, 2026-11-02)
 
 **SKIN-48. A stored pick of the deleted Friz lands on Ka0s Ubuntu (R3-FRIZ, schema v15).** Before updating, set the Skin tab's **Font** to *Ka0s Friz Quadrata TT* in two profiles and log out. Update and fully restart the client (a new font file) → the window draws in Ubuntu and the Font row reads *Ka0s Ubuntu*; switch to the other profile → the same. Fail: the window on the game's default face, or the row still naming Ka0s Friz Quadrata TT. Result: not run
 
-**SKIN-49. No line under any window's title (R4-SEP, R4-RV2; owner's round 4 sign-off, image 25).** On **Ka0s Default**, `/lh show` → nothing is drawn between the title bar and the tab strip: the tabs sit where they sat, with no gray line above them (compare the Skin Tester's `/skintester` showroom, which has none). Open **Export** from the filter bar, then **Export to CSV** → neither the export modal nor its copy window has a line under its title. `/lh debug` → the console has no line under its title bar (the status rule above its footer stays); its copy button's window has none either. `/lh skin` → the skin picker has none. Pick **Obsidian**, then **Azeroth** → still no line under any of those titles, and nothing moves. The Insights LOOT, CURRENCY and GAINS & LOSSES rules, the active tab's underline and the settings pages' gold header rule stay. Fail: a 1px line under any window title in any skin, the tab strip shifted up or down, or a Lua error. Result:
+**SKIN-49. No line under any window's title (R4-SEP, R4-RV2; owner's round 4 sign-off, image 25).** On **Ka0s Default**, `/lh show` → nothing is drawn between the title bar and the tab strip: the tabs sit where they sat, with no gray line above them (compare the Skin Tester's `/skintester` showroom, which has none). Open **Export** from the filter bar, then **Export to CSV** → neither the export modal nor its copy window has a line under its title. `/lh debug` → the console has no line under its title bar (the status rule above its footer stays); its copy button's window has none either. `/lh skin` → the skin picker has none. Pick **Obsidian**, then **Azeroth** → still no line under any of those titles, and nothing moves. The Insights LOOT, CURRENCY and GAINS & LOSSES rules, the active tab's underline and the settings pages' gold header rule stay. Fail: a 1px line under any window title in any skin, the tab strip shifted up or down, or a Lua error. Result: owner reported pass (2026-12-25)
 
-**SKIN-50. The R4-L4 library re-cut changes nothing in this addon (R4-RV3; R4_ADDENDUM_HUD_ICON_EDGE.md).** LibKa0s v1.85.0 (third round 4 re-cut) adds `S.IconBorder`'s `hud` option, and this addon has no HUD and draws no icon through `S.IconBorder`. On **Ka0s Default**, `/lh show` → the History window, the filter bar, the tab strip and the title bar look as they did under SKIN-49. `/lh skin` → the picker's eye, settings and reset marks are unchanged; pick **Glass**, then **Ka0s Default** again → nothing else moves. `/lh debug` → the console opens as before. Fail: any icon edge that changed color or thickness, a missing mark, or a Lua error. Result:
+**SKIN-50. The R4-L4 library re-cut changes nothing in this addon (R4-RV3; R4_ADDENDUM_HUD_ICON_EDGE.md).** LibKa0s v1.85.0 (third round 4 re-cut) adds `S.IconBorder`'s `hud` option, and this addon has no HUD and draws no icon through `S.IconBorder`. On **Ka0s Default**, `/lh show` → the History window, the filter bar, the tab strip and the title bar look as they did under SKIN-49. `/lh skin` → the picker's eye, settings and reset marks are unchanged; pick **Glass**, then **Ka0s Default** again → nothing else moves. `/lh debug` → the console opens as before. Fail: any icon edge that changed color or thickness, a missing mark, or a Lua error. Result: owner reported pass (2026-12-25)
 
-**SKIN-51. The round 5 library re-cut (R5-RV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND5/`, R5-L1 to R5-L5).** LibKa0s v1.85.0 (round 5 re-cut). On **Ka0s Default**, `/lh show` → the History window's title band is darker than round 4, still a gold gradient with the gold title on it, and nothing else in the window moved. `/lh debug` → the console now has the same title band at its top, flush inside the edge, with its title and its buttons centered on it; its copy button's window has the band too. `/lh perf` and `/lh sim` → each panel has the band, title and close centered on it. `/lh skin` → the picker has the band, its title and close centered on it; open the skin list, then press the window body → the list closes; open it again and press the game world → it closes; open it again and press the **Font** dropdown → the list closes and Font opens. Pick **WoW Midnight** → every one of those headers is still centered, the band 1 px lower. Back on **Ka0s Default**, with **Ignore settings panel** off on the Skin tab, `/lh config` → General → **Filters** → **Blacklist** with an item on it: each entry's icon shows no bevel at its rim and a 1 px gray outline (`icon.outline`); type part of an item name in the add box → each suggestion's icon looks the same. **Currency blacklist** → the same for a currency on it. Turn **Ignore settings panel** on → the icons stay cropped with no outline. Fail: a window with no band or two, a title or close above or below the band's middle, a skin list that stays open after an outside press, an id-list or suggestion icon with a bevel or with no outline on a skinned page, or a Lua error. Result:
+**SKIN-51. The round 5 library re-cut (R5-RV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND5/`, R5-L1 to R5-L5).** LibKa0s v1.85.0 (round 5 re-cut). On **Ka0s Default**, `/lh show` → the History window's title band is darker than round 4, still a gold gradient with the gold title on it, and nothing else in the window moved. `/lh debug` → the console now has the same title band at its top, flush inside the edge, with its title and its buttons centered on it; its copy button's window has the band too. `/lh perf` and `/lh sim` → each panel has the band, title and close centered on it. `/lh skin` → the picker has the band, its title and close centered on it; open the skin list, then press the window body → the list closes; open it again and press the game world → it closes; open it again and press the **Font** dropdown → the list closes and Font opens. Pick **WoW Midnight** → every one of those headers is still centered, the band 1 px lower. Back on **Ka0s Default**, with **Ignore settings panel** off on the Skin tab, `/lh config` → General → **Filters** → **Blacklist** with an item on it: each entry's icon shows no bevel at its rim and a 1 px gray outline (`icon.outline`); type part of an item name in the add box → each suggestion's icon looks the same. **Currency blacklist** → the same for a currency on it. Turn **Ignore settings panel** on → the icons stay cropped with no outline. Fail: a window with no band or two, a title or close above or below the band's middle, a skin list that stays open after an outside press, an id-list or suggestion icon with a bevel or with no outline on a skinned page, or a Lua error. Result: owner reported pass (2026-12-25)
 
-**SKIN-52. Every header centered on the title band (R5-WIN; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND5/`, items 2 and 5).** On **Ka0s Default**, `/lh show` → the title band sits flush inside the 1 px edge with no strip of body color between them, the title is centered on the band left to right and top to bottom, and the close mark's middle is level with the title's; turn Test mode on → the TEST MODE badge (on a degraded install only) or the strip shows, and nothing in the header moves. Open **Export** from the filter bar → the same: band flush inside the edge, title and close level on its middle. Drag each window by its title band → it moves. Switch to **WoW Midnight** (the 2 px edge), then **Glass**, **EllesmereUI** if installed, and back to **Ka0s Default** → in every skin both headers stay centered on their band (under WoW Midnight the band and its header sit 1 px lower; under EllesmereUI the band is its 25 px bar, flush at the top), the tab strip stays just under the band and moves with it (1 px lower under WoW Midnight, about 6 px higher under EllesmereUI), and the filter bar and the Data Set dropdown keep their places. Fail: a title or close visibly above or below the band's middle in any skin, a gap between the edge and the band, a tab strip that overlaps the band or the filter bar, a title bar that no longer drags, or a Lua error. Result:
+**SKIN-52. Every header centered on the title band (R5-WIN; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND5/`, items 2 and 5).** On **Ka0s Default**, `/lh show` → the title band sits flush inside the 1 px edge with no strip of body color between them, the title is centered on the band left to right and top to bottom, and the close mark's middle is level with the title's; turn Test mode on → the TEST MODE badge (on a degraded install only) or the strip shows, and nothing in the header moves. Open **Export** from the filter bar → the same: band flush inside the edge, title and close level on its middle. Drag each window by its title band → it moves. Switch to **WoW Midnight** (the 2 px edge), then **Glass**, **EllesmereUI** if installed, and back to **Ka0s Default** → in every skin both headers stay centered on their band (under WoW Midnight the band and its header sit 1 px lower; under EllesmereUI the band is its 25 px bar, flush at the top), the tab strip stays just under the band and moves with it (1 px lower under WoW Midnight, about 6 px higher under EllesmereUI), and the filter bar and the Data Set dropdown keep their places. Fail: a title or close visibly above or below the band's middle in any skin, a gap between the edge and the band, a tab strip that overlaps the band or the filter bar, a title bar that no longer drags, or a Lua error. Result: owner reported pass (2026-12-25)
 
-**SKIN-53. The round 6 library re-cut (R6-RV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND6/`, R6-L1).** LibKa0s v1.85.0 (round 6 re-cut) moves only the skin picker, to minor 11. On **Ka0s Default**, `/lh skin` → the picker opens with its band, title, skin list, eye, gear and close where SKIN-51 left them; pick **Glass** and press **Apply** → the skin applies and the picker closes; `/lh skin` again, pick **Ka0s Default** and press Escape → the picker closes and the skin goes back to the one it opened with. Fail: a missing control, a picker that does not open or close, or a Lua error. The eye's preview is SKIN-54. Result:
+**SKIN-53. The round 6 library re-cut (R6-RV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND6/`, R6-L1).** LibKa0s v1.85.0 (round 6 re-cut) moves only the skin picker, to minor 11. On **Ka0s Default**, `/lh skin` → the picker opens with its band, title, skin list, eye, gear and close where SKIN-51 left them; pick **Glass** and press **Apply** → the skin applies and the picker closes; `/lh skin` again, pick **Ka0s Default** and press Escape → the picker closes and the skin goes back to the one it opened with. Fail: a missing control, a picker that does not open or close, or a Lua error. The eye's preview is SKIN-54. Result: owner reported pass (2026-12-25)
 
-**SKIN-54. The picker's preview is test mode (R6-PV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND6/`, the lead's calls 1 and 2, the owner's images 62, 63 and 66).** With test mode off and the History window closed, `/lh skin` → test mode turns on, the History window opens with its sample rows and the TEST MODE strip, and the picker stays in front of it; the eye is lit, and its tooltip says test mode is on. Click the eye → test mode turns off and the History window closes, the eye dims and its tooltip says off; click it again → test mode and the window come back. Press **Escape** → the picker closes, test mode is off and the History window is closed. Repeat with each other close: the close mark, **Apply**, the gear (the settings panel opens; test mode is off and the History window closed), and `/lh disable` while the picker is up (then `/lh enable`) → each time back as it was. While the picker is up, `/lh config` → General → the Master controls **Test mode** box follows the eye, and the minimap button's tooltip says the same. Then `/lh show` (test mode off) and `/lh skin` → test mode stays off and the eye is dim; click the eye on and off → the History window stays open; close the picker → the window is still open, test mode off. Then `/lh test` (on) and `/lh skin` → test mode stays on, the eye lit; click the eye (off) and close the picker → test mode is on again. Then, with test mode on, close the History window, `/lh skin` → the window stays closed; click the eye (off) and close the picker → test mode is on again and the History window is closed (R6-PV review fix). Then, with both off, `/lh skin` (test mode on, the window open), enter combat while the picker is up (test mode ends), close the picker → the History window closes. Fail: test mode or the History window left on after any close, a window the player had open closed by the picker, an eye that only ever turns test mode on, a picker under the History window, the checkbox or the minimap tooltip disagreeing with the eye, or a Lua error. Result:
+**SKIN-54. The picker's preview is test mode (R6-PV; Ka0sAddonsCommonTasks `docs/2026-11-03-SMOKE_ROUND6/`, the lead's calls 1 and 2, the owner's images 62, 63 and 66).** With test mode off and the History window closed, `/lh skin` → test mode turns on, the History window opens with its sample rows and the TEST MODE strip, and the picker stays in front of it; the eye is lit, and its tooltip says test mode is on. Click the eye → test mode turns off and the History window closes, the eye dims and its tooltip says off; click it again → test mode and the window come back. Press **Escape** → the picker closes, test mode is off and the History window is closed. Repeat with each other close: the close mark, **Apply**, the gear (the settings panel opens; test mode is off and the History window closed), and `/lh disable` while the picker is up (then `/lh enable`) → each time back as it was. While the picker is up, `/lh config` → General → the Master controls **Test mode** box follows the eye, and the minimap button's tooltip says the same. Then `/lh show` (test mode off) and `/lh skin` → test mode stays off and the eye is dim; click the eye on and off → the History window stays open; close the picker → the window is still open, test mode off. Then `/lh test` (on) and `/lh skin` → test mode stays on, the eye lit; click the eye (off) and close the picker → test mode is on again. Then, with test mode on, close the History window, `/lh skin` → the window stays closed; click the eye (off) and close the picker → test mode is on again and the History window is closed (R6-PV review fix). Then, with both off, `/lh skin` (test mode on, the window open), enter combat while the picker is up (test mode ends), close the picker → the History window closes. Fail: test mode or the History window left on after any close, a window the player had open closed by the picker, an eye that only ever turns test mode on, a picker under the History window, the checkbox or the minimap tooltip disagreeing with the eye, or a Lua error. Result: owner reported pass (2026-12-25)
 
 **SKIN-55. The ledger reset prompt's headings follow the skin (SD-SK-LH.3; the owner's U-7 of Ka0sAddonsCommonTasks `docs/2026-11-20-SKIN_DEFAULTS_AUDIT/`, LibKa0s#97).** Log in on the schema 10 file LED-5 uses → about five seconds in, the "Loot History has become a full ledger" prompt opens; its four headings (the first line, **Recommended**, **If you keep it** and **If you reset**) are the gold they always were. Press Escape (the prompt is asked again next time). `/lh skin` → pick **High Contrast** → **Apply**, then `/reload` → the prompt opens again and its four headings are drawn in the skin's tooltip-title color, easy to read on the dark popup, with the record count still in the second paragraph. Press Escape, `/lh skin` → **Ka0s Default** → **Apply**, `/reload` → the headings are gold again. Fail: a heading hard to read on the dark popup, a heading still gold under High Contrast, a missing record count, or a Lua error. Result: PASS (owner, 2026-11-24) on Retail
 Result: PASS (owner, 2026-11-24) on WoW Forever
@@ -5125,7 +5126,7 @@ title. `/lh test` again → the word goes. (No simulation can run without the li
 `SIM` word is pinned by the headless suite only.) (LH-10; SM-LH-13) Result: pass (owner, 2026-10-23)
 
 **DEGRADED-14. Insights without the library.** `/lh show`, Insights tab → one line saying the library
-is missing and the Insights charts are unavailable, no cards and no Lua error. Result:
+is missing and the Insights charts are unavailable, no cards and no Lua error. Result: owner reported pass (2026-12-25)
 
 **DEGRADED-15. The tabs and toggle without the library (FS-LH-FIX).** `/lh show` → the tabs have no
 backing, the active one gold with its gold underline and the others gray; Timeline's **Total only** shows
@@ -5251,13 +5252,13 @@ bags that you also wear one of, and one in your bank → the **Ka0s Loot History
 warband-bank mark; the bags count equals what the bags hold (worn copies and bags in bag slots not
 counted), and at a banker the bank count equals the bank's. Fail: no block, a count that includes what
 you wear, or a bank count of 0 at a banker. Probes `C_Item.GetItemCount`'s arity and its worn and
-bag-slot counting. Result:
+bag-slot counting. Result: owner reported pass (2026-12-25)
 
 **FOREVER-18. The currency tooltip block on WoW Forever.** Client: WoW Forever. Hover a currency in
 the Currency tab → the block draws with plain numbers, an account-wide currency on an **Account**
 line. If no block draws on any currency while items still draw (FOREVER-17), record that the Currency
 post call is absent on this client: that is the documented absence, not a failure. Fail: a Lua error,
-or no block on items either. Result:
+or no block on items either. Result: owner reported pass (2026-12-25)
 
 ### Reputation and appearances on WoW Forever (M2)
 
@@ -5270,7 +5271,7 @@ offers **Appearance**, after collecting an appearance-bearing item. Gain reputat
 or a kill that gives some) → a **Reputation** row with the faction's name and its standing in SubType.
 The appearance toasts are FOREVER-23's: they write no row either.
 Fail: the box or the Type value present, a Lua error, or no Reputation row when the reputation bar
-moved (then read P13's `rejected`). Result:
+moved (then read P13's `rejected`). Result: owner reported pass (2026-12-25)
 
 ### Loot toasts on WoW Forever (#38)
 
@@ -5281,12 +5282,12 @@ toasts read only the vanilla profession lines (`C.PROFESSION_SKILL_LINES`).
 profession a rank out of combat → one skill-up card with its name and new rank, not two. Raise a
 weapon skill → no card. Run
 `/lh probe start` and read `start.skills.skillLines` against the profession list. Fail: a
-weapon skill card, a doubled card, or no card. Result:
+weapon skill card, a doubled card, or no card. Result: owner reported pass (2026-12-25)
 
 **FOREVER-21. The alert hiding and its probe (FOREVER-T1).** Client: WoW Forever. `/lh probe
 start` → `start.alerts.present` is true and `start.alerts.registered` names the loot toast events
 AlertFrame has. Run TOAST-15 → a name it has is hidden and restored; one it has not is skipped with no
-error. Fail: a Lua error, or a pop-up hidden after the box goes off. Result:
+error. Fail: a Lua error, or a pop-up hidden after the box goes off. Result: owner reported pass (2026-12-25)
 
 ### Farm mode on WoW Forever (#39)
 
@@ -5300,7 +5301,7 @@ session is in the saved list, finished with reason `logout`. Repeat with the gam
 button, then `/quit` (and the Quit pop-up's Exit Now) → the same. Start one more, type `/logout`,
 move to cancel, then `/reload` → it is still running. Fail: a session that comes back running after a
 logout. That is the documented fallback (it is finished as `stale` after 30 minutes away), so record
-which route missed, for the per-client table. A Lua error fails it outright. Result:
+which route missed, for the per-client table. A Lua error fails it outright. Result: owner reported pass (2026-12-25)
 
 ### Appearance toasts on WoW Forever (#43)
 
@@ -5321,7 +5322,7 @@ new look → its appearance toast glows. Start a farm session and collect a new 
 appearances line. Turn the Loot feed's **Appearances** kind off and collect another → no toast. Fail: a
 History row, a merged card, a toast at login or reload, no toast after the re-enable has settled, a
 tooltip promising an item glow, a farm New appearances line, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-25)
 
 ### Toast elements on WoW Forever (#52)
 
@@ -5793,7 +5794,7 @@ on Retail.
 **CAP-39. A fishing catch reads Fishing (amended twice on 2026-11-27: Fishing is known from your cast, and a catch with no loot window counts).** Client: both. Fish anywhere (Dustwallow Marsh's Oily
 Blackmouth will do), with auto loot on and then off. Open the Browser → each catch's Source reads
 **Fishing**, marked Certain, never Other or Container. Loot a creature next: it still reads Kill. The
-Source filter and the capture mute list offer Fishing. Result:
+Source filter and the capture mute list offer Fishing. Result: owner reported pass (2026-12-25)
 
 **LEDGER-SWAP-1. Equipping is not a transfer.** Client: both. Swap a weapon for a fishing pole, then
 back, and put a bag into a bag slot and take it out. Browser → Timeline/ledger view with Transfers
@@ -5832,3 +5833,11 @@ TIP-30, TIP-31, TOAST-42, TOAST-43, HIST-79, INS-25 and FARM-73.
 
 Added by the load-time notices run (LN-AD-LootHistory, Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`),
 awaiting the owner, new, on both clients: PANEL-32.
+
+## Release load check
+
+- **REL-LOAD-1. The release build loads clean on each client (releasing-§2.B7).** With Lua errors on
+  (`/console scriptErrors 1`, or BugSack), log in to the world on Retail, then `/reload`; repeat on WoW
+  Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
+  any Lua error naming this addon or LibKa0s, at login or after the reload.
+  Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
