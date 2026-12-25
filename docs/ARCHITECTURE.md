@@ -446,9 +446,9 @@ The `layout-§1` census: one row per authored, tracked `.lua` file over 1500 lin
 terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the cap. Gated by the
 kit's `tests/_kit/test_layout_cap.lua`.
 
-Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1488 lines,
-then `modules/Browser.lua` at 1439, `tests/test_toast_feed.lua` at 1341 and `tests/test_browser.lua`
-at 1309; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-16).
+Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1497 lines,
+then `modules/Browser.lua` at 1494, `tests/test_toast_feed.lua` at 1341 and `tests/test_browser.lua`
+at 1324; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-25).
 On 2026-12-10 (SF AT-2) `tests/test_toast_content.lua` (1464), `tests/test_browser.lua` (1437) and
 `tests/test_panel.lua` (1344) shed seams to `tests/test_toast_elements.lua`, `tests/test_browser_master.lua`
 and `tests/test_panel_ahtab.lua`, with the case count unchanged.
