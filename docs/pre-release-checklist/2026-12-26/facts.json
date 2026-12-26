@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/LootHistory",
   "addon": "LootHistory",
-  "head": "56eff53c36167cac73c7a49f07122fb75a123717",
+  "head": "5e83572c7c320c05898df5ce87d0a7ed5956556d",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "retail+forever",
@@ -11,9 +11,7 @@
     "current": "master",
     "default": "master",
     "dirty": [],
-    "record": [
-      "?? docs/pre-release-checklist/"
-    ],
+    "record": [],
     "upstream": "origin/master",
     "ahead": 0,
     "behind": 0,
@@ -26,7 +24,7 @@
     "date": "2026-12-17",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 58,
+  "commits_since_tag": 62,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 703,
@@ -409,10 +407,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "2.1.0",
+    "toc": "2.2.0",
     "at_tag": "2.1.0",
-    "readme_top": "2.1.0",
-    "readme_top_date": "2026-12-17"
+    "readme_top": "2.2.0",
+    "readme_top_date": "2026-12-26"
   },
   "proposal": {
     "base": "2.1.0",
@@ -433,6 +431,30 @@
       }
     ],
     "commits": [
+      {
+        "sha": "5e83572c7c",
+        "subject": "Release 2.2.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4a5c8c9d3e",
+        "subject": "REL: perf ceiling: searchKeyNarrow re-set for the Midnight sample; scenario body under CCN 15",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "63ebebfad2",
+        "subject": "REL: complexity: walkList, aggregate and B:OnSettingsChanged under CCN 15",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "0d4781ed50",
+        "subject": "REL: refused release run 20261226-115412 (4 CCN warnings, searchKeyNarrow over)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "33fe8474f4",
         "subject": "REL: smoke rows ruled passed by the owner (2026-12-26)",
@@ -1496,6 +1518,16 @@
     "last_commit_date": "2026-12-12",
     "visual_candidates": [
       {
+        "sha": "5e83572c7c",
+        "date": "2026-12-26",
+        "subject": "Release 2.2.0"
+      },
+      {
+        "sha": "63ebebfad2",
+        "date": "2026-12-26",
+        "subject": "REL: complexity: walkList, aggregate and B:OnSettingsChanged under CCN 15"
+      },
+      {
         "sha": "86a2554ad9",
         "date": "2026-12-26",
         "subject": "TS3-2 + TS3-3: Retail's sample and sim content moved to Midnight 12.1.7; HIST-79's route"
@@ -1723,6 +1755,7 @@
       "media/logos/*.jpg"
     ],
     "player_files_changed": [
+      "LootHistory.toc",
       "README.md",
       "core/CompatTooltip.lua",
       "core/Database.lua",
