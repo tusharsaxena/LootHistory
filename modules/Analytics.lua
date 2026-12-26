@@ -19,7 +19,7 @@ local classColor, qualityColor = Analytics._classColor, Analytics._qualityColor
 local dayKeyList, shortDay, sortedByCount = Analytics._dayKeyList, Analytics._shortDay, Analytics._sortedByCount
 
 -- Stat / highlight cards, in row order (4 columns per row; `wide` spans 2). `str` cards hold a
--- string (smaller font). Value strings are produced in UpdateCards.
+-- string (one line, shrunk to fit). Value strings are produced in UpdateCards.
 local CARD_DEFS = {
   { key = "records", label = "records" },
   { key = "items",   label = "distinct items" },
@@ -68,28 +68,29 @@ function Analytics:Attach(pane)
   -- The template's bar is the skin's, under every skin; a recorded frame the library repaints.
   if scroll.ScrollBar then NS.Skin.ScrollBar(scroll.ScrollBar) end
 
-  -- Cards: the skin's Card (card.bg under card.border, the headline in the heading gold), which on
-  -- Ka0s Default is call for call the backdrop these cards always drew. Recorded, so a skin switch
-  -- repaints them; the caption is recolored by Reskin.
+  -- Cards: the look of every figure box, the Farm Session boxes' (modules/FarmHud.lua): the skin's
+  -- Card (card.bg under card.border), the label on top in text.muted, the figure under it in
+  -- text.highlight. Recorded, so a skin switch repaints the box; Reskin recolors the two texts.
   self.cards = {}
   for _, def in ipairs(CARD_DEFS) do
     local card = CreateFrame("Frame", nil, content, "BackdropTemplate")
     -- Plain string cards (date range / busiest day) hold a long value → small font. The `value`
-    -- and `richest` cards keep the big headline font (bigStr) and shrink-to-fit in Layout instead.
+    -- and `richest` cards keep the big figure font (bigStr) and shrink-to-fit in Layout instead.
     local fontTemplate = (def.str and not def.bigStr) and "GameFontNormal" or "GameFontNormalHuge"
     local num = card:CreateFontString(nil, "OVERLAY", fontTemplate)
     NS.Skin.Font(num)
     if def.bigStr then num:SetWordWrap(false) end
-    num:SetPoint("TOP", 0, -9)
-    num:SetPoint("LEFT", 2, 0)
-    num:SetPoint("RIGHT", -2, 0)
+    -- Centered a little under the card's middle, so a figure shrunk to fit stays centered there too.
+    num:SetPoint("LEFT", 2, -7)
+    num:SetPoint("RIGHT", -2, -7)
     num:SetJustifyH("CENTER")
-    NS.Skin.Card(card, { title = num })
-    local cl = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    num:SetTextColor(NS.SkinColor("text.highlight"))
+    NS.Skin.Card(card)
+    local cl = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     NS.Skin.Font(cl)
-    cl:SetPoint("BOTTOM", 0, 7)
+    cl:SetPoint("TOP", 0, -7)
     cl:SetText(def.label)
-    cl:SetTextColor(NS.SkinColor("text.disabled"))
+    cl:SetTextColor(NS.SkinColor("text.muted"))
     local entry = { frame = card, num = num, bigStr = def.bigStr, caption = cl, captionBase = def.label }
     if def.bigStr then
       local file, size, flags = num:GetFont()
@@ -236,7 +237,7 @@ function Analytics:UpdateCards(stats)
   self.cards.span.num:SetText(span)
   self.cards.busy.num:SetText(t.busiestDay and (t.busiestDay.day .. "  (" .. t.busiestDay.count .. ")") or dash)
 
-  -- The ledger row: signed copper headline, the row count in the caption (" · N").
+  -- The ledger row: signed copper figure, the row count in the caption (" · N").
   local L, LF = stats.ledger or {}, NS.LedgerFormat
   local function cap(key, n) local c = self.cards[key]; c.caption:SetText(c.captionBase .. " \194\183 " .. tostring(n or 0)) end
   self.cards.gained.num:SetText(LF.SignedMoney(L.gainedValue or 0)); cap("gained", L.gainedCount)

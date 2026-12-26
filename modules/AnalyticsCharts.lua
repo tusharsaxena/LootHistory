@@ -89,10 +89,12 @@ end
 function Analytics:Reskin()
   Analytics._syncSkinColors()
   if not self.content then return end
-  -- A headline card's base face is read again here, after the repaint: Layout puts it back before it
-  -- shrinks to fit, so a face saved at build time would undo a live outline change or skin switch.
+  -- The library repaints a card's box; its two texts are recolored here. A bigStr card's base face is
+  -- read again too, after the repaint: Layout puts it back before it shrinks to fit, so a face saved
+  -- at build time would undo a live outline change or skin switch.
   for _, c in pairs(self.cards or {}) do
-    c.caption:SetTextColor(NS.SkinColor("text.disabled"))
+    c.num:SetTextColor(NS.SkinColor("text.highlight"))
+    c.caption:SetTextColor(NS.SkinColor("text.muted"))
     if c.bigStr then c.fontFile, c.baseSize, c.fontFlags = c.num:GetFont() end
   end
   self.emptyText:SetTextColor(NS.SkinColor("text.disabled"))
