@@ -239,11 +239,12 @@ test("Insights layout: an empty range hides every chart and shows the empty text
   assertTrue(inst.emptyText.__shown, "the empty text is shown")
 end))
 
-test("Insights layout: a nil stats table takes the empty branch too", function()
+test("Insights layout: with no totals yet nothing is drawn, the empty text neither", function()
   local inst = newInstance()
   local y = layout(inst, nil)
-  assertEqual(y, -150)
-  assertTrue(inst.emptyText.__shown, "the empty text is shown")
+  assertEqual(y, -100)
+  -- red under: "No loot in this range." over the reading words (the owner, 2026-12-27)
+  assertTrue(not inst.emptyText.__shown, "the empty text is hidden")
 end)
 
 

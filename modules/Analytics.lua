@@ -147,8 +147,13 @@ local function buildFor(self, filter)
   return S
 end
 
--- The loading state's words: the rows read of the rows to read.
-local function progressText(S)
+-- The loading state's words: the rows read of the rows to read, or, in a fight, that the read waits
+-- for its end (the library's stepper takes no step in combat). `self._fight` is the combat edges'
+-- (Analytics:OnCombat), read once from the client at Enable: asking it here is a client call at every
+-- unfold and filter change (tests/perf_budgets.lua's `windowUnfold` allows none).
+local PAUSED_TEXT = "Paused while you are in combat. Your totals show when the fight ends."
+local function progressText(self, S)
+  if self._fight then return PAUSED_TEXT end
   return ("Reading %d of %d rows..."):format(S.n, #S.records)
 end
 
@@ -163,7 +168,7 @@ local function step(self)
   if not S then return true end
   local done = NS.Database:StatsStep(S, Analytics.STEP_ROWS)
   local ls = loading(self)
-  if ls and not done then ls:SetText(progressText(S)) end
+  if ls and not done then ls:SetText(progressText(self, S)) end
   return done
 end
 
@@ -179,13 +184,32 @@ function Analytics:EnsureStats(filter)
       onDone = function() if self.pane and self.pane:IsVisible() then self:Refresh() end end })
     if self.stepper and self.stepper:Start() then
       local ls = loading(self)
-      if ls then ls:Show(progressText(S)) end
+      if ls then ls:Show(progressText(self, S)) end
+      if self._fight then self:Blank() end
       return nil
     end
   end
   NS.Database:StatsStep(S)
   S.result = NS.Database:StatsResult(S)
   return S.result
+end
+
+--- A fight starts (true) or ends (false): a read under way says that it waits, or counts again.
+function Analytics:OnCombat(inCombat)
+  self._fight = inCombat
+  local ls = self._build and self.stepper and self.stepper:IsRunning() and loading(self)
+  if ls then ls:SetText(progressText(self, self._build)) end
+end
+
+--- Take the figures down while a read waits out a fight: they are an earlier filter's or history's.
+function Analytics:Blank()
+  if not (self.content and self.stats) then return end
+  self.stats = nil
+  for _, card in pairs(self.cards) do
+    card.num:SetText("")
+    if card.captionBase then card.caption:SetText(card.captionBase) end   -- without its old count
+  end
+  self:Layout()
 end
 
 --- One step of the build in hand, by hand; answers whether it is done (tests/perf_budget_scenarios.lua's
@@ -367,6 +391,9 @@ function Analytics:Enable()
   self.__ev:RegisterMessage(NS.MSG.RECORD_ADDED,
     NS.Coalesce(live, NS.Constants.RECORD_ADDED_COALESCE))
   self.__ev:RegisterMessage(NS.MSG.HISTORY_CHANGED, live)
+  self._fight = NS.Compat.InCombatLockdown()   -- the tab may be built in the middle of a fight
+  NS.SafeRegisterEvent(self.__ev, "PLAYER_REGEN_DISABLED", function() self:OnCombat(true) end, NS.RejectedEvents)
+  NS.SafeRegisterEvent(self.__ev, "PLAYER_REGEN_ENABLED", function() self:OnCombat(false) end, NS.RejectedEvents)
 end
 
 --- The stand-down half (slash-commands-§7): the private bus target goes wholesale, and the
@@ -374,7 +401,7 @@ end
 function Analytics:Disable()
   -- A stepped build stops with the addon (Stepper's stand-down rule); a stand-up builds again.
   if self.stepper then self.stepper:Cancel() end
-  self._build = nil
+  self._build, self._fight = nil, nil
   if not self._subscribed then return end
   if self.__ev then
     self.__ev:UnregisterAllMessages()
@@ -726,7 +753,12 @@ function Analytics:LayoutCharts(y, w, pad)
   -- sections under it, and a reputation-only range draws the PROGRESS block alone.
   local AL = Analytics._ledger
   local hasLoot = stats and stats.totals.records > 0
-  if not stats or (not hasLoot and not AL.HasLedger(stats) and not AL.HasProgress(stats)) then
+  if not stats then   -- the totals are still being read, which the loading state says
+    self:HideAllCharts()
+    self.emptyText:Hide()
+    return y
+  end
+  if not hasLoot and not AL.HasLedger(stats) and not AL.HasProgress(stats) then
     self:HideAllCharts()
     self.emptyText:ClearAllPoints()
     self.emptyText:SetPoint("TOP", self.content, "TOP", 0, y - 10)
