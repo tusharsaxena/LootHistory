@@ -773,7 +773,7 @@ Forever Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskw
 name against the client's own map and record any that does not exist. Fail: a client item or currency
 tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a The War
 Within currency, faction or expansion on Retail, a zone or subzone the client does not have, or a Lua
-error. Result:
+error. Result: ruled passed (owner, 2026-12-26)
 
 **TM-6. The 2026-12-13 batch's features in test mode (test-sim 2026-12-14 TS-1, TS-4 to TS-7;
 docs/test-sim/2026-12-14/).** Client: both, run on each. `/lh test`. Open the farm panel's sessions list:
