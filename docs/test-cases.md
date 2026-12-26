@@ -3509,7 +3509,7 @@ Total.
 - Toasts rows: icon group rows in order (F47: Show icon, Size, Zoom, Opacity, then the border block)
 - Toasts page: the Style tab draws the Icon group's rows (F47)
 
-### test_panel_toast_layout.lua (48)
+### test_panel_toast_layout.lua (49)
 
 - Layout tab: the layouts row is the Layout tab's, drawn by the page's editor (F20, F28)
 - Layout tab: the toast types are a side list left of the preview and inspector (F33)
@@ -3559,6 +3559,7 @@ Total.
 - Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)
 - Layout tab: the applies line keeps an acronym's capitals (#52 F88)
 - Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
+- PanelToastLayout: no row of the tab draws under another subsection's heading
 
 ### test_panel_toast_presets.lua (21)
 
@@ -4185,7 +4186,7 @@ Total.
 | test_toast_preset_picker.lua | 20 |
 | test_toast_blizz.lua | 8 |
 | test_panel_toasts.lua | 29 |
-| test_panel_toast_layout.lua | 48 |
+| test_panel_toast_layout.lua | 49 |
 | test_panel_toast_presets.lua | 21 |
 | test_sim_seam.lua | 11 |
 | test_sim_session.lua | 32 |
@@ -4213,4 +4214,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3576** |
+| **Total** | **3577** |

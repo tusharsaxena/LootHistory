@@ -284,8 +284,10 @@ function TLP.ConfirmResetKind(fid, kind)
 end
 
 local function copyAndReset(ctx, fid, kind)
-  O.Section(ctx, L["Copy and reset"])
+  -- The row's subsection draws the heading: one made by hand here left the slot's last one ("Color") set,
+  -- and the library reported Copy to as a stray under it (options-ui-§7).
   O.RenderRows(ctx, { { field = "copyTo", type = "string", label = "Copy to", values = COPY_TARGETS,
+    subgroup = L["Copy and reset"],
     tooltip = "Where Copy layout copies this type's layout. A type that lacks an element leaves it out.",
     get = function() return copyTarget end, set = function(v) copyTarget = v end } })
   O.InlineButtonPair(ctx,
