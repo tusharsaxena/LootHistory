@@ -39,6 +39,12 @@ local HISTORY_ROWS = 20000
 -- moves its row in the same commit, and the commit says why. (farmOfferFirstOpen's bytes moved
 -- 187300 -> 193500 when the browser checks were added before it: its run allocates 189,653 on
 -- Retail after them, 1% over the old row, with no change to the offer's code, 2026-12-20.)
+-- (searchKeyNarrow's row moved at the 2.2.0 release (2026-12-26): the test and sim re-look (TS3-3,
+-- 86a2554a) gave Retail's sample its Midnight names, and on the replicated fixture the "r" -> "ro"
+-- narrowing now changes the rows in view on Retail, so it binds the 20 rows in view (rows 0 -> 20)
+-- with their bytes and API calls (307,933 bytes, 782 calls; Forever still binds none). Re-set by the
+-- rule above from Retail, the larger: still one query and one refresh, and a list that binds past the
+-- view breaches the rows count.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6080800, api = 2607, frames = 143, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -58,7 +64,7 @@ local CEIL = {
   historySort                = { bytes = 396800, api = 717, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
   historyGroup               = { bytes = 387700, api = 679, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
   searchKey                  = { bytes = 752000, api = 887, frames = 17, widgets = 0, rows = 20, refresh = 1, queries = 2, stats = 0, storage = 0 },
-  searchKeyNarrow            = { bytes = 79100, api = 81, frames = 0, widgets = 0, rows = 0, refresh = 1, queries = 1, stats = 0, storage = 0 },
+  searchKeyNarrow            = { bytes = 314100, api = 798, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
   searchSuggest              = { bytes = 2600, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   historyLive                = { bytes = 253400, api = 733, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   historyBurst               = { bytes = 259100, api = 738, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 1 },
@@ -135,6 +141,68 @@ local CEIL = {
 
 local function ceil(name) return assert(CEIL[name], "no ceilings for " .. name) end
 
+-- One sample row copied for the current character at `ts` (the fixture's and the burst's rows).
+local function sampleRow(src, ts, me)
+  local r = {}
+  for k, v in pairs(src) do r[k] = v end
+  r.ts, r.char = ts, me
+  if r.holder then r.holder = me end
+  return r
+end
+
+-- The addon's own test-mode sample replicated to HISTORY_ROWS rows on the current character, a
+-- minute apart and ending now, with the sample's holdings, daily and farm stores.
+local function buildFixture(NS, sample, now)
+  local me, hist = NS.Util.PlayerKey(), {}
+  for i = 1, HISTORY_ROWS do
+    hist[i] = sampleRow(sample[(i - 1) % #sample + 1], now - (HISTORY_ROWS - i) * 60, me)
+  end
+  local g = NS.db.global
+  g.history = hist
+  g.holdings, g.daily = NS.TestData.Build(sample, now)
+  g.farm = NS.FarmTestData.Build(now)
+end
+
+-- The first finished farm session in the farm store, by character key order.
+local function firstFarmSession(farm)
+  local keys = {}
+  for k in pairs(farm) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local sessions = farm[k].sessions
+    if sessions and sessions[1] then return { store = "live", char = k, id = sessions[1].id } end
+  end
+end
+
+-- The row the row menu opens on: the first row in view, or the first stored row.
+local function firstRecord(BT, history)
+  local shown = BT.displayList and BT.displayList[1]
+  if shown then return shown.record or shown end
+  return history[1]
+end
+
+-- Each settings page's first draw, then each of its tabs reached from the strip's first. A tab click
+-- is checked by the tab it selected, so a reordered strip fails here rather than measuring another.
+local function checkSettingsPages(Bud, mocks, pages)
+  for _, page in ipairs(pages) do
+    local panel = assert(mocks.__subcategories[page.name], "no settings page " .. page.name)
+    Bud:open("settings" .. page.name .. "FirstOpen", function() panel:Show(); panel:__fire("OnShow") end, {
+      ceilings = ceil("settings" .. page.name .. "FirstOpen") })
+    local ctx = assert(page.ctx(), page.name .. " has no ctx")
+    local buttons = ctx.__tabLayout.buttons
+    local home = buttons[1]
+    for i, label in ipairs(page.tabs) do
+      local id = "settings" .. page.name .. label:gsub("[^%w]", "")
+      Bud:transition(id, function()
+        buttons[i + 1]:__fire("OnClick")
+        assert(ctx.activeTab == label, "the click selected " .. tostring(ctx.activeTab) .. ", not " .. label)
+      end, { iters = 3, setup = function() home:__fire("OnClick") end, ceilings = ceil(id) })
+    end
+    home:__fire("OnClick")
+    panel:Hide()
+  end
+end
+
 return function(NS, mocks, frames)
   local s = NS.db.profile.settings
   s.visibility = "always"
@@ -146,21 +214,7 @@ return function(NS, mocks, frames)
   local BT, B, DB = NS.BrowserTable, NS.Browser, NS.Database
   local now = mocks.time()
   local sample = BT:BuildTestData()
-  do
-    local me, hist = NS.Util.PlayerKey(), {}
-    for i = 1, HISTORY_ROWS do
-      local src, r = sample[(i - 1) % #sample + 1], {}
-      for k, v in pairs(src) do r[k] = v end
-      r.ts = now - (HISTORY_ROWS - i) * 60
-      r.char = me
-      if r.holder then r.holder = me end
-      hist[i] = r
-    end
-    local g = NS.db.global
-    g.history = hist
-    g.holdings, g.daily = NS.TestData.Build(sample, now)
-    g.farm = NS.FarmTestData.Build(now)
-  end
+  buildFixture(NS, sample, now)
 
   -- ── Counters ──────────────────────────────────────────────────────────────────────────────────
   local counts = { refresh = 0, queries = 0, stats = 0, storage = 0, rows = 0 }
@@ -254,12 +308,8 @@ return function(NS, mocks, frames)
     local me, ts = NS.Util.PlayerKey(), now + 10
     Bud:repaint("historyBurst", function()
       for k = 1, 3 do
-        local r = {}
-        for key, v in pairs(sample[k]) do r[key] = v end
         ts = ts + 1
-        r.ts, r.char = ts, me
-        if r.holder then r.holder = me end
-        DB:Add(r)
+        DB:Add(sampleRow(sample[k], ts, me))
       end
       B:OnHistoryChanged()
     end, { iters = 3, ceilings = ceil("historyBurst") })
@@ -301,8 +351,7 @@ return function(NS, mocks, frames)
 
   -- The row context menu's first open (W7).
   do
-    local record = BT.displayList and BT.displayList[1]
-    record = record and (record.record or record) or NS.db.global.history[1]
+    local record = firstRecord(BT, NS.db.global.history)
     Bud:open("rowMenuFirstOpen", function() BT:ShowRowMenu(win, record) end, { ceilings = ceil("rowMenuFirstOpen") })
     if BT.HideRowMenu then BT:HideRowMenu() end
   end
@@ -366,16 +415,7 @@ return function(NS, mocks, frames)
   Bud:open("farmSessionsFirstOpen", function() FP:ShowSessions() end, { ceilings = ceil("farmSessionsFirstOpen") })
   FP:HideSessions()
 
-  local ref
-  do
-    local keys = {}
-    for k in pairs(NS.db.global.farm) do keys[#keys + 1] = k end
-    table.sort(keys)
-    for _, k in ipairs(keys) do
-      local mine = NS.db.global.farm[k]
-      if mine.sessions and mine.sessions[1] then ref = { store = "live", char = k, id = mine.sessions[1].id }; break end
-    end
-  end
+  local ref = firstFarmSession(NS.db.global.farm)
   assert(ref, "the farm sample has a finished session")
   Bud:open("farmDetailsFirstOpen", function() FD:Open(ref) end, { ceilings = ceil("farmDetailsFirstOpen") })
   -- Each Details tab's first select (it builds that tab's list), then the seven again (bound only).
@@ -401,8 +441,7 @@ return function(NS, mocks, frames)
   FP:Hide()
 
   -- ── The settings pages: each first draw, and each tab this addon draws or shapes ──────────────
-  -- The page's canvas shown, then its OnShow (the mock's Show fires none). A tab click is checked by
-  -- the tab it selected, so a reordered strip fails here rather than measuring another tab.
+  -- The page's canvas shown, then its OnShow (the mock's Show fires none); checkSettingsPages above.
   local PAGES = {
     { name = "General", ctx = function() return NS.Panel.general end,
       tabs = { "Capture", "Filters", "AH price", "Interface", "History", "Window", "Appearance", "Keybindings" } },
@@ -411,24 +450,7 @@ return function(NS, mocks, frames)
       tabs = { "Presets", "Layout", "Style", "Motion", "Countdown", "Behavior" } },
     { name = "Farm", ctx = function() return NS.FarmPage.ctx end, tabs = { "Activity" } },
   }
-  for _, page in ipairs(PAGES) do
-    local panel = assert(mocks.__subcategories[page.name], "no settings page " .. page.name)
-    Bud:open("settings" .. page.name .. "FirstOpen", function() panel:Show(); panel:__fire("OnShow") end, {
-      ceilings = ceil("settings" .. page.name .. "FirstOpen") })
-    local ctx = assert(page.ctx(), page.name .. " has no ctx")
-    local buttons = ctx.__tabLayout.buttons
-    local home = buttons[1]
-    -- Each tab reached from the strip's first.
-    for i, label in ipairs(page.tabs) do
-      local id = "settings" .. page.name .. label:gsub("[^%w]", "")
-      Bud:transition(id, function()
-        buttons[i + 1]:__fire("OnClick")
-        assert(ctx.activeTab == label, "the click selected " .. tostring(ctx.activeTab) .. ", not " .. label)
-      end, { iters = 3, setup = function() home:__fire("OnClick") end, ceilings = ceil(id) })
-    end
-    home:__fire("OnClick")
-    panel:Hide()
-  end
+  checkSettingsPages(Bud, mocks, PAGES)
 
   -- ── The report verbs that walk SavedVariables ─────────────────────────────────────────────────
   -- `/lh holdings <query>` searches the holdings store; `/lh list` writes every schema row;
