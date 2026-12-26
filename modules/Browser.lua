@@ -1354,6 +1354,25 @@ function B:SetScale(v)
   B:ApplyChrome(frame, v)
 end
 
+-- The farm panel (#39) and Details follow the master rows: chrome, lock mark, visibility (F9).
+local function chromeFarm()
+  local FP = NS.FarmPanel
+  if FP and FP.OnChromeChanged then FP:OnChromeChanged() end
+  local FD = NS.FarmDetails
+  if FD and FD.OnChromeChanged then FD:OnChromeChanged() end
+end
+
+local function reapplyShownFilter()
+  -- The Auction column's sort reads the preferred price source, which this change may have moved.
+  local BT = NS.BrowserTable
+  if BT and BT.sortKey == "auction" and BT.DropList then BT:DropList() end
+  -- The Insights totals value every row through the same source.
+  if NS.Analytics and NS.Analytics.DropStats then NS.Analytics:DropStats() end
+  B._applyQualityFloor(B.activeFilter)
+  if B._dd and B._dd.quality then B._dd.quality:SetOptions(qualityOptions()) end
+  B._applyFilter()
+end
+
 -- React to settings changes (master chrome + window scale + visibility) while the window
 -- exists. The export modal is reached from here rather than from a bus target of its own: it is
 -- built lazily and may not exist, and E:Open re-applies on every open regardless.
@@ -1371,26 +1390,13 @@ function B:OnSettingsChanged(reason)
   B:PaintLockMark()
   if NS.Export and NS.Export.ApplyChrome then NS.Export:ApplyChrome() end
   B:ApplyVisibility()
-  -- The farm panel (#39) follows the same master rows: its chrome, its lock mark and visibility (F9).
-  local FP = NS.FarmPanel
-  if FP and FP.OnChromeChanged then FP:OnChromeChanged() end
-  local FD = NS.FarmDetails
-  if FD and FD.OnChromeChanged then FD:OnChromeChanged() end
+  chromeFarm()
   -- The MINIMAP BUTTON is deliberately not re-applied here any more. It is the Master controls
   -- "Minimap button" row, and that row's set drives NS.Launcher:SetShown through this addon's
   -- single write seam (settings/Schema.lua) the instant it is flipped -- so re-asserting it on
   -- every unrelated chrome message would be a second writer of one state (launcher-§3).
   -- The minimum-quality floor follows the setting live while the window is up.
-  if frame and frame:IsShown() and B.activeFilter then
-    -- The Auction column's sort reads the preferred price source, which this change may have moved.
-    local BT = NS.BrowserTable
-    if BT and BT.sortKey == "auction" and BT.DropList then BT:DropList() end
-    -- The Insights totals value every row through the same source.
-    if NS.Analytics and NS.Analytics.DropStats then NS.Analytics:DropStats() end
-    B._applyQualityFloor(B.activeFilter)
-    if B._dd and B._dd.quality then B._dd.quality:SetOptions(qualityOptions()) end
-    B._applyFilter()
-  end
+  if frame and frame:IsShown() and B.activeFilter then reapplyShownFilter() end
 end
 
 -- Keep the browser current when the underlying history changes (new loot, a row delete, retention

@@ -344,6 +344,12 @@ local function compileFilter(filter)
   return p
 end
 
+-- walkList's range (records[first..last], all of them by default) and the slot in `out` its first
+-- match goes after (0 with no `out`).
+local function walkBounds(records, out, first, last)
+  return first or 1, last or #records, out and #out or 0
+end
+
 -- One walk for QueryList, CountList and QueryRange: each matching record of records[first..last]
 -- (all of them by default) is appended to `out` when there is one, and the matches are counted
 -- either way, so a count allocates nothing.
@@ -361,8 +367,9 @@ local function walkList(records, filter, out, first, last)
   local boundSet, from, to, text = p.boundSet, p.from, p.to, p.text
   local anyLedger, dirSet, minQ, minQEx = p.anyLedger, p.dirSet, p.minQ, p.minQEx
 
-  local n, base = 0, out and #out or 0
-  for i = first or 1, last or #records do
+  local lo, hi, base = walkBounds(records, out, first, last)
+  local n = 0
+  for i = lo, hi do
     local r = records[i]
     if (not anyQ or matchQuality(r, qSet, qExact))
         and (not anyScalar or matchScalarOrSet(r, srcSet, chrSet, itypeSet, isubSet, zoneSet))

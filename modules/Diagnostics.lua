@@ -258,31 +258,40 @@ end
 --- tallies count the raw value and turn it into its string once, at the end, not once a row.
 local aggState
 
-local function aggregate(history)
+-- The kept tallies for `history`, or fresh ones when the store or a revision moved under them (or
+-- the history shrank).
+local function aggFor(history)
   local _, base, amend = NS.Database:Rev()
   local a = aggState
-  if not (a and a.h == history and a.base == base and a.amend == amend and a.n <= #history) then
-    a = { h = history, base = base, amend = amend, n = 0, raw = {}, chars = {}, nchars = 0, priced = 0 }
-    for i = 1, #TALLIES do a.raw[i] = {} end
-    aggState = a
-  end
+  if a and a.h == history and a.base == base and a.amend == amend and a.n <= #history then return a end
+  a = { h = history, base = base, amend = amend, n = 0, raw = {}, chars = {}, nchars = 0, priced = 0 }
+  for i = 1, #TALLIES do a.raw[i] = {} end
+  aggState = a
+  return a
+end
+
+-- One history row into the kept tallies: each tallied field, the character, a stored AH price.
+local function aggRow(a, r)
   local raw, chars = a.raw, a.chars
-  for j = a.n + 1, #history do
-    local r = history[j]
-    for i = 1, #TALLIES do
-      local v = r[TALLIES[i][2]]
-      if v == nil then v = "none" end
-      local t = raw[i]
-      t[v] = (t[v] or 0) + 1
-    end
-    local c = r.char
-    if c ~= nil and not chars[c] then
-      chars[c] = true
-      a.nchars = a.nchars + 1
-    end
-    if type(r.auctionPrice) == "table" and next(r.auctionPrice) then a.priced = a.priced + 1 end
+  for i = 1, #TALLIES do
+    local v = r[TALLIES[i][2]]
+    if v == nil then v = "none" end
+    local t = raw[i]
+    t[v] = (t[v] or 0) + 1
   end
+  local c = r.char
+  if c ~= nil and not chars[c] then
+    chars[c] = true
+    a.nchars = a.nchars + 1
+  end
+  if type(r.auctionPrice) == "table" and next(r.auctionPrice) then a.priced = a.priced + 1 end
+end
+
+local function aggregate(history)
+  local a = aggFor(history)
+  for j = a.n + 1, #history do aggRow(a, history[j]) end
   a.n = #history
+  local raw, chars = a.raw, a.chars
   local agg = { tallies = {}, chars = chars, nchars = a.nchars, priced = a.priced }
   for i = 1, #TALLIES do
     local out = {}
