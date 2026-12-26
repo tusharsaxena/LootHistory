@@ -683,7 +683,7 @@ test("v1.108.0: the vendored minors and the kit revision match the release", fun
   assertTrue(arrow.WaypointArrow >= 3) -- 4 since v1.130.0, pinned there
   assertTrue(arrow.WaypointArrowSettings >= 3) -- WaypointArrowSettings 4 since v1.142.0, pinned there
   assertTrue(charts.Charts >= 3) -- Charts 4 since v1.129.0, pinned there
-  assertEqual(charts.ChartsRender, 2)
+  assertTrue(charts.ChartsRender >= 2) -- 3 since v1.143.0, pinned there
   assertEqual(skin.SkinPaint, 20)
   assertEqual(skin.SkinPaintHud, 2)
   assertTrue(skin.SkinPaintControls >= 19) -- 20 since v1.109.0, pinned there
@@ -1284,5 +1284,15 @@ test("v1.142.0: the vendored minors and the kit revision match the release", fun
   assertEqual(arrow.WaypointArrow, 6); assertEqual(arrow.WaypointArrowSettings, 4)
   assertEqual(mods("LibKa0s-Toast-1.0").Toast, 6)
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
+  assertEqual(T.KIT_VERSION, 81)
+end)
+
+test("v1.143.0: the vendored minors and the kit revision match the release", function()
+  -- Figure boxes have one look (WowAddonStandards skinning-§12): Charts 5 and ChartsRender 3 draw a
+  -- stat card as the skin's Card, its caption over a white figure. The kit stays at revision 81.
+  local lib = T.mocks.LibStub("LibKa0s-Charts-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.143.0")
+  assertEqual(lib.MODULES.Charts, 5)
+  assertEqual(lib.MODULES.ChartsRender, 3)
   assertEqual(T.KIT_VERSION, 81)
 end)

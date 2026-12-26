@@ -15,10 +15,13 @@
 local lib = LibStub and LibStub("LibKa0s-Charts-1.0", true)
 if not lib then return end
 
-local RENDER_MINOR = 2
+local RENDER_MINOR = 3
 -- Minor 2 (SD-LK-97.3's Charts part, LibKa0s#97; the owner's U-4): a strip column's alpha is set
 -- before its fill is painted, so the skin's gloss on it fades with the column: a zero column's
 -- faint stub no longer carries a full-strength gloss under Glass.
+-- Minor 3 (the owner's figure box look, 2026-12-26): a stat card's caption stands first and its figure
+-- under it, on the skin's Card, the caption in `caption` and the figure in `figure` (white), where a
+-- gold figure stood over its caption on the host's panel. The card's height does not move.
 if lib.__renderMinor and lib.__renderMinor >= RENDER_MINOR
   and lib.__renderShellMinor == lib.MINOR then return end
 lib.__renderMinor      = RENDER_MINOR
@@ -222,26 +225,36 @@ end
 
 local function paintCard(ctx, card)
   ctx.paint(card.label, ctx.colors.caption)
-  ctx.paint(card.value, card.color or ctx.colors.heading)
+  ctx.paint(card.value, card.color or ctx.colors.figure)
 end
 
---- A stat card: a large figure on top, centered and in the heading color, over a small caption, on
---- the host's panel. Its hover states the figure (setCard).
+-- `fs` across the card at its `edge` ("TOP" or "BOTTOM"), `x` in from each side.
+local function acrossCard(fs, f, edge, x, y)
+  fs:ClearAllPoints()
+  fs:SetPoint(edge .. "LEFT", f, edge .. "LEFT", x, y)
+  fs:SetPoint(edge .. "RIGHT", f, edge .. "RIGHT", -x, y)
+end
+
+-- The caption hangs from the card's top and the figure stands on its bottom, so a card a host grows
+-- for a caption of two lines keeps the two apart.
+local function layCard(card)
+  acrossCard(card.label, card.frame, "TOP", 4, -7)
+  acrossCard(card.value, card.frame, "BOTTOM", 2, 9)
+end
+
+--- A stat card, the collection's figure box: a small muted caption over a large white figure, both
+--- centered, on the skin's Card (the host's panel with no owner). Its hover states the figure
+--- (setCard).
 --- @return table  { frame, label, value, caption }
 function Ctx:card(parent, caption)
-  local f = self.panel(parent or self.content)
+  local f = self.cardFrame(parent or self.content)
   f:SetHeight(K.CARD_H)
-  local value = self.text(f, self.fonts.figure, "CENTER")
-  value:SetPoint("TOP", f, "TOP", 0, -9)
-  value:SetPoint("LEFT", f, "LEFT", 2, 0)
-  value:SetPoint("RIGHT", f, "RIGHT", -2, 0)
   local label = self.text(f, self.fonts.caption, "CENTER")
-  label:SetPoint("BOTTOM", f, "BOTTOM", 0, 7)
-  label:SetPoint("LEFT", f, "LEFT", 4, 0)
-  label:SetPoint("RIGHT", f, "RIGHT", -4, 0)
   label:SetText(caption)
+  local value = self.text(f, self.fonts.figure, "CENTER")
   hoverable(self, f)
   local card = { frame = f, label = label, value = value, caption = caption }
+  layCard(card)
   chromed(self, card, paintCard)
   return card
 end
@@ -254,15 +267,18 @@ local function fitFigure(fs, maxW)
   if fit ~= size then fs:SetFont(file, fit, flags) end
 end
 
---- Set a card's figure, its color (`color`, else the heading color) and its hover (`tip`, else
---- "caption: figure"); `maxW` shrinks an overflowing figure to fit. Puts the figure's font back
---- first, so an earlier bind's shrink never carries over.
+--- Set a card's figure, its color (`color`, for a figure whose color means something, else `figure`)
+--- and its hover (`tip`, else "caption: figure"); `maxW` shrinks an overflowing figure to fit. Puts
+--- the figure's font back first, so an earlier bind's shrink never carries over, and lays the caption
+--- and the figure again: Better Who anchors a wrapped caption where it stood through minor 2, under
+--- the figure, before it calls this.
 function Ctx:setCard(card, value, tip, maxW, color)
   card.value:SetFontObject(self.fonts.figure)
   if self.face then self.face(card.value) end
   card.value:SetText(value)
   card.color = color
-  self.paint(card.value, color or self.colors.heading)
+  self.paint(card.value, color or self.colors.figure)
+  layCard(card)
   card.frame._tip = tip or lib.tipText(card.caption, value)
   if maxW then fitFigure(card.value, maxW) end
 end

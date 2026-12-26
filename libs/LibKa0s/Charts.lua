@@ -18,7 +18,8 @@
 --                 the panels then come from that owner's skin, and a skin switch reaches them
 --   host.pool     a pool API, New() / Acquire(pool, factory) / ReleaseAll(pool); LibKa0s-Pool-1.0's
 --                 when left out. With neither, New raises
---   host.panel    function(parent) -> a bordered frame, for list panels and cards
+--   host.panel    function(parent) -> a bordered frame, for list panels (and, with no owner, for the
+--                 cards: an owner's card is always the skin's Card, from minor 5)
 --   host.tip      function(owner, lines, anchor, ctx): show `lines` (a title, then strings).
 --                 `anchor` is the legacy client anchor (unchanged since minor 1); `ctx`, from minor 2,
 --                 is the context, whose `ctx:PlaceTip(tip, owner)` places a shown tooltip the
@@ -28,8 +29,8 @@
 --                 frames (the main window first), `{ main = f, panels = {...} }`, or a function
 --                 answering one (LibKa0s-Tooltip-1.0's PlaceBeside); left out, the group the content
 --                 sits in (`GroupOf`)
---   host.colors   { body, value, muted, heading, caption, rule, track, bar, axis, tipTitle, tipBody },
---                 each { r, g, b[, a] } or a function answering one
+--   host.colors   { body, value, muted, heading, caption, figure, rule, track, bar, axis, tipTitle,
+--                 tipBody }, each { r, g, b[, a] } or a function answering one
 --   host.fonts    { label, axis, heading, divider, panelTitle, caption, figure }: font object names
 --   host.palette  the ranked palette, a list of { r, g, b }, or a function answering one
 --   host.text     function(parent, font, justify) -> a FontString in that font object
@@ -99,7 +100,11 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- no longer stands in for a bar of data, which drew it flat under every skin. Still minor 3
 -- (SD-LK-97.1): a context built on `content` runs LibKa0s-Widgets-1.0's owner check (Widgets.lua's
 -- THE OWNER CHECK, read at call time), so a host that sinks it hears of an owner-less chart.
-local MAJOR, MINOR = "LibKa0s-Charts-1.0", 4
+-- Minor 5 (the owner's figure box look, 2026-12-26: Loot History's Farm Session boxes): an owner's
+-- stat card is the skin's Card (`cardFrame`), not the host's panel; the new color `figure`
+-- (text.highlight) paints its figure, which read `heading`; `caption` reads text.muted, which read
+-- text.disabled. ChartsRender.lua 3 stands the caption over the figure.
+local MAJOR, MINOR = "LibKa0s-Charts-1.0", 5
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -149,15 +154,16 @@ local ELLIPSIS = "..."
 -- Ka0s Default's values (SkinDefs.lua, the tokens below), for a color nothing else supplies.
 local DEFAULT_COLORS = {
   body = { 0.9, 0.9, 0.9 }, value = { 0.8, 0.8, 0.82 }, muted = { 0.7, 0.7, 0.72 },
-  heading = { 1, 0.82, 0 }, caption = { 0.5, 0.5, 0.5 }, rule = { 1, 0.82, 0, 0.35 },
-  track = { 1, 1, 1, 0.06 }, bar = { 0.40, 0.60, 0.95, 0.9 }, axis = { 0.45, 0.45, 0.5, 0.8 },
+  heading = { 1, 0.82, 0 }, caption = { 0.7, 0.7, 0.72 }, figure = { 1, 1, 1 },
+  rule = { 1, 0.82, 0, 0.35 }, track = { 1, 1, 1, 0.06 }, bar = { 0.40, 0.60, 0.95, 0.9 },
+  axis = { 0.45, 0.45, 0.5, 0.8 },
   tipTitle = { 1, 0.82, 0 }, tipBody = { 1, 1, 1 },
 }
 -- The skin token each color reads for a context with an owner.
 local TOKENS = {
   body = "text.body", value = "text.value", muted = "text.muted", heading = "text.heading",
-  caption = "text.disabled", rule = "section.rule", track = "chart.track", bar = "chart.bar",
-  axis = "chart.axis", tipTitle = "gtip.title", tipBody = "gtip.value",
+  caption = "text.muted", figure = "text.highlight", rule = "section.rule", track = "chart.track",
+  bar = "chart.bar", axis = "chart.axis", tipTitle = "gtip.title", tipBody = "gtip.value",
 }
 local DEFAULT_FONTS = {
   label = "GameFontHighlightSmall", axis = "GameFontDisableSmall", heading = "GameFontNormal",
@@ -372,6 +378,12 @@ local function skinSeams(ctx, S, host)
     S.Panel(f)
     return f
   end
+  -- minor 5: a card is the skin's Card under every host, so it reads as every figure box does
+  ctx.cardFrame = function(parent)
+    local f = plainPanel(parent)
+    S.Card(f)
+    return f
+  end
   ctx.paletteOf = ctx.paletteOf or (not ctx.paletteList and function() return S.Token("chart.series") end or nil)
 end
 
@@ -391,6 +403,7 @@ local function plainSeams(ctx, host)
   ctx.text = host.text or plainText
   ctx.barFill = host.barFill or defaultBarFill()
   ctx.panel = host.panel or plainPanel
+  ctx.cardFrame = ctx.panel
 end
 
 -- Fill ctx.colors in place, the host's over the skin's over the defaults, so a table a caller holds
