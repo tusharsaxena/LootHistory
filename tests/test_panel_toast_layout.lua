@@ -1287,3 +1287,20 @@ test("Compat: AtlasExists answers whether the client resolves an atlas (#52 F88)
   assertFalse(NS.Compat.AtlasExists("no-such-atlas"))
   assertFalse(NS.Compat.AtlasExists(nil))
 end)
+
+test("PanelToastLayout: no row of the tab draws under another subsection's heading", function()
+  -- red under: Copy to drawn after the slot's Color rows, under a heading made by hand, which the
+  -- library's OptionsFlow does not know of and reports through geterrorhandler
+  local reports, realGet = {}, mocks.geterrorhandler
+  mocks.geterrorhandler = function() return function(msg) reports[#reports + 1] = tostring(msg) end end
+  local headings = 0
+  local ok, err = pcall(onLayout, "main", K.ITEM, function(widgets)
+    for _, w in ipairs(widgets) do
+      if w.type == "Heading" and w.text == "Copy and reset" then headings = headings + 1 end
+    end
+  end)
+  mocks.geterrorhandler = realGet
+  if not ok then error(err, 0) end
+  assertEqual(table.concat(reports, "\n"), "")
+  assertEqual(headings, 1, "the heading is drawn once")
+end)

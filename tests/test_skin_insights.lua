@@ -189,8 +189,8 @@ local function assertInsights(want, label)
     assertTrue(recorded(c.frame, "Card"), label .. ": card " .. key .. " is the skin's Card")
     assertEqual(rgba(rawget(c.frame, "__backdropColor")), want("card.bg"), label .. ": card " .. key .. " fill")
     assertEqual(rgba(rawget(c.frame, "__backdropBorderColor")), want("card.border"), label .. ": card edge")
-    assertEqual(textColor(c.num), want("text.heading"), label .. ": card " .. key .. " headline")
-    assertEqual(textColor(c.caption), want("text.disabled"), label .. ": card " .. key .. " caption")
+    assertEqual(textColor(c.num), want("text.highlight"), label .. ": card " .. key .. " figure")
+    assertEqual(textColor(c.caption), want("text.muted"), label .. ": card " .. key .. " label")
   end
   for key, h in pairs(A.headers) do assertEqual(textColor(h), want("text.heading"), label .. ": heading " .. key) end
   for _, d in ipairs({ A.lootDivider, A.currencyDivider, A.ledgerUI.divider }) do
@@ -233,6 +233,29 @@ test("skin insights: on Ka0s Default the cards, panels and chart chrome draw tod
   end)
 end)
 
+-- The look of every figure box (modules/FarmHud.lua's Farm Session boxes): the label on top, the
+-- figure under it. red under: the figure anchored to the card's top over its label, or a label at
+-- the bottom.
+test("skin insights: a card's label stands on top and its figure under it, as the farm boxes do", function()
+  local function points(fs)
+    local set = {}
+    for _, p in ipairs(rawget(fs, "__points")) do set[p[1]] = { x = p[2], y = p[3] } end
+    return set
+  end
+  withInsights(function()
+    local n = 0
+    for key, c in pairs(A.cards) do
+      n = n + 1
+      local label, fig = points(c.caption), points(c.num)
+      assertTrue(label.TOP ~= nil and label.BOTTOM == nil, "card " .. key .. ": the label hangs from the top")
+      assertTrue(fig.TOP == nil, "card " .. key .. ": the figure hangs from the top, over its label")
+      assertTrue(fig.LEFT ~= nil and fig.RIGHT ~= nil, "card " .. key .. ": the figure spans the card")
+      assertTrue(fig.LEFT.y < 0 and fig.LEFT.y == fig.RIGHT.y, "card " .. key .. ": the figure sits under the middle")
+    end
+    assertEqual(n, 14, "every card")
+  end)
+end)
+
 -- #34 M1.1 characterization: the GAINS & LOSSES by-character label takes its holder's class color
 -- (the fixture's Alpha-Realm is a WARRIOR), pinned before AnalyticsLedger's read moved from
 -- RAID_CLASS_COLORS to NS.Compat.ClassColor.
@@ -262,7 +285,7 @@ end)
 test("skin insights: a switch repaints Insights live, the free list too, and syncs the palette", function()
   withInsights(function()
     NS.ApplySkinChoice("ka0s", SW.key(Skin))
-    assertMoves({ "card.bg", "card.border", "panel.bg", "text.heading", "text.disabled", "section.rule",
+    assertMoves({ "card.bg", "card.border", "panel.bg", "text.heading", "text.highlight", "section.rule",
                   "chart.track", "chart.bar", "text.muted", "text.value", "chart.axisAlt" }, today)
     assertInsights(tokenOf, "the switch skin")
     local series = Skin:Token(OWNER, "chart.series")

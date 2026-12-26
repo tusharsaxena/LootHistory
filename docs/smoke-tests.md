@@ -41,7 +41,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | HIST-1 to 79 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
-| INS-1 to 25 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
+| INS-1 to 26 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
 | DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
@@ -1808,8 +1808,9 @@ Result: owner reported pass (2026-12-25)
 
 **INS-23. Insights follows the skin (LH-04; SK-LH-INSIGHTS, SK-01, SK-03).** On **Ka0s Default**,
 `/lh show` → **Insights** with a range that has items, currency and a loss (or `/lh test`) → it
-looks exactly as before the skinning run: the dark KPI cards with gold headlines, gray captions and
-the signed gained / lost / net in bright green and red, gold section headings, the LOOT / CURRENCY
+looks exactly as before the skinning run, but for the KPI cards, which take the Farm Session boxes'
+look (INS-26): dark cards, a small gray label on top, a white figure under it, and the signed
+gained / lost / net in bright green and red; gold section headings, the LOOT / CURRENCY
 / GAINS & LOSSES dividers with their faint gold rules, the faint bar tracks, the colored bars in the
 same palette as before, the blue day and hour strips with gray axis labels, the list panels, the
 gains-vs-losses bars in green and red about a gray center line, and the bar, segment, list and chip
@@ -1819,7 +1820,18 @@ and the tooltips take Azeroth's look, and every number and label stays readable;
 dropdown so sections come and go (bars return from the pool) → nothing keeps the old skin. Walk the
 other skins the same way. Pick **Ka0s Default** again → the first look comes back exactly, palette
 included. Fail: a card, bar or strip that keeps the old skin until `/reload`, a changed look on
-Ka0s Default, or a Lua error. Result: Passed (owner, 2026-11-02)
+Ka0s Default, or a Lua error. Result:
+
+**INS-26. The KPI cards look like the Farm Session boxes.** Client: both, run on each. `/lh show` →
+**History Insights** with real history (or `/lh test`), the Farm Session panel open beside it → every
+card has its small gray label on top and its larger white figure under it, centered, as the Vendor
+value and Auction value boxes do; gained, lost and net keep their green and red; the cards are the
+size they were. Narrow the window to its minimum → a long value (value, richest drop, date range,
+busiest day) shrinks to fit and stays centered under its label, never touching it. Switch skins with
+the tab open → the boxes, labels and figures follow with no reload. Fail: a gold figure, a figure over
+its label, the two overlapping, or a card that keeps the old skin.
+Result (Retail):
+Result (WoW Forever):
 
 ## Filter lists
 
@@ -5844,6 +5856,10 @@ and toast expansion are Midnight's: Hero Mistcrest, Voidlight Marl, Undercoin, S
 sample's word alone, read under TM-5, so its pass stands; HIST-79, its route no longer offers
 `/lh test` (the sample is one prepare step, so it cannot show *Preparing*), the steps unchanged, so its
 pass stands.
+
+Added by the figure boxes run (2026-12-26), awaiting the owner, new, on both clients: INS-26. Amended,
+its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are white figures under
+gray labels now).
 
 ## Release load check
 
