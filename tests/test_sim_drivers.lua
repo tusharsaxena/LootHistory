@@ -313,10 +313,10 @@ end)
 
 test("SimDrivers: a renown faction raises its level on overflow and keeps the remainder (Retail's world)", function()
   withSession(function()
-    local f = Host.world.factions[2590]
+    local f = Host.world.factions[2710]
     if T.forever then assertEqual(f, nil, "WoW Forever's world holds base factions only"); return end
     assertEqual(f.rank, 10); assertEqual(f.standing, 500)
-    D.Reputation(2590, 2300)
+    D.Reputation(2710, 2300)
     assertEqual(f.rank, 11); assertEqual(f.standing, 300); assertEqual(f.label, "Renown 11")
   end)
 end)

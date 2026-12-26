@@ -35,10 +35,10 @@ function S.new(T)
     return by
   end
 
-  -- The potion is a consumable (Retail's Algari Healing Potion, WoW Forever's Major Healing Potion);
+  -- The potion is a consumable (Retail's Silvermoon Health Potion, WoW Forever's Major Healing Potion);
   -- WoW Forever's Jagged Arrow is ammunition, the Projectile class (6) and its Arrow subclass (2), as
   -- Compat.IsAmmo reads it (test-sim 2026-12-16 TS-1); every other fixture item is neither.
-  local CLASS = { [211880] = 0, [13446] = 0, [11285] = 6 }
+  local CLASS = { [241305] = 0, [13446] = 0, [11285] = 6 }
   local SUBCLASS = { [11285] = 2 }
 
   local function linkID(link)

@@ -96,8 +96,9 @@ World.ITEMS = ITEM_SETS[CLIENT]
 --- either is account-wide), its situation Stormwind City (uiMapID 1453, as the client reported it),
 --- and its epic is a belt, worn at the waist (slot 6).
 --- The factions (rep-appearance spec §3.8): { id, name, repType, rank, standing, threshold,
---- accountWide }. Retail's are Stormwind and Booty Bay (base standings, absolute) and the Council of
---- Dornogal (renown: the level's earned reputation and its threshold, warband-wide); WoW Forever
+--- accountWide }. Retail's are Stormwind and Booty Bay (base standings, absolute) and Midnight's
+--- Silvermoon Court (faction 2710, test-sim 2026-12-26 TS-3; renown: the level's earned reputation and
+--- its threshold, warband-wide); WoW Forever
 --- answers base standings only, so its world holds the first two. The appearances are Retail's: two
 --- sources of one visual on the fixture's own items, neither collected, so the first one collected is
 --- a new look and the second is not. Fixtures like the items, not tools/seeds data.
@@ -113,7 +114,7 @@ local FIXTURES = {
     skills = { [186] = { name = "Mining", rank = 150, max = 300 }, [185] = { name = "Cooking", rank = 150, max = 300 } },
     instance = { zone = "Silvermoon City", subzone = "The Bazaar", mapID = 2393 },
     factions = { { 72, "Stormwind", "base", 5, 3000 }, { 21, "Booty Bay", "base", 4, 1500 },
-                 { 2590, "Council of Dornogal", "renown", 10, 500, 2500, true } },
+                 { 2710, "Silvermoon Court", "renown", 10, 500, 2500, true } },
     appearances = { { 900001, "trinket", 800001 }, { 900002, "cache", 800001 } },
   },
   forever = {

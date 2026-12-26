@@ -6,7 +6,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-3574%2F3574_passing-green)
+![Tests](https://img.shields.io/badge/Tests-3575%2F3575_passing-green)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif)
 
@@ -99,7 +99,7 @@ Item and currency tooltips get a **Loot History: Holdings** block too, a line pe
 
 As you play, a toast card slides onto the screen for each thing you gain: items, money, currencies, reputation gained or lost, new appearances, experience and skill-ups. It shows how many you got and now hold, the source, the value and the item level, with a green *+13* when an item beats what you wear in that slot by that many levels. Mounts, legendaries, upgrades and new looks glow and can play a sound, and repeats within a few seconds add to the card already showing. Toasts show everything you gain, even what the history leaves out, and have their own **Minimum toast quality** and sources to hide. Hover a card to hold the feed still, click it to search History for the item, shift-click to link it, ctrl-click to try it on and right-click to dismiss it.
 
-A new profile has two feeds, **Loot** near the bottom right and **Progress** (reputation, experience and skill-ups) near the top, and you can turn on a third. The **Toasts** settings page sets up one feed at a time: where it sits, what each slot on the card says, its look and motion, and what it shows. `/lh toast unlock`, `lock` and `test` act on every feed at once. **Loot and money alert toasts**, off by default, hides the game's own loot and money pop-ups. Four presets set up every feed in one go, from **Simple** (one feed for items, money and currencies) to **Expert** (Loot, Progress and a Wallet feed for money and currencies). **Apply preset…** on the **Presets** tab, or `/lh toast preset expert`, replaces your feeds with one.
+A new profile has two feeds, **Loot** near the bottom right and **Progress** (reputation, experience and skill-ups) near the top, and you can turn on a third. The **Toasts** settings page sets up one feed at a time: where it sits, what each slot on the card says, its look and motion, and what it shows. `/lh toast unlock`, `lock` and `test` act on every feed at once. **Loot and money alert toasts**, off by default, hides the game's own loot and money pop-ups. Four presets set up every feed in one go, from **Simple** (one feed for items, money and currencies) to **Expert** (Loot, Progress and a Wallet feed for money and currencies). **Apply preset…** on the **Presets** tab, or `/lh toast preset expert`, replaces your feeds with one. `/lh preset toast expert` does the same, and either form without a name opens the preset picker.
 
 ### Farm mode
 
@@ -109,7 +109,7 @@ For a farming run, type `/lh farm start` or press a key bound to **Start or fini
 
 To see it all before you have loot, `/lh test` (or **Test mode** on Master controls) fills every part with sample data, marked by an amber strip in the History window; `/lh test history`, `toast`, `farm` or `tooltip` (the last also `/lh tooltip test`) tests that part alone. Combat turns it off. `/lh sim start loot` runs an invented kill, lockbox and quest through the real recording, a second apart, from a panel beside the window. The other scenarios are `vendor`, `ah`, `bank`, `social`, `craft`, `farm` and, on Retail, `key`. A simulation only starts when you're solo, out of combat and outside instances, stops if anything real happens and saves nothing; `/lh sim stop` ends it. `/lh skin` opens the **Choose a skin** window: hover or select one of the nine skins to preview it on the addon's windows, then press **Apply** to keep it, or close the window to put things back.
 
-Everything else is on the addon's page under Settings → AddOns, which `/lh` (or `/loothistory`) opens, and `/lh help` (or `/loothistory help`) lists every command.
+Everything else is on the addon's page under Settings → AddOns, which `/lh` (or `/lh config`) opens, and `/lh help` lists every command; `/loothistory` works anywhere `/lh` does.
 
 ## How attribution works
 

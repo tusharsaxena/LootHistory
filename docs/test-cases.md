@@ -2230,7 +2230,7 @@ Total.
 - Search box: the clear mark shows with text and a click empties the box and the filter
 - Search box: the clear mark drops an Open in Loot History id filter
 
-### test_testdata.lua (24)
+### test_testdata.lua (25)
 
 - TestData: the sample holdings and daily stores build deterministically
 - TestData: a day's close is its flows applied to the day before
@@ -2254,6 +2254,7 @@ Total.
 - Test mode: the History sample's zones are the client's own, with their uiMapIDs
 - Test mode: the History sample's items are the client's own names and item levels
 - Test mode: the sample currencies are the client's own
+- Test mode and sim: Retail's season content is Midnight's, WoW Forever's unchanged
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
 
@@ -4130,7 +4131,7 @@ Total.
 | test_timelinetab.lua | 36 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
-| test_testdata.lua | 24 |
+| test_testdata.lua | 25 |
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
@@ -4211,4 +4212,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3574** |
+| **Total** | **3575** |
