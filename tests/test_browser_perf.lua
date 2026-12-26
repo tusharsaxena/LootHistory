@@ -465,6 +465,117 @@ case("Browser perf: a hidden Insights pane stops the stepped read and paints not
   if not ok then error(err, 0) end
 end)
 
+-- One stepped read with its pane's frames and fight in hand: fn(inst, words, fight).
+local function inFight(fn)
+  NS.State.testRecords = copyRows()
+  local sync, rowsPer, lockdown, make = A.SYNC_ROWS, A.STEP_ROWS, T.mocks.InCombatLockdown, NS.MakeLoadingState
+  A.SYNC_ROWS, A.STEP_ROWS = 2, 2
+  local on, inst = false, instance()
+  local words = {}
+  T.mocks.InCombatLockdown = function() return on end
+  NS.MakeLoadingState = function()
+    return { Show = function(_, t) words.text, words.shown = t, true end,
+      SetText = function(_, t) words.text = t end, Hide = function() words.shown = false end }
+  end
+  inst.pane = { IsVisible = function() return true end }
+  local ok, err = pcall(fn, inst, words, function(v) on, inst._fight = v, v end)
+  A.SYNC_ROWS, A.STEP_ROWS, T.mocks.InCombatLockdown, NS.MakeLoadingState = sync, rowsPer, lockdown, make
+  if inst.stepper then inst.stepper:Cancel() end
+  -- The library's one combat frame, made on the first wait and kept for the session: put away, or the
+  -- stand-down suite counts it as an event still registered.
+  local lib = T.mocks.LibStub("LibKa0s-Stepper-1.0")
+  if lib.__combatFrame then lib.__combatFrame:UnregisterAllEvents(); lib.__combatFrame = nil end
+  if not ok then error(err, 0) end
+end
+
+local PAUSED = "Paused while you are in combat. Your totals show when the fight ends."
+
+case("Insights in combat: opened in a fight, the tab says why it waits, and reads when the fight ends", function()
+  inFight(function(inst, words, fight)
+    fight(true)
+    assertEqual(inst:EnsureStats({}), nil)
+    -- red under: "Reading 0 of 6 rows...", standing still for the whole fight (the owner, 2026-12-27)
+    assertEqual(words.text, PAUSED)
+    runFrames()
+    assertEqual(inst._build.n, 0, "the read ran in combat")
+    assertEqual(words.text, PAUSED)
+    fight(false)
+    inst:OnCombat(false)
+    assertEqual(words.text, "Reading 0 of 6 rows...")
+    T.mocks.LibStub("LibKa0s-Stepper-1.0").__resumeAll()   -- its frame's PLAYER_REGEN_ENABLED
+    runFrames()
+    assertEqual(inst._build.n, 6, "the read did not go on after the fight")
+  end)
+end)
+
+case("Insights in combat: a pull in the middle of a read changes the words, before the lockdown too", function()
+  inFight(function(inst, words)
+    assertEqual(inst:EnsureStats({}), nil)
+    assertEqual(words.text, "Reading 0 of 6 rows...")
+    inst:OnCombat(true)   -- PLAYER_REGEN_DISABLED comes before the lockdown
+    assertEqual(words.text, PAUSED)
+    T.mocks.__now = (T.mocks.__now or 0) + 0.05
+    T.mocks.__fireTimers()   -- the one step the lockdown did not stop yet
+    assertEqual(words.text, PAUSED, "a late step put the count back")
+  end)
+end)
+
+case("Insights in combat: with no totals yet, a layout never says the range is empty", function()
+  local empty, inst = {}, instance()
+  empty.Show = function() empty.shown = true end
+  empty.Hide = function() empty.shown = false end
+  empty.ClearAllPoints, empty.SetPoint = function() end, function() end
+  inst.emptyText, inst.content = empty, {}
+  inst.charts = { ReleaseAll = function() end }
+  inst.HideAllCharts = function() end
+  -- red under: "No loot in this range." drawn over the reading words
+  inst:LayoutCharts(-100, 780, 8)
+  assertEqual(empty.shown, false)
+end)
+
+case("Insights in combat: figures of another filter do not stand while the read waits", function()
+  inFight(function(inst, _, fight)
+    local blanked = 0
+    inst.Blank = function() blanked = blanked + 1 end
+    assertEqual(inst:EnsureStats({}), nil)
+    assertEqual(blanked, 0, "a read of a moment keeps the figures it has")
+    inst.stepper:Cancel()
+    fight(true)
+    assertEqual(inst:EnsureStats({ char = { [ALT] = true } }), nil)
+    assertEqual(blanked, 1)
+  end)
+end)
+
+case("Insights in combat: a tab built in the middle of a fight knows it, and a stand-down forgets it", function()
+  inFight(function(inst, _, fight)
+    fight(true)
+    inst._fight, inst._subscribed = nil, nil
+    inst:Enable()
+    assertEqual(inst._fight, true)
+    inst:OnCombat(false)
+    assertEqual(inst._fight, false)
+    inst:Disable()
+    assertEqual(inst._fight, nil)
+  end)
+end)
+
+case("Insights in combat: blanking takes the figures and the captions' counts down", function()
+  local inst, texts, laid = instance(), {}, 0
+  local function fs(k) return { SetText = function(_, t) texts[k] = t end } end
+  inst.content, inst.stats = {}, {}
+  inst.cards = { records = { num = fs("n1"), caption = fs("c1") },
+    gained = { num = fs("n2"), caption = fs("c2"), captionBase = "gained" } }
+  inst.Layout = function() laid = laid + 1 end
+  inst:Blank()
+  assertEqual(inst.stats, nil)
+  assertEqual(texts.n1 .. texts.n2, "")
+  assertEqual(texts.c2, "gained")
+  assertEqual(texts.c1, nil, "a caption with no count is left alone")
+  assertEqual(laid, 1)
+  inst:Blank()
+  assertEqual(laid, 1, "nothing left to take down")
+end)
+
 -- ── 7. A loot burst goes into the list in hand; a fight puts the rest off (audit rank 6) ──────
 -- OnHistoryChanged rebuilt the whole list for a burst of a row or two, in combat too. Under the stock
 -- sort the new rows go into the list as it is, filtered alone; anything that would read the whole

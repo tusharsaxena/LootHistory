@@ -1982,7 +1982,7 @@ Total.
 - Insights layout: a second pass re-acquires the same widgets and draws the same thing
 - Insights layout: items with no value and no currency, over a trimmed day range
 - Insights layout: an empty range hides every chart and shows the empty text
-- Insights layout: a nil stats table takes the empty branch too
+- Insights layout: with no totals yet nothing is drawn, the empty text neither
 - Insights layout: a range with losses draws the gains-vs-losses section first
 - Insights layout: losses only — no empty text, no LOOT divider
 - Insights layout: a reputation-only range draws the PROGRESS block alone, not the empty text
@@ -2318,7 +2318,7 @@ Total.
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 - Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
 
-### test_browser_perf.lua (26)
+### test_browser_perf.lua (32)
 
 - Browser perf: a switch to another tab does not rebuild the History table
 - Browser perf: a filter change off History repaints only the active tab
@@ -2335,6 +2335,12 @@ Total.
 - Browser perf: reordering the AH price priority builds the Insights totals again
 - Browser perf: reordering the AH price priority drops a list sorted by Auction
 - Browser perf: a hidden Insights pane stops the stepped read and paints nothing
+- Insights in combat: opened in a fight, the tab says why it waits, and reads when the fight ends
+- Insights in combat: a pull in the middle of a read changes the words, before the lockdown too
+- Insights in combat: with no totals yet, a layout never says the range is empty
+- Insights in combat: figures of another filter do not stand while the read waits
+- Insights in combat: a tab built in the middle of a fight knows it, and a stand-down forgets it
+- Insights in combat: blanking takes the figures and the captions' counts down
 - Browser perf: a loot burst under the stock sort reads only the new rows
 - Browser perf: in combat a change that needs the whole history waits for the fight's end
 - Browser perf: in combat a player's own delete repaints at once (review fix)
@@ -4138,7 +4144,7 @@ Total.
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 35 |
-| test_browser_perf.lua | 26 |
+| test_browser_perf.lua | 32 |
 | test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
@@ -4215,4 +4221,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3578** |
+| **Total** | **3584** |
