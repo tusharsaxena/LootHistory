@@ -488,67 +488,67 @@
   "published": {
     "curseforge": {
       "projectId": 1607560,
-      "date": "2026-12-12",
+      "date": "2026-12-27",
       "images": [
         {
-          "id": 2385465,
-          "file": "showcase.gif",
+          "id": 2505236,
+          "file": "showcase.webp",
           "title": "Loot History: Every item you loot, and where it came from",
-          "url": "https://media.forgecdn.net/attachments/2385/465/loothistory-showcase-gif.gif"
+          "url": "https://media.forgecdn.net/attachments/2505/236/loothistory-showcase-webp.webp"
         },
         {
-          "id": 2385466,
+          "id": 2505237,
           "file": "01-hero.jpg",
           "title": "Every item, every source",
-          "url": "https://media.forgecdn.net/attachments/2385/466/loothistory-showcase-01-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/237/loothistory-showcase-01-jpg.jpg"
         },
         {
-          "id": 2385467,
+          "id": 2505238,
           "file": "02-insights.jpg",
           "title": "Your loot, broken down",
-          "url": "https://media.forgecdn.net/attachments/2385/467/loothistory-showcase-02-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/238/loothistory-showcase-02-jpg.jpg"
         },
         {
-          "id": 2385468,
+          "id": 2505239,
           "file": "03-timeline.jpg",
           "title": "Chart anything over time",
-          "url": "https://media.forgecdn.net/attachments/2385/468/loothistory-showcase-03-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/239/loothistory-showcase-03-jpg.jpg"
         },
         {
-          "id": 2385469,
+          "id": 2505240,
           "file": "04-toasts.jpg",
           "title": "Every gain, as it lands",
-          "url": "https://media.forgecdn.net/attachments/2385/469/loothistory-showcase-04-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/240/loothistory-showcase-04-jpg.jpg"
         },
         {
-          "id": 2385470,
+          "id": 2505241,
           "file": "05-farm.jpg",
           "title": "What your farm earns per hour",
-          "url": "https://media.forgecdn.net/attachments/2385/470/loothistory-showcase-05-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/241/loothistory-showcase-05-jpg.jpg"
         },
         {
-          "id": 2385471,
+          "id": 2505242,
           "file": "06-farm-sessions.jpg",
           "title": "Every run, compared",
-          "url": "https://media.forgecdn.net/attachments/2385/471/loothistory-showcase-06-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/242/loothistory-showcase-06-jpg.jpg"
         },
         {
-          "id": 2385472,
+          "id": 2505243,
           "file": "07-holdings.jpg",
           "title": "All you own, in one list",
-          "url": "https://media.forgecdn.net/attachments/2385/472/loothistory-showcase-07-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/243/loothistory-showcase-07-jpg.jpg"
         },
         {
-          "id": 2385473,
+          "id": 2505244,
           "file": "08-farm-insights.jpg",
           "title": "Where farming pays best",
-          "url": "https://media.forgecdn.net/attachments/2385/473/loothistory-showcase-08-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/244/loothistory-showcase-08-jpg.jpg"
         },
         {
-          "id": 2385474,
+          "id": 2505245,
           "file": "09-skins.jpg",
           "title": "Nine skins, one click",
-          "url": "https://media.forgecdn.net/attachments/2385/474/loothistory-showcase-09-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2505/245/loothistory-showcase-09-jpg.jpg"
         }
       ]
     }

@@ -547,7 +547,11 @@ case("Insights in combat: figures of another filter do not stand while the read 
 end)
 
 case("Insights in combat: a tab built in the middle of a fight knows it, and a stand-down forgets it", function()
-  inFight(function(inst, _, fight)
+  -- The instance inherits from the module, which an earlier suite may have left stood up: its own
+  -- _subscribed would end Enable early. Both are put aside for the case, and put back.
+  local fightWas, subscribedWas = A._fight, A._subscribed
+  A._fight, A._subscribed = nil, nil
+  local ok, err = pcall(inFight, function(inst, _, fight)
     fight(true)
     inst._fight, inst._subscribed = nil, nil
     inst:Enable()
@@ -557,6 +561,8 @@ case("Insights in combat: a tab built in the middle of a fight knows it, and a s
     inst:Disable()
     assertEqual(inst._fight, nil)
   end)
+  A._fight, A._subscribed = fightWas, subscribedWas
+  if not ok then error(err, 0) end
 end)
 
 case("Insights in combat: blanking takes the figures and the captions' counts down", function()
