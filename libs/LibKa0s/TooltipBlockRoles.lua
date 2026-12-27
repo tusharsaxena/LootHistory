@@ -19,6 +19,7 @@
 --   block:RoleColor(role, side), block:RoleText(role, text, side), block:RoleFont(tip, n, role, base),
 --   block:AppendRoles(tip, lines, opts, n), and the diagnostics block:Rules(tip), block:RuleAt(tip, n),
 --   block:Bands(tip), block:BandAt(tip, n). From minor 2, the show reassert (internal, below).
+--   From minor 3, block:Header(tip, title, right, opts) and lib.HEADER: the block's opening, below.
 --
 -- ── HOW A RULE IS KEPT ───────────────────────────────────────────────────────────────────────
 --
@@ -54,10 +55,10 @@ if not lib then return end
 local P = lib.__parts
 if not (P and lib.__ext and lib.__blockMeta and lib.__blockMeta.__index) then return end
 
-local ROLES_MINOR = 2
+local ROLES_MINOR = 3
 -- Minor 1 (IR-LK-142, LibKa0s#142): Rule, Band, the role table, RoleColor, RoleText, RoleFont,
 -- AppendRoles. Paired on the SHELL's minor as well as this file's own. Minor 2 (FU-LK-TIPFONT): the
--- show reassert, lib.__showTip.
+-- show reassert, lib.__showTip. Minor 3 (the owner's ruling of 2026-12-27): block:Header, lib.HEADER.
 if lib.__rolesMinor and lib.__rolesMinor >= ROLES_MINOR
   and lib.__rolesShellMinor == lib.MINOR then return end
 lib.__rolesMinor      = ROLES_MINOR
@@ -449,6 +450,66 @@ function B:AppendRoles(tip, lines, opts, n)
     end
   end
   return before and before + 1 or true
+end
+
+-- ── the header (minor 3) ─────────────────────────────────────────────────────────────────────
+--
+-- The opening every Ka0s block in the game's own tooltips shares (the owner, 2026-12-27: "Make this a
+-- standard or reusable thing in LibKa0s"), Ka0s Loot History's Holdings header: its separator, then
+-- the block's name in the title color, SIZES.title points over the tooltip's own body size.
+
+--- The header's defaults: the title's color `token` and size `step` (points over the size of the font
+--- the line came in), the least and most a step may be (`stepMin`, `stepMax`: a host's size slider),
+--- and `font`, the LineFont role the title is drawn in. Its line is the separator's (RULE_TOKEN,
+--- RULE_INSET, RULE_TEXTURE). Read only.
+lib.HEADER = { token = "gtip.title", step = lib.SIZES.title, stepMin = 0, stepMax = 6, font = "headerTitle" }
+
+local HEADER = lib.HEADER
+
+-- `step` as whole points inside the range (so stepFn keeps a few functions, never one per call), the
+-- default for anything that is no number.
+local function headerStep(step)
+  step = tonumber(step)
+  if not step then return HEADER.step end
+  return math.max(HEADER.stepMin, math.min(HEADER.stepMax, math.floor(step + 0.5)))
+end
+
+-- The title's line: AddLine, or AddDoubleLine with a right side.
+local function addTitle(b, tip, title, right, token)
+  local lr, lg, lb = b:Color(HEADER.token)
+  if right == nil then
+    tip:AddLine(title, lr, lg, lb)
+    return
+  end
+  local rr, rg, rb = b:Color(token or "gtip.value")
+  tip:AddDoubleLine(title, right, lr, lg, lb, rr, rg, rb)
+end
+
+--- Open the block on `tip`: a spacer line with the block's separator on it, then `title` (the host's
+--- own words) in the title color and size, with `right` (nil: none) on the line's right side at the
+--- size the line came in. The block's rows follow through AppendRows or AppendRoles. opts, one
+--- constant table or one the host refills: `rule` a Separator opts table, or `false` for no line and
+--- no spacer; `step` the title's points over the line's own size, 0 to 6 (HEADER.step); `rt` the right
+--- side's token (`gtip.value`). Kept, swept, repainted and put back as Separator and LineFont are; a
+--- repeat hover allocates nothing. Never SetOwner, never a placement, never Show (AppendRows' rule).
+--- @return number|boolean first  the first line it took; true when written but NumLines was not a
+---   plain number (nothing decorated, no index guessed); false for a forbidden tooltip or no title
+--- @return number|nil at  the title's line, where a host hangs a region of its own
+function B:Header(tip, title, right, opts)
+  if title == nil or not writable(tip) then return false, nil end
+  if type(opts) ~= "table" then opts = NO_OPTS end
+  local ruled = opts.rule ~= false
+  local before = lib.NumLines(tip)
+  if ruled then tip:AddLine(" ") else self:Separator(tip, nil) end
+  addTitle(self, tip, title, right, opts.rt)
+  if not before then return true, nil end
+  local at = before + 1
+  if ruled then
+    self:Separator(tip, at, type(opts.rule) == "table" and opts.rule or nil)
+    at = at + 1
+  end
+  self:LineFont(tip, lib.LeftLine(tip, at), HEADER.font, stepFn(headerStep(opts.step)))
+  return before + 1, at
 end
 
 -- ── the show reassert (minor 2) ──────────────────────────────────────────────────────────────

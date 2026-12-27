@@ -1209,7 +1209,7 @@ test("v1.139.0: the vendored minors and the kit revision match the release", fun
     return lib.MODULES
   end
   local tb = mods("LibKa0s-TooltipBlock-1.0")
-  assertEqual(tb.TooltipBlock, 5); assertEqual(tb.TooltipBlockRoles, 2)
+  assertEqual(tb.TooltipBlock, 5); assertTrue(tb.TooltipBlockRoles >= 2) -- 3 since v1.146.0, pinned there
   local w = mods("LibKa0s-Widgets-1.0")
   assertEqual(w.WidgetsReorder, 9); assertEqual(w.WidgetsReorderPool, 2); assertEqual(w.WidgetsVirtualBand, 2)
   local ex = mods("LibKa0s-Export-1.0")
@@ -1309,4 +1309,13 @@ test("v1.145.0: the vendored minors match the release", function()
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.145.0")
   assertEqual(lib.MODULES.Charts, 6)
   assertEqual(lib.MODULES.ChartsRender, 4)
+end)
+
+test("v1.146.0: the vendored minors match the release", function()
+  -- block:Header, the shared opening of a block in the game's tooltips (modules/HoldingsTip.lua takes it).
+  -- red under: the v1.145.0 payload.
+  local lib = T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-TooltipBlock-1.0 missing: re-vendor v1.146.0")
+  assertEqual(lib.MODULES.TooltipBlockRoles, 3)
+  assertEqual(type(lib.HEADER), "table")
 end)

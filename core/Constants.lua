@@ -267,7 +267,7 @@ C.TOAST_GLOW_INTENSITY = 0.4
 -- names carry this owner's namespace, `lh.`, never a library token family (LibKa0s-Skin-1.0's owner
 -- token rule). Their Ka0s Default values are registered in core/SkinSetup.lua.
 C.TOAST_TOKENS = { xp = "lh.toast.xp", rep = "lh.toast.rep", skill = "lh.toast.skill" }
--- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTip.lua's block:Separator), this owner's
+-- The holdings tooltip's separator hairline (#34b, D34; modules/HoldingsTip.lua's block:Header), this owner's
 -- token beside the toast kinds' (core/SkinSetup.lua), following the library's `divider`.
 C.TIP_RULE_TOKEN = "lh.tipRule"
 -- The farm clock's state colors (F6; HB-LH), this owner's tokens: the panel's title stopwatch, the

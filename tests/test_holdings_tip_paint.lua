@@ -18,7 +18,9 @@ local C = NS.Constants
 local ANN = T.nameKey("Ann")
 local ITEM = 990101
 local B = function() return NS.HoldingsTip.block end
-local HEADER_FONT, GAP_FONT = "LibKa0sTipBlockLootHistoryHoldingsheaderFont", "LibKa0sTipBlockLootHistoryHoldingsgapFont"
+-- The header's font object is the library's `headerTitle` role (block:Header, TooltipBlock Roles 3).
+local HEADER_FONT = "LibKa0sTipBlockLootHistoryHoldingsheaderTitleFont"
+local GAP_FONT = "LibKa0sTipBlockLootHistoryHoldingsgapFont"
 -- The roles' font objects (LibKa0s#142, TooltipBlock Roles 1): the hint's and the key line's left strings.
 local HINT_FONT = "LibKa0sTipBlockLootHistoryHoldingsrolehintactionLeftFont"
 local NOTE_FONT = "LibKa0sTipBlockLootHistoryHoldingsrolenoteLeftFont"
@@ -236,6 +238,44 @@ test("HoldingsTipPaint: the header size follows the setting, and finds the heade
     local fs = headerString(h, tip, 2)
     assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size + 5)
     assertTrue(h.leftLine(tip, 3):GetFontObject() == TDP.LINE_FONT, "Ann's line keeps its font")
+  end)
+end)
+
+test("HoldingsTipPaint: the block and the placeholder open through the library's Header, the separator's one claim", function()
+  -- red under: a spacer, title, separator or title font of the file's own beside the Header, an opts
+  -- table made per fill, or a setting that does not reach the opts.
+  with({ fonts = true }, function(h, tip)
+    local blk, calls, claims = B(), {}, 0
+    local header, separator = blk.Header, blk.Separator
+    blk.Header = function(self, on, title, right, opts)
+      calls[#calls + 1] = { tip = on, title = title, right = right, opts = opts, rule = opts.rule, step = opts.step }
+      return header(self, on, title, right, opts)
+    end
+    blk.Separator = function(self, ...) claims = claims + 1; return separator(self, ...) end
+    local H = NS.HoldingsTip
+    local ok, err = pcall(function()
+      show(h, tip)
+      assertEqual(#calls, 1, "one Header per block")
+      local c = calls[1]
+      assertTrue(c.tip == tip, "on the hovered tooltip")
+      assertEqual(c.title, "Loot History: Holdings"); assertEqual(c.right, nil)
+      assertEqual(c.rule.token, C.TIP_RULE_TOKEN); assertEqual(c.rule.inset, C.TIP_RULE_INSET)
+      assertEqual(c.rule.texture, C.TIP_RULE_TEXTURE); assertEqual(c.step, C.TIP_HEADER_SIZE)
+      assertEqual(claims, 1, "the Header's own claim and no other")
+      setTip("separator", false); setTip("headerSize", 4)
+      h.refresh(tip, "Item", { id = ITEM })
+      assertEqual(calls[2].rule, false, "Separator line off: no rule"); assertEqual(calls[2].step, 4)
+      assertTrue(calls[2].opts == c.opts, "the one opts table, refilled")
+      assertEqual(claims, 2)
+      H._placeholderTip = h.tooltip("LootHistoryTipPlaceholder")
+      H:ShowPlaceholder(true)
+      assertEqual(#calls, 3, "the placeholder opens the same way")
+      assertTrue(calls[3].tip == H._placeholderTip and calls[3].opts == c.opts)
+      H:ShowPlaceholder(false)
+    end)
+    blk.Header, blk.Separator = nil, nil
+    H._placeholderTip, H._placeholderUp = nil, nil
+    if not ok then error(err, 0) end
   end)
 end)
 
