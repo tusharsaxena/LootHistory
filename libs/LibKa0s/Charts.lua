@@ -104,7 +104,11 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- stat card is the skin's Card (`cardFrame`), not the host's panel; the new color `figure`
 -- (text.highlight) paints its figure, which read `heading`; `caption` reads text.muted, which read
 -- text.disabled. ChartsRender.lua 3 stands the caption over the figure.
-local MAJOR, MINOR = "LibKa0s-Charts-1.0", 5
+-- Minor 6 (the owner's round of 2026-12-27, seen on Better Who's Insights: too much empty room between
+-- a bar and its number): ChartsRender.lua 4 fits a bar section's label and value columns to their
+-- text, so K.LABELW and K.VALW are the widest each may be and no longer what each always is;
+-- K.COLUMN_SLACK is new, and ReleaseAll forgets the last section's columns.
+local MAJOR, MINOR = "LibKa0s-Charts-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -120,7 +124,8 @@ local K = {
   BAR_H = 16, BAR_GAP = 3, SECTION_GAP = 16,
   BAR_H2 = 26,            -- a bar row whose label takes two lines (a row with a `sublabel`)
   HEADER_H = 18,          -- a section heading's line, above its first bar
-  TRACK_GAP = 6,          -- between a bar's label column and its track
+  TRACK_GAP = 6,          -- between a bar's track and the text column on each side of it
+  COLUMN_SLACK = 2,       -- added to a measured column, so a string that fits exactly is never cut
   DAYSTRIP_H = 46,
   STRIP_LABEL_H = 16,     -- the band under a strip's axis line that holds its level labels
   STRIP_AXIS_GAP = 2,     -- gap between the column bases and the separator line
@@ -133,7 +138,8 @@ local K = {
   RANGE_SCALE_H = 14,     -- the line under a range section naming its scale's two ends
   LIST_ROW_H = 16, LIST_MAX = 10,
   LIST_TITLE_H = 20,      -- a list panel's title band, above its first row
-  LABELW = 108, VALW = 92,   -- fixed label and value columns in a bar; the track fills the rest
+  LABELW = 108, VALW = 92,   -- a bar's label and value columns at their widest; a section fits them to
+                          -- its text (ChartsRender.lua), and the track fills the rest
   LABEL_MAXCHARS = 16,    -- cap a bar or row label to this many glyphs (+ ellipsis)
   LEGEND_MAXCHARS = 13,   -- cap a legend chip's label to this many glyphs (+ ellipsis)
   MAX_STACK_SEGS = 9,     -- segment ceiling per stacked bar
@@ -486,8 +492,9 @@ function Ctx:Pool(name)
   return pool
 end
 
---- Park every pooled widget (a layout pass starts here).
+--- Park every pooled widget (a layout pass starts here), and forget the last section's columns.
 function Ctx:ReleaseAll()
+  self.__labelW, self.__valueW = nil, nil
   for _, pool in ipairs(self.poolOrder) do self.poolApi.ReleaseAll(pool) end
 end
 

@@ -15,13 +15,16 @@
 local lib = LibStub and LibStub("LibKa0s-Charts-1.0", true)
 if not lib then return end
 
-local RENDER_MINOR = 3
+local RENDER_MINOR = 4
 -- Minor 2 (SD-LK-97.3's Charts part, LibKa0s#97; the owner's U-4): a strip column's alpha is set
 -- before its fill is painted, so the skin's gloss on it fades with the column: a zero column's
 -- faint stub no longer carries a full-strength gloss under Glass.
 -- Minor 3 (the owner's figure box look, 2026-12-26): a stat card's caption stands first and its figure
 -- under it, on the skin's Card, the caption in `caption` and the figure in `figure` (white), where a
 -- gold figure stood over its caption on the host's panel. The card's height does not move.
+-- Minor 4 (the owner's round of 2026-12-27): a bar, stacked or range section's label and value
+-- columns are as wide as its own widest texts (THE COLUMNS below), where they were always 108 and 92,
+-- which left a short number far from its bar. The scale line and a legend follow the same columns.
 if lib.__renderMinor and lib.__renderMinor >= RENDER_MINOR
   and lib.__renderShellMinor == lib.MINOR then return end
 lib.__renderMinor      = RENDER_MINOR
@@ -31,6 +34,7 @@ lib.MODULES = lib.MODULES or {}
 lib.MODULES.ChartsRender = RENDER_MINOR
 
 local Ctx, K = lib.__Ctx, lib.K
+local huge = math.huge
 
 -- A frame whose hover shows its `_tip`.
 local function hoverable(ctx, f, anchor)
@@ -53,8 +57,8 @@ local function paintBar(ctx, bar)
   ctx.fill(bar.track, ctx.colors.track)
 end
 
--- A horizontal bar row's frame: fixed label (left, with an optional second line under it) + value
--- (right), the track between them.
+-- A horizontal bar row's frame: label (left, with an optional second line under it) + value (right),
+-- the track between them.
 local function barFrame(ctx, parent)
   local bar = CreateFrame("Frame", nil, parent)
   bar:SetHeight(K.BAR_H)
@@ -285,9 +289,84 @@ end
 
 -- ── the renderers ────────────────────────────────────────────────────────────────────────────
 
+-- ── THE COLUMNS (minor 4) ────────────────────────────────────────────────────────────────────
+--
+-- A bar section binds every row first, measures them, then places them, so its bars share one label
+-- column, one track and one value column: each text column as wide as its widest text (a sublabel is
+-- in the label column) and never wider than K.LABELW or K.VALW, with K.TRACK_GAP on each side of the
+-- track, which takes the rest. The context keeps the two widths for what lines up with that track:
+-- the scale line, and a legend the host draws next. Whatever does not stand under those bars forgets
+-- them (dropColumns), and then both read the widest columns, as they always did through minor 3.
+-- A string whose width cannot be read is given the widest column, never a guess: 0 before its font is
+-- loaded or in a headless run, or a secret on Retail, which may not be compared. Every text keeps a
+-- width of its own, so one that outgrows its column (a skin's wider face, until the host draws the
+-- rows again) is cut by the client and never reaches the bar.
+
+local function columnsOf(ctx) return ctx.__labelW or K.LABELW, ctx.__valueW or K.VALW end
+local function dropColumns(ctx) ctx.__labelW, ctx.__valueW = nil, nil end
+
+-- How far right of a row's left edge its track starts, and how long it is in a row `barW` wide.
+local function trackSpan(ctx, barW)
+  local labelW, valueW = columnsOf(ctx)
+  return labelW + K.TRACK_GAP, math.max(1, barW - labelW - valueW - 2 * K.TRACK_GAP)
+end
+
+local function isSecret(v)
+  local secret = issecretvalue
+  return type(secret) == "function" and secret(v) == true
+end
+
+local function readable(w)
+  return type(w) == "number" and not isSecret(w) and w > 0 and w < huge
+end
+
+-- The string's own width, or nil. A bounded string's plain width may be its bound, so the unbounded
+-- one is asked first.
+local function measured(fs)
+  local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()
+  if readable(w) then return w end
+  w = fs.GetStringWidth and fs:GetStringWidth()
+  return readable(w) and w or nil
+end
+
+-- The column `fs` needs for `text`, the text it was given: at most `widest`, and that when it cannot
+-- be measured. No text needs no room.
+local function columnFor(fs, text, widest)
+  if not isSecret(text) and (text == nil or text == "") then return 1 end
+  local w = measured(fs)
+  return w and math.min(widest, math.ceil(w) + K.COLUMN_SLACK) or widest
+end
+
+-- Bind a section's rows to bars out of `pool` and fit the context's columns to them; answers the bars.
+-- `labelColor(ctx, row)` is a label's color when the row gives none.
+local function bindRows(ctx, pool, factory, rows, labelColor)
+  local bars, labelW, valueW = {}, 1, 1
+  for i, row in ipairs(rows) do
+    local bar = ctx:acquire(pool, factory)
+    bars[i] = bar
+    -- bindBarText gives the label its widest column back, and this the value: a reused row is still
+    -- bound to the last section's.
+    bar.value:SetWidth(K.VALW)
+    ctx:bindBarText(bar, row, row.labelColor or labelColor(ctx, row))
+    labelW = math.max(labelW, columnFor(bar.label, row.label, K.LABELW))
+    if row.sublabel then labelW = math.max(labelW, columnFor(bar.sub, row.sublabel, K.LABELW)) end
+    valueW = math.max(valueW, columnFor(bar.value, row.value, K.VALW))
+  end
+  ctx.__labelW, ctx.__valueW = labelW, valueW
+  return bars
+end
+
+-- A section with no rows: no heading, no columns, and the cursor where it was.
+local function emptySection(ctx, header, y)
+  dropColumns(ctx)
+  header:Hide()
+  return y
+end
+
 --- Place a section's heading at the cursor.
 --- @return number  the cursor under it
 function Ctx:placeHeader(header, y, pad)
+  dropColumns(self)
   header:ClearAllPoints()
   header:SetPoint("TOPLEFT", self.content, "TOPLEFT", pad, y)
   header:Show()
@@ -302,23 +381,27 @@ local function rowHeight(rows)
   return K.BAR_H
 end
 
--- Lay out a bar row `rowH` tall: its value and track, both centered on the row; returns the track's
--- width. The label is bindBarText's.
-local function placeTrack(bar, content, pad, y, barW, rowH)
+-- Lay out a bar row `rowH` tall in the section's columns: its value and track, both centered on the
+-- row; returns the track's width. Where the label stands is bindBarText's.
+local function placeTrack(ctx, bar, pad, y, barW, rowH)
+  local labelW, valueW = columnsOf(ctx)
+  local trackX, trackW = trackSpan(ctx, barW)
   bar:ClearAllPoints()
-  bar:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
-  bar:SetSize(barW, rowH or K.BAR_H)
+  bar:SetPoint("TOPLEFT", ctx.content, "TOPLEFT", pad, y)
+  bar:SetSize(barW, rowH)
+  bar.label:SetWidth(labelW)
+  bar.sub:SetWidth(labelW)
   bar.value:ClearAllPoints()
   bar.value:SetPoint("RIGHT", 0, 0)
-  bar.value:SetWidth(K.VALW)
-  local trackW = math.max(1, barW - K.LABELW - K.VALW - 12)
+  bar.value:SetWidth(valueW)
   bar.track:ClearAllPoints()
-  bar.track:SetPoint("LEFT", K.LABELW + K.TRACK_GAP, 0)
+  bar.track:SetPoint("LEFT", trackX, 0)
   bar.track:SetSize(trackW, K.BAR_H - 4)
   return trackW
 end
 
--- The label column: one line centered on the row, or the label over its sublabel, both truncated.
+-- The label column at its widest: one line centered on the row, or the label over its sublabel, both
+-- truncated. A section then narrows it to fit (placeTrack).
 local function placeLabel(bar, row)
   bar.label:ClearAllPoints()
   bar.sub:ClearAllPoints()
@@ -347,6 +430,9 @@ function Ctx:bindBarText(bar, row, labelColor)
   self.paint(bar.value, self.colors.value)
 end
 
+local function barColor(ctx, row) return row.color or ctx.colors.bar end
+local function bodyColor(ctx) return ctx.colors.body end
+
 local function longest(rows)
   local top = 0
   for _, row in ipairs(rows) do
@@ -360,18 +446,18 @@ end
 --- value = string, tip|nil }. The bar takes the `bar` color unless the row gives one, and the label
 --- takes its bar's color unless the row gives one, so single bars are self-legending; a sublabel is
 --- a second, muted line under it (every row then K.BAR_H2 tall). The rows are not written.
---- `legendPool` (optional) draws a legend of the rows under the bars. Skipped when rows is empty.
+--- `legendPool` (optional) draws a legend of the rows under the bars. The label and value columns fit
+--- the rows (THE COLUMNS), here and in the two sections below. Skipped when rows is empty.
 --- @return number  the cursor under the section
 function Ctx:renderBarSection(pool, header, rows, y, w, pad, legendPool)
-  if #rows == 0 then header:Hide(); return y end
+  if #rows == 0 then return emptySection(self, header, y) end
   local top, rowH = longest(rows), rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  for _, row in ipairs(rows) do
-    local bar = self:acquire(pool, makeBar)
-    local color = row.color or self.colors.bar
-    self.barFill(bar.fill, color, 0.95)
-    self:bindBarText(bar, row, row.labelColor or color)
-    local trackW = placeTrack(bar, self.content, pad, y, w - pad * 2, rowH)
+  local bars = bindRows(self, pool, makeBar, rows, barColor)
+  for i, row in ipairs(rows) do
+    local bar = bars[i]
+    self.barFill(bar.fill, barColor(self, row), 0.95)
+    local trackW = placeTrack(self, bar, pad, y, w - pad * 2, rowH)
     local frac = top > 0 and (row.frac or 0) / top or 0
     bar.fill:ClearAllPoints()
     bar.fill:SetPoint("LEFT", bar.track, "LEFT", 0, 0)
@@ -381,7 +467,7 @@ function Ctx:renderBarSection(pool, header, rows, y, w, pad, legendPool)
   if legendPool then
     local leg = {}
     for i, row in ipairs(rows) do
-      leg[i] = { label = row.label, color = row.color or self.colors.bar, value = row.value }
+      leg[i] = { label = row.label, color = barColor(self, row), value = row.value }
     end
     return self:renderLegend(legendPool, leg, y, w, pad)
   end
@@ -414,13 +500,12 @@ end
 --- K.MAX_STACK_SEGS segments (lib.StackSegments folds the rest). Skipped when rows is empty.
 --- @return number  the cursor under the section
 function Ctx:renderStackedBarSection(pool, header, rows, y, w, pad)
-  if #rows == 0 then header:Hide(); return y end
+  if #rows == 0 then return emptySection(self, header, y) end
   local rowH = rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  for _, row in ipairs(rows) do
-    local bar = self:acquire(pool, makeStackedBar)
-    self:bindBarText(bar, row, row.labelColor or self.colors.body)
-    placeSegments(self, bar, placeTrack(bar, self.content, pad, y, w - pad * 2, rowH), row.segments or {})
+  local bars = bindRows(self, pool, makeStackedBar, rows, bodyColor)
+  for i, row in ipairs(rows) do
+    placeSegments(self, bars[i], placeTrack(self, bars[i], pad, y, w - pad * 2, rowH), row.segments or {})
     y = y - (rowH + K.BAR_GAP)
   end
   return y - K.SECTION_GAP
@@ -435,7 +520,7 @@ local function placeRange(ctx, bar, row, trackW, lo0, hi0)
   bar.fill:ClearAllPoints()
   bar.fill:SetPoint("LEFT", bar.track, "LEFT", x1, 0)
   bar.fill:SetSize(fillW, K.BAR_H - 4)
-  ctx.barFill(bar.fill, row.color or ctx.colors.bar, 0.95)
+  ctx.barFill(bar.fill, barColor(ctx, row), 0.95)
   if not row.mark then bar.mark:Hide(); return end
   bar.mark:ClearAllPoints()
   bar.mark:SetPoint("CENTER", bar.track, "LEFT", trackW * (row.mark - lo0) / span, 0)
@@ -445,12 +530,14 @@ local function placeRange(ctx, bar, row, trackW, lo0, hi0)
 end
 
 --- The scale line under a range section: `fmt(lo0)` under the track's left end, `fmt(hi0)` its right.
+--- It follows the columns of the section drawn last, else the widest ones.
 --- @return number  the cursor under it
 function Ctx:placeScale(pool, y, w, pad, lo0, hi0, fmt)
   local f = self:acquire(pool, makeScale)
+  local trackX, trackW = trackSpan(self, w - pad * 2)
   f:ClearAllPoints()
-  f:SetPoint("TOPLEFT", self.content, "TOPLEFT", pad + K.LABELW + K.TRACK_GAP, y)
-  f:SetWidth(math.max(1, w - pad * 2 - K.LABELW - K.VALW - 12))
+  f:SetPoint("TOPLEFT", self.content, "TOPLEFT", pad + trackX, y)
+  f:SetWidth(trackW)
   f.lo:SetText(fmt(lo0))
   f.hi:SetText(fmt(hi0))
   return y - K.RANGE_SCALE_H
@@ -464,28 +551,28 @@ end
 --- is empty.
 --- @return number  the cursor under the section
 function Ctx:renderRangeSection(pool, header, rows, y, w, pad, scalePool, fmt)
-  if #rows == 0 then header:Hide(); return y end
+  if #rows == 0 then return emptySection(self, header, y) end
   local lo0, hi0 = lib.RangeScale(rows)
   local rowH = rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  for _, row in ipairs(rows) do
-    local bar = self:acquire(pool, makeRange)
-    self:bindBarText(bar, row, row.labelColor or row.color or self.colors.bar)
-    placeRange(self, bar, row, placeTrack(bar, self.content, pad, y, w - pad * 2, rowH), lo0, hi0)
+  local bars = bindRows(self, pool, makeRange, rows, barColor)
+  for i, row in ipairs(rows) do
+    placeRange(self, bars[i], row, placeTrack(self, bars[i], pad, y, w - pad * 2, rowH), lo0, hi0)
     y = y - (rowH + K.BAR_GAP)
   end
   if scalePool and fmt then y = self:placeScale(scalePool, y, w, pad, lo0, hi0, fmt) end
   return y - K.SECTION_GAP
 end
 
---- A wrapped legend of swatch + label chips, starting at `x0` (by default the track's left edge,
---- under the bars, not their labels). rows: { { label, color = {r,g,b}, value|nil, tip|nil } }. A
+--- A wrapped legend of swatch + label chips, starting at `x0` (by default the left edge of the track
+--- of the section drawn last, under the bars, not their labels; after anything else, where a track
+--- starts beside the widest labels). rows: { { label, color = {r,g,b}, value|nil, tip|nil } }. A
 --- long label is cut with an ellipsis; the hover shows it whole, with the value. Skipped when rows
 --- is empty.
 --- @return number  the cursor under the legend
 function Ctx:renderLegend(pool, rows, y, w, pad, x0)
   if #rows == 0 then return y end
-  x0 = x0 or pad + K.LABELW + K.TRACK_GAP
+  x0 = x0 or pad + trackSpan(self, w - pad * 2)
   local x, rowY = x0, y
   for _, row in ipairs(rows) do
     if x > x0 and x + K.CHIP_W > w - pad then
@@ -557,7 +644,7 @@ end
 --- when nil); a zero column is a faint stub. lib.StripLabels picks the labels that show.
 --- @return number  the cursor under the strip and its labels
 function Ctx:renderStrip(pool, header, strip, buckets, y, w, pad, top)
-  if #buckets == 0 then header:Hide(); strip:Hide(); return y end
+  if #buckets == 0 then strip:Hide(); return emptySection(self, header, y) end
   y = self:placeHeader(header, y, pad)
   local innerW = w - pad * 2
   strip:ClearAllPoints()
@@ -582,6 +669,7 @@ end
 --- reused row forgets the last one's.
 --- @return number  the panel's height
 function Ctx:renderListPanel(pool, panel, rows, y, colW, pad, rightW)
+  dropColumns(self)
   rightW = rightW or 48
   local n = math.min(K.LIST_MAX, #rows)
   local panelH = K.LIST_TITLE_H + math.max(n, 1) * K.LIST_ROW_H + 4

@@ -1292,12 +1292,21 @@ test("v1.143.0: the vendored minors and the kit revision match the release", fun
   -- stat card as the skin's Card, its caption over a white figure. The kit stays at revision 81.
   local lib = T.mocks.LibStub("LibKa0s-Charts-1.0", true)
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.143.0")
-  assertEqual(lib.MODULES.Charts, 5)
-  assertEqual(lib.MODULES.ChartsRender, 3)
+  assertTrue(lib.MODULES.Charts >= 5) -- 6 since v1.145.0, pinned there
+  assertTrue(lib.MODULES.ChartsRender >= 3) -- 4 since v1.145.0, pinned there
   assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 
 test("v1.144.0: the kit revision matches the release", function()
   -- The canonical .gitattributes marks WebP binary (WowAddonStandards#32). The test kit alone moves; no minor does.
   assertEqual(T.KIT_VERSION, 82)
+end)
+
+test("v1.145.0: the vendored minors match the release", function()
+  -- A chart section's name and number columns are as wide as their longest text.
+  -- red under: the v1.144.0 payload.
+  local lib = T.mocks.LibStub("LibKa0s-Charts-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.145.0")
+  assertEqual(lib.MODULES.Charts, 6)
+  assertEqual(lib.MODULES.ChartsRender, 4)
 end)
