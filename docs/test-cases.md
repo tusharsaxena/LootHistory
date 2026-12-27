@@ -2043,7 +2043,7 @@ Total.
 
 ### test_holdings_tip.lua (49)
 
-- HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order
+- HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
 - HoldingsTip: a character's name is in its class color, else gtip.body
 - HoldingsTip: the account holder reads in C.ACCOUNT's word and sem.warbandAlt
 - HoldingsTip: a currency block has plain counts and no icons
@@ -2078,7 +2078,7 @@ Total.
 - HoldingsTip: its bus target is registered while up and gone after Disable
 - HoldingsTip: an Open in Loot History with no key draws no hint line
 - HoldingsTip: a bound key ends an item's block with '<key>: open in Loot History', a hint-action line
-- HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)
+- HoldingsTip: the hint's gap line is there only with the hint (F21)
 - HoldingsTip: a rebind reaches the next refresh through UPDATE_BINDINGS, and the hint row hides it
 - HoldingsTip: SegmentOrder keeps a saved order, drops unknowns and repeats, appends what it lacks
 - HoldingsTip: the saved order and the hidden set reach the block on the next refresh
@@ -2107,9 +2107,9 @@ Total.
 - HoldingsTipPaint: the header size follows the setting, and finds the header with no spacer
 - HoldingsTipPaint: the block and the placeholder open through the library's Header, the separator's one claim
 - HoldingsTipPaint: a string someone else gave a font of its own is left alone
-- HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
+- HoldingsTipPaint: one small gap under the header and above the hint, through a font object (F21, LibKa0s v1.147.0)
 - HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
-- HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)
+- HoldingsTipPaint: with no hint there is no gap above one (F21)
 - HoldingsTipPaint: the key line draws in the note role's font, one point down, and goes back on the clear (LibKa0s#142)
 - HoldingsTipPaint: no comparison tooltip takes the block, a rule or a font, for an item or a currency
 - HoldingsTipPaint: a refill whose client lines moved (an uncached item's data arriving) re-hangs the rule and the header font
@@ -2770,7 +2770,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (57)
+### test_libka0s_releases.lua (58)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2829,6 +2829,7 @@ Total.
 - v1.144.0: the kit revision matches the release
 - v1.145.0: the vendored minors match the release
 - v1.146.0: the vendored minors match the release
+- v1.147.0: the vendored minors match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4171,7 +4172,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 57 |
+| test_libka0s_releases.lua | 58 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4225,4 +4226,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3588** |
+| **Total** | **3589** |

@@ -20,6 +20,8 @@
 --   block:AppendRoles(tip, lines, opts, n), and the diagnostics block:Rules(tip), block:RuleAt(tip, n),
 --   block:Bands(tip), block:BandAt(tip, n). From minor 2, the show reassert (internal, below).
 --   From minor 3, block:Header(tip, title, right, opts) and lib.HEADER: the block's opening, below.
+--   From minor 4, lib.GAP, block:Gap(tip) and block:Hint(tip, text, opts): the small gap under the
+--   header and over the closing key hint, below.
 --
 -- ── HOW A RULE IS KEPT ───────────────────────────────────────────────────────────────────────
 --
@@ -55,10 +57,11 @@ if not lib then return end
 local P = lib.__parts
 if not (P and lib.__ext and lib.__blockMeta and lib.__blockMeta.__index) then return end
 
-local ROLES_MINOR = 3
+local ROLES_MINOR = 4
 -- Minor 1 (IR-LK-142, LibKa0s#142): Rule, Band, the role table, RoleColor, RoleText, RoleFont,
 -- AppendRoles. Paired on the SHELL's minor as well as this file's own. Minor 2 (FU-LK-TIPFONT): the
 -- show reassert, lib.__showTip. Minor 3 (the owner's ruling of 2026-12-27): block:Header, lib.HEADER.
+-- Minor 4 (the owner, the same day): lib.GAP, block:Gap, block:Hint, and the Header's gap below it.
 if lib.__rolesMinor and lib.__rolesMinor >= ROLES_MINOR
   and lib.__rolesShellMinor == lib.MINOR then return end
 lib.__rolesMinor      = ROLES_MINOR
@@ -485,16 +488,35 @@ local function addTitle(b, tip, title, right, token)
   tip:AddDoubleLine(title, right, lr, lg, lb, rr, rg, rb)
 end
 
+--- The size, in points, a gap line is drawn in: about 3 px with the client's own line spacing. The one
+--- gap of a Ka0s block: under its header, around a section heading, over its key hint. Read only.
+lib.GAP = 1
+
+--- Write a small gap on `tip`: a line of its own (a tooltip line has no padding) drawn at lib.GAP
+--- points through LineFont, so the clear puts its font back. Nothing is written while NumLines is not
+--- a plain number: a gap that cannot be sized would be a whole blank line.
+--- @return number|boolean  the gap's line; false when none was written
+function B:Gap(tip)
+  if not writable(tip) then return false end
+  local before = lib.NumLines(tip)
+  if not before then return false end
+  tip:AddLine(" ")
+  self:LineFont(tip, lib.LeftLine(tip, before + 1), "gap", lib.GAP)
+  return before + 1
+end
+
 --- Open the block on `tip`: a spacer line with the block's separator on it, then `title` (the host's
 --- own words) in the title color and size, with `right` (nil: none) on the line's right side at the
---- size the line came in. The block's rows follow through AppendRows or AppendRoles. opts, one
+--- size the line came in, then the small gap (block:Gap, minor 4). The block's rows follow through
+--- AppendRows or AppendRoles. opts, one
 --- constant table or one the host refills: `rule` a Separator opts table, or `false` for no line and
 --- no spacer; `step` the title's points over the line's own size, 0 to 6 (HEADER.step); `rt` the right
---- side's token (`gtip.value`). Kept, swept, repainted and put back as Separator and LineFont are; a
+--- side's token (`gtip.value`); `gap` false for no gap, for a title with nothing under it. Kept, swept, repainted and put back as Separator and LineFont are; a
 --- repeat hover allocates nothing. Never SetOwner, never a placement, never Show (AppendRows' rule).
 --- @return number|boolean first  the first line it took; true when written but NumLines was not a
 ---   plain number (nothing decorated, no index guessed); false for a forbidden tooltip or no title
---- @return number|nil at  the title's line, where a host hangs a region of its own
+--- @return number|nil at  the title's line, where a host hangs a region of its own (the rows start
+---   after the gap under it: AppendRows and AppendRoles answer their own first line)
 function B:Header(tip, title, right, opts)
   if title == nil or not writable(tip) then return false, nil end
   if type(opts) ~= "table" then opts = NO_OPTS end
@@ -509,7 +531,26 @@ function B:Header(tip, title, right, opts)
     at = at + 1
   end
   self:LineFont(tip, lib.LeftLine(tip, at), HEADER.font, stepFn(headerStep(opts.step)))
+  if opts.gap ~= false then self:Gap(tip) end
   return before + 1, at
+end
+
+--- Close the block on `tip` with its key hint: the small gap, then `text` (the host's own words, each
+--- key wrapped with RoleText("hint-key", key)) in the hint-action role's color and size. opts: `base`
+--- the body size the role's step counts from, as RoleFont's (nil: the line's own size); `gap` false for
+--- no gap, for a hint with nothing of the block above it but a gap. A repeat hover allocates nothing.
+--- @return number|boolean  the hint's line; true when written but NumLines was not a plain number (no
+---   gap, no size); false for a forbidden tooltip or no text
+function B:Hint(tip, text, opts)
+  if text == nil or not writable(tip) then return false end
+  if type(opts) ~= "table" then opts = NO_OPTS end
+  if opts.gap ~= false then self:Gap(tip) end
+  local before = lib.NumLines(tip)
+  local r, g, b = self:RoleColor("hint-action")
+  tip:AddLine(text, r, g, b)
+  if not before then return true end
+  self:RoleFont(tip, before + 1, "hint-action", opts.base)
+  return before + 1
 end
 
 -- ── the show reassert (minor 2) ──────────────────────────────────────────────────────────────
