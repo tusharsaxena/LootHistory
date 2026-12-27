@@ -47,6 +47,7 @@
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.webp binary
 *.bmp binary
 *.ico binary
 *.tga binary
