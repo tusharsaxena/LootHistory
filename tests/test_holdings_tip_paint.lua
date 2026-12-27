@@ -1,6 +1,6 @@
 -- tests/test_holdings_tip_paint.lua — the holdings block's separator and header size (#34b, D34 and
 -- D35; spec docs/superpowers/specs/2026-11-28-34b-tooltip-config-design.md section 3.3) and the
--- hint's half-line gap (F21): the anchored hairline, claimed per block and swept on the next frame,
+-- small gaps under the header and above the hint (F21): the anchored hairline, claimed per block and swept on the next frame,
 -- and the header's and the gap's font objects, put back on the tooltip's clear and hide. Since TB-LH
 -- they are LibKa0s-TooltipBlock-1.0's (modules/HoldingsTip.lua's block "LootHistory.Holdings"), and
 -- the cases read the block's own diagnostics, block:RuleOf, Held and Hung. Painted on
@@ -20,6 +20,7 @@ local ITEM = 990101
 local B = function() return NS.HoldingsTip.block end
 -- The header's font object is the library's `headerTitle` role (block:Header, TooltipBlock Roles 3).
 local HEADER_FONT = "LibKa0sTipBlockLootHistoryHoldingsheaderTitleFont"
+local GAP = 1   -- LibKa0s-TooltipBlock-1.0's GAP, in points
 local GAP_FONT = "LibKa0sTipBlockLootHistoryHoldingsgapFont"
 -- The roles' font objects (LibKa0s#142, TooltipBlock Roles 1): the hint's and the key line's left strings.
 local HINT_FONT = "LibKa0sTipBlockLootHistoryHoldingsrolehintactionLeftFont"
@@ -172,7 +173,7 @@ test("HoldingsTipPaint: Separator line off writes no spacer and draws no rule", 
     setTip("separator", false)
     h.refresh(tip, "Item", { id = ITEM })
     assertEqual(tip.__lines[2].text, "Loot History: Holdings", "the header is the block's first line")
-    assertEqual(#tip.__lines, 3, "the client's line, the header and Ann")
+    assertEqual(#tip.__lines, 4, "the client's line, the header, its gap and Ann")
     assertFalse(ruleShown(tip), "the rule is down at once")
     M.__fireTimers()
     assertFalse(ruleShown(tip))
@@ -196,8 +197,8 @@ test("HoldingsTipPaint: the header draws 2 px larger by default, in its own face
     assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size + 2); assertEqual(flags, "")
     assertTrue(fs.__face == nil, "never SetFont on the client's string")
     assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the spacer keeps its font")
-    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "a holder line keeps its font")
-    assertEqual(B():Held(tip), 1)
+    assertTrue(h.leftLine(tip, 5):GetFontObject() == TDP.LINE_FONT, "a holder line keeps its font")
+    assertEqual(B():Held(tip), 2, "the header and the gap under it")
   end)
 end)
 
@@ -224,7 +225,7 @@ test("HoldingsTipPaint: Header text size 0 leaves the header's font alone", func
     setTip("headerSize", 0)
     show(h, tip)
     assertTrue(headerString(h, tip):GetFontObject() == TDP.LINE_FONT, "untouched")
-    assertEqual(B():Held(tip), 0)
+    assertEqual(B():Held(tip), 1, "the gap under it alone")
   end)
 end)
 
@@ -237,7 +238,7 @@ test("HoldingsTipPaint: the header size follows the setting, and finds the heade
     show(h, tip)
     local fs = headerString(h, tip, 2)
     assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size + 5)
-    assertTrue(h.leftLine(tip, 3):GetFontObject() == TDP.LINE_FONT, "Ann's line keeps its font")
+    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "Ann's line keeps its font")
   end)
 end)
 
@@ -310,9 +311,10 @@ local function withKey(fn)
   if not ok then error(err, 0) end
 end
 
-test("HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)", function()
-  -- red under: no gap line, SetFont on the client's string, a size other than half, the gap font
-  -- on the hint itself or on the separator's spacer, or a gap font that is the header's.
+test("HoldingsTipPaint: one small gap under the header and above the hint, through a font object (F21, LibKa0s v1.147.0)", function()
+  -- red under: no gap under the header, the hint's gap at half a line where Search Master's is a point,
+  -- SetFont on the client's string, the gap font on the hint itself or on the separator's spacer, or a
+  -- gap font that is the header's.
   with({ fonts = true }, function(h, tip)
     withKey(function()
       show(h, tip)
@@ -324,13 +326,15 @@ test("HoldingsTipPaint: the blank line above the hint draws in a font half its s
       assertTrue(obj ~= TDP.LINE_FONT, "the gap has the block's font object")
       assertEqual(obj:GetName(), GAP_FONT, "the block's gap role font")
       local face, size, flags = fs:GetFont()
-      assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, TDP.LINE_FONT.size * C.TIP_GAP_SCALE); assertEqual(flags, "")
-      assertEqual(C.TIP_GAP_SCALE, 0.5, "half a line")
+      assertEqual(face, TDP.LINE_FONT.face); assertEqual(size, GAP); assertEqual(flags, "")
+      assertEqual(tip.__lines[4].text, " ", "the gap under the header")
+      assertTrue(h.leftLine(tip, 4):GetFontObject() == obj, "the same gap, the one font object")
+      assertTrue(tip.__lines[5].text ~= " ", "a holder after it, never a second gap")
       assertTrue(fs.__face == nil, "never SetFont on the client's string")
       assertEqual(h.leftLine(tip, n):GetFontObject():GetName(), HINT_FONT, "the hint in its role's font (#142)")
       assertEqual(select(2, h.leftLine(tip, n):GetFont()), TDP.LINE_FONT.size - 1, "one point down, hint-action's step")
       assertTrue(h.leftLine(tip, 2):GetFontObject() == TDP.LINE_FONT, "the separator's spacer keeps its font")
-      assertEqual(B():Held(tip), 3, "the header's string, the gap's and the hint's")
+      assertEqual(B():Held(tip), 4, "the header's string, the two gaps' and the hint's")
     end)
   end)
 end)
@@ -347,7 +351,7 @@ test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, an
       assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the clear put the client's object back")
       assertEqual(B():Held(tip), 0)
       show(h, tip)
-      assertEqual(select(2, fs:GetFont()), TDP.LINE_FONT.size * C.TIP_GAP_SCALE, "the refill draws it again")
+      assertEqual(select(2, fs:GetFont()), GAP, "the refill draws it again")
       h.repost(tip, "Item", { id = ITEM })
       h.hide(tip)
       assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "the hide put it back")
@@ -356,19 +360,19 @@ test("HoldingsTipPaint: the gap's font is put back on the clear and the hide, an
       n = #tip.__lines
       assertEqual(tip.__lines[n - 1].text, " ")
       assertEqual(h.leftLine(tip, n - 1):GetFontObject():GetName(), GAP_FONT, "found with no spacer")
-      assertEqual(B():Held(tip), 2, "the gap and the hint (#142), with the header at 0")
+      assertEqual(B():Held(tip), 3, "the two gaps and the hint (#142), with the header at 0")
     end)
   end)
 end)
 
-test("HoldingsTipPaint: with no hint there is no gap, and no font is touched for one (F21)", function()
+test("HoldingsTipPaint: with no hint there is no gap above one (F21)", function()
   -- red under: a gap claimed on the last holder line when the binding has no key.
   with({ fonts = true }, function(h, tip)
     show(h, tip)
     local n = #tip.__lines
     assertTrue(tip.__lines[n].text ~= hintText(), "no key, no hint")
     assertTrue(h.leftLine(tip, n):GetFontObject() == TDP.LINE_FONT, "the last line keeps its font")
-    assertEqual(B():Held(tip), 1, "the header alone")
+    assertEqual(B():Held(tip), 2, "the header and the gap under it")
   end)
 end)
 
@@ -431,7 +435,7 @@ test("HoldingsTipPaint: a refill whose client lines moved (an uncached item's da
     assertEqual(#h.textures(tip), 3, "never a second rule")
     assertTrue(oldHeader:GetFontObject() == TDP.LINE_FONT, "line 3, the client's now, has its own font back")
     assertEqual(select(2, h.leftLine(tip, 5):GetFont()), TDP.LINE_FONT.size + 2, "the new header is larger")
-    assertEqual(B():Held(tip), 1, "one string held")
+    assertEqual(B():Held(tip), 2, "the header and its gap held, no more")
   end)
 end)
 
@@ -452,7 +456,7 @@ test("HoldingsTipPaint: test mode's placeholder draws the rule and the header fo
       M.__fireTimers()
       assertTrue(ruleShown(tip), "a settings repaint claims the rule again")
       assertEqual(#h.textures(tip), 3, "the same rule")
-      assertEqual(B():Held(tip), 1, "the header alone held")
+      assertEqual(B():Held(tip), 2, "the header and its gap held")
       H:ShowPlaceholder(false)
       assertTrue(fs:GetFontObject() == TDP.LINE_FONT, "test mode off: the font is back")
       M.__fireTimers()
@@ -475,8 +479,8 @@ test("HoldingsTipPaint: a forbidden tooltip is never touched", function()
     M.__fireTimers()
     assertTrue(tex:IsShown() and fs:GetFontObject() ~= TDP.LINE_FONT, "a hide on a forbidden tooltip does nothing")
     assertFalse(B():Separator(tip, 2, { token = C.TIP_RULE_TOKEN }), "a claim on a forbidden tooltip draws no rule")
-    assertFalse(B():LineFont(tip, h.leftLine(tip, 4), "gap", 6), "nor sizes a gap (F21)")
-    assertTrue(h.leftLine(tip, 4):GetFontObject() == TDP.LINE_FONT, "the line keeps its font")
+    assertFalse(B():LineFont(tip, h.leftLine(tip, 5), "gap", 6), "nor sizes a gap (F21)")
+    assertTrue(h.leftLine(tip, 5):GetFontObject() == TDP.LINE_FONT, "the line keeps its font")
     B():ReleaseAll()
     assertTrue(tex:IsShown(), "nor the stand-down")
     tip.forbidden = false

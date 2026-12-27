@@ -1316,6 +1316,15 @@ test("v1.146.0: the vendored minors match the release", function()
   -- red under: the v1.145.0 payload.
   local lib = T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true)
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-TooltipBlock-1.0 missing: re-vendor v1.146.0")
-  assertEqual(lib.MODULES.TooltipBlockRoles, 3)
+  assertTrue(lib.MODULES.TooltipBlockRoles >= 3) -- 4 since v1.147.0, pinned there
   assertEqual(type(lib.HEADER), "table")
+end)
+
+test("v1.147.0: the vendored minors match the release", function()
+  -- The small gap under block:Header's title, and block:Hint (modules/HoldingsTip.lua takes both).
+  -- red under: the v1.146.0 payload.
+  local lib = T.mocks.LibStub("LibKa0s-TooltipBlock-1.0", true)
+  assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-TooltipBlock-1.0 missing: re-vendor v1.147.0")
+  assertEqual(lib.MODULES.TooltipBlockRoles, 4)
+  assertEqual(lib.GAP, 1)
 end)

@@ -103,19 +103,20 @@ end
 
 -- ── the item block ────────────────────────────────────────────────────────────────────────────
 
-test("HoldingsTip: an item block is a spacer, the header, the holders and the Total, in order", function()
+test("HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order", function()
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 }, "MAGE"); put(ANN, "bank", { [ITEM] = 10 })
     put(BOB, "mail", { [ITEM] = 20 })
     h.show(tip, "Item", { id = ITEM })
     local got = block(h, tip)
-    assertEqual(#got, 5)
+    assertEqual(#got, 6)
     assertEqual(got[1], " ")
     assertEqual(got[2], HEADER, "the header reads Loot History: Holdings (F24)")
     assertTrue(got[2] ~= NS.BRAND, "never the brand")
-    assertEqual(got[3], short(BOB) .. " | " .. markup("mail") .. " 20")
-    assertEqual(got[4], short(ANN) .. " | " .. markup("bags") .. " 3  " .. markup("bank") .. " 10")
-    assertEqual(got[5], "Total | 33")
+    assertEqual(got[3], " ", "the small gap under the header (LibKa0s v1.147.0)")
+    assertEqual(got[4], short(BOB) .. " | " .. markup("mail") .. " 20")
+    assertEqual(got[5], short(ANN) .. " | " .. markup("bags") .. " 3  " .. markup("bank") .. " 10")
+    assertEqual(got[6], "Total | 33")
     assertColor(tip.__lines[3], "gtip.title", "the header")
     assertColor(lineOf(tip, "Total"), "gtip.title", "the Total's label")
     assertColor(lineOf(tip, "Total"), "gtip.value", "the Total's count", true)
@@ -157,7 +158,7 @@ test("HoldingsTip: a currency block has plain counts and no icons", function()
     NS.Holdings:ApplyCurrency(ANN, { [CUR] = 1205 }, time())
     h.show(tip, "Currency", { id = CUR })
     local got = block(h, tip)
-    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER,
+    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER, " ",
       short(ANN) .. " | " .. NS.Compat.FormatCount(1205), short(ME) .. " | 7",
       "Total | " .. NS.Compat.FormatCount(1212) }, "\n"))
     for _, t in ipairs(got) do assertTrue(t:find("|T", 1, true) == nil, "an icon in a currency block: " .. t) end
@@ -170,7 +171,7 @@ test("HoldingsTip: one holder draws no Total by default, a Total with Show the T
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     h.show(tip, "Item", { id = ITEM })
-    assertEqual(#block(h, tip), 3, "spacer, header, one holder")
+    assertEqual(#block(h, tip), 4, "spacer, header, gap, one holder")
     setTip("totalMin2", false)
     h.refresh(tip, "Item", { id = ITEM })
     local got = block(h, tip)
@@ -231,7 +232,7 @@ test("HoldingsTip: containers off draws one count per holder", function()
     put(ANN, "bags", { [ITEM] = 3 }); put(ANN, "bank", { [ITEM] = 10 })
     setTip("containers", false)
     h.show(tip, "Item", { id = ITEM })
-    assertEqual(block(h, tip)[3], short(ANN) .. " | 13")
+    assertEqual(block(h, tip)[4], short(ANN) .. " | 13")
   end)
 end)
 
@@ -241,12 +242,12 @@ test("HoldingsTip: warband off drops the account line, and an account-wide curre
     setTip("warband", false)
     h.show(tip, "Item", { id = ITEM })
     assertTrue(lineOf(tip, C.ACCOUNT.holder) == nil, "no account line")
-    assertEqual(#block(h, tip), 3)
+    assertEqual(#block(h, tip), 4)
     h.show(tip, "Currency", { id = CUR })
     assertEqual(#tip.__lines, 1, "only the client's line: no header without a holder")
     setTip("warband", true)
     h.refresh(tip, "Currency", { id = CUR })
-    assertEqual(block(h, tip)[3], C.ACCOUNT.holder .. " | 40")
+    assertEqual(block(h, tip)[4], C.ACCOUNT.holder .. " | 40")
   end)
 end)
 
@@ -275,7 +276,7 @@ test("HoldingsTip: Track holdings and losses off draws nothing, and on again dra
     assertEqual(#tip.__lines, 1)
     NS.Schema:Set("settings.trackLedger", true)
     h.refresh(tip, "Item", { id = ITEM })
-    assertEqual(#block(h, tip), 3)
+    assertEqual(#block(h, tip), 4)
   end)
 end)
 
@@ -298,7 +299,7 @@ test("HoldingsTip: a stood-down addon draws nothing, and stood up again it draws
     if not ok then error(err, 0) end
     assertEqual(#tip.__lines, 1, "the IsStoodDown rung")
     h.refresh(tip, "Item", { id = ITEM })
-    assertEqual(#block(h, tip), 3)
+    assertEqual(#block(h, tip), 4)
   end)
 end)
 
@@ -314,7 +315,7 @@ test("HoldingsTip: Only while holding Shift draws only with Shift down", functio
       assertEqual(#tip.__lines, 1, "no Shift: no block")
       down = true
       h.refresh(tip, "Item", { id = ITEM })
-      assertEqual(#block(h, tip), 3, "Shift: the block")
+      assertEqual(#block(h, tip), 4, "Shift: the block")
     end)
     rawset(M, "IsShiftKeyDown", saved)
     if not ok then error(err, 0) end
@@ -344,14 +345,14 @@ test("HoldingsTip: a repost adds no second block; a refresh draws exactly one; a
   with({}, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 })
     h.show(tip, "Item", { id = ITEM })
-    assertEqual(#tip.__lines, 4)
+    assertEqual(#tip.__lines, 5)
     h.repost(tip, "Item", { id = ITEM })
-    assertEqual(#tip.__lines, 4, "a repost with no clear writes nothing")
+    assertEqual(#tip.__lines, 5, "a repost with no clear writes nothing")
     h.refresh(tip, "Item", { id = ITEM })
-    assertEqual(#tip.__lines, 4, "clear and refill: one fresh block")
+    assertEqual(#tip.__lines, 5, "clear and refill: one fresh block")
     h.hide(tip)
     h.repost(tip, "Item", { id = ITEM })
-    assertEqual(#tip.__lines, 7, "after OnHide the mark is gone")
+    assertEqual(#tip.__lines, 9, "after OnHide the mark is gone")
   end)
 end)
 
@@ -390,7 +391,7 @@ test("HoldingsTip: a re-entrant post call writes nothing, and an error inside re
     end
     h.repost(tip, "Item", { id = ITEM })
     assertEqual(#other.__lines, 0, "the nested post call wrote nothing")
-    assertEqual(#tip.__lines, 3, "the outer block still drew (spacer, header, one holder)")
+    assertEqual(#tip.__lines, 4, "the outer block still drew (spacer, header, gap, one holder)")
     local blk = HT().block
     blk.AppendRows = function() error("boom", 0) end
     local ok = pcall(HT().OnTooltip, other, { id = ITEM }, 1)
@@ -414,7 +415,7 @@ test("HoldingsTip: the block never owns placement or the show (no SetOwner, no P
     assertEqual(#tip.owners, 0, "SetOwner")
     assertEqual(placed, 0, "PlaceTooltip")
     assertEqual(tip.shows, 1, "the fill's own Show alone: the block never shows the tooltip")
-    assertEqual(#tip.__lines, 4, "and the block was written")
+    assertEqual(#tip.__lines, 5, "and the block was written")
   end)
 end)
 
@@ -617,7 +618,7 @@ test("HoldingsTip: with no Currency data type, items still draw", function()
     assertTrue(HT()._hookedItem, "the Item type is hooked")
     put(ANN, "bags", { [ITEM] = 3 })
     h.show(tip, "Item", { id = ITEM })
-    assertEqual(#block(h, tip), 3)
+    assertEqual(#block(h, tip), 4)
   end)
 end)
 
@@ -677,9 +678,8 @@ test("HoldingsTip: a bound key ends an item's block with '<key>: open in Loot Hi
   end)
 end)
 
-test("HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)", function()
-  -- red under: a gap with no hint (no key, the hint row off, a currency), a gap after the hint, or a
-  -- gap index that still counts the spacer and the header, which are the library's Header's lines.
+test("HoldingsTip: the hint's gap line is there only with the hint (F21)", function()
+  -- red under: a gap with no hint (no key, the hint row off, a currency) or a gap after the hint.
   with({ quantity = 7 }, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
     h.show(tip, "Item", { id = ITEM })
@@ -690,13 +690,10 @@ test("HoldingsTip: the hint's gap line is there only with the hint, and the memo
       got = block(h, tip)
       assertEqual(got[#got - 1], " ", "the gap")
       local n = #tip.__lines
-      assertEqual(HT()._gapLine(4, 5), 8, "memo line 5, the rows from tooltip line 4 on")
       setTip("separator", false)
       h.refresh(tip, "Item", { id = ITEM })
       assertEqual(#tip.__lines, n - 1, "the separator's spacer gone, the gap kept")
       assertEqual(tip.__lines[#tip.__lines - 1].text, " ", "the gap still sits above the hint")
-      assertEqual(HT()._gapLine(3, 5), 7, "one line earlier with no spacer: the rows start earlier")
-      assertEqual(HT()._gapLine(4, nil), nil, "no hint, no gap")
       setTip("separator", true)
       setTip("showHint", false)
       h.refresh(tip, "Item", { id = ITEM })
@@ -707,7 +704,7 @@ test("HoldingsTip: the hint's gap line is there only with the hint, and the memo
       h.refresh(tip, "Currency", { id = CUR })
       local blanks = 0
       for _, t in ipairs(block(h, tip)) do if t == " " then blanks = blanks + 1 end end
-      assertEqual(blanks, 1, "a currency block has the separator's spacer and no gap")
+      assertEqual(blanks, 2, "a currency block has the separator's spacer and the header's gap, no hint's")
     end)
   end)
 end)
@@ -792,7 +789,7 @@ test("HoldingsTip: a picked glyph draws whole and in its container's color; an i
     assertTrue(lineOf(tip, short(ANN)).right:find("|T" .. star .. ":12:12|t 3", 1, true) == 1, "no color: white, whole")
     setTip("iconColors", { bags = "0000ff" }); setTip("layout", "split")
     h.refresh(tip, "Item", { id = ITEM })
-    local sub = h.texts(tip)[5]
+    local sub = h.texts(tip)[6]
     assertTrue(sub:find(star .. ":10:10:0:0:64:64:0:64:0:64:0:0:255|t", 1, true) ~= nil, "the smaller set too: " .. sub)
   end)
 end)
@@ -804,10 +801,10 @@ test("HoldingsTip: the split layout puts the total on the line and the breakdown
     setTip("layout", "split")
     h.show(tip, "Item", { id = ITEM })
     local got = block(h, tip)
-    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER,
+    assertEqual(table.concat(got, "\n"), table.concat({ " ", HEADER, " ",
       short(ANN) .. " | 13", "    " .. markup("bags", 10) .. " 3  " .. markup("bank", 10) .. " 10",
       short(BOB) .. " | 4", "    " .. markup("bags", 10) .. " 4", "Total | 17" }, "\n"))
-    assertColor(tip.__lines[5], "gtip.subtle", "the indented breakdown, a subrow (LibKa0s#142)")
+    assertColor(tip.__lines[6], "gtip.subtle", "the indented breakdown, a subrow (LibKa0s#142)")
   end)
 end)
 

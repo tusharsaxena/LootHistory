@@ -9,9 +9,9 @@ local HT = NS.HoldingsTip
 -- the post calls (TB.HookType), the id readers and guards (TB.ItemID, CurrencyID, Writable,
 -- IsComparison), the re-entrancy guard and the `tooltipBlock` perf bracket (block:Guard), the
 -- never-twice marks (block:Mark / Marked), the opening (block:Header: the spacer, the separator and
--- the header line), the append (block:AppendRows) and the hint gap's font (block:LineFont), the
--- separator and the fonts kept across the client's rebuilds and put back by the library's clear on
--- the tooltip's hide.
+-- the header line and the small gap under it), the append (block:AppendRows), the closing hint with the
+-- same gap over it (block:Hint), the separator and the fonts kept across the client's rebuilds and put
+-- back by the library's clear on the tooltip's hide.
 -- Without the major (an install whose LibStub has no TooltipBlock) the block is simply not drawn.
 --
 -- THE POST CALLS ARE A ONE-WAY FUNNEL (slash-commands-§7). The client keeps a post call for the
@@ -36,14 +36,14 @@ local HT = NS.HoldingsTip
 -- round F22, a LibKa0s glyph in the container's icon color) and its size, the layout, the age of an
 -- old count, and the Total line. HT.RefreshConfig reads all of it into the
 -- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
--- The opening is the library's block:Header (LibKa0s v1.146.0), written before the rows from the one
--- HEADER opts table: the separator above the header (D34), a one-pixel hairline hung by anchors from
+-- The opening is the library's block:Header (LibKa0s v1.146.0; its gap v1.147.0), written before the
+-- rows from the one HEADER opts table: the separator above the header (D34), a one-pixel hairline hung by anchors from
 -- the spacer line, never measured, inset C.TIP_RULE_INSET and tinted the owner token `lh.tipRule`,
 -- repainted on a skin switch; and the header's size (D35), its line drawn in the library's font
 -- object at its own size plus settings.tooltip.headerSize, never SetFont on the client's string. The
--- half-line gap above the hint (F21) is this file's: its blank line in the `gap` font object at
--- C.TIP_GAP_SCALE of its size, claimed after every append (paint, below). The library's clear puts
--- every one of them back.
+-- hint is block:Hint's (LibKa0s v1.147.0): the gap over it (F21, half a line here until the owner's
+-- ruling of 2026-12-27 made it the library's one small gap, the header's too), then its line. The
+-- library's clear puts every one of them back.
 --
 -- THE HEADER IS "Loot History: Holdings" (feedback round F24), not NS.BRAND. The block is appended to
 -- a tooltip someone else owns; the standard's brand rules govern the addon's own surfaces (launcher,
@@ -400,9 +400,8 @@ end
 -- The lines after the holders: the Total (Show the Total line, and two holders unless Show the
 -- Total only with 2 is off), the key line (a `note`), and an item's hint (D28, a `hint-action`, its key
 -- in `hint-key`'s color), while the binding has a key and the hint row is on; a currency's has none,
--- since the binding opens items only. The hint has a blank line above it, which paint draws half a
--- line tall in the gap font (F21). The gap's, the key line's and the hint's indexes are kept on the
--- memo (`gapAt`, `keyAt`, `hintAt`) for paint's font claims.
+-- since the binding opens items only. The key line's index (`keyAt`) and the hint's text (`hint`) are
+-- kept on the memo: writeBlock sizes the one and closes the block with the other (block:Hint).
 local function footLines(memo, k, shown, sum, kind)
   local lines = memo.lines
   if cfg.showTotal and (not cfg.totalMin2 or shown >= 2) then
@@ -416,25 +415,20 @@ local function footLines(memo, k, shown, sum, kind)
     memo.keyAt = k
   end
   if kind == ITEM and cfg.hint then
-    k = k + 1
-    line(lines, k, " ")
-    memo.gapAt = k
-    k = k + 1
     local hint = cfg.hint
     if block and block.RoleText and cfg.hintKey then
       hint = NS.L["%s: open in Loot History"]:format(block:RoleText("hint-key", cfg.hintKey))
     end
-    line(lines, k, hint, nil, HINT)
-    memo.hintAt = k
+    memo.hint = hint
   end
   return k
 end
 
 -- Fill memo.lines from the tally's rows; answers the line count (0: no block). The rows alone: the
--- spacer and the header above them are block:Header's (writeBlock, below).
+-- header above them and the hint below are block:Header's and block:Hint's (writeBlock, below).
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
-  memo.gapAt, memo.keyAt, memo.hintAt = nil, nil, nil
+  memo.keyAt, memo.hint = nil, nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
   local k, shown, sum = 0, 0, 0
@@ -501,40 +495,24 @@ local function linesFor(kind, id)
   return m.nLines, m
 end
 
--- The tooltip line a memo line took (the hint's gap, the key line, the hint): memo line `gapAt`,
--- counted from `first`, the first row's line. Nil: no such line.
-local function gapLine(first, gapAt)
-  if type(first) ~= "number" or not gapAt then return nil end
-  return first + gapAt - 1
-end
-HT._gapLine = gapLine   -- tests only
-
 -- ── the post call ─────────────────────────────────────────────────────────────────────────────
 
--- The hint gap's size, from the size of the font object the string came in: C.TIP_GAP_SCALE of it,
--- never under one point (F21).
-local function gapFont(size) return math.max(1, math.floor(size * C.TIP_GAP_SCALE + 0.5)) end
-
--- After the rows were appended to `tip` from line `first` on: the hint's gap line, when there is one,
--- is drawn in the gap font, and the key line and the hint at their roles' size (`note`,
--- `hint-action`: one point down, LibKa0s#142). Nothing for a `first` that is not a line index
+-- After the rows were appended to `tip` from line `first` on: the key line, when there is one, at its
+-- role's size (`note`: one point down, LibKa0s#142). Nothing for a `first` that is not a line index
 -- (AppendRows read no plain NumLines, so no line is guessed).
 local function paint(tip, first, memo)
-  if type(first) ~= "number" then return end
-  local gapAt = gapLine(first, memo.gapAt)
-  if gapAt then block:LineFont(tip, TB.LeftLine(tip, gapAt), "gap", gapFont) end
-  if not block.RoleFont then return end
-  local keyAt, hintAt = gapLine(first, memo.keyAt), gapLine(first, memo.hintAt)
-  if keyAt then block:RoleFont(tip, keyAt, "note") end
-  if hintAt then block:RoleFont(tip, hintAt, "hint-action") end
+  if type(first) ~= "number" or not (memo.keyAt and block.RoleFont) then return end
+  block:RoleFont(tip, first + memo.keyAt - 1, "note")
 end
 
--- Write the block on `tip`: the library's opening (the spacer with the separator on it, then the
--- header), the memo's `n` rows, then their fonts. The Header claims the block's one separator, so
+-- Write the block on `tip`: the library's opening (the spacer with the separator on it, the header,
+-- then the small gap), the memo's `n` rows and the key line's font, then the hint with the same gap
+-- over it. The Header claims the block's one separator, so
 -- nothing here claims it again.
 local function writeBlock(tip, memo, n)
   if block.Header then block:Header(tip, NS.L["Loot History: Holdings"], nil, HEADER) end
   paint(tip, block:AppendRows(tip, memo.lines, nil, n), memo)
+  if memo.hint and block.Hint then block:Hint(tip, memo.hint) end
 end
 
 local function thingID(kind, data)

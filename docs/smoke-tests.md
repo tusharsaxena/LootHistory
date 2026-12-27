@@ -50,7 +50,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | LED-1 to 17 | [Ledger and holdings](#ledger-and-holdings) | both | The Holdings tab, bank and warband reads, the upgrade reset popup, combat deferral, `/lh holdings`, the `trackLedger` switch, the P4 columns/banding/tooltips/header row, bank drift from outside the addon, the Direction column, gold amounts, Holdings on the skin, where Holdings' tooltips open, the LH-56 location columns, narrow window and export |
 | LED-P2-01 to 24 | [Ledger capture (timeline ledger Phase 2)](#ledger-capture-timeline-ledger-phase-2) | both | Bank, warband, vendor, loot, combat, mail, auction house, guild bank, crafting, currency, login and resume drift, History and Insights display, exports, perf run, trainer, taxi, trade, destroy |
 | TR-1 to 3 | [Holder moves (timeline ledger Phase 7)](#holder-moves-timeline-ledger-phase-7) | both | Holder moves are a loss and a gain: warband withdraw, own bank deposit, alt mail |
-| TIP-1 to 31 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
+| TIP-1 to 32 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
 | TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
@@ -2630,8 +2630,7 @@ opens nothing. Fail: no window, the wrong item, a row that closes, a Lua error, 
 press. Result: pass (owner-marked 2026-12-16)
 
 **TIP-11. The hint line.** Client: both. With the default Ctrl-Alt-L, an item's block ends with a dim
-"Ctrl-Alt-L: open in Loot History", with about half a line of space above it (F21: less than a full
-blank line, more than none); a currency's block has no hint and no gap. Hover the item, then a spell
+"Ctrl-Alt-L: open in Loot History", with the small gap of TIP-32 above it (F21); a currency's block has no hint and no gap. Hover the item, then a spell
 and an item from another addon's list → their lines sit at their normal spacing, none squashed. Clear the key → the block ends at
 the Total (or its last holder); bind Ctrl-Alt-L again → the hint is back. Rebind it to another key with the
 tooltip closed and hover again → the hint names the new key. Untick **Show the "open in Loot History"
@@ -2867,6 +2866,15 @@ handle; drag Mail to the top → the tooltip's breakdown order follows on the ne
 back. Switch tabs and back → the same rows, nothing doubled. Fail: a handle while the breakdown is off,
 an order that does not stick, doubled rows, or a Lua error.
 Result: owner reported pass (2026-12-25)
+
+**TIP-32. A small gap under the header and above the hint (LibKa0s v1.147.0).** Client: both. Hover an
+item you hold → a small gap sits under **Loot History: Holdings**, and the same small gap above
+*Ctrl-Alt-L: open in Loot History* (it was about half a line). With Search Master on (WoW Forever), both
+match the gap under its *Drops from* heading. Hover a currency → the gap under the header, none at the
+end. Untick **Separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
+sample tooltip has both. Fail: a holder flush under the header, a full blank line, two gaps in a row, a
+squashed line on another tooltip, or a Lua error.
+Result: owner reported pass (2026-12-28)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -5886,3 +5894,7 @@ gray labels now).
   Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
   any Lua error naming this addon or LibKa0s, at login or after the reload.
   Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
+
+Added by the tooltip gaps (the owner, 2026-12-27; LibKa0s v1.147.0's `block:Header` and `block:Hint`),
+signed off by the owner on 2026-12-28, on both clients: TIP-32, new; TIP-11's words on the space above the hint now point to
+it, so its pass stands for the rest.
