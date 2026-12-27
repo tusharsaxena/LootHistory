@@ -2874,7 +2874,7 @@ match the gap under its *Drops from* heading. Hover a currency → the gap under
 end. Untick **Separator line** and set **Header size increase** to 0 → the gap stays. `/lh test` → the
 sample tooltip has both. Fail: a holder flush under the header, a full blank line, two gaps in a row, a
 squashed line on another tooltip, or a Lua error.
-Result:
+Result: owner reported pass (2026-12-28)
 
 **API-1. The API answers what the tooltip shows.** Client: both. Hover an item this character holds
 and note its total, then `/dump LootHistory.API.v1.ItemCount(<itemID>)` → the same total, and a
@@ -5896,5 +5896,5 @@ gray labels now).
   Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
 
 Added by the tooltip gaps (the owner, 2026-12-27; LibKa0s v1.147.0's `block:Header` and `block:Hint`),
-awaiting the owner, on both clients: TIP-32, new; TIP-11's words on the space above the hint now point to
+signed off by the owner on 2026-12-28, on both clients: TIP-32, new; TIP-11's words on the space above the hint now point to
 it, so its pass stands for the rest.
