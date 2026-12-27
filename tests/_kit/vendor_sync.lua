@@ -207,7 +207,7 @@ end
 --- its CRs stripped, and a byte-identical copy failed its own vendor-sync case in every consumer
 --- (`LK-A2` of Ka0sAddonsCommonTasks `docs/2026-10-30-SKIN_FONTS_AND_FEEDBACK/`).
 local BINARY_EXT = {
-    png = true, jpg = true, jpeg = true, gif = true, bmp = true, ico = true, tga = true,
+    png = true, jpg = true, jpeg = true, gif = true, webp = true, bmp = true, ico = true, tga = true,
     blp = true,                                                       -- images and textures
     ttf = true, otf = true,                                           -- fonts
     mp3 = true, ogg = true, wav = true,                               -- audio

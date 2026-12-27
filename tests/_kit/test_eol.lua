@@ -269,7 +269,7 @@ end)
 -- ---------------------------------------------------------------------------------------------
 --
 -- Copied, never re-authored. §5 is the one place the body is written down and this is a transcript
--- of it: 84 lines client-bound, 85 non-client. The counts matter because they are where the diff
+-- of it: 85 lines client-bound, 86 non-client. The counts matter because they are where the diff
 -- stops and the appendix begins — the standard itself carried 81/82 here until v2.63.0, and a body
 -- short by three lines reports three phantom differences on a file that is correct, in every
 -- repository, forever. Recount them against §5's fenced blocks when either body changes.
@@ -327,6 +327,7 @@ local CANONICAL_CLIENT = [==[
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.webp binary
 *.bmp binary
 *.ico binary
 *.tga binary
@@ -418,6 +419,7 @@ local CANONICAL_NONCLIENT = [==[
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.webp binary
 *.bmp binary
 *.ico binary
 *.tga binary

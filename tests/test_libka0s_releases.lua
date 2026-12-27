@@ -1194,7 +1194,7 @@ test("v1.138.0: the vendored minors and the kit revision match the release", fun
   assertEqual(mods("LibKa0s-IconBrowser-1.0").IconBrowserWindow, 4)
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
   assertEqual(T.mocks.LibStub("LibKa0s-Recipes-1.0", true), nil, "LibKa0s forever: no. ships no Recipes")
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.139.0 (2026-12-22, the library half of Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, FU-RV-LootHistory):
 -- a tooltip's role fonts survive another addon's show (TooltipBlock 5, TooltipBlockRoles 2), the band never redraws
@@ -1215,7 +1215,7 @@ test("v1.139.0: the vendored minors and the kit revision match the release", fun
   local ex = mods("LibKa0s-Export-1.0")
   assertEqual(ex.Export, 2); assertEqual(ex.ExportWindow, 4); assertEqual(ex.ExportChat, 1)
   assertEqual(mods("LibKa0s-Options-1.0").OptionsTabbed, 6)
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.139.1 (2026-12-22, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, FU-RV2-LootHistory): the search box never
 -- re-fires itself (WidgetsSearchBox 2, FU-LK-SBLOOP): it sets its insets only when they move, and a change that is not
@@ -1225,7 +1225,7 @@ test("v1.139.1: the vendored minors and the kit revision match the release", fun
   local w = T.mocks.LibStub("LibKa0s-Widgets-1.0", true)
   assertTrue(w ~= nil and type(w.MODULES) == "table", "LibKa0s-Widgets-1.0 missing: re-vendor v1.139.1")
   assertEqual(w.MODULES.WidgetsSearchBox, 2)
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.140.0 (2026-12-23, the library half of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES, LN-RV-LootHistory):
 -- the load-time announcer (Stepper 2: Stepper.Announce, ANNOUNCE_LINGER, ANNOUNCE_JOBS, ANNOUNCE_STRINGS, and the
@@ -1239,7 +1239,7 @@ test("v1.140.0: the vendored minors and the kit revision match the release", fun
   assertEqual(type(st.Announce), "table")
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
   assertEqual(T.mocks.LibStub("LibKa0s-Recipes-1.0", true), nil, "LibKa0s forever: no. ships no Recipes")
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.140.1 (2026-12-23, Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES, LN-RV2-LootHistory): the load-time
 -- notice is the end line alone (Stepper 3): the announcer prints only "Indexing done: ...", never "Indexing: ...";
@@ -1251,7 +1251,7 @@ test("v1.140.1: the vendored minors and the kit revision match the release", fun
   assertEqual(st.MODULES.Stepper, 3)
   assertEqual(st.ANNOUNCE_STRINGS.ANNOUNCE_START, nil, "the start line is gone")
   assertEqual(type(st.ANNOUNCE_STRINGS.ANNOUNCE_DONE), "string")
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.141.0 (2026-12-24, the pre-release remediation run feat/2026-12-24-pre-release-remediation, PRR-LK):
 -- ForeverDB 11 (IsToy) and the new ForeverDBSpots 1 (WorldToMap and Spots peeled out of ForeverDB.lua), both
@@ -1262,7 +1262,7 @@ test("v1.141.0: the vendored minors and the kit revision match the release", fun
   local st = T.mocks.LibStub("LibKa0s-Stepper-1.0", true)
   assertTrue(st ~= nil and type(st.MODULES) == "table", "LibKa0s-Stepper-1.0 missing: re-vendor v1.141.0")
   assertEqual(st.MODULES.Stepper, 3)
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 -- v1.142.0 (2026-12-25, Ka0sAddonsCommonTasks pre-release remediation round 2, PRR2-LK): the library's settings
 -- coverage pass. Callout 9 and CalloutSettings 8 (alpha, tagScale, fade), WaypointArrow 6 and WaypointArrowSettings 4
@@ -1284,7 +1284,7 @@ test("v1.142.0: the vendored minors and the kit revision match the release", fun
   assertEqual(arrow.WaypointArrow, 6); assertEqual(arrow.WaypointArrowSettings, 4)
   assertEqual(mods("LibKa0s-Toast-1.0").Toast, 6)
   assertEqual(T.mocks.LibStub("LibKa0s-ForeverDB-1.0", true), nil, "LibKa0s forever: no. ships no ForeverDB")
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
 end)
 
 test("v1.143.0: the vendored minors and the kit revision match the release", function()
@@ -1294,5 +1294,10 @@ test("v1.143.0: the vendored minors and the kit revision match the release", fun
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.143.0")
   assertEqual(lib.MODULES.Charts, 5)
   assertEqual(lib.MODULES.ChartsRender, 3)
-  assertEqual(T.KIT_VERSION, 81)
+  assertTrue(T.KIT_VERSION >= 81) -- 82 since v1.144.0, pinned there
+end)
+
+test("v1.144.0: the kit revision matches the release", function()
+  -- The canonical .gitattributes marks WebP binary (WowAddonStandards#32). The test kit alone moves; no minor does.
+  assertEqual(T.KIT_VERSION, 82)
 end)
