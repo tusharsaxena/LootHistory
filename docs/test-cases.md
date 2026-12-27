@@ -2093,7 +2093,7 @@ Total.
 - HoldingsTip: the placeholder's second holder is the library's sample person (final review: preview-mode rule 6)
 - HoldingsTip: while a simulation runs the player's own line reads as the sample "you" (LibKa0s#138)
 
-### test_holdings_tip_paint.lua (26)
+### test_holdings_tip_paint.lua (27)
 
 - HoldingsTipPaint: the separator hangs across the spacer line, one pixel tall, in lh.tipRule
 - HoldingsTipPaint: the separator's pixel is LibKa0s-Core's public PixelSize (RV124A-LH)
@@ -2105,6 +2105,7 @@ Total.
 - HoldingsTipPaint: the header's font is put back on the clear and the hide, and drawn again
 - HoldingsTipPaint: Header text size 0 leaves the header's font alone
 - HoldingsTipPaint: the header size follows the setting, and finds the header with no spacer
+- HoldingsTipPaint: the block and the placeholder open through the library's Header, the separator's one claim
 - HoldingsTipPaint: a string someone else gave a font of its own is left alone
 - HoldingsTipPaint: the blank line above the hint draws in a font half its size, through a font object (F21)
 - HoldingsTipPaint: the gap's font is put back on the clear and the hide, and found with no spacer (F21)
@@ -2769,7 +2770,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (56)
+### test_libka0s_releases.lua (57)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2827,6 +2828,7 @@ Total.
 - v1.143.0: the vendored minors and the kit revision match the release
 - v1.144.0: the kit revision matches the release
 - v1.145.0: the vendored minors match the release
+- v1.146.0: the vendored minors match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4137,7 +4139,7 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 46 |
 | test_holdings_tip.lua | 49 |
-| test_holdings_tip_paint.lua | 26 |
+| test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
 | test_timelinetab.lua | 36 |
 | test_export_views.lua | 9 |
@@ -4169,7 +4171,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 56 |
+| test_libka0s_releases.lua | 57 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4223,4 +4225,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3586** |
+| **Total** | **3588** |

@@ -483,11 +483,11 @@ end)
 
 test("HoldingsTip: a replay with the real live reads allocates nothing", function()
   -- The post call alone, on the real NS.Compat.LiveItemCounts (C_Item.GetItemCount and the worn
-  -- slots mocked) and the real Reconciler readability; the paint is stubbed out, so the double's
+  -- slots mocked) and the real Reconciler readability; the header and the append are stubbed out, so the double's
   -- own line records are not billed. The mark is cleared between calls as the client clears it.
   -- THE CLOCK IS PINNED (LH-100): the memo is keyed on the minute, so a wall-clock rollover inside
   -- the loop adds one honest rebuild and flaked the count.
-  -- red under: a memo keyed on a per-call counter rebuilds every call.
+  -- red under: a memo keyed on a per-call counter rebuilds every call; a Header opts table per call.
   local real = NS.Compat.LiveItemCounts
   with({}, function(_, tip)
     put(ANN, "bags", { [ITEM] = 3 })
@@ -497,7 +497,7 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
     M.time = function() return T0 end
     Cm.LiveItemCounts = real
     M.C_Item.GetItemCount = function(id, includeBank) return id == ITEM and (includeBank and 6 or 2) or 0 end
-    blk.AppendRows = function() return true end
+    blk.AppendRows, blk.Header = function() return true end, function() return true, nil end
     local data = { id = ITEM }
     local function once()
       tip:__fire("OnTooltipCleared")
@@ -518,7 +518,7 @@ test("HoldingsTip: a replay with the real live reads allocates nothing", functio
       assertTrue((after - before) * 1024 / 500 < 1, ("%.1f bytes per replay"):format((after - before) * 1024 / 500))
     end)
     collectgarbage("restart")
-    M.C_Item.GetItemCount, blk.AppendRows, M.time = count, nil, realTime
+    M.C_Item.GetItemCount, blk.AppendRows, blk.Header, M.time = count, nil, nil, realTime
     if not ok then error(err, 0) end
   end)
 end)
@@ -679,7 +679,7 @@ end)
 
 test("HoldingsTip: the hint's gap line is there only with the hint, and the memo names its line (F21)", function()
   -- red under: a gap with no hint (no key, the hint row off, a currency), a gap after the hint, or a
-  -- gap index off by the spacer Separator line off leaves out.
+  -- gap index that still counts the spacer and the header, which are the library's Header's lines.
   with({ quantity = 7 }, function(h, tip)
     put(ANN, "bags", { [ITEM] = 3 }); put(BOB, "bags", { [ITEM] = 4 })
     h.show(tip, "Item", { id = ITEM })
@@ -690,13 +690,13 @@ test("HoldingsTip: the hint's gap line is there only with the hint, and the memo
       got = block(h, tip)
       assertEqual(got[#got - 1], " ", "the gap")
       local n = #tip.__lines
-      assertEqual(HT()._gapLine(2, 7), 8, "memo line 7 from tooltip line 2, the spacer in")
+      assertEqual(HT()._gapLine(4, 5), 8, "memo line 5, the rows from tooltip line 4 on")
       setTip("separator", false)
       h.refresh(tip, "Item", { id = ITEM })
       assertEqual(#tip.__lines, n - 1, "the separator's spacer gone, the gap kept")
       assertEqual(tip.__lines[#tip.__lines - 1].text, " ", "the gap still sits above the hint")
-      assertEqual(HT()._gapLine(2, 7), 7, "one line earlier with no spacer")
-      assertEqual(HT()._gapLine(2, nil), nil, "no hint, no gap")
+      assertEqual(HT()._gapLine(3, 5), 7, "one line earlier with no spacer: the rows start earlier")
+      assertEqual(HT()._gapLine(4, nil), nil, "no hint, no gap")
       setTip("separator", true)
       setTip("showHint", false)
       h.refresh(tip, "Item", { id = ITEM })

@@ -8,9 +8,10 @@ local HT = NS.HoldingsTip
 -- memo. The machinery under it is LibKa0s-TooltipBlock-1.0's (TB-LH, the v1.124.0 re-vendor run):
 -- the post calls (TB.HookType), the id readers and guards (TB.ItemID, CurrencyID, Writable,
 -- IsComparison), the re-entrancy guard and the `tooltipBlock` perf bracket (block:Guard), the
--- never-twice marks (block:Mark / Marked), the append (block:AppendRows), the separator
--- (block:Separator) and the header's and the hint gap's fonts (block:LineFont), every one of them
--- kept across the client's rebuilds and put back by the library's clear on the tooltip's hide.
+-- never-twice marks (block:Mark / Marked), the opening (block:Header: the spacer, the separator and
+-- the header line), the append (block:AppendRows) and the hint gap's font (block:LineFont), the
+-- separator and the fonts kept across the client's rebuilds and put back by the library's clear on
+-- the tooltip's hide.
 -- Without the major (an install whose LibStub has no TooltipBlock) the block is simply not drawn.
 --
 -- THE POST CALLS ARE A ONE-WAY FUNNEL (slash-commands-§7). The client keeps a post call for the
@@ -35,12 +36,14 @@ local HT = NS.HoldingsTip
 -- round F22, a LibKa0s glyph in the container's icon color) and its size, the layout, the age of an
 -- old count, and the Total line. HT.RefreshConfig reads all of it into the
 -- hot-path cache, rebuilds the live ORDER and the icon markup, and moves the settings version on.
--- The separator above the header (D34): a one-pixel hairline hung by anchors from the spacer line,
--- never measured, inset C.TIP_RULE_INSET and tinted the owner token `lh.tipRule`, repainted on a
--- skin switch. The header's size (D35): its line drawn in the block's `header` font object at its
--- own size plus settings.tooltip.headerSize, never SetFont on the client's string. The half-line
--- gap above the hint (F21): its blank line in the `gap` font object at C.TIP_GAP_SCALE of its size.
--- All three are claimed after every append (paint, below) and put back by the library's clear.
+-- The opening is the library's block:Header (LibKa0s v1.146.0), written before the rows from the one
+-- HEADER opts table: the separator above the header (D34), a one-pixel hairline hung by anchors from
+-- the spacer line, never measured, inset C.TIP_RULE_INSET and tinted the owner token `lh.tipRule`,
+-- repainted on a skin switch; and the header's size (D35), its line drawn in the library's font
+-- object at its own size plus settings.tooltip.headerSize, never SetFont on the client's string. The
+-- half-line gap above the hint (F21) is this file's: its blank line in the `gap` font object at
+-- C.TIP_GAP_SCALE of its size, claimed after every append (paint, below). The library's clear puts
+-- every one of them back.
 --
 -- THE HEADER IS "Loot History: Holdings" (feedback round F24), not NS.BRAND. The block is appended to
 -- a tooltip someone else owns; the standard's brand rules govern the addon's own surfaces (launcher,
@@ -74,8 +77,8 @@ HT.block = block
 -- key line a `note` and the hint a `hint-action` whose key is drawn in `hint-key`'s color. The note and
 -- the hint draw at their role's size step (block:RoleFont, one point down); the header keeps the
 -- player's own Header text size (settings.tooltip.headerSize), which wins over the role's step. The
--- block's one rule stays block:Separator, above the header: this tooltip has no second section to
--- rule off, so there is no block:Rule to claim.
+-- block's one rule is block:Header's separator, above the header: this tooltip has no second section
+-- to rule off, so there is no block:Rule to claim.
 local ROLES = TB and TB.ROLES
 local function tok(role, side)
   local s = ROLES and ROLES[role]
@@ -87,8 +90,11 @@ local SUB, NOTE, HINT, HINT_KEY = tok("subrow"), tok("note"), tok("hint-action")
 HT.ROLE_TOKENS = { heading = HEAD, row = ROW_L, rowValue = ROW_R, subrow = SUB, note = NOTE, hint = HINT,
                    hintKey = HINT_KEY }   -- tests only
 
--- The separator's one constant opts table (block:Separator sets a part again only when it moved).
+-- block:Header's one opts table, refilled in place by HT.RefreshConfig, never made per fill: `rule`
+-- the separator's constant opts, or false with Separator line off (no spacer either); `step` the
+-- header's points over the line's own size, held to its range by the library.
 local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
+local HEADER = { rule = RULE, step = C.TIP_HEADER_SIZE }
 
 -- Every container, in the default order (D29's listing; spec A11). A saved order is read through
 -- HT.SegmentOrder, which appends the ones it lacks in this order.
@@ -108,8 +114,7 @@ HT.ORDER = ORDER
 -- The hot-path settings cache (events-frames-taint-§7), refreshed by HT:RefreshConfig.
 local cfg = { active = false, containers = true, warband = true, totalMin2 = true, modifier = "none", hint = nil,
               hintKey = nil,
-              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, separator = true,
-              headerSize = C.TIP_HEADER_SIZE, cfgVer = 0 }
+              showTotal = true, showAge = false, layout = "line", iconSize = C.TIP_ICON_SIZE, cfgVer = 0 }
 HT._cfg = cfg
 
 HT._icons, HT._smallIcons = {}, {}
@@ -171,12 +176,6 @@ local function iconSize(v)
   return math.max(C.TIP_ICON_SIZE_MIN, math.min(C.TIP_ICON_SIZE_MAX, math.floor(v + 0.5)))
 end
 
-local function headerSize(v)
-  v = tonumber(v)
-  if not v then return C.TIP_HEADER_SIZE end
-  return math.max(C.TIP_HEADER_SIZE_MIN, math.min(C.TIP_HEADER_SIZE_MAX, math.floor(v + 0.5)))
-end
-
 -- ── icons (D4, D29) ───────────────────────────────────────────────────────────────────────────
 
 -- One container's mark at `size`: a LibKa0s glyph (the browser's Glyphs tab) whole and in the
@@ -225,8 +224,8 @@ function HT.RefreshConfig()
   cfg.showAge = t.showAge == true
   cfg.layout = LAYOUTS[t.layout] and t.layout or "line"
   cfg.iconSize = iconSize(t.iconSize)
-  cfg.separator = t.separator ~= false
-  cfg.headerSize = headerSize(t.headerSize)
+  HEADER.rule = t.separator ~= false and RULE or false
+  HEADER.step = t.headerSize
   readOrder(t)
   buildIcons(t)
   cfg.cfgVer = cfg.cfgVer + 1
@@ -431,14 +430,14 @@ local function footLines(memo, k, shown, sum, kind)
   return k
 end
 
--- Fill memo.lines from the tally's rows; answers the line count (0: no block). Line 1 is the
--- separator's spacer, left out (no `left`, so block:AppendRows skips it) with Separator line off.
+-- Fill memo.lines from the tally's rows; answers the line count (0: no block). The rows alone: the
+-- spacer and the header above them are block:Header's (writeBlock, below).
 local function buildLines(memo, rows, n, now, kind)
   local lines = memo.lines
   memo.gapAt, memo.keyAt, memo.hintAt = nil, nil, nil
   countShorts(rows, n)
   for c in pairs(USED) do USED[c] = nil end
-  local k, shown, sum = 2, 0, 0
+  local k, shown, sum = 0, 0, 0
   for i = 1, n do
     local r = rows[i]
     if not (r.isWarband and not cfg.warband) then
@@ -447,8 +446,6 @@ local function buildLines(memo, rows, n, now, kind)
     end
   end
   if shown == 0 then return 0 end
-  line(lines, 1, cfg.separator and " " or nil)
-  line(lines, 2, NS.L["Loot History: Holdings"], nil, HEAD)
   return footLines(memo, k, shown, sum, kind)
 end
 
@@ -485,7 +482,7 @@ end
 
 HT._builds = 0
 
--- The memo's lines for thing `id`, rebuilt only when a signature moved.
+-- The line count and the memo of thing `id`, its lines rebuilt only when a signature moved.
 local function linesFor(kind, id)
   local entry = kind == ITEM and Tally:ItemEntry(id) or Tally:CurrencyEntry(id)
   local m = entry.memo
@@ -494,51 +491,50 @@ local function linesFor(kind, id)
   local minute = math.floor(now / 60)
   readLive(kind, id)
   readTints(tint)
-  if memoMatches(m, minute) then return m.lines, m.nLines, m end
+  if memoMatches(m, minute) then return m.nLines, m end
   HT._builds = HT._builds + 1
   if not HT._iconsBuilt then HT.RefreshConfig() end
   local _, rows, n
   if kind == ITEM then _, rows, n = Tally:Item(id, now, LIVE) else _, rows, n = Tally:Currency(id, now) end
   m.nLines = buildLines(m, rows, n, now, kind)
   stamp(m, minute)
-  return m.lines, m.nLines, m
+  return m.nLines, m
 end
 
 -- The tooltip line a memo line took (the hint's gap, the key line, the hint): memo line `gapAt`,
--- counted from `first`, less the spacer line 1 when Separator line is off (block:AppendRows skips it).
--- Nil: no such line.
+-- counted from `first`, the first row's line. Nil: no such line.
 local function gapLine(first, gapAt)
   if type(first) ~= "number" or not gapAt then return nil end
-  return first + gapAt - (cfg.separator and 1 or 2)
+  return first + gapAt - 1
 end
 HT._gapLine = gapLine   -- tests only
 
 -- ── the post call ─────────────────────────────────────────────────────────────────────────────
 
--- The two line sizes, each a function of the size of the font object the string came in: the
--- header settings.tooltip.headerSize points larger (D35), the hint's gap C.TIP_GAP_SCALE of it,
+-- The hint gap's size, from the size of the font object the string came in: C.TIP_GAP_SCALE of it,
 -- never under one point (F21).
-local function headerFont(size) return size + cfg.headerSize end
 local function gapFont(size) return math.max(1, math.floor(size * C.TIP_GAP_SCALE + 0.5)) end
 
--- After the block was appended to `tip` from line `first` on: with Separator line on the spacer is
--- line `first` and the separator is claimed for it (off, it comes down at once), the header (the
--- next line, or `first` itself with no spacer) is drawn in the header font unless its size is 0, the
--- hint's gap line, when there is one, in the gap font, and the key line and the hint at their roles'
--- size (`note`, `hint-action`: one point down, LibKa0s#142). Nothing for a `first` that is not a line
--- index (AppendRows read no plain NumLines, so no line is guessed).
+-- After the rows were appended to `tip` from line `first` on: the hint's gap line, when there is one,
+-- is drawn in the gap font, and the key line and the hint at their roles' size (`note`,
+-- `hint-action`: one point down, LibKa0s#142). Nothing for a `first` that is not a line index
+-- (AppendRows read no plain NumLines, so no line is guessed).
 local function paint(tip, first, memo)
   if type(first) ~= "number" then return end
-  block:Separator(tip, cfg.separator and first or nil, RULE)
-  if cfg.headerSize > 0 then
-    block:LineFont(tip, TB.LeftLine(tip, cfg.separator and first + 1 or first), "header", headerFont)
-  end
   local gapAt = gapLine(first, memo.gapAt)
   if gapAt then block:LineFont(tip, TB.LeftLine(tip, gapAt), "gap", gapFont) end
   if not block.RoleFont then return end
   local keyAt, hintAt = gapLine(first, memo.keyAt), gapLine(first, memo.hintAt)
   if keyAt then block:RoleFont(tip, keyAt, "note") end
   if hintAt then block:RoleFont(tip, hintAt, "hint-action") end
+end
+
+-- Write the block on `tip`: the library's opening (the spacer with the separator on it, then the
+-- header), the memo's `n` rows, then their fonts. The Header claims the block's one separator, so
+-- nothing here claims it again.
+local function writeBlock(tip, memo, n)
+  if block.Header then block:Header(tip, NS.L["Loot History: Holdings"], nil, HEADER) end
+  paint(tip, block:AppendRows(tip, memo.lines, nil, n), memo)
 end
 
 local function thingID(kind, data)
@@ -558,10 +554,9 @@ local function onTooltip(tip, data, kind)
   local mark = kind == ITEM and id or -id
   if block:Marked(tip, mark) then return false end
   if cfg.modifier ~= "none" and not NS.Compat.ModifierDown(cfg.modifier) then return false end
-  local lines, n, memo = linesFor(kind, id)
+  local n, memo = linesFor(kind, id)
   if n == 0 then return false end
-  local first = block:AppendRows(tip, lines, nil, n)
-  paint(tip, first, memo)
+  writeBlock(tip, memo, n)
   block:Mark(tip, mark)
   return true
 end
@@ -579,7 +574,7 @@ end
 -- ── test mode's placeholder (feedback round F13) ───────────────────────────────────────────────
 
 -- A stand-alone tooltip with a sample item's name and the block, built from fixed rows through the
--- same buildLines and paint as a live tooltip, so it follows every Tooltip setting the moment it
+-- same buildLines and writeBlock as a live tooltip, so it follows every Tooltip setting the moment it
 -- changes (RefreshConfig repaints it). It reads no tally and no client count, and needs no modifier.
 -- Its ClearLines (a repaint) and its Hide (test mode off) run the library's clear, which puts the
 -- fonts back and leaves the separator to the next frame's sweep unless the repaint claims it.
@@ -743,10 +738,7 @@ function HT.PaintPlaceholder()
     local now = time()
     local rows = sampleRows(now)
     local n = buildLines(placeholderMemo, rows, #rows, now, ITEM)
-    if n > 0 then
-      local first = block:AppendRows(tip, placeholderMemo.lines, nil, n)
-      paint(tip, first, placeholderMemo)
-    end
+    if n > 0 then writeBlock(tip, placeholderMemo, n) end
   end
   tip:Show()
   placePlaceholder(tip)   -- after the Show, so the tooltip has its size (F51)
@@ -791,7 +783,7 @@ function HT:Enable()
 end
 
 --- The stand-down half: the bus target goes, the icon memo is dropped, and block:ReleaseAll drops
---- every mark, takes every separator down and puts every header and gap font back. The post calls
+--- every mark, takes every separator down and puts every font back. The post calls
 --- stay (they cannot be removed) and return at their IsStoodDown rung.
 function HT:Disable()
   -- Test mode's placeholder comes down with the addon; `_placeholderUp` is kept, so the stand-up's
