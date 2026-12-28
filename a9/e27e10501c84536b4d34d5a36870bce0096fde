@@ -1,0 +1,2 @@
+LH-23: reviewed; 1 should-fix (a session ended before its banked clock) fixed
+LH-24: reviewed; the same should-fix fixed; 1 minor (splits along a zone border) left for the owner to rule
