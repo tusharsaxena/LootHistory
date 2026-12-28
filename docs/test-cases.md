@@ -2604,7 +2604,7 @@ Total.
 - Tooltip page: the whole-value rows refuse a malformed table
 - Tooltip page: the dependent rows gray out under their parents (options-ui-§22)
 - Tooltip page: Defaults restores every Tooltip row and no other page's
-- Farm page: the strip is General then Activity, each drawing its rows
+- Farm page: the strip is General, Auto start, then Activity, each drawing its rows
 - Farm page: Defaults restores every Farm row and leaves Sessions kept per character
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
 - Panel: a key-map dropdown is populated in its declared sorting, not in pairs() order
@@ -3322,11 +3322,11 @@ Total.
 - FarmOffer: the gear is Not now, then Settings on the Farm page
 - FarmOffer: this module's own hide and a UIParent hide are not answers
 - FarmOffer: the offer shows in combat (nothing on it is protected)
-- FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master
+- FarmOffer: the Farm page's General rows carry two subsections, and the offer sits under Auto start > Instances
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
-### test_farm_auto_rules.lua (14)
+### test_farm_auto_rules.lua (21)
 
 - FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
 - FarmAuto start: gains in one second are one loot; the third loot starts, backdated
@@ -3342,6 +3342,13 @@ Total.
 - FarmAuto split: a loot in another zone, for an open-world automatic session only
 - FarmAuto place: the instance, else the zone, else nothing
 - FarmAuto instance: starts, replaces an automatic session, and leaves the player's to the question
+- Farm page: Auto start holds the twenty rows in order, under four subsections
+- Farm page: automatic sessions ship off, with every other choice made; the offer's defaults stay on
+- Farm page: the Auto start sliders cover the approved ranges
+- Farm page: every Auto start row says its default, then what it needs
+- Farm page: with the master off every automatic row is gray but the master
+- Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
+- Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
 ### test_farm_panel.lua (46)
 
@@ -4478,7 +4485,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
-| test_farm_auto_rules.lua | 14 |
+| test_farm_auto_rules.lua | 21 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4522,4 +4529,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3849** |
+| **Total** | **3856** |

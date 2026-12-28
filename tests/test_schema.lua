@@ -721,9 +721,9 @@ end)
 local PARTITION = {
   -- The Farm page (#39, D23): the session's five settings, the sessions list's price and its skipRender
   -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
-  -- skipRender folded state (MIN-LH) and the instance offer's five (D37), then the
-  -- fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 16 }, { "Activity", 15 } },
+  -- skipRender folded state (MIN-LH), then automatic sessions' fifteen (LH#61) with the instance
+  -- offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
+  ["Farm"] = { { "General", 11 }, { "Auto start", 20 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.

@@ -8,9 +8,9 @@ local PD = NS.defaults.profile
 local GD = NS.defaults.global
 
 -- The Farm page's rows (#39, farm spec docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §9.2;
--- D23). Two tabs, General first (options-ui-§13/§14): how the session counts and keeps, the farm panel,
--- and when a session is offered on entering an instance (D37), then which activity lines the panel and the
--- summary draw.
+-- D23). Three tabs, General first (options-ui-§13/§14): how the session counts and keeps, and the farm
+-- panel; then when a session starts by itself (LH#61) or is offered on entering an instance (D37); then
+-- which activity lines the panel and the summary draw.
 -- Every row's default READS defaults/Profile.lua, or defaults/Global.lua for the account-wide cap
 -- (savedvariables-§2), and every write sends SETTINGS_CHANGED `farm`, which the companion panel, the
 -- Details window, the Farm tab and the instance offer (modules/FarmOffer.lua) hear.
@@ -22,7 +22,7 @@ local GD = NS.defaults.global
 
 local PAGE = "Farm"
 SF.PAGE = PAGE
-SF.TABS = { "General", "Activity" }
+SF.TABS = { "General", "Auto start", "Activity" }
 
 local function farmDefault(key) return PD.settings.farm[key] end
 
@@ -52,44 +52,11 @@ SF.GROUP_OPTIONS = { { value = "none", text = "No groups" }, { value = "zone", t
 SF.KILLS_GROUP_OPTIONS = { { value = "none", text = "None" }, { value = "mob", text = "Mob" },
   { value = "subzone", text = "Subzone" }, { value = "zone", text = "Zone" }, { value = "block", text = "10-minute block" } }
 
--- General is three subjects, so each has its subsection heading (options-ui-§7): how a session counts
+-- General is two subjects, so each has its subsection heading (options-ui-§7): how a session counts
 -- and how many are kept, then the farm panel (its auto-show, its lock and its HUD basis; settings rework
--- 2026-12-09, D5), then the instance offer. Each subgroup's rows are declared contiguous.
+-- 2026-12-09, D5). Each subgroup's rows are declared contiguous.
 SF.SESSION_SUBGROUP = "Session"
 SF.PANEL_SUBGROUP = "Farm panel"
-
--- The instance offer (D37, modules/FarmOffer.lua): the master switch, then the four kinds it asks in,
--- under their own heading on General. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm` every
--- write sends and registers or unregisters its two events to match. The four kinds matter only while
--- the master switch is on, so they gray out under it and say so (options-ui-§21, §22: disabledIf for
--- a boolean parent).
-SF.OFFER_SUBGROUP = "Instances"
-SF.NEEDS_OFFER = "Needs Offer a farm session in instances."
-SF.OFFER = {
-  { "enabled", "Offer a farm session in instances", "When you enter a dungeon, raid, delve, scenario, "
-    .. "battleground or arena, asks whether to start a farm session, or to end the open one and start a "
-    .. "new one. It never starts one by itself, and asks once per instance until you enter another." },
-  { "party", "Dungeons", "Asks in dungeons, Mythic+ and Timewalking included. " .. SF.NEEDS_OFFER },
-  { "raid", "Raids", "Asks in raids. " .. SF.NEEDS_OFFER },
-  { "scenario", "Delves and scenarios", "Asks in delves and other scenarios. " .. SF.NEEDS_OFFER },
-  { "pvp", "Battlegrounds and arenas", "Asks in battlegrounds and arenas. " .. SF.NEEDS_OFFER },
-}
-
-local function offerOff()
-  return not (NS.Schema and NS.Schema:Get("settings.farm.offer.enabled") == true)
-end
-SF._offerOff = offerOff   -- tests only
-
-local function offerRows(out)
-  local defaults = PD.settings.farm.offer
-  for i, o in ipairs(SF.OFFER) do
-    local spec = row("General", "offer." .. o[1], { type = "bool", widget = "CheckBox",
-      default = defaults[o[1]], label = o[2], tooltip = o[3] })
-    spec.subgroup = SF.OFFER_SUBGROUP
-    if i > 1 then spec.disabledIf = offerOff end
-    out[#out + 1] = spec
-  end
-end
 
 local function generalRows(out)
   local function r(sub, leaf, spec)
@@ -106,7 +73,7 @@ local function generalRows(out)
   r(SF.SESSION_SUBGROUP, "keep", { type = "number", widget = "Slider", min = 0, max = 500, step = 10, default = GD.farmKeep,
     label = "Sessions kept per character (0 = all)",
     tooltip = "Account-wide: shared by every profile. When a session finishes, the oldest sessions past "
-      .. "this count are deleted. Lowering it asks first.",
+      .. "this count are deleted, automatic ones first. Lowering it asks first.",
     get = function()
       local g = NS.db and NS.db.global
       return g and g.farmKeep
@@ -119,7 +86,8 @@ local function generalRows(out)
     end,
     onChange = function(v) SF.OnKeepChanged(v) end })
   r(SF.PANEL_SUBGROUP, "showPanelOnStart", { type = "bool", widget = "CheckBox", label = "Show the panel when a session starts",
-    tooltip = "Opens the farm panel each time a session starts. /lh farm shows or hides it at any time." })
+    tooltip = "Opens the farm panel when you start a session. Sessions that start by themselves follow Open "
+      .. "the farm panel too on the Auto start tab. Default: on." })
   -- F30, #50 F67: the farm's own lock, alone over the farm panel and the Session summary and details
   -- windows. Its header's lock mark and `/lh farm lock | unlock` write it, and so does the Master
   -- controls Lock frame row (lock all), whose box redraws when this moves.
@@ -177,7 +145,102 @@ local function generalRows(out)
       if NS.FarmDetails and NS.FarmDetails.ApplyFold then NS.FarmDetails:ApplyFold() end
       changed("detailsFolded", v)
     end })
-  offerRows(out)
+end
+
+-- ── Auto start (LH#61; the approved board FarmAuto) ──────────────────────────────────────────
+--
+-- Farm sessions that start and end by themselves (modules/FarmAutoRules.lua), off as shipped, and the
+-- instance offer (D37, modules/FarmOffer.lua), which asks in the same four kinds of instance. The
+-- offer's rows keep their stored paths; only the tab they draw on moved. Rows draw two to a line, so
+-- each list is in the board's reading order. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm`
+-- every write sends and registers or unregisters its two events to match.
+--
+-- A row that matters only while another is on grays out under it and says so (options-ui-§21, §22). The
+-- four kinds serve both features, so they gray only while neither would read them.
+SF.AUTO_GROUP = "Auto start"
+SF.WORLD_SUBGROUP, SF.OFFER_SUBGROUP = "Out in the world", "Instances"
+SF.ENDING_SUBGROUP, SF.NOTICE_SUBGROUP = "Ending", "Notice"
+SF.NEEDS_AUTO = "Needs Start farm sessions automatically."
+SF.NEEDS_KINDS = "Needs Offer a farm session in instances or Start in instances without asking."
+
+local function isOff(leaf)
+  return not (NS.Schema and NS.Schema:Get("settings.farm." .. leaf) == true)
+end
+local function autoOff() return isOff("auto.enabled") end
+local function noticeOff() return autoOff() or isOff("auto.notice") end
+local function kindsOff() return isOff("offer.enabled") and (autoOff() or isOff("auto.instances")) end
+SF._autoOff, SF._kindsOff = autoOff, kindsOff   -- tests only
+
+-- The rows: { leaf, label, what it does, its default in words, the tail, disabledIf, slider range }.
+SF.AUTO = {
+  { SF.WORLD_SUBGROUP, {
+    { "auto.enabled", "Start farm sessions automatically", "Starts a farm session when you loot a few times in "
+      .. "a short while, and ends it when you stop.", "off" },
+    { "auto.kills", "Kills", "Loot from corpses and Mythic+ chests counts toward starting a session.",
+      "on", SF.NEEDS_AUTO, autoOff },
+    { "auto.loots", "Loots before starting", "How many loots start a session. Everything you loot in the same "
+      .. "second is one loot. The session dates from the first of them.", "3", SF.NEEDS_AUTO, autoOff, { 1, 20 } },
+    { "auto.gathering", "Gathering", "Herbs, ore and other gathering nodes count toward starting a session.",
+      "on", SF.NEEDS_AUTO, autoOff },
+    { "auto.within", "Within (minutes)", "How close together those loots must be.",
+      "5 minutes", SF.NEEDS_AUTO, autoOff, { 1, 30 } },
+    { "auto.fishing", "Fishing", "Catches count toward starting a session.", "on", SF.NEEDS_AUTO, autoOff },
+  } },
+  { SF.OFFER_SUBGROUP, {
+    { "auto.instances", "Start in instances without asking", "Starts a farm session when you enter an instance "
+      .. "of a kind ticked below. A session you started yourself is left alone.", "on", SF.NEEDS_AUTO, autoOff },
+    { "offer.enabled", "Offer a farm session in instances", "When you enter a dungeon, raid, delve, scenario, "
+      .. "battleground or arena, asks whether to start a farm session, or to end the open one and start a "
+      .. "new one. It asks once per instance until you enter another.", "on" },
+    { "offer.party", "Dungeons", "Offers or starts sessions in dungeons, Mythic+ and Timewalking included.",
+      "on", SF.NEEDS_KINDS, kindsOff },
+    { "offer.raid", "Raids", "Offers or starts sessions in raids.", "on", SF.NEEDS_KINDS, kindsOff },
+    { "offer.scenario", "Delves and scenarios", "Offers or starts sessions in delves and other scenarios.",
+      "on", SF.NEEDS_KINDS, kindsOff },
+    { "offer.pvp", "Battlegrounds and arenas", "Offers or starts sessions in battlegrounds and arenas.",
+      "on", SF.NEEDS_KINDS, kindsOff },
+  } },
+  { SF.ENDING_SUBGROUP, {
+    { "auto.endIdle", "End after idle (minutes)", "Ends an automatic session after this many minutes without a "
+      .. "gain, dated from the last one. 0 never ends it.", "15 minutes", SF.NEEDS_AUTO, autoOff, { 0, 60 } },
+    { "auto.shortest", "Shortest automatic session kept (minutes)", "An automatic session in the open world "
+      .. "with less time on its clock is not saved. 0 keeps them all. One you finish yourself is always kept.",
+      "5 minutes", SF.NEEDS_AUTO, autoOff, { 0, 30 } },
+    { "auto.split", "New session in each zone", "Your first loot in another zone ends an automatic session and "
+      .. "starts a new one there. Travel alone does not.", "on", SF.NEEDS_AUTO, autoOff },
+  } },
+  { SF.NOTICE_SUBGROUP, {
+    { "auto.notice", "Show a notice", "Shows a small notice when a session starts by itself, with Stop and "
+      .. "Open panel on it.", "on", SF.NEEDS_AUTO, autoOff },
+    { "auto.noticeSec", "Seconds on screen", "How long the notice stays. It waits while your mouse is over it.",
+      "8 seconds", SF.NEEDS_AUTO .. " Needs Show a notice.", noticeOff, { 3, 30 } },
+    { "auto.chat", "Say it in chat", "Prints a chat line when an automatic session starts, ends or moves to a "
+      .. "new zone.", "on", SF.NEEDS_AUTO, autoOff },
+    { "auto.sound", "Play a sound", "Plays a sound when a session starts by itself.", "off", SF.NEEDS_AUTO, autoOff },
+    { "auto.panel", "Open the farm panel too", "Opens the farm panel when a session starts by itself.",
+      "off", SF.NEEDS_AUTO, autoOff },
+  } },
+}
+
+local function autoSpec(leaf, label, what, said, needs, disabledIf, range)
+  local group, key = leaf:match("^(%a+)%.(%a+)$")
+  local spec = { type = "bool", widget = "CheckBox", label = label, default = PD.settings.farm[group][key],
+    tooltip = what .. " Default: " .. said .. "." .. (needs and " " .. needs or ""), disabledIf = disabledIf }
+  if range then
+    spec.type, spec.widget = "number", "Slider"
+    spec.min, spec.max, spec.step = range[1], range[2], 1
+  end
+  return spec
+end
+
+local function autoRows(out)
+  for _, sub in ipairs(SF.AUTO) do
+    for _, r in ipairs(sub[2]) do
+      local spec = row(SF.AUTO_GROUP, r[1], autoSpec(unpack(r, 1, 7)))
+      spec.subgroup = sub[1]
+      out[#out + 1] = spec
+    end
+  end
 end
 
 -- ── Activity (§6, D22) ───────────────────────────────────────────────────────────────────────
@@ -215,11 +278,12 @@ local function activityRows(out)
       .. "still lists it." })
 end
 
---- Every Farm row, General then Activity. A fresh array (settings/Schema.lua appends it once, at its
+--- Every Farm row, General, Auto start, then Activity. A fresh array (settings/Schema.lua appends it once, at its
 --- file load).
 function SF.Rows()
   local out = {}
   generalRows(out)
+  autoRows(out)
   activityRows(out)
   return out
 end

@@ -26,7 +26,7 @@ and test mode do with it.
 | `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 31 rows on 2026-12-16, General 16 (the instance offer's five, Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 46 rows on 2026-12-28, General 11 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -147,11 +147,11 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   settled read inside the instance asks again.
 - **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
   **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
-  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab (the session's
-  rows above them under **Session** and **Farm panel**). The four kinds gray out while the master switch is off, each
-  tooltip ending *Needs Offer a farm session in instances.* The master switch
-  off unregisters both events; the offer's `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays
-  up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
+  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's Auto start tab. The four
+  kinds serve automatic sessions too, so they gray out only while the offer is off and **Start in
+  instances without asking** is not in force, each tooltip ending *Needs Offer a farm session in
+  instances or Start in instances without asking.* The offer switched off unregisters both events; its
+  `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
 - **Never** while the addon stands down (both events, the timer, a shown offer and the listener go in
   `FarmOffer:Disable`) or during a simulation (a walk-out still hides a shown offer then, so its
   accept never writes to the simulation's store). Nothing protected is touched, so combat does not gate it.

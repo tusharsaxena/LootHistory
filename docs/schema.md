@@ -470,7 +470,7 @@ The kind colors are not Feed style: `NS.ToastContent` reads `colors.<kind>` (or 
 
 ### The Farm rows
 
-The **Farm** page (#39, farm spec §9) holds 31 rows on 2026-12-16, General 16 and Activity 15, built by
+The **Farm** page (#39, farm spec §9) holds 46 rows on 2026-12-28, General 11, Auto start 20 and Activity 15, built by
 `settings/SchemaFarm.lua` (`NS.SchemaFarm.Rows()`, appended by `settings/Schema.lua` after the Toasts
 rows). Every row's `onChange` calls `Farm:OnSettingChanged(leaf, v)` first (the idle ticker re-arms,
 and **Pause when AFK** off resumes an AFK pause), then sends `SettingsChanged("farm")`, which the
@@ -481,7 +481,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.pauseOnAFK` | General (Session) | CheckBox | `true` | **Pause when AFK** (F3). |
 | `settings.farm.idleMinutes` | General (Session) | Slider (0-30, step 1) | `5` | **Pause after idle**; 0 is off (F2, D16). |
 | `settings.farm.keep` | General (Session) | Slider (0-500, step 10) | `100` | **Sessions kept per character**, 0 keeps all (D18). **Account-wide**: its `get`/`set` read and write `db.global.farmKeep`, and `NS.Schema.RESET_EXEMPT` maps it there, so the profile reset and the Farm page's Defaults leave it (`/lh reset settings.farm.keep` still reaches it). Lowering it below what a character holds asks first (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel restores the last confirmed value. |
-| `settings.farm.showPanelOnStart` | General (Farm panel) | CheckBox | `true` | **Show the panel when a session starts**. |
+| `settings.farm.showPanelOnStart` | General (Farm panel) | CheckBox | `true` | **Show the panel when a session starts**: one the player starts. An automatic one follows `auto.panel`. |
 | `settings.farm.panel.locked` | General (Farm panel) | CheckBox | `false` | **Lock the farm panel** (feedback round 2, F30; #50 F67): the farm's own lock, alone over the farm panel, its Sessions list and the Session summary and details windows (`FarmPanel.IsLocked`, `FarmDetails.IsLocked`); History's lock no longer holds them. Its header's lock mark, `/lh farm lock|unlock` (`/lh lock|unlock farm`) and the Lock frame row write it. Per profile. |
 | `settings.farm.hudBasis` | General (Farm panel) | Dropdown | `"gross"` | **Show in the HUD**: `gross` or `net` (net takes costs off), feedback round F2. The Gross / Net switches on the farm panel's HUD, the sessions list and the summary write it through `Schema:Set` (`FP:SetBasis`); the HUD's two boxes, the sessions list's totals, rates and star, the summary and the finish chat line all read it. Schema v17 carried the retired `headlineBasis` into it. The retired **Headline value** (`headlineValue`, F3) has no row: the HUD shows vendor and AH value side by side, the sessions list and the summary rank by AH value, and the Farm tab's Measure starts at AH. |
 | `settings.farm.sessionsPrice` | General (Farm panel) | Dropdown | `"ah"` | **Sessions list price** (#53): `vendor` or `ah`, the price the docked sessions list values items at (its totals, rates, headers and both stars). The list's Vendor / AH switch writes it through `Schema:Set` (`FP:SetSessionsPrice`, `modules/FarmSessions.lua`). An item with no AH price counts at its vendor price (`FarmModel.Totals`, F8), so on WoW Forever with no AH addon both read the same. Money is not offered here (the Farm tab's Measure has it). Per profile; a new key with a default, so no migration. |
@@ -489,17 +489,31 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.killsGroup` | General (Farm panel) | none (`skipRender`) | `"mob"` | **Kills tab groups** (LH-FK): `none`, `mob`, `subzone`, `zone` or `block` (10 minutes). Its control is the session Details window's Kills tab **Group by** dropdown (`View:SetMode`, `modules/FarmKillsView.lua`), which writes it through `Schema:Set`; a row because a control chooses it (`architecture-§5`). Which groups are unfolded is the tab's own state, not saved. Per profile; a new key with a default, so no migration. |
 | `settings.farm.panel.minimized` | General (Farm panel) | none (`skipRender`) | `false` | **Farm panel minimized**: the companion panel's minimized view. Its control is the panel's own minimize mark and a title-bar double-click (`FP:ToggleMinimized`, `modules/FarmPanel.lua`), which write it through `Schema:Set`; the row's `onChange` repaints the mark and the view (`FP:OnMinimizedChanged`), so `/lh set` reaches the same repaint. A row because a control chooses it (`architecture-§5`); the panel's point beside it is named non-setting state. |
 | `settings.farm.detailsFolded` | General (Farm panel) | none (`skipRender`) | `false` | **Session details minimized** (MIN-LH): the session Details window folded to its title bar. Its control is the window's stock minimize mark (`FD:ToggleFold`, `modules/FarmDetails.lua`); the onChange lays the window (`FD:ApplyFold`) and sends the farm's `SETTINGS_CHANGED`. A fold never changes `settings.farm.details`. Not the farm panel's own small view (`settings.farm.panel.minimized`, ruling D5). |
-| `settings.farm.offer.enabled` | General (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): the master switch. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
-| `settings.farm.offer.party` | General (Instances) | CheckBox | `true` | **Dungeons** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): instance kind `party`, Mythic+ and Timewalking included. |
-| `settings.farm.offer.raid` | General (Instances) | CheckBox | `true` | **Raids** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `raid`. |
-| `settings.farm.offer.scenario` | General (Instances) | CheckBox | `true` | **Delves and scenarios** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kind `scenario`. |
-| `settings.farm.offer.pvp` | General (Instances) | CheckBox | `true` | **Battlegrounds and arenas** (grayed, and its tooltip ends *Needs Offer a farm session in instances.*, while the master switch is off): kinds `pvp` and `arena`. |
+| `settings.farm.auto.enabled` | Auto start (Out in the world) | CheckBox | `false` | **Start farm sessions automatically** (LH#61): the master switch, off as shipped. Every other `auto.` row grays out, and says *Needs Start farm sessions automatically.*, while it is off. |
+| `settings.farm.auto.kills` | Auto start (Out in the world) | CheckBox | `true` | **Kills**: corpses and Mythic+ chests count toward a start. |
+| `settings.farm.auto.loots` | Auto start (Out in the world) | Slider (1-20, step 1) | `3` | **Loots before starting**. Gains in the same second are one loot. |
+| `settings.farm.auto.gathering` | Auto start (Out in the world) | CheckBox | `true` | **Gathering** counts toward a start. |
+| `settings.farm.auto.within` | Auto start (Out in the world) | Slider (1-30, step 1) | `5` | **Within (minutes)**: how close together those loots must be. |
+| `settings.farm.auto.fishing` | Auto start (Out in the world) | CheckBox | `true` | **Fishing** counts toward a start. |
+| `settings.farm.auto.instances` | Auto start (Instances) | CheckBox | `true` | **Start in instances without asking**, in the kinds ticked below. |
+| `settings.farm.offer.enabled` | Auto start (Instances) | CheckBox | `true` | **Offer a farm session in instances** (D37): asks on entering an instance. Off unregisters the offer's `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`. |
+| `settings.farm.offer.party` | Auto start (Instances) | CheckBox | `true` | **Dungeons**: instance kind `party`, Mythic+ and Timewalking included. One of the four kinds the offer asks in and automatic sessions start in. The four gray out, and their tooltips end *Needs Offer a farm session in instances or Start in instances without asking.*, while neither is in force. |
+| `settings.farm.offer.raid` | Auto start (Instances) | CheckBox | `true` | **Raids**: kind `raid`. Grayed as Dungeons is. |
+| `settings.farm.offer.scenario` | Auto start (Instances) | CheckBox | `true` | **Delves and scenarios**: kind `scenario`. Grayed as Dungeons is. |
+| `settings.farm.offer.pvp` | Auto start (Instances) | CheckBox | `true` | **Battlegrounds and arenas**: kinds `pvp` and `arena`. Grayed as Dungeons is. |
+| `settings.farm.auto.endIdle` | Auto start (Ending) | Slider (0-60, step 1) | `15` | **End after idle (minutes)**; 0 never ends one. |
+| `settings.farm.auto.shortest` | Auto start (Ending) | Slider (0-30, step 1) | `5` | **Shortest automatic session kept (minutes)**, open-world sessions only; 0 keeps all. |
+| `settings.farm.auto.split` | Auto start (Ending) | CheckBox | `true` | **New session in each zone**: the first loot in another zone starts a new session. |
+| `settings.farm.auto.notice` | Auto start (Notice) | CheckBox | `true` | **Show a notice** when a session starts by itself. |
+| `settings.farm.auto.noticeSec` | Auto start (Notice) | Slider (3-30, step 1) | `8` | **Seconds on screen**. Also grayed while Show a notice is off. |
+| `settings.farm.auto.chat` | Auto start (Notice) | CheckBox | `true` | **Say it in chat**. |
+| `settings.farm.auto.sound` | Auto start (Notice) | CheckBox | `false` | **Play a sound**. |
+| `settings.farm.auto.panel` | Auto start (Notice) | CheckBox | `false` | **Open the farm panel too**. `showPanelOnStart` is for sessions the player starts. |
 | `settings.farm.activity.<line>` | Activity | CheckBox | on, but `currency` and `deaths` off | One per activity line (`mobs`, `items`, `nodes`, `fish`, `quests`, `questRewards`, `containers`, `quality`, `rep`, `xp`, `skill`, `looks`, `currency`, `deaths`): which lines the panel and the summary draw. A switch only hides a line; the session counts every kind regardless. `looks` (**New appearances**) is Retail only (`clients = C.FEATURE_CLIENTS.appearances`), so WoW Forever has 13. |
 | `settings.farm.hideZero` | Activity | CheckBox | `false` | **Hide lines that read 0** on the panel and the summary's Activity table. |
 
-`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 14 with the skipRender
-minimized, sessionsGroup and killsGroup rows, General 15, General 16 with the skipRender detailsFolded row
-(MIN-LH); Activity 15).
+`tests/test_schema.lua`'s `PARTITION` pins the per-tab totals (Farm General 11, five of them `skipRender`; Auto start 20,
+LH#61; Activity 15).
 
 ### State outside the rows
 

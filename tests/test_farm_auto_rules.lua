@@ -164,3 +164,142 @@ test("FarmAuto instance: starts, replaces an automatic session, and leaves the p
   assertEqual(R.InstanceAction(1505, "arena", nil, opts()), "start")
   assertNil(R.InstanceAction(1505, "arena", nil, opts({ pvp = false })), "an arena reads the pvp switch")
 end)
+
+-- ── the Auto start tab (LH-21, settings/SchemaFarm.lua) ──────────────────────────────────────────
+
+local F, SF = NS.Farm, NS.SchemaFarm
+local AUTO, OFFER = "settings.farm.auto.", "settings.farm.offer."
+
+-- The tab's rows in the approved board's order, two to a line.
+local TAB = {
+  { "Out in the world", { "auto.enabled", "auto.kills", "auto.loots", "auto.gathering", "auto.within", "auto.fishing" } },
+  { "Instances", { "auto.instances", "offer.enabled", "offer.party", "offer.raid", "offer.scenario", "offer.pvp" } },
+  { "Ending", { "auto.endIdle", "auto.shortest", "auto.split" } },
+  { "Notice", { "auto.notice", "auto.noticeSec", "auto.chat", "auto.sound", "auto.panel" } },
+}
+local DEFAULTS = { enabled = false, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
+  instances = true, endIdle = 15, shortest = 5, split = true,
+  notice = true, noticeSec = 8, chat = true, sound = false, panel = false }
+local KINDS = { "party", "raid", "scenario", "pvp" }
+
+local function autoRow(leaf) return NS.Schema:FindRow(AUTO .. leaf) end
+
+--- Run `body` with chat quiet, then put every switch a case writes back to its default.
+local function settings(body)
+  local cf = T.mocks.DEFAULT_CHAT_FRAME
+  local say = cf.AddMessage
+  cf.AddMessage = function() end
+  local ok, err = pcall(body)
+  for _, path in ipairs({ AUTO .. "enabled", AUTO .. "instances", AUTO .. "notice", OFFER .. "enabled" }) do
+    NS.Schema:Set(path, NS.Schema:FindRow(path).default)
+  end
+  cf.AddMessage = say
+  if not ok then error(err, 0) end
+end
+
+test("Farm page: Auto start holds the twenty rows in order, under four subsections", function()
+  local want, got = {}, {}
+  for _, sub in ipairs(TAB) do
+    for _, leaf in ipairs(sub[2]) do want[#want + 1] = sub[1] .. ":" .. leaf end
+  end
+  for _, row in ipairs(NS.Schema.Schema) do
+    local leaf = row.path:match("^settings%.farm%.(.+)$")
+    if row.page == "Farm" and row.group == "Auto start" then got[#got + 1] = row.subgroup .. ":" .. leaf end
+    if row.page == "Farm" and row.group == "General" then assertNil(leaf:match("^offer%."), leaf .. " left General") end
+  end
+  assertEqual(#got, 20); assertEqual(table.concat(got, ","), table.concat(want, ","))
+  assertEqual(table.concat(SF.TABS, "|"), "General|Auto start|Activity")
+end)
+
+test("Farm page: automatic sessions ship off, with every other choice made; the offer's defaults stay on", function()
+  local shipped, n = NS.defaults.profile.settings.farm.auto, 0
+  for leaf, v in pairs(DEFAULTS) do
+    n = n + 1
+    assertEqual(shipped[leaf], v, leaf); assertEqual(autoRow(leaf).default, v, leaf .. "'s row")
+  end
+  for leaf in pairs(shipped) do n = n - 1; assertTrue(DEFAULTS[leaf] ~= nil, leaf .. " has a row") end
+  assertEqual(n, 0)
+  assertTrue(NS.defaults.profile.settings.farm.offer.enabled)
+  for _, kind in ipairs(KINDS) do assertTrue(NS.defaults.profile.settings.farm.offer[kind], kind) end
+end)
+
+test("Farm page: the Auto start sliders cover the approved ranges", function()
+  for leaf, r in pairs({ loots = { 1, 20 }, within = { 1, 30 }, endIdle = { 0, 60 }, shortest = { 0, 30 },
+                         noticeSec = { 3, 30 } }) do
+    local row = autoRow(leaf)
+    assertEqual(row.min, r[1], leaf); assertEqual(row.max, r[2], leaf); assertEqual(row.step, 1, leaf)
+  end
+end)
+
+test("Farm page: every Auto start row says its default, then what it needs", function()
+  -- red under: a row with no default sentence, a tail naming a label no row carries, or words after it.
+  local master = autoRow("enabled")
+  assertTrue(master.tooltip:find("Default: off.", 1, true) ~= nil)
+  assertNil(master.tooltip:find("Needs", 1, true), "the master needs nothing")
+  for _, row in ipairs(NS.Schema.Schema) do
+    if row.page == "Farm" and row.group == "Auto start" then
+      local said = row.tooltip:match("Default: ([^.]+)%.")
+      if row.type == "bool" then
+        assertEqual(said, row.default and "on" or "off", row.path)
+      else
+        assertEqual(said:match("^%d+"), tostring(row.default), row.path)
+      end
+      if row ~= master and row.path ~= OFFER .. "enabled" then
+        assertTrue(row.tooltip:find("Needs [^.]+%.$") ~= nil, row.path .. " ends on what it needs")
+      end
+    end
+  end
+  local needs = "Needs " .. master.label .. "."
+  for leaf in pairs(DEFAULTS) do
+    if leaf ~= "enabled" then assertTrue(autoRow(leaf).tooltip:find(needs, 1, true) ~= nil, leaf) end
+  end
+  assertTrue(autoRow("noticeSec").tooltip:find("Needs " .. autoRow("notice").label .. ".", 1, true) ~= nil)
+  local kinds = "Needs " .. NS.Schema:FindRow(OFFER .. "enabled").label .. " or " .. autoRow("instances").label .. "."
+  assertEqual(SF.NEEDS_KINDS, kinds)
+end)
+
+test("Farm page: with the master off every automatic row is gray but the master", function()
+  settings(function()
+    local function gray(leaf) return autoRow(leaf).disabledIf() end
+    assertNil(autoRow("enabled").disabledIf); assertEqual(SF._autoOff(), true)
+    for leaf in pairs(DEFAULTS) do if leaf ~= "enabled" then assertEqual(gray(leaf), true, leaf) end end
+    NS.Schema:Set(AUTO .. "enabled", true)
+    assertEqual(SF._autoOff(), false)
+    for leaf in pairs(DEFAULTS) do if leaf ~= "enabled" then assertEqual(gray(leaf), false, leaf) end end
+    NS.Schema:Set(AUTO .. "notice", false)
+    assertEqual(gray("noticeSec"), true, "no notice, no seconds"); assertEqual(gray("chat"), false)
+  end)
+end)
+
+test("Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force", function()
+  settings(function()
+    for _, case in ipairs({ { true, true, false }, { true, false, false }, { false, true, false }, { false, false, true } }) do
+      local offer, auto, want = case[1], case[2], case[3]
+      NS.Schema:Set(OFFER .. "enabled", offer)
+      NS.Schema:Set(AUTO .. "enabled", true); NS.Schema:Set(AUTO .. "instances", auto)
+      for _, kind in ipairs(KINDS) do
+        assertEqual(NS.Schema:FindRow(OFFER .. kind).disabledIf(), want, ("%s: offer %s, instances %s"):format(
+          kind, tostring(offer), tostring(auto)))
+      end
+    end
+    NS.Schema:Set(AUTO .. "instances", true); NS.Schema:Set(AUTO .. "enabled", false)
+    assertEqual(SF._kindsOff(), true, "Start in instances counts only under the master")
+  end)
+end)
+
+test("Farm AutoOpts: the live profile's choices, a missing one read from the defaults", function()
+  settings(function()
+    local opts = F.AutoOpts()
+    assertEqual(opts.enabled, false); assertEqual(opts.loots, 3)
+    NS.Schema:Set(AUTO .. "enabled", true)
+    assertEqual(opts.enabled, true, "a table kept since before the write is live")
+    local farm = NS.db.profile.settings.farm
+    local stored = farm.auto
+    farm.auto = { loots = 7 }
+    local need, within = opts.loots, opts.within
+    farm.auto = nil
+    local bare = opts.endIdle
+    farm.auto = stored
+    assertEqual(need, 7); assertEqual(within, 5); assertEqual(bare, 15)
+  end)
+end)

@@ -172,10 +172,16 @@ local CEIL = {
   settingsToastsMotion       = { bytes = 260700, api = 3, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsCountdown    = { bytes = 511200, api = 5, frames = 0, widgets = 48, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsBehavior     = { bytes = 950400, api = 3, frames = 0, widgets = 94, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsFarmFirstOpen      = { bytes = 431600, api = 6, frames = 4, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  settingsFarmActivity       = { bytes = 319000, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- LH-21 (2026-12-28): the instance offer left General for the new Auto start tab, so General's first draw
+  -- fell (319,632 bytes at most, 23 widgets); Auto start 535,297 and 54; Activity's switch releases the rest
+  -- and reached 323,091 on Retail (296,523 on Forever), 31 widgets. Ceiling = measured + 2%.
+  settingsFarmFirstOpen      = { bytes = 326100, api = 6, frames = 4, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsFarmAutostart      = { bytes = 546100, api = 2, frames = 0, widgets = 55, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsFarmActivity       = { bytes = 329600, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   reportHoldings             = { bytes = 320000, api = 162, frames = 18, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 13 },
-  reportList                 = { bytes = 250500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 425 },
+  -- lines 425 -> 445 and bytes 250500 -> 260500 at LH-21 (2026-12-28): automatic farm sessions' fifteen rows;
+  -- 436 lines and 255,333 bytes measured on Retail (434 and 254,315 on Forever); ceiling = measured + 2%.
+  reportList                 = { bytes = 260500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 445 },
   tabGoldSummary             = { bytes = 4319500, api = 1674, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldIncome              = { bytes = 1056800, api = 679, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldHistory             = { bytes = 412800, api = 401, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -570,7 +576,7 @@ return function(NS, mocks, frames)
     { name = "Tooltip", ctx = function() return NS.TooltipPage.ctx end, tabs = { "Containers" } },
     { name = "Toasts", ctx = function() return NS.ToastsPage.ctx end,
       tabs = { "Presets", "Layout", "Style", "Motion", "Countdown", "Behavior" } },
-    { name = "Farm", ctx = function() return NS.FarmPage.ctx end, tabs = { "Activity" } },
+    { name = "Farm", ctx = function() return NS.FarmPage.ctx end, tabs = { "Auto start", "Activity" } },
   }
   checkSettingsPages(Bud, mocks, PAGES)
 

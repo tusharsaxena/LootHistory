@@ -51,6 +51,18 @@ local function farmOpt(key)
   return f[key]
 end
 
+-- The live `settings.farm.auto`, a key it lacks (or a profile not up yet) read from the defaults. One
+-- table for good, so a hot path reads it with no allocation; it is never written through.
+local AUTO_OPTS = setmetatable({}, { __index = function(_, key)
+  local auto = farmOpt("auto")
+  local v = auto and auto[key]
+  if v == nil then v = NS.defaults.profile.settings.farm.auto[key] end
+  return v
+end })
+
+--- The automatic session choices (LH#61), read by key: `Farm.AutoOpts().enabled`. Always live.
+function Farm.AutoOpts() return AUTO_OPTS end
+
 -- ── store routing (§5.1) ─────────────────────────────────────────────────────────────────────
 
 --- db.global.farm, created if missing. PLAYER_LOGOUT, Restore and StorageStats name it directly: they

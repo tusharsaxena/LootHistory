@@ -5,7 +5,7 @@ local O = NS.Options
 
 -- The Farm page (#39, farm spec docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §9.3; D23,
 -- options-ui-§13/§14): a settings page of its own, between Toasts and Profiles, whose strip is
--- settings/SchemaFarm.lua's two tabs, General first. The shape is NS.ToastsPage.Build's without the
+-- settings/SchemaFarm.lua's three tabs, General first. The shape is NS.ToastsPage.Build's without the
 -- banner: every row is an ordinary schema row, so the generic tabbed renderer draws them all. The farm
 -- key bindings are on General > Keybindings (O.KeybindingsTab reads NS.BINDINGS); no third copy here.
 --
