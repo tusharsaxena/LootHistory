@@ -382,8 +382,9 @@ C.FARM = {
   OFFER_DELAY = 2,
   -- Automatic sessions (LH#61): the gains, windows and catches held before a start, the oldest going
   -- first; how many seconds before its loot line a loot window may have opened and still date the
-  -- loot; how long a player may be out of an instance before its automatic session ends.
-  AUTO_EVENTS = 200, AUTO_LEAD = 10, LEAVE_GRACE = 300,
+  -- loot; how long a player may be out of an instance before its automatic session ends; how many loots
+  -- in a row in another zone start a new session there.
+  AUTO_EVENTS = 200, AUTO_LEAD = 10, LEAVE_GRACE = 300, SPLIT_LOOTS = 3,
 }
 
 -- The holdings tally's cache bound (#34, modules/HoldingsTally.lua): past this many cached things,

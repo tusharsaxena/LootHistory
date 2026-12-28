@@ -503,7 +503,7 @@ instance offer (`modules/FarmOffer.lua`, D37) hears to register or unregister it
 | `settings.farm.offer.pvp` | Auto start (Instances) | CheckBox | `true` | **Battlegrounds and arenas**: kinds `pvp` and `arena`. Grayed as Dungeons is. |
 | `settings.farm.auto.endIdle` | Auto start (Ending) | Slider (0-60, step 1) | `15` | **End after idle (minutes)**; 0 never ends one. |
 | `settings.farm.auto.shortest` | Auto start (Ending) | Slider (0-30, step 1) | `5` | **Shortest automatic session kept (minutes)**, open-world sessions only; 0 keeps all. |
-| `settings.farm.auto.split` | Auto start (Ending) | CheckBox | `true` | **New session in each zone**: the first loot in another zone starts a new session. |
+| `settings.farm.auto.split` | Auto start (Ending) | CheckBox | `true` | **New session in each zone**: three loots in a row in another zone start a new session. |
 | `settings.farm.auto.notice` | Auto start (Notice) | CheckBox | `true` | **Show a notice** when a session starts by itself. |
 | `settings.farm.auto.noticeSec` | Auto start (Notice) | Slider (3-30, step 1) | `8` | **Seconds on screen**. Also grayed while Show a notice is off. |
 | `settings.farm.auto.chat` | Auto start (Notice) | CheckBox | `true` | **Say it in chat**. |
@@ -727,6 +727,7 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   mobRing = { guid, ... }, mobPos,                 -- the open session only
   auto, autoN, autoSec, autoFrom, owned, endMin,   -- LH#61, below
   pausedAt, lootZone, instanceID, leftAt,          -- LH#61, below; the open session only
+  awayZone, awayN, awayAt, awayWindow,             -- LH#61, below; the open session only
 }
 ```
 
@@ -742,7 +743,8 @@ A session that starts by itself (LH#61, `modules/FarmAutoRules.lua`) carries the
 | `endMin` | the idle setting, in minutes, that ended it | yes |
 | `endReason` | also `"idle"`, `"left"`, `"zone"`, `"instance"` | yes |
 | `pausedAt` | when the running clock stopped, epoch, on any session; cleared by a resume | no |
-| `lootZone` | the zone of the last counted loot | no |
+| `lootZone` | the zone the session belongs to: its last loot's, but for loots counted as away | no |
+| `awayZone`, `awayN`, `awayAt`, `awayWindow` | the other zone being looted in, the loots in a row there, when the last of them was, and when its last window opened | no |
 | `instanceID`, `leftAt` | the instance it belongs to; when the player left it | no |
 
 - **No migration.** `farm = {}` and `farmKeep = 100` are declared in `defaults/Global.lua`, additive and

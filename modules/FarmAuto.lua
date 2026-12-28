@@ -24,7 +24,7 @@ local C = NS.Constants
 --   instances      FA:OnSettled, on modules/FarmOffer.lua's settled zone read: entering a ticked kind
 --                  starts a session at once (an automatic one ends first), leaving pauses it, and going
 --                  back within C.FARM.LEAVE_GRACE runs it on.
---   the end        modules/Farm.lua's: End after idle on its ticker, New session in each zone before a loot
+--   the end        modules/Farm.lua's: End after idle on its ticker, New session in each zone before a third loot
 --                  counts, Shortest automatic session kept at every finish.
 --   quiet          Stop and a finish by hand keep this place (FarmAutoRules.PlaceKey) from starting one
 --                  until a settled read finds the player elsewhere, or a start by hand.

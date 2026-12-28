@@ -238,7 +238,7 @@ test("Farm notice: the card goes when its session ends, splits or becomes the pl
     idle = function() F:IdleTick(T0 + 5000) end,
     pause = function() F:PauseVerb() end,
     off = function() set("enabled", false) end,
-    split = function() place.zone = "Winterspring"; loot(T0 + 130) end,
+    split = function() place.zone = "Winterspring"; loot(T0 + 130); loot(T0 + 140); loot(T0 + 150) end,
     ["stand-down"] = function() NS.Lifecycle:Hold(NS.HOLD_PERF) end,
   }
   for name, act in pairs(acts) do
@@ -300,7 +300,7 @@ test("Farm chat: the start, split and end lines, each with its link", function()
     begin(T0)
     for i = 3, 7 do loot(T0 + i * 60) end
     place.zone = "Winterspring"
-    loot(T0 + 500)
+    loot(T0 + 480); loot(T0 + 490); loot(T0 + 500)
     for i = 1, 5 do loot(T0 + 500 + i * 60) end
     F:IdleTick(T0 + 3000)
     assertEqual(plain(said[1]), "farm session started in Felwood. [Open farm session]")
@@ -316,7 +316,9 @@ test("Farm chat: the split shows no second card", function()
   world(function(said)
     begin(T0)
     place.zone = "Winterspring"
-    loot(T0 + 130)
+    loot(T0 + 130); loot(T0 + 140)
+    assertEqual(#said, 1, "nothing before the third")
+    loot(T0 + 150)
     assertEqual(#said, 2); assertEqual(toast:Stats().visible, 0)
   end)
 end)

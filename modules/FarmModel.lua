@@ -273,7 +273,8 @@ end
 
 -- The fields a finished session no longer carries (§5.4).
 local OPEN_ONLY = { "runningSince", "pauseReason", "resumeOnLoad", "wasRunning", "mobRing", "mobPos", "lastSeen",
-  "subTrail", "pausedAt", "lootZone", "instanceID", "leftAt" }   -- the last four LH#61's
+  "subTrail", "pausedAt", "lootZone", "instanceID", "leftAt",   -- these four and the next LH#61's
+  "awayZone", "awayN", "awayAt", "awayWindow" }
 
 --- Finish's pure half at `at`: the clock banked, then false when the log is empty (F6: the caller
 --- discards it). Otherwise the end stamps, the primary zone (else the current zone, else

@@ -96,10 +96,12 @@ end)
 
 test("FarmModel Close: the open-only fields of an automatic session go, its record stays", function()
   local s = session({ auto = "loot", autoN = 3, autoSec = 120, autoFrom = "zone", owned = true, endMin = 15,
-    pausedAt = T0, lootZone = "Felwood", instanceID = 2290, leftAt = T0 })
+    pausedAt = T0, lootZone = "Felwood", instanceID = 2290, leftAt = T0,
+    awayZone = "Winterspring", awayN = 2, awayAt = T0, awayWindow = T0 })
   FM.Log(s, T0 + 5, "d")
   assertTrue(FM.Close(s, "idle", T0 + 60))
-  for _, k in ipairs({ "pausedAt", "lootZone", "instanceID", "leftAt" }) do assertNil(s[k], k) end
+  for _, k in ipairs({ "pausedAt", "lootZone", "instanceID", "leftAt", "awayZone", "awayN", "awayAt",
+    "awayWindow" }) do assertNil(s[k], k) end
   assertEqual(s.auto, "loot"); assertEqual(s.autoN, 3); assertEqual(s.autoSec, 120)
   assertEqual(s.autoFrom, "zone"); assertEqual(s.owned, true); assertEqual(s.endMin, 15)
   assertEqual(s.endReason, "idle")
@@ -111,7 +113,7 @@ test("FarmAuto words: how an automatic session started; nil for a player's", fun
   assertEqual(started({ auto = "loot", autoN = 3, autoSec = 120 }), "Automatically, 3 loots in 2 min")
   assertEqual(started({ auto = "loot", autoN = 3, autoSec = 40 }), "Automatically, 3 loots in 40 sec")
   assertEqual(started({ auto = "loot", autoN = 1, autoSec = 0 }), "Automatically, 1 loot")
-  assertEqual(started({ auto = "loot", autoFrom = "zone" }), "Automatically, first loot in a new zone")
+  assertEqual(started({ auto = "loot", autoFrom = "zone" }), "Automatically, 3 loots in a new zone")
   assertEqual(started({ auto = "instance" }), "Automatically, on entering")
   assertEqual(started({ auto = "instance", owned = true }), "Automatically, on entering", "taken over, it still says so")
   assertNil(started())
@@ -181,6 +183,20 @@ test("FarmAuto split: a loot in another zone, for an open-world automatic sessio
   local s = session({ auto = "loot" })
   assertFalse(R.Splits(s, "Winterspring", false, true), "nothing looted yet")
   assertFalse(R.Splits(session({ lootZone = "Felwood" }), "Winterspring", false, true), "the player's own")
+end)
+
+test("FarmAuto split: three loots in a row in one other zone, a window and its lines counted once", function()
+  local s = session({ auto = "loot", lootZone = "Felwood" })
+  local function away(zone, at, window) return R.CountAway(s, zone, T0 + at, window) end
+  assertFalse(away("Winterspring", 0, true)); assertFalse(away("Winterspring", 10), "its lines, to the lead's edge")
+  assertEqual(s.awayN, 1)
+  assertFalse(away("Winterspring", 11)); assertFalse(away("Winterspring", 11), "one second is one loot")
+  assertEqual(s.awayN, 2)
+  assertTrue(away("Winterspring", 900), "however long between them")
+  assertFalse(away("Moonglade", 910), "another zone counts from one"); assertEqual(s.awayN, 1)
+  assertFalse(away("Moonglade", 5), "a clock set back too"); assertEqual(s.awayN, 1)
+  R.ClearAway(s)
+  assertNil(s.awayZone); assertNil(s.awayN); assertNil(s.awayAt); assertNil(s.awayWindow)
 end)
 
 test("FarmAuto place: the instance, else the zone, else nothing", function()

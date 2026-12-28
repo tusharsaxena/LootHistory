@@ -399,5 +399,6 @@ What Loot History decides that a player cannot change, on purpose (options-ui-§
 
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
+| How many loots in a row in another zone start a new automatic session there | `core/Constants.lua` `C.FARM.SPLIT_LOOTS` | 3 | Fewer splits a session at every step over a zone border; the shipped start rule asks for three as well. | A player asks for another number. | 2026-12-29, LH#61 |
 | How long you can be out of an instance before its automatic session ends | `core/Constants.lua` `C.FARM.LEAVE_GRACE` | 5 minutes | Covers a corpse run or a repair trip. The clock is stopped meanwhile, so a wrong value costs nothing and Resume overrides it. | A player asks for a longer one. | 2026-12-28, LH#61 |
 | Sound of the farm notice | `modules/FarmAutoNotice.lua` | the library's default | It has an on and off switch; one short cue needs no picker. | A player asks to choose it. | 2026-12-28, LH#61 |

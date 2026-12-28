@@ -194,7 +194,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Net/h"                                                   the rate header on Net (Gross/h on Gross)
 -- and how a farm session that started by itself is told apart (LH#61, modules/FarmAutoRules.lua, FarmDetailsMeta.lua) --
 --   "Automatic" / "Automatic farm session" / "Started" / "Ended" / "Automatically, %s"
---   "%d loot" / "%d loots" / "%s in %s" / "%d sec" / "%d min" / "first loot in a new zone" / "on entering"
+--   "%d loot" / "%d loots" / "%s in %s" / "%d sec" / "%d min" / "%d loots in a new zone" / "on entering"
 --   "%d idle minute" / "%d idle minutes" / "You left the instance" / "You looted in a new zone"
 --   "You entered an instance" / "By you" / "You logged out" / "Left open, closed later"
 -- and the Gold tab (modules/GoldTab.lua, #60): its header and pages, the column heads, the bar --

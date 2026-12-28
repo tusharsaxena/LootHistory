@@ -10,7 +10,8 @@ local L = NS.L
 -- every input is an argument, so tests/test_farm_auto_rules.lua drives each rule with plain tables.
 --
 --   R.KindOf / AddLoot / StartFrom   which gains are loots, and when enough of them start a session
---   R.IdleEnd / Keeps / Splits       when an automatic session ends, is saved, or gives way to a new one
+--   R.IdleEnd / Keeps                when an automatic session ends, and whether it is saved
+--   R.Splits / CountAway / ClearAway when it gives way to a new one in another zone
 --   R.InstanceAction / PlaceKey      what entering an instance does; the place a Stop stays quiet in
 --   R.IsAuto                         the test every rule above asks first
 --   R.StartedText / EndedText / TipRows   how a session started and why it ended, in words
@@ -93,12 +94,31 @@ end
 
 local function named(zone) return zone ~= nil and zone ~= "" end
 
---- Whether a loot in `zone` ends the open session and starts a new one: an open-world automatic
---- session, a zone other than the one last looted in, outside an instance, with the setting `on`. An
---- unread zone on either side (a loading screen) splits nothing.
+--- Whether a loot in `zone` counts toward a new session there (R.CountAway): an open-world automatic
+--- session, a zone other than its own (`lootZone`), outside an instance, with the setting `on`. An
+--- unread zone on either side (a loading screen) counts toward nothing.
 function R.Splits(s, zone, inInstance, on)
   if not on or inInstance or not R.IsAuto(s) or s.auto ~= "loot" then return false end
   return named(zone) and named(s.lootZone) and zone ~= s.lootZone
+end
+
+--- Count a loot at `at` in another zone (R.Splits), and answer whether it is the C.FARM.SPLIT_LOOTS'th in a
+--- row there: the one that starts a new session. `window`: a loot window or a catch; the lines that follow
+--- it inside C.FARM.AUTO_LEAD are the same loot. One second is one loot, as for a start. A loot in yet
+--- another zone, or a clock set back, counts from one again.
+function R.CountAway(s, zone, at, window)
+  if s.awayZone ~= zone or at < s.awayAt then
+    s.awayZone, s.awayN, s.awayAt, s.awayWindow = zone, 0, nil, nil
+  end
+  local same = at == s.awayAt or (not window and s.awayWindow ~= nil and at - s.awayWindow <= C.FARM.AUTO_LEAD)
+  if not same then s.awayN, s.awayAt = s.awayN + 1, at end
+  if window then s.awayWindow = at end
+  return s.awayN >= C.FARM.SPLIT_LOOTS
+end
+
+--- Back in its own zone: the count toward a new session starts over.
+function R.ClearAway(s)
+  s.awayZone, s.awayN, s.awayAt, s.awayWindow = nil, nil, nil, nil
 end
 
 -- ── places ───────────────────────────────────────────────────────────────────────────────────
@@ -135,7 +155,7 @@ end
 
 local function startWords(s)
   if s.auto == "instance" then return L["on entering"] end
-  if s.autoFrom == "zone" then return L["first loot in a new zone"] end
+  if s.autoFrom == "zone" then return L["%d loots in a new zone"]:format(C.FARM.SPLIT_LOOTS) end
   local n = s.autoN or 1
   local loots = count(n, "%d loot", "%d loots")
   if n < 2 then return loots end

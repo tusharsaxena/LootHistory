@@ -343,19 +343,22 @@ local function applyGain(s, g, at)
   return true, needs
 end
 
--- Before a loot of a ticked kind counts: an automatic session of the open world last looted in another zone
--- ends at its last activity, and the loot goes into a new one (LH#61, New session in each zone). Answers the
--- session to count into. The registrations stay up throughout: one session follows the other.
-local function splitByZone(self, s, now)
+-- Before a loot of a ticked kind counts (`window`: a loot window or a catch): the third in a row in another
+-- zone ends an automatic session of the open world at its last activity, and goes into a new one (LH#61, New
+-- session in each zone). The two before it stay in the old one, so farming along a border is one session.
+-- Answers the session to count into. The registrations stay up throughout: one session follows the other.
+local function splitByZone(self, s, now, window)
   if s.auto ~= "loot" or not Rules.IsAuto(s) or NS.Compat.InInstance() then return s end
   local zone, subzone = NS.Compat.Zone()
   if Rules.Splits(s, zone, false, AUTO_OPTS.split) then
+    if not Rules.CountAway(s, zone, now, window) then return s end
     self:Finish("zone", FarmModel.LastActivity(s), true)
     local info = { kind = "loot", from = "zone", at = now, zone = zone, subzone = subzone }
     s = self:StartAuto(info)
     if s then NS.FarmAuto:Announce("split", s, info) end
   elseif zone ~= nil and zone ~= "" then
     s.lootZone = zone
+    Rules.ClearAway(s)
   end
   return s
 end
@@ -559,7 +562,7 @@ local function take(self, read, a, b, loot)
   if not s or closedToGains(s) then return end
   local event, now = read(a, b), time()
   if not event then return end
-  if loot then s = splitByZone(self, s, now) end
+  if loot then s = splitByZone(self, s, now, true) end
   if not applyActivity(self, s, event, now) then return end
   resumeOnTally(self, s, now)
   self:Changed("gain")

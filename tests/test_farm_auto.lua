@@ -839,8 +839,9 @@ test("Farm auto: End after idle never cuts the five minutes to come back to an i
   end)
 end)
 
-test("Farm auto: the first loot in another zone splits it once; travel alone does not", function()
-  -- red under: a split on the zone event, two splits for one window and its lines, or the loot in both.
+test("Farm auto: the third loot in a row in another zone splits it once; travel alone does not", function()
+  -- red under: a split on the zone event or an earlier loot, two splits for one window and its lines, or the
+  -- loot in both.
   local ways = {
     window = function() killWindow(9); loot(T0 + 500) end,
     lines = function() loot(T0 + 500); sendGold(70, "KILL") end,
@@ -853,18 +854,65 @@ test("Farm auto: the first loot in another zone splits it once; travel alone doe
       clock.t = T0 + 400; travel("Moonglade")
       clock.t = T0 + 450; travel("Winterspring")
       assertTrue(F:Active() == old, "travel alone")
+      loot(T0 + 460); loot(T0 + 480)
+      assertTrue(F:Active() == old and #saved() == 0, name .. ": two loots are not a move yet")
       clock.t = T0 + 500
       assertEqual(setFarmCalls(way), "", name .. ": the registrations never went down")
       local s = F:Active()
       assertEqual(#saved(), 1, name); assertTrue(saved()[1] == old)
-      assertEqual(old.endedAt, T0 + 360); assertEqual(old.endReason, "zone"); assertEqual(old.items[LINEN].qty, 10)
-      assertEqual(old.activeSec, 360); assertEqual(old.activity.mobs + old.activity.fish, 0)
+      assertEqual(old.endedAt, T0 + 480); assertEqual(old.endReason, "zone"); assertEqual(old.items[LINEN].qty, 14)
+      assertEqual(old.primaryZone, "Felwood"); assertNil(old.awayZone); assertNil(old.awayN)
+      assertEqual(old.activeSec, 480); assertEqual(old.activity.mobs + old.activity.fish, 0)
       assertEqual(s.startedAt, T0 + 500); assertEqual(s.autoFrom, "zone"); assertEqual(s.auto, "loot")
       assertEqual(s.zone, "Winterspring"); assertEqual(s.lootZone, "Winterspring"); assertEqual(s.items[LINEN].qty, 2)
       assertTrue(F._live == true and farmReceivers() == 1 and F._tick ~= nil, "live on")
       assertNil(FA:Quiet())
     end)
   end
+end)
+
+test("Farm auto: farming across a zone border stays one session", function()
+  -- red under: a split at every loot in the other zone: nothing long enough to save, a chat line for each.
+  world(function(said)
+    local s, n = begin(T0), #said
+    for i = 1, 20 do
+      travel(i % 2 == 1 and "Winterspring" or "Felwood")
+      loot(T0 + i * 30)
+    end
+    for i = 21, 40 do
+      travel(i % 3 == 0 and "Felwood" or "Winterspring")
+      loot(T0 + i * 30)
+    end
+    assertTrue(F:Active() == s); assertEqual(#saved(), 0); assertEqual(#said, n, "nothing said")
+  end)
+end)
+
+test("Farm auto: a window and its lines are one loot of the three, and another zone starts the count over", function()
+  world(function()
+    local s = begin(T0)
+    travel("Winterspring")
+    for i = 1, 2 do
+      clock.t = T0 + i * 60; killWindow(i)
+      loot(clock.t + 1); loot(clock.t + 3)
+    end
+    assertTrue(F:Active() == s, "two windows, four lines: two loots")
+    travel("Moonglade"); loot(T0 + 200); loot(T0 + 220)
+    assertTrue(F:Active() == s, "two in a third zone")
+    loot(T0 + 240)
+    assertEqual(F:Active().zone, "Moonglade"); assertEqual(F:Active().startedAt, T0 + 240)
+  end)
+end)
+
+test("Farm auto: the count toward a split outlasts a reload", function()
+  world(function()
+    local s = begin(T0)
+    travel("Winterspring"); loot(T0 + 130); loot(T0 + 150)
+    clock.t = T0 + 160; F:OnLogout()
+    clock.t = T0 + 170; F:Restore(clock.t); F:Reconcile()
+    assertTrue(F:Active() == s)
+    loot(T0 + 190)
+    assertEqual(F:Active().autoFrom, "zone"); assertEqual(F:Active().startedAt, T0 + 190)
+  end)
 end)
 
 -- An AFK pause at `on`, cleared at `off`.
@@ -886,7 +934,7 @@ test("Farm auto: a split or an instance never ends a session before time its clo
     end,
   }
   local ends = {
-    zone = function() travel("Winterspring"); loot(T0 + 1190) end,
+    zone = function() travel("Winterspring"); loot(T0 + 1190); loot(T0 + 1200); loot(T0 + 1210) end,
     instance = function() go(ROOKERY, T0 + 1190) end,
   }
   for by, pause in pairs(breaks) do
@@ -898,8 +946,10 @@ test("Farm auto: a split or an instance never ends a session before time its clo
         assertTrue(F:Active() == old and old.activeSec == 590, by)
         finish()
         assertEqual(#saved(), 1, by); assertEqual(old.endReason, reason)
-        assertEqual(old.endedAt, T0 + 900, by .. ", " .. reason .. ": when the clock last started")
-        assertEqual(old.activeSec, 590); assertEqual(FM.PausedSec(old), 310)
+        -- The two loots before the split are the old session's, so its clock ran on to the second.
+        local ran = reason == "zone" and 300 or 0
+        assertEqual(old.endedAt, T0 + 900 + ran, by .. ", " .. reason .. ": when it last did anything")
+        assertEqual(old.activeSec, 590 + ran); assertEqual(FM.PausedSec(old), 310)
       end)
     end
   end
@@ -912,8 +962,8 @@ test("Farm auto: a loot of an unticked kind, or a window with nothing in it, spl
     travel("Winterspring")
     windowOf("GATHERING"); loot(T0 + 130, "GATHERING"); F:OnLootWindow("KILL", 0); sendXP(5)
     assertTrue(F:Active() == s); assertEqual(s.lootZone, "Felwood")
-    loot(T0 + 140)
-    assertEqual(F:Active().autoFrom, "zone", "a kill does")
+    loot(T0 + 140); loot(T0 + 150); loot(T0 + 160)
+    assertEqual(F:Active().autoFrom, "zone", "kills do")
   end)
 end)
 

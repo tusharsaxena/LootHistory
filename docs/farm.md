@@ -230,11 +230,14 @@ None of this touches a session the player started or took over.
 - **Idle.** Past **End after idle** (15 minutes, 0 = never) since its last activity (`FarmModel.LastActivity`)
   the 30 s ticker ends it as `idle`, dated from that activity, and `endMin` keeps the setting. In combat
   it waits for the next tick. A session waiting out of its instance is asked nothing but its own five minutes.
-- **A new zone.** With **New session in each zone** on, the first loot of a ticked kind (a gain, a loot
-  window with anything in it, or a catch) in another zone than the last loot's (`lootZone`) ends an
-  open-world session as `zone` at its last activity (its last gain, or later when an AFK pause or a
+- **A new zone.** With **New session in each zone** on, the third loot in a row
+  (`C.FARM.SPLIT_LOOTS`) of a ticked kind (a gain, a loot window with anything in it, or a catch) in one
+  zone other than the session's own (`lootZone`) ends an open-world session as `zone` at its last activity (its last gain, or later when an AFK pause or a
   `/reload` stopped and started the clock since: the end never falls before time the clock has counted), and
-  starts one there with that loot in it (`autoFrom = "zone"`). Travel alone never does, nor does a zone the client has not read or an instance. The
+  starts one there with that loot in it (`autoFrom = "zone"`). The two loots before it stay in the old
+  session. A window and the lines within `C.FARM.AUTO_LEAD` seconds of it are one loot, and one second is one
+  loot. A loot back in the session's own zone, or in a third zone, starts the count over, so farming along a
+  zone border stays one session. Travel alone never does, nor does a zone the client has not read or an instance. The
   registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
 - **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
   dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
@@ -246,7 +249,7 @@ None of this touches a session the player started or took over.
 
 A session with `auto` shows how it began, one the player took over (`owned`) too; a session the player
 started shows none of this. The words are `FarmAutoRules.StartedText` (*Automatically, 3 loots in 2 min*,
-*Automatically, first loot in a new zone*, *Automatically, on entering*) and `EndedText` (*15 idle minutes*,
+*Automatically, 3 loots in a new zone*, *Automatically, on entering*) and `EndedText` (*15 idle minutes*,
 *You left the instance*, *By you*, ...).
 
 - **The lists** (the Farm tab and the panel's Sessions): a muted 10 px timer before the date

@@ -206,8 +206,8 @@ SF.AUTO = {
     { "auto.shortest", "Shortest automatic session kept (minutes)", "An automatic session in the open world "
       .. "with less time on its clock is not saved. 0 keeps them all. One you finish yourself is always kept.",
       "5 minutes", SF.NEEDS_AUTO, autoOff, { 0, 30 } },
-    { "auto.split", "New session in each zone", "Your first loot in another zone ends an automatic session and "
-      .. "starts a new one there. Travel alone does not.", "on", SF.NEEDS_AUTO, autoOff },
+    { "auto.split", "New session in each zone", "Three loots in a row in another zone end an automatic "
+      .. "session and start a new one there. Travel alone does not.", "on", SF.NEEDS_AUTO, autoOff },
   } },
   { SF.NOTICE_SUBGROUP, {
     { "auto.notice", "Show a notice", "Shows a small notice when a session starts by itself, with Stop and "
