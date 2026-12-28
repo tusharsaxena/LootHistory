@@ -1251,7 +1251,7 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser_master.lua (9)
+### test_browser_master.lua (10)
 
 - browser: master scale MULTIPLIES the per-window scale, it does not replace it
 - browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
@@ -1262,6 +1262,7 @@ Total.
 - browser: 'Only out of combat' hides the window at the pull, before lockdown engages
 - browser: 'Only in combat' hides the window when combat ends
 - browser: History's lock gates the resize grip as well as the title-bar drag
+- Browser: the master chrome lives in modules/BrowserChrome.lua
 
 ### test_browser.lua (84)
 
@@ -4111,7 +4112,7 @@ Total.
 | test_escrow.lua | 23 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
-| test_browser_master.lua | 9 |
+| test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
@@ -4226,4 +4227,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3589** |
+| **Total** | **3590** |

@@ -559,7 +559,8 @@ test("Browser: BrowserViews.lua loads between Browser.lua and BrowserFilterBar.l
   local at
   for i, path in ipairs(files) do if path == "modules\\BrowserViews.lua" then at = i end end
   assertTrue(at ~= nil, "the TOC loads modules\\BrowserViews.lua")
-  assertEqual(files[at - 1], "modules\\Browser.lua", "the view layer loads right after the window shell")
+  assertEqual(files[at - 1], "modules\\BrowserChrome.lua", "the chrome loads between the window shell and the view layer (LH-01)")
+  assertEqual(files[at - 2], "modules\\Browser.lua", "right after the window shell")
   assertEqual(files[at + 1], "modules\\BrowserFilterBar.lua", "the filter bar loads right after the view layer")
   for _, k in ipairs({ "_setToFilter", "_applyQualityFloor", "_applyFilter", "_currentKey",
                        "_savedViewOrStock", "_forgetLive", "_stashLive", "_restoreLive", "_tabSpec" }) do

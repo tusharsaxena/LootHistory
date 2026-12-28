@@ -191,6 +191,8 @@ modules\LedgerFormat.lua
 # modules\Browser.lua binds as file-scope locals at load; it must be above modules\Browser.lua.
 modules\BrowserWidgets.lua
 modules\Browser.lua
+# The master chrome, the lock-all, the history verb and the General visibility rule, peeled off modules\Browser.lua (LH-01). Reaches the window through B:GetWindow at call time.
+modules\BrowserChrome.lua
 # LOAD-BEARING POSITION: the History window's per-tab view layer, peeled off modules\Browser.lua;
 # it publishes B._setToFilter, B._applyFilter and their siblings, which the filter bar below binds
 # at load, so it sits between the two.

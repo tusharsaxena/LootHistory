@@ -200,3 +200,13 @@ test("browser: History's lock gates the resize grip as well as the title-bar dra
     if not ok then error(err, 0) end
   end)
 end)
+
+test("Browser: the master chrome lives in modules/BrowserChrome.lua", function()
+  -- LH-01: modules/Browser.lua sat at the 1500-line cap; the block moved word for word.
+  -- red under: a copy of a master-chrome function left behind in, or put back into, Browser.lua.
+  local chrome, browser = T.Loader.readFile("modules/BrowserChrome.lua"), T.Loader.readFile("modules/Browser.lua")
+  for _, name in ipairs({ "B:MasterChrome", "B.LockAll", "B.SplitLockFrame", "B:ApplyChrome", "B:ApplyVisibility" }) do
+    assertTrue(chrome:find("function " .. name, 1, true) ~= nil, name .. " is in the new file")
+    T.assertNil(browser:find("function " .. name, 1, true), name .. " left the old one")
+  end
+end)
