@@ -296,24 +296,33 @@ local function rowPrices(g)
   return r.vendorPrice, au
 end
 
---- One GAIN payload. `g` is the feed's reused scratch: FarmModel copies values only.
+-- Tally gain `g` into `s` as of `at`: the item, money and activity, its corpse's record, the stamps. `g`
+-- may be the feed's reused scratch: FarmModel copies values only. Answers whether it counted, and the
+-- itemID still needing a price.
+local function applyGain(s, g, at)
+  local vu, au = rowPrices(g)
+  local counted, needs = FarmModel.ApplyGain(s, g, at, vu, au)
+  if not counted then return false, nil end
+  -- A kill's item or money lands on its corpse's record (LH-FK).
+  if g.source == C.SourceType.KILL then
+    if g.kind == "ITEM" then
+      NS.FarmKills.OnItem(s, killRt(s), at, g.id, g.qty)
+    elseif g.kind == "GOLD" then
+      NS.FarmKills.OnMoney(s, killRt(s), at, g.qty)
+    end
+  end
+  s.lastGainAt, s.lastSeen = at, at
+  dirty(s)
+  return true, needs
+end
+
+--- One GAIN payload while a session is open.
 function Farm:OnGain(g)
   local s = self:Active()
   if not s or closedToGains(s) then return end
   local now = time()
-  local vu, au = rowPrices(g)
-  local tallied, needs = FarmModel.ApplyGain(s, g, now, vu, au)
-  if not tallied then return end
-  -- A kill's item or money lands on its corpse's record (LH-FK).
-  if g.source == C.SourceType.KILL then
-    if g.kind == "ITEM" then
-      NS.FarmKills.OnItem(s, killRt(s), now, g.id, g.qty)
-    elseif g.kind == "GOLD" then
-      NS.FarmKills.OnMoney(s, killRt(s), now, g.qty)
-    end
-  end
-  s.lastGainAt, s.lastSeen = now, now
-  dirty(s)
+  local counted, needs = applyGain(s, g, now)
+  if not counted then return end
   resumeOnTally(self, s, now)
   if needs then queuePrice(self, s, needs) end
   self:Changed("gain")
@@ -358,64 +367,98 @@ end
 local function onWrite(row, delta) Farm:OnWrite(row, delta) end
 
 -- ── loot windows, containers and quests (§5.7, Attribution's notifications) ────────────────
+--
+-- Each notification is read into a plain event first (the window's sources, the names in reach, the
+-- quest's title: true only now) and applied to the session after, as of a time the caller gives. The live
+-- path does one straight after the other; an automatic start (LH#61) applies what it held later.
+-- An event is { k = "window"|"opened"|"quest", clock = GetTime() } with its kind's own fields.
 
 local scratch, qtyScratch = {}, {}
 
+local function isCreature(kind) return kind == "Creature" or kind == "Vehicle" end
+
 -- The creature names the target and the mouseover give right now (LH-FK): the corpse being looted is
--- usually one of them.
-local function noteUnitNames(rt)
-  local Compat = NS.Compat
+-- usually one of them. nil for none.
+local function readUnitNames()
+  local Compat, names = NS.Compat, nil
   for _, unit in ipairs({ "target", "mouseover" }) do
     local guid, name = Compat.UnitGUIDName(unit)
     if guid then
       local kind, npc = Compat.DecodeGUID(guid)
-      if kind == "Creature" or kind == "Vehicle" then NS.FarmKills.NoteName(rt, npc, name) end
-    end
-  end
-end
-
--- Every creature GUID of every slot, each corpse once (AoE loot carries several per slot; a skinning
--- window repeats a corpse already counted, F11). The window's corpses and what each slot holds go to
--- the Kills record (LH-FK) too, so the loot lines that follow land on their corpse.
-local function countMobs(s, n)
-  local Compat, set, any = NS.Compat, mobSet(s), false
-  local corpses, seen, slots = {}, {}, {}
-  for slot = 1, n or 0 do
-    for i = #qtyScratch, 1, -1 do qtyScratch[i] = nil end
-    local entry = { guids = {}, qty = {} }
-    entry.kind, entry.id = Compat.LootSlotInfo(slot)
-    for i = 1, Compat.LootSourceGUIDs(slot, scratch, qtyScratch) do
-      local guid = scratch[i]
-      if not Compat.IsSecret(guid) then
-        local kind, npc = Compat.DecodeGUID(guid)
-        if kind == "Creature" or kind == "Vehicle" then
-          if FarmModel.NoteMob(s, set, guid) then any = true end
-          if not seen[guid] then
-            seen[guid] = true
-            corpses[#corpses + 1] = { guid = guid, npc = npc }
-          end
-          entry.guids[#entry.guids + 1] = guid
-          entry.qty[#entry.guids] = qtyScratch[i]
-        end
+      if isCreature(kind) then
+        names = names or {}
+        names[#names + 1] = { npc = npc, name = name }
       end
     end
-    slots[slot] = entry
   end
-  if #corpses > 0 then
-    local rt = killRt(s)
-    noteUnitNames(rt)
-    if NS.FarmKills.OnWindow(s, rt, time(), corpses, slots) > 0 then any = true end
+  return names
+end
+
+-- What slot `slot` holds and the corpses it came from; a corpse not in `seen` joins `corpses`.
+local function readSlot(slot, corpses, seen)
+  local Compat, entry = NS.Compat, { guids = {}, qty = {} }
+  for i = #qtyScratch, 1, -1 do qtyScratch[i] = nil end
+  entry.kind, entry.id = Compat.LootSlotInfo(slot)
+  for i = 1, Compat.LootSourceGUIDs(slot, scratch, qtyScratch) do
+    local guid = scratch[i]
+    if not Compat.IsSecret(guid) then
+      local kind, npc = Compat.DecodeGUID(guid)
+      if isCreature(kind) then
+        if not seen[guid] then
+          seen[guid] = true
+          corpses[#corpses + 1] = { guid = guid, npc = npc }
+        end
+        entry.guids[#entry.guids + 1] = guid
+        entry.qty[#entry.guids] = qtyScratch[i]
+      end
+    end
   end
+  return entry
+end
+
+-- Every corpse of a kill window, each once (AoE loot carries several per slot), and what each slot holds.
+local function readCorpses(event, n)
+  local corpses, seen, slots = {}, {}, {}
+  for slot = 1, n or 0 do slots[slot] = readSlot(slot, corpses, seen) end
+  event.corpses, event.slots = corpses, slots
+  if #corpses > 0 then event.names = readUnitNames() end
+end
+
+-- Whether a container window is a bag item's, which the container hook may have counted already.
+local function readItemWindow(event)
+  local Compat = NS.Compat
+  local guid = Compat.LootSourceGUIDs(1, scratch) > 0 and scratch[1] or nil
+  event.item = guid ~= nil and not Compat.IsSecret(guid) and Compat.DecodeGUID(guid) == "Item"
+end
+
+-- The sources a session counts windows of, each to what its window must be read for (false: nothing).
+local READ = { FISHING = false, GATHERING = false, KILL = readCorpses, CONTAINER = readItemWindow,
+               MPLUS = readItemWindow }
+
+local function readWindow(source, n)
+  local read = READ[source]
+  if read == nil then return nil end
+  local event = { k = "window", source = source, clock = GetTime() }
+  if read then read(event, n) end
+  return event
+end
+
+-- Count the window's new corpses (a skinning window repeats one already counted, F11) and hand its
+-- corpses and slots to the Kills record (LH-FK), so the loot lines that follow land on their corpse.
+local function countMobs(s, event, at)
+  if #event.corpses == 0 then return false end
+  local set, any, rt = mobSet(s), false, killRt(s)
+  for _, c in ipairs(event.corpses) do
+    if FarmModel.NoteMob(s, set, c.guid) then any = true end
+  end
+  for _, u in ipairs(event.names or {}) do NS.FarmKills.NoteName(rt, u.npc, u.name) end
+  if NS.FarmKills.OnWindow(s, rt, at, event.corpses, event.slots) > 0 then any = true end
   return any
 end
 
--- An Item window inside the container hook's stamp was counted by OnContainerOpened already.
-local function countContainer(self, s)
-  local Compat = NS.Compat
-  local guid = Compat.LootSourceGUIDs(1, scratch) > 0 and scratch[1] or nil
-  local fromHook = guid ~= nil and not Compat.IsSecret(guid) and Compat.DecodeGUID(guid) == "Item"
-    and GetTime() - (self._containerAt or -1e9) <= C.CONTAINER_TTL
-  if fromHook then
+-- An Item window inside the container hook's stamp was counted by the opened container already.
+local function countContainer(self, s, event)
+  if event.item and event.clock - (self._containerAt or -1e9) <= C.CONTAINER_TTL then
     self._containerAt = nil
     return false
   end
@@ -426,15 +469,36 @@ end
 local WINDOW = {
   FISHING   = function(_, s) s.activity.fish = s.activity.fish + 1; return true end,
   GATHERING = function(_, s) s.activity.nodes = s.activity.nodes + 1; return true end,
-  KILL      = function(_, s, n) return countMobs(s, n) end,
-  CONTAINER = function(self, s) return countContainer(self, s) end,
-  MPLUS     = function(self, s) return countContainer(self, s) end,
+  KILL      = function(_, s, event, at) return countMobs(s, event, at) end,
+  CONTAINER = countContainer,
+  MPLUS     = countContainer,
 }
 
--- One activity tally: lastSeen (never lastGainAt), an idle/AFK pause resumed, the edge sent.
-local function tallied(self, s)
+local APPLY = {
+  window = function(self, s, event, at) return WINDOW[event.source](self, s, event, at) end,
+  opened = function(self, s, event)
+    s.activity.containers = s.activity.containers + 1
+    self._containerAt = event.clock
+    return true
+  end,
+  quest = function(_, s, event, at)
+    s.activity.quests = s.activity.quests + 1
+    FarmModel.Log(s, at, "q", event.id, event.title)
+    return true
+  end,
+}
+
+-- Apply one activity event as of `at`: its count and lastSeen (never lastGainAt). Answers whether it counted.
+local function applyActivity(self, s, event, at)
+  if not APPLY[event.k](self, s, event, at) then return false end
+  s.lastSeen = at
+  return true
+end
+
+-- One activity event of an open session, now: counted, an idle or AFK pause resumed, the edge sent.
+local function tally(self, s, event)
   local now = time()
-  s.lastSeen = now
+  if not applyActivity(self, s, event, now) then return end
   resumeOnTally(self, s, now)
   self:Changed("gain")
 end
@@ -442,9 +506,9 @@ end
 --- A classified loot window (Attribution:OnLootOpened): `n` slots of `source`.
 function Farm:CountWindow(source, n)
   local s = self:Active()
-  local count = WINDOW[source]
-  if not s or not count or closedToGains(s) then return end
-  if count(self, s, n) then tallied(self, s) end
+  if not s or closedToGains(s) then return end
+  local event = readWindow(source, n)
+  if event then tally(self, s, event) end
 end
 
 --- Attribution's notification, bracketed `farmWindow` (top level: the loot-window and container
@@ -468,19 +532,15 @@ end
 function Farm:OnContainerOpened()
   local s = self:Active()
   if not s or closedToGains(s) then return end
-  s.activity.containers = s.activity.containers + 1
-  self._containerAt = GetTime()
-  tallied(self, s)
+  tally(self, s, { k = "opened", clock = GetTime() })
 end
 
 --- A quest turned in (Attribution's QUEST_TURNED_IN): counted and logged with its title.
 function Farm:OnQuestTurnedIn(questID)
   local s = self:Active()
   if not s or closedToGains(s) then return end
-  s.activity.quests = s.activity.quests + 1
   local title = NS.Compat.QuestTitle(questID) or ("Quest " .. tostring(questID or "?"))
-  FarmModel.Log(s, time(), "q", questID or 0, title)
-  tallied(self, s)
+  tally(self, s, { k = "quest", clock = GetTime(), id = questID or 0, title = title })
 end
 
 -- ── zones, deaths and AFK (§5.8, EVENT_ROWS owner `Farm`) ───────────────────────────────────
