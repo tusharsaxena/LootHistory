@@ -43,9 +43,14 @@ end
 
 --- Note one gain in `loots` ({ t, from, zone, subzone }, oldest first): every gain of one second is one
 --- loot. `at` is the gain's second and `from` when its loot window opened (`at` with none); a second's
---- gains keep the earliest. Entries more than `within` minutes before `at` go. Answers `loots`.
+--- gains keep the earliest. Entries more than `within` minutes before `at` go, and all of them when `at` is
+--- before the last (the clock was set back). Answers `loots`.
 function R.AddLoot(loots, at, from, zone, subzone, within)
   local last = loots[#loots]
+  if last and at < last.t then
+    for i = #loots, 1, -1 do loots[i] = nil end
+    last = nil
+  end
   if last and last.t == at then
     last.from = min(last.from, from)
   else

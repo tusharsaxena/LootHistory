@@ -3332,11 +3332,12 @@ Total.
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
-### test_farm_auto_rules.lua (24)
+### test_farm_auto_rules.lua (25)
 
 - FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
 - FarmAuto start: gains in one second are one loot; the third loot starts, backdated
 - FarmAuto start: the window is inclusive at 5:00 and closed at 5:01
+- FarmAuto start: a loot before the last one, the clock set back, is the first again
 - FarmAuto start: one loot is enough when one is asked for
 - FarmAuto start: the session dates from the window's opening, the earliest of one second's gains
 - FarmAuto start: a shorter window set later counts only the loots still inside it
@@ -4580,7 +4581,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
-| test_farm_auto_rules.lua | 24 |
+| test_farm_auto_rules.lua | 25 |
 | test_farm_auto.lua | 52 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
@@ -4626,4 +4627,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3945** |
+| **Total** | **3946** |

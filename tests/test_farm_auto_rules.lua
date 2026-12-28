@@ -46,6 +46,13 @@ test("FarmAuto start: the window is inclusive at 5:00 and closed at 5:01", funct
   assertNil(R.StartFrom(b, 3, 5)); assertEqual(#b, 2, "the first loot is pruned")
 end)
 
+test("FarmAuto start: a loot before the last one, the clock set back, is the first again", function()
+  local l = loots({ 0, 60, -600 })
+  assertEqual(#l, 1); assertEqual(l[1].t, T0 - 600)
+  assertNil(R.StartFrom(l, 3, 5))
+  assertEqual(R.StartFrom(loots({ 0, 60, -600, -590, -580 }), 3, 5).sec, 20)
+end)
+
 test("FarmAuto start: one loot is enough when one is asked for", function()
   local st = R.StartFrom(loots({ 40 }), 1, 5)
   assertEqual(st.from, T0 + 40); assertEqual(st.n, 1); assertEqual(st.sec, 0)
