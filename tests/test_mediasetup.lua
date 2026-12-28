@@ -65,6 +65,9 @@ local DRAWN = {
   -- the History window's farm session mark and the panel title's mark (#39, modules/Browser.lua's
   -- farmExtra, modules/FarmPanel.lua's titleBar; owner, 2026-11-28)
   "ph:timer",
+  -- the mark before an automatic farm session's date (LH#61, modules/FarmTab.lua's FT.DateCell) and the
+  -- picture on its notice (modules/FarmAutoNotice.lua)
+  "timer",
 }
 
 -- ---------------------------------------------------------------------------

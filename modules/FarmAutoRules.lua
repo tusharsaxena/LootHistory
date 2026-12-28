@@ -3,6 +3,7 @@ NS.FarmAutoRules = NS.FarmAutoRules or {}
 local R = NS.FarmAutoRules
 local FarmModel = NS.FarmModel  -- load-time upvalue: modules/FarmModel.lua loads above
 local C = NS.Constants
+local L = NS.L
 
 -- modules/FarmAutoRules.lua — the rules of farm sessions that start and end by themselves (LH#61; the
 -- 2026-12-28 issue batch's spec §8). PURE: no client read, no settings, no store, no frame and no bus;
@@ -12,6 +13,7 @@ local C = NS.Constants
 --   R.IdleEnd / Keeps / Splits       when an automatic session ends, is saved, or gives way to a new one
 --   R.InstanceAction / PlaceKey      what entering an instance does; the place a Stop stays quiet in
 --   R.IsAuto                         the test every rule above asks first
+--   R.StartedText / EndedText / TipRows   how a session started and why it ended, in words
 --
 -- "Automatic" is `s.auto` without `s.owned`: a session the player paused or resumed by hand keeps its
 -- `auto` mark and gets `owned`, and from then on no rule here ends, splits, drops or replaces it, as
@@ -114,4 +116,49 @@ function R.InstanceAction(id, kind, open, opts)
   if not open then return "start" end
   if open.instanceID == id or not R.IsAuto(open) then return nil end
   return "replace"
+end
+
+-- ── the words ────────────────────────────────────────────────────────────────────────────────
+
+local function count(n, one, many) return (n == 1 and L[one] or L[many]):format(n) end
+
+-- "2 min", or "40 sec" under one.
+local function length(sec)
+  if sec < 60 then return L["%d sec"]:format(sec) end
+  return L["%d min"]:format(math.floor(sec / 60))
+end
+
+local function startWords(s)
+  if s.auto == "instance" then return L["on entering"] end
+  if s.autoFrom == "zone" then return L["first loot in a new zone"] end
+  local n = s.autoN or 1
+  local loots = count(n, "%d loot", "%d loots")
+  if n < 2 then return loots end
+  return L["%s in %s"]:format(loots, length(s.autoSec or 0))
+end
+
+--- How the automatic session `s` started: "Automatically, 3 loots in 2 min". nil for the player's own; one
+--- the player took over still answers, as its mark stays.
+function R.StartedText(s)
+  if s.auto == nil then return nil end
+  return L["Automatically, %s"]:format(startWords(s))
+end
+
+local ENDED = {
+  left = "You left the instance", zone = "You looted in a new zone", instance = "You entered an instance",
+  manual = "By you", logout = "You logged out", stale = "Left open, closed later",
+}
+
+--- Why the automatic session `s` ended: "15 idle minutes". nil for the player's own and while it is open.
+function R.EndedText(s)
+  if s.auto == nil then return nil end
+  if s.endReason == "idle" then return count(s.endMin or 0, "%d idle minute", "%d idle minutes") end
+  return ENDED[s.endReason] and L[ENDED[s.endReason]] or nil
+end
+
+--- Both texts as tooltip rows ({ label, text }), the start alone while `s` is open; nil for the player's own.
+function R.TipRows(s)
+  local started, ended = R.StartedText(s), R.EndedText(s)
+  if not started then return nil end
+  return { { label = L["Started"], text = started }, ended and { label = L["Ended"], text = ended } or nil }
 end

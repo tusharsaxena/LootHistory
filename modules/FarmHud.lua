@@ -21,7 +21,8 @@ local L = NS.L
 --                             date, times and character, F9; none on the panel), `opts.chips = false`
 --                             drops the chip row (the summary, whose Activity table carries them)
 --   hud:Paint(m, s)           the texts for model `m`; hud:Place(y) shows it there, answers the y under it
---   hud:SetMeta(lines)        the meta lines' texts (escapes allowed); hud:Height() the block's height
+--   hud:SetMeta(lines, tip)   the meta lines' texts (escapes allowed) and the first one's hover, `tip` =
+--                             { title, rows } (LH#61), none when nil; hud:Height() the block's height
 --   FH.Switch(host, onBasis)  a Gross / Net switch on its own (the sessions list's, F9), its two
 --                             halves `{ gross, net }`; FH.PaintSwitch(seg, basis) presses one
 --
@@ -333,8 +334,25 @@ function HUD:Height()
   return self:BoxTop() + BOX_H + (self.hasChips and CHIP_ROWS_H or 0) + TAIL
 end
 
---- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own).
-function HUD:SetMeta(lines)
+-- The first meta line's hover: a font string takes no mouse, so a frame over it does, made on first need.
+local function metaTip(hud, tip)
+  hud.metaTip = tip
+  if tip and not hud.metaHit then
+    hud.metaHit = CreateFrame("Frame", nil, hud.host)
+    hud.metaHit:SetAllPoints(hud.meta[1])
+    NS.FarmList.Hover(hud.metaHit, function()
+      local t = hud.metaTip
+      if t then return "lines", t.title, t.rows end
+      return nil
+    end)
+  end
+  if hud.metaHit then hud.metaHit:SetShown(tip ~= nil) end
+end
+
+--- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own), and the
+--- first one's tooltip (`tip` = { title, rows }, Compat.ShowLinesTooltip's; nil: none).
+function HUD:SetMeta(lines, tip)
+  metaTip(self, tip)
   for i, fs in ipairs(self.meta) do
     fs:SetText(lines and lines[i] or "")
     tint(fs, "text.muted")

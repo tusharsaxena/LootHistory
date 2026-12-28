@@ -1011,6 +1011,7 @@ local function paintNote(f, s)
   elseif f.tab == KILLS then
     text = NS.FarmKillsView.Note(s)
   end
+  text = text or FD.StartedNote(s)
   f.note:SetText(text or "")
   f.note:SetShown(text ~= nil and not folded())   -- folded, the note goes with the body (MIN-LH)
 end
@@ -1309,7 +1310,7 @@ end
 
 local function paintSummary(f, s, m)
   f.hud:Paint(m.hud, s, { zone = s.primaryZone and FarmModel.Place(s) })
-  f.hud:SetMeta(m.meta)
+  f.hud:SetMeta(m.meta, FD.MetaTip(s))
   f.activityTable:SetRows(NS.FarmPanel.ActivityRows(m.activity))
   f.topTable:SetRows(FD.TopRows(m.top))
   f.sourceTable:SetRows(FD.SourceRows(m.sources))

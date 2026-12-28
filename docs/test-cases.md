@@ -3328,7 +3328,7 @@ Total.
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
-### test_farm_auto_rules.lua (21)
+### test_farm_auto_rules.lua (24)
 
 - FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
 - FarmAuto start: gains in one second are one loot; the third loot starts, backdated
@@ -3338,6 +3338,9 @@ Total.
 - FarmAuto start: a shorter window set later counts only the loots still inside it
 - FarmModel LastActivity: the last gain, the clock's start, or the open pause
 - FarmModel Close: the open-only fields of an automatic session go, its record stays
+- FarmAuto words: how an automatic session started; nil for a player's
+- FarmAuto words: why it ended; nil for a player's and for an open one
+- FarmAuto words: the tooltip rows are both texts, or the start alone while it is open
 - FarmAuto end: idle minutes run from the last activity; 0 never ends
 - FarmAuto end: a session the player started, or took over, never ends by itself
 - FarmAuto keep: only a short open-world session nobody touched is dropped
@@ -3478,7 +3481,7 @@ Total.
 - Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 - Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 
-### test_farm_details.lua (44)
+### test_farm_details.lua (46)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: a title that changes is laid again, bounded against the marks (LibKa0s#140)
@@ -3515,6 +3518,8 @@ Total.
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
+- FarmDetails: the summary says a session was automatic, and its hover how (LH#61)
+- FarmDetails: the Details window's note says how an automatic session started and ended (LH#61)
 - FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
@@ -3571,7 +3576,7 @@ Total.
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
 - FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up
 
-### test_farm_tab.lua (47)
+### test_farm_tab.lua (50)
 
 - FarmTab: registered at order 60, after Timeline and Holdings
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
@@ -3616,6 +3621,9 @@ Total.
 - FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
+- FarmTab: an automatic session's date carries the muted timer mark; a player's none (LH#61)
+- FarmTab: the date column holds the mark in both lists, at the zone column's cost (LH#61)
+- FarmTab: an automatic session's hover ends with how it started and why it ended (LH#61)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
@@ -4564,14 +4572,14 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
-| test_farm_auto_rules.lua | 21 |
+| test_farm_auto_rules.lua | 24 |
 | test_farm_auto.lua | 52 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
-| test_farm_details.lua | 44 |
+| test_farm_details.lua | 46 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
-| test_farm_tab.lua | 47 |
+| test_farm_tab.lua | 50 |
 | test_farm_sessions.lua | 12 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
@@ -4610,4 +4618,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3929** |
+| **Total** | **3937** |

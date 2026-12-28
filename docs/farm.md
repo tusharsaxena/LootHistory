@@ -23,7 +23,7 @@ and test mode do with it.
 | `modules/FarmKills.lua` | Pure: the Kills tab's per-kill record (LH-FK): packing, the cap, the attribution of a loot window's slots and the experience line to kills, the groups and the strip's totals ([Kills](#kills-lh-fk)). |
 | `modules/FarmKillsView.lua` | The Details window's Kills tab: its strip, Group by dropdown, the flat and grouped lists, tooltips, note and export. |
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
-| `modules/FarmDetailsMeta.lua` | The summary's two meta lines, peeled out of `modules/FarmDetails.lua` (LH-26). |
+| `modules/FarmDetailsMeta.lua` | The summary's two meta lines, and what it and the Details window say of an automatic session (LH#61); peeled out of `modules/FarmDetails.lua` (LH-26). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
@@ -237,6 +237,19 @@ None of this touches a session the player started or took over.
 - **The cap** takes the oldest automatic sessions first. When every other saved session is the player's
   own, the new one itself goes, and one chat line per login says to raise **Sessions kept per character**.
 - **Finish by hand** keeps it however short, as the player's (`owned`).
+
+### Telling them apart
+
+A session with `auto` shows how it began, one the player took over (`owned`) too; a session the player
+started shows none of this. The words are `FarmAutoRules.StartedText` (*Automatically, 3 loots in 2 min*,
+*Automatically, first loot in a new zone*, *Automatically, on entering*) and `EndedText` (*15 idle minutes*,
+*You left the instance*, *By you*, ...).
+
+- **The lists** (the Farm tab and the panel's Sessions): a muted 10 px timer before the date
+  (`FarmTab.DateCell`). The hover ends with **Started** and **Ended**.
+- **The summary**: *Automatic* ends the first meta line, whose hover says both.
+- **The Details window**: both in the note at the bottom, on every tab without a note of its own.
+- **The export**: a last column **Started**, `Automatic` or `By you`.
 
 ### What the player sees
 
@@ -625,7 +638,8 @@ slice.
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
 `chips = false`): the session's place (`FarmModel.Place`), the **Finished** badge in `text.muted`, the Gross / Net
-switch, then two meta lines (the date, the start and end times, active and paused time; the
+switch, then two meta lines (the date, the start and end times, active and paused time, and *Automatic* on a
+session that started by itself, LH#61; the
 character in its class color and the zones by time spent), then the Vendor value and Auction value
 boxes. Under it three static tables with gold headings, column headers and striped rows:
 **Activity** (Source / Count twice, the panel's lines and its `hideZero`), **Top items** (Item / Qty /

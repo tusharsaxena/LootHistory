@@ -98,6 +98,42 @@ test("FarmModel Close: the open-only fields of an automatic session go, its reco
   assertEqual(s.endReason, "idle")
 end)
 
+test("FarmAuto words: how an automatic session started; nil for a player's", function()
+  -- red under: seconds rounded away under a minute, a plural of one, or words on a hand-started session.
+  local function started(f) return R.StartedText(session(f)) end
+  assertEqual(started({ auto = "loot", autoN = 3, autoSec = 120 }), "Automatically, 3 loots in 2 min")
+  assertEqual(started({ auto = "loot", autoN = 3, autoSec = 40 }), "Automatically, 3 loots in 40 sec")
+  assertEqual(started({ auto = "loot", autoN = 1, autoSec = 0 }), "Automatically, 1 loot")
+  assertEqual(started({ auto = "loot", autoFrom = "zone" }), "Automatically, first loot in a new zone")
+  assertEqual(started({ auto = "instance" }), "Automatically, on entering")
+  assertEqual(started({ auto = "instance", owned = true }), "Automatically, on entering", "taken over, it still says so")
+  assertNil(started())
+end)
+
+test("FarmAuto words: why it ended; nil for a player's and for an open one", function()
+  local function ended(reason, f)
+    f = f or { auto = "loot" }
+    f.endReason = reason
+    return R.EndedText(session(f))
+  end
+  assertEqual(ended("idle", { auto = "loot", endMin = 15 }), "15 idle minutes")
+  assertEqual(ended("idle", { auto = "loot", endMin = 1 }), "1 idle minute")
+  assertEqual(ended("left"), "You left the instance"); assertEqual(ended("zone"), "You looted in a new zone")
+  assertEqual(ended("instance"), "You entered an instance"); assertEqual(ended("manual"), "By you")
+  assertEqual(ended("logout"), "You logged out"); assertEqual(ended("stale"), "Left open, closed later")
+  assertNil(ended(nil), "still open"); assertNil(ended("manual", {}), "the player's own")
+end)
+
+test("FarmAuto words: the tooltip rows are both texts, or the start alone while it is open", function()
+  local s = session({ auto = "loot", autoN = 3, autoSec = 120 })
+  local rows = R.TipRows(s)
+  assertEqual(#rows, 1); assertEqual(rows[1].label, "Started")
+  s.endReason, s.endMin = "idle", 15
+  rows = R.TipRows(s)
+  assertEqual(#rows, 2); assertEqual(rows[2].label .. ": " .. rows[2].text, "Ended: 15 idle minutes")
+  assertNil(R.TipRows(session()))
+end)
+
 test("FarmAuto end: idle minutes run from the last activity; 0 never ends", function()
   local s = session({ auto = "loot", lastGainAt = T0 + 100 })
   assertNil(R.IdleEnd(s, T0 + 999, 15)); assertEqual(R.IdleEnd(s, T0 + 1000, 15), T0 + 100)

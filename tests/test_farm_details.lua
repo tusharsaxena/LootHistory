@@ -959,6 +959,45 @@ local tipSpy = dofile("tests/tip_spy.lua")(NS, M)
 local function has(got, piece) return got:find(piece, 1, true) ~= nil end
 local function hover(el) return tips(function() el:__fire("OnEnter"); el:__fire("OnLeave") end) end
 
+-- An automatic session's fields on finished session `s` (LH-26).
+local function automatic(s)
+  s.auto, s.autoN, s.autoSec, s.endReason, s.endMin = "loot", 3, 120, "idle", 15
+  return s
+end
+
+test("FarmDetails: the summary says a session was automatic, and its hover how (LH#61)", function()
+  -- red under: a word on the player's own session, a hover left over from the last one, or a cut word.
+  world(function()
+    local own, auto = save(mockFinished(1)), save(automatic(mockFinished(2)))
+    FD:OpenSummary(auto)
+    local hud = sw().hud
+    local first = hud.meta[1]:GetText()
+    assertEqual(first, "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active, 17 m paused \194\183 Automatic")
+    assertTrue(T.textWidth(first) <= sw():GetWidth() - 2 * 12, T.textWidth(first) .. " px")
+    assertTrue(hud.metaHit:IsShown())
+    local got = hover(hud.metaHit)
+    assertTrue(got:find("AddDoubleLine(Started,Automatically, 3 loots in 2 min)", 1, true) ~= nil, got)
+    assertTrue(got:find("AddDoubleLine(Ended,15 idle minutes)", 1, true) ~= nil, got)
+    assertTrue(got:find("Hide", 1, true) ~= nil, "a leave hides it")
+    FD:OpenSummary(own)
+    assertEqual(hud.meta[1]:GetText(), "27 Nov 2026 \194\183 19:02 to 20:31 \194\183 1 h 12 m active, 17 m paused")
+    assertFalse(hud.metaHit:IsShown(), "nothing to say of the player's own")
+  end)
+end)
+
+test("FarmDetails: the Details window's note says how an automatic session started and ended (LH#61)", function()
+  world(function()
+    local own, auto = save(mockFinished(1)), save(automatic(mockFinished(2)))
+    FD:Open(auto); FD:SelectTab("Items")
+    assertTrue(dw().note:IsShown())
+    assertEqual(dw().note:GetText(), "Started: Automatically, 3 loots in 2 min \194\183 Ended: 15 idle minutes")
+    FD:SelectTab("Kills")
+    assertFalse((dw().note:GetText() or ""):find("Automatically", 1, true) ~= nil, "a tab's own note comes first")
+    FD:Open(own); FD:SelectTab("Items")
+    assertFalse(dw().note:IsShown(), "no note on the player's own")
+  end)
+end)
+
 test("FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)", function()
   -- red under: an Items or Currencies row with no tooltip, a copper cost or money row left mute, a
   -- column header with no explanation, or a row tooltip at the cursor.

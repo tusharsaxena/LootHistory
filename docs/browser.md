@@ -115,7 +115,7 @@ A tab's spec may contribute its own fields: `stock` (laid over `STOCK_VIEW` — 
 - **Gold: History** — `GH.ExportTable`: Date, Change and Balance, one row a day whatever the bars stand for.
 - **Insights: Gold** — `GN.ExportTable`: Section, Label, Amount and Share, a row for each card, bar and filled hour.
 - **Holdings tab** — exports the **list** through the pure `HoldingsTab.ExportTable(filter, sortKey, sortAsc, groupBy, perHolder)`, which walks `BuildModel` with every thing open and no group collapsed, so the export carries the data rather than the viewport. Two data sets, every format, both in a **full flat form** whatever the pane shows (LH-56): **Current View** (one row per thing: `Group` when grouped, `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, then every location this client has as its own column, the thing's sums, `0` where none is and blank for gold and currencies, then `Total`, `Value`, money plain with copper raw) and **Current View, per character** (one row per thing and holder: after `Value`, `Holder`, the same location columns holding that holder's counts, `Count`, `Scanned`).
-- **Farm tab** — the sessions, every format: two data sets over `FarmTab.ExportTable(rows)`, the list's columns (`FarmTab.ExportColumns`: each `FT.COLUMNS` entry carries a plain `export` and, where there is one, a `raw`: the start as `%Y-%m-%d %H:%M` and epoch, the full Name-Realm, Active and its seconds, Total and the rate as plain money with integer copper, the star as `best`) with the session name after Date; **Current View** is `FarmList:Data()`, every row the list holds in its sort (not the visible slice), and **All Data** every saved session in the active store, sorted the same way (`FarmList:SortRows`).
+- **Farm tab** — the sessions, every format: two data sets over `FarmTab.ExportTable(rows)`, the list's columns (`FarmTab.ExportColumns`: each `FT.COLUMNS` entry carries a plain `export` and, where there is one, a `raw`: the start as `%Y-%m-%d %H:%M` and epoch, the full Name-Realm, Active and its seconds, Total and the rate as plain money with integer copper, the star as `best`) with the session name after Date and **Started** last (`Automatic` or `By you`, LH#61); **Current View** is `FarmList:Data()`, every row the list holds in its sort (not the visible slice), and **All Data** every saved session in the active store, sorted the same way (`FarmList:SortRows`).
 - **Insights: Farm** (#60) — one data set, every format: `FarmInsightsView.ExportBook()`, a four-table book (Summary, By zone, Top items, Money) off `FV.Model()`, money plain with copper raw.
 - **Farm Details window** — not a History tab, but it exports through the same modal: an **Export** button on its tab strip offers **This tab** and **All tabs** (see [farm.md](farm.md), *The Details window's Export*).
 
@@ -464,7 +464,9 @@ star on each place's (zone and subzone) best session per hour (`FarmModel.BestPe
 session ids are unique only within a character). A header click sorts; an unknown saved column falls
 back to Date, newest first. The bar's **Measure** switch picks Money, Vendor value or AH value for the
 Total and rate columns; until the player picks one, it reads AH value (the Farm page's Headline value
-it used to follow is retired, feedback round F3). The **Basis** switch (the HUD's Gross / Net) sets
+it used to follow is retired, feedback round F3). A session that started by itself (LH#61) carries a
+small muted timer before its date (`FT.DateCell`), and its hover ends with **Started** and **Ended**
+(`FarmAutoRules.TipRows`); a session the player started looks as it always did. The **Basis** switch (the HUD's Gross / Net) sets
 what Total, the rate and the stars rank on, and the rate header reads **Gross/h** or **Net/h**
 (R8-LH3). The sort, the measure and the group are part of the tab's saved view (`sortKey`, `sortAsc`,
 `farmMeasure`, `farmGroup`); the basis is a setting.
