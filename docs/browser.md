@@ -309,7 +309,7 @@ Character on the Timeline and Holdings lists holders rather than loot characters
 ### Row actions: Show in Timeline, Forget this character
 
 - **Show in Timeline** is on a History row's right-click menu and on a Holdings thing's. It sets the Timeline's thing (`B:ShowTimeline(key)`) and switches to the tab. `BrowserTable:RowMenuItems(record)` builds the History menu as data and `BrowserTable:ShowMenu(anchor, items)` is the shared popup, so the Holdings tab reuses it through `HoldingsTab.RowActions(line)`.
-- **Forget this character** is on a Holdings **holder** line. It confirms through `KA0S_LOOTHISTORY_FORGET_HOLDER` (`settings/Slash.lua`, the holder key passed as the popup's data), then `Reconciler:ForgetHolder` drops that character's holdings and rollup cells. History rows stay. It is grayed on the logged-in character (its next scan would put it straight back) and on the Warband.
+- **Forget this character** is on a Holdings **holder** line. It confirms through `KA0S_LOOTHISTORY_FORGET_HOLDER` (`settings/Slash.lua`, the holder key passed as the popup's data), then `Reconciler:ForgetHolder` drops that character's holdings, rollup cells and gold record. History rows stay. It is grayed on the logged-in character (its next scan would put it straight back) and on the Warband.
 
 ## Farm tab
 

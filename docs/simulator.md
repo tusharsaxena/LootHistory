@@ -72,3 +72,7 @@ the saved stores, so no real loot is lost; other real events are absorbed, and t
 picks up what they changed. Joining a group, entering an instance or combat stops it too. The
 destructive surfaces (purge, the ledger reset, Forget this character, a row's Delete and a retention
 change that would prune) refuse with one line until it stops.
+
+**Gold by source** (#60) has its own pair of session stores, `NS.SimStores.goldDaily` and `.goldSession`:
+the start's login scan begins a simulated gold session, every flow and mail balance goes to those two,
+and the stop drops them, so the saved record and the player's running session are untouched.

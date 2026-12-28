@@ -27,7 +27,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 
 | ID range | Theme | Client | What it covers |
 |---|---|---|---|
-| INSTALL-1 to 8 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
+| INSTALL-1 to 9 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
 | PANEL-1 to 31 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
@@ -184,6 +184,10 @@ Result: pass (owner-marked 2026-10-10)
 **INSTALL-8. Saved view zone upgrade (v7→v8).** Client: Retail. With a view saved while the Zone filter stored map
 ids, `/reload` and open the History window → the Zone dropdown selects the same zones by name,
 never silently unfiltered. Result: pass (owner-marked 2026-10-10)
+
+**INSTALL-9. The gold record is filled once on upgrade.** Client: both. Log in with a profile from 2.2.0
+that has history. **Expected:** no Lua error; `/lh debug on` then `/reload` shows one `[Migrate]` line
+`v25 -> v26`; a second `/reload` shows none; the History list and Holdings are as before. Result:
 
 ## Slash commands
 
@@ -5906,7 +5910,7 @@ its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are wh
 gray labels now).
 
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
-owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3. Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
+owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3, INSTALL-9. Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
 lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients) and TOAST-34 (Money as has no letters choice).
 
 ## Release load check

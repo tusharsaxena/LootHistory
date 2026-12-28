@@ -398,7 +398,7 @@ test("Migrate v13->v14: a profile's saved view becomes four identical per-tab vi
     },
   }
   local n = migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   assertEqual(n, 2, "the two profiles with a saved view")
   local d = sv.profiles.Default
   assertEqual(d.savedView, nil, "the single view is retired")
@@ -446,7 +446,7 @@ test("Migrate v14->v15: a stored Ka0s Friz Quadrata TT becomes Ka0s Ubuntu in ev
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   assertEqual(sv.profiles.Default.skin.font, "Ka0s Ubuntu", "the Default profile's override")
   assertEqual(sv.profiles.Alt.skin.font, "Ka0s Ubuntu", "another profile's override")
   assertEqual(sv.profiles.Plain.skin.font, "Friz Quadrata TT", "Blizzard's own Friz stays")
@@ -467,7 +467,7 @@ test("Migrate v15->v16: the removed Item sources switch leaves every stored prof
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   assertEqual(sv.profiles.Default.settings.itemSources, nil, "the Default profile's switch is gone")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Alt.settings.itemSources, nil, "another profile's switch is gone")
@@ -496,7 +496,7 @@ test("Migrate v16->v17: the farm headline's basis moves to hudBasis and Headline
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local d = sv.profiles.Default.settings.farm
   assertEqual(d.hudBasis, "net", "the basis is carried")
   assertEqual(d.headlineBasis, nil, "the old basis key is gone")
@@ -531,7 +531,7 @@ test("Migrate v17->v18: existing profiles keep their feeds under the new Loot an
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local u = sv.profiles.Untouched.settings.toasts.feeds
   assertEqual(u.main.kinds.reputation, true); assertEqual(u.main.kinds.xp, true)
   assertEqual(u.main.kinds.skill, true, "the old Main showed every kind")
@@ -604,7 +604,7 @@ test("Migrate v18->v19: a stored Price under Prices: Both splits into Vendor pri
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local f = sv.profiles.Both.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   assertEqual(els(m.r2l), "source,vendor", "Price becomes Vendor price where it sat")
@@ -648,7 +648,7 @@ test("Migrate v18->v19: a non-Both feed with no stored Item layout keeps the old
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local f = sv.profiles.One.settings.toasts.feeds
   local m = f.main.layouts.ITEM.slots
   -- #51 F81: the old default's bottom-row Upgrade at the end of Row 3 left, where v22 folds it.
@@ -709,7 +709,7 @@ test("Migrate v19->v20: every stored profile marks the toast preset picker seen;
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   assertEqual(sv.profiles.Default.settings.toasts.presetPickerSeen, true, "a stored profile is marked seen")
   assertEqual(sv.profiles.Default.settings.qualityThreshold, 3, "another setting is kept")
   assertEqual(sv.profiles.Toasts.settings.toasts.presetPickerSeen, true)
@@ -746,7 +746,7 @@ test("Migrate v20->v21: a stored Lock frame locks History and the farm, and the 
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local p = sv.profiles
   assertEqual(p.Locked.settings.windowLocked, true, "History stays locked")
   assertEqual(p.Locked.settings.farm.panel.locked, true, "the farm stays locked")
@@ -797,7 +797,7 @@ test("Migrate v21->v22: a stored layout's old bottom row folds onto the end of R
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local m = sv.profiles.Full.settings.toasts.feeds.main.layouts
   local s = m.ITEM.slots
   assertEqual(els(s.tl), "name", "Row 1 untouched"); assertEqual(els(s.tr), "change", "Count renamed by v23 (#51 F82)")
@@ -860,7 +860,7 @@ test("Migrate v22->v23: the element review renames and removes retired elements 
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local m = sv.profiles.One.settings.toasts.feeds.main.layouts
   assertEqual(els(m.ITEM.slots.tr), "change,ilvl", "Count renamed to Change in place")
   assertEqual(m.ITEM.slots.tr.colors.change.b, 1, "its color override moves with it")
@@ -911,7 +911,7 @@ test("Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color wi
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local m = sv.profiles.One.settings.toasts.feeds.main.layouts
   assertEqual(els(m.ITEM.slots.r2l), "vendor,upgradeFull", "renamed in place")
   assertEqual(m.ITEM.slots.r2l.colors.upgradeFull.g, 0.8, "its color override moves with it")
@@ -943,7 +943,7 @@ test("Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insigh
     },
   }
   migrate({ global = sv.global, sv = sv })
-  assertEqual(sv.global.schemaVersion, 25)
+  assertEqual(sv.global.schemaVersion, 26)
   local ins = sv.profiles.Ins.savedViews
   assertEqual(ins.Farm.farmView, nil, "the switch's value goes")
   assertEqual(ins.Farm.sortKey, "rate", "the Farm view keeps the rest")

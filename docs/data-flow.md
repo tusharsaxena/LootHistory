@@ -324,7 +324,18 @@ The Timeline reads `db.global.daily`, a sparse `["YYYY-MM-DD"][holder][thingKey]
 - **Seed.** Holdings that existed before the rollup was written have no cell anywhere, and a thing that never changes again would never get one. `Rollup:SeedOnce(ts)` writes today's close for everything held, once per account (`db.global.rollupSeeded`), and never overwrites a close already written today.
 - **Prune.** `Rollup:Prune(now)` applies `db.global.rollupRetentionDays` (`0` = Always, a no-op). It drops the days before the cutoff and folds each thing's newest pruned close onto the cutoff day first (`Ledger.PruneDaily`), so a line still starts from its last known value. In and out tallies are not folded.
 - **Timing.** Both run from the five-second login deferral in `core/LootHistory.lua` (`NS.After`, cancelable, after the three-second login scan so the seed reads this login's holdings), and only while the rollup is enabled. Neither runs on an event. A retention change is applied at the next login; changing it deletes nothing on the spot.
-- **Forget.** `Reconciler:ForgetHolder` calls `Holdings:ForgetHolder` and `Rollup:ForgetHolder` (which drops that holder's cells from every day and empties the days it leaves bare), then sends `HOLDINGS_CHANGED`. History rows are kept.
+- **Forget.** `Reconciler:ForgetHolder` calls `Holdings:ForgetHolder` and `Rollup:ForgetHolder` (which drops that holder's cells from every day and empties the days it leaves bare) and `GoldStore:ForgetHolder`, then sends `HOLDINGS_CHANGED`. History rows are kept.
+
+### Gold by source
+
+`modules/GoldStore.lua` (#60) keeps a second daily store beside the rollup, `db.global.goldDaily` ([schema.md](schema.md#the-gold-record)), because a `g` cell's `i` and `o` do not say where the gold came from. It has the same two kinds of seam:
+
+- **Flows** come from its own `NS.Database:OnWrite` hook: `GOLD` rows with direction `IN` or `OUT`, under the row's `source`, on the same day rule as `Rollup:OnWrite`. The same write adds to the running session's record.
+- **Mail balances** come from `modules/Escrow.lua`'s commit: when an own character's gold is sent or taken, the receiver's new `mailMoneyAlt` is that day's `m`.
+- **The session** starts at the end of `R:LoginScan` (`GoldStore:BeginSession`), after `addon:OnEnterWorld` said whether this load is a `/reload` (`GoldStore:NoteEntry`).
+- **Its counter.** `GoldStore:Rev()` moves on every flow, mail balance, session start, prune and forget, and on every gold close (`Rollup:NoteClose` calls `GoldStore:Touch`), so a reader can keep its figures until something changed.
+
+It is seeded once, by the v26 migration, pruned beside the rollup in the login deferral, and forgotten with it.
 
 ### The Timeline's read of it
 
@@ -341,8 +352,9 @@ Every write the capture paths make, and every read they make back, resolves thro
 | history | `historyStore()`, local to `core/Database.lua`, behind `Database:Add`, `Amend`, `History`, `Count` and `Delete` | `Database:ActiveHistory()`: test mode's records, else `historyStore()` | `Purge`, `PruneOld`, `StorageStats`, `CountOlderThan`, `RepairBoundStates`, the migrations |
 | holdings | `Holdings:Store()` | `Holdings:ActiveStore()`: test mode's sample, else `Store()` | `Rollup:SeedOnce` reads `db.global.holdings` |
 | daily | `Rollup:Store()`, so `NoteClose`, `NoteFlow` and the `OnWrite` hook follow it | `Rollup:ActiveStore()`: test mode's sample, else `Store()` | `Rollup:SeedOnce`, `Rollup:Prune` |
+| goldDaily, goldSession | `GoldStore:Store()`, `GoldStore:Session()`, so the write hook, `NoteMail` and `BeginSession` follow them | `GoldStore:ActiveStore()`: test mode's sample, else `Store()` | `GoldStore:Prune`, `GoldStore.Migrate` |
 
-The Reconciler's 60 s [coalescing](#coalescing) check reads the row it would amend back through `Database:History()`, so during a simulation it finds the row in the session store it was written to. Write hooks need no change: `Rollup:OnWrite` writes `Rollup:Store()`. The live-only paths name the saved store explicitly, so a simulation can neither prune nor repair it, and the saved `history`, `holdings` and `daily` stores come out of a session byte-identical.
+The Reconciler's 60 s [coalescing](#coalescing) check reads the row it would amend back through `Database:History()`, so during a simulation it finds the row in the session store it was written to. Write hooks need no change: `Rollup:OnWrite` writes `Rollup:Store()`. The live-only paths name the saved store explicitly, so a simulation can neither prune nor repair it, and the saved `history`, `holdings`, `daily`, `goldDaily` and `goldSession` stores come out of a session byte-identical.
 
 ## Simulator
 
@@ -368,7 +380,7 @@ they do live. `modules/SimScenario.lua`'s ledger gate holds the next step while 
 `R._holdSince` or a deferred flush is set, so every step lands on a settled ledger.
 
 **The three session stores.** At start, `modules/Sim.lua` puts fresh `history`, `holdings` and `daily`
-tables into `NS.SimStores`, so every [capture-path accessor](#capture-path-stores) writes and reads
+tables into `NS.SimStores` (with the farm's and the gold record's beside them), so every [capture-path accessor](#capture-path-stores) writes and reads
 the session. The one read the Reconciler made straight from the saved history, the coalescing check
 (`modules/Reconciler.lua`, `R:Write`), goes through `Database:History()` and follows the session too. A
 simulated own alt, `Sampleblade-Samplerealm` on Retail and "Sampleblade Mockvale" on WoW Forever (the shared sample set's second character, `NS.SampleCharacters`, LibKa0s#87; it was `Simalt-<realm>` before AD-87-LH, and the alt mail is now addressed by its full `Name-Realm`), is seeded into the session holdings so the alt mail and alt trade

@@ -194,7 +194,12 @@ Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = planMailMoney
 Escrow.PLAN_STEPS[#Escrow.PLAN_STEPS + 1] = function(self, plan, me, clock) planExits(self, plan, me, clock, time()) end
 
 -- ── Commit ──────────────────────────────────────────────────────────────────────────────────
-local function commitPairs(plan)
+-- The gold own characters have in the mail to `holder` changed: its new balance goes on the day (#60).
+local function noteMail(holder, esc, now)
+  if NS.GoldStore then NS.GoldStore:NoteMail(holder, esc.mailMoneyAlt, now) end
+end
+
+local function commitPairs(plan, now)
   local Hd = NS.Holdings
   for _, p in ipairs(plan.pairs) do
     if p.creditMail and Hd:CreditEscrow(p.to, C.Container.MAIL, p.creditMail, p.qty, true) then
@@ -204,11 +209,13 @@ local function commitPairs(plan)
     if p.creditMailMoney and Hd:Get(p.to) then
       local esc = Hd:Escrow(p.to); esc.mailMoney = (esc.mailMoney or 0) + p.qty
       esc.mailMoneyAlt = (esc.mailMoneyAlt or 0) + p.qty
+      noteMail(p.to, esc, now)
     end
     if p.debitMailMoney then
       local esc = Hd:Escrow(p.from); esc.mailMoney = math.max(0, (esc.mailMoney or 0) - p.debitMailMoney)
       if p.debitMailMoneyAlt then
         esc.mailMoneyAlt = math.max(0, (esc.mailMoneyAlt or 0) - p.debitMailMoneyAlt)
+        noteMail(p.from, esc, now)
       end
     end
   end
@@ -283,8 +290,9 @@ local function consumeMail(plan)
 end
 
 Escrow.COMMIT_STEPS[#Escrow.COMMIT_STEPS + 1] = function(_, plan, me, _, now)
-  commitPairs(plan)
+  now = now or time()
+  commitPairs(plan, now)
   commitMoves(plan)
-  commitExits(plan, me, now or time())
+  commitExits(plan, me, now)
   consumeMail(plan)
 end

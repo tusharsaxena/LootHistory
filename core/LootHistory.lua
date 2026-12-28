@@ -165,7 +165,7 @@ end
 -- Retention cleanup runs once per session, deferred off the login/zone spike. The warbound-state
 -- repair rides the same deferral and then runs again a little later: it needs the item cache, which
 -- is cold at login, and the first pass is what warms it (see Database:RepairBoundStates).
-function addon:OnEnterWorld()
+function addon:OnEnterWorld(_, _, isReload)
   -- The experience and skill baselines (#38, modules/Progress.lua) on every world entry, so a zone
   -- change or a login never reads as a gain. A no-op while no feed wants either.
   if NS.Progress and NS.Progress.Seed then NS.Progress:Seed() end
@@ -174,6 +174,8 @@ function addon:OnEnterWorld()
   if NS.RepairBindingChords then NS.RepairBindingChords() end
   if NS.State.cleanupDone then return end
   NS.State.cleanupDone = true
+  -- Whether the gold session goes on (a /reload) or starts afresh (a login), before the login scan asks.
+  if NS.GoldStore then NS.GoldStore:NoteEntry(isReload == true) end
   -- THROUGH NS.After, NOT C_Timer.After, and that is not a refactor for tidiness. Both of these
   -- are SavedVariables writes on a fuse lit by a game event, and `C_Timer.After` cannot be put out:
   -- a player who switched the addon off inside those first five seconds got the retention prune
@@ -189,6 +191,8 @@ function addon:OnEnterWorld()
       NS.Rollup:SeedOnce(time())
       NS.Rollup:Prune(time())
     end
+    -- Gold by source keeps the rollup's days (#60).
+    if NS.GoldStore and NS.GoldStore._hook then NS.GoldStore:Prune(time()) end
   end)
   NS.AfterOutOfCombat(20, function()
     -- The simulator refuses to start until this has run (req-lh-sim §5.1 item 9): the prune, the

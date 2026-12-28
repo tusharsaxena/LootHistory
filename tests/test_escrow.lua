@@ -189,6 +189,45 @@ case("Escrow: mail money taken from an own alt's send is an ALT_MAIL gain", func
   assertEqual(NS.Holdings:Escrow(S.me()).mailMoney, 0); assertEqual(NS.Holdings:Escrow(S.me()).mailMoneyAlt, 0)
 end)
 
+-- The gold record keeps each day's gold in the mail (#60, modules/GoldStore.lua): up at the send, on
+-- the receiver, and down when it is taken.
+local function withGoldRecord(body)
+  local g = NS.db.global
+  local saved = g.goldDaily
+  g.goldDaily = {}
+  local ok, err = pcall(body, function(holder)
+    local d = g.goldDaily[NS.Ledger.DayKey(m.__epoch)]
+    return d and d[holder] and d[holder].m
+  end)
+  g.goldDaily = saved
+  if not ok then error(err, 0) end
+end
+
+case("Escrow: gold mailed to an own alt is in that alt's gold record for the day", function()
+  withGoldRecord(function(mail)
+    S.reset(); m.__money = 5000; S.genesis()
+    NS.db.global.holdings[ALT] = { meta = { genesis = 1 }, scanned = { bags = 1 }, items = {}, currency = {}, links = {} }
+    NS.State.pendingMail = { to = ALT, items = {}, money = 500, sent = true, expires = 200 }
+    NS.Attribution:StampOut("MAIL_SEND", { dirs = { OUT = true } })
+    S.show("MailInfo")
+    m.__money = 4470                                       -- 500 sent + 30 postage
+    R():MarkDirty("money"); R():Flush()
+    assertEqual(mail(ALT), 500); assertEqual(mail(S.me()), nil)
+  end)
+end)
+
+case("Escrow: taking gold an own alt sent empties the gold record's mail for the day", function()
+  withGoldRecord(function(mail)
+    S.reset(); m.__money = 0; S.genesis()
+    local esc = NS.Holdings:Escrow(S.me())
+    esc.mailMoney, esc.mailMoneyAlt = 500, 500
+    S.show("MailInfo"); R():Flush()
+    m.__money = 500
+    R():MarkDirty("money"); R():Flush()
+    assertEqual(mail(S.me()), 0)
+  end)
+end)
+
 -- Gold sent before Phase 7 credited mailMoney but not mailMoneyAlt, and its sender-side MOVE pair
 -- becomes OUT + IN in v13; taking it must stay a MOVE, or the alt's gain counts twice.
 case("Escrow: mail money credited before Phase 7 (no mailMoneyAlt) is still a MOVE when taken", function()

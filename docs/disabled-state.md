@@ -84,6 +84,7 @@ and `tests/test_perf.lua` drives the `perf` hold through the harness.
 | The farm reading windows' private bus target (#39: `FARM_CHANGED` and `SETTINGS_CHANGED`, each a coalesced repaint), then `LootHistoryFarmDetails` and `LootHistoryFarmSummary` hidden | `FarmDetails:Disable`, after `FarmPanel:Disable`; `FarmDetails:Hide`, after `FarmPanel:Hide` |
 | The Farm tab's private bus target (#39: `FARM_CHANGED` and `SETTINGS_CHANGED`, one coalesced repaint); the sessions list `LootHistoryFarmSessions` goes with the panel's Hide | `FarmTab:Disable`, after `FarmDetails:Disable` |
 | The daily rollup's write hook (the `NS.Database:OnWrite` function; it holds no event and no bus target, so nothing in the event survey shows it, and the proof is behavioral: a row written while stood down tallies nothing) | `Rollup:Disable`, from `NS.StandDown`; `NS.StandUp` re-adds it. The login seed and prune are `NS.After` deferrals, so `NS.CancelDeferrals` drops them |
+| The gold record's write hook (`modules/GoldStore.lua`, #60; the same kind of hook, with the same behavioral proof in `tests/test_gold_store.lua`) | `GoldStore:Disable`, from `NS.StandDown`, right after the rollup's; `NS.StandUp` re-adds it. The mail balance and the session need no latch: both are fed by the Reconciler's passes, which stop with it |
 | The holdings tally's private bus target (`HOLDINGS_CHANGED`, and `SETTINGS_CHANGED` for `ledger` / `profile`) and its per-thing cache, wiped | `HoldingsTally:Disable`, from `NS.StandDown`, directly after `Rollup:Disable` |
 | The holdings tooltip block's private bus target (`SETTINGS_CHANGED` for `tooltip` / `ledger` / `profile`), its `UPDATE_BINDINGS` registration on its private `__ev` frame (the Open in Loot History hint's key, #34 D28), its icon memo, and through the LibKa0s-TooltipBlock-1.0 block's `ReleaseAll()` its never-twice marks and every separator rule, header font, gap font and hint font (each rule taken down, each font object put back on a writable tooltip; #34b, TB-LH). Its post calls stay installed, because they cannot be removed (the third funnel, below) | `HoldingsTip:Disable`, from `NS.StandDown` |
 | The Tooltip page's icon browser (#34b): closed with nothing written, and refused until the stand-up, so the page's icon buttons gray with the refusal line meanwhile; the Toasts page Layout tab's Icon picker (#43 F46) shares that lease, and `ToastLayoutPage:StandDown` / `StandUp`, the steps after these, gray and restore its openers | `TooltipPage:StandDown` / `StandUp`, two steps of `NS.StandDown` / `NS.StandUp` (`core/LifecycleSetup.lua`) |
@@ -157,7 +158,7 @@ and stop while the addon stays up:
 
 The 20-second login deferral also sets **`NS.State.loginSettled`** (declared `false` in
 `core/State.lua`). The simulator refuses to start until it is set, so the login `PruneOld`,
-`RepairBoundStates` and `Rollup:SeedOnce`, which read and write `NS.db.global` directly, have run
+`RepairBoundStates`, `Rollup:SeedOnce` and `GoldStore:Prune`, which read and write `NS.db.global` directly, have run
 before it swaps in its session stores. `tests/test_reconciler.lua`, `tests/test_attribution.lua` and
 `tests/test_disabled.lua` each pin one of these.
 

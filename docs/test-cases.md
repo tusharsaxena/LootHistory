@@ -480,6 +480,30 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
+### test_gold_store.lua (21)
+
+- GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
+- GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
+- GoldStore: every write moves Rev, and so does a gold balance
+- GoldStore: Migrate fills the record from the stored rows, starting after a day the prune may have cut
+- GoldStore: Migrate keeps the ledger's first day when the rows reach back to it
+- GoldStore: Migrate starts today with no ledger, no gold row, or a first row from today
+- GoldStore: Migrate takes today's mail balances from the holdings
+- GoldStore: a login starts a session with every holder's held gold, a reload keeps it
+- GoldStore: another character's record is replaced, on a reload too
+- GoldStore: before the login scan ends there is no session, and rows do not count in the last one
+- GoldStore: a second scan in the same load leaves the session alone
+- GoldStore: the login scan begins the session once it finished, not in combat
+- GoldStore: addon:OnEnterWorld hands on whether this load is a reload
+- GoldStore: a simulation writes its own record and session, never the saved ones
+- GoldStore: test mode's sample is read, never written
+- GoldStore: Prune follows the rollup's retention, carries the mail balance and moves goldSince
+- GoldStore: PruneGold keeps a mail balance the cutoff day already has
+- GoldStore: forgetting a character takes it off every day and out of the session
+- GoldStore: deleting the history leaves the gold record alone
+- GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
+- GoldStore: ShiftDay crosses months and years
+
 ### test_attribution.lua (58)
 
 - Attribution: Consume returns stamped context within TTL
@@ -1105,7 +1129,7 @@ Total.
 - Reconciler: with no warband gold stored, a lone 0 is no baseline
 - Reconciler: the skipped 0 arms one re-read, and ResetState puts it out
 
-### test_escrow.lua (23)
+### test_escrow.lua (25)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
 - Escrow: ammunition mailed to an own alt is an ALT_MAIL loss while Ignore ammunition is on (R8B-LH3)
@@ -1116,6 +1140,8 @@ Total.
 - Escrow: an AH sale mail books the pending exit as AH_SOLD
 - Escrow: an exit unresolved for 30 days is booked as sold
 - Escrow: mail money taken from an own alt's send is an ALT_MAIL gain
+- Escrow: gold mailed to an own alt is in that alt's gold record for the day
+- Escrow: taking gold an own alt sent empties the gold record's mail for the day
 - Escrow: mail money credited before Phase 7 (no mailMoneyAlt) is still a MOVE when taken
 - Escrow: mixed mail money: the alt-sent part is an ALT_MAIL gain, the pre-Phase 7 rest a MOVE
 - Escrow: the mailbox is unreadable once closed
@@ -1177,7 +1203,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 25
+- Database: a fresh store at schemaVersion 0 walks every step to 26
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -4102,6 +4128,7 @@ Total.
 | test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
+| test_gold_store.lua | 21 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4121,7 +4148,7 @@ Total.
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 51 |
-| test_escrow.lua | 23 |
+| test_escrow.lua | 25 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 10 |
@@ -4239,4 +4266,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3602** |
+| **Total** | **3625** |

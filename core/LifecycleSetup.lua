@@ -211,6 +211,8 @@ local STAND_DOWN_STEPS = {
   -- in the Hide steps below.
   method("FarmPanel", "Disable"), method("FarmDetails", "Disable"), method("FarmTab", "Disable"),
   method("Rollup", "Disable"),
+  -- Gold by source (#60): its write hook, beside the rollup's.
+  method("GoldStore", "Disable"),
   -- The farm session (#39): a running session paused `standDown`, its rows, lifecycle events, GAIN
   -- receiver, write hook and deferrals down, and the farm set dropped -- after every gain observer and
   -- before the gain feed.
@@ -261,6 +263,7 @@ local STAND_UP_STEPS = {
   method("Collector", "Enable"), method("Reputation", "Enable"), method("Appearance", "Enable"),
   method("Progress", "Enable"),
   method("Reconciler", "Enable"), method("Rollup", "Enable"),
+  method("GoldStore", "Enable"),
   -- The farm session (#39), after the gain feed and every observer: the logout hooks once, the
   -- restore once, a stand-down pause resumed, and the farm set handed to the gain feed again.
   method("Farm", "Enable"),

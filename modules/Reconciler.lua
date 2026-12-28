@@ -956,6 +956,8 @@ function R:LoginScan()
   self:Flush()
   self.silent, self.forceReason = nil, nil
   self:MarkLoginGenesis()
+  -- After the scan, so what changed while the character was offline is no part of the session (#60).
+  if NS.GoldStore then NS.GoldStore:BeginSession(time()) end
 end
 
 -- The sixteen capture rows (core/Dispatch.lua) on the private `__ev` target, appended at FILE LOAD
@@ -1051,7 +1053,7 @@ function R.AnnounceHolders(_, holders)
   for _, holder in ipairs(holders or {}) do NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, holder) end
 end
 
--- "Forget this character" (spec §8.2): drop a character's holdings and its Timeline cells. History
+-- "Forget this character" (spec §8.2): drop a character's holdings, its Timeline cells and its gold record. History
 -- rows are kept -- they are what happened. The logged-in character would be re-created by its next
 -- scan, and the warband is not a character, so both are refused. The Reconciler announces the change
 -- because it is HOLDINGS_CHANGED's one sender (docs/message-bus.md).
@@ -1062,6 +1064,7 @@ function R.ForgetHolder(_, holder)
   if holder == NS.Util.PlayerKey() then return false, "current" end
   local had = NS.Holdings:ForgetHolder(holder)
   local cells = (NS.Rollup and NS.Rollup:ForgetHolder(holder)) or 0
+  cells = cells + ((NS.GoldStore and NS.GoldStore:ForgetHolder(holder)) or 0)
   if not (had or cells > 0) then return false end
   NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, holder)
   return true

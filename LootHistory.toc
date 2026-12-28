@@ -180,6 +180,10 @@ modules\Filters.lua
 modules\Scanner.lua
 modules\Holdings.lua
 modules\Rollup.lua
+# CONVENTIONAL: gold by source per day and per session (#60), beside the rollup it complements.
+# Reads NS.Ledger at load (core\, fixed by section order); the Reconciler, Escrow and the
+# simulator reach it at call time, and the v26 migration step long after both have loaded.
+modules\GoldStore.lua
 modules\Reconciler.lua
 # CONVENTIONAL: beside modules\Reconciler.lua, whose pass runs this file's own step lists
 # (NS.Escrow.SCAN_STEPS/PLAN_STEPS/COMMIT_STEPS) at call time, after its own (LH-82); nothing here

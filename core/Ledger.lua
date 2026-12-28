@@ -315,6 +315,13 @@ local DAY_FMT = "%Y-%m-%d"
 -- days chronologically -- PruneDaily and the Timeline's day walk both rely on that.
 function Ledger.DayKey(ts) return date(DAY_FMT, ts) end
 
+-- The calendar day `n` days after `day` (before it when `n` is negative). Noon, so a daylight-saving
+-- change never skips or repeats a date; the client's `time` normalizes a day outside its month.
+function Ledger.ShiftDay(day, n)
+  local y, m, d = day:match("^(%d+)-(%d+)-(%d+)$")
+  return Ledger.DayKey(time({ year = tonumber(y), month = tonumber(m), day = tonumber(d) + n, hour = 12 }))
+end
+
 -- A row's thing key, or nil when it names no thing the ledger tallies: a row with no id, or a kind
 -- with no key prefix (REPUTATION, APPEARANCE: nothing is held, so the rollup, the Timeline and the
 -- row menu's Show in Timeline all skip it; rep/appearance spec §6.1).
@@ -486,4 +493,97 @@ function Ledger.HolderMoveReason(r, fromH, toH)
   if containerOf(r.from) == mail or containerOf(r.to) == mail then return "ALT_MAIL" end
   if NS.Util.RowKind(r) == "CURRENCY" then return "CURRENCY_TRANSFER" end
   return "ALT_TRADE"
+end
+
+-- ── Gold by source per day (issue #60) ───────────────────────────────────────────────────────
+--
+-- goldDaily[day][holder] = { r = { [reason] = { i, o } }, m = copper }, sparse: `reason` is the row's
+-- source, `i` / `o` the copper that came in and went out under it that day (absent when 0), and `m`
+-- the gold in the mail to the holder from own characters at the end of the day (absent when that day
+-- never changed it). The rollup's `g` cells keep the closes; this store says where the gold came from.
+
+local function goldCell(store, day, holder)
+  local d = store[day]
+  if not d then d = {}; store[day] = d end
+  local h = d[holder]
+  if not h then h = {}; d[holder] = h end
+  return h
+end
+
+-- Add `qty` to one reason's tally in `byReason`. Published for the session record, which has the same shape.
+local FLOW_FIELD = { IN = "i", OUT = "o" }
+function Ledger.AddFlow(byReason, reason, dir, qty)
+  local f = byReason[reason]
+  if not f then f = {}; byReason[reason] = f end
+  local field = FLOW_FIELD[dir]
+  f[field] = (f[field] or 0) + qty
+end
+
+function Ledger.GoldFlow(store, day, holder, reason, dir, qty)
+  if not (FLOW_FIELD[dir] and qty and qty > 0) then return end
+  local h = goldCell(store, day, holder)
+  h.r = h.r or {}
+  Ledger.AddFlow(h.r, reason, dir, qty)
+end
+
+function Ledger.GoldMail(store, day, holder, copper)
+  goldCell(store, day, holder).m = copper
+end
+
+-- Drop days before `cutoffDay`. The tallies go; each holder's last mail balance is carried onto the
+-- cutoff day, unless that day has one of its own, as PruneDaily carries the closes. An empty mailbox
+-- needs no carrying: no `m` reads as none. Answers the number of days dropped.
+function Ledger.PruneGold(store, cutoffDay)
+  local old = {}
+  for day in pairs(store) do if day < cutoffDay then old[#old + 1] = day end end
+  table.sort(old)
+  local mail = {}
+  for _, day in ipairs(old) do
+    for holder, h in pairs(store[day]) do if h.m then mail[holder] = h.m end end
+    store[day] = nil
+  end
+  for holder, copper in pairs(mail) do
+    local d = store[cutoffDay]
+    local own = d and d[holder] and d[holder].m
+    if copper > 0 and own == nil then Ledger.GoldMail(store, cutoffDay, holder, copper) end
+  end
+  return #old
+end
+
+function Ledger.ForgetHolderGold(store, holder)
+  local cells = 0
+  for day, holders in pairs(store) do
+    if holders[holder] then
+      cells = cells + 1
+      holders[holder] = nil
+      if next(holders) == nil then store[day] = nil end
+    end
+  end
+  return cells
+end
+
+-- One stored row's gold flow for the backfill: its holder, direction and reason, or nil when it is
+-- not gold, not an IN or OUT, or a warband row that is not a holder move (before LH-03 a lone 0 reading
+-- of the warband's gold wrote large false losses and gains, all of them under other reasons).
+local function backfillFlow(r)
+  if NS.Util.RowKind(r) ~= "GOLD" or not r.ts then return nil end
+  local dir, holder = NS.Util.RowDir(r), NS.Util.RowHolder(r)
+  if not (holder and FLOW_FIELD[dir]) then return nil end
+  local reason = r.source or "OTHER"
+  if holder == NS.Constants.WARBAND_HOLDER and not HOLDER_MOVE_REASON[reason] then return nil end
+  return holder, dir, reason
+end
+
+-- A fresh store from the stored rows of `since` and later. Answers it and how many rows it used.
+function Ledger.BackfillGold(rows, since)
+  local store, used = {}, 0
+  for _, r in ipairs(rows) do
+    local holder, dir, reason = backfillFlow(r)
+    local day = holder and Ledger.DayKey(r.ts)
+    if day and day >= since then
+      Ledger.GoldFlow(store, day, holder, reason, dir, r.quantity)
+      used = used + 1
+    end
+  end
+  return store, used
 end

@@ -565,6 +565,8 @@ local MIGRATIONS = {
   { to = 24, apply = function() return eachStoredFeed(NS.ToastLayout.MigrateStoredUpgrade) end },
   -- v24 -> v25 (#54): a saved Farm view's Sessions / Insights `farmView` goes; Insights moves to the Farm Insights tab's view.
   { to = 25, apply = function() return splitFarmInsightsView() end },
+  -- v25 -> v26 (#60): gold by source per day, filled once from the stored rows (GoldStore.Migrate). Rewrites no row; idempotent.
+  { to = 26, apply = function(g) return NS.GoldStore.Migrate(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated

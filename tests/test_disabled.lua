@@ -1106,7 +1106,7 @@ test("slash-commands-§7: the latch persists NOTHING, and the stored switch is t
 -- of its surfaces built stands down and up without error). Every surface is swapped for a recorder,
 -- so they call the two callbacks directly; nothing here reaches the real modules.
 local SURFACES = { "addon", "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Attribution", "Browser", "Analytics", "HoldingsTab",
-  "Timeline", "Farm", "FarmOffer", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "CancelDeferrals", "CloseMenu",
+  "Timeline", "Farm", "FarmOffer", "FarmPanel", "FarmDetails", "FarmTab", "Toasts", "HoldingsTally", "HoldingsTip", "HoldingsAPI", "Rollup", "GoldStore", "Export", "DebugLog", "SimStop", "DropLedgerResetOffer", "CancelDeferrals", "CloseMenu",
   "BrowserTable", "SafeRegisterEvent", "DebugAtEnable", "Debug", "AnnounceHost", "AnnounceUnhost" }
 
 local function withSurfaces(fill, body)
@@ -1134,7 +1134,7 @@ end
 local function fillAll(log)
   NS.State.debug = true
   NS.addon = recorder(log, "addon", { "UnregisterAllEvents", "RegisterEvent" })
-  for _, k in ipairs({ "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Browser", "Analytics", "HoldingsTab", "Timeline", "Rollup", "HoldingsTally",
+  for _, k in ipairs({ "GainFeed", "Collector", "Reputation", "Appearance", "Progress", "Reconciler", "Browser", "Analytics", "HoldingsTab", "Timeline", "Rollup", "GoldStore", "HoldingsTally",
                         "HoldingsTip", "HoldingsAPI", "Toasts", "Farm", "FarmOffer", "FarmPanel", "FarmDetails", "FarmTab" }) do
     NS[k] = recorder(log, k, { "Disable", "Enable", "Hide" })
   end
@@ -1165,7 +1165,7 @@ test("lifecycle: NS.StandDown reaches every surface exactly once, in order", fun
       "addon:UnregisterAllEvents",
       "Collector:Disable", "Reputation:Disable", "Appearance:Disable", "Progress:Disable", "Reconciler:Disable",
       "Attribution:Disable", "Browser:Disable", "Analytics:Disable",
-      "HoldingsTab:Disable", "Timeline:Disable", "FarmPanel:Disable", "FarmDetails:Disable", "FarmTab:Disable", "Rollup:Disable", "Farm:Disable", "FarmOffer:Disable", "Toasts:Disable",
+      "HoldingsTab:Disable", "Timeline:Disable", "FarmPanel:Disable", "FarmDetails:Disable", "FarmTab:Disable", "Rollup:Disable", "GoldStore:Disable", "Farm:Disable", "FarmOffer:Disable", "Toasts:Disable",
       "GainFeed:Disable",
       "HoldingsTally:Disable", "HoldingsTip:Disable", "HoldingsAPI:Disable",
       "Attribution:DisableOut",
@@ -1184,7 +1184,7 @@ test("lifecycle: NS.StandUp reaches every surface exactly once, in order", funct
     assertEqual(table.concat(log, "\n"), table.concat({
       "SafeRegisterEvent:PLAYER_ENTERING_WORLD:OnEnterWorld",
       "Attribution:Enable", "Attribution:EnableOut",
-      "GainFeed:Enable", "Collector:Enable", "Reputation:Enable", "Appearance:Enable", "Progress:Enable", "Reconciler:Enable", "Rollup:Enable", "Farm:Enable", "FarmOffer:Enable", "Browser:Enable", "Analytics:Enable",
+      "GainFeed:Enable", "Collector:Enable", "Reputation:Enable", "Appearance:Enable", "Progress:Enable", "Reconciler:Enable", "Rollup:Enable", "GoldStore:Enable", "Farm:Enable", "FarmOffer:Enable", "Browser:Enable", "Analytics:Enable",
       "HoldingsTab:Enable", "Timeline:Enable", "FarmPanel:Enable", "FarmDetails:Enable", "FarmTab:Enable", "Toasts:Enable", "HoldingsTally:Enable", "HoldingsTip:Enable",
       "HoldingsAPI:Enable",
       "AnnounceHost",

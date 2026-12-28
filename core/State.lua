@@ -24,6 +24,7 @@ State.testRecords = nil     -- session-only synthetic dataset published by /lh t
                             -- queries (table + Insights) resolve against it instead of the live history
 State.testHoldings = nil    -- its Holdings / Timeline half (modules/TestData.lua): db.global.holdings' and
 State.testDaily = nil       -- db.global.daily's shapes, read through Holdings/Rollup:ActiveStore, never written
+State.testGold = nil        -- its gold half, { daily, since, session }: db.global.goldDaily's shapes, read through GoldStore only
 State.testFarm = nil        -- and db.global.farm's (#39, farm spec §12.3), read through Farm:ActiveStore only
 -- The logout intent (farm spec §5.4): a GetTime() stamp set by the logout-family hooks and events and
 -- cleared by their cancels; PLAYER_LOGOUT reads it within C.FARM.INTENT_TTL. Session-only.
@@ -34,9 +35,11 @@ State.farmLogoutIntent = nil
 -- fresh table in and puts nil back at stop. Every capture-path accessor reads it first:
 --   history  -> core/Database.lua historyStore() (Add, Amend, History, Count, Delete, ActiveHistory)
 --   holdings -> Holdings:Store()      daily -> Rollup:Store()      farm -> Farm:Store() (#39)
+--   goldDaily, goldSession -> GoldStore:Store(), GoldStore:Session() (#60)
 -- The live-only paths (Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates, the
--- migrations, Rollup:SeedOnce / Prune) keep reading NS.db.global, so saved data stays untouched.
-NS.SimStores = NS.SimStores or { history = nil, holdings = nil, daily = nil, farm = nil }
+-- migrations, Rollup:SeedOnce / Prune, GoldStore:Prune) keep reading NS.db.global, so saved data stays untouched.
+NS.SimStores = NS.SimStores or { history = nil, holdings = nil, daily = nil, farm = nil,
+  goldDaily = nil, goldSession = nil }
 
 -- Outbound (loss-side) context for the ledger (timeline-ledger spec §5.4). A SECOND single slot
 -- beside lootContext, same TTL engine: one BuyMerchantItem must stamp an inbound VENDOR for the
