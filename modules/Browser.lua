@@ -861,8 +861,6 @@ local function onFold(f, down)
   foldChanged(f, down)
 end
 
---- The mode the window marks: "sim" while a simulation runs, "test" while test mode (or the farm
---- tabs' farm sample) shows, else nil.
 --- The mode strips that exist (a degraded install has none), for the fold to keep hidden folded.
 local function modeStrips(f)
   local out = {}
