@@ -1005,7 +1005,6 @@ local function goLive(self)
   end
   self.__ev:RegisterMessage(NS.MSG.GAIN, onGain)
   self._hook = NS.Database:OnWrite(onWrite)
-  NS.GainFeed:SetFarm(C.FARM.GAIN_KINDS)
   self._live = true
   armTick(self)
   armQueued(self)
@@ -1020,21 +1019,32 @@ local function goDown(self)
   end
   if self._hook then NS.Database:RemoveWriteHook(self._hook) end
   self._hook = nil
-  if NS.GainFeed and NS.GainFeed.SetFarm then NS.GainFeed:SetFarm(nil) end
   NS.CancelDeferral(self._tick)
   NS.CancelDeferral(self._price)
   self._tick, self._price, self._live = nil, nil, nil
 end
 
---- Bring the registrations in line with the store: up while a session is open and the addon stands
---- up, down otherwise. Runs after every edge (start, finish, enable, disable, store swap).
-function Farm:Reconcile()
-  local open = not NS.IsStoodDown() and self:Active() ~= nil
+-- The one writer of the gain feed's farm entry: `kinds`, or nil for none, told only when it changes.
+local function wantGains(kinds)
+  local GF = NS.GainFeed
+  if GF and GF.SetFarm and GF._farm ~= kinds then GF:SetFarm(kinds) end
+end
+
+-- Reconcile's body; `standing` false takes everything down whatever the store holds.
+local function reconcile(self, standing)
+  local open = standing and self:Active() ~= nil
   if open and not self._live then
     goLive(self)
   elseif not open and self._live then
     goDown(self)
   end
+  wantGains(open and C.FARM.GAIN_KINDS or nil)
+end
+
+--- Bring the registrations in line with the store: up while a session is open and the addon stands
+--- up, down otherwise. Runs after every edge (start, finish, enable, disable, store swap).
+function Farm:Reconcile()
+  reconcile(self, not NS.IsStoodDown())
 end
 
 --- The simulator swapped NS.SimStores.farm in or out (modules/Sim.lua).
@@ -1076,12 +1086,12 @@ function Farm:Enable()
 end
 
 --- Stand-down, before the gain feed's: a running session paused `standDown` (an already paused one
---- keeps its reason), then every registration, the hook, the farm set and both deferrals down. A
---- session not yet restored (a disabled login, above) is left exactly as saved.
+--- keeps its reason), then every registration, the hook, the farm set and both deferrals down through
+--- Reconcile's body. A session not yet restored (a disabled login, above) is left exactly as saved.
 function Farm:Disable()
   local s = self._restored and self:Active()
   if s and s.runningSince then pause(self, s, "standDown", time()) end
-  if self._live then goDown(self) end
+  reconcile(self, false)
 end
 
 -- ── storage and diagnostics (§4.6, §11.5) ────────────────────────────────────────────────────

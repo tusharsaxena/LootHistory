@@ -3350,6 +3350,11 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
+### test_farm_auto.lua (2)
+
+- Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
+- Farm auto: the gain feed hears the farm set once per change, the stand-down's too
+
 ### test_farm_panel.lua (46)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
@@ -4486,6 +4491,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 21 |
+| test_farm_auto.lua | 2 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4529,4 +4535,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3856** |
+| **Total** | **3858** |
