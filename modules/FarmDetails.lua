@@ -145,14 +145,6 @@ local function perUnit(v) return v and FarmModel.Coins(v) or L["n/a"] end
 -- The ranked lists' money in gold, silver and copper ("445<g> 92<c>", F7; #46 F64).
 local function goldText(copper) return FarmModel.GoldCoins(copper) end
 
--- Seconds as "1 h 12 m" (or "17 m" under an hour).
-local function duration(sec)
-  sec = math.max(0, math.floor(sec or 0))
-  local h, m = math.floor(sec / 3600), math.floor(sec % 3600 / 60)
-  if h > 0 then return ("%d h %d m"):format(h, m) end
-  return ("%d m"):format(m)
-end
-
 -- The Log tab's value measure: AH value (F3 retired the Headline value setting).
 local function measureOf() return "ah" end
 
@@ -1147,48 +1139,6 @@ local SUMMARY_TOP = { { label = "Item", tip = "The session's three most valuable
 local SUMMARY_SOURCES = { { label = "Source", tip = "The three sources the most value came from." },
   { label = "Value", width = 110, align = "RIGHT", tip = "Its items at their AH price, plus its money." },
   { label = "Share", width = 56, align = "RIGHT", tip = "Its part of everything the session earned." } }
-
--- A character key's name part, as drawn: while a simulation runs the player's own key reads as the sample
--- "you" (NS.LedgerFormat.HolderLabel, LibKa0s#138); the key itself stays real.
-local function charName(char)
-  char = char ~= nil and NS.LedgerFormat.HolderLabel(char) or char
-  return (tostring(char or ""):match("^(.-)%-") or tostring(char or ""))
-end
-
-local function colorByte(v) return math.floor(v * 255 + 0.5) end
-
--- `text` in r, g, b as a |cff escape (the character's class color); the bare text with no color.
-local function hued(text, r, g, b)
-  if not r then return text end
-  return ("|cff%02x%02x%02x"):format(colorByte(r), colorByte(g), colorByte(b)) .. text .. "|r"
-end
-
-local function zonesBySeconds(s)
-  local order, out = {}, {}
-  for i, z in ipairs(s.zoneOrder or {}) do order[z] = i end
-  for z in pairs(s.zoneSec or {}) do out[#out + 1] = z end
-  table.sort(out, function(a, b)
-    local sa, sb = s.zoneSec[a] or 0, s.zoneSec[b] or 0
-    if sa ~= sb then return sa > sb end
-    return (order[a] or math.huge) < (order[b] or math.huge)
-  end)
-  return out
-end
-
---- The two meta lines under the HUD's top row: "27 Nov 2026 · 19:02 to 20:31 · 1 h 12 m active,
---- 17 m paused", then the character (in its class color) and the zones by time spent.
-function FD.MetaLines(s)
-  local ended = s.endedAt or s.startedAt
-  local first = table.concat({
-    FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt),
-    date("%H:%M", s.startedAt) .. " " .. L["to"] .. " " .. date("%H:%M", ended),
-    ("%s %s, %s %s"):format(duration(s.activeSec), L["active"], duration(FarmModel.PausedSec(s)), L["paused"]),
-  }, " \194\183 ")
-  local second = { hued(charName(s.char), NS.Compat.ClassColor(s.classFile)) }
-  local zones = zonesBySeconds(s)
-  if #zones > 0 then second[2] = table.concat(zones, ", ") end
-  return { first, table.concat(second, " \194\183 ") }
-end
 
 -- The item measure the ranked lists use: AH value (F3), the vendor price standing in.
 local RANK_MEASURE = "ah"

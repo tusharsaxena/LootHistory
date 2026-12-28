@@ -451,8 +451,8 @@ The `layout-§1` census: one row per authored, tracked `.lua` file over 1500 lin
 terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the cap. Gated by the
 kit's `tests/_kit/test_layout_cap.lua`.
 
-Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1497 lines,
-then `modules/Browser.lua` at 1430, `tests/test_libka0s_releases.lua` at 1365, `tests/test_browser.lua` at 1343
+Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1447 lines (the summary's
+meta lines went word for word to `modules/FarmDetailsMeta.lua` in LH-26), then `modules/Browser.lua` at 1431, `tests/test_libka0s_releases.lua` at 1365, `tests/test_browser.lua` at 1343
 and `tests/test_toast_feed.lua` at 1342; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-28).
 On 2026-12-28 (LH-01) `modules/Browser.lua`, at 1500 of 1500, shed its Master controls chrome, lock all,
 `/lh history` verb and General visibility rule word for word to `modules/BrowserChrome.lua` (180); on the same day (LH-08) the footer's two lines went to `modules/BrowserViews.lua`.

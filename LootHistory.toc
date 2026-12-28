@@ -314,6 +314,9 @@ modules\FarmKillsView.lua
 # be above. Reaches NS.Farm, NS.FarmPanel (SubLine, PaintDetailsButton, PaintStateMarks), NS.Browser and NS.MakeResizable at call time only
 # (it builds both windows lazily).
 modules\FarmDetails.lua
+# LOAD-BEARING POSITION: the summary's meta lines (LH-26, peeled out of modules\FarmDetails.lua); extends
+# NS.FarmDetails and binds NS.FarmModel as a file-scope upvalue at load, so modules\FarmModel.lua must be above.
+modules\FarmDetailsMeta.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues and calls
 # NS.Browser:RegisterTab at file load; all three must be above. Reaches NS.Farm, NS.FarmDetails and
 # NS.BrowserTable (the row menu) at call time only.
