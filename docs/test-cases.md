@@ -1748,13 +1748,14 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (14)
+### test_gold_broker.lua (15)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
 - gold broker: the text is the account's gold, this character's, or that and the session
 - gold broker: a session's loss is red, and no change shows the gold alone
 - gold broker: a refresh with the same figures writes nothing
+- gold broker: after a reload the session's change shows as soon as the login scan is over
 - gold broker: a burst of holdings messages is one refresh
 - gold broker: recording off reads Off and the tooltip says why
 - gold broker: the Gold broker text setting rewrites the text
@@ -4336,7 +4337,7 @@ Total.
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
-| test_gold_broker.lua | 14 |
+| test_gold_broker.lua | 15 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
@@ -4441,4 +4442,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3776** |
+| **Total** | **3777** |

@@ -178,6 +178,9 @@ function GS:BeginSession(now)
   began = true
   self:Touch()
   debug("session %s", kept and "kept over a reload" or "started")
+  -- The scan announced only the holders whose gold moved, and the session's figures are new either way.
+  if NS.GoldBroker then NS.GoldBroker:Refresh() end
+  if NS.GoldTab then NS.GoldTab.RefreshPage() end
   return not kept
 end
 

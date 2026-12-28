@@ -3103,7 +3103,9 @@ charts it with coins; Holdings lists gold and its menu still says **Show in Time
 chart. Result:
 
 **GOLD-11. The gold broker.** Client: both, with a broker display installed. Add **Loot History: Gold** to it.
-**Expected:** a coin and the account total, which follows a loot or a repair; no second minimap button.
+**Expected:** a coin and the account total, which follows a loot or a repair; no second minimap button. With Gold broker
+text on This character and session and gold gained this session, `/reload`: the session's change is back a few
+seconds later.
 Left-click opens Gold: Summary, right-click opens the General page on Interface. Disable the addon: it reads
 Off and a click says how to enable it. Result:
 

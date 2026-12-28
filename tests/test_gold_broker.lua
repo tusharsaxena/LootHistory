@@ -116,6 +116,36 @@ test("gold broker: a refresh with the same figures writes nothing", function()
   end)
 end)
 
+test("gold broker: after a reload the session's change shows as soon as the login scan is over", function()
+  local g, s, R, GS, m = NS.db.global, NS.db.profile.settings, NS.Reconciler, NS.GoldStore, T.mocks
+  local saved = { g.goldSession, g.holdings, g.goldDaily, g.daily, g.history, s.gold, GB.object, GB.__ev, m.__money, s.trackLedger, s.recordGold }
+  local me = NS.Util.PlayerKey()
+  g.holdings, g.goldDaily, g.daily, g.history = {}, {}, {}, {}
+  s.gold, s.trackLedger, s.recordGold = { text = "charSession" }, true, true
+  m.__money = 900 * G
+  R:ResetState()
+  NS.Holdings:ApplyMoney(me, 900 * G, 5); NS.Holdings:MarkGenesis(me, 5)
+  GB.object, GB.__ev = GB.Create(countingLdb()), nil
+  local before, after
+  local ok, err = pcall(function()
+    GS:NoteEntry(false)                                   -- as the file loads: nothing said yet
+    g.goldSession = { char = me, at = 5, start = { [me] = 895 * G }, r = {} }
+    GB:Enable()
+    before = plain(GB.object.text)
+    GS:NoteEntry(true); R:LoginScan()
+    after = plain(GB.object.text)
+  end)
+  GB:Disable(); R:ResetState()
+  for _ = 1, 5 do if m.__fireTimers() == 0 then break end end   -- the scan's own message, coalesced
+  g.goldSession, g.holdings, g.goldDaily, g.daily, g.history = saved[1], saved[2], saved[3], saved[4], saved[5]
+  s.gold, GB.object, GB.__ev, m.__money, s.trackLedger, s.recordGold = saved[6], saved[7], saved[8], saved[9], saved[10], saved[11]
+  GS:NoteEntry(false)
+  if not ok then error(err, 0) end
+  assertEqual(before, coins(900 * G), "the scan has not run")
+  -- red under: the gold alone until something moves, because no holding changed in the scan
+  assertEqual(after, coins(900 * G) .. "  +" .. coins(5 * G))
+end)
+
 test("gold broker: a burst of holdings messages is one refresh", function()
   withBroker(function(_, ldb)
     local reads, real = 0, GM.Real
