@@ -203,7 +203,8 @@ end
 -- Farm mode counts the catch here (LH-58, LootHistory#58), on its first line only: State.fishingCaught
 -- marks the catch counted until the next cast clears it (noteFishing), so the catch's further lines do
 -- not count again. A catch through a loot window counts in OnLootOpened instead, which clears
--- fishingUntil, so this never fires after it. Allocation-free: the CHAT_MSG_LOOT hot path.
+-- fishingUntil, so this never fires after it. The CHAT_MSG_LOOT hot path: one small table a
+-- catch, in farm mode alone.
 local function fishingCatch(now)
   local fishing = State.fishingUntil
   if not (fishing and fishing >= now) then return false end
@@ -211,7 +212,7 @@ local function fishingCatch(now)
   if not State.fishingCaught then
     State.fishingCaught = true
     local F = NS.Farm
-    if F and F._live then F:OnFishingCatch() end
+    if F and (F._live or F._watch) then F:OnFishingCatch() end
   end
   return true
 end
@@ -281,11 +282,11 @@ end
 -- test harness never touches WoW event/hook APIs.
 
 -- Farm mode's notification (#39, farm spec §5.7): a classified window, told to the farm session only
--- while one is live (NS.Farm._live, one nil test). NS.Farm loads below this file and is reached at
+-- while one is live (NS.Farm._live) or watched for (NS.Farm._watch, LH#61): two nil tests. NS.Farm loads below this file and is reached at
 -- call time; until modules/Farm.lua exists (M4.1b) it is nil and this does nothing.
 local function notifyFarmWindow(source, n)
   local F = NS.Farm
-  if F and F._live then F:OnLootWindow(source, n) end
+  if F and (F._live or F._watch) then F:OnLootWindow(source, n) end
 end
 
 -- Stamp a classified window, open its line coverage and tell the farm session (unless `counted`).
@@ -497,7 +498,7 @@ function Attribution:OnContainerItemUse(bag, slot)
   self:Stamp(Constants.SourceType.CONTAINER, nil, Constants.Confidence.CERTAIN, "container-open",
     Constants.CONTAINER_TTL)
   local F = NS.Farm
-  if F and F._live then F:OnContainerOpened() end      -- farm mode's tally (#39, §5.7)
+  if F and (F._live or F._watch) then F:OnContainerOpened() end      -- farm mode's tally (#39, §5.7)
 end
 
 -- Deconstruct abilities turn an item into materials that arrive right when the cast SUCCEEDS (so the
@@ -649,7 +650,7 @@ function Attribution:OnQuestTurnedIn(_, questID)
   self:Stamp(Constants.SourceType.QUEST, questID and { questID = questID } or nil,
     Constants.Confidence.CERTAIN, "QUEST_TURNED_IN")
   local F = NS.Farm
-  if F and F._live then F:OnQuestTurnedIn(questID) end  -- farm mode's tally (#39, §5.7)
+  if F and (F._live or F._watch) then F:OnQuestTurnedIn(questID) end  -- farm mode's tally (#39, §5.7)
 end
 
 -- Quest reward taken. Stamped from the GetQuestReward hook (client call, runs before the server

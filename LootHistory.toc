@@ -278,6 +278,9 @@ modules\FarmKills.lua
 # above. Appends its three EVENT_ROWS at file load (core\Dispatch.lua above). Calls
 # NS.GainFeed:SetFarm and subscribes to NS.MSG.GAIN at call time only.
 modules\Farm.lua
+# LOAD-BEARING POSITION: the watcher of automatic farm sessions (LH#61); binds NS.FarmAutoRules and NS.Perf at
+# file load, so modules\FarmAutoRules.lua and core\PerfSetup.lua must be above. NS.Farm is reached at call time.
+modules\FarmAuto.lua
 # LOAD-BEARING POSITION: the instance offer (D37); binds NS.FarmModel as a file-scope upvalue at load,
 # so modules\FarmModel.lua must be above. Reaches NS.Farm, NS.Compat and NS.Sim at call time only.
 modules\FarmOffer.lua

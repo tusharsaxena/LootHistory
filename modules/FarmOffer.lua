@@ -387,7 +387,9 @@ function FO:Enable()
     self._settings = NS.NewBusTarget()
     if self._settings then
       self._settings:RegisterMessage(NS.MSG.SETTINGS_CHANGED, function(_, reason)
-        if reason == "farm" or reason == "profile" then FO:Sync() end
+        if reason ~= "farm" and reason ~= "profile" then return end
+        NS.Farm:Reconcile()   -- automatic sessions switched on or off (LH#61), here or by a profile
+        FO:Sync()
       end)
       self._settings:RegisterMessage(NS.MSG.FARM_CHANGED, function(_, reason)
         if reason == "start" or reason == "finish" then FO:Hide() end

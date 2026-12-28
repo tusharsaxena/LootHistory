@@ -62,6 +62,19 @@ test("CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no A
   with(M, { UnitIsAFK = NIL }, function() assertEqual(C().IsPlayerAFK(), nil, "absent API") end)
 end)
 
+test("CompatFarm IsResting: a boolean; false for a secret, an error or no API (LH#61)", function()
+  with(M, { IsResting = function() return true end }, function() assertEqual(C().IsResting(), true) end)
+  with(M, { IsResting = function() return false end }, function() assertEqual(C().IsResting(), false) end)
+  with(M, { IsResting = function() return nil end }, function() assertEqual(C().IsResting(), false) end)
+  with(M, { IsResting = function() error("no") end }, function() assertEqual(C().IsResting(), false, "it raised") end)
+  with(M, SECRETS, function()
+    with(M, { IsResting = function() return T.secret(true) end }, function()
+      assertEqual(C().IsResting(), false, "a secret")
+    end)
+  end)
+  with(M, { IsResting = NIL }, function() assertEqual(C().IsResting(), false, "absent API") end)
+end)
+
 test("CompatFarm QuestTitle: a plain non-empty title, else nil", function()
   local titles = { [101] = "The Ore Thief", [102] = "", [103] = 7 }
   with(M, { C_QuestLog = { GetTitleForQuestID = function(id) return titles[id] end } }, function()

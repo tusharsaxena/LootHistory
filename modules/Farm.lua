@@ -11,9 +11,11 @@ local C = NS.Constants
 -- lives, when the clock moves, what reaches it and what it tells the rest of the addon:
 --
 --   store routing      LiveStore / Store / ActiveStore / Mine / Active (§5.1)
---   registration       Reconcile: with no session open, farm holds NO registration at all; with one,
---                      its rows (`farm`, `farmUnit`), the four lifecycle events, the GAIN receiver,
---                      the Database write hook, GainFeed:SetFarm and the idle ticker (§5.1)
+--   registration       Reconcile, three states: LIVE, a session open: its rows (`farm`, `farmUnit`), the
+--                      four lifecycle events, the GAIN receiver, the Database write hook,
+--                      GainFeed:SetFarm and the idle ticker (§5.1). WATCH, none open and Start farm
+--                      sessions automatically on: GainFeed:SetFarm and modules/FarmAuto.lua's receiver
+--                      alone (LH#61). OFF, anything else: NO registration at all
 --   the edges          Start / Pause / Resume / Finish, the verbs, Suspend at PLAYER_LOGOUT, Restore
 --                      at the first stand-up, the logout intent (§5.4)
 --   the tallies        gains (NS.MSG.GAIN, bucket farmGain), costs (Database:OnWrite), loot windows,
@@ -495,21 +497,30 @@ local function applyActivity(self, s, event, at)
   return true
 end
 
--- One activity event of an open session, now: counted, an idle or AFK pause resumed, the edge sent.
-local function tally(self, s, event)
-  local now = time()
-  if not applyActivity(self, s, event, now) then return end
+local function readOpened() return { k = "opened", clock = GetTime() } end
+
+local function readQuest(questID)
+  local title = NS.Compat.QuestTitle(questID) or ("Quest " .. tostring(questID or "?"))
+  return { k = "quest", clock = GetTime(), id = questID or 0, title = title }
+end
+
+-- One activity, now: `read(a, b)` its event. An open session counts it (an idle or AFK pause resumed,
+-- the edge sent); with none, the watcher holds it (LH#61).
+local function take(self, read, a, b)
+  if self._watch then
+    if NS.FarmAuto:Listening() then NS.FarmAuto:Note(read(a, b)) end
+    return
+  end
+  local s = self:Active()
+  if not s or closedToGains(s) then return end
+  local event, now = read(a, b), time()
+  if not event or not applyActivity(self, s, event, now) then return end
   resumeOnTally(self, s, now)
   self:Changed("gain")
 end
 
 --- A classified loot window (Attribution:OnLootOpened): `n` slots of `source`.
-function Farm:CountWindow(source, n)
-  local s = self:Active()
-  if not s or closedToGains(s) then return end
-  local event = readWindow(source, n)
-  if event then tally(self, s, event) end
-end
+function Farm:CountWindow(source, n) take(self, readWindow, source, n) end
 
 --- Attribution's notification, bracketed `farmWindow` (top level: the loot-window and container
 --- paths carry no bracket of their own).
@@ -529,19 +540,10 @@ function Farm:OnFishingCatch()
 end
 
 --- A bag container opened (Attribution's container hook, after its stamp).
-function Farm:OnContainerOpened()
-  local s = self:Active()
-  if not s or closedToGains(s) then return end
-  tally(self, s, { k = "opened", clock = GetTime() })
-end
+function Farm:OnContainerOpened() take(self, readOpened) end
 
 --- A quest turned in (Attribution's QUEST_TURNED_IN): counted and logged with its title.
-function Farm:OnQuestTurnedIn(questID)
-  local s = self:Active()
-  if not s or closedToGains(s) then return end
-  local title = NS.Compat.QuestTitle(questID) or ("Quest " .. tostring(questID or "?"))
-  tally(self, s, { k = "quest", clock = GetTime(), id = questID or 0, title = title })
-end
+function Farm:OnQuestTurnedIn(questID) take(self, readQuest, questID) end
 
 -- ── zones, deaths and AFK (§5.8, EVENT_ROWS owner `Farm`) ───────────────────────────────────
 
@@ -686,6 +688,57 @@ local function refused()
   return why ~= nil
 end
 
+local function simulated() return NS.SimStores ~= nil and NS.SimStores.farm ~= nil end
+
+-- Open a session dated from `at` in `zone` and `subzone`, `marks`' fields on it: every start's one path.
+local function open(self, at, zone, subzone, marks)
+  local mine = self:Mine()
+  local s = FarmModel.New(at, mine.nextId, NS.Util.PlayerKey(), NS.Compat.PlayerClassFile(), zone, subzone)
+  for k, v in pairs(marks or {}) do s[k] = v end
+  mine.nextId = mine.nextId + 1
+  mine.active = s
+  self:Reconcile()
+  debug("start #%d in %s", s.id, s.zone ~= "" and s.zone or "?")
+  self:Changed("start")
+  return s
+end
+
+--- An automatic start (LH#61, modules/FarmAuto.lua). `info` = { kind = "loot"|"instance", at, zone,
+--- subzone, n, sec, from, instanceID }. It says nothing (FA:Announce does), and shows the panel only with
+--- Open the farm panel too on. nil with a session open, during a simulation or while stood down.
+function Farm:StartAuto(info)
+  if NS.IsStoodDown() or simulated() or self:Active() then return nil end
+  local s = open(self, info.at, info.zone, info.subzone, {
+    auto = info.kind, autoN = info.n, autoSec = info.sec, autoFrom = info.from, instanceID = info.instanceID,
+    lootZone = info.kind == "loot" and info.zone or nil,
+  })
+  if AUTO_OPTS.panel and NS.FarmPanel then NS.FarmPanel:Show() end
+  return s
+end
+
+-- One held event applied as of its own second. Answers whether it counted.
+local function replayOne(self, s, e)
+  if e.k ~= "gain" then return applyActivity(self, s, e, e.t) end
+  local counted, needs = applyGain(s, e.g, e.t)
+  if needs then enqueue(s, needs) end
+  return counted
+end
+
+--- Give the fresh session `s` what happened before it started: `events`, oldest first, each applied as of
+--- its own `t` in its own place, through the code a live one runs, idle minutes off the clock as the
+--- ticker would have taken them. Then the price pass and one FARM_CHANGED.
+function Farm:Replay(s, events)
+  local idle = farmOpt("idleMinutes")
+  for _, e in ipairs(events) do
+    local at = FarmModel.IdleAt(s, e.t, idle)
+    if at then FarmModel.Pause(s, "idle", at) end
+    FarmModel.SetZone(s, e.zone, e.t, e.subzone)
+    if replayOne(self, s, e) and s.pauseReason == "idle" then FarmModel.Resume(s, e.t) end
+  end
+  armQueued(self)
+  self:Changed("gain")
+end
+
 function Farm:Start()
   if refused() then return nil end
   local mine = self:Mine()
@@ -694,14 +747,8 @@ function Farm:Start()
     say("a farm session is already running.")
     return nil
   end
-  local now = time()
   local zone, subzone = NS.Compat.Zone()
-  local s = FarmModel.New(now, mine.nextId, NS.Util.PlayerKey(), NS.Compat.PlayerClassFile(), zone, subzone)
-  mine.nextId = mine.nextId + 1
-  mine.active = s
-  self:Reconcile()
-  debug("start #%d in %s", s.id, s.zone ~= "" and s.zone or "?")
-  self:Changed("start")
+  local s = open(self, time(), zone, subzone)
   say("farm session started.")
   -- A start inside an instance answers the instance offer for it (D37, modules/FarmOffer.lua).
   if NS.FarmOffer and NS.FarmOffer.NoteStart then NS.FarmOffer:NoteStart() end
@@ -714,6 +761,11 @@ local function noSession()
   say("no farm session is running.")
 end
 
+-- A session the player paused or resumed by hand is theirs (LH#61): no rule ends, splits or drops it.
+local function makeOwn(s)
+  if s.auto then s.owned = true end
+end
+
 -- The session-edge verbs ask the refusal line first, as Start does: the slash gate keys on the stored
 -- switch only, and during a perf-capture stand-down the session is paused `standDown` with nothing
 -- tallied, so a resume would run the clock over an untallied span and a pause would keep the stand-up
@@ -723,6 +775,7 @@ function Farm:PauseVerb()
   local s = self:Active()
   if not s then return noSession() end
   if s.pauseReason == "manual" then return say("the farm session is already paused.") end
+  makeOwn(s)
   local now = time()
   if s.runningSince then
     pause(self, s, "manual", now)
@@ -740,6 +793,7 @@ function Farm:ResumeVerb()
   local s = self:Active()
   if not s then return noSession() end
   if s.runningSince then return say("the farm session is not paused.") end
+  makeOwn(s)
   resume(self, s, time())
   say("farm session resumed.")
 end
@@ -1030,19 +1084,33 @@ local function wantGains(kinds)
   if GF and GF.SetFarm and GF._farm ~= kinds then GF:SetFarm(kinds) end
 end
 
--- Reconcile's body; `standing` false takes everything down whatever the store holds.
-local function reconcile(self, standing)
-  local open = standing and self:Active() ~= nil
-  if open and not self._live then
-    goLive(self)
-  elseif not open and self._live then
-    goDown(self)
-  end
-  wantGains(open and C.FARM.GAIN_KINDS or nil)
+-- Which registrations are due: "live" with a session open, "watch" with none and automatic sessions on
+-- (never while a simulation's store is in), else nil. `standing` false is always nil.
+local function dueState(self, standing)
+  if not standing then return nil end
+  if self:Active() then return "live" end
+  if AUTO_OPTS.enabled and not simulated() then return "watch" end
+  return nil
 end
 
---- Bring the registrations in line with the store: up while a session is open and the addon stands
---- up, down otherwise. Runs after every edge (start, finish, enable, disable, store swap).
+-- Reconcile's body; `standing` false takes everything down whatever the store holds.
+local function reconcile(self, standing)
+  local state = dueState(self, standing)
+  if state == "live" and not self._live then
+    goLive(self)
+  elseif state ~= "live" and self._live then
+    goDown(self)
+  end
+  -- Automatic sessions turned off (or another profile without them): an open one stays, as the player's.
+  if state == "live" and not AUTO_OPTS.enabled and not simulated() then makeOwn(self:Active()) end
+  self._watch = state == "watch" or nil
+  wantGains(state and C.FARM.GAIN_KINDS or nil)
+  NS.FarmAuto:Sync()
+end
+
+--- Bring the registrations in line with the store and the settings: live while a session is open, the
+--- watcher alone while none is and automatic sessions are on, nothing otherwise or while the addon stands
+--- down. Runs after every edge (start, finish, enable, disable, store swap) and every farm setting.
 function Farm:Reconcile()
   reconcile(self, not NS.IsStoodDown())
 end

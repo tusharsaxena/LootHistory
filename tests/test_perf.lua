@@ -70,6 +70,16 @@ local function exercise()
       NS.Farm:OnXPLine("Kobold Miner dies, you gain 45 experience.")   -- LH-FK: farmKill
     end)
     if NS.Farm:Active() then NS.Farm:Finish("manual", os.time()) end
+    -- The watcher of automatic sessions (LH#61): one gain with none open.
+    local farmSet = NS.db.profile.settings.farm
+    local savedAuto = farmSet.auto
+    farmSet.auto = { enabled = true }
+    NS.Farm:Reconcile()
+    local held = NS.GainFeed:Begin("GOLD")
+    held.qty, held.source = 5, "VENDOR"
+    NS.GainFeed:SendChat(held)
+    farmSet.auto = savedAuto
+    NS.Farm:Reconcile()
     NS.GainFeed:ResetState()
     g.farm = savedFarm
     if not fok then error(ferr, 0) end
@@ -81,7 +91,7 @@ end
 
 test("perf: the buckets are declared in report order", function()
   assertEqual(table.concat(NS.Perf.BUCKET_ORDER, ","), "lootLine,currencyLine,moneyLine,spellCast,ledgerEvent,tooltipBlock,repEvent,appearanceEvent,"
-    .. "gainSend,toastPaint,xpEvent,skillScan,farmGain,farmWindow,farmKill")
+    .. "gainSend,toastPaint,xpEvent,skillScan,farmGain,farmWindow,farmKill,farmAuto")
 end)
 
 test("perf: every declared bucket is reached by a real bracket", function()

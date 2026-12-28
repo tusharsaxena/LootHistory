@@ -8,9 +8,12 @@
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
-local test, assertEqual, assertTrue, assertNil = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertNil
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+  T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 
-local F, GF, C = NS.Farm, NS.GainFeed, NS.Constants
+local F, FA, FM, GF, C = NS.Farm, NS.FarmAuto, NS.FarmModel, NS.GainFeed, NS.Constants
+local AUTO = "settings.farm.auto."
+local LINEN = 2589
 local T0 = 1795000000
 local clock = { t = T0 }
 
@@ -23,23 +26,60 @@ local function with(t, fields, fn)
   if not ok then error(err, 0) end
 end
 
---- Run `body()` on scratch stores with time() at T0 and chat quiet, then close whatever is open and put
---- every store and session flag back.
-local function world(body)
-  local g, cf = NS.db.global, M.DEFAULT_CHAT_FRAME
-  local saved = { g.farm, g.history, g.daily, cf.AddMessage, F._containerAt }
-  g.farm, g.history, g.daily, cf.AddMessage = {}, {}, {}, function() end
-  clock.t = T0
+-- Where the player is: { zone, subzone, instance = {id, name, kind}|nil, resting }.
+local place
+
+local PLANTED = {
+  time = function() return clock.t end,
+  GetRealZoneText = function() return place.zone end,
+  GetZoneText = function() return place.zone end,
+  GetSubZoneText = function() return place.subzone or "" end,
+  GetMinimapZoneText = function() return place.subzone or "" end,
+  IsResting = function() return place.resting == true end,
+  IsInInstance = function()
+    local i = place.instance
+    if not i then return false, "none" end
+    return true, i.kind
+  end,
+  GetInstanceInfo = function()
+    local i = place.instance
+    if not i then return "Kalimdor", "none", 0, "", 0, 0, false, 1 end
+    return i.name, i.kind, 1, "Normal", 5, 0, false, i.id
+  end,
+  GetItemInfo = function() return nil end,
+}
+
+local function set(leaf, v) NS.Schema:Set(AUTO .. leaf, v) end
+
+--- Run `body(said)` outdoors in Felwood on scratch stores with time() at T0, automatic sessions on
+--- (`off` true: as they ship) and every chat line, its prefix stripped, in `said`; then close whatever is
+--- open and put every store, setting and session flag back.
+local function world(body, off)
+  local g, cf, farm = NS.db.global, M.DEFAULT_CHAT_FRAME, NS.db.profile.settings.farm
+  local saved = { g.farm, g.history, g.daily, cf.AddMessage, F._containerAt, farm.auto, M.__now }
+  local said = {}
+  g.farm, g.history, g.daily = {}, {}, {}
+  farm.auto = {}
+  for k, v in pairs(saved[6] or {}) do farm.auto[k] = v end
+  cf.AddMessage = function(_, line)
+    said[#said + 1] = tostring(line):gsub("^" .. NS.PREFIX:gsub("%p", "%%%0") .. " ", "")
+  end
+  clock.t, place = T0, { zone = "Felwood", subzone = "" }
   local ok, err
-  with(M, { time = function() return clock.t end }, function()
-    ok, err = pcall(body)
+  with(M, PLANTED, function()
+    ok, err = pcall(function()
+      if not off then set("enabled", true) end
+      body(said)
+    end)
     NS.SimStores.farm = nil
     if F:Active() then F:Finish("manual", clock.t) end
+    farm.auto = saved[6]
     F:Reconcile()
     NS.FarmPanel:Hide()
   end)
   GF:ResetState()
-  g.farm, g.history, g.daily, cf.AddMessage, F._containerAt = saved[1], saved[2], saved[3], saved[4], saved[5]
+  g.farm, g.history, g.daily, cf.AddMessage, F._containerAt, M.__now =
+    saved[1], saved[2], saved[3], saved[4], saved[5], saved[7]
   if not ok then error(err, 0) end
 end
 
@@ -79,5 +119,343 @@ test("Farm auto: the gain feed hears the farm set once per change, the stand-dow
     assertNil(F._live); assertNil(GF._farm)
     assertEqual(setFarmCalls(function() F:Enable() end), "all")
     assertTrue(F._live == true)
+  end, true)
+end)
+
+test("Farm auto: watching, starting and finishing keep the one farm set; off drops it", function()
+  world(function()
+    assertTrue(F._watch == true and GF._farm == C.FARM.GAIN_KINDS, "watching holds the farm set")
+    assertEqual(setFarmCalls(function()
+      F:Start(); F:Finish("manual", clock.t); F:Start(); F:Finish("manual", clock.t)
+    end), "", "watch, live, watch, live, watch: the set never changes")
+    assertTrue(F._watch == true)
+    assertEqual(setFarmCalls(function() set("enabled", false) end), "none")
+    assertNil(F._watch)
+  end)
+end)
+
+-- ── the senders and the script's steps ───────────────────────────────────────────────────────
+
+local function sendItem(id, qty, source)
+  local g = GF:Begin("ITEM")
+  g.id, g.link, g.qty, g.quality, g.source = id, "|cffffffff|Hitem:" .. id .. "::::|h[Thing " .. id .. "]|h|r",
+    qty, 1, source
+  g.record = { vendorPrice = 13 }
+  GF:SendChat(g)
+end
+
+local function sendGold(copper, source)
+  local g = GF:Begin("GOLD")
+  g.qty, g.name, g.source = copper, "Gold", source
+  GF:SendChat(g)
+end
+
+local function sendXP(qty)
+  local g = GF:Begin("XP")
+  g.qty, g.source = qty, "KILL"
+  GF:SendEvent(g)
+end
+
+--- One loot at `at`: two Linen Cloth under `source` (a kill by default).
+local function loot(at, source)
+  clock.t = at
+  sendItem(LINEN, 2, source or "KILL")
+end
+
+local function corpse(n) return ("Creature-0-1-2-3-%d-%010X"):format(1000 + n, n) end
+
+--- A kill window of one slot at the clock's second: LINEN from each corpse numbered.
+local function killWindow(...)
+  local out = {}
+  for _, n in ipairs({ ... }) do out[#out + 1] = corpse(n); out[#out + 1] = 2 end
+  with(M, { GetNumLootItems = function() return 1 end,
+            GetLootSourceInfo = function(slot) if slot == 1 then return unpack(out) end end,
+            GetLootSlotType = function() return 1 end,
+            GetLootSlotLink = function() return "|Hitem:" .. LINEN .. "::::|h[Linen Cloth]|h" end },
+    function() NS.Attribution:OnLootOpened() end)
+  NS.Attribution:ResetContexts()
+end
+
+local function windowOf(source) F:OnLootWindow(source, 1) end
+
+--- The GAIN receivers of the session and of the watcher that are up.
+local function farmReceivers()
+  local n = 0
+  for _, r in ipairs(M.__registrations()) do
+    if r.kind == "message" and r.event == NS.MSG.GAIN and (r.target == F.__ev or r.target == FA.__ev) then n = n + 1 end
+  end
+  return n
+end
+
+local function heldCounts()
+  local events, loots = FA:Held()
+  return #events, #loots
+end
+
+--- `v` as text, keys sorted, so two sessions compare whole.
+local function show(v)
+  if type(v) ~= "table" then return tostring(v) end
+  local keys, out = {}, {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. show(v[k]) end
+  return "{" .. table.concat(out, ",") .. "}"
+end
+
+-- ── the start ────────────────────────────────────────────────────────────────────────────────
+
+test("Farm auto: off registers nothing, and three loots start nothing", function()
+  world(function(said)
+    assertNil(GF._farm); assertFalse(F._watch == true); assertEqual(farmReceivers(), 0)
+    killWindow(1)
+    loot(T0); loot(T0 + 60); loot(T0 + 120)
+    assertNil(F:Active()); assertEqual(#said, 0)
+    assertEqual(table.concat({ heldCounts() }, ","), "0,0")
+    set("enabled", true)
+    assertEqual(farmReceivers(), 1, "ticked, the watcher's receiver comes up at once")
+    set("enabled", false)
+    assertEqual(farmReceivers(), 0)
+  end, true)
+end)
+
+test("Farm auto: the third loot starts a session dated from the first, with all three in it", function()
+  -- red under: a start dated from the third loot, or Farm's own receiver hearing the third gain again.
+  world(function(said)
+    loot(T0); loot(T0 + 60)
+    assertNil(F:Active())
+    loot(T0 + 120)
+    local s = F:Active()
+    assertEqual(s.startedAt, T0); assertEqual(s.items[LINEN].qty, 6, "the third counted once")
+    assertEqual(s.auto, "loot"); assertEqual(s.autoN, 3); assertEqual(s.autoSec, 120)
+    assertEqual(s.lootZone, s.zone); assertEqual(s.zone, "Felwood")
+    assertEqual(s.lastGainAt, T0 + 120); assertEqual(FM.Elapsed(s, clock.t), 120)
+    assertEqual(farmReceivers(), 1, "the session's receiver took the watcher's place")
+    assertNil(F._watch); assertEqual(table.concat({ heldCounts() }, ","), "0,0")
+    assertEqual(table.concat(said, " | "), "farm session started in Felwood.")
+    assertFalse(NS.FarmPanel:IsShown(), "the panel stays closed")
+    loot(T0 + 130)
+    assertEqual(s.items[LINEN].qty, 8, "and the live session counts on")
+  end)
+end)
+
+test("Farm auto: Say it in chat off is silent; Open the farm panel too shows the panel", function()
+  world(function(said)
+    set("chat", false); set("panel", true)
+    loot(T0); loot(T0 + 1); loot(T0 + 2)
+    assertTrue(F:Active() ~= nil); assertEqual(#said, 0); assertTrue(NS.FarmPanel:IsShown())
+  end)
+end)
+
+test("Farm auto: the session is dated from the first loot's window, ten seconds back at most", function()
+  for _, case in ipairs({ { 10, 0 }, { 11, 11 } }) do
+    world(function()
+      windowOf("KILL")
+      loot(T0 + case[1]); loot(T0 + 60); loot(T0 + 90)
+      assertEqual(F:Active().startedAt, T0 + case[2], case[1] .. " s after the window")
+    end)
+  end
+end)
+
+test("Farm auto: a replayed start equals one made by hand at the first window", function()
+  -- red under: any count the live path makes and the replay does not (or makes at the wrong second).
+  local function script()
+    killWindow(1, 2)
+    loot(T0 + 1); sendGold(12345, "KILL"); sendXP(90)
+    clock.t = T0 + 30
+    windowOf("GATHERING"); sendItem(765, 1, "GATHERING")
+    clock.t = T0 + 50
+    F:OnContainerOpened()
+    with(M, { GetLootSourceInfo = function() return "Item-0-0-0-0-0-0000000001", 1 end }, function() windowOf("CONTAINER") end)
+    sendItem(4306, 1, "CONTAINER")
+    clock.t = T0 + 55
+    F:OnQuestTurnedIn(77)
+    clock.t = T0 + 70
+    killWindow(3); loot(T0 + 70)
+    clock.t = T0 + 100
+    F:OnFishingCatch(); sendItem(6291, 1, "FISHING")
+  end
+  local function run(byHand)
+    local out
+    world(function()
+      if byHand then set("enabled", false); F:Start() else set("loots", 4) end
+      script()
+      local s = F:Active()
+      assertTrue(s ~= nil, byHand and "by hand" or "the watcher started one")
+      assertEqual(s.auto, not byHand and "loot" or nil)
+      assertTrue(F:Finish("manual", T0 + 300) == s)
+      out = {}
+      for _, k in ipairs({ "startedAt", "endedAt", "items", "money", "activity", "kills", "killPlaces", "zoneSec",
+                           "subSec", "totals", "activeSec", "log" }) do out[#out + 1] = k .. " " .. show(s[k]) end
+    end)
+    return out
+  end
+  local hand, auto = run(true), run(false)
+  for i, line in ipairs(hand) do assertEqual(auto[i], line) end
+  assertTrue(hand[5]:find("containers=1", 1, true) and hand[5]:find("mobs=3", 1, true)
+    and hand[5]:find("fish=1", 1, true) and hand[5]:find("nodes=1", 1, true) and true or false, hand[5])
+end)
+
+test("Farm auto: idle minutes between the loots come off a replayed clock as the ticker takes them", function()
+  world(function()
+    set("within", 30)
+    loot(T0); loot(T0 + 600); loot(T0 + 660)
+    local s = F:Active()
+    assertEqual(s.startedAt, T0); assertEqual(FM.Elapsed(s, clock.t), 60, "ten idle minutes off")
+    assertTrue(s.runningSince ~= nil)
+  end)
+end)
+
+test("Farm auto: experience, reputation and a skill-up are no loot, and are in the session that starts", function()
+  world(function()
+    for i = 0, 5 do clock.t = T0 + i * 5; sendXP(10) end
+    assertNil(F:Active(), "six kills nobody looted")
+    loot(T0 + 30); loot(T0 + 31); sendXP(7); loot(T0 + 32)
+    assertEqual(F:Active().activity.xp, 7, "only what followed the first loot")
+  end)
+end)
+
+-- ── where it never starts ────────────────────────────────────────────────────────────────────
+
+test("Farm auto: never while resting, in an instance, in a simulation, with kinds unticked or from no loot", function()
+  local cases = {
+    { "resting", function() place.resting = true end },
+    { "in an instance", function() place.instance = { id = 2290, name = "The Rookery", kind = "party" } end },
+    { "kills unticked", function() set("kills", false) end },
+    { "containers", function() end, "CONTAINER" },
+    { "mail", function() end, "MAIL" },
+    { "a simulation", function() NS.SimStores.farm = {}; F:OnStoreSwapped() end },
+  }
+  for _, case in ipairs(cases) do
+    world(function()
+      case[2]()
+      for i = 0, 4 do loot(T0 + i * 10, case[3]) end
+      assertNil(F:Active(), case[1])
+    end)
+  end
+end)
+
+test("Farm auto: a rest area and an instance empty what was held", function()
+  world(function()
+    loot(T0); loot(T0 + 10)
+    place.resting = true
+    loot(T0 + 20)
+    place.resting = nil
+    loot(T0 + 30); loot(T0 + 40)
+    assertNil(F:Active(), "the count started over")
+    loot(T0 + 50)
+    assertEqual(F:Active().startedAt, T0 + 30)
+  end)
+end)
+
+test("Farm auto: a session of the player's own is left as it is", function()
+  world(function()
+    local s = F:Start()
+    loot(T0); loot(T0 + 10); loot(T0 + 20)
+    assertTrue(F:Active() == s); assertNil(s.auto)
+    F:PauseVerb(); F:ResumeVerb()
+    assertNil(s.owned, "a hand pause marks only an automatic one")
+  end)
+end)
+
+-- ── ownership ────────────────────────────────────────────────────────────────────────────────
+
+test("Farm auto: a pause or a resume by hand, or the switch turned off, makes the session the player's", function()
+  local acts = {
+    pause = function() F:PauseVerb() end,
+    resume = function(s) FM.Pause(s, "idle", clock.t); F:ResumeVerb() end,
+    off = function() set("enabled", false) end,
+  }
+  for name, act in pairs(acts) do
+    world(function()
+      loot(T0); loot(T0 + 1); loot(T0 + 2)
+      local s = F:Active()
+      F:Reconcile()
+      assertNil(s.owned)
+      act(s)
+      assertEqual(s.owned, true, name); assertEqual(s.auto, "loot", "the mark stays")
+      assertTrue(F:Active() == s, "and it stays open")
+    end)
+  end
+end)
+
+-- ── the buffer ───────────────────────────────────────────────────────────────────────────────
+
+test("Farm auto: the buffer keeps the newest 200 events, copies of the feed's one payload", function()
+  world(function()
+    set("loots", 20)
+    for i = 1, 250 do sendItem(3000 + i, 1, "KILL") end
+    local events, loots = FA:Held()
+    assertEqual(#events, C.FARM.AUTO_EVENTS); assertEqual(#loots, 1, "one second is one loot")
+    assertEqual(events[1].g.id, 3051); assertEqual(events[200].g.id, 3250)
+    assertEqual(events[200].g.record.vendorPrice, 13, "the row it came with")
+  end)
+end)
+
+test("Farm auto: what is older than the first loot left in the window goes", function()
+  world(function()
+    F:OnQuestTurnedIn(1)
+    clock.t = T0 + 11
+    F:OnQuestTurnedIn(2)
+    assertEqual(heldCounts(), 1, "with no loot, a loot window's lead is all that is kept")
+    loot(T0 + 20); loot(T0 + 200)
+    assertEqual(table.concat({ heldCounts() }, ","), "2,2", "dated from the first loot, the quest is before it")
+    loot(T0 + 400)
+    assertEqual(table.concat({ heldCounts() }, ","), "2,2", "the first loot left the window, its gain with it")
+  end)
+end)
+
+test("Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on", function()
+  for _, split in ipairs({ true, false }) do
+    world(function()
+      set("split", split)
+      loot(T0)
+      place.zone = "Winterspring"
+      clock.t = T0 + 58
+      killWindow(5)
+      loot(T0 + 60); loot(T0 + 120)
+      local s = F:Active()
+      if split then
+        assertNil(s, "one loot in Felwood, two in Winterspring")
+        loot(T0 + 180)
+        s = F:Active()
+        assertEqual(s.startedAt, T0 + 58, "from its window there"); assertEqual(s.zone, "Winterspring")
+        assertEqual(table.concat(s.zoneOrder, ","), "Winterspring")
+      else
+        assertEqual(table.concat(s.zoneOrder, ","), "Felwood,Winterspring")
+        assertEqual(s.startedAt, T0); assertEqual(s.zone, "Winterspring")
+        assertEqual(s.zoneSec.Felwood, 58); assertEqual(s.lootZone, "Winterspring")
+      end
+    end)
+  end
+end)
+
+test("Farm auto: an unread zone neither starts the count over nor stops a start", function()
+  world(function(said)
+    place.zone = ""
+    loot(T0)
+    place.zone = "Felwood"
+    loot(T0 + 1)
+    place.zone = ""
+    loot(T0 + 2)
+    assertEqual(F:Active().startedAt, T0)
+    assertEqual(said[1], "farm session started in Felwood.")
+  end)
+end)
+
+test("Farm auto: a stand-down and a simulation drop what was held; the watcher comes back empty", function()
+  world(function()
+    local function swap(on) NS.SimStores.farm = on and {} or nil; F:OnStoreSwapped() end
+    local downs = {
+      { function() NS.Lifecycle:Hold(NS.HOLD_PERF) end, function() NS.Lifecycle:Release(NS.HOLD_PERF) end },
+      { function() swap(true) end, function() swap(false) end },
+    }
+    for i, d in ipairs(downs) do
+      loot(T0 + i * 400); loot(T0 + i * 400 + 1)
+      d[1]()
+      assertNil(F._watch); assertNil(GF._farm); assertEqual(farmReceivers(), 0)
+      d[2]()
+      assertTrue(F._watch == true); assertEqual(farmReceivers(), 1)
+      assertEqual(table.concat({ heldCounts() }, ","), "0,0")
+    end
   end)
 end)

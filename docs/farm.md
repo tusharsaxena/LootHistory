@@ -12,8 +12,9 @@ and test mode do with it.
 |---|---|
 | `modules/FarmModel.lua` | Pure: every rule over a session table (the clock, the tallies, the packed log, totals, rates, trims, best per zone, the activity lines, the formatters). No client call, no bus. |
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
+| `modules/FarmAuto.lua` | The watcher of automatic sessions (LH#61): what happened before a start, the start itself and what the player is told ([Automatic sessions](#automatic-sessions-lh61)). |
 | `modules/FarmOffer.lua` | The instance offer (D37): the Ka0s window that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
-| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs` (with each corpse's quantity), `LootSlotInfo`, `UnitGUIDName`, `XPGainFormats`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
+| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs` (with each corpse's quantity), `LootSlotInfo`, `UnitGUIDName`, `XPGainFormats`, `IsPlayerAFK`, `IsResting`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`). |
@@ -50,10 +51,19 @@ lists read: test mode's `NS.State.testFarm` while its farm part is on, else `Sto
 read-only (`Store()[me].active`); only `Farm:Mine()` creates a character's entry, so a read never
 writes saved data.
 
-**Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
-the farm session holds no registration at all: no row, event, message, hook or timer, and
-`NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
-follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the seven event
+**Registration follows the store and one switch.** `Farm:Reconcile()` runs after every edge and every
+farm setting, and is the one caller of `GainFeed:SetFarm`, only when the set changes. Three states:
+
+- **off**, no session open and **Start farm sessions automatically** off (as it ships), a simulation
+  with no session of its own, or the addon standing down: no registration at all, no row, event, message, hook or timer, and
+  `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
+  follow its switches instead: [below](#the-instance-offer-d37));
+- **watch** (`Farm._watch`), none open and that switch on (LH#61): the gain feed's farm set and one
+  `Ka0s_LootHistory_Gain` receiver, `NS.FarmAuto`'s ([Automatic sessions](#automatic-sessions-lh61)).
+  No event row, hook or timer;
+- **live** (`Farm._live`), a session open.
+
+Going live, `goLive` registers the seven event
 rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80),
 `PLAYER_DEAD`, and LH-FK's `CHAT_MSG_COMBAT_XP_GAIN` and `PLAYER_TARGET_CHANGED` ([Kills](#kills-lh-fk)) on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
@@ -156,6 +166,33 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   `FarmOffer:Disable`) or during a simulation (a walk-out still hides a shown offer then, so its
   accept never writes to the simulation's store). Nothing protected is touched, so combat does not gate it.
 
+## Automatic sessions (LH#61)
+
+With **Start farm sessions automatically** on (Settings > Farm > Auto start; off as it ships) and no
+session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRules.lua` holds the rules.
+
+- **A loot** is one or more items, money or currencies gained in the same second from a kill (a Mythic+
+  chest too), gathering or fishing, its kind ticked. Containers, quests, vendors, mail and rolls are no
+  loot, and neither is a kill's experience or reputation: nobody has to loot for those.
+- **The start.** **Loots before starting** (3) of them **Within** (5) minutes open a session dated from
+  the first one, or from its loot window when that opened up to `C.FARM.AUTO_LEAD` (10) seconds before
+  it. Chat says `farm session started in Felwood.` (**Say it in chat**), and the panel opens only with
+  **Open the farm panel too**.
+- **Nothing before it is lost.** While watching, every gain, loot window, windowless catch, opened
+  container and turned-in quest since the first loot still in the window is held with its second and its
+  place (`FarmAuto.Held`), the newest `C.FARM.AUTO_EVENTS` (200) of them, in memory only.
+  `Farm:Replay` then applies each as of its own second through the code a live session runs: the counts,
+  the kills, the zones, the idle minutes that a ticker would have taken off. The gain that completed the
+  start is one of the held ones; Farm's own receiver, added during that send, does not hear it.
+- **Not held:** deaths, costs and experience lines. The session's experience total counts from the first
+  loot, but the Kills tab shows no XP for the kills before the start.
+- **Where not.** A rest area (`Compat.IsResting`) and any instance start nothing by loot and empty what
+  was held, and so do a session started by hand, a stand-down and a simulation. With **New session in
+  each zone** on, a loot in another zone than the last starts the count over.
+- **Whose it is.** The session carries `auto`, `autoN` and `autoSec` ([schema.md](schema.md#the-farm-store)).
+  Pausing or resuming it by hand, or turning automatic sessions off while it is open, makes it the
+  player's (`owned`): it stays open and no rule ends, splits or drops it from then on.
+
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
@@ -237,7 +274,8 @@ before the totals snapshot. AH value falls back to the vendor price for an item 
 
 **Activity from loot windows, containers and quests.** Attribution owns `LOOT_OPENED` and
 `QUEST_TURNED_IN`, so it tells the farm session directly, after it classifies the window and only
-while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
+while `NS.Farm._live` or `NS.Farm._watch` is set ([data-flow.md](data-flow.md)). Each is read into a plain
+event first and applied after, so an automatic start can apply it later (LH#61):
 
 - a fishing window counts a fish, and a gathering window (a node inside a Herb Gathering or Mining
   cast's `C.GATHERING_TTL`, ruling F1) a node, one per window, so each tap of a multi-tap node counts;
@@ -686,6 +724,6 @@ samples with it.
   [tooltip-placement.md](tooltip-placement.md) and [browser.md](browser.md) for the Farm tab.
 - The `/lh farm` verb and the key bindings: [slash-dispatch.md](slash-dispatch.md),
   [ARCHITECTURE.md](ARCHITECTURE.md#key-bindings).
-- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain`, `farmWindow` and `farmKill`:
+- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain`, `farmWindow`, `farmKill` and `farmAuto`:
   [performance.md](performance.md). The event census: [combat-path-sweep.md](combat-path-sweep.md).
 - The in-game checks: [smoke-tests.md](smoke-tests.md#farm-mode).

@@ -31,7 +31,7 @@ local REQ_KEYS = {
   -- The gain feed's progress reads (#38, toast spec §12).
   "PlayerXP", "ProfessionSkills", "ListSkillLines", "CurrencyCap",
   -- The farm session's reads (#39, farm spec §11.6).
-  "LootSourceGUIDs", "IsPlayerAFK", "QuestTitle",
+  "LootSourceGUIDs", "IsPlayerAFK", "IsResting", "QuestTitle",
   -- The Kills tab's reads (LH-FK; test-sim 2026-12-14 TS-2).
   "LootSlotInfo", "UnitGUIDName",
 }
@@ -261,7 +261,7 @@ local WORLD_ANSWERS = {
   ProfessionSkills = '{1={186={max=75,name="Mining",rank=7}},n=1}',
   ListSkillLines = '{1={186={max=75,name="Mining",rank=7}},n=1}',
   CurrencyCap = "{1=5,2=100,4=false,n=4}",
-  LootSourceGUIDs = "{1=1,n=1}", IsPlayerAFK = "{1=false,n=1}", QuestTitle = '{1="Q",n=1}',
+  LootSourceGUIDs = "{1=1,n=1}", IsPlayerAFK = "{1=false,n=1}", IsResting = "{1=false,n=1}", QuestTitle = '{1="Q",n=1}',
   LootSlotInfo = '{1="item",2=210796,n=2}',
   UnitGUIDName = '{1="Creature-0-3767-2552-11111-1234-0000ABCDEF",2="Kobold",n=2}',
 }

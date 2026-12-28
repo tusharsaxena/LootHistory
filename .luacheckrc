@@ -83,7 +83,7 @@ read_globals = {
   "UnitXP", "UnitXPMax", "UnitLevel", "IsXPUserDisabled", "GetXPExhaustion", "GetMaxPlayerLevel", "GetProfessions", "GetProfessionInfo",
   "C_SkillInfo", "C_MountJournal", "HandleModifiedItemClick", "AlertFrame", "PlaySoundFile",
   -- core/CompatFarm.lua's farm-session reads only (#39, farm spec §11.6; tests/test_compat_routing.lua)
-  "UnitIsAFK", "C_QuestLog", "C_UI", "GetInstanceInfo",
+  "UnitIsAFK", "IsResting", "C_QuestLog", "C_UI", "GetInstanceInfo",
 }
 globals = {
   "LootHistoryDB",     -- the SavedVariables write target

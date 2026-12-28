@@ -360,10 +360,11 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (13)
+### test_compat_farm.lua (14)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
+- CompatFarm IsResting: a boolean; false for a secret, an error or no API (LH#61)
 - CompatFarm QuestTitle: a plain non-empty title, else nil
 - CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
@@ -3350,10 +3351,27 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (2)
+### test_farm_auto.lua (19)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
+- Farm auto: watching, starting and finishing keep the one farm set; off drops it
+- Farm auto: off registers nothing, and three loots start nothing
+- Farm auto: the third loot starts a session dated from the first, with all three in it
+- Farm auto: Say it in chat off is silent; Open the farm panel too shows the panel
+- Farm auto: the session is dated from the first loot's window, ten seconds back at most
+- Farm auto: a replayed start equals one made by hand at the first window
+- Farm auto: idle minutes between the loots come off a replayed clock as the ticker takes them
+- Farm auto: experience, reputation and a skill-up are no loot, and are in the session that starts
+- Farm auto: never while resting, in an instance, in a simulation, with kinds unticked or from no loot
+- Farm auto: a rest area and an instance empty what was held
+- Farm auto: a session of the player's own is left as it is
+- Farm auto: a pause or a resume by hand, or the switch turned off, makes the session the player's
+- Farm auto: the buffer keeps the newest 200 events, copies of the feed's one payload
+- Farm auto: what is older than the first loot left in the window goes
+- Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on
+- Farm auto: an unread zone neither starts the count over nor stops a start
+- Farm auto: a stand-down and a simulation drop what was held; the watcher comes back empty
 
 ### test_farm_panel.lua (46)
 
@@ -4382,7 +4400,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 13 |
+| test_compat_farm.lua | 14 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 14 |
@@ -4491,7 +4509,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 21 |
-| test_farm_auto.lua | 2 |
+| test_farm_auto.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4535,4 +4553,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3858** |
+| **Total** | **3876** |

@@ -1,7 +1,7 @@
 local _, NS = ...
 -- core/CompatFarm.lua — the farm session's client reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): every source GUID of a loot slot,
--- the player's AFK flag, a quest's title, the instance the player is in (D37), the coin markup the
+-- the player's AFK flag, whether they rest, a quest's title, the instance the player is in (D37), the coin markup the
 -- whole addon draws money with (F7, LH-02: CoinMarkup, CoinIcon), and the logout-family hook
 -- installer. Its own file so
 -- core/Compat.lua and its split siblings stay under their layout-§1 re-check; the rules are
@@ -104,6 +104,15 @@ function Compat.IsPlayerAFK()
   local afk = UnitIsAFK("player")
   if Compat.IsSecret(afk) or type(afk) ~= "boolean" then return nil end
   return afk
+end
+
+--- IsResting() as a plain boolean: whether the player is in a rest area (LH#61, where no farm session
+--- starts by itself). false when the API is absent, raises or answers a secret.
+function Compat.IsResting()
+  if type(IsResting) ~= "function" then return false end
+  local ok, resting = pcall(IsResting)
+  if not ok or Compat.IsSecret(resting) then return false end
+  return resting and true or false
 end
 
 --- C_QuestLog.GetTitleForQuestID(questID) when it is a plain non-empty string, else nil (both
