@@ -140,7 +140,7 @@ function Attribution:HookGuildBankFrame()
   return true
 end
 
--- The thirteen outbound hooks (core/Dispatch.lua's HOOK_ROWS), appended at FILE LOAD after
+-- The fourteen outbound hooks (core/Dispatch.lua's HOOK_ROWS), appended at FILE LOAD after
 -- Attribution's five, so BuyMerchantItem runs StampVendor first and StampOut BUY second. Installed
 -- ONCE per session (hooksecurefunc has no un-hook); each body gates on the latch. The two C_*
 -- tables are read at install time, as before.
@@ -156,6 +156,10 @@ hookRow("DeleteCursorItem", function()
 end)
 hookRow("SendMail", function(recipient) Attribution:OnSendMail(recipient) end)
 hookRow("TakeInboxMoney", function(index) Attribution:OnTakeInboxMoney(index) end)
+-- The taxi scope is closed again before the fare leaves the purse, so the fare is stamped at the click.
+hookRow("TakeTaxiNode", function()
+  Attribution:StampOut("TRAVEL", { kinds = { GOLD = true }, dirs = { OUT = true }, ttl = 5 }, "TakeTaxiNode")
+end)
 local AH = { tbl = function() return C_AuctionHouse end }
 hookRow("PostItem", function(loc, _, qty) Attribution:OnPost(loc, qty) end, AH)
 hookRow("PostCommodity", function(loc, _, qty) Attribution:OnPost(loc, qty) end, AH)

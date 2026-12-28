@@ -597,6 +597,7 @@ The timeline ledger (spec `docs/superpowers/specs/2026-10-06-timeline-ledger-des
 db.global.holdings = {            -- one writer: NS.Reconciler, through the NS.Holdings Apply* calls
   ["Samplehunter-Samplerealm"] = {         -- NS.Util.PlayerKey(); the Warband is the literal key "§warband"
     meta    = { genesis = <ts>, lastSeen = <ts>, partial = <bool>, completeAt = <ts|nil>, classFile = "MAGE",
+                faction = "Alliance",                  -- or "Horde" / "Neutral"; a character's, refreshed at each login
                 bankSlots = { [bagID] = <slots> } },   -- a character's, from its last ready bank read
     scanned = { bags = <ts>, equipped = <ts>, bank = <ts>, money = <ts>, currency = <ts> },
     items   = { [itemID] = { bags = 12, bank = 40 } },   -- count per container (bags / equipped / bank / mail / auctions / tabs)

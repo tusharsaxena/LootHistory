@@ -31,6 +31,9 @@ local DEBOUNCE = 0.35
 -- had slots may still answer 0 as "loading". Past it the 0 is believed (a bag taken out of a bank
 -- socket while nothing was watching), so the guard can never leave the bank unread for good.
 R.READY_WAIT = 5
+-- How long the warband's gold must keep answering 0 over a stored balance before the 0 is believed
+-- (R:TrustWarbandMoney): it outlasts the gap at login where the client answers 0 for any balance.
+R.WARBAND_ZERO_WAIT = 5
 
 R.dirty, R.readable = {}, {}
 
@@ -297,6 +300,62 @@ local function readContainer(snap, me, spec)
   s.bankSlots = sizes
 end
 
+-- Look at the warband's gold again once the wait is over. Its own handle, so ResetState puts out
+-- exactly this fuse; `true` only while it is being armed, as in ScheduleRecheck. Armed only from
+-- inside Flush, so a deferral that runs straight through sees `_flushing` and cannot recurse.
+local function scheduleWarbandCheck(self)
+  if self._warbandCheck then return end
+  self._warbandCheck = true
+  local h = NS.After(R.WARBAND_ZERO_WAIT, function()
+    self._warbandCheck = nil
+    if self._flushing then return end
+    self:MarkDirty("warbandMoney"); self:Flush()
+  end)
+  self._warbandCheck = h
+end
+
+-- A holder's stored gold, nil before its first read.
+local function storedMoney(holder)
+  local e = NS.Holdings:Get(holder)
+  if not (e and e.scanned.money) then return nil end
+  return e.money or 0
+end
+
+-- Whether the purse rose by at least the `held` copper that left the warband (a withdrawal).
+local function purseExplains(held, purseNow, me)
+  local before = storedMoney(me)
+  return held ~= nil and purseNow ~= nil and before ~= nil and purseNow - before >= held
+end
+
+--- Whether this warband gold reading may be stored. The client answers 0 for a moment at login and
+--- after a loading screen, whatever the balance, so a 0 where a balance is stored, or where nothing
+--- is stored yet, is believed only when this scan's purse (`purseNow`, nil when it was not read) rose
+--- by at least the stored balance (a withdrawal), or when a reading WARBAND_ZERO_WAIT seconds after
+--- the first 0 agrees. Any other 0 is skipped and read again. A reading above 0 clears the doubt.
+function R:TrustWarbandMoney(v, purseNow, me)
+  local held = storedMoney(WARBAND)
+  if v ~= 0 or held == 0 then self._warbandZeroAt = nil; return true end
+  if purseExplains(held, purseNow, me) then return true end
+  local now = GetTime()
+  if self._warbandZeroAt and now - self._warbandZeroAt >= R.WARBAND_ZERO_WAIT then return true end
+  if not self._warbandZeroAt then
+    self._warbandZeroAt = now
+    if NS.State.debug and NS.Debug then NS.Debug("Holdings", "warband gold read 0 over %s: read again", tostring(held)) end
+  end
+  scheduleWarbandCheck(self)
+  return false
+end
+
+-- The warband's gold into the snapshot. A reading that is not trusted leaves the part dirty
+-- (clearReadDirty), so the next flush, the purse's half of a withdrawal among them, reads it again.
+local function readWarbandMoney(self, snap, me)
+  self._warbandDoubt = nil
+  local v = NS.Scanner.ReadWarbandMoney()
+  if not v then return end
+  if self:TrustWarbandMoney(v, snap[me] and snap[me].money, me) then snapFor(snap, WARBAND).money = v
+  else self._warbandDoubt = true end
+end
+
 function R:Scan(me)
   local snap, d, S = {}, self.dirty, NS.Scanner
   -- At an open bank a bag change re-reads the bank and the warband tabs too: a shift-click split
@@ -307,10 +366,7 @@ function R:Scan(me)
     if d[part] and self:IsReadable(part) then readContainer(snap, me, spec) end
   end
   if d.money then snapFor(snap, me).money = S.ReadMoney() end
-  if d.warbandMoney and self:IsReadable("warbandMoney") then
-    local v = S.ReadWarbandMoney()
-    if v then snapFor(snap, WARBAND).money = v end
-  end
+  if d.warbandMoney and self:IsReadable("warbandMoney") then readWarbandMoney(self, snap, me) end
   if d.currency then
     local ch, wb = S.ScanCurrencies()
     snapFor(snap, me).currency = ch
@@ -751,7 +807,8 @@ end
 
 local function clearReadDirty(self)
   for part in pairs(self.dirty) do
-    if self:IsReadable(part) then self.dirty[part] = nil end
+    local doubted = part == "warbandMoney" and self._warbandDoubt
+    if self:IsReadable(part) and not doubted then self.dirty[part] = nil end
   end
 end
 
@@ -867,11 +924,14 @@ function R:Flush()
   return waiting and "waiting" or nil
 end
 
---- Genesis for this character, and for the warband when its gold was read (spec §5.6). Called as
---- R:MarkLoginGenesis(); it reads no Reconciler state, hence the `_` receiver.
+--- Genesis for this character, and for the warband when its gold was read (spec §5.6), and the
+--- character's faction (`meta.faction`, refreshed at every login: a Neutral character picks one).
+--- Called as R:MarkLoginGenesis(); it reads no Reconciler state, hence the `_` receiver.
 function R.MarkLoginGenesis(_)
-  local now = time()
-  NS.Holdings:MarkGenesis(NS.Util.PlayerKey(), now)
+  local now, me = time(), NS.Util.PlayerKey()
+  NS.Holdings:MarkGenesis(me, now)
+  local meta = NS.Holdings:Get(me).meta
+  meta.faction = Compat.PlayerFaction() or meta.faction
   if NS.Holdings:Get(WARBAND) then NS.Holdings:MarkGenesis(WARBAND, now) end
 end
 
@@ -949,13 +1009,15 @@ end
 
 --- Every piece of working state, cleared WITHOUT unregistering (LootHistory#37, req-lh-sim §3.4):
 --- dirty bits, readable containers, claims, the coalescing map, memoized reasons, the currency
---- accumulators, the settle hold, and the flush and recheck fuses, each canceled by its own handle
+--- accumulators, the settle hold, and the flush, recheck and warband-gold fuses, each canceled by its own handle
 --- (NS.CancelDeferral) so the login deferrals keep running. DisableCapture runs it on the way down;
 --- the simulator runs it at start and stop, so a simulated claim never attributes the next real loot.
 function R:ResetState()
   NS.CancelDeferral(self._pending)
   NS.CancelDeferral(self._recheck)
   NS.CancelDeferral(self._readyCheck)
+  NS.CancelDeferral(self._warbandCheck)
+  self._warbandCheck, self._warbandZeroAt, self._warbandDoubt = nil, nil, nil
   self.dirty, self.readable = {}, {}
   self.deferred, self._pending, self.driftPending = nil, nil, nil
   self._deferredAt = nil

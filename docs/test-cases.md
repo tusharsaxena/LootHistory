@@ -398,7 +398,7 @@ Total.
 - Scanner: currencies split account-wide to warband
 - Scanner: money reads
 
-### test_holdings.lua (13)
+### test_holdings.lua (14)
 
 - Holdings: ApplyContainer replaces one column and keeps others
 - Holdings: unchanged container reports no change
@@ -413,6 +413,7 @@ Total.
 - Holdings: ActiveStore answers NS.State.testHoldings while test mode is on
 - Holdings: SavedStore answers db.global.holdings under test mode and under a sim store
 - Holdings: SavedStore answers an empty table before InitDB
+- Holdings: LoginScan stores the character's faction, nil where the client has no read
 
 ### test_holdings_tally.lua (34)
 
@@ -540,7 +541,7 @@ Total.
 - Attribution: Peek reads an open loot window and never counts it down
 - Attribution: Peek never answers FISHING for a cast and leaves fishingUntil alone
 
-### test_attribution_out.lua (14)
+### test_attribution_out.lua (15)
 
 - AttributionOut: StampOut writes the outbound slot with TTL and filters
 - AttributionOut: interaction show/hide toggles scopes
@@ -556,6 +557,7 @@ Total.
 - AttributionOut: guild bank frame OnShow/OnHide drive the guildBank scope
 - AttributionOut: stood down, stamps and scopes are ignored
 - AttributionOut: EnableOut registers on a private target; DisableOut unregisters and clears
+- AttributionOut: a flight's fare is TRAVEL though the taxi scope is already closed
 
 ### test_filters.lua (19)
 
@@ -1049,7 +1051,7 @@ Total.
 - Reconciler: a claim waits out combat, so one loot is one row
 - Reconciler: WriteRows asks ReasonFor exactly once per net key
 
-### test_reconciler_rows.lua (45)
+### test_reconciler_rows.lua (51)
 
 - Reconciler: bag to bank deposit writes one MOVE and no gain or loss
 - Reconciler: equipping and unequipping writes no row, and no gain or loss (the owner, 2026-11-27)
@@ -1096,6 +1098,12 @@ Total.
 - Reconciler: a bank never read before is a silent first read that ends partial
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
+- Reconciler: one warband reading of 0 over a balance is skipped, a second 5 s on is believed
+- Reconciler: a real warband reading clears the doubt, so the next 0 starts a new wait
+- Reconciler: a withdrawal of the whole warband balance reads 0 at once, as a pair
+- Reconciler: a withdrawal whose warband half lands first is still one pair
+- Reconciler: with no warband gold stored, a lone 0 is no baseline
+- Reconciler: the skipped 0 arms one re-read, and ResetState puts it out
 
 ### test_escrow.lua (23)
 
@@ -4091,11 +4099,11 @@ Total.
 | test_compat_farm.lua | 13 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
-| test_holdings.lua | 13 |
+| test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_attribution.lua | 58 |
-| test_attribution_out.lua | 14 |
+| test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
 | test_auctionprice.lua | 29 |
 | test_collector.lua | 53 |
@@ -4112,7 +4120,7 @@ Total.
 | test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
-| test_reconciler_rows.lua | 45 |
+| test_reconciler_rows.lua | 51 |
 | test_escrow.lua | 23 |
 | test_database.lua | 91 |
 | test_stats.lua | 32 |
@@ -4231,4 +4239,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3594** |
+| **Total** | **3602** |

@@ -56,6 +56,7 @@ local function reset()
   r.claims, r.recent, r.reasonMemo = {}, {}, {}
   r._pending, r._recheck = nil, nil                       -- a stale fuse from another case never suppresses scheduling
   r._readyCheck, r._bankOpenAt = nil, nil
+  r._warbandCheck, r._warbandZeroAt, r._warbandDoubt = nil, nil, nil
   r.pendingCur, r.curGain, r.curLoss, r.pendingTransfer, r.loginPending = {}, {}, {}, nil, nil
   r._enabled = true
   NS.State.outContext, NS.State.lootContext = nil, nil
@@ -967,3 +968,103 @@ case("Reconciler: a deferred login with the banker open keeps its bags drift UNT
   assertEqual(bank.dir, "OUT"); assertEqual(bank.quantity, 1); assertEqual(bank.source, "UNTRACKED")
   assertEqual(R().forceReason, nil)
 end)
+
+-- ── LH-03: a warband gold reading of 0 is not believed on its own ───────────────────────────────
+
+local WARBAND = NS.Constants.WARBAND_HOLDER
+
+local function stored(holder, copper)
+  local e = NS.Holdings:Get(holder, true)
+  e.money, e.scanned.money, e.meta.genesis = copper, 1, 1
+end
+
+local function flushMoney()
+  R():MarkDirty("money"); R():MarkDirty("warbandMoney"); R():Flush()
+end
+
+case("Reconciler: one warband reading of 0 over a balance is skipped, a second 5 s on is believed", function()
+  reset()
+  stored(WARBAND, 500000); stored(ME, 0)
+  flushMoney()
+  -- red under: the login gap's 0 stored as the balance, and a 50 g loss written for it
+  assertEqual(NS.Holdings:Get(WARBAND).money, 500000, "one zero is not believed")
+  assertEqual(#H(), 0, "and writes no row")
+  m.__now = m.__now + 4; flushMoney()
+  assertEqual(NS.Holdings:Get(WARBAND).money, 500000, "nor a second one too soon")
+  m.__now = m.__now + 1; flushMoney()
+  assertEqual(NS.Holdings:Get(WARBAND).money, 0, "a second read agrees")
+  assertEqual(#H(), 1); assertEqual(H()[1].dir, "OUT"); assertEqual(H()[1].quantity, 500000)
+end, T.RETAIL_ONLY)
+
+case("Reconciler: a real warband reading clears the doubt, so the next 0 starts a new wait", function()
+  reset()
+  stored(WARBAND, 500000); stored(ME, 0)
+  flushMoney()
+  assertTrue(R().dirty.warbandMoney, "a skipped reading stays dirty for the next flush")
+  m.__now = m.__now + 5; m.__warbandMoney = 500000
+  R():Flush()
+  assertEqual(R().dirty.warbandMoney, nil); assertEqual(#H(), 0)
+  m.__warbandMoney = 0; flushMoney()
+  assertEqual(NS.Holdings:Get(WARBAND).money, 500000, "the first zero's time is forgotten")
+end, T.RETAIL_ONLY)
+
+case("Reconciler: a withdrawal of the whole warband balance reads 0 at once, as a pair", function()
+  reset()
+  stored(WARBAND, 500000); stored(ME, 100)
+  m.__warbandMoney, m.__money = 0, 500100; flushMoney()
+  assertEqual(NS.Holdings:Get(WARBAND).money, 0)
+  assertEqual(#H(), 2)
+  for _, r in ipairs(H()) do assertEqual(r.source, "WARBAND_WITHDRAW") end
+end, T.RETAIL_ONLY)
+
+case("Reconciler: a withdrawal whose warband half lands first is still one pair", function()
+  reset()
+  stored(WARBAND, 500000); stored(ME, 100)
+  m.__warbandMoney, m.__money = 0, 100
+  R():MarkDirty("warbandMoney"); R():Flush()              -- ACCOUNT_MONEY before PLAYER_MONEY
+  assertEqual(#H(), 0)
+  m.__money = 500100
+  R():MarkDirty("money"); R():Flush()
+  -- red under: the skipped reading dropped its dirty bit, so the purse's gain was booked alone
+  assertEqual(NS.Holdings:Get(WARBAND).money, 0); assertEqual(#H(), 2)
+  for _, r in ipairs(H()) do assertEqual(r.source, "WARBAND_WITHDRAW") end
+end, T.RETAIL_ONLY)
+
+case("Reconciler: with no warband gold stored, a lone 0 is no baseline", function()
+  reset()
+  stored(ME, 0)
+  flushMoney()
+  local w = NS.Holdings:Get(WARBAND)
+  assertEqual(w and w.money, nil, "nothing stored from one zero")
+  m.__warbandMoney = 700; flushMoney()
+  -- red under: 0 taken as the baseline and the real balance written as a gain
+  assertEqual(NS.Holdings:Get(WARBAND).money, 700); assertEqual(#H(), 0)
+  NS.db.global.holdings[WARBAND] = nil; m.__warbandMoney = 0
+  flushMoney(); m.__now = m.__now + 5; flushMoney()
+  assertEqual(NS.Holdings:Get(WARBAND).money, 0, "an empty warband bank is taken on the second read")
+  assertEqual(#H(), 0)
+end, T.RETAIL_ONLY)
+
+case("Reconciler: the skipped 0 arms one re-read, and ResetState puts it out", function()
+  reset()
+  stored(WARBAND, 500000); stored(ME, 0)
+  local after, armed = NS.After, {}
+  NS.After = function(delay, fn) local h = { fn = fn, delay = delay }; armed[#armed + 1] = h; return h end
+  local ok, err = pcall(function()
+    flushMoney(); flushMoney()
+    assertEqual(#armed, 1, "one re-read, however many flushes"); assertEqual(armed[1].delay, 5)
+    m.__now = m.__now + 5; armed[1].fn()
+    assertEqual(NS.Holdings:Get(WARBAND).money, 0, "the re-read believes it")
+    stored(WARBAND, 500000); m.__now = m.__now + 60
+    R()._warbandZeroAt = nil; flushMoney()
+    local canceled
+    local cancel = NS.CancelDeferral
+    NS.CancelDeferral = function(h) if h == armed[2] then canceled = true end end
+    R():ResetState()
+    NS.CancelDeferral = cancel
+    assertTrue(canceled, "ResetState cancels the re-read")
+    assertEqual(R()._warbandZeroAt, nil); assertEqual(R()._warbandCheck, nil)
+  end)
+  NS.After = after
+  if not ok then error(err, 0) end
+end, T.RETAIL_ONLY)

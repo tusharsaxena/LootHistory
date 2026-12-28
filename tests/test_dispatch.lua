@@ -353,14 +353,14 @@ end
 test("Dispatch: hook rows install once across Disable/Enable and both BuyMerchantItem rows run, in order",
 function()
   withHookRecorder(function(installs)
-    assertEqual(#NS.HOOK_ROWS, 18, "five read-side hooks (Attribution) and thirteen outbound (AttributionOut)")
+    assertEqual(#NS.HOOK_ROWS, 19, "five read-side hooks (Attribution) and fourteen outbound (AttributionOut)")
     NS.Schema:Set("settings.enabled", false)
     NS.Attribution._hooked, NS.Attribution._outHooked = nil, nil
     NS.Schema:Set("settings.enabled", true)
-    assertEqual(#installs, 18, "every hook row installed on the first stand-up")
+    assertEqual(#installs, 19, "every hook row installed on the first stand-up")
     NS.Schema:Set("settings.enabled", false)
     NS.Schema:Set("settings.enabled", true)
-    assertEqual(#installs, 18, "a second stand-up installs nothing: hooksecurefunc has no un-hook")
+    assertEqual(#installs, 19, "a second stand-up installs nothing: hooksecurefunc has no un-hook")
 
     local buys = {}
     for _, row in ipairs(NS.HOOK_ROWS) do

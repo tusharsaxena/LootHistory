@@ -907,6 +907,13 @@ function Compat.PlayerClassFile()
   return classFile
 end
 
+-- The player's faction token, stamped on a holder's meta at login: "Alliance", "Horde" or "Neutral"
+-- (a character that has not picked one yet); nil where the client has no such read.
+function Compat.PlayerFaction()
+  if type(UnitFactionGroup) ~= "function" then return nil end
+  return (UnitFactionGroup("player"))
+end
+
 -- Every currency the character has, with its quantity. The client's list hides the children of a
 -- collapsed header, so collapsed headers are expanded for the walk and collapsed again after,
 -- last-to-first so indices stay valid (BagSync scanner.lua does the same).

@@ -79,7 +79,7 @@ local CLASSIFIED = {
   GearItemLevel = "wrapped", CurrencyBound = "wrapped", GetContainerNumSlots = "wrapped",
   GetContainerSlot = "wrapped", GetMoney = "wrapped", GetWarbandMoney = "wrapped",
   GetInventoryItem = "wrapped", BagInventorySlot = "wrapped", InCombatLockdown = "wrapped",
-  PlayerClassFile = "wrapped", IsConsumable = "wrapped", CurrencyIsAccountWide = "wrapped",
+  PlayerClassFile = "wrapped", PlayerFaction = "wrapped", IsConsumable = "wrapped", CurrencyIsAccountWide = "wrapped",
   ScanInbox = "wrapped", ReadSendMail = "wrapped", ScanOwnedAuctions = "wrapped",
   ItemLocationID = "wrapped", TradeTargetKey = "wrapped", LatestCurrencyTransfer = "wrapped",
   CanViewCharacterBank = "wrapped", NumPurchasedBankTabs = "wrapped",
