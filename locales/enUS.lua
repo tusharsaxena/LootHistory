@@ -124,7 +124,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Preview:" / "OK" / "Not saved: %s" / "value"             the preview line (the last a stand-in value)
 --   "A Text element needs some text"                          a blank Text refused
 --   "where the element's value goes" / "the item levels gained over what you wear"   Insert value's lines
---   "Coins (icons)" / "12g 34s 56c" / "Gold only (1,234g)" / "Short (1.2k g)"   Money as
+--   "Coins (icons)" / "Gold only" / "Short gold"               Money as
 --   "Full (1,204,000)" / "Short (1.2M)"                       Numbers as
 --   "Insert icon\226\128\166" / "Opens the icon browser. Pick a glyph on its Glyphs tab to put it at the cursor."
 --   "Only a glyph goes in a template: pick one on the Glyphs tab."   a marker or game icon picked

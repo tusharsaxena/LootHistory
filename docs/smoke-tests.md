@@ -53,6 +53,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 32 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
+| GOLD-1 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
 | TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
@@ -3036,6 +3037,15 @@ hover. Hover **Total only** → its tooltip is **centered above the button**. Dr
 screen's right edge → the plot, strip and legend tooltips open outside its left edge. Fail: a tooltip
 at the cursor, one over the chart, or the toggle's hanging below its button. Result: owner reported pass (2026-12-25)
 
+## Gold
+
+**GOLD-1. Money is drawn as coins everywhere.** Client: both. Loot a coin drop and look at its toast,
+finish a short farm session, hover an item in Holdings, and open the Timeline on gold. **Expected:**
+every amount shows gold, silver and copper coin icons, with no "g", "s" or "c" letters, in the toast,
+the chat lines, the tooltip and the chart's axis; the axis labels are not cut at the window's left
+edge, and the bars under the chart stay in line with its days. In Settings > Toasts, Layout, the Money
+type, the elements' example amounts are coins too. Export History: the file still has letters. Result:
+
 ## Loot toasts
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),
@@ -3426,8 +3436,8 @@ atlas** and pick `bags-greenarrow` → `{atlas:bags-greenarrow}` lands at the cu
 Glyphs tab, pick a glyph → `{icon:<name>}` lands at the cursor too. Edit the words to `Bank {value}` and
 press Enter → the preview toast's Row 3 left reads the arrow, the glyph and *Bank* before the coins, and
 `/lh toast test` draws it so on the Loot feed's money toast (the Wallet or another feed is not changed).
-**Money as** → *12g 34s 56c*, *Gold only (1,234g)* and *Short (1.2k g)* each redraw the value in that form
-(on the sample *6,234g 56s 78c*, *6,234g*, *6.2k g* on Retail); back to *Coins (icons)*. On the XP type,
+**Money as** offers *Coins (icons)*, *Gold only* and *Short gold* and no letters choice (LH-02); each redraws
+the value in that form (on the sample *6,234* and *6.2k*, each with a gold coin after it, on Retail); back to *Coins (icons)*. On the XP type,
 place **XP at level** and select it → **Numbers as** *Short* → *61.2k XP*; back to *Full*. Refusals, each
 red as *Not saved: <reason>* under the box while the toast keeps its last good wording: delete `{value}`
 and press Enter; type `{nope}`; type more than 64 characters; type `{atlas:bags-grenarrow} {value}` (a typo)
@@ -3437,7 +3447,7 @@ XP toast slot that holds XP at level; ...*, the acronyms kept. Type `a|b {value}
 `Total: {value}` again, Money as kept. `/reload` → every saved template and format is still drawn.
 Fail: a write per keystroke, a refused template saved or the toast going blank, an insert away from the
 cursor, a format on the wrong element (Money as on a count, Numbers as on money), the template changing
-another feed, or a Lua error. Result: owner reported pass (2026-12-25)
+another feed, or a Lua error. Result:
 
 **TOAST-35. The slot string (#52, F86).** Client: both. Settings > Toasts > Layout, the Item type, Row 3
 left (the default holds Vendor price alone, PL1): add **Upgrade full** and pick the **Dot** separator →
@@ -3911,9 +3921,9 @@ and History's Farm tab → every amount draws the gold, silver and copper coin i
 letters: totals as `763` gold `45` silver (two-digit silver and copper after gold), rates and the
 ranked lists in gold, silver and copper too (#46 F64, FARM-35), an empty amount as `0` copper. The coins grow with the text (a HUD box's total
 draws larger coins than a row's). Loot coin with a money toast showing → its title and the bag count draw the same
-icons, and an item toast's vendor and AH prices too. The chat lines (`/lh farm`, the finish line) and
-the CSV exports still write `Ng Ns Nc` letters. On WoW Forever the same icons show. Fail: a letter
-form in a window or toast, a blank or green-box icon, or icons in a chat line. Result: owner reported pass (2026-12-25)
+icons, and an item toast's vendor and AH prices too. The farm's chat lines (its status and finish
+lines) draw them as well (LH-02); only the exports still write `Ng Ns Nc` letters. On WoW Forever the
+same icons show. Fail: a letter form in a window, a toast or a chat line, or a blank or green-box icon. Result:
 
 **FARM-26. The HUD (F1).** Client: both. Start a session and loot coin and a few items → the panel
 opens on the zone, a green *Running* badge and a **Gross / Net** switch, then two boxes, **Vendor
@@ -4036,8 +4046,8 @@ amount reads gold, silver and copper (`1,083` gold `33` silver `46` copper; the 
 none rounded to whole gold. Run a session that earns over 1,000 gold an hour → the HUD boxes'
 rates, the sessions list's and the Farm tab's money columns show the whole value with no ellipsis at
 the windows' default size, and History's window at its minimum width. The Timeline chart's axis labels
-stay whole gold. Fail: a rate or total with only gold, or an ellipsis in a HUD box's rate or in the
-sessions list's or the Farm tab's money columns. Result: owner reported pass (2026-12-25)
+draw coins too (LH-02). Fail: a rate or total with only gold, or an ellipsis in a HUD box's rate or in the
+sessions list's or the Farm tab's money columns. Result:
 
 **FARM-36. A pause keeps the panel as it was (#50 F72).** Client: both. Start a session, loot a few
 items and note the panel's height. `/lh farm pause` → the panel stays full: the HUD with its boxes
@@ -5275,11 +5285,11 @@ Result: PASS (owner, 2026-11-24) on WoW Forever
 
 ### Retail regression checks (ruling R8)
 
-R8 changed three things on both clients, each in its own commit: the bank part arms on the `CharacterBanker` interaction (LH-09), the bank waits for a per-container readiness guard and `C_Bank.CanViewBank(Enum.BankType.Character)` (LH-10), and money text goes through `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then plain text (LH-11). LH-11's roll-won parse also runs on both. These checks confirm Retail behaves as it did before the port.
+R8 changed three things on both clients, each in its own commit: the bank part arms on the `CharacterBanker` interaction (LH-09), the bank waits for a per-container readiness guard and `C_Bank.CanViewBank(Enum.BankType.Character)` (LH-10), and money text goes through `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then plain text (LH-11; the issue batch's LH-02 replaced that order with the addon's own coin markup). LH-11's roll-won parse also runs on both. These checks confirm Retail behaves as it did before the port.
 
 **FOREVER-14. The bank at a banker and a warband-only banker (R8, LH-09, LH-10; probe P1).** Client: Retail. LED-2 and TR-2 again: at a banker, open the bank → the Bank and Warband columns fill; a stack deposited from your bags is one `↔ Transfer` row. Close the bank, open it again in the same session, then once more after a relog → no Untracked row when nothing changed, and a deposit made in the first seconds after opening still lands as one Transfer row. With `/lh probe start` running, open the warband bank where only it opens (the `AccountBanker` interaction, which the probe's `interaction` entry names) → the warband tabs read, and the character's Bank column keeps its old count and age, with no Untracked row on the bank (`CanViewBank` answers false for the character bank there). Fail: Untracked rows on an unchanged bank, a character bank emptied or re-dated by a warband-only visit, or a deposit lost. Result: PASS (owner, 2026-11-24)
 
-**FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show coin glyphs exactly as before the port (`C_CurrencyInfo.GetCoinTextureString`); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, glyphs of a different size than before, or a won roll recorded under another source. Result: PASS (owner, 2026-11-24)
+**FOREVER-15. Money text and the roll-won line (R8, LH-11; probes P8 and P9).** Client: Retail. History's money values, Holdings' gold, the Timeline's gold tooltips and Insights' money show gold, silver and copper coin icons at the text's own height, the gold grouped (`Compat.CoinMarkup`, LH-02); the CSV exports still write `Ng Ns Nc`. In a group, win a Need or Greed roll → the item reads **Roll**, as CAP-9 says. Fail: plain text money in a window, coins larger than their text, or a won roll recorded under another source. Result:
 
 **FOREVER-16. Everything Forever lacks is still on Retail (clients-§6).** Client: Retail. The presence side of FOREVER-2 to FOREVER-5 and FOREVER-9 to FOREVER-11: the settings tooltips speak of the warband; Holdings has its Warband column and split, and its Warband holder reads **Warband**; the Source filter and **Record data from** offer Mythic+, Bonus Roll, Milling and Prospecting (CAP-24's list), and the Source filter also Warband Deposit and Warband Withdraw; bound items read **Warbound**; `/lh diagnostics` carries the `attribution: keystone` line; `/lh sim start key` runs; the History CSV's `wowheadLink` reads `https://www.wowhead.com/item=<id>`; keys and the Character column read `Name-Realm`, and the Character tooltip speaks of the "full Name-Realm"; a new profile wears **Ka0s Default**; `/lh test` shows TM-3's sample and opens the Timeline on Everlight Crystal; `/lh sim start loot` kills a Rookery Bat. Fail: any of these missing or changed on Retail. Result: PASS (owner, 2026-11-24)
 
@@ -5886,6 +5896,10 @@ pass stands.
 Added by the figure boxes run (2026-12-26), awaiting the owner, new, on both clients: INS-26. Amended,
 its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are white figures under
 gray labels now).
+
+Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
+owner, new, on both clients: GOLD-1. Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
+lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients) and TOAST-34 (Money as has no letters choice).
 
 ## Release load check
 

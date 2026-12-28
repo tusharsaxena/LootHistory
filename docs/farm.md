@@ -271,9 +271,10 @@ amount, `GoldCoins` for the ranked lists and the sessions lists' totals, `RateCo
 rate (`—` for none). Since #46 F64 every one of them reads in **gold, silver and copper**, the
 non-zero parts (`1,083g 33s 46c`); the whole-gold form and `CoinMarkup`'s `compact` option are
 retired. All three call the pure `Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money
-text (the farm rate element included) uses too. The chat lines (`farm session finished: ...` and the
-status line) keep `FarmModel.CopperText` and `RateText`, the same shape in plain `g s c` letters. Only
-the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-35.
+text (the farm rate element included) uses too. Since LH-02 the chat lines (`farm session finished: ...`
+and the status line) draw the same coins through `Coins` and `RateCoins`; the letter forms
+`CopperText` and `RateText` are gone, and only the export files keep letters. Smoke FARM-25, FARM-35,
+GOLD-1.
 
 **Money columns** (#46 F64) are sized for a full value, `12,345g 67s 89c`: the sessions list's AH
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →

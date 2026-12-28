@@ -682,7 +682,7 @@ function Farm:FinishVerb()
   local mine = self:Mine()
   local s = finishMine(self, mine, "manual", at)
   if not s then return say("farm session discarded: nothing was gained.") end
-  say("farm session finished: %s, %s in %s.", s.name, FarmModel.CopperText(headline(s)),
+  say("farm session finished: %s, %s in %s.", s.name, FarmModel.Coins(headline(s)),
     FarmModel.Clock(s.activeSec))
   if NS.FarmDetails and NS.FarmDetails.OpenSummary then
     NS.FarmDetails:OpenSummary({ store = kind, char = s.char, id = s.id })
@@ -700,7 +700,7 @@ function Farm:PrintStatus()
   local active = FarmModel.Elapsed(s, time())
   local value = headline(s)
   say("farm session %s in %s: %s active, %s (%s/h).", stateWords(s), s.zone ~= "" and s.zone or "?",
-    FarmModel.Clock(active), FarmModel.CopperText(value), FarmModel.RateText(FarmModel.PerHour(value, active)))
+    FarmModel.Clock(active), FarmModel.Coins(value), FarmModel.RateCoins(FarmModel.PerHour(value, active)))
 end
 
 local VERBS = { start = "Start", pause = "PauseVerb", resume = "ResumeVerb", finish = "FinishVerb",

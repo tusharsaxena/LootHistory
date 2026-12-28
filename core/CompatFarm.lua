@@ -2,7 +2,7 @@ local _, NS = ...
 -- core/CompatFarm.lua — the farm session's client reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): every source GUID of a loot slot,
 -- the player's AFK flag, a quest's title, the instance the player is in (D37), the coin markup the
--- farm windows and the toasts draw money with (F7, CoinMarkup), and the logout-family hook
+-- whole addon draws money with (F7, LH-02: CoinMarkup, CoinIcon), and the logout-family hook
 -- installer. Its own file so
 -- core/Compat.lua and its split siblings stay under their layout-§1 re-check; the rules are
 -- core/Compat.lua's: globals read bare at call time, never captured at load; a secret is never
@@ -146,9 +146,15 @@ Compat.COIN_ICONS = {
 
 local COPPER_PER_GOLD, COPPER_PER_SILVER = 10000, 100
 
-local function coin(n, key, height)
-  return n .. "|T" .. Compat.COIN_ICONS[key] .. ":" .. height .. ":" .. height .. ":2:0|t"
+--- PURE. One coin alone as text: `part` is "g", "s" or "c", `height` the icon size in pixels (0, the
+--- default, follows the font). CoinMarkup draws every amount with it; a caller that writes its own
+--- number (a toast's whole or short gold) puts it after that number.
+function Compat.CoinIcon(part, height)
+  height = height or 0
+  return "|T" .. Compat.COIN_ICONS[part] .. ":" .. height .. ":" .. height .. ":2:0|t"
 end
+
+local function coin(n, key, height) return n .. Compat.CoinIcon(key, height) end
 
 -- A whole number with thousands grouped by commas ("1,240"), as FarmModel.Grouped groups.
 local function grouped(n)
@@ -172,13 +178,13 @@ local function subPart(n, v, key, height, zeros)
   return n
 end
 
---- PURE. `copper` as text with the client's gold, silver and copper coin icons, the farm windows'
---- and the toasts' money (F7): "763<g> 45<s>", the non-zero parts, silver and copper two digits
+--- PURE. `copper` as text with the client's gold, silver and copper coin icons, every amount this
+--- addon draws on screen or prints in chat (F7, LH-02): "763<g> 45<s>", the non-zero parts, silver and copper two digits
 --- after a larger part, "0<c>" for none, "-" before a negative amount. `opts` (optional):
 ---   zeros    every part below the largest one shows, zeros included ("14<g> 00<s> 00<c>").
 ---   height   the icon size in pixels; 0 (the default) sizes it to the font, so a large total
 ---            gets large coins.
---- A non-number or a secret is 0. Plain-text paths (chat, export) keep their letters and never
+--- A non-number or a secret is 0. Only the export files keep letters (NS.Export.Money) and never
 --- call this.
 function Compat.CoinMarkup(copper, opts)
   opts = opts or COIN_SPEC

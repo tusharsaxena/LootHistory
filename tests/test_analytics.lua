@@ -226,11 +226,12 @@ test("Analytics._money: zero and negative values read as a plain '0'", function(
 end)
 
 test("Analytics._money: a real amount renders its gold/silver/copper parts", function()
-  assertEqual(A._money(1 * 10000 + 23 * 100 + 45), "1g 23s 45c")
+  assertEqual(T.coinLetters(A._money(1 * 10000 + 23 * 100 + 45)), "1g 23s 45c")
+  assertEqual(A._money(12345), NS.Compat.CoinMarkup(12345, { height = 10 }), "the bars' own icon size (LH-02)")
 end)
 
 test("Analytics._money: zero-valued denominations are omitted", function()
-  assertEqual(A._money(50000), "5g")
+  assertEqual(T.coinLetters(A._money(50000)), "5g")
 end)
 
 -- ── Day-strip helpers ──────────────────────────────────────────────────────────

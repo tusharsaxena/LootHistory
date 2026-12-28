@@ -141,7 +141,8 @@ primitives and holds no opinion about how they are composed.
 | `Compat.QuestTitle(questID)` | `C_QuestLog.GetTitleForQuestID` | A plain non-empty title, else nil (both clients carry it). |
 | `Compat.CurrentInstance()` | `IsInInstance`, `GetInstanceInfo` (its first and eighth returns) | The instance offer's read (D37): `id, name, kind` inside an instance, nil outside one, for kind `"none"`, an absent API or a secret id; a secret or empty name answers nil in that place (the caller falls back to the zone). Both clients carry both reads; a kind a client lacks never comes back. Wrapped, with no simulator provider: a simulation never offers. |
 | `Compat.HookLogoutFamily(onIntent, onCancel)` | `Logout`, `Quit`, `ForceQuit` -> `onIntent`; `CancelLogout`, `ReloadUI`, `C_UI.Reload` -> `onCancel` (through `HookSecure` / `HookSecureMember`) | The logout-intent hooks, presence-gated; answers how many were installed. Pure (an installer). Retail routing is cited in the farm spec §5.4; the WoW Forever routing is uncited (D-4, smoke FOREVER-22). |
-| `Compat.CoinMarkup(copper, opts)` / `Compat.COIN_ICONS` | `\|T` markup over `Interface\MoneyFrame\UI-GoldIcon` / `UI-SilverIcon` / `UI-CopperIcon`, the textures Blizzard's own money strings draw on both clients | Money with the client's coin icons (F7), for the farm windows and the toasts: the non-zero parts, two-digit silver and copper after a larger part, `0` copper for none, signed. `opts.zeros` shows every part below the largest; `opts.height` sizes the icons (0, the default, follows the font). Pure; a secret or a non-number is 0. Built here rather than through `C_CurrencyInfo.GetCoinTextureString` because that API has neither form. The whole-gold `compact` option was retired with #46 F64: every amount reads in g/s/c. Smoke FARM-25. |
+| `Compat.CoinMarkup(copper, opts)` / `Compat.COIN_ICONS` | `\|T` markup over `Interface\MoneyFrame\UI-GoldIcon` / `UI-SilverIcon` / `UI-CopperIcon`, the textures Blizzard's own money strings draw on both clients | Money with the client's coin icons (F7), for every amount on screen and in chat (LH-02; `Util.FormatMoney` is it with "" for nothing): the non-zero parts, the gold grouped, two-digit silver and copper after a larger part, `0` copper for none, signed. `opts.zeros` shows every part below the largest; `opts.height` sizes the icons (0, the default, follows the font). Pure; a secret or a non-number is 0. Built here rather than through `C_CurrencyInfo.GetCoinTextureString` because that API has neither form. The whole-gold `compact` option was retired with #46 F64: every amount reads in g/s/c. Smoke FARM-25, GOLD-1. |
+| `Compat.CoinIcon(part, height)` | the same textures, one at a time | One coin alone as text: `part` is `"g"`, `"s"` or `"c"`, `height` as `CoinMarkup`'s (0, the default, follows the font). `CoinMarkup` draws every part with it; a toast's *Short gold* puts it after its own number (`ToastTemplate.Money`), and `ToastTemplate.CoinText` swaps it for the letters of a description's example. Pure. |
 | `Compat.IsSecret(v)` | `core/CompatClient.lua`: LibKa0s-Compat-1.0's `IsSecret`, else `issecretvalue` | Whether a value is secret, as one boolean (`false` on a client without the secrets system); the test the tooltip readers ask first. Pure. |
 
 ## Boundary rule
@@ -186,9 +187,8 @@ is sorted, and asserts `NS.SimSeam:Unwrapped()` is empty once the whole addon ha
 - `Util.PlayerKey` / `Util.QualifyName` (`UnitName`, the realm): the simulated player is the real player.
 - `time()`, `GetTime()`, `date()`: a simulation runs on the real clock, so TTLs and holds behave as they
   do live, and the test kit's clock drives them headless.
-- `CreateFrame`, atlases, the money text (`Util.FormatMoney`: `C_CurrencyInfo.GetCoinTextureString`, then
-  `GetMoneyString`, then plain text, the same order on both clients; the bare `GetCoinTextureString`
-  global is never read, since WoW Forever has none), the `core/ItemSetup.lua` cache warm-up and
+- `CreateFrame`, atlases, the money text (`Util.FormatMoney` over the pure `Compat.CoinMarkup`: it asks
+  no client money function since LH-02, so both clients draw the same text), the `core/ItemSetup.lua` cache warm-up and
   `core/EnvSetup.lua`'s TOC metadata: none of them is an answer a simulated loot run changes.
 
 ## Third-party pricing addons stay out of Compat

@@ -417,63 +417,28 @@ test("Util: FormatDate is DD-MMM-YYYY", function()
   assertEqual(NS.Util.FormatDate(ts), os.date("%d-%b-%Y", ts))
 end)
 
-test("Util: FormatMoney shows non-zero parts", function()
-  assertEqual(NS.Util.FormatMoney(0), "")
-  assertEqual(NS.Util.FormatMoney(nil), "")
-  assertEqual(NS.Util.FormatMoney(5), "5c")
-  assertEqual(NS.Util.FormatMoney(120), "1s 20c")
-  assertEqual(NS.Util.FormatMoney(10000), "1g")
-  assertEqual(NS.Util.FormatMoney(123456), "12g 34s 56c")
+test("Util: FormatMoney draws the coin icons through Compat.CoinMarkup, and nothing for none (LH-02)", function()
+  -- red under: the letters back on screen, or an empty price cell reading "0".
+  assertEqual(NS.Util.FormatMoney(0), ""); assertEqual(NS.Util.FormatMoney(nil), ""); assertEqual(NS.Util.FormatMoney(-5), "")
+  assertEqual(NS.Util.FormatMoney(12345678), NS.Compat.CoinMarkup(12345678))
+  assertEqual(T.coinLetters(NS.Util.FormatMoney(5)), "5c")
+  assertEqual(T.coinLetters(NS.Util.FormatMoney(120)), "1s 20c")
+  assertEqual(T.coinLetters(NS.Util.FormatMoney(12345678)), "1,234g 56s 78c")
+  assertEqual(NS.Util.FormatMoney(10000, 10), NS.Compat.CoinMarkup(10000, { height = 10 }))
 end)
 
--- Money text (R8, both clients): C_CurrencyInfo.GetCoinTextureString first, then GetMoneyString,
--- then the plain text. The bare GetCoinTextureString global is never read (WoW Forever has none).
--- BankLedger's BL-08 shape. The loader env resolves T.mocks before _G, so the swap goes through it.
-local function withMoneyApis(apis, fn)
-  local m = T.mocks
+test("Util: FormatMoney asks no client money function, so both clients draw the same text (LH-02)", function()
+  -- The loader env resolves T.mocks before _G, so the swap goes through it.
+  -- red under: C_CurrencyInfo.GetCoinTextureString, GetMoneyString or the bare global read again.
+  local m, asked = T.mocks, 0
   local saved = { m.C_CurrencyInfo, m.GetMoneyString, m.GetCoinTextureString }
-  local currency = setmetatable(apis.currency or {}, { __index = saved[1] })
-  m.C_CurrencyInfo, m.GetMoneyString, m.GetCoinTextureString = currency, apis.moneyString, apis.bare
-  local ok, err = pcall(fn)
+  local function spy() asked = asked + 1; return "client" end
+  m.C_CurrencyInfo = setmetatable({ GetCoinTextureString = spy }, { __index = saved[1] })
+  m.GetMoneyString, m.GetCoinTextureString = spy, spy
+  local ok, err = pcall(function() assertEqual(NS.Util.FormatMoney(10203), NS.Compat.CoinMarkup(10203)) end)
   m.C_CurrencyInfo, m.GetMoneyString, m.GetCoinTextureString = saved[1], saved[2], saved[3]
   if not ok then error(err, 0) end
-end
-
-test("Util: FormatMoney prefers C_CurrencyInfo.GetCoinTextureString and passes the glyph height", function()
-  local calls = {}
-  withMoneyApis({
-    currency = { GetCoinTextureString = function(...) calls[#calls + 1] = { n = select("#", ...), ... }
-      return "coins" end },
-    moneyString = function() return "money" end,
-    bare = function() return "bare" end,
-  }, function()
-    assertEqual(NS.Util.FormatMoney(10203, 12), "coins")
-    assertEqual(NS.Util.FormatMoney(10203), "coins")
-    assertEqual(NS.Util.FormatMoney(0, 12), "")
-  end)
-  assertEqual(#calls, 2)
-  assertEqual(calls[1][1], 10203)
-  assertEqual(calls[1][2], 12)
-  -- No height: the API's own default (14) applies, so the argument is left out, not passed as nil.
-  assertEqual(calls[2].n, 1)
-end)
-
-test("Util: FormatMoney falls back to GetMoneyString when C_CurrencyInfo has no coin string", function()
-  local got
-  withMoneyApis({
-    currency = { GetCoinTextureString = false },
-    moneyString = function(copper) got = copper; return "money" end,
-    bare = function() return "bare" end,
-  }, function()
-    assertEqual(NS.Util.FormatMoney(10203, 12), "money")
-  end)
-  assertEqual(got, 10203)
-end)
-
-test("Util: FormatMoney never reads the bare GetCoinTextureString global", function()
-  withMoneyApis({ currency = { GetCoinTextureString = false }, bare = function() return "bare" end }, function()
-    assertEqual(NS.Util.FormatMoney(10203), "1g 2s 3c")
-  end)
+  assertEqual(asked, 0)
 end)
 
 test("Util: FormatBytes scales B / kB / MB", function()

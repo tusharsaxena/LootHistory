@@ -20,15 +20,16 @@ local TT = NS.ToastTemplate
 -- nothing, so the element's words never dangle without it.
 --
 -- The formats (F85), picked from a dropdown per element and stored in the layout's `fmt[id]`:
---   money   coins (the client's coin icons, the default), gsc (12g 34s 56c), gold (1,234g), short (1.2k g)
+--   money   coins (gold, silver and copper, the default), gold (1,234), short (1.2k), each with the
+--           client's coin icons; the letters form (`gsc`) is retired and reads as coins (LH-02)
 --   num     full (1,204,000, the default), short (1.2M)
 
 local floor, abs = math.floor, math.abs
 
 TT.MAX = 64                                       -- characters of a template (#52 F84)
-TT.MONEY = { "coins", "gsc", "gold", "short" }    -- Money as, in the editor's order; coins is the default
+TT.MONEY = { "coins", "gold", "short" }           -- Money as, in the editor's order; coins is the default
 TT.NUMBER = { "full", "short" }                   -- Numbers as; full is the default
-TT.MONEY_OK = { coins = true, gsc = true, gold = true, short = true }
+TT.MONEY_OK = { coins = true, gold = true, short = true }
 TT.NUMBER_OK = { full = true, short = true }
 
 local VALUE = {}   -- the value token's place in a compiled template
@@ -176,34 +177,25 @@ function TT.Number(v, how)
   return NS.Compat.FormatCount(v)
 end
 
---- Copper as letters, "12g 34s 56c": the non-zero parts, the gold grouped; "0c" for none.
-local function letters(copper)
-  local g, s, c = floor(copper / 10000), floor(copper % 10000 / 100), copper % 100
-  local out = {}
-  if g > 0 then out[#out + 1] = NS.Compat.FormatCount(g) .. "g" end
-  if s > 0 then out[#out + 1] = s .. "s" end
-  if c > 0 then out[#out + 1] = c .. "c" end
-  if #out == 0 then return "0c" end
-  return table.concat(out, " ")
-end
-
+-- Whole gold, by format. Under a gold there is none to show, so TT.Money draws full coins (LH-02).
 local MONEY = {
-  gsc = letters,
-  -- Whole gold; under a gold it has no gold to show, so it reads as letters.
-  gold = function(c)
-    if c < 10000 then return letters(c) end
-    return NS.Compat.FormatCount(floor(c / 10000)) .. "g"
-  end,
-  short = function(c)
-    if c < 10000 then return letters(c) end
-    return short(floor(c / 10000)) .. " g"   -- whole gold, floored like Gold only
-  end,
+  gold = function(g) return NS.Compat.CoinMarkup(g * 10000) end,
+  short = function(g) return short(g) .. NS.Compat.CoinIcon("g") end,
 }
 
---- Copper `v` by format `how`: gsc, gold or short; coins (the client's coin icons) for anything else.
+--- Copper `v` by format `how`: gold ("1,234" and the gold coin) or short ("1.2k" and the gold coin),
+--- both floored to whole gold; the full amount in coins (Compat.CoinMarkup) for anything else, a stored
+--- `gsc` included.
 function TT.Money(v, how)
   v = floor(tonumber(v) or 0)
   local fn = MONEY[how]
-  if not fn then return NS.Compat.CoinMarkup(v) end
-  return (v < 0 and "-" or "") .. fn(abs(v))
+  if not fn or abs(v) < 10000 then return NS.Compat.CoinMarkup(v) end
+  return (v < 0 and "-" or "") .. fn(floor(abs(v) / 10000))
+end
+
+--- `text` with every amount written in it as "5g 20s" drawn with coin icons: the Layout tab's element
+--- descriptions carry examples, kept in letters in the locale keys. Nil stays nil.
+function TT.CoinText(text)
+  if not text then return text end
+  return (text:gsub("(%d)([gsc])%f[%W]", function(digit, part) return digit .. NS.Compat.CoinIcon(part) end))
 end

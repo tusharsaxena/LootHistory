@@ -70,33 +70,17 @@ function Util.RangeFrom(range)
   return nil
 end
 
--- Format a copper amount for display, with the gold/silver/copper coin glyphs in game. "" for nil/0.
--- Shared by the Vendor column and any future currency columns. The order is the same on Retail and
--- WoW Forever (the port's R8): C_CurrencyInfo.GetCoinTextureString, the documented API on both
--- clients (it takes the glyph height); then GetMoneyString, the SharedXML helper both clients ship
--- (WoW Forever has no bare GetCoinTextureString global, which is never read); then "Ng Ns Nc" text
--- with only the non-zero parts, which is also what the headless suite sees. BankLedger's shape.
+local COIN_OPTS = {}   -- FormatMoney's options, reused
+
+-- A copper amount as an "empty cell for nothing" cell draws it (the Vendor, Value and AH columns):
+-- "" for nil, 0 and negatives, else Compat.CoinMarkup, the one formatter of every amount on screen
+-- (LH-02, R12): grouped gold, then silver and copper, with the client's coin icons, the same text on
+-- both clients. `coinHeight` (optional) sizes the icons; without it they follow the font. Exported
+-- files keep letters through NS.Export.Money.
 function Util.FormatMoney(copper, coinHeight)
-  copper = copper or 0
-  if copper <= 0 then return "" end
-  local currency = C_CurrencyInfo
-  if currency and currency.GetCoinTextureString then
-    -- coinHeight (optional) sizes the glyphs; without it the argument is left out, so the API's
-    -- own default (14) applies rather than a nil it may refuse.
-    if coinHeight then return currency.GetCoinTextureString(copper, coinHeight) end
-    return currency.GetCoinTextureString(copper)
-  end
-  if GetMoneyString then
-    return GetMoneyString(copper)
-  end
-  local g = math.floor(copper / 10000)
-  local s = math.floor((copper % 10000) / 100)
-  local c = copper % 100
-  local parts = {}
-  if g > 0 then parts[#parts + 1] = g .. "g" end
-  if s > 0 then parts[#parts + 1] = s .. "s" end
-  if c > 0 then parts[#parts + 1] = c .. "c" end
-  return table.concat(parts, " ")
+  if not copper or copper <= 0 then return "" end
+  COIN_OPTS.height = coinHeight
+  return NS.Compat.CoinMarkup(copper, COIN_OPTS)
 end
 
 -- Derived per-unit worth: the higher of the picked auction price and the vendor price (auction can

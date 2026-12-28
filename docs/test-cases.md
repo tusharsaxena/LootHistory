@@ -108,7 +108,7 @@ Total.
 - ItemSetup: a stored pre-11.1.5 |cff link still reads through the hex rung
 - ItemSetup: the degraded BonusIDsFromLink answers what the library answers
 
-### test_util.lua (59)
+### test_util.lua (57)
 
 - IsConcatSafe: true for number/string, false for an un-concatenable value
 - SafeToString: passes normal values through tostring
@@ -149,10 +149,8 @@ Total.
 - Util: an unchanged global set does not rebuild
 - Util: FormatClock is HH:MM
 - Util: FormatDate is DD-MMM-YYYY
-- Util: FormatMoney shows non-zero parts
-- Util: FormatMoney prefers C_CurrencyInfo.GetCoinTextureString and passes the glyph height
-- Util: FormatMoney falls back to GetMoneyString when C_CurrencyInfo has no coin string
-- Util: FormatMoney never reads the bare GetCoinTextureString global
+- Util: FormatMoney draws the coin icons through Compat.CoinMarkup, and nothing for none (LH-02)
+- Util: FormatMoney asks no client money function, so both clients draw the same text (LH-02)
 - Util: FormatBytes scales B / kB / MB
 - Database: InitDB creates the account-wide store and the Default profile
 - Schema: Set writes through the single seam
@@ -362,7 +360,7 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (12)
+### test_compat_farm.lua (13)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
@@ -371,6 +369,7 @@ Total.
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
+- CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 - CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
 - CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
@@ -921,7 +920,7 @@ Total.
 - ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
 - ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
-### test_toast_template.lua (20)
+### test_toast_template.lua (22)
 
 - ToastTemplate: a template compiles to texts and the value token (#52 F84)
 - ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
@@ -930,7 +929,8 @@ Total.
 - ToastTemplate: a typed bar is escaped, so a template never injects an escape (#52 F84)
 - ToastTemplate: {atlas:} and {icon:} draw the atlas and the catalog glyph the line height tall (#52 F84)
 - ToastTemplate: FromFormat turns a localized format into the template the editor shows (#52 F84)
-- ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)
+- ToastTemplate: Money as reads coins, gold only and short, every one with coin icons (#52 F85, LH-02)
+- ToastTemplate: CoinText draws a description's written amounts with coin icons (LH-02)
 - ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)
 - ToastTemplate: Numbers as reads full or short (#52 F85)
 - ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
@@ -940,6 +940,7 @@ Total.
 - ToastContent: the default templates draw what the readers drew before (#52 F84)
 - ToastContent: a layout's template words its element on the toast (#52 F84)
 - ToastContent: a nil value hides its worded piece whole, and overflow drops it whole (#52 F84)
+- ToastLayout: a stored letters format is dropped, so the element reads Coins with no migration (LH-02)
 - ToastContent: Money as and Numbers as reach the toast (#52 F85)
 - ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
 - ToastModel: a stored template that does not compile draws the element's default (#52 F84)
@@ -1002,9 +1003,9 @@ Total.
 - FarmModel BestOverall: the one best rate across zones, by position, BestPerZone's rule (#53)
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
-- FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
+- FarmModel formatters: clock, h:mm, grouped and signed counts, day label
 - FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.CoinMarkup (F7)
-- FarmModel money in g/s/c everywhere (#46 F64): GoldCoins, RateCoins and RateText keep silver and copper
+- FarmModel money in g/s/c everywhere (#46 F64): GoldCoins and RateCoins keep silver and copper
 - FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
@@ -2162,7 +2163,7 @@ Total.
 - Timeline model: LegendLayout keeps the Total's slot and one gap between the rest, wrapping rows
 - Timeline tab: one pane resize renders the chart twice (accepted, bounded)
 
-### test_timelinetab.lua (36)
+### test_timelinetab.lua (38)
 
 - Timeline tab: registered between Insights and Holdings
 - Timeline tab: Total plus one line per holder; the Character filter narrows it
@@ -2200,6 +2201,8 @@ Total.
 - Timeline tab: legend entries sit one even gap apart, the Total keeping its slot
 - Timeline tab: the Warband's legend entry takes the same gap as a character's
 - Timeline tab: a legend too wide for the pane wraps to a second row and the body makes room
+- Timeline tab: gold's axis draws coins, any other thing its count (LH-02)
+- Timeline tab: a gold label wider than the chart's margin moves the plot in; a short one, or a count, does not (LH-02)
 
 ### test_export_views.lua (9)
 
@@ -2681,13 +2684,14 @@ Total.
 - the AH drag list follows Ignore settings panel: stock while it is on, skinned when off
 - every remaining factory seam passes the owner
 
-### test_glyphs.lua (5)
+### test_glyphs.lua (6)
 
 - glyphs: every display string uses only characters every shipped skin face draws
 - glyphs: the History window's footer reads "Database ~1.6 MB"
 - glyphs: the History tab's storage line reads "Database size: ~"
 - glyphs: the Transfer glyph is ↔, which the mono face draws
 - glyphs: the Quality column's tooltip reads "Poor to Legendary"
+- Money: no on-screen path spells an amount in letters
 
 ### test_profiles.lua (31)
 
@@ -4076,7 +4080,7 @@ Total.
 | test_envsetup.lua | 11 |
 | test_poolsetup.lua | 3 |
 | test_itemsetup.lua | 8 |
-| test_util.lua | 59 |
+| test_util.lua | 57 |
 | test_ledger.lua | 41 |
 | test_ledgerformat.lua | 5 |
 | test_compat.lua | 80 |
@@ -4084,7 +4088,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 12 |
+| test_compat_farm.lua | 13 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 13 |
@@ -4103,7 +4107,7 @@ Total.
 | test_toast_layout.lua | 33 |
 | test_toast_content.lua | 49 |
 | test_toast_elements.lua | 17 |
-| test_toast_template.lua | 20 |
+| test_toast_template.lua | 22 |
 | test_toast_slot_string.lua | 22 |
 | test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
@@ -4143,7 +4147,7 @@ Total.
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
-| test_timelinetab.lua | 36 |
+| test_timelinetab.lua | 38 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
 | test_testdata.lua | 25 |
@@ -4169,7 +4173,7 @@ Total.
 | test_skin_insights.lua | 22 |
 | test_skin_settings.lua | 8 |
 | test_skin_tools.lua | 7 |
-| test_glyphs.lua | 5 |
+| test_glyphs.lua | 6 |
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
@@ -4227,4 +4231,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3590** |
+| **Total** | **3594** |

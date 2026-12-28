@@ -248,5 +248,6 @@ which calls `chart:Render` explicitly (`modules/Timeline.lua`), and the chart, a
 also renders from its own `OnSizeChanged` (LibKa0s `WidgetsLineChart.lua`). The second pass is
 bounded: the regions are pooled, so it costs one extra LTTB thinning and repaint, and only on a
 resize, never in combat. It is accepted rather than designed out, and no library seam is wanted for
-it (review finding LK-R-04). `tests/test_timeline.lua` pins the count at 2, so a change to it shows
+it (review finding LK-R-04). A gold chart whose widest label changes width takes one more render, once, to move the plot in
+(`renderChart`, LH-02). `tests/test_timeline.lua` pins the count at 2, so a change to it shows
 up as a failing case and this paragraph moves with it.

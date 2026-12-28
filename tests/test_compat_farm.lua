@@ -178,6 +178,12 @@ test("CompatFarm CoinMarkup: zeros shows every part below the largest; the retir
   assertEqual(T.coinLetters(cm(14669999, { compact = true })), "1,466g 99s 99c")
 end)
 
+test("CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)", function()
+  local icon, cm = C().CoinIcon, C().CoinMarkup
+  assertEqual("5" .. icon("g"), cm(50000)); assertEqual("5" .. icon("s"), cm(500)); assertEqual("5" .. icon("c"), cm(5))
+  assertEqual("1" .. icon("g", 12), cm(10000, { height = 12 }), "the height sizes it")
+end)
+
 test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared", function()
   local cm = C().CoinMarkup
   assertEqual(cm(10000, { height = 12 }), "1|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t")

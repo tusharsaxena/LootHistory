@@ -21,12 +21,11 @@ local C = NS.Constants
 --   M.BestPerZone                               the sessions list's star (§5.9), per zone and subzone
 --   M.OFFER_KINDS / OfferKind                   the instance offer's decision (D37)
 --   M.ACTIVITY / ActivityValue / ActivityLines  the activity tally's lines, in display order (§6)
---   M.Clock / Short / Grouped / Signed / RateText / CopperText / DayLabel        display formatters
---   M.Coins / GoldCoins / RateCoins             the windows' money, with coin icons (F7)
+--   M.Clock / Short / Grouped / Signed / DayLabel                              display formatters
+--   M.Coins / GoldCoins / RateCoins             money, with coin icons: the windows (F7) and the chat lines (LH-02)
 --
 -- Binds NS.Constants at load only (C.FARM, C.SourceType); date() and NS.Compat.CoinMarkup (pure
--- text over the client's coin textures) are read at call time. CopperText and RateText stay plain
--- letters for the chat lines; every window draws Coins, GoldCoins and RateCoins.
+-- text over the client's coin textures) are read at call time.
 
 M.VERSION = 1          -- a session's own shape stamp (`v`); a later reshape migrates by it
 
@@ -748,38 +747,17 @@ function M.Signed(n)
   return (v > 0 and "+" or "") .. M.Grouped(v)
 end
 
---- A copper-per-hour rate in CopperText's shape ("1,083g 33s 46c", #46 F64); nil is "—".
-function M.RateText(copperPerHour)
-  if not copperPerHour then return "\226\128\148" end
-  return M.CopperText(copperPerHour)
-end
-
---- Copper as plain text, "763g 45s" (the non-zero parts; "0c" for none), signed when negative.
-function M.CopperText(copper)
-  copper = floor(copper or 0)
-  local sign = copper < 0 and "-" or ""
-  copper = copper < 0 and -copper or copper
-  local g, s, c = floor(copper / 10000), floor(copper % 10000 / 100), copper % 100
-  local parts = {}
-  if g > 0 then parts[#parts + 1] = M.Grouped(g) .. "g" end
-  if s > 0 then parts[#parts + 1] = ("%02ds"):format(s) end
-  if c > 0 then parts[#parts + 1] = ("%02dc"):format(c) end
-  if #parts == 0 then return "0c" end
-  if g == 0 then parts[1] = parts[1]:gsub("^0", "") end
-  return sign .. table.concat(parts, " ")
-end
-
 -- ── coin icons (F7) ──────────────────────────────────────────────────────────────────────────
 
 --- Copper with the client's coin icons, "763<g> 45<s>" (the non-zero parts; 0 copper for none),
---- signed when negative: CopperText's shape drawn with icons, for every farm window.
+--- signed when negative, for every farm window and the farm chat lines.
 function M.Coins(copper) return NS.Compat.CoinMarkup(copper) end
 
 --- The ranked lists' and the sessions lists' totals: the full Coins form, gold, silver and copper
 --- (#46 F64 retired the whole-gold form).
 function M.GoldCoins(copper) return NS.Compat.CoinMarkup(copper) end
 
---- A copper-per-hour rate in the full Coins form; nil is "—" (RateText's dash).
+--- A copper-per-hour rate in the full Coins form; nil is "—".
 function M.RateCoins(copperPerHour)
   if not copperPerHour then return "\226\128\148" end
   return NS.Compat.CoinMarkup(copperPerHour)
