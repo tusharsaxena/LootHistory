@@ -115,7 +115,7 @@ end
 
 test("FarmTab: registered at order 60, after Timeline and Holdings", function()
   local names = B:Tabs()
-  assertEqual(table.concat(names, ","), "History,Insights,Farm Insights,Timeline,Holdings,Farm")
+  assertEqual(table.concat(names, ","), "History,Insights,Farm Insights,Timeline,Holdings,Gold Summary,Farm")
   assertEqual(B._tabSpec("Farm").order, 60)
   assertTrue(B._tabSpec("Farm").hideUnhonored, "the history filters are hidden on it (#54)")
 end)

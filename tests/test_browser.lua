@@ -769,13 +769,13 @@ end)
 test("Browser: one Insights tab over History and Farm; both keep their keys (#60)", function()
   -- red under: a label renamed by renaming the key (every saved "Insights" and "Farm Insights" view
   -- would be orphaned), or the button, the Export title or the tab line still reading the key.
-  assertEqual(table.concat(B:Tabs(), ","), "History,Insights,Farm Insights,Timeline,Holdings,Farm")
+  assertEqual(table.concat(B:Tabs(), ","), "History,Insights,Farm Insights,Timeline,Holdings,Gold Summary,Farm")
   local labels = {}
   for _, n in ipairs(B:Tabs()) do
     local header = B:TabLabel(B:HeaderOf(n) or n)
     if labels[#labels] ~= header then labels[#labels + 1] = header end
   end
-  assertEqual(table.concat(labels, ","), "History,Insights,Timeline,Holdings,Farm")
+  assertEqual(table.concat(labels, ","), "History,Insights,Timeline,Holdings,Gold,Farm")
   assertEqual(B:HeaderOf("Insights"), "InsightsGroup"); assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
   assertEqual(B:SubHeaderKind("Insights"), "row"); assertEqual(B:SubHeaderKind("Farm Insights"), "row")
   assertEqual(B:TabLabel("Insights"), "History"); assertEqual(B:TabLabel("Farm Insights"), "Farm")

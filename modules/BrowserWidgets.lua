@@ -303,6 +303,7 @@ B._withAll      = withAll
 B._options = {
   source = sourceOptions, char = charOptions, itemType = typeOptions,
   itemSubType = subtypeOptions, zone = zoneOptions, quality = qualityOptions, bound = boundOptions,
+  charItem = charItem,   -- one Character row, for the gold pages' own dropdown (modules/GoldTab.lua)
 }
 
 -- ── The flat button (LH-02) ────────────────────────────────────────────────────────────────────

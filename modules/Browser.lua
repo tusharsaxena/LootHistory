@@ -246,7 +246,8 @@ end
 -- A registry, not a hard-coded pair (timeline-ledger spec §8.0): each tab is a spec its owning
 -- module registers -- { name, order, build(pane), refresh(), export(title), filters, suggest(text),
 -- pick(item) }, plus the optional view hooks `stock` (fields laid over the stock view),
--- `captureView(v)` and `applyView(view)` (the tab's own fields, P11). The filter bar and footer are
+-- `captureView(v)` and `applyView(view)` (the tab's own fields, P11), and `footer()` (the footer's two
+-- lines, modules/BrowserViews.lua). The filter bar and footer are
 -- shared window chrome (EnsureFrame, issue #13); a pane holds only its view, and each tab keeps its
 -- own filter state on that one bar (see "Per-tab views" in modules/BrowserViews.lua).
 --
@@ -565,40 +566,13 @@ B.activeFilter = {}
 
 -- The dropdown-option kit lives in modules/BrowserWidgets.lua, loaded directly above this file:
 -- the quality tint, the Bound labels, `dataset`, `withAll` and the seven option builders. Bound here
--- as file-scope locals so the footer, RefreshFilterOptions and OnSettingsChanged call them as before.
-local dataset = B._dataset
+-- as file-scope locals so RefreshFilterOptions and OnSettingsChanged call them as before.
 local sourceOptions, charOptions = B._options.source, B._options.char
 local typeOptions, subtypeOptions = B._options.itemType, B._options.itemSubType
 local zoneOptions, qualityOptions, boundOptions = B._options.zone, B._options.quality, B._options.bound
 
 -- True while a simulation runs (modules/Sim.lua's NS.Sim, or its inert stub without the library).
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
-
--- While a simulation runs the footer leads with where it stands (preview-mode's footer marker):
--- `Simulating: loot · step 2/3`, ahead of the usual count.
-function B:UpdateFooter()
-  if not self._footer then return end
-  local shown = (NS.BrowserTable and NS.BrowserTable.matchCount) or 0
-  local total = #dataset()
-  local text = ("Showing %d of %d"):format(shown, total)
-  if simulating() then
-    local st = NS.Sim:Status()
-    text = L["Simulating: %s \194\183 step %d/%d"]:format(tostring(st.scenario), st.pos or 0, st.total or 0)
-      .. "  \194\183  " .. text
-  end
-  self._footer:SetText(text)
-end
-
--- Estimated SavedVariables size of the stored history (the same estimate the settings panel
--- shows, Database:StorageStats). Recomputed only when history changes or the window (re)opens —
--- never on a filter keystroke, since filtering can't change what's stored. "~" marks the estimate:
--- U+2248 is missing from Expressway and Philosopher, which drew it as a box (the owner's image-19;
--- ruling D-19 of the skin fonts and feedback run, tests/test_glyphs.lua).
-function B:UpdateDbSize()
-  if not self._dbFooter then return end
-  local bytes = (NS.Database and NS.Database.StorageStats and NS.Database:StorageStats().bytes) or 0
-  self._dbFooter:SetText(("Database ~%s"):format(NS.Util.FormatBytes(bytes)))
-end
 
 -- Recompute the data-driven dropdowns (source/type/char/zone) from the current dataset.
 function B:RefreshFilterOptions()

@@ -45,10 +45,11 @@ test("HoldingsTab: age formatting", function()
   assertEqual(NS.HoldingsTab.FormatAge(1000, 1000 + 2 * 86400), "2 d")
 end)
 
-test("HoldingsTab: tab is registered after History, Insights and Timeline, before Farm", function()
+test("HoldingsTab: tab is registered after History, Insights and Timeline, before Gold and Farm", function()
   local names = NS.Browser:Tabs()   -- Insights holds two of them (#60)
   assertEqual(names[5], "Holdings")
-  assertEqual(names[6], "Farm", "the Farm tab (order 60, #39) is the one tab after it")
+  assertEqual(names[6], "Gold Summary", "the Gold tab (#60) comes next")
+  assertEqual(names[#names], "Farm", "the Farm tab (order 60, #39) is the last")
 end)
 
 test("HoldingsTab: attach builds rows and recycles them on refresh", function()

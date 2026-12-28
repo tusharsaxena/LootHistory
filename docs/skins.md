@@ -132,7 +132,7 @@ Outside the gate's reach, also on purpose:
   install, where no skin exists and the badge stands in for the strip.
 - **Fonts.** The skin's face reaches every text the addon shows. The facade's primitives draw their
   own (title bars, buttons, edit boxes, dropdowns, `S.Text`, the AceGUI controls), and the addon's own
-  FontStrings built from `GameFont*` templates (table cells, Insights, the Timeline, Holdings, the AH
+  FontStrings built from `GameFont*` templates (table cells, Insights, the Timeline, Holdings, Gold, the AH
   table, the filter bar's hint) take the skin's face through `S.Font`, face only, their colors still
   the addon's. Sizes are relative to Ka0s Default's (LibKa0s SkinPaint minor 4), so each keeps its
   template's size scaled by the skin's, and the layouts measured against it hold. Every skin names

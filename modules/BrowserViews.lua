@@ -212,6 +212,48 @@ B._asSet        = asSet
 B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
+-- ── The footer's two lines ──────────────────────────────────────────────────────────────────────
+-- A spec's `footer() -> left, right` words both for its own tab (the gold pages, #60). Every other tab
+-- has the History count at the left and the size of the stored history at the right.
+
+local function ownFooter()
+  local spec = B._tabSpec(B:ActiveTab())
+  if spec and spec.footer then return spec.footer() end
+  return nil
+end
+
+-- While a simulation runs the footer leads with where it stands (preview-mode's footer marker):
+-- `Simulating: loot · step 2/3`, ahead of the usual words.
+function B:UpdateFooter()
+  if not self._footer then return end
+  local text = ownFooter()
+  if not text then
+    local shown = (NS.BrowserTable and NS.BrowserTable.matchCount) or 0
+    text = ("Showing %d of %d"):format(shown, #B._dataset())
+  end
+  if NS.Sim and NS.Sim:IsActive() then
+    local st = NS.Sim:Status()
+    text = NS.L["Simulating: %s \194\183 step %d/%d"]:format(tostring(st.scenario), st.pos or 0, st.total or 0)
+      .. "  \194\183  " .. text
+  end
+  self._footer:SetText(text)
+end
+
+-- Estimated SavedVariables size of the stored history (the same estimate the settings panel
+-- shows, Database:StorageStats). Recomputed only when history changes or the window (re)opens —
+-- never on a filter keystroke, since filtering can't change what's stored. "~" marks the estimate:
+-- U+2248 is missing from Expressway and Philosopher, which drew it as a box (the owner's image-19;
+-- ruling D-19 of the skin fonts and feedback run, tests/test_glyphs.lua).
+function B:UpdateDbSize()
+  if not self._dbFooter then return end
+  local _, right = ownFooter()
+  if not right then
+    local bytes = (NS.Database and NS.Database.StorageStats and NS.Database:StorageStats().bytes) or 0
+    right = ("Database ~%s"):format(NS.Util.FormatBytes(bytes))
+  end
+  self._dbFooter:SetText(right)
+end
+
 -- Push the current filter to the table and refresh the footer count. B.activeFilter is the ACTIVE
 -- tab's filter (P11: each tab keeps its own). On History it rebuilds the table. On any other tab the
 -- table only learns it (BrowserTable:SetFilterQuiet: the footer's count of the rows it keeps, no
@@ -388,6 +430,23 @@ function B:ShowGain(p)
   local text = p.kind == "GOLD" and "Gold" or p.name
   if text then self:SetSearchText(text) end
   return true
+end
+
+-- The gold pages by the words `/lh gold` and the menus use (#60).
+local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", history = "Gold History", insights = "Gold Insights" }
+
+--- Open a gold page: `child` is "summary", "income", "history" or "insights", `holder` (optional) the
+--- character to show there. False, with nothing changed, when there is no such page or the window may
+--- not show (stood down, or the visibility setting).
+function B:ShowGold(child, holder)
+  local tab = GOLD_PAGES[child]
+  if not (tab and B._tabSpec(tab)) then return false end
+  self:Show()
+  local win = B:GetWindow()
+  if not (win and NS.FadeShown(win)) then return false end
+  if holder then NS.GoldTab.state.char = holder end
+  self:SelectTab(tab)
+  return B:ActiveTab() == tab
 end
 
 -- The table's dataset changed (entering/leaving test mode): rebuild the dropdowns from the new

@@ -87,6 +87,8 @@ end)
 test("GoldModel: labels say where a period's record starts", function()
   local m = model()
   assertEqual(m:Label("year", true), "this year, since 6 Oct")
+  assertEqual(m:Label("month", true, W), "this month, since 20 Dec", "one holder's own record")
+  assertEqual(m:Label("month", true, A), "this month")
   assertEqual(m:Label("month", true), "this month")
   assertEqual(m:Label("year"), "This year")
   -- a period wholly before the record has no start inside it

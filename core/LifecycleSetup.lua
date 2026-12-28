@@ -207,6 +207,7 @@ local STAND_DOWN_STEPS = {
   method("Reconciler", "Disable"), method("Attribution", "Disable"),
   method("Browser", "Disable"), method("Analytics", "Disable"), method("HoldingsTab", "Disable"),
   method("Timeline", "Disable"),
+  method("GoldTab", "Disable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39); the frames go
   -- in the Hide steps below.
   method("FarmPanel", "Disable"), method("FarmDetails", "Disable"), method("FarmTab", "Disable"),
@@ -271,6 +272,7 @@ local STAND_UP_STEPS = {
   method("FarmOffer", "Enable"),
   method("Browser", "Enable"), method("Analytics", "Enable"), method("HoldingsTab", "Enable"),
   method("Timeline", "Enable"),
+  method("GoldTab", "Enable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39): FARM_CHANGED
   -- and SETTINGS_CHANGED, coalesced.
   method("FarmPanel", "Enable"), method("FarmDetails", "Enable"), method("FarmTab", "Enable"),

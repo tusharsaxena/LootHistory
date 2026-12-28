@@ -228,6 +228,9 @@ modules\AnalyticsCharts.lua
 modules\AnalyticsLedger.lua
 # LOAD-BEARING POSITION: calls NS.Browser:RegisterTab at file load; modules\Browser.lua must be above.
 modules\HoldingsTab.lua
+# LOAD-BEARING POSITION: the Gold tab (#60); calls NS.Browser:RegisterHeader and RegisterTab at file load, and
+# B._options / B.MakeFlatButton later; modules\Browser.lua and modules\GoldModel.lua must be above.
+modules\GoldTab.lua
 # CONVENTIONAL: the holdings tally (#34). Reads NS.Constants at load (core\, fixed by section
 # order) and NS.Holdings, NS.Compat, NS.Reconciler, NS.Sim and NS.Util at call time; kept beside
 # the Holdings tab because both read the same store.

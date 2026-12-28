@@ -224,12 +224,13 @@ local function shortDay(day)
 end
 
 --- A period's name; `long` is the one for a sentence, saying where the record starts when that is
---- inside the period ("this year, since 6 Oct").
-function M:Label(period, long)
+--- inside the period ("this year, since 6 Oct"), one holder's record with `holder`.
+function M:Label(period, long, holder)
   if not long then return L[GM.PERIOD_LABEL[period]] end
   local r = self:Range(period)
+  local since = sinceOf(self, period, r.from, holder)
   local label = L[LONG_LABEL[period]]
-  if r.since and r.since <= r.to then return L["%s, since %s"]:format(label, shortDay(r.since)) end
+  if since and since <= r.to then return L["%s, since %s"]:format(label, shortDay(since)) end
   return label
 end
 

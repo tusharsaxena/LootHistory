@@ -172,6 +172,12 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Before the session's costs."
 --   "With the session's costs (repairs and the like) taken off."      the switches' tooltips
 --   "Net/h"                                                   the rate header on Net (Gross/h on Gross)
+-- and the Gold tab (modules/GoldTab.lua, #60): its header and pages, the column heads, the bar --
+--   "Gold" / "Summary" / "Session" / "Today" / "This week" / "This month" / "This year" / "Last seen"
+--   "account total" / "Account total %s" / "Session since login, %s" / "In the mail: %s"
+--   "Character: All" / "Period: %s" / "Export this page." / "Show gold history" / "Gold summary"
+--   "Record gold is off, so there are no gold figures. Turn it on under General > Capture."  (and the
+--                                                 same for Track holdings and losses)
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

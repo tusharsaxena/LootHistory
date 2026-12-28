@@ -2075,7 +2075,7 @@ Total.
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
 - HoldingsTab: age formatting
-- HoldingsTab: tab is registered after History, Insights and Timeline, before Farm
+- HoldingsTab: tab is registered after History, Insights and Timeline, before Gold and Farm
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
 - Holdings row actions: a thing line offers Show in Timeline
@@ -2117,6 +2117,26 @@ Total.
 - Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
+
+### test_gold_tab.lua (17)
+
+- Gold Summary: characters by gold, the warband bank where there is one, then the total
+- Gold Summary: a character's own row is held gold and its cells say so
+- Gold Summary: nobody's gold known is a total of nothing, not an error
+- Gold Summary: five cards, the account's and four changes that follow the picked character
+- Gold Summary: a narrow window drops whole columns, Session first
+- Gold Summary: columns sit side by side inside the width, Character at least 140
+- Gold Summary: a money column fits its widest amount and 12 px
+- Gold Summary: the row menu shows the history and forgets another character only
+- Gold tab: between Holdings and Farm, its controls on the sub header row
+- Gold Summary: the page draws the cards and one row per holder, and reuses its rows
+- Gold Summary: picking a character moves the change cards and marks its row
+- Gold Summary: a picked character that is gone reads as All
+- Gold Summary: the footer says when the session began and the account total
+- Gold Summary: with recording off it says which setting, and shows no card
+- Gold tab: one repaint for a burst of changes, only while a Gold page is on screen
+- Browser: ShowGold opens a page, on a character when given, and says when it could not
+- Gold Summary: the export is the whole table, money as letters with raw copper
 
 ### test_holdings_tip.lua (49)
 
@@ -3945,7 +3965,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (126)
+### test_skin_switch.lua (140)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -4065,6 +4085,20 @@ Total.
 - skin switch: a Holdings row's hover changes with the Scope ignored
 - skin switch: a Holdings row's cell changes
 - skin switch: a Holdings row's cell changes with the Scope ignored
+- skin switch: a Gold card changes
+- skin switch: a Gold card changes with the Scope ignored
+- skin switch: a Gold card's caption changes
+- skin switch: a Gold card's caption changes with the Scope ignored
+- skin switch: the Gold table's header band changes
+- skin switch: the Gold table's header band changes with the Scope ignored
+- skin switch: a Gold table header label changes
+- skin switch: a Gold table header label changes with the Scope ignored
+- skin switch: a Gold row's stripe changes
+- skin switch: a Gold row's stripe changes with the Scope ignored
+- skin switch: a Gold row's hover changes
+- skin switch: a Gold row's hover changes with the Scope ignored
+- skin switch: a Gold row's cell changes
+- skin switch: a Gold row's cell changes with the Scope ignored
 - skin switch: the AH table's header changes
 - skin switch: the AH table's addon name changes
 - skin switch: the AH table's status changes
@@ -4222,6 +4256,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 46 |
+| test_gold_tab.lua | 17 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4301,7 +4336,7 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_toc_paths.lua | 2 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 126 |
+| test_skin_switch.lua | 140 |
 | test_client_globals.lua | 3 |
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
@@ -4309,4 +4344,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3660** |
+| **Total** | **3691** |
