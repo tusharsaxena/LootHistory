@@ -29,7 +29,13 @@ for _, p in ipairs(NS.GoldModel.LONG_PERIODS) do if p ~= "session" then GH.PERIO
 
 local function dayStart(day) return NS.TimelineModel.DayStart(day) end
 local function dayEnd(day) return dayStart(NS.TimelineModel.NextDay(day)) end
-local function middle(day) return (dayStart(day) + dayEnd(day)) / 2 end
+-- Kept: the page asks for the same few hundred days three times at every repaint.
+local middles = {}
+local function middle(day)
+  local x = middles[day]
+  if not x then x = (dayStart(day) + dayEnd(day)) / 2; middles[day] = x end
+  return x
+end
 
 --- The line: each day's closing balance over the middle of its day. One day alone is a line from what it
 --- opened with (`before`) to what it closed with.
@@ -65,8 +71,7 @@ end
 function GH.View(model, period, holder)
   local days = {}
   local list = model:Days(period, holder)
-  local change = model:Change(period, holder)
-  local before = #list > 0 and list[#list].close - (change and change.delta or 0) or 0
+  local before = #list > 0 and list[#list].close - model:Delta(period, holder) or 0
   local prev = before
   for i, d in ipairs(list) do
     days[i] = { day = d.day, close = d.close, profit = d.profit, moved = holder and d.close - prev - d.profit or 0 }

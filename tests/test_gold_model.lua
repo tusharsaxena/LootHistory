@@ -178,6 +178,7 @@ test("GoldModel: the sources always add up to the profit, and so do the days", f
       for _, r in ipairs(s.rows) do sum = sum + r.net; assertEqual(r.net, r.i - r.o) end
       assertEqual(sum, c.profit, p .. " " .. h); assertEqual(s.net, c.profit); assertEqual(s.i - s.o, c.profit)
       if p ~= "session" then
+        assertEqual(m:Delta(p, holder), c.delta, p .. " delta " .. h)
         local days = 0
         for _, d in ipairs(m:Days(p, holder)) do days = days + d.profit end
         assertEqual(days, c.profit, p .. " by day " .. h)

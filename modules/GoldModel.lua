@@ -93,7 +93,8 @@ local function indexCloses(self)
       if c and not badClose(self, holder, c, day) then push(self.closes, holder, day, c) end
     end
   end
-  for _, day in ipairs(sortedDays(self.gold)) do
+  self.goldDays = sortedDays(self.gold)
+  for _, day in ipairs(self.goldDays) do
     for holder, cell in pairs(self.gold[day]) do
       if cell.m then push(self.mails, holder, day, cell.m) end
     end
@@ -282,39 +283,27 @@ local function addFlows(into, byReason)
   end
 end
 
--- Whether the gold record's cells of `day` count toward the range: inside it and inside the record.
-local function flowDay(self, day, r)
-  return day >= r.from and day <= r.to and day >= (self.since or "")
-end
-
--- Every wanted holder's change and flows by reason over a range of days.
-local function overDays(self, holders, r)
-  local delta, flows, after = 0, {}, {}
-  for _, h in ipairs(holders) do
-    local d, from = dayChange(self, h, r)
-    delta, after[h] = delta + d, from
-  end
-  for day, cells in pairs(self.gold) do
-    if flowDay(self, day, r) then
-      for h, cell in pairs(cells) do
-        if after[h] and day > after[h] then addFlows(flows, cell.r) end
-      end
-    end
+-- One holder's change and flows by reason over a range of days, inside the gold record. The days are read from
+-- the newest back, so a short period costs its own days and not the record's.
+local function overDays(self, holder, r)
+  local delta, after = dayChange(self, holder, r)
+  local flows, days, first = {}, self.goldDays, self.since or ""
+  if r.from > first then first = r.from end
+  for i = after and #days or 0, 1, -1 do
+    local day = days[i]
+    if day < first or day <= after then break end
+    local cell = day <= r.to and self.gold[day][holder]
+    if cell and cell.r then addFlows(flows, cell.r) end
   end
   return delta, flows
 end
 
 -- The same over the session's own record. A holder it did not know at login has no start, so no change.
-local function overSession(self, holders)
-  local delta, flows = 0, {}
-  for _, h in ipairs(holders) do
-    local start = self.session.start[h]
-    if start then
-      delta = delta + heldNow(self, h) - start
-      addFlows(flows, self.session.r[h])
-    end
-  end
-  return delta, flows
+local function overSession(self, holder)
+  local start, flows = self.session.start[holder], {}
+  if not start then return 0, flows end
+  addFlows(flows, self.session.r[holder])
+  return heldNow(self, holder) - start, flows
 end
 
 local function ownMoves(flows)
@@ -336,18 +325,32 @@ local function mailChange(self, r)
   return change
 end
 
+local figures
+
+-- Everyone's: the holders' own figures together, which a page that lists them has worked out already.
+local function overAll(self, period)
+  local delta, flows = 0, {}
+  for _, h in ipairs(self:Holders()) do
+    local f = figures(self, period, h)
+    delta = delta + f.delta
+    addFlows(flows, f.flows)
+  end
+  return delta, flows
+end
+
 -- { delta, profit, flows, own, since, known } of one period and holder, kept for the model's life.
 -- `known` is false when part of the period is older than the gold record.
-local function figures(self, period, holder)
+function figures(self, period, holder)
   local key = period .. "|" .. (holder or "")
   local f = self.memo[key]
   if f then return f end
   local session = period == "session"
   if session and not self.session then return nil end
   local r = self:Range(period)
-  local holders = holder and { holder } or self:Holders()
   local delta, flows
-  if session then delta, flows = overSession(self, holders) else delta, flows = overDays(self, holders, r) end
+  if not holder then delta, flows = overAll(self, period)
+  elseif session then delta, flows = overSession(self, holder)
+  else delta, flows = overDays(self, holder, r) end
   local i, o = ownMoves(flows)
   f = { profit = delta - (i - o), flows = flows, own = { i = i, o = o }, since = sinceOf(self, period, r.from, holder) }
   f.delta = holder and delta or delta + (session and 0 or mailChange(self, r))
@@ -363,6 +366,16 @@ function M:Change(period, holder)
   local f = figures(self, period, holder)
   if not f then return nil end
   return { delta = f.delta, profit = f.profit, own = { i = f.own.i, o = f.own.o }, ownKnown = f.known, since = f.since }
+end
+
+--- `Change(...).delta` alone, without reading the sources: for a page that needs only what a period opened
+--- with. Not for a session, whose start is its own record's.
+function M:Delta(period, holder)
+  local r = self:Range(period)
+  if holder then return (dayChange(self, holder, r)) end
+  local delta = mailChange(self, r)
+  for _, h in ipairs(self:Holders()) do delta = delta + dayChange(self, h, r) end
+  return delta
 end
 
 local function sourceRow(key, label, i, o)
@@ -413,13 +426,23 @@ end
 
 -- The net of the own moves in one holder's cell of one day.
 local function ownNet(self, day, holder)
-  local cell = self.gold[day] and self.gold[day][holder]
-  if not (cell and cell.r) or day < (self.since or "") then return 0 end
-  local i, o = 0, 0
-  for reason, f in pairs(cell.r) do
-    if MOVE[reason] then i, o = i + (f.i or 0), o + (f.o or 0) end
+  local cells = self.gold[day]
+  local r = cells and cells[holder] and cells[holder].r
+  if not r or day < (self.since or "") then return 0 end
+  local net = 0
+  for n = 1, #OWN_ORDER do
+    local f = r[OWN_ORDER[n]]
+    if f then net = net + (f.i or 0) - (f.o or 0) end
   end
-  return i - o
+  return net
+end
+
+-- The day after one, kept: the calendar walk asks for the same few hundred at every rebuild.
+local following = {}
+local function dayAfter(day)
+  local d = following[day]
+  if not d then d = Ledger.ShiftDay(day, 1); following[day] = d end
+  return d
 end
 
 -- A cursor over an oldest-first series: `at(day)` answers the last value on or before a day that never goes back.
@@ -468,7 +491,7 @@ local function buildDays(self, period, holder)
     end
     for _, at in ipairs(mail) do close = close + at(day) end
     out[#out + 1] = { day = day, close = close, profit = profit }
-    day = Ledger.ShiftDay(day, 1)
+    day = dayAfter(day)
   end
   return out
 end

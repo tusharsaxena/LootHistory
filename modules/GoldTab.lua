@@ -361,8 +361,8 @@ GT.COLUMNS = {
 local DROP = { "session", "seen", "week", "today", "month" }
 
 -- A holder's row, or everyone's: the balance and the profit of each period column.
-local function summaryRow(model, kind, holder, label)
-  local row = { kind = kind, holder = holder, label = label, gold = model:Balance(holder), now = model.now }
+local function summaryRow(model, kind, holder, label, now)
+  local row = { kind = kind, holder = holder, label = label, gold = model:Balance(holder), now = now }
   for _, p in ipairs(PERIOD_COLS) do
     local change = model:Change(p, holder)
     row[p] = change and change.profit or 0
@@ -371,20 +371,22 @@ local function summaryRow(model, kind, holder, label)
 end
 
 --- The table's rows: the characters by gold, the warband bank where the client has one, the total. A
---- character's Gold is what it holds; gold in the mail between characters is in the total alone.
-function GT.SummaryRows(model)
+--- character's Gold is what it holds; gold in the mail between characters is in the total alone. `now` is
+--- what Last seen counts from: the page's clock, because a model is kept while no figure changes.
+function GT.SummaryRows(model, now)
   local rows = {}
+  now = now or model.now
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND or C.FEATURE.warbandBank then
-      local row = summaryRow(model, h == WARBAND and "warband" or "char", h, GT.HolderLabel(h))
+      local row = summaryRow(model, h == WARBAND and "warband" or "char", h, GT.HolderLabel(h), now)
       local meta = model.holdings[h] and model.holdings[h].meta or {}
       row.classFile = meta.classFile
       -- The character the session is on is here now, whenever it was last scanned.
-      row.seen = model.session and model.session.char == h and model.now or meta.lastSeen
+      row.seen = model.session and model.session.char == h and now or meta.lastSeen
       rows[#rows + 1] = row
     end
   end
-  rows[#rows + 1] = summaryRow(model, "total", nil, L["Total"])
+  rows[#rows + 1] = summaryRow(model, "total", nil, L["Total"], now)
   return rows
 end
 
@@ -516,7 +518,7 @@ function GT:Refresh()
     else GT.Card(self.cards[i], NS.LedgerFormat.SignedMoney(c.copper), nil, c.caption) end
   end
   GT.LayoutCards(self.cards, self.table:Width() + 26)
-  local rows = GT.SummaryRows(model)
+  local rows = GT.SummaryRows(model, time())
   local layout = GT.ColumnLayout(self.table:Width(), GT.Widths(rows, function(text) return self.table:Measure(text) end))
   self.table:Draw(rows, layout, bindSummary)
 end
@@ -570,7 +572,7 @@ function GT.ExportTable()
   cols[#cols + 1] = { key = "seen", label = L["Last seen"],
     export = function(r) return r.seen and date("%Y-%m-%d %H:%M", r.seen) or "" end,
     raw = function(r) return r.seen end }
-  return { title = L["Gold summary"], columns = cols, rows = GT.SummaryRows(NS.GoldModel.Live()) }
+  return { title = L["Gold summary"], columns = cols, rows = GT.SummaryRows(NS.GoldModel.Live(), time()) }
 end
 
 --- Repaint the gold page on screen, its bar and the footer; nothing on any other tab or in a closed or

@@ -2155,10 +2155,11 @@ Total.
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
 
-### test_gold_tab.lua (17)
+### test_gold_tab.lua (18)
 
 - Gold Summary: characters by gold, the warband bank where there is one, then the total
 - Gold Summary: a character's own row is held gold and its cells say so
+- Gold Summary: Last seen counts from the clock, not from when the figures were worked out
 - Gold Summary: nobody's gold known is a total of nothing, not an error
 - Gold Summary: five cards, the account's and four changes that follow the picked character
 - Gold Summary: a narrow window drops whole columns, Session first
@@ -4350,7 +4351,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 46 |
-| test_gold_tab.lua | 17 |
+| test_gold_tab.lua | 18 |
 | test_gold_income.lua | 11 |
 | test_gold_history.lua | 13 |
 | test_holdings_tip.lua | 49 |
@@ -4440,4 +4441,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3775** |
+| **Total** | **3776** |

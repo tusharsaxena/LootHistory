@@ -61,6 +61,24 @@ test("Gold Summary: a character's own row is held gold and its cells say so", fu
   assertEqual(GT.CellText(rows[#rows], "seen"), "")
 end)
 
+test("Gold Summary: Last seen counts from the clock, not from when the figures were worked out", function()
+  local model = GM.New(F.src())
+  model.holdings[B_].meta.lastSeen = F.at("2026-12-28", 11)
+  assertEqual(GT.CellText(GT.SummaryRows(model)[2], "seen"), "1 h")
+  local later = GT.SummaryRows(model, F.at("2026-12-28", 17))
+  assertEqual(GT.CellText(later[2], "seen"), "6 h"); assertEqual(GT.CellText(later[1], "seen"), "now")
+  -- the page hands the clock over: the same model, five hours on
+  withGold(function(_, m)
+    local saved = T.mocks.time
+    m.holdings[B_].meta.lastSeen = F.at("2026-12-28", 11)
+    T.mocks.time = function(t) if t then return os.time(t) end return F.at("2026-12-28", 17) end
+    local ok, err = pcall(function() GT:Refresh() end)
+    T.mocks.time = saved
+    if not ok then error(err, 0) end
+    assertEqual(GT.table.rows.active[2].row.now, F.at("2026-12-28", 17))
+  end)
+end)
+
 test("Gold Summary: nobody's gold known is a total of nothing, not an error", function()
   local rows = GT.SummaryRows(GM.New({ now = F.at("2026-12-28") }))
   assertEqual(keys(rows, "kind"), "total")
