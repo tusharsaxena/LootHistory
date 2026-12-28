@@ -371,7 +371,7 @@ same-topic spec stay as they are, and a new mockup goes in `research/`, a new pl
 | `simulator.md` | `/lh sim`: the seam, the drivers, the scenarios, the store swap, the refusals and the marker (spilled from `## The simulator`) |
 | `skins.md` | The skin engine as this addon wears it: the owner seam, the first-run skin and toast preset pickers, the repaint flow, the providers, the value and switch gates, and the intentional exceptions (spilled from `## Skins`) |
 | `tooltip-placement.md` | Where each tooltip the addon places opens, the `Compat.OwnTooltip` / `Compat.PlaceTooltip` seam and the suites that pin it (spilled from `## Tooltip placement`) |
-| `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the deconstruct seeds' flavors (`retail` on `wow`, `forever` on `wowf`), `tools/seeds/seeds.py`'s steps, the precedent a ruling follows and the gate |
+| `validate-seeds.md` | The seed-validation contract `/dev-copilot:wow-validate-seeds` runs: the deconstruct seeds' flavors (`retail` on `wow`, `forever` on `wowf`), `tools/seeds/seeds.py`'s steps, the precedent a ruling follows and the gate |
 
 ## Documented deviations
 
