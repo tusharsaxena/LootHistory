@@ -23,6 +23,10 @@ local C = NS.Constants
 --   instances      FA:OnSettled, on modules/FarmOffer.lua's settled zone read: entering a ticked kind
 --                  starts a session at once (an automatic one ends first), leaving pauses it, and going
 --                  back within C.FARM.LEAVE_GRACE runs it on.
+--   the end        modules/Farm.lua's: End after idle on its ticker, New session in each zone before a loot
+--                  counts, Shortest automatic session kept at every finish.
+--   quiet          Stop and a finish by hand keep this place (FarmAutoRules.PlaceKey) from starting one
+--                  until a settled read finds the player elsewhere, or a start by hand.
 --   where not      a rest area and any instance empty the buffer. With New session in each zone on, a loot in
 --                  another zone than the last starts the count over.
 --
@@ -44,11 +48,53 @@ function FA:Clear()
   if loots[1] then loots = {} end
 end
 
---- Whether what happens here may start a session: not in a rest area, not in an instance. A no also
---- empties the buffer.
+-- ── quiet ────────────────────────────────────────────────────────────────────────────────────
+
+-- The key of where the player is (FarmAutoRules.PlaceKey), or nil when it is not read yet.
+local function placeKey()
+  return R.PlaceKey((NS.Compat.CurrentInstance()), (NS.Compat.Zone()))
+end
+
+--- The place this character's automatic sessions stay quiet in after a Stop or a finish by hand, or nil.
+--- Kept in the saved store, never in a simulation's. A read: it creates no entry.
+function FA:Quiet()
+  local mine = NS.Farm:LiveStore()[NS.Util.PlayerKey()]
+  return mine and mine.autoQuiet or nil
+end
+
+--- `on`: stay quiet here (only with automatic sessions on, and never for a simulation's session); not
+--- `on`: no longer.
+function FA:SetQuiet(on)
+  local F = NS.Farm
+  if NS.SimStores and NS.SimStores.farm then return end
+  if on then
+    local s = F:Active()
+    if opts().enabled then F:Mine(F:LiveStore()).autoQuiet = placeKey() or R.PlaceKey(nil, s and s.zone) end
+  elseif self:Quiet() then
+    F:Mine(F:LiveStore()).autoQuiet = nil
+  end
+end
+
+local function quietHere(self)
+  local quiet = self:Quiet()
+  return quiet ~= nil and quiet == placeKey()
+end
+
+--- Stop, on the notice: the open automatic session is thrown away and nothing starts here until the
+--- player goes to another zone or instance. A session of the player's own is left alone.
+function FA:Stop()
+  local s = NS.Farm:Active()
+  if not (s and R.IsAuto(s)) then return end
+  self:SetQuiet(true)
+  NS.Farm:Discard()
+  NS.Print("farm session discarded. Automatic start is quiet until you change zone.")
+end
+
+--- Whether what happens here may start a session: not in a rest area, not in an instance, not where a
+--- Stop or a finish by hand asked for quiet. A no also empties the buffer.
 function FA:Listening()
   local Compat = NS.Compat
-  if not Compat.IsResting() and not Compat.InInstance() then return true end
+  if not Compat.IsResting() and not Compat.InInstance() and not quietHere(self) then return true end
   self:Clear()
   return false
 end
@@ -88,10 +134,15 @@ end
 -- What a loot gives: experience, reputation, a skill-up or a look can follow a kill nobody looted.
 local LOOT_KINDS = { ITEM = true, GOLD = true, CURRENCY = true }
 
-local function isLoot(g)
-  if g.dir ~= "IN" or not LOOT_KINDS[g.kind] then return false end
-  local kind = R.KindOf(g.source)
+--- Whether loots from `source` count, by the kind's own switch.
+function FA.Ticked(source)
+  local kind = R.KindOf(source)
   return kind ~= nil and opts()[kind] == true
+end
+
+--- Whether the gain `g` is a loot of a ticked kind.
+function FA.IsLoot(g)
+  return g.dir == "IN" and LOOT_KINDS[g.kind] == true and FA.Ticked(g.source)
 end
 
 -- When this loot's window opened: the first one of its source inside the lead that no earlier loot had,
@@ -146,7 +197,7 @@ end
 function FA:Feed(g, now)
   if not self:Listening() then return end
   local zone, subzone = NS.Compat.Zone()
-  local loot = isLoot(g)
+  local loot = FA.IsLoot(g)
   if loot then startOver(zone) end
   hold({ k = "gain", g = copyGain(g) }, now, zone, subzone)
   if not loot then return end
@@ -218,6 +269,9 @@ function FA:OnSettled(id, name, kind)
   local s = F:Active()
   local replaced = R.InstanceAction(id, kind, s, o) == "replace"
   if s and s.instanceID and R.IsAuto(s) and settleOwn(s, id, now, replaced) then return true end
+  local quiet, at = self:Quiet(), placeKey()
+  if quiet and quiet == at then return false end
+  if quiet and at then self:SetQuiet(false) end   -- the player is somewhere else now
   local action = R.InstanceAction(id, kind, F:Active(), o)
   if not action then return false end
   enter(self, action, id, name, now)

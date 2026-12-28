@@ -553,7 +553,7 @@ end)
 
 test("Farm auto: an automatic session from outdoors ends at its last gain when an instance starts one", function()
   world(function(said)
-    set("loots", 2)
+    set("loots", 2); set("shortest", 0)
     loot(T0); loot(T0 + 50)
     go(ROOKERY, T0 + 90)
     local old, s = saved()[1], F:Active()
@@ -744,5 +744,323 @@ test("Farm auto: the panel says it left the instance and how to carry on, on one
     assertEqual(title, "Paused"); assertTrue(tip:find("Going back within 5 minutes", 1, true) ~= nil)
     FP:Show(); FP:Refresh()
     assertEqual(FP.frame and FP.frame.hud.tipKey or "left", "left")
+  end)
+end)
+
+-- ── the end ──────────────────────────────────────────────────────────────────────────────────
+
+--- Three kill loots a minute apart from `at`: an automatic session dated from it.
+local function begin(at)
+  loot(at); loot(at + 60); loot(at + 120)
+  return F:Active()
+end
+
+--- Go to `zone` outdoors, on the clock's second, with no settled read.
+local function travel(zone)
+  place.zone, place.subzone = zone, ""
+  F:OnZone()
+end
+
+local function combat(on, fn) with(NS.Compat, { PlayerInCombat = function() return on end }, fn) end
+
+test("Farm auto: fifteen idle minutes end it, dated from the last gain, and never in combat", function()
+  -- red under: the idle minutes on the clock, or an end stamped at the tick.
+  for _, fight in ipairs({ false, true }) do
+    world(function()
+      begin(T0); loot(T0 + 200); loot(T0 + 400)
+      local s = F:Active()
+      F:IdleTick(T0 + 1290)
+      assertTrue(F:Active() == s, "14 minutes 50")
+      if fight then
+        combat(true, function() F:IdleTick(T0 + 1300) end)
+        assertTrue(F:Active() == s, "in combat it waits")
+      end
+      F:IdleTick(fight and T0 + 1330 or T0 + 1300)
+      assertNil(F:Active()); assertTrue(saved()[1] == s)
+      assertEqual(s.endedAt, T0 + 400); assertEqual(s.endReason, "idle"); assertEqual(s.endMin, 15)
+      assertEqual(s.activeSec, 400); assertTrue(F._watch == true)
+      assertNil(FA:Quiet(), "an end of its own quiets nothing")
+    end)
+  end
+end)
+
+test("Farm auto: End after idle at 0 never ends it", function()
+  world(function()
+    set("endIdle", 0)
+    local s = begin(T0)
+    F:IdleTick(T0 + 9000)
+    assertTrue(F:Active() == s); assertEqual(s.pauseReason, "idle")
+  end)
+end)
+
+test("Farm auto: End after idle never cuts the five minutes to come back to an instance short", function()
+  world(function()
+    set("endIdle", 1)
+    go(ROOKERY, T0)
+    loot(T0 + 10)
+    go(nil, T0 + 20)
+    F:IdleTick(T0 + 140)
+    assertEqual(F:Active().pauseReason, "left")
+    F:IdleTick(T0 + 321)
+    assertNil(F:Active()); assertEqual(saved()[1].endReason, "left"); assertEqual(saved()[1].endedAt, T0 + 20)
+  end)
+end)
+
+test("Farm auto: the first loot in another zone splits it once; travel alone does not", function()
+  -- red under: a split on the zone event, two splits for one window and its lines, or the loot in both.
+  local ways = {
+    window = function() killWindow(9); loot(T0 + 500) end,
+    lines = function() loot(T0 + 500); sendGold(70, "KILL") end,
+    catch = function() F:OnFishingCatch(); loot(T0 + 500, "FISHING") end,
+  }
+  for name, way in pairs(ways) do
+    world(function()
+      local old = begin(T0)
+      loot(T0 + 240); loot(T0 + 360)
+      clock.t = T0 + 400; travel("Moonglade")
+      clock.t = T0 + 450; travel("Winterspring")
+      assertTrue(F:Active() == old, "travel alone")
+      clock.t = T0 + 500
+      assertEqual(setFarmCalls(way), "", name .. ": the registrations never went down")
+      local s = F:Active()
+      assertEqual(#saved(), 1, name); assertTrue(saved()[1] == old)
+      assertEqual(old.endedAt, T0 + 360); assertEqual(old.endReason, "zone"); assertEqual(old.items[LINEN].qty, 10)
+      assertEqual(old.activeSec, 360); assertEqual(old.activity.mobs + old.activity.fish, 0)
+      assertEqual(s.startedAt, T0 + 500); assertEqual(s.autoFrom, "zone"); assertEqual(s.auto, "loot")
+      assertEqual(s.zone, "Winterspring"); assertEqual(s.lootZone, "Winterspring"); assertEqual(s.items[LINEN].qty, 2)
+      assertTrue(F._live == true and farmReceivers() == 1 and F._tick ~= nil, "live on")
+      assertNil(FA:Quiet())
+    end)
+  end
+end)
+
+test("Farm auto: a loot of an unticked kind, or a window with nothing in it, splits nothing", function()
+  world(function()
+    local s = begin(T0)
+    set("gathering", false)
+    travel("Winterspring")
+    windowOf("GATHERING"); loot(T0 + 130, "GATHERING"); F:OnLootWindow("KILL", 0); sendXP(5)
+    assertTrue(F:Active() == s); assertEqual(s.lootZone, "Felwood")
+    loot(T0 + 140)
+    assertEqual(F:Active().autoFrom, "zone", "a kill does")
+  end)
+end)
+
+test("Farm auto: an unread zone and an instance split nothing, and going back is no new zone", function()
+  world(function()
+    local s = begin(T0)
+    place.zone = ""
+    loot(T0 + 130)
+    place.zone, place.instance = "Nerub-ar Palace", PALACE
+    loot(T0 + 140)
+    place.zone, place.instance = "Felwood", nil
+    loot(T0 + 150)
+    assertTrue(F:Active() == s); assertEqual(#saved(), 0)
+  end)
+end)
+
+test("Farm auto: with New session in each zone off, one session holds two zones", function()
+  world(function()
+    set("split", false)
+    local s = begin(T0)
+    travel("Winterspring")
+    loot(T0 + 130)
+    assertTrue(F:Active() == s); assertEqual(table.concat(s.zoneOrder, ","), "Felwood,Winterspring")
+  end)
+end)
+
+test("Farm auto: a world session under the shortest kept is dropped without a word; an instance's is kept", function()
+  for _, case in ipairs({ { 299, 0 }, { 300, 1 } }) do
+    world(function(said)
+      begin(T0); loot(T0 + case[1])
+      local n = #said
+      F:IdleTick(T0 + 2000)
+      assertNil(F:Active()); assertEqual(#saved(), case[2], case[1] .. " active seconds")
+      assertEqual(NS.db.global.farm[NS.Util.PlayerKey()].nextId, 2)
+      if case[2] == 0 then assertEqual(#said, n, "no chat about a drop") end
+    end)
+  end
+  world(function()
+    go(ROOKERY, T0)
+    loot(T0 + 40)
+    F:IdleTick(T0 + 2000)
+    assertEqual(saved()[1].activeSec, 40)
+  end)
+end)
+
+test("Farm auto: the shortest kept holds at a logout and for one left open, which then says nothing", function()
+  for _, reason in ipairs({ "logout", "stale" }) do
+    world(function(said)
+      begin(T0)
+      local n = #said
+      if reason == "logout" then
+        F:OnLogoutIntent(); F:OnLogout()
+        NS.State.farmLogoutIntent = nil
+      else
+        F:OnLogout()
+        F:Restore(T0 + 9000)
+      end
+      assertNil(F:Active()); assertEqual(#saved(), 0, reason); assertEqual(#said, n, reason)
+    end)
+  end
+end)
+
+test("Farm auto: the player's session is never ended, split or dropped by a rule", function()
+  local starts = {
+    ["started by hand"] = function() F:Start(); loot(T0) end,
+    ["paused and resumed by hand"] = function() begin(T0 - 120); F:PauseVerb(); F:ResumeVerb() end,
+  }
+  for name, start in pairs(starts) do
+    world(function()
+      start()
+      local s = F:Active()
+      clock.t = T0 + 36000
+      F:IdleTick(clock.t)
+      assertTrue(F:Active() == s, name)
+      travel("Winterspring"); killWindow(4); loot(T0 + 36001)
+      assertTrue(F:Active() == s and #saved() == 0, name)
+      F:Finish("logout", clock.t)
+      assertTrue(saved()[1] == s, name .. ": under five active minutes, saved")
+      assertTrue(s.activeSec < 300)
+    end)
+  end
+end)
+
+-- ── quiet ────────────────────────────────────────────────────────────────────────────────────
+
+--- Move outdoors to `zone` at `at` and run the settled read.
+local function goZone(zone, at)
+  clock.t, place.instance, place.zone = at, nil, zone
+  M.__fire("ZONE_CHANGED_NEW_AREA")
+  FO._pending.timer.fn()
+end
+
+test("Farm auto: Stop throws the session away and keeps this zone quiet until another", function()
+  world(function(said)
+    begin(T0)
+    FA:Stop()
+    assertNil(F:Active()); assertEqual(#saved(), 0); assertEqual(FA:Quiet(), "z:Felwood")
+    assertEqual(said[#said], "farm session discarded. Automatic start is quiet until you change zone.")
+    assertTrue(F._watch == true)
+    begin(T0 + 200)
+    assertNil(F:Active()); assertEqual(table.concat({ heldCounts() }, ","), "0,0", "nothing held for later")
+    goZone("Felwood", T0 + 400)
+    assertEqual(FA:Quiet(), "z:Felwood", "the same zone again")
+    goZone("", T0 + 410)
+    assertEqual(FA:Quiet(), "z:Felwood", "an unread zone is no other place")
+    goZone("Winterspring", T0 + 420)
+    assertNil(FA:Quiet())
+    assertTrue(begin(T0 + 430) ~= nil)
+  end)
+end)
+
+test("Farm auto: the quiet is this character's, in the saved store", function()
+  world(function()
+    begin(T0)
+    FA:Stop()
+    assertEqual(NS.db.global.farm[NS.Util.PlayerKey()].autoQuiet, "z:Felwood", "a reload reads it back")
+    with(NS.Util, { PlayerKey = function() return "Beta" end }, function()
+      assertNil(FA:Quiet())
+      assertTrue(begin(T0 + 200) ~= nil, "another character starts")
+      F:Finish("manual", clock.t)
+    end)
+  end)
+end)
+
+test("Farm auto: a finish by hand keeps the place quiet, an instance too; a start by hand ends it", function()
+  world(function()
+    begin(T0)
+    F:FinishVerb()
+    assertEqual(#saved(), 1, "kept however short"); assertEqual(FA:Quiet(), "z:Felwood")
+    begin(T0 + 200)
+    assertNil(F:Active())
+    F:Start()
+    assertNil(FA:Quiet(), "a start by hand")
+    F:FinishVerb()
+    goZone("Winterspring", T0 + 400)
+    go(ROOKERY, T0 + 500)
+    F:FinishVerb()
+    assertEqual(FA:Quiet(), "i:2290")
+    go(ROOKERY, T0 + 600)
+    assertNil(F:Active(), "another area of it"); assertNil(FO._shown)
+    go(nil, T0 + 700)
+    go(ROOKERY, T0 + 800)
+    assertEqual(F:Active().auto, "instance", "left and entered again")
+  end)
+end)
+
+test("Farm auto: with automatic sessions off, or in a simulation, a finish by hand quiets nothing", function()
+  world(function()
+    F:Start(); F:FinishVerb()
+    assertNil(FA:Quiet())
+    set("enabled", true)
+    NS.SimStores.farm = {}; F:OnStoreSwapped()
+    F:Start(); loot(T0 + 1); F:FinishVerb()
+    NS.SimStores.farm = nil; F:OnStoreSwapped()
+    assertNil(FA:Quiet())
+  end, true)
+end)
+
+test("Farm auto: Stop leaves a session of the player's alone", function()
+  world(function()
+    local s = F:Start()
+    FA:Stop()
+    assertTrue(F:Active() == s); assertNil(FA:Quiet())
+  end)
+end)
+
+-- ── the cap ──────────────────────────────────────────────────────────────────────────────────
+
+--- Run `body` with Sessions kept per character at `keep`.
+local function keeping(keep, body)
+  local g = NS.db.global
+  local was = g.farmKeep
+  g.farmKeep = keep
+  local ok, err = pcall(body)
+  g.farmKeep = was
+  if not ok then error(err, 0) end
+end
+
+test("Farm auto: over the cap the oldest automatic session goes first", function()
+  world(function()
+    keeping(3, function()
+      set("shortest", 0)
+      F:Start(); loot(T0); F:FinishVerb()
+      for i = 1, 3 do
+        goZone("Zone " .. i, T0 + i * 2000)
+        begin(T0 + i * 2000)
+        F:IdleTick(T0 + i * 2000 + 1100)
+      end
+      local ids = {}
+      for _, s in ipairs(saved()) do ids[#ids + 1] = s.id end
+      assertEqual(table.concat(ids, ","), "1,3,4")
+    end)
+  end)
+end)
+
+test("Farm auto: a list full of the player's own keeps no automatic one, said once; one finished by hand stays", function()
+  world(function(said)
+    F._fullSaid = nil
+    keeping(1, function()
+      set("shortest", 0)
+      F:Start(); loot(T0); F:FinishVerb()
+      for i = 1, 2 do
+        goZone("Zone " .. i, T0 + i * 2000)
+        begin(T0 + i * 2000)
+        F:IdleTick(T0 + i * 2000 + 1100)
+      end
+      assertEqual(#saved(), 1); assertEqual(saved()[1].id, 1)
+      local n = 0
+      for _, line in ipairs(said) do
+        if line == "automatic farm session not saved: your list is full of sessions you started. Raise Sessions kept "
+          .. "per character to keep more." then n = n + 1 end
+      end
+      assertEqual(n, 1, "one line per login")
+      goZone("Zone 3", T0 + 9000)
+      begin(T0 + 9000)
+      F:FinishVerb()
+      assertEqual(saved()[1].id, 4, "the player finished it, so it is theirs to keep")
+    end)
+    F._fullSaid = nil
   end)
 end)

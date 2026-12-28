@@ -3351,7 +3351,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (35)
+### test_farm_auto.lua (52)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3388,6 +3388,23 @@ Total.
 - Farm auto: Resume, Pause or the switch off while out makes it the player's, and nothing waits
 - Farm auto: an instance walked out of with nothing gained saves no session; finished by hand it does
 - Farm auto: the panel says it left the instance and how to carry on, on one line
+- Farm auto: fifteen idle minutes end it, dated from the last gain, and never in combat
+- Farm auto: End after idle at 0 never ends it
+- Farm auto: End after idle never cuts the five minutes to come back to an instance short
+- Farm auto: the first loot in another zone splits it once; travel alone does not
+- Farm auto: a loot of an unticked kind, or a window with nothing in it, splits nothing
+- Farm auto: an unread zone and an instance split nothing, and going back is no new zone
+- Farm auto: with New session in each zone off, one session holds two zones
+- Farm auto: a world session under the shortest kept is dropped without a word; an instance's is kept
+- Farm auto: the shortest kept holds at a logout and for one left open, which then says nothing
+- Farm auto: the player's session is never ended, split or dropped by a rule
+- Farm auto: Stop throws the session away and keeps this zone quiet until another
+- Farm auto: the quiet is this character's, in the saved store
+- Farm auto: a finish by hand keeps the place quiet, an instance too; a start by hand ends it
+- Farm auto: with automatic sessions off, or in a simulation, a finish by hand quiets nothing
+- Farm auto: Stop leaves a session of the player's alone
+- Farm auto: over the cap the oldest automatic session goes first
+- Farm auto: a list full of the player's own keeps no automatic one, said once; one finished by hand stays
 
 ### test_farm_panel.lua (46)
 
@@ -4525,7 +4542,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 21 |
-| test_farm_auto.lua | 35 |
+| test_farm_auto.lua | 52 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4569,4 +4586,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3892** |
+| **Total** | **3909** |

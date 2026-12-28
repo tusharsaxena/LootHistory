@@ -184,13 +184,25 @@ local function hasLeft(s, now)
   return now == nil or now - s.leftAt > C.FARM.LEAVE_GRACE
 end
 
+-- End an automatic session idle past End after idle, dated from its last activity (LH#61). In combat the
+-- next tick asks again. Answers whether it ended.
+local function endIdle(self, s, now)
+  local minutes = AUTO_OPTS.endIdle
+  local at = Rules.IdleEnd(s, now, minutes)
+  if not at or NS.Compat.PlayerInCombat() then return false end
+  s.endMin = minutes
+  if self:Finish("idle", at) then NS.FarmAuto:Announce("end", s) end
+  return true
+end
+
 --- The idle ticker's body (§5.2, D16): stamp lastSeen, end an automatic session whose player has been out
---- of its instance too long (LH#61), then pause a running session idle past `idleMinutes`, banked back to
---- the last gain.
+--- of its instance too long (nothing else is asked of one that waits for them) or that is idle too long
+--- (LH#61), then pause a running session idle past `idleMinutes`, banked back to the last gain.
 function Farm:IdleTick(now)
   local s = self:Active()
   if not s then return end
   if hasLeft(s, now) then return self:FinishLeft() end
+  if not hasLeft(s) and endIdle(self, s, now) then return end
   s.lastSeen = now
   local at = FarmModel.IdleAt(s, now, farmOpt("idleMinutes"))
   if at then pause(self, s, "idle", at) end
@@ -328,11 +340,29 @@ local function applyGain(s, g, at)
   return true, needs
 end
 
+-- Before a loot of a ticked kind counts: an automatic session of the open world last looted in another zone
+-- ends at its last gain, and the loot goes into a new one (LH#61, New session in each zone). Answers the
+-- session to count into. The registrations stay up throughout: one session follows the other.
+local function splitByZone(self, s, now)
+  if s.auto ~= "loot" or not Rules.IsAuto(s) or NS.Compat.InInstance() then return s end
+  local zone, subzone = NS.Compat.Zone()
+  if Rules.Splits(s, zone, false, AUTO_OPTS.split) then
+    self:Finish("zone", s.lastGainAt or now, true)
+    local info = { kind = "loot", from = "zone", at = now, zone = zone, subzone = subzone }
+    s = self:StartAuto(info)
+    NS.FarmAuto:Announce("split", s, info)
+  elseif zone ~= nil and zone ~= "" then
+    s.lootZone = zone
+  end
+  return s
+end
+
 --- One GAIN payload while a session is open.
 function Farm:OnGain(g)
   local s = self:Active()
   if not s or closedToGains(s) then return end
   local now = time()
+  if NS.FarmAuto.IsLoot(g) then s = splitByZone(self, s, now) end
   local counted, needs = applyGain(s, g, now)
   if not counted then return end
   resumeOnTally(self, s, now)
@@ -515,8 +545,9 @@ local function readQuest(questID)
 end
 
 -- One activity, now: `read(a, b)` its event. An open session counts it (an idle or AFK pause resumed,
--- the edge sent); with none, the watcher holds it (LH#61).
-local function take(self, read, a, b)
+-- the edge sent); with none, the watcher holds it (LH#61). `loot`: it is a loot of a ticked kind, which
+-- may split an automatic session.
+local function take(self, read, a, b, loot)
   if self._watch then
     if NS.FarmAuto:Listening() then NS.FarmAuto:Note(read(a, b)) end
     return
@@ -524,13 +555,18 @@ local function take(self, read, a, b)
   local s = self:Active()
   if not s or closedToGains(s) then return end
   local event, now = read(a, b), time()
-  if not event or not applyActivity(self, s, event, now) then return end
+  if not event then return end
+  if loot then s = splitByZone(self, s, now) end
+  if not applyActivity(self, s, event, now) then return end
   resumeOnTally(self, s, now)
   self:Changed("gain")
 end
 
---- A classified loot window (Attribution:OnLootOpened): `n` slots of `source`.
-function Farm:CountWindow(source, n) take(self, readWindow, source, n) end
+--- A classified loot window (Attribution:OnLootOpened): `n` slots of `source`, or a catch with none
+--- (`caught`).
+function Farm:CountWindow(source, n, caught)
+  take(self, readWindow, source, n, (caught or (n or 0) > 0) and NS.FarmAuto.Ticked(source))
+end
 
 --- Attribution's notification, bracketed `farmWindow` (top level: the loot-window and container
 --- paths carry no bracket of their own).
@@ -545,7 +581,7 @@ end
 --- Bracketed `farmWindow`, the loot-window path's bucket.
 function Farm:OnFishingCatch()
   local t0 = Perf.on and debugprofilestop()
-  self:CountWindow("FISHING", 0)
+  self:CountWindow("FISHING", 0, true)
   if t0 then Perf.Note("farmWindow", debugprofilestop() - t0) end
 end
 
@@ -656,33 +692,62 @@ function Farm:Keep()
   return keep
 end
 
--- An automatic session nothing was gained in, unless finished by hand: not kept (LH#61). Its log alone
--- would keep it (F6): walking out of an instance writes a pause line.
-local function emptyAuto(s, reason)
-  return reason ~= "manual" and Rules.IsAuto(s) and s.lastGainAt == nil
+-- Why the automatic session `s` is not kept (LH#61), its clock banked, or nil: nothing was gained in it,
+-- unless finished by hand (its log alone would keep it, F6: walking out of an instance writes a pause
+-- line), or it is under Shortest automatic session kept.
+local function unkept(s, reason)
+  if reason ~= "manual" and Rules.IsAuto(s) and s.lastGainAt == nil then return "nothing was gained" end
+  if not Rules.Keeps(s, reason, AUTO_OPTS.shortest) then return "under the shortest kept" end
+  return nil
+end
+
+-- The new session was itself the only one the cap could take: every other is the player's own. Said once a login.
+local function sayFull(self)
+  if self._fullSaid then return end
+  self._fullSaid = true
+  say("automatic farm session not saved: your list is full of sessions you started. "
+    .. "Raise Sessions kept per character to keep more.")
+end
+
+-- Put the closed `s` into the saved list and apply the cap. Answers `s`, or nil when the cap took it.
+local function save(self, mine, s, reason)
+  mine.sessions[#mine.sessions + 1] = s
+  local trimmed = FarmModel.TrimCap(mine.sessions, self:Keep())
+  debug("finish #%s (%s): %d lines, value %d", tostring(s.id), reason, #s.log,
+    FarmModel.Value(s.totals, "ah", "gross"))
+  if trimmed > 0 then debug("trim: %d saved session(s) over the cap of %d", trimmed, self:Keep()) end
+  if mine.sessions[#mine.sessions] == s then return s end
+  sayFull(self)
+  return nil
+end
+
+-- `mine.active` is over: its runtime state and, unless a new session follows at once (`keepUp`), its
+-- registrations go.
+local function drop(self, mine, keepUp)
+  forget(mine.active)
+  mine.active = nil
+  if not keepUp then self:Reconcile() end
+  self:Changed("finish")
 end
 
 -- Close `mine.active` at `at` for `reason`: the last price fill, the pure close, then into the saved
--- list and the cap (or discarded, F6 and emptyAuto). Answers the saved session, or nil when it was discarded.
-local function finishMine(self, mine, reason, at)
+-- list and the cap (or discarded, F6 and `unkept`). `keepUp`: a new session follows at once. Answers the
+-- saved session, or nil when it was not saved.
+local function finishMine(self, mine, reason, at, keepUp)
   local s = mine.active
   enqueueUnpriced(s)
   fillPrices(s)
-  local kept = not emptyAuto(s, reason) and FarmModel.Close(s, reason, at)
-  mine.active = nil
-  forget(s)
-  if kept then
-    mine.sessions[#mine.sessions + 1] = s
-    local trimmed = FarmModel.TrimCap(mine.sessions, self:Keep())
-    debug("finish #%s (%s): %d lines, value %d", tostring(s.id), reason, #s.log,
-      FarmModel.Value(s.totals, "ah", "gross"))
-    if trimmed > 0 then debug("trim: %d saved session(s) over the cap of %d", trimmed, self:Keep()) end
+  FarmModel.Bank(s, at)
+  local why = unkept(s, reason)
+  if not why and not FarmModel.Close(s, reason, at) then why = "nothing was gained" end
+  local kept
+  if why then
+    debug("discard #%s (%s): %s", tostring(s.id), reason, why)
   else
-    debug("discard #%s (%s): nothing was gained", tostring(s.id), reason)
+    kept = save(self, mine, s, reason)
   end
-  self:Reconcile()
-  self:Changed("finish")
-  return kept and s or nil
+  drop(self, mine, keepUp)
+  return kept
 end
 
 -- End `mine`'s open session as of when the player left its instance (LH#61).
@@ -703,11 +768,20 @@ local function headline(s)
   return FarmModel.Value(Farm:Totals(s), "ah", farmOpt("hudBasis") == "net" and "net" or "gross")
 end
 
---- Finish the open session (Store()) at `at` for `reason`. Answers the saved session or nil.
-function Farm:Finish(reason, at)
+--- Finish the open session (Store()) at `at` for `reason`; `keepUp` when another starts at once. Answers
+--- the saved session or nil.
+function Farm:Finish(reason, at, keepUp)
   local mine = self:Mine()
   if not mine.active then return nil end
-  return finishMine(self, mine, reason, at or time())
+  return finishMine(self, mine, reason, at or time(), keepUp)
+end
+
+--- Throw the open session away, unsaved (modules/FarmAuto.lua's Stop, LH#61).
+function Farm:Discard()
+  local mine = self:Mine()
+  if not mine.active then return end
+  debug("discard #%s: stopped", tostring(mine.active.id))
+  drop(self, mine)
 end
 
 -- ── the verbs (§8; the bare verb toggles the companion panel, M4.2) ──────────────────────────
@@ -735,7 +809,7 @@ end
 
 --- An automatic start (LH#61, modules/FarmAuto.lua). `info` = { kind = "loot"|"instance", at, zone,
 --- subzone, n, sec, from, instanceID }. It says nothing (FA:Announce does), and shows the panel only with
---- Open the farm panel too on. nil with a session open, during a simulation or while stood down.
+--- Open the farm panel too on and never for a split (`from`): a panel the player closed stays closed. nil with a session open, during a simulation or while stood down.
 function Farm:StartAuto(info)
   if NS.IsStoodDown() or simulated() or self:Active() then return nil end
   local s = open(self, info.at, info.zone, info.subzone, {
@@ -743,7 +817,7 @@ function Farm:StartAuto(info)
     lootZone = info.kind == "loot" and info.zone or nil,
   })
   if s.instanceID and NS.FarmOffer then NS.FarmOffer:NoteStart() end   -- as a start by hand does (D37)
-  if AUTO_OPTS.panel and NS.FarmPanel then NS.FarmPanel:Show() end
+  if AUTO_OPTS.panel and not info.from and NS.FarmPanel then NS.FarmPanel:Show() end
   return s
 end
 
@@ -801,6 +875,7 @@ function Farm:Start()
     return nil
   end
   local zone, subzone = NS.Compat.Zone()
+  NS.FarmAuto:SetQuiet(false)
   local s = open(self, time(), zone, subzone)
   say("farm session started.")
   -- A start inside an instance answers the instance offer for it (D37, modules/FarmOffer.lua).
@@ -814,7 +889,7 @@ local function noSession()
   say("no farm session is running.")
 end
 
--- A session the player paused or resumed by hand is theirs (LH#61): no rule ends, splits or drops it.
+-- A session the player paused, resumed or finished by hand is theirs (LH#61): no rule ends, splits or drops it.
 -- One paused because they left its instance is then paused as by hand: nothing waits for them any more.
 local function makeOwn(s)
   if not s.auto then return end
@@ -855,13 +930,16 @@ function Farm:ResumeVerb()
 end
 
 --- The manual finish (the verb, the panel's button, the key binding from M4.5): the chat line, then
---- the summary window on the saved session (modules/FarmDetails.lua, farm spec §7.4).
+--- the summary window on the saved session (modules/FarmDetails.lua, farm spec §7.4). With automatic
+--- sessions on, none starts here until the player goes elsewhere (LH#61).
 function Farm:FinishVerb()
   if refused() then return end
   if not self:Active() then return noSession() end
   local at = time()
   local kind = (NS.SimStores and NS.SimStores.farm) and "sim" or "live"
   local mine = self:Mine()
+  makeOwn(mine.active)
+  NS.FarmAuto:SetQuiet(true)
   local s = finishMine(self, mine, "manual", at)
   if not s then return say("farm session discarded: nothing was gained.") end
   say("farm session finished: %s, %s in %s.", s.name, FarmModel.Coins(headline(s)),
@@ -1049,10 +1127,10 @@ end
 
 local function finishStale(self, mine, s, now)
   debug("stale #%s: last seen %ds ago", tostring(s.id), floor(now - (s.lastSeen or s.startedAt)))
-  local day = FarmModel.DayLabel(s.startedAt)
+  local day, auto = FarmModel.DayLabel(s.startedAt), Rules.IsAuto(s)
   if finishMine(self, mine, "stale", s.lastSeen or s.startedAt) then
     say("farm session from %s was left open; it has been finished and saved.", day)
-  else
+  elseif not auto then   -- an automatic one is dropped without a word (LH#61)
     say("farm session discarded: nothing was gained.")
   end
 end

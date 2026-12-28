@@ -694,6 +694,8 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   nextId   = 1,                      -- ids are unique within a character
   offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37): quiet there until
                                      -- a different instance is entered
+  autoQuiet = "z:<zone>"|"i:<instanceID>"|nil,  -- where automatic sessions stay quiet after a Stop or
+                                     -- a finish by hand (LH#61), until the player is elsewhere
 }
 -- a session
 {
@@ -731,7 +733,7 @@ A session that starts by itself (LH#61, `modules/FarmAutoRules.lua`) carries the
 | `auto` | `"loot"`, `"instance"`: what started it | yes |
 | `autoN`, `autoSec` | the loots that started it, and the seconds from the first to the last | yes |
 | `autoFrom` | `"zone"` when a zone split started it | yes |
-| `owned` | `true` once the player paused or resumed it by hand: no automatic rule touches it again | yes |
+| `owned` | `true` once the player paused, resumed or finished it by hand: no automatic rule touches it again | yes |
 | `endMin` | the idle setting, in minutes, that ended it | yes |
 | `endReason` | also `"idle"`, `"left"`, `"zone"`, `"instance"` | yes |
 | `pausedAt` | when the running clock stopped, epoch, on any session; cleared by a resume | no |

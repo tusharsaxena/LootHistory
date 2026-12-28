@@ -218,10 +218,33 @@ is on or not. With **Start in instances without asking** on and the instance's k
 After one ends while the player is still inside, loot starts no other; the next settled read (a new
 area, or going back in) does.
 
+### How an automatic session ends
+
+None of this touches a session the player started or took over.
+
+- **Idle.** Past **End after idle** (15 minutes, 0 = never) since its last activity (`FarmModel.LastActivity`)
+  the 30 s ticker ends it as `idle`, dated from that activity, and `endMin` keeps the setting. In combat
+  it waits for the next tick. A session waiting out of its instance is asked nothing but its own five minutes.
+- **A new zone.** With **New session in each zone** on, the first loot of a ticked kind (a gain, a loot
+  window with anything in it, or a catch) in another zone than the last loot's (`lootZone`) ends an
+  open-world session as `zone` at its last gain, and starts one there with that loot in it (`autoFrom =
+  "zone"`). Travel alone never does, nor does a zone the client has not read or an instance. The
+  registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
+- **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
+  dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
+- **The cap** takes the oldest automatic sessions first. When every other saved session is the player's
+  own, the new one itself goes, and one chat line per login says to raise **Sessions kept per character**.
+- **Finish by hand** keeps it however short, as the player's (`owned`).
+
+**Quiet.** `FarmAuto:Stop` (the notice's button) throws the open automatic session away. After it, and
+after any finish by hand while automatic sessions are on, nothing starts in this place: `autoQuiet` in
+the character's saved entry holds the zone's or the instance's key (`FarmAutoRules.PlaceKey`). It goes on
+a settled read anywhere else and on a start by hand, survives a `/reload`, and is never written for a simulation.
+
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
-stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`; an automatic session also `left` or `instance`), sets `primaryZone` (the zone with
+stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`; an automatic session also `idle`, `zone`, `left` or `instance`), sets `primaryZone` (the zone with
 the most time, a tie to the first seen) and `primarySubzone` (the subzone with the most time **within
 the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
 F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
