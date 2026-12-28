@@ -277,8 +277,12 @@ function NS.ExportWindow()
         makeButton = function(parent, text, width, height, onClick, icon)
             return NS.Browser.MakeFlatButton(parent, text, width, height, onClick, { icon = icon })
         end,
+        -- The strip that says the rows are samples or a simulation's (LH-16, LibKa0s#171).
+        marker    = function() if NS.Export and NS.Export.Mark then return NS.Export.Mark() end end,
+        -- Master scale, which the library multiplies by the player's Tool window scale (LibKa0s#167).
+        scale     = function() return (NS.Browser:MasterChrome()) end,
         -- The house chrome on the first show (the title bar and the window edge through the skin, as
-        -- the History window's), then the addon-wide scale and opacity on every one.
+        -- the History window's), then the addon-wide opacity on every one. Never the scale: `scale` is.
         onShow = function(frame)
             if not frame.__lhChrome then
                 frame.__lhChrome = true
@@ -287,7 +291,7 @@ function NS.ExportWindow()
                 end
                 if NS.Browser and NS.Browser.ApplySkin then NS.Browser:ApplySkin(frame, nil, { noTopBar = true }) end
             end
-            if NS.Browser and NS.Browser.ApplyChrome then NS.Browser:ApplyChrome(frame) end
+            if NS.Browser and NS.Browser.MasterChrome then NS.FadeRest(frame, (select(2, NS.Browser:MasterChrome()))) end
         end,
         -- "Export first" on the ledger reset prompt: once the modal closes, ask again.
         onHide = function()
@@ -310,6 +314,11 @@ function NS.ExportWindow()
         lifecycle = NS.Lifecycle,
         debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,
     })
+end
+
+--- Apply the stored Tool window scale to every library window of this addon that is built (LibKa0s#167).
+function NS.RefreshToolScale()
+    if W and type(W.RefreshToolScale) == "function" then W.RefreshToolScale(addonName) end
 end
 
 --- One line chart, or nil when the library is absent.

@@ -68,7 +68,7 @@ local HISTORY_ROWS = 20000
 -- Forever, the heading and the week grid's tables; testStart 9349100 -> 9661300, the same page's sample draw.
 -- testStart's frames 412 -> 415 are the hour of the day: a run between about 21:00 and midnight spreads the
 -- sample over one more day, before LH-12 as after it. insightsFirstDraw and insightsRedraw are new: the page's
--- draw was in no check, and the heatmap adds 190 frames to the first one.)
+-- draw was in no check, and the heatmap adds 190 frames to the first one, 502 at most over the hours of a day.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -94,7 +94,7 @@ local CEIL = {
   historyBurst               = { bytes = 259100, api = 738, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 1 },
   settingsChanged            = { bytes = 237100, api = 730, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 0 },
   insightsBuild              = { bytes = 826100, api = 957, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 14 },
-  insightsFirstDraw          = { bytes = 8174400, api = 1664, frames = 499, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  insightsFirstDraw          = { bytes = 8230700, api = 1675, frames = 502, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   insightsRedraw             = { bytes = 831900, api = 278, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   insightsFilter             = { bytes = 12900, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24600, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
@@ -114,7 +114,9 @@ local CEIL = {
   -- (lifecycle, the debug sink's closure), 184,748 measured on Retail; ceiling = measured + 2%.
   -- bytes moved 188500 -> 192800 at FU-RV-LootHistory (LibKa0s v1.139.0, ExportWindow 4 with ExportChat 1 loaded):
   -- the same frames and calls (minor 3's modal), 189,003 measured on Retail; ceiling = measured + 2%.
-  exportFirstOpen            = { bytes = 192800, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 192800 -> 197600 at LH-16 (2026-12-28): the descriptor's `marker` and `scale` closures and the mark
+  -- asked at the open; 193,635 measured on Retail; ceiling = measured + 2%.
+  exportFirstOpen            = { bytes = 197600, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   holdingsRefresh            = { bytes = 267700, api = 872, bound = 32, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmPanelShow              = { bytes = 3900, api = 29, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmSessionsFirstOpen      = { bytes = 519600, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

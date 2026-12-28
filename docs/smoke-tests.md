@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 80 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
+| HIST-1 to 82 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 29 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -530,6 +530,7 @@ a fourth row, **Tool window scale**, 0.5 to 2, at 1. Set it to 1.5 with the debu
 (`/lh perf`), the simulator's panel (`/lh sim`), the icon browser (Tooltip page) and the skin picker (`/lh skin`)
 → all are larger, and each opens where it did before. The History window and the farm panel do not change size.
 Fold the console → its title bar stays put. Set the row back to 1 → every open one returns to its size.
+Set Master scale to 1.2 too: the export dialog grows by both.
 Fail: a window that jumps, one that opens somewhere else or off screen, a History window that moves with
 the slider, or a Lua error. Result:
 
@@ -1697,6 +1698,15 @@ Insights, Timeline, Holdings, Farm; under Insights two smaller buttons, History 
 own row above the filters; coming back opens Farm. A view saved before the update on either page is still
 there. **Export** on them reads **Export Insights: History** and **Export Insights: Farm**. Fold and
 unfold the window: the row goes and comes back. Test mode: the strip pushes the whole row down. Result:
+
+**HIST-81. Export says when the data is a sample.** Client: both. `/lh test`, open Export on any page, press an
+export button. **Expected:** the amber test strip sits under the title bar of the export dialog and the copy
+window; the copied text has no mark. End test mode with the dialog open: its strip goes. In a simulation the
+strip is cyan. Result:
+
+**HIST-82. Export size.** Client: both. Set Master scale to 1.2 and Tool window scale to 1.5, open Export.
+**Expected:** the dialog is larger by both, keeps its center while you move either slider, and the copy window
+follows Tool window scale only. Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -5992,7 +6002,7 @@ its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are wh
 gray labels now).
 
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
-owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80,
+owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80 to HIST-82,
 PANEL-33, PANEL-34, INS-29. HIST-61 is superseded by HIST-80; the rows that
 open "History Insights" or "Farm Insights" now say Insights: History and Insights: Farm (words only, their
 passes stand). Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat

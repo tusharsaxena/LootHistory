@@ -615,9 +615,24 @@ end
 -- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition. The farm tabs
 -- show the farm part's sample (#51, F77), so on them the farm part alone turns the strip on
 -- too; B:SelectTab and B:OnFarmSampleChanged call this, so the mark follows the tab and the part.
-local function testShown()
+local function testShown(tab)
   if NS.BrowserTable and NS.BrowserTable.testMode then return true end
-  return B.FARM_TABS[lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
+  return B.FARM_TABS[tab or lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
+end
+
+-- The mode `tab` (nil: the shown one) marks: "sim", "test", or nil on the player's own rows.
+local function markedMode(tab)
+  if simulating() then return "sim" end
+  return testShown(tab) and "test" or nil
+end
+
+--- What tab `tab`'s rows are, for a window that shows or exports them (LH-16, LibKa0s#171): "test" or
+--- "sim" and that strip's own sentence, or nil for the player's own rows.
+--- @param kind string|nil  a mode the caller already knows (a farm session's own store), in place of the tab's
+function B.ModeMark(tab, kind)
+  kind = kind or markedMode(tab)
+  if not kind then return nil end
+  return kind, L[(kind == "sim" and SIM_MARK or TEST_MARK).strip]
 end
 
 -- Show the test strip and the sim strip (whichever are built): `on` the window marks a mode, `sim` a
@@ -628,6 +643,7 @@ local function showModeStrips(on, sim, down)
 end
 
 function B:UpdateTestStrip()
+  if NS.Export and NS.Export.SyncMark then NS.Export:SyncMark() end   -- an open export modal's strip (LH-16)
   if not (frame and frame.testBadge) then return end
   local sim = simulating()
   local on = sim or testShown()
@@ -846,12 +862,6 @@ end
 
 --- The mode the window marks: "sim" while a simulation runs, "test" while test mode (or the farm
 --- tabs' farm sample) shows, else nil.
-local function markedMode()
-  if simulating() then return "sim" end
-  if testShown() then return "test" end
-  return nil
-end
-
 --- The mode strips that exist (a degraded install has none), for the fold to keep hidden folded.
 local function modeStrips(f)
   local out = {}
@@ -878,7 +888,7 @@ local function buildFold(f)
     resize = false,
     onFold = onFold,
     marker = {
-      mode = markedMode,
+      mode = function() return markedMode() end,
       word = function(_, kind) return L[(kind == "sim" and SIM_MARK or TEST_MARK).badge] end,
       strips = modeStrips(f),
       gap = 10,

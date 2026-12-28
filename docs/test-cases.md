@@ -1625,7 +1625,7 @@ Total.
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
-### test_export.lua (45)
+### test_export.lua (51)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
 - Export: BoundLabel maps tokens and nil
@@ -1672,6 +1672,12 @@ Total.
 - export: History TSV has the same header as the CSV, tab-joined
 - export: Insights table rows equal the CSV's lines, in all four formats
 - export: the export line names the format and data set, never the text
+- Export: the modal's marker is nil on real rows and the test strip's sentence in test mode (LibKa0s#171)
+- Export: the farm's sample alone marks an export of a farm page, and no other page's
+- Export: ending test mode with the modal open lays it out once, without the strip
+- Export: a mode change before the first export builds no modal
+- Export: the modal's size is Master scale times Tool window scale; the copy window's is the tool scale alone
+- Export: a profile switch resizes the library's windows with no modal built
 
 ### test_export_step.lua (6)
 
@@ -3902,10 +3908,11 @@ Total.
 - SimStore: social: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: a sim farm session tallies exactly the scenario's gains into SimStores.farm only, released at stop
 
-### test_sim_panel.lua (31)
+### test_sim_panel.lua (32)
 
 - sim panel: the descriptor carries LootHistory's presentation fields and nothing else
 - sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)
+- sim window: a running simulation marks every page and the export modal's rows (LH-16)
 - sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)
 - sim panel: idle, the rows preview the picked scenario's steps with their commands and tips
 - sim panel: the rows track the timeline, and a run step's tip names the rows it recorded
@@ -4340,7 +4347,7 @@ Total.
 | test_browser_fold.lua | 17 |
 | test_fade.lua | 11 |
 | test_browsertable_testmode.lua | 10 |
-| test_export.lua | 45 |
+| test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
@@ -4430,7 +4437,7 @@ Total.
 | test_sim_drivers.lua | 14 |
 | test_sim_e2e.lua | 24 |
 | test_sim_store.lua | 7 |
-| test_sim_panel.lua | 31 |
+| test_sim_panel.lua | 32 |
 | test_sim_slash.lua | 10 |
 | test_sim_checkbox.lua | 10 |
 | test_doc_structure.lua | 8 |
@@ -4450,4 +4457,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3785** |
+| **Total** | **3792** |

@@ -1089,6 +1089,12 @@ test("farm details: the Export button opens the modal titled for the shown tab",
     local view = exportView()
     assertEqual(view.title, "Export Money")
     assertTrue(view.anchorTo == dw(), "the copy window sits by the Details window")
+    -- LH-16: the modal's mark is the shown session's store, whatever page the History window is on.
+    assertEqual(view.mark, false, "a session of the player's own carries no mark")
+    local ref = dw().ref
+    NS.State.testFarm = { [ref.char] = { sessions = { FD.Resolve(ref) } } }
+    ref.store = "test"
+    assertEqual(exportView().mark, "test", "a sample session's export is marked")
     assertEqual(view.datasets[1].key .. "," .. view.datasets[2].key, "thisTab,allTabs")
     dw().ref = { store = "live", char = "Nobody-Realm", id = 99 }
     assertEqual(FD:OpenExport(), false, "refused with no session to show")

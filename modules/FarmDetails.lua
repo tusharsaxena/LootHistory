@@ -1098,7 +1098,7 @@ function FD:OpenExport()
     local list = name ~= "Log" and name ~= KILLS and f.lists[name]
     return list and list:SortRows(ROWS[name](s)) or nil
   end
-  return NS.Export:Open({ title = L["Export"] .. " " .. L[tab], anchorTo = f, datasets = {
+  return NS.Export:Open({ title = L["Export"] .. " " .. L[tab], anchorTo = f, mark = markedMode(f) or false, datasets = {
     { key = "thisTab", label = L["This tab"], get = function() return FD.ExportTable(s, tab, rowsOf(tab)) end },
     { key = "allTabs", label = L["All tabs"], get = function() return FD.ExportBook(s, rowsOf) end },
   } })

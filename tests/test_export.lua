@@ -525,3 +525,147 @@ test("export: the export line names the format and data set, never the text", fu
   assertTrue(lines[#lines] ~= nil and lines[#lines]:find("^UI export tsv: data set=allData, %d+ chars$") ~= nil,
     "the debug line: " .. tostring(lines[#lines]))
 end)
+
+-- ── the mark on sample data, and the size (LH-16; LibKa0s#171 and #167) ─────────────────────────
+
+--- Runs fn(B, BT, FP) with the History window open on the History tab, live, and an export modal of its
+--- own; both sample parts end and both windows close after it.
+local function withModal(fn)
+  local B, BT, FP, E = NS.Browser, NS.BrowserTable, NS.FarmPanel, NS.Export
+  local s = NS.db.profile.settings
+  local vis, old = s.visibility, E:_SwapWindowForTest(nil)
+  s.visibility = "always"
+  local ok, err = pcall(function()
+    if BT.testMode then BT:SetTestMode(false) end
+    if NS.State.testFarm then FP:SetTestMode(false) end
+    B:Show(); B:SelectTab("History")
+    fn(B, BT, FP)
+  end)
+  if BT.testMode then BT:SetTestMode(false) end
+  if NS.State.testFarm then FP:SetTestMode(false) end
+  E:Hide()
+  E:_SwapWindowForTest(old)
+  B:SelectTab("History"); B:Hide()
+  s.visibility = vis
+  if not ok then error(err, 0) end
+end
+
+--- The descriptor NS.ExportWindow hands the library.
+local function exportDescriptor()
+  local X, got = NS.ExportLib(), nil
+  local real = X.Window
+  X.Window = function(d) got = d; return real(d) end
+  local ok, err = pcall(NS.ExportWindow)
+  X.Window = real
+  if not ok then error(err, 0) end
+  return got
+end
+
+--- Count the live modal's Refresh calls.
+local function countRefresh()
+  local h, n = NS.Export:Handle(), 0
+  local real = h.Refresh
+  h.Refresh = function(...) n = n + 1; return real(...) end
+  return function() return n end
+end
+
+local VIEW = { title = "Export History", datasets = { { key = "currentView", label = "Current View",
+  get = function() return { columns = { { key = "a", label = "A" } }, rows = { { a = "1" } } } end } } }
+
+test("Export: the modal's marker is nil on real rows and the test strip's sentence in test mode (LibKa0s#171)", function()
+  -- red under: a descriptor with no `marker`, or one whose words are not the History window's strip's.
+  withModal(function(B, BT)
+    local d = exportDescriptor()
+    assertEqual((d.marker()), nil, "real rows carry no mark")
+    assertTrue(BT:SetTestMode(true))
+    local kind, text = d.marker()
+    assertEqual(kind, "test")
+    assertEqual(text, B:GetWindow().testStrip.text:GetText())
+  end)
+end)
+
+test("Export: the farm's sample alone marks an export of a farm page, and no other page's", function()
+  withModal(function(B, _, FP)
+    local d = exportDescriptor()
+    FP:SetTestMode(true)
+    B:SelectTab("History")
+    assertEqual((d.marker()), nil, "History still lists the player's own rows")
+    B:SelectTab("Farm")
+    assertEqual((d.marker()), "test")
+    -- The open modal keeps the page it was opened from: its rows are still that page's.
+    NS.Export:Open(VIEW)
+    B:SelectTab("History")
+    assertEqual((d.marker()), "test", "opened on Farm, so still the farm's sample")
+    assertTrue(NS.Export:Window().__markerTop > 0, "and its strip stays")
+  end)
+end)
+
+test("Export: ending test mode with the modal open lays it out once, without the strip", function()
+  -- red under: a mode end that never reaches the modal, or a Refresh at every UpdateTestStrip.
+  withModal(function(B, BT)
+    assertTrue(BT:SetTestMode(true))
+    NS.Export:Open(VIEW)
+    assertTrue(NS.Export:Window().__markerTop > 0, "the strip takes room under the title bar")
+    local calls = countRefresh()
+    B:UpdateTestStrip()
+    assertEqual(calls(), 0, "nothing changed, so nothing is laid out again")
+    BT:SetTestMode(false)
+    assertEqual(calls(), 1)
+    assertEqual(NS.Export:Window().__markerTop, 0, "the strip is gone")
+    BT:SetTestMode(true)
+    assertEqual(calls(), 2, "a start marks the open modal too")
+    NS.Export:Hide()
+    BT:SetTestMode(false)
+    assertEqual(calls(), 2, "a closed modal waits for its next Open, which asks again")
+    NS.Export:Open(VIEW)
+    assertEqual(NS.Export:Window().__markerTop, 0)
+  end)
+end)
+
+test("Export: a mode change before the first export builds no modal", function()
+  withModal(function(_, BT)
+    BT:SetTestMode(true); BT:SetTestMode(false)
+    assertEqual(NS.Export:Window(), nil)
+  end)
+end)
+
+test("Export: the modal's size is Master scale times Tool window scale; the copy window's is the tool scale alone", function()
+  -- red under: an onShow or an ApplyChrome that sets the scale itself, so either slider drops the other.
+  withModal(function(B)
+    local Set, enabled = function(path, v) NS.Schema:Set(path, v) end, B._enabled
+    B:Enable()   -- the Master scale row reaches the modal through the Browser's SettingsChanged handler
+    local ok, err = pcall(function()
+      NS.Export:Open(VIEW)
+      local f, copy, drawn = NS.Export:Window(), NS.Export:Handle(), 1
+      rawset(f, "SetScale", function(_, v) drawn = v end)   -- the last writer's, whoever it is
+      NS.Export:Hide()
+      Set("settings.scale", 1.2); Set("settings.windowFade.toolScale", 1.5)
+      NS.Export:Open(VIEW)
+      local function near(want, why) T.assertNear(drawn, want, 1e-9, why) end
+      near(1.8, "1.2 x 1.5")
+      copy:Export("currentView", "csv")
+      T.assertNear(copy:GetCopyWindow():GetFrame().__toolScale, 1.5, 1e-9, "the copy window")
+      Set("settings.windowScale", 1.4); near(1.8, "the History window's own scale is not the modal's")
+      Set("settings.scale", 1.0); near(1.5, "Master scale back to 1")
+      T.assertNear(copy:GetCopyWindow():GetFrame().__toolScale, 1.5, 1e-9, "Master scale is not the copy window's")
+      Set("settings.windowFade.toolScale", 1.0); near(1.0, "and Tool window scale back to 1")
+    end)
+    Set("settings.scale", 1.0); Set("settings.windowScale", NS.defaults.profile.settings.windowScale)
+    Set("settings.windowFade.toolScale", 1.0)
+    if not enabled then B:Disable() end
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Export: a profile switch resizes the library's windows with no modal built", function()
+  -- red under: an E:ApplyChrome that returns before the refresh when there is no modal.
+  withModal(function(B)
+    local W, asked = T.mocks.LibStub("LibKa0s-Widgets-1.0"), nil
+    local real = W.RefreshToolScale
+    W.RefreshToolScale = function(owner) asked = owner; return 0 end
+    local ok, err = pcall(B.OnSettingsChanged, B, "profile")
+    W.RefreshToolScale = real
+    if not ok then error(err, 0) end
+    assertEqual(asked, "LootHistory"); assertEqual(NS.Export:Window(), nil)
+  end)
+end)
