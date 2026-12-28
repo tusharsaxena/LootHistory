@@ -406,16 +406,19 @@ function GT.CellText(row, key)
   return NS.LedgerFormat.SignedMoney(row[key])
 end
 
---- Each column's width: its widest text, the header's included, and 12 px. `measure(text)` answers px.
-function GT.Widths(rows, measure)
+--- Each column's width: its widest text, the header's included, and 12 px. `textOf(row, key)` answers a
+--- cell's text and `measure(text)` px.
+function GT.WidthsOf(columns, rows, textOf, measure)
   local widths = {}
-  for _, col in ipairs(GT.COLUMNS) do
+  for _, col in ipairs(columns) do
     local w = measure(col.label)
-    for _, row in ipairs(rows) do w = math.max(w, measure(GT.CellText(row, col.key))) end
+    for _, row in ipairs(rows) do w = math.max(w, measure(textOf(row, col.key))) end
     widths[col.key] = math.ceil(w) + CELL_PAD
   end
   return widths
 end
+
+function GT.Widths(rows, measure) return GT.WidthsOf(GT.COLUMNS, rows, GT.CellText, measure) end
 
 -- The columns `hidden` leaves and their width together, Character at its floor.
 local function shownColumns(widths, hidden)
@@ -524,6 +527,18 @@ end
 function GT.FooterRight()
   if GT.Off() then return "" end
   return L["Account total %s"]:format(NS.Compat.CoinMarkup(NS.GoldModel.Live():Balance()))
+end
+
+--- A day key as the window writes dates ("28-Dec-2026").
+function GT.DayText(day)
+  local y, m, d = day:match("^(%d+)-(%d+)-(%d+)$")
+  return NS.Util.FormatDate(time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 }))
+end
+
+--- How many days a page covers, for its footer.
+function GT.DaysText(n)
+  if n == 0 then return L["No days recorded"] end
+  return n == 1 and L["1 day shown"] or L["%d days shown"]:format(n)
 end
 
 local function footer()

@@ -109,6 +109,7 @@ A tab's spec may contribute its own fields: `stock` (laid over `STOCK_VIEW` — 
 - **Insights: History** — exports the **analytics summary**. Providers compute a `Database:Stats` result over All Data (`Stats({})`) or Current View (`Stats(B:CurrentFilter("Insights"))`, honoring the tab's own filter); both are stepped (`Export.StatsPrepared`, over `StatsBegin` / `StatsStep` / `StatsResult`, LibKa0s#159), so the modal shows *Preparing… N%* while they gather. Table: `Export:InsightsTable` (CSV through `Export:InsightsCSV`, and TSV, Markdown and plain text through the library) — a sectioned `Section,Label,Count,Value` CSV mirroring the Insights view (summary cards, then each breakdown: by source/quality/type/bound/character/weekday/hour/keystone (Retail only: `Stats` returns no `byKeystone` on WoW Forever)/confidence, the currency sections, the top zones/items lists, and per-day activity).
 - **Timeline tab** — exports the **chart** as a two-table book (`TL:ExportBook`, the pure `TimelineModel.ExportBook(model, hidden)`), one data set (Current View), every format: **Holdings over time** (a row per x any shown line has a point at, a `Date` column, `%Y-%m-%d` or with `%H:%M` in intraday mode, epoch raw; then one column per shown line in the legend's model order, the Total last, plain money with copper raw for gold, a grouped count otherwise) and **Flows** (`Date`, `In`, `Out` from the model's `flows`). A line hidden in the legend is not exported. With the ledger off there is no model, so Export prints why and opens nothing.
 - **Gold: Summary** — exports its table (`GT.ExportTable`) whole, with every column a narrow window hides: money as letters with the copper as `raw`.
+- **Gold: Income & Expenses** — `GI.ExportTable`: Source, Expenses, Income, Net, a total, and a `Moved: <reason>` row for each kind of move between your characters.
 - **Holdings tab** — exports the **list** through the pure `HoldingsTab.ExportTable(filter, sortKey, sortAsc, groupBy, perHolder)`, which walks `BuildModel` with every thing open and no group collapsed, so the export carries the data rather than the viewport. Two data sets, every format, both in a **full flat form** whatever the pane shows (LH-56): **Current View** (one row per thing: `Group` when grouped, `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, then every location this client has as its own column, the thing's sums, `0` where none is and blank for gold and currencies, then `Total`, `Value`, money plain with copper raw) and **Current View, per character** (one row per thing and holder: after `Value`, `Holder`, the same location columns holding that holder's counts, `Count`, `Scanned`).
 - **Farm tab** — the sessions, every format: two data sets over `FarmTab.ExportTable(rows)`, the list's columns (`FarmTab.ExportColumns`: each `FT.COLUMNS` entry carries a plain `export` and, where there is one, a `raw`: the start as `%Y-%m-%d %H:%M` and epoch, the full Name-Realm, Active and its seconds, Total and the rate as plain money with integer copper, the star as `best`) with the session name after Date; **Current View** is `FarmList:Data()`, every row the list holds in its sort (not the visible slice), and **All Data** every saved session in the active store, sorted the same way (`FarmList:SortRows`).
 - **Insights: Farm** (#60) — one data set, every format: `FarmInsightsView.ExportBook()`, a four-table book (Summary, By zone, Top items, Money) off `FV.Model()`, money plain with copper raw.
@@ -375,7 +376,22 @@ data no longer knows reads as All.
 Gold on its way by mail between your characters is on no row; it is part of the account total alone, and
 the tooltip of the first card and of the Total row says so.
 
-**Footer.** `Session since login, 19:42` at the left, `Account total` and the amount at the right
+**Income & Expenses** (`Gold Income`, `modules/GoldIncome.lua`) has a row for each source with an amount in
+the chosen period, in a fixed order: Expenses, a bar, Income and Net. The bar grows left for what was spent
+and right for what came in, all rows on one scale (`AL.PlaceBar`, the Insights bars with their text columns
+at 0). A **Total** row adds up to the same period on Summary. Every period is offered, Last 30 days and All
+time too. Under the table:
+
+- when the period starts before the detailed record, `Details by source since <date>; what came before is in
+  Unexplained.`, and for one character a second sentence, that its moves to your other characters before then
+  cannot be told apart. The footer's left half says the date as well; otherwise it says how many days are
+  shown;
+- **Between your characters (not counted)**: mail, trades and warband moves between your own characters, by
+  reason. No row above counts them, and the heading is gone when there are none.
+
+Hover **Unexplained** or **Untracked** for what they stand for.
+
+**Footer.** `Session since login, 19:42` at the left on Summary, `Account total` and the amount at the right
 (`GT.FooterRight`, the same on every gold page).
 
 **With recording off** the pages show no zeros. `GT.Off()` answers the sentence for **Track holdings and

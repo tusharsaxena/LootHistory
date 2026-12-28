@@ -178,6 +178,11 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Character: All" / "Period: %s" / "Export this page." / "Show gold history" / "Gold summary"
 --   "Record gold is off, so there are no gold figures. Turn it on under General > Capture."  (and the
 --                                                 same for Track holdings and losses)
+-- and its Income & Expenses page (modules/GoldIncome.lua) --
+--   "Income & Expenses" / "Source" / "Expenses" / "Income" / "Net" / "Total" / "Moved: %s"
+--   "Between your characters (not counted)" / "%s out" / "%s in" / "No gold came in or went out."
+--   "Details by source since %s" / "%s; what came before is in Unexplained." / "%d days shown"
+--   "Moves to your other characters before then cannot be told apart."
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

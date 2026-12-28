@@ -135,15 +135,17 @@ local function makeBar(parent)
 end
 
 -- Anchored to the track's CENTER, not its edges: the split sits on one vertical line in every row.
-local function placeBar(bar, content, pad, y, w, row)
+-- `labelW` and `valueW` are the text columns inside the bar, 0 for a page that draws its own.
+local function placeBar(bar, content, pad, y, w, row, labelW, valueW)
+  labelW, valueW = labelW or LABEL_W, valueW or VALUE_W
   bar:ClearAllPoints()
   bar:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
   bar:SetWidth(w)
-  bar.label:ClearAllPoints(); bar.label:SetPoint("LEFT", bar, "LEFT", 0, 0); bar.label:SetWidth(LABEL_W)
-  bar.value:ClearAllPoints(); bar.value:SetPoint("RIGHT", bar, "RIGHT", 0, 0); bar.value:SetWidth(VALUE_W)
-  local trackW = math.max(2, w - LABEL_W - VALUE_W - 12)
+  bar.label:ClearAllPoints(); bar.label:SetPoint("LEFT", bar, "LEFT", 0, 0); bar.label:SetWidth(labelW)
+  bar.value:ClearAllPoints(); bar.value:SetPoint("RIGHT", bar, "RIGHT", 0, 0); bar.value:SetWidth(valueW)
+  local trackW = math.max(2, w - labelW - valueW - 12)
   local half = trackW / 2
-  bar.track:ClearAllPoints(); bar.track:SetPoint("LEFT", bar, "LEFT", LABEL_W + 6, 0)
+  bar.track:ClearAllPoints(); bar.track:SetPoint("LEFT", bar, "LEFT", labelW + 6, 0)
   bar.track:SetSize(trackW, BAR_H - 4)
   bar.axis:ClearAllPoints(); bar.axis:SetPoint("CENTER", bar.track, "CENTER", 0, 0)
   bar.axis:SetSize(1, BAR_H - 2)
@@ -157,6 +159,9 @@ local function placeBar(bar, content, pad, y, w, row)
   bar.right:SetSize(math.max(1, rw), BAR_H - 4); NS.SkinBar(bar.right, gr, gg, gb, 0.95)
   bar.right:SetShown(rw > 0)
 end
+
+-- The two-sided bar for another page (the Gold tab's Income & Expenses, modules/GoldIncome.lua, #60).
+AL.MakeBar, AL.PlaceBar = makeBar, placeBar
 
 -- Build the ledger chrome once, from Analytics:BuildCharts. Its divider and headings are the
 -- context's, so a skin switch repaints them; the back-to-back bars are this file's.

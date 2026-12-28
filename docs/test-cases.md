@@ -2138,6 +2138,20 @@ Total.
 - Browser: ShowGold opens a page, on a character when given, and says when it could not
 - Gold Summary: the export is the whole table, money as letters with raw copper
 
+### test_gold_income.lua (11)
+
+- Gold Income: one row per source with an amount, on one scale of bars
+- Gold Income: the total adds up to the period's profit
+- Gold Income: what moved between your characters is listed apart, with the addon's words
+- Gold Income: a period older than the record says since when, and for one character what that hides
+- Gold Income: the columns never overlap and the bar takes the room that is left
+- Gold Income: the page draws a row a source with its bar, the total and the moves
+- Gold Income: with no moves there is no heading, and an empty period says so
+- Gold Income: the row hover explains Unexplained and Untracked alone
+- Gold Income: its period and character are the Gold tab's
+- Gold Income: Record gold off takes the page down
+- Gold Income: the export lists the sources, the moves and the total
+
 ### test_holdings_tip.lua (49)
 
 - HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
@@ -3965,7 +3979,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (140)
+### test_skin_switch.lua (148)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -4099,6 +4113,14 @@ Total.
 - skin switch: a Gold row's hover changes with the Scope ignored
 - skin switch: a Gold row's cell changes
 - skin switch: a Gold row's cell changes with the Scope ignored
+- skin switch: a Gold income row's bar track changes
+- skin switch: a Gold income row's bar track changes with the Scope ignored
+- skin switch: a Gold income row's gain changes
+- skin switch: a Gold income row's gain changes with the Scope ignored
+- skin switch: the Gold income note changes
+- skin switch: the Gold income note changes with the Scope ignored
+- skin switch: the Gold income moves' heading changes
+- skin switch: the Gold income moves' heading changes with the Scope ignored
 - skin switch: the AH table's header changes
 - skin switch: the AH table's addon name changes
 - skin switch: the AH table's status changes
@@ -4257,6 +4279,7 @@ Total.
 | test_analytics_layout.lua | 14 |
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 17 |
+| test_gold_income.lua | 11 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4336,7 +4359,7 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_toc_paths.lua | 2 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 140 |
+| test_skin_switch.lua | 148 |
 | test_client_globals.lua | 3 |
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
@@ -4344,4 +4367,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3691** |
+| **Total** | **3710** |

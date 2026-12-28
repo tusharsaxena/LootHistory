@@ -297,6 +297,25 @@ return function(NS, mocks)
     return GT
   end
 
+  -- One of the Gold tab's other pages over the same fixture, on `period`.
+  local function goldPage(mod, keys, period)
+    local GT, GM, F = NS.GoldTab, NS.GoldModel, dofile("tests/gold_support.lua")
+    local live, state = GM.Live, { period = GT.state.period, char = GT.state.char }
+    later(function() GM.Live, GT.state.period, GT.state.char = live, state.period, state.char end)
+    local model = GM.New(F.src())
+    GM.Live, GT.state.period, GT.state.char = function() return model end, period, nil
+    local pane = fresh(mod, keys)
+    pane:SetSize(900, 400)
+    mod:Attach(pane)
+    mod:Refresh()
+    return mod
+  end
+
+  local function build_goldIncome()
+    return goldPage(NS.GoldIncome, { "pane", "table", "note", "ownTitle", "ownLines", "empty", "sources", "holder",
+      "layout" }, "year")
+  end
+
   -- ── the AH price table, on the settings panel ───────────────────────────────────────────────
 
   local function build_auction()
@@ -345,6 +364,7 @@ return function(NS, mocks)
   local function timeline() return shared(build_timeline) end
   local function holdingsTab() return shared(build_holdingsTab) end
   local function goldTab() return shared(build_goldTab) end
+  local function goldIncome() return shared(build_goldIncome) end
   local function auction() return shared(build_auction) end
   local function console() return shared(build_console) end
   local function exportCopy() return shared(build_exportCopy) end
@@ -490,6 +510,12 @@ return function(NS, mocks)
     { name = "a Gold row's stripe", build = function() return goldTab().table.rows.active[2].stripe end },
     { name = "a Gold row's hover", build = function() return goldTab().table.rows.active[1].hl end },
     { name = "a Gold row's cell", build = function() return goldTab().table.rows.active[1].cells.gold end },
+
+    { name = "a Gold income row's bar track", build = function() return goldIncome().table.rows.active[1].bar.track end },
+    { name = "a Gold income row's gain", expect = "texture",
+      build = function() return goldIncome().table.rows.active[1].bar.right end },
+    { name = "the Gold income note", build = function() return goldIncome().note end },
+    { name = "the Gold income moves' heading", build = function() return goldIncome().ownTitle end },
 
     { name = "the AH table's header", scope = "panel", build = function() return auction()._priHeads[1] end },
     { name = "the AH table's addon name", scope = "panel", build = function()
