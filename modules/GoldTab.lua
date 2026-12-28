@@ -579,10 +579,7 @@ function GT.RefreshPage()
   local win, name = B:GetWindow(), B:ActiveTab()
   local spec = B._tabSpec(name)
   if not (win and spec and spec.gold and win.panes[name]:IsVisible()) then return end
-  spec.bar.refresh()
-  spec.refresh()
-  B:UpdateFooter()
-  B:UpdateDbSize()
+  B:RefreshTab(name)
 end
 
 --- The Reconciler sends HOLDINGS_CHANGED once per holder and a loot burst its own messages, so the three
@@ -596,12 +593,14 @@ function GT:Enable()
   self.__ev:RegisterMessage(NS.MSG.SETTINGS_CHANGED, live)
 end
 
---- The stand-down half (slash-commands-§7): the private bus target goes wholesale.
+--- The stand-down half (slash-commands-§7): the private bus target goes wholesale, and a chart tooltip of
+--- the History page with it.
 function GT:Disable()
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev:UnregisterAllEvents()
   self.__ev = nil
+  if NS.GoldHistory then NS.GoldHistory:HideTips() end
 end
 
 --- A skin switch: the card figures' new face and the pooled rows' washes, then a repaint while the page is

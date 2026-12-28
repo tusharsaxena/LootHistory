@@ -419,12 +419,7 @@ function B:SelectTab(key)
   BuildPane(name)
   -- The Farm tab carries the farm part's Test mark, the others do not (#51, F77 review).
   B:UpdateTestStrip()
-  -- Refresh the shown view against the shared filter, then the shared footer/DB size (issue #13).
-  local bar = B:SubHeaderKind(name) == "inline" and tabSpecs[name].bar
-  if bar and bar.refresh then bar.refresh() end
-  if tabSpecs[name].refresh then tabSpecs[name].refresh() end
-  B:UpdateFooter()
-  B:UpdateDbSize()
+  B:RefreshTab(name)
   if timer then timer:Done() end
   if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabTitle(name)) end
 end

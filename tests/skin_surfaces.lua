@@ -316,6 +316,11 @@ return function(NS, mocks)
       "layout" }, "year")
   end
 
+  local function build_goldHistory()
+    return goldPage(NS.GoldHistory, { "pane", "body", "title", "barTitle", "message", "axisMeter", "strip", "axis",
+      "bars", "first", "last", "chart", "view", "today", "inset", "axisW", "tipOwner" }, "30d")
+  end
+
   -- ── the AH price table, on the settings panel ───────────────────────────────────────────────
 
   local function build_auction()
@@ -365,6 +370,7 @@ return function(NS, mocks)
   local function holdingsTab() return shared(build_holdingsTab) end
   local function goldTab() return shared(build_goldTab) end
   local function goldIncome() return shared(build_goldIncome) end
+  local function goldHistory() return shared(build_goldHistory) end
   local function auction() return shared(build_auction) end
   local function console() return shared(build_console) end
   local function exportCopy() return shared(build_exportCopy) end
@@ -516,6 +522,12 @@ return function(NS, mocks)
       build = function() return goldIncome().table.rows.active[1].bar.right end },
     { name = "the Gold income note", build = function() return goldIncome().note end },
     { name = "the Gold income moves' heading", build = function() return goldIncome().ownTitle end },
+
+    { name = "the Gold history heading", build = function() return goldHistory().title end },
+    { name = "the Gold history chart", build = function() return goldHistory().chart end },
+    { name = "the Gold history bars' axis", build = function() return goldHistory().axis end },
+    { name = "a Gold history bar", expect = "texture", build = function() return goldHistory().bars.active[30].fill end },
+    { name = "the Gold history first day", build = function() return goldHistory().first end },
 
     { name = "the AH table's header", scope = "panel", build = function() return auction()._priHeads[1] end },
     { name = "the AH table's addon name", scope = "panel", build = function()

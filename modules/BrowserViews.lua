@@ -254,6 +254,17 @@ function B:UpdateDbSize()
   self._dbFooter:SetText(right)
 end
 
+--- Refresh a tab: its own controls on the sub header row, the view against the shared filter, then the
+--- footer's two lines (issue #13).
+function B:RefreshTab(name)
+  local spec = B._tabSpec(name)
+  local bar = B:SubHeaderKind(name) == "inline" and spec.bar
+  if bar and bar.refresh then bar.refresh() end
+  if spec.refresh then spec.refresh() end
+  self:UpdateFooter()
+  self:UpdateDbSize()
+end
+
 -- Push the current filter to the table and refresh the footer count. B.activeFilter is the ACTIVE
 -- tab's filter (P11: each tab keeps its own). On History it rebuilds the table. On any other tab the
 -- table only learns it (BrowserTable:SetFilterQuiet: the footer's count of the rows it keeps, no

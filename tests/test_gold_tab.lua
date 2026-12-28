@@ -131,7 +131,7 @@ test("Gold Summary: the row menu shows the history and forgets another character
     local function row(holder, kind) return GT.RowActions({ kind = kind or "char", holder = holder }) end
     local me, other = row(A), row(B_)
     assertEqual(me[1].label, "Show gold history")
-    assertEqual(me[1].enabled, B._tabSpec("Gold History") ~= nil)
+    assertTrue(me[1].enabled)
     assertTrue(me[2].label:find("Forget this character", 1, true) ~= nil); assertFalse(me[2].enabled, "your own row")
     assertTrue(other[2].enabled)
     assertEqual(#row(W, "warband"), 1); assertEqual(#row(nil, "total"), 0)

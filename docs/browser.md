@@ -110,6 +110,7 @@ A tab's spec may contribute its own fields: `stock` (laid over `STOCK_VIEW` — 
 - **Timeline tab** — exports the **chart** as a two-table book (`TL:ExportBook`, the pure `TimelineModel.ExportBook(model, hidden)`), one data set (Current View), every format: **Holdings over time** (a row per x any shown line has a point at, a `Date` column, `%Y-%m-%d` or with `%H:%M` in intraday mode, epoch raw; then one column per shown line in the legend's model order, the Total last, plain money with copper raw for gold, a grouped count otherwise) and **Flows** (`Date`, `In`, `Out` from the model's `flows`). A line hidden in the legend is not exported. With the ledger off there is no model, so Export prints why and opens nothing.
 - **Gold: Summary** — exports its table (`GT.ExportTable`) whole, with every column a narrow window hides: money as letters with the copper as `raw`.
 - **Gold: Income & Expenses** — `GI.ExportTable`: Source, Expenses, Income, Net, a total, and a `Moved: <reason>` row for each kind of move between your characters.
+- **Gold: History** — `GH.ExportTable`: Date, Change and Balance, one row a day whatever the bars stand for.
 - **Holdings tab** — exports the **list** through the pure `HoldingsTab.ExportTable(filter, sortKey, sortAsc, groupBy, perHolder)`, which walks `BuildModel` with every thing open and no group collapsed, so the export carries the data rather than the viewport. Two data sets, every format, both in a **full flat form** whatever the pane shows (LH-56): **Current View** (one row per thing: `Group` when grouped, `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, then every location this client has as its own column, the thing's sums, `0` where none is and blank for gold and currencies, then `Total`, `Value`, money plain with copper raw) and **Current View, per character** (one row per thing and holder: after `Value`, `Holder`, the same location columns holding that holder's counts, `Count`, `Scanned`).
 - **Farm tab** — the sessions, every format: two data sets over `FarmTab.ExportTable(rows)`, the list's columns (`FarmTab.ExportColumns`: each `FT.COLUMNS` entry carries a plain `export` and, where there is one, a `raw`: the start as `%Y-%m-%d %H:%M` and epoch, the full Name-Realm, Active and its seconds, Total and the rate as plain money with integer copper, the star as `best`) with the session name after Date; **Current View** is `FarmList:Data()`, every row the list holds in its sort (not the visible slice), and **All Data** every saved session in the active store, sorted the same way (`FarmList:SortRows`).
 - **Insights: Farm** (#60) — one data set, every format: `FarmInsightsView.ExportBook()`, a four-table book (Summary, By zone, Top items, Money) off `FV.Model()`, money plain with copper raw.
@@ -369,7 +370,7 @@ data no longer knows reads as All.
 - **Whole columns only.** Each column is as wide as its widest text and 12 px, measured at every repaint
   (`GT.Widths`, `GT.ColumnLayout`). When they do not fit they leave whole, in this order: Session, Last
   seen, This week, Today, This month. Character (at least 140 px), Gold and This year stay.
-- **A right-click menu** (`GT.RowActions`): **Show gold history**, off until that page exists, and **Forget
+- **A right-click menu** (`GT.RowActions`): **Show gold history** (this tab's History on that character) and **Forget
   this character**, the Holdings tab's own confirm. Forget is off on the character you are on and in test
   mode, and is not offered on the Warband bank.
 
@@ -390,6 +391,20 @@ time too. Under the table:
   reason. No row above counts them, and the heading is gone when there are none.
 
 Hover **Unexplained** or **Untracked** for what they stand for.
+
+**History** (`Gold History`, `modules/GoldHistory.lua`) is one line of the balance at the end of each day,
+everyone's or the picked character's, with today's live. Under it, on the same days, a bar for what each day
+gained (up, green) or lost (down, red), which counts no move between your own characters.
+
+- With more than 92 days shown (`GH.MONTH_OVER`, counted from the first recorded day) the bars are one per
+  calendar month; the line keeps its days.
+- Hover the line for the day's date, change and balance, or a bar for its day or month. For one character a day
+  with a move adds `Moved to or from your characters`, the part of the balance that is no gain or loss.
+- The axis is written in coins, and the plot and the bars move in together by what the widest label needs.
+- One day is drawn as a line from what it opened with to now. This page has no Session: a Session picked on
+  another page reads as Today here and is kept.
+
+The [Timeline](#timeline-tab) still charts gold beside everything else, one line per holder.
 
 **Footer.** `Session since login, 19:42` at the left on Summary, `Account total` and the amount at the right
 (`GT.FooterRight`, the same on every gold page).

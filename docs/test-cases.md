@@ -2152,6 +2152,22 @@ Total.
 - Gold Income: Record gold off takes the page down
 - Gold Income: the export lists the sources, the moves and the total
 
+### test_gold_history.lua (13)
+
+- Gold History: a point per day on its closing balance, and the bars under the same days
+- Gold History: one day is a line from what it opened with to now
+- Gold History: more than 92 days make one bar a calendar month, adding up its days
+- Gold History: a bar is its share of the largest, never thinner than a pixel, none for no change
+- Gold History: the hover gives the change and the balance, and one character's moves
+- Gold History: the axis is coins
+- Gold History: the page draws its line, a bar a day and the days at the ends
+- Gold History: a Session picked on another page is Today here and stays Session there
+- Gold History: a hovered bar keeps its tooltip over a live repaint, and the chart's hover leaves it
+- Gold History: seven digits of gold stay on the page, the plot and the bars moving in together
+- Gold History: with no chart library, or no day recorded, it says so
+- Gold History: Show gold history opens it on that character
+- Gold History: the export is a row a day
+
 ### test_holdings_tip.lua (49)
 
 - HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
@@ -3979,7 +3995,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (148)
+### test_skin_switch.lua (158)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -4121,6 +4137,16 @@ Total.
 - skin switch: the Gold income note changes with the Scope ignored
 - skin switch: the Gold income moves' heading changes
 - skin switch: the Gold income moves' heading changes with the Scope ignored
+- skin switch: the Gold history heading changes
+- skin switch: the Gold history heading changes with the Scope ignored
+- skin switch: the Gold history chart changes
+- skin switch: the Gold history chart changes with the Scope ignored
+- skin switch: the Gold history bars' axis changes
+- skin switch: the Gold history bars' axis changes with the Scope ignored
+- skin switch: a Gold history bar changes
+- skin switch: a Gold history bar changes with the Scope ignored
+- skin switch: the Gold history first day changes
+- skin switch: the Gold history first day changes with the Scope ignored
 - skin switch: the AH table's header changes
 - skin switch: the AH table's addon name changes
 - skin switch: the AH table's status changes
@@ -4280,6 +4306,7 @@ Total.
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 17 |
 | test_gold_income.lua | 11 |
+| test_gold_history.lua | 13 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4359,7 +4386,7 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_toc_paths.lua | 2 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 148 |
+| test_skin_switch.lua | 158 |
 | test_client_globals.lua | 3 |
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
@@ -4367,4 +4394,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3710** |
+| **Total** | **3733** |

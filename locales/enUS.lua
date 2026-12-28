@@ -183,6 +183,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Between your characters (not counted)" / "%s out" / "%s in" / "No gold came in or went out."
 --   "Details by source since %s" / "%s; what came before is in Unexplained." / "%d days shown"
 --   "Moves to your other characters before then cannot be told apart."
+-- and its History page (modules/GoldHistory.lua) --
+--   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
+--   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
+--   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI
