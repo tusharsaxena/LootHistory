@@ -120,7 +120,10 @@ local function prune(now)
   dropFirst(math.max(n, #events - C.FARM.AUTO_EVENTS))
 end
 
+-- A clock set back starts everything over: what is held would be in the future.
 local function hold(event, now, zone, subzone)
+  local last = events[#events]
+  if last and now < last.t then FA:Clear() end
   event.t, event.zone, event.subzone = now, zone, subzone
   events[#events + 1] = event
   prune(now)
@@ -175,6 +178,12 @@ local function start(self, st, zone)
   local held = {}
   for _, e in ipairs(events) do
     if e.t >= st.from then held[#held + 1] = e end
+  end
+  -- The full buffer let the first loot's gains go: the session is dated from the oldest one it does have.
+  local first = held[1]
+  if first and first.t > st.from then
+    debug("auto start: over %d events held, dated %d s later", C.FARM.AUTO_EVENTS, first.t - st.from)
+    st.from, st.zone, st.subzone = first.t, first.zone, first.subzone
   end
   local info = { kind = "loot", at = st.from, zone = st.zone, subzone = st.subzone, n = st.n, sec = st.sec }
   local s = NS.Farm:StartAuto(info)

@@ -397,6 +397,36 @@ test("Farm auto: the buffer keeps the newest 200 events, copies of the feed's on
   end)
 end)
 
+test("Farm auto: gains the full buffer let go are not in the session, which is dated from the oldest left", function()
+  -- red under: a session dated from a first loot it does not hold, its minutes in the take per hour.
+  world(function()
+    set("loots", 10); set("within", 30)
+    for i = 0, 9 do
+      clock.t = T0 + i * 60
+      place.subzone = "Glen " .. i
+      for k = 1, 25 do sendItem(3000 + k, 1, "KILL") end
+    end
+    local s, n = F:Active(), 0
+    for _, it in pairs(s.items) do n = n + it.qty end
+    assertEqual(n, 224, "the 200 held at the tenth loot's first gain, and its other 24")
+    assertEqual(s.startedAt, T0 + 60); assertEqual(s.subzone, "Glen 9"); assertEqual(s.autoN, 10)
+    assertEqual(FM.Elapsed(s, clock.t), 480)
+  end)
+end)
+
+test("Farm auto: a clock set back starts the count over", function()
+  -- red under: loots of the future kept, and a session dated from them: "3 loots in -600 seconds".
+  world(function()
+    F:OnQuestTurnedIn(1)
+    loot(T0); loot(T0 + 60)
+    loot(T0 - 600)
+    assertNil(F:Active()); assertEqual(table.concat({ heldCounts() }, ","), "1,1")
+    loot(T0 - 540); loot(T0 - 480)
+    local s = F:Active()
+    assertEqual(s.startedAt, T0 - 600); assertEqual(s.autoSec, 120); assertEqual(s.items[LINEN].qty, 6)
+  end)
+end)
+
 test("Farm auto: what is older than the first loot left in the window goes", function()
   world(function()
     F:OnQuestTurnedIn(1)

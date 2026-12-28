@@ -185,7 +185,9 @@ session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRul
   **Open the farm panel too**.
 - **Nothing before it is lost.** While watching, every gain, loot window, windowless catch, opened
   container and turned-in quest since the first loot still in the window is held with its second and its
-  place (`FarmAuto.Held`), the newest `C.FARM.AUTO_EVENTS` (200) of them, in memory only.
+  place (`FarmAuto.Held`), the newest `C.FARM.AUTO_EVENTS` (200) of them, in memory only. When more than
+  that came before the start (many loots asked for, or very large pulls), the oldest are not in the session,
+  and it is dated from the oldest one that is. A clock set back empties the buffer and starts the count over.
   `Farm:Replay` then applies each as of its own second through the code a live session runs: the counts,
   the kills, the zones, the idle minutes that a ticker would have taken off. The gain that completed the
   start is one of the held ones; Farm's own receiver, added during that send, does not hear it.

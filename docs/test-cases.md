@@ -3360,7 +3360,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (53)
+### test_farm_auto.lua (55)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3377,6 +3377,8 @@ Total.
 - Farm auto: a session of the player's own is left as it is
 - Farm auto: a pause or a resume by hand, or the switch turned off, makes the session the player's
 - Farm auto: the buffer keeps the newest 200 events, copies of the feed's one payload
+- Farm auto: gains the full buffer let go are not in the session, which is dated from the oldest left
+- Farm auto: a clock set back starts the count over
 - Farm auto: what is older than the first loot left in the window goes
 - Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on
 - Farm auto: an unread zone neither starts the count over nor stops a start
@@ -4583,7 +4585,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 25 |
-| test_farm_auto.lua | 53 |
+| test_farm_auto.lua | 55 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 46 |
@@ -4628,4 +4630,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3947** |
+| **Total** | **3949** |
