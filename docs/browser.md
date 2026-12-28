@@ -378,7 +378,8 @@ Gold on its way by mail between your characters is on no row; it is part of the 
 the tooltip of the first card and of the Total row says so.
 
 **Income & Expenses** (`Gold Income`, `modules/GoldIncome.lua`) has a row for each source with an amount in
-the chosen period, in a fixed order: Expenses, a bar, Income and Net. The bar grows left for what was spent
+the chosen period, in a fixed order: Expenses, a bar, Income and Net. Expenses are red and Income green with
+no sign; Net has both. The bar grows left for what was spent
 and right for what came in, all rows on one scale (`AL.PlaceBar`, the Insights bars with their text columns
 at 0). A **Total** row adds up to the same period on Summary. Every period is offered, Last 30 days and All
 time too. Under the table:

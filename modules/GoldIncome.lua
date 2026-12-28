@@ -78,11 +78,16 @@ function GI.Note(sources, holder)
   return text
 end
 
---- A row's text in one column. The bar column is drawn, not written.
+local TOKEN = { o = "sem.badAlt", i = "sem.goodAlt" }
+
+--- A row's text in one column. The bar column is drawn, not written. Net carries its sign; Expenses and
+--- Income say theirs in the header and the color.
 function GI.CellText(row, key)
   if key == "label" then return row.label end
   if key == "bar" then return "" end
-  return NS.LedgerFormat.SignedMoney(key == "o" and -row.o or row[key])
+  local token = row[key] ~= 0 and TOKEN[key]
+  if token then return NS.SkinEscape(token) .. NS.Compat.CoinMarkup(row[key]) .. "|r" end
+  return NS.LedgerFormat.SignedMoney(row[key])
 end
 
 --- The columns over `width`: the texts at their own width, the bar over the rest.

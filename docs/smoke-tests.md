@@ -3083,7 +3083,7 @@ are back. Result:
 
 **GOLD-7. Gold: Income & Expenses.** Client: both. Sell something, repair, take a flight, then open **Gold
 > Income & Expenses** on Today. **Expected:** Vendor, Repairs and Travel show those amounts with a red bar to
-the left and a green bar to the right; Net adds up to Summary's Today. Mail gold to your own alt: it appears
+the left and a green bar to the right; Expenses and Income have no sign, Net has one and adds up to Summary's Today. Mail gold to your own alt: it appears
 only below, as not counted. Pick All time: a line says from which date details are kept. Result:
 
 **GOLD-8. Gold: History.** Client: both. Open **Gold > History** on Last 30 days, then This year, then one

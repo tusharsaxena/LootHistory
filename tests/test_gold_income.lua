@@ -86,7 +86,9 @@ test("Gold Income: the page draws a row a source with its bar, the total and the
     local rows = GI.table.rows.active
     assertEqual(#rows, 6)
     assertEqual(rows[1].cells.label:GetText(), "Quests")
-    assertEqual(rows[1].cells.i:GetText(), NS.LedgerFormat.SignedMoney(90 * G))
+    -- red under: a plus and a minus on columns that say Income and Expenses; the board signs Net alone
+    assertEqual(rows[1].cells.i:GetText(), NS.SkinEscape("sem.goodAlt") .. NS.Compat.CoinMarkup(90 * G) .. "|r")
+    assertEqual(rows[3].cells.o:GetText(), NS.SkinEscape("sem.badAlt") .. NS.Compat.CoinMarkup(20 * G) .. "|r")
     assertEqual(rows[1].cells.o:GetText(), NS.LedgerFormat.SignedMoney(0), "none is a dash")
     assertTrue(rows[1].bar:IsShown())
     assertEqual(rows[6].cells.label:GetText(), "Total"); assertFalse(rows[6].bar:IsShown(), "the total has no bar")
