@@ -504,6 +504,28 @@ Total.
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
 - GoldStore: ShiftDay crosses months and years
 
+### test_gold_model.lua (19)
+
+- GoldModel: balances, the mail counted only in everyone's
+- GoldModel: holders by balance, the warband last
+- GoldModel: every period's profit and days, for everyone and for one character
+- GoldModel: the period lists hold every period once and each has both labels
+- GoldModel: a week from Monday, by the setting or with no reset time
+- GoldModel: labels say where a period's record starts
+- GoldModel: sources by group, own moves apart, the rest Unexplained
+- GoldModel: every reason has a group, and what no group lists is Other
+- GoldModel: own moves are known only from the gold record's first day on
+- GoldModel: gold mailed between own characters is no profit at the send nor at the take
+- GoldModel: a holder's first day is its baseline and counts nothing
+- GoldModel: the sources always add up to the profit, and so do the days
+- GoldModel: one entry per calendar day, from the first recorded one
+- GoldModel: a warband close of 0 from before the gold record is no close
+- GoldModel: no session record gives no session figures
+- GoldModel: an empty source answers zeros
+- GoldModel: Live is kept until a store, a holding, the week or the day moves
+- GoldModel: Live reads the sample and the simulation, Real the saved stores
+- Compat: SecondsUntilWeeklyReset is nil without the API or an answer
+
 ### test_attribution.lua (58)
 
 - Attribution: Consume returns stamped context within TTL
@@ -4129,6 +4151,7 @@ Total.
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_gold_store.lua | 21 |
+| test_gold_model.lua | 19 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4266,4 +4289,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3625** |
+| **Total** | **3644** |

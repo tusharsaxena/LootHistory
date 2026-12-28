@@ -74,6 +74,9 @@ function GS:Session()
   return liveSession()
 end
 
+--- The same from the saved record, whatever a simulation is doing.
+function GS:SavedSession() return liveSession() end
+
 --- A counter that moves whenever a figure could: a flow, a mail balance, a gold balance, the session, a
 --- prune or a forget. Readers cache against it.
 function GS:Rev() return rev end

@@ -337,6 +337,19 @@ The Timeline reads `db.global.daily`, a sparse `["YYYY-MM-DD"][holder][thingKey]
 
 It is seeded once, by the v26 migration, pruned beside the rollup in the login deferral, and forgotten with it.
 
+### How gold figures are worked out
+
+`modules/GoldModel.lua` (#60) turns the rollup's `g` closes, the gold record and the holdings into figures. It is pure over a source table (`GM.New(src)`); `GM.Live()` reads what the window shows (test mode's sample, a simulation's stores or the saved ones) and `GM.Real()` always the saved stores. Each is kept until `GoldStore:Rev()`, a store, the day or the week moves.
+
+- **Value.** A holder's value is its held gold now, or its last close on or before the end of a past day. Gold in the mail between own characters (`m`) counts only in everyone's balance and closes, never in one holder's.
+- **Change.** `delta` is the value at the period's end minus the last close before it began. With no close before it, the holder's first close ever is the start: that holder has no change, no own moves and no sources counted up to and including its first day. In a session, a holder missing from the login's `start` counts the same way.
+- **Profit** is `delta` minus own in plus own out, the own moves being the holder-move reasons (`Ledger.HOLDER_MOVE_REASON`) from `goldSince` on. The mail balance is never added: the sender's `OUT` is booked at the send and the receiver's `IN` at the take, so each side is 0 on its own day. Everyone's profit is the sum over holders. Everyone's `delta` does include the change in the mail, except over a session, whose record holds none.
+- **`ownKnown`** is false when part of the period is older than `goldSince`: moves between own characters cannot be told from gains and losses there.
+- **Sources** are grouped as Loot, Quests, Vendor, Auction house, Mail, Repairs, Training, Travel, Guild bank, Untracked and Other (every other reason, trades included). **Unexplained** is the profit minus the net of those, in when positive and out when negative, so the rows always add up to the profit. Moves between own holders are listed apart and counted in none.
+- **Periods.** A session is the gold session's. Weeks begin on the day of the region's last weekly reset, or on Monday when `settings.gold.weekStart` says so or the client gives no reset time. Months and the year are the calendar's; 30 days is today and the 29 before it; all time begins on the first recorded day. A period that began before the first recorded day says where the record starts (`since`).
+- **Days** gives one entry per calendar day from the first recorded one: the balance at its end and its profit. The profits add up to the period's.
+- **A warband close of 0 dated before `goldSince` is ignored**: it is one of the empty first answers the Reconciler took for a balance until LH-03.
+
 ### The Timeline's read of it
 
 `TimelineModel.Build` walks the days of the chosen range, carries each holder's last close forward across days with no cell, ranks the holders of the thing by latest balance, caps them at `settings.timelineMaxLines` and adds a Total. A holder's line starts at its genesis (never before: back-casting is out of scope), is drawn dashed until `meta.completeAt` (its gate container's first read), and the ledger's `ledgerSince` is drawn as a dashed rule when the range reaches it.

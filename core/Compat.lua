@@ -914,6 +914,13 @@ function Compat.PlayerFaction()
   return (UnitFactionGroup("player"))
 end
 
+-- Seconds until the region's weekly reset, or nil where the client has no such read or no answer yet.
+function Compat.SecondsUntilWeeklyReset()
+  local api = C_DateAndTime
+  local left = api and api.GetSecondsUntilWeeklyReset and api.GetSecondsUntilWeeklyReset()
+  return left and left > 0 and left or nil
+end
+
 -- Every currency the character has, with its quantity. The client's list hides the children of a
 -- collapsed header, so collapsed headers are expanded for the walk and collapsed again after,
 -- last-to-first so indices stay valid (BagSync scanner.lua does the same).

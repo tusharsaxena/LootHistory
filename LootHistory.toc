@@ -184,6 +184,9 @@ modules\Rollup.lua
 # Reads NS.Ledger at load (core\, fixed by section order); the Reconciler, Escrow and the
 # simulator reach it at call time, and the v26 migration step long after both have loaded.
 modules\GoldStore.lua
+# LOAD-BEARING: reads NS.Ledger, NS.Constants and NS.L as it loads (core\ and locales\, both
+# before this section). The gold figures over that record (#60); its place after it is conventional.
+modules\GoldModel.lua
 modules\Reconciler.lua
 # CONVENTIONAL: beside modules\Reconciler.lua, whose pass runs this file's own step lists
 # (NS.Escrow.SCAN_STEPS/PLAN_STEPS/COMMIT_STEPS) at call time, after its own (LH-82); nothing here
