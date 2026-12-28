@@ -837,6 +837,44 @@ test("Farm auto: the first loot in another zone splits it once; travel alone doe
   end
 end)
 
+-- An AFK pause at `on`, cleared at `off`.
+local function away(on, off)
+  for _, p in ipairs({ { on, true }, { off, false } }) do
+    clock.t = p[1]
+    with(M, { UnitIsAFK = function() return p[2] end }, function() F:OnFlags("player") end)
+  end
+end
+
+test("Farm auto: a split or an instance never ends a session before time its clock has counted", function()
+  -- red under: an end at the last gain, with the minutes an AFK pause or a reload banked after it kept: nine
+  -- active minutes in a session of five.
+  local breaks = {
+    afk = function() away(T0 + 590, T0 + 900) end,
+    reload = function()
+      clock.t = T0 + 590; F:OnLogout()
+      clock.t = T0 + 900; F:Restore(clock.t); F:Reconcile()
+    end,
+  }
+  local ends = {
+    zone = function() travel("Winterspring"); loot(T0 + 1190) end,
+    instance = function() go(ROOKERY, T0 + 1190) end,
+  }
+  for by, pause in pairs(breaks) do
+    for reason, finish in pairs(ends) do
+      world(function()
+        local old = begin(T0)
+        loot(T0 + 300)
+        pause()
+        assertTrue(F:Active() == old and old.activeSec == 590, by)
+        finish()
+        assertEqual(#saved(), 1, by); assertEqual(old.endReason, reason)
+        assertEqual(old.endedAt, T0 + 900, by .. ", " .. reason .. ": when the clock last started")
+        assertEqual(old.activeSec, 590); assertEqual(FM.PausedSec(old), 310)
+      end)
+    end
+  end
+end)
+
 test("Farm auto: a loot of an unticked kind, or a window with nothing in it, splits nothing", function()
   world(function()
     local s = begin(T0)

@@ -3360,7 +3360,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (52)
+### test_farm_auto.lua (53)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3401,6 +3401,7 @@ Total.
 - Farm auto: End after idle at 0 never ends it
 - Farm auto: End after idle never cuts the five minutes to come back to an instance short
 - Farm auto: the first loot in another zone splits it once; travel alone does not
+- Farm auto: a split or an instance never ends a session before time its clock has counted
 - Farm auto: a loot of an unticked kind, or a window with nothing in it, splits nothing
 - Farm auto: an unread zone and an instance split nothing, and going back is no new zone
 - Farm auto: with New session in each zone off, one session holds two zones
@@ -4582,7 +4583,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 25 |
-| test_farm_auto.lua | 52 |
+| test_farm_auto.lua | 53 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 46 |
@@ -4627,4 +4628,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3946** |
+| **Total** | **3947** |

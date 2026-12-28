@@ -2,6 +2,7 @@ local _, NS = ...
 -- luacheck: ignore 212/self
 NS.FarmAuto = NS.FarmAuto or {}
 local FA = NS.FarmAuto
+local FarmModel = NS.FarmModel  -- load-time upvalue: modules/FarmModel.lua loads above
 local R = NS.FarmAutoRules      -- load-time upvalue: modules/FarmAutoRules.lua loads above
 local Perf = NS.Perf            -- load-time upvalue (performance-§2); core/PerfSetup.lua loads above
 local C = NS.Constants
@@ -278,7 +279,7 @@ end
 local function enter(self, action, id, name, kind, now)
   local F = NS.Farm
   local s = F:Active()
-  if action == "replace" then F:Finish("instance", s.lastGainAt or now) end
+  if action == "replace" then F:Finish("instance", FarmModel.LastActivity(s)) end
   local zone, subzone = NS.Compat.Zone()
   local info = { kind = "instance", at = now, zone = zone, subzone = subzone, instanceID = id, name = name,
                  instanceKind = kind }

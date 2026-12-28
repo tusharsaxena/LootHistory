@@ -4612,7 +4612,9 @@ Result:
 
 **FARM-80. A new zone splits it (LH#61).** Client: both. During an automatic session of 5 minutes or
 more, travel to another zone → nothing happens until you loot there. Loot → the old session is saved and
-a new one holds that loot. Fail: a split on travel alone.
+a new one holds that loot. Then go AFK for a minute in a session, come back and loot in another zone → in the
+old session's summary the active minutes fit between its start and end. Fail: a split on travel alone, or
+more active time than that.
 Result:
 
 **FARM-81. Finish keeps it quiet (LH#61).** Client: both. Finish an automatic session by hand, then loot

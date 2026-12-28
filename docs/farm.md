@@ -205,7 +205,7 @@ The offer's settled read (2 s after a zone event) goes to `FarmAuto:OnSettled` f
 is on or not. With **Start in instances without asking** on and the instance's kind ticked:
 
 - **Entering** starts a session at once (`auto = "instance"`, `instanceID`), and nothing is asked. An
-  automatic session from outdoors ends first, as `instance`, at its last gain. A session of the player's
+  automatic session from outdoors ends first, as `instance`, at its last activity (below). A session of the player's
   own is left alone, and the offer asks its question as before. A kind not ticked changes nothing for a
   session from outdoors.
 - **Leaving** pauses it (`left`, `leftAt`), an idle or AFK pause included: the clock stops, gains do not
@@ -230,8 +230,9 @@ None of this touches a session the player started or took over.
   it waits for the next tick. A session waiting out of its instance is asked nothing but its own five minutes.
 - **A new zone.** With **New session in each zone** on, the first loot of a ticked kind (a gain, a loot
   window with anything in it, or a catch) in another zone than the last loot's (`lootZone`) ends an
-  open-world session as `zone` at its last gain, and starts one there with that loot in it (`autoFrom =
-  "zone"`). Travel alone never does, nor does a zone the client has not read or an instance. The
+  open-world session as `zone` at its last activity (its last gain, or later when an AFK pause or a
+  `/reload` stopped and started the clock since: the end never falls before time the clock has counted), and
+  starts one there with that loot in it (`autoFrom = "zone"`). Travel alone never does, nor does a zone the client has not read or an instance. The
   registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
 - **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
   dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.

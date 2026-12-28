@@ -344,13 +344,13 @@ local function applyGain(s, g, at)
 end
 
 -- Before a loot of a ticked kind counts: an automatic session of the open world last looted in another zone
--- ends at its last gain, and the loot goes into a new one (LH#61, New session in each zone). Answers the
+-- ends at its last activity, and the loot goes into a new one (LH#61, New session in each zone). Answers the
 -- session to count into. The registrations stay up throughout: one session follows the other.
 local function splitByZone(self, s, now)
   if s.auto ~= "loot" or not Rules.IsAuto(s) or NS.Compat.InInstance() then return s end
   local zone, subzone = NS.Compat.Zone()
   if Rules.Splits(s, zone, false, AUTO_OPTS.split) then
-    self:Finish("zone", s.lastGainAt or now, true)
+    self:Finish("zone", FarmModel.LastActivity(s), true)
     local info = { kind = "loot", from = "zone", at = now, zone = zone, subzone = subzone }
     s = self:StartAuto(info)
     if s then NS.FarmAuto:Announce("split", s, info) end

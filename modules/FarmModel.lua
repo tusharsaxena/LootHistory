@@ -207,7 +207,9 @@ function M.IdleAt(s, now, idleMinutes)
 end
 
 --- When anything last happened in an open session (LH#61): the last gain or, when later, the running
---- clock's start, or the open pause's stamp (a session paused before the stamp existed: its start).
+--- clock's start, or the open pause's stamp (a session paused before the stamp existed: its start). Every
+--- rule that ends an automatic session early ends it here: an AFK pause or a reload banks minutes past the
+--- last gain, and an end before them would leave more time on the clock than between start and end.
 function M.LastActivity(s)
   local clock = s.runningSince or s.pausedAt or s.startedAt
   return max(s.lastGainAt or 0, clock)
