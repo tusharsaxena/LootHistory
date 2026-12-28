@@ -480,7 +480,7 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
-### test_gold_store.lua (22)
+### test_gold_store.lua (25)
 
 - GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
 - GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
@@ -492,6 +492,9 @@ Total.
 - GoldStore: Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank
 - GoldStore: a login starts a session with every holder's held gold, a reload keeps it
 - GoldStore: another character's record is replaced, on a reload too
+- GoldStore: a login's old record is gone for good: a reload before the scan does not bring it back
+- GoldStore: a load with the addon switched off ends the session, so turning it on and reloading starts afresh
+- GoldStore: turning the ledger on during play scans and begins a session
 - GoldStore: before the login scan ends there is no session, and rows do not count in the last one
 - GoldStore: a second scan in the same load leaves the session alone
 - GoldStore: the login scan begins the session once it finished, not in combat
@@ -4286,7 +4289,7 @@ Total.
 | test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
-| test_gold_store.lua | 22 |
+| test_gold_store.lua | 25 |
 | test_gold_model.lua | 19 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
@@ -4430,4 +4433,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3765** |
+| **Total** | **3768** |

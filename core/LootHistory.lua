@@ -154,6 +154,7 @@ end
 function addon:OnEnable()
   NS.StandUp()
   NS.Lifecycle:Set(NS.HOLD_DISABLED, NS.AddonIsOff())
+  if NS.AddonIsOff() and NS.GoldStore then NS.GoldStore:DropSession() end   -- nobody watches this load (#60)
   -- The History window's warm-up (PL-R-LootHistory): queued here, run by the library's idle queue a
   -- few seconds after the loading screen, out of combat, never in this frame.
   NS.WhenIdle("LootHistory.browserWarm", function() NS.Browser:StartWarm() end)

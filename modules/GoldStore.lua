@@ -120,10 +120,18 @@ end
 -- ── the session ──────────────────────────────────────────────────────────────────────────────
 
 --- The first world entry of this load (addon:OnEnterWorld): a /reload keeps the running session, a
---- login does not.
+--- login ends it, so a /reload before the login scan cannot bring the last login's record back.
 function GS:NoteEntry(isReload)
   began, reloaded = false, isReload == true
+  if not isReload then self:DropSession() end
   self:Touch()
+end
+
+--- Forget the saved session record. addon:OnEnable calls it on a load with the addon switched off: that
+--- login passes unseen, so a later /reload must not carry an older one's record on.
+function GS:DropSession()
+  local g = global()
+  if g then g.goldSession = nil end
 end
 
 local function newSession(now)

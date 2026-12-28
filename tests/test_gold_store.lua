@@ -186,6 +186,58 @@ case("another character's record is replaced, on a reload too", function(g)
   assertEqual(g.goldSession.char, NS.Util.PlayerKey()); assertEqual(g.goldSession.at, NOW)
 end)
 
+case("a login's old record is gone for good: a reload before the scan does not bring it back", function(g)
+  local me = NS.Util.PlayerKey()
+  g.goldSession = { char = me, at = 5, start = {}, r = {} }
+  GS():NoteEntry(false)                                   -- a login, and no scan yet
+  login(true, NOW)
+  -- red under: the last login's record carried over, so Session covers days
+  assertEqual(GS():Session().at, NOW)
+end)
+
+case("a load with the addon switched off ends the session, so turning it on and reloading starts afresh", function(g)
+  local saved = { NS.StandUp, NS.Lifecycle, NS.AddonIsOff, NS.WhenIdle }
+  NS.StandUp, NS.Lifecycle, NS.WhenIdle = function() end, { Set = function() end }, function() end
+  local function load(off)
+    g.goldSession = { char = NS.Util.PlayerKey(), at = 5, start = {}, r = {} }
+    NS.AddonIsOff = function() return off end
+    NS.addon:OnEnable()
+    return g.goldSession
+  end
+  local ok, off, on = pcall(function() return load(true), load(false) end)
+  NS.StandUp, NS.Lifecycle, NS.AddonIsOff, NS.WhenIdle = saved[1], saved[2], saved[3], saved[4]
+  if not ok then error(off, 0) end
+  assertNil(off, "nobody watched this load"); assertTrue(on ~= nil, "a load that watches decides at the world entry")
+end)
+
+case("turning the ledger on during play scans and begins a session", function(g)
+  local R, S, s = NS.Reconciler, NS.State, NS.db.profile.settings
+  local saved = { R._settings, R.__ev, R._enabled, R._sessionStarted, S.cleanupDone, s.trackLedger, NS.After }
+  local armed = {}
+  local function enable(entered)
+    R:Disable()
+    R._settings, R.__ev, R._enabled, R._sessionStarted, S.cleanupDone, s.trackLedger = nil, nil, nil, nil, entered, false
+    armed = {}
+    NS.After = function(_, fn) armed[#armed + 1] = fn; return {} end
+    R:Enable()
+    assertEqual(#armed, 0, "the ledger is off")
+    s.trackLedger = true; R:Enable()
+    return #armed
+  end
+  local ok, err = pcall(function()
+    assertEqual(enable(false), 0, "before the world entry the login's own scan is coming")
+    GS():NoteEntry(false)
+    -- red under: nothing armed, and no session until the next reload
+    assertEqual(enable(true), 1)
+    armed[1]()
+    assertEqual(g.goldSession and g.goldSession.at, NOW)
+  end)
+  R:Disable()
+  R._settings, R.__ev, R._enabled, R._sessionStarted, S.cleanupDone, s.trackLedger, NS.After =
+    saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
+  if not ok then error(err, 0) end
+end)
+
 case("before the login scan ends there is no session, and rows do not count in the last one", function(g)
   local me = NS.Util.PlayerKey()
   g.goldSession = { char = me, at = 5, start = {}, r = {} }
@@ -193,7 +245,7 @@ case("before the login scan ends there is no session, and rows do not count in t
   -- red under: the last login's record read as this one's
   assertNil(GS():Session())
   GS():OnWrite(gold(me, "IN", "QUEST", 30), 30, true)
-  assertNil(next(g.goldSession.r))
+  assertNil(g.goldSession)
   assertEqual(g.goldDaily[TODAY][me].r.QUEST.i, 30, "the day still counts it")
 end)
 

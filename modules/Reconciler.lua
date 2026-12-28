@@ -1020,8 +1020,9 @@ function R:Enable()
   NS.RegisterRows("Reconciler", self.__ev, "ledger")
   self._enabled = true
   -- Back up after a stand-down (disable, perf suspend) in a session that already logged in: what
-  -- changed while nothing was watching is drift, exactly like a login.
-  if self._sessionStarted then
+  -- changed while nothing was watching is drift, exactly like a login. So does a ledger that was off when
+  -- this load entered the world (addon:OnEnterWorld), whose login scan was skipped.
+  if self._sessionStarted or NS.State.cleanupDone then
     NS.After(1, function() if self._enabled then self:LoginScan() end end)
   end
 end
