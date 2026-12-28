@@ -420,6 +420,7 @@ local function releaseStores(s)
   local holders = {}
   for holder in pairs(S.holdings or {}) do holders[#holders + 1] = holder end
   s.lhHolders, s.lhRows = holders, S.history and #S.history or 0
+  if NS.FarmAuto then NS.FarmAuto:SimMode(false) end   -- before its store goes: its open session's notice (LH-27)
   S.history, S.holdings, S.daily, S.farm = nil, nil, nil, nil
   S.goldDaily, S.goldSession = nil, nil
   -- A simulated farm session goes with its store, never persisted; a live one comes back up.

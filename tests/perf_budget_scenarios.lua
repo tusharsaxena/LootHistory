@@ -77,6 +77,8 @@ local HISTORY_ROWS = 20000
 -- goldTooltip and goldBrokerRefresh are new, over a store of their own (buildGoldFixture). A whole model over it
 -- is goldBrokerRefresh, 4 to 6 ms, so none is built ahead in the warm-up. testStart 9661300 -> 10340500, 10137672 measured
 -- on Forever: test mode's gold by source and its 28 single gains.)
+-- (farmAutoStart200, LH-27, 2026-12-28, the larger of the two clients plus 2%: 232,583 bytes on Retail, 83 calls on
+-- Forever; the 9 frames are the notice's first card. 2.6 ms, so the replay stays one step.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -192,6 +194,7 @@ local CEIL = {
   tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldTooltip                = { bytes = 1769200, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }
 
 local function ceil(name) return assert(CEIL[name], "no ceilings for " .. name) end
@@ -326,6 +329,35 @@ local function checkGold(NS, Bud, now)
     setup = function() GS:Touch() end, ceilings = ceil("goldBrokerRefresh") })
   GB:Disable()
   GB.object = saved
+end
+
+-- ── A farm session that starts by itself (LH#61, LH-27) ─────────────────────────────────────────
+-- The loot that completes a start, with the buffer full: Farm:StartAuto, the 200 events replayed and the
+-- notice shown, in one frame. Held to a step's 5 ms, not a frame's 16: it lands in the middle of a farm.
+local function checkFarmAuto(NS, Bud, now)
+  local F, FA, farm = NS.Farm, NS.FarmAuto, NS.db.profile.settings.farm
+  local full, g, savedAuto = NS.Constants.FARM.AUTO_EVENTS, NS.db.global, farm.auto
+  local savedFarm = g.farm
+  farm.auto = { enabled = true, chat = false }
+  local herb = { kind = "ITEM", dir = "IN", id = 765, qty = 1, quality = 1, source = "GATHERING", origin = "chat",
+    link = "|cffffffff|Hitem:765::::::::80:::::|h[Silverleaf]|h|r" }
+  local kill = { kind = "ITEM", dir = "IN", id = 2589, qty = 1, quality = 1, source = "KILL", origin = "chat",
+    link = "|cffffffff|Hitem:2589::::::::80:::::|h[Linen Cloth]|h|r" }
+  local function fill()
+    g.farm, farm.auto.kills = {}, false
+    F:Reconcile()
+    FA:Feed(herb, now - 60)
+    for i = 1, full - 3 do FA:Feed(kill, now - 60 + math.floor(i / 5)) end
+    FA:Feed(herb, now - 5)
+  end
+  Bud:frame("farmAutoStart200", function()
+    FA:Feed(herb, now)
+    local s = F:Active()
+    assert(s and s.auto == "loot" and #s.log == full, ("%s, %s of %d replayed"):format(tostring(s and s.auto), tostring(s and #s.log), full))
+  end, { iters = 5, budget = 5, setup = fill, ceilings = ceil("farmAutoStart200") })
+  NS.FarmAutoNotice:Remove(F:Active())
+  g.farm, farm.auto = savedFarm, savedAuto
+  F:Reconcile()
 end
 
 return function(NS, mocks, frames)
@@ -607,6 +639,7 @@ return function(NS, mocks, frames)
   chatless(function() NS.Slash:OnSlash("sim stop") end)
 
   checkGold(NS, Bud, now)
+  checkFarmAuto(NS, Bud, now)
 
   api.restore()
   return Bud:finish(true)

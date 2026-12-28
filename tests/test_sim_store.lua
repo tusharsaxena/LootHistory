@@ -50,7 +50,7 @@ local function seedLive()
 end
 
 -- The `key` scenario is the keystone's (R2): a declared skip on WoW Forever.
-for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social" }) do
+for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social", "farm" }) do
   test(("SimStore: %s: the saved history, holdings, daily and farm are byte-identical before start and after stop"):format(name),
   function()
     local unseed = seedLive()
@@ -86,6 +86,86 @@ for _, name in ipairs({ "loot", "key", "vendor", "ah", "bank", "social" }) do
     unseed()
   end, name == "key" and T.RETAIL_ONLY or nil)
 end
+
+-- ── the farm scenario's automatic steps (LH#61, LH-27) ──────────────────────────────────────────
+
+-- `body(step)` with a simulation of the farm scenario played through the step labeled `label`; `step()`
+-- plays the next one once the ledger is settled.
+local function farmSimAt(label, body)
+  H.withClient(function() H.withQueue(function()
+    H.settle()
+    assertTrue(NS.Sim:Start({ scenario = "farm", seed = 7 }))
+    local function step()
+      for _ = 1, 200 do
+        if H.settled() then break end
+        H.advance(0.25)
+      end
+      return NS.Sim:Step()
+    end
+    local ok, err = pcall(function()
+      repeat
+        local s = step()
+        assertTrue(s ~= nil, "the scenario reaches " .. label)
+      until s.label == label
+      body(step)
+    end)
+    NS.Sim:Stop("stop")
+    H.settle()
+    NS.FarmPanel:Hide(); NS.FarmDetails:Hide()
+    if not ok then error(err, 0) end
+  end) end)
+end
+
+test("SimStore: the automatic farm steps read none of the player's settings and write none", function()
+  -- red under: AutoOpts reading the profile, a quiet place honored, or simOpts left behind.
+  local g, farm = NS.db.global, NS.db.profile.settings.farm
+  local unseed, savedAuto, savedFarm = seedLive(), farm.auto, g.farm
+  farm.auto = { enabled = false, loots = 20, within = 1, kills = false, endIdle = 0, shortest = 30, notice = false,
+    chat = false, split = false }
+  local me, zone = NS.Util.PlayerKey(), NS.SimHost.World.FIXTURE.instance.zone
+  g.farm = { [me] = { sessions = {}, nextId = 1, autoQuiet = "z:" .. zone } }
+  local auto, live = H.serialize(farm.auto), H.serialize(g.farm)
+  local ok, err = pcall(farmSimAt, "Farm: automatic start", function(step)
+    local s = NS.Farm:Active()
+    assertTrue(s ~= nil and s.auto == "loot", "three loots start one in the simulated store")
+    assertTrue(NS.SimStores.farm[me].active == s)
+    assertTrue(step() ~= nil)
+    assertEqual(NS.Farm:Active(), nil)
+    assertEqual(NS.SimStores.farm[me].sessions[2].endReason, "idle")
+  end)
+  local after, afterLive = H.serialize(farm.auto), H.serialize(g.farm)
+  farm.auto, g.farm = savedAuto, savedFarm
+  unseed()
+  if not ok then error(err, 0) end
+  assertEqual(after, auto, "the player's settings"); assertEqual(afterLive, live, "the saved farm store")
+  assertEqual(NS.FarmAuto.simOpts, nil, "gone with the simulation")
+  assertTrue(NS.Farm._live == nil and NS.FarmAuto._on == nil, "nothing left registered")
+end)
+
+test("SimStore: a simulation stopped during the automatic session drops it and its notice", function()
+  local FN, s = NS.FarmAutoNotice, nil
+  farmSimAt("Farm: automatic start", function()
+    s = NS.Farm:Active()
+    assertTrue(FN:Toast():FrameFor(s) ~= nil, "its notice is up")
+  end)
+  assertEqual(FN:Toast():FrameFor(s), nil, "and goes with the simulation")
+  assertEqual(NS.Farm:Active(), nil)
+end)
+
+test("SimStore: loots in a simulation outside the automatic steps start nothing", function()
+  local farm = NS.db.profile.settings.farm
+  local saved = farm.auto
+  farm.auto = { enabled = true, loots = 1 }
+  local ok, err = pcall(farmSimAt, "Farm: finish", function()
+    H.settle()
+    NS.Slash:OnSlash("sim loot 3")
+    assertEqual(NS.Farm:Active(), nil, "the player's own switch is on, and still nothing starts")
+    assertEqual(#NS.SimStores.farm[NS.Util.PlayerKey()].sessions, 1)
+  end)
+  farm.auto = saved
+  NS.Farm:Reconcile()
+  if not ok then error(err, 0) end
+end)
 
 -- The admissible item and money gains of a GAIN payload (farm spec §5.5, F4), copied out of the
 -- feed's reused scratch: an IN item with an id or IN gold, from a farm source, OTHER only from chat.

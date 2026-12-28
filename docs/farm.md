@@ -192,7 +192,8 @@ session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRul
 - **Not held:** deaths, costs and experience lines. The session's experience total counts from the first
   loot, but the Kills tab shows no XP for the kills before the start.
 - **Where not.** A rest area (`Compat.IsResting`) and any instance start nothing by loot and empty what
-  was held, and so do a session started by hand, a stand-down and a simulation. With **New session in
+  was held, and so do a session started by hand, a stand-down and a simulation (its own
+  [two steps](#automatic-sessions-in-the-simulator) aside). With **New session in
   each zone** on, a loot in another zone than the last starts the count over.
 - **Whose it is.** The session carries `auto`, `autoN` and `autoSec` ([schema.md](schema.md#the-farm-store)).
   Pausing or resuming it by hand, or turning automatic sessions off while it is open, makes it the
@@ -765,7 +766,8 @@ rest (`FarmModel.TrimCap`). Lowering the cap below what a character holds asks f
 **The simulator** (`modules/Sim.lua`) swaps `NS.SimStores.farm = {}` in at its start and out at its
 stop; each swap calls `Farm:OnStoreSwapped()` (Reconcile, then `FARM_CHANGED("store")`). During a
 simulation `Store()` is the session store, so a live open session is never written and its idle
-ticker is down; `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
+ticker is down; no loot starts a session by itself there, but in the scenario's own two steps
+([below](#automatic-sessions-in-the-simulator)). `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
 and loot windows and is dropped unsaved at the stop. The panel shows it with the cyan Sim mode strip
 (the minimized panel wears the title badge instead). Farm's seven event rows are absorbed by the
 simulator's filter, so the simulated world's deliveries reach it through `NS.DeliverAll`.
@@ -788,7 +790,9 @@ straight under its zone. The eighth (R8-LH3, `FTD.STUB`, its own seed) is a 0:00
 yesterday, in the third zone: it has no rate (so no star and no trend point), the farm tabs' **Min.
 time** hides it, and Date and By day have another day to tell apart. The Kills tab's edge states show too (TS-6): the oldest session carries no
 kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
-creature** record, and in each the last looted corpse takes money only. The
+creature** record, and in each the last looted corpse takes money only. Two sessions started by
+themselves (LH#61, LH-27): the second by loot, ended idle, and the fourth on entering an instance, ended on
+leaving it; the other six are the player's. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
@@ -810,6 +814,18 @@ reads the real sessions again. The master act's start brings back the windows of
 stops History alone, and the panel's close mark leaves the farm part on), so `/lh test` after that
 used to skip the farm part and show no farm window. Test mode ends at combat start, which clears the
 samples with it.
+
+### Automatic sessions in the simulator
+
+The `farm` scenario ends with a session that starts and ends by itself (LH#61, LH-27). A simulation blocks
+automatic starts and nothing can move the client's clock, so *Farm: automatic start* drives
+`modules/FarmAuto.lua` itself: three kills, each a loot window through `FA:Note` and its item through
+`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: automatic end* asks `Farm:IdleTick` as of 15
+minutes after the last loot. No loot line plays, so neither step writes a history row. `FA:SimMode` lends
+the watcher the simulator's own choices for it (`FA.simOpts`: the shipped ones, switched on, with none too
+short to keep). `Farm.AutoOpts` answers from them, so the player's Auto start settings and quiet place are
+neither read nor written, and the real notice shows, tagged SIM. The stop drops the choices, the session and
+its notice.
 
 ## Where to look next
 

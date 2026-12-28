@@ -56,8 +56,10 @@ local function placeKey()
 end
 
 --- The place this character's automatic sessions stay quiet in after a Stop or a finish by hand, or nil.
---- Kept in the saved store, never in a simulation's. A read: it creates no entry.
+--- Kept in the saved store, never in a simulation's, whose automatic steps ask nothing of it. A read: it
+--- creates no entry.
 function FA:Quiet()
+  if self.simOpts then return nil end
   local mine = NS.Farm:LiveStore()[NS.Util.PlayerKey()]
   return mine and mine.autoQuiet or nil
 end
@@ -124,11 +126,11 @@ local function hold(event, now, zone, subzone)
 end
 
 --- Hold one activity event read by modules/Farm.lua (a loot window, a windowless catch, an opened
---- container, a turned-in quest); nil is none.
-function FA:Note(event)
+--- container, a turned-in quest), as of `now` (this second when nil); a nil `event` is none.
+function FA:Note(event, now)
   if not event then return end
   local zone, subzone = NS.Compat.Zone()
-  hold(event, time(), zone, subzone)
+  hold(event, now or time(), zone, subzone)
 end
 
 -- What a loot gives: experience, reputation, a skill-up or a look can follow a kill nobody looted.
@@ -228,6 +230,27 @@ function FA:Sync()
     self._on = nil
   end
   if not want then self:Clear() end
+end
+
+-- ── the simulator (LH-27) ────────────────────────────────────────────────────────────────────
+
+--- `on`, from the simulator's automatic steps alone (modules/SimScenario.lua): automatic sessions run in
+--- the simulated store on the shipped choices, switched on and with none too short to keep, whatever the
+--- player's are (`simOpts`, which Farm.AutoOpts answers from). Nothing is registered: the steps feed the
+--- watcher themselves. Off, at the simulation's stop: that is over, and a session still open takes its
+--- notice with it.
+function FA:SimMode(on)
+  if on then
+    local o = {}
+    for k, v in pairs(NS.defaults.profile.settings.farm.auto) do o[k] = v end
+    o.enabled, o.shortest = true, 0
+    self.simOpts = o
+  elseif self.simOpts then
+    local s = NS.Farm:Active()
+    if s then NS.FarmAutoNotice:Remove(s) end
+    self.simOpts = nil
+  end
+  self:Clear()
 end
 
 -- ── instances ────────────────────────────────────────────────────────────────────────────────

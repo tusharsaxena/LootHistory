@@ -314,7 +314,15 @@ local CHECKS = {
     local FK, mobs = NS.FarmKills, NS.FarmTestData.MOBS
     local mine = NS.SimStores.farm[NS.Util.PlayerKey()]
     assertTrue(mine ~= nil and mine.active == nil, "farm: the session finished")
-    local s = mine.sessions[#mine.sessions]
+    assertEqual(#mine.sessions, 2, "farm: the one started by hand, then the automatic one")
+    local s, auto = mine.sessions[1], mine.sessions[2]
+    assertEqual(s.auto, nil, "farm: the first is the player's")
+    -- The automatic one (LH#61, LH-27). red under: no automatic steps, or the player's settings read.
+    assertEqual(auto.auto, "loot"); assertEqual(auto.autoN, 3); assertEqual(auto.autoSec, 120)
+    assertEqual(auto.endReason, "idle"); assertEqual(auto.endMin, 15); assertEqual(auto.activeSec, 120)
+    assertEqual(auto.items[World.ITEMS.herb.id].qty, 6, "farm: all three loots in it")
+    assertEqual(auto.activity.mobs, 3); assertEqual(#auto.kills, 3)
+    for i, line in ipairs(auto.kills) do assertEqual(FK.Unpack(line).name, mobs[i][2], "farm: each kill by name") end
     assertTrue(NS.Farm:ActiveStore() == NS.SimStores.farm, "farm: the lists read the simulated store")
     local kills = {}
     for _, line in ipairs(s.kills or {}) do

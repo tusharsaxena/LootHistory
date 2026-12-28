@@ -124,7 +124,7 @@ Because multiple consumers subscribe to the same messages — `HistoryChanged` h
 - Reconciler — **two** targets: `self._settings` hears `SettingsChanged("ledger" | "profile")` for as long as the addon is up, so ticking `trackLedger` back on can re-register; `self.__ev` carries the capture events and exists only while the setting is on (`modules/Reconciler.lua`).
 - Reputation and Appearance — one `self._settings = NS.NewBusTarget()` each, for `SettingsChanged`, for as long as the addon is up (`modules/Reputation.lua`, `modules/Appearance.lua`).
 - Farm — `self.__ev = NS.NewBusTarget()`, for `Gain`, registered only while a farm session is open (`modules/Farm.lua`, #39).
-- FarmAuto — `self.__ev`, for `Gain`, registered only while `Farm._watch` is set, by `FarmAuto:Sync` from `Farm:Reconcile` (`modules/FarmAuto.lua`, LH#61).
+- FarmAuto — `self.__ev`, for `Gain`, registered only while `Farm._watch` is set, by `FarmAuto:Sync` from `Farm:Reconcile` (`modules/FarmAuto.lua`, LH#61); the simulator's automatic steps hand it their gains by a direct call, never over the bus.
 - FarmPanel, FarmDetails and FarmTab — one `self.__ev = NS.NewBusTarget()` each, in their `Enable`, for `FarmChanged` and `SettingsChanged` (`modules/FarmPanel.lua`, `modules/FarmDetails.lua`, `modules/FarmTab.lua`, #39).
 - FarmOffer — **two** targets, the Reconciler's shape: `self._settings` hears `SettingsChanged("farm" | "profile")` and `FarmChanged("start" | "finish")` for as long as the addon is up, so ticking Offer a farm session in instances or Start farm sessions automatically can re-register; `self.__ev` carries `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA` only while either switch is on (`modules/FarmOffer.lua`, D37, LH#61).
 

@@ -200,7 +200,9 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
     local function place(i) return S[i].zone .. " - " .. S[i].sub end
     assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|" .. place(1) .. "|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|" .. place(2) .. "|0:48|792g|990g|*")
+    -- The second started by itself (LH#61, LH-27): its mark stands before the date.
+    assertEqual(T.coinLetters(rowText(rows[2])), FT.DateCell(rows[2].s) .. "|" .. place(2) .. "|0:48|792g|990g|*")
+    assertTrue(FT.DateCell(rows[2].s):find("timer.- 25 Nov$") ~= nil, "marked")
     assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|" .. place(3) .. "|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do

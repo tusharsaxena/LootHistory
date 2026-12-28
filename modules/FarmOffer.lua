@@ -61,9 +61,16 @@ local function on()
   return o ~= nil and o.enabled == true
 end
 
+-- Whether the player has automatic sessions on (LH#61): their own switch, never the simulator's.
+local function autoOn()
+  local p = NS.db and NS.db.profile
+  local f = p and p.settings and p.settings.farm
+  return f ~= nil and f.auto ~= nil and f.auto.enabled == true
+end
+
 -- Whether anything reads the settled zone: the offer, or the automatic sessions (LH#61).
 local function heard()
-  return on() or NS.Farm.AutoOpts().enabled == true
+  return on() or autoOn()
 end
 
 -- ── the answered instance (persisted) ────────────────────────────────────────────────────────
@@ -389,7 +396,7 @@ end
 --- where the player is, as bringing them up does, and the offer then asks afresh. A shown offer whose
 --- switch or kind was just turned off goes.
 function FO:Sync()
-  local want, asks, auto = not NS.IsStoodDown() and heard(), on(), NS.Farm.AutoOpts().enabled == true
+  local want, asks, auto = not NS.IsStoodDown() and heard(), on(), autoOn()
   if want and not self._live then goLive(self)
   elseif not want and self._live then goDown(self)
   elseif want then

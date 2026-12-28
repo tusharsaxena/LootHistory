@@ -2472,7 +2472,7 @@ Total.
 - TestData: When you earn gold has hours from each part of the sample's three weeks
 - Test mode: the gold pages draw the sample, and the broker and the saved record never do
 
-### test_testsim_data.lua (12)
+### test_testsim_data.lua (13)
 
 - Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
 - Toast samples: a sample's hover never names a client id
@@ -2484,6 +2484,7 @@ Total.
 - Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 - Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
 - Test mode: the Holdings tab's iLvl, Value and AH price come from the sample, never the client
+- Test mode: exactly two of the farm sample's sessions are automatic, one by loot and one by an instance
 - Test mode: the farm sample's Fish caught has a count, and one session none
 - Test mode: the Holdings sample fills every location column the client has, and splits a holder across two
 
@@ -4041,7 +4042,7 @@ Total.
 - SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, and the alt's mail holds them (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
 - SimScenario: a simulated flight is Travel in the session's gold, and the saved record is left alone
 
-### test_sim_store.lua (7)
+### test_sim_store.lua (11)
 
 - SimStore: loot: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: key: the saved history, holdings, daily and farm are byte-identical before start and after stop
@@ -4049,6 +4050,10 @@ Total.
 - SimStore: ah: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: bank: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: social: the saved history, holdings, daily and farm are byte-identical before start and after stop
+- SimStore: farm: the saved history, holdings, daily and farm are byte-identical before start and after stop
+- SimStore: the automatic farm steps read none of the player's settings and write none
+- SimStore: a simulation stopped during the automatic session drops it and its notice
+- SimStore: loots in a simulation outside the automatic steps start nothing
 - SimStore: a sim farm session tallies exactly the scenario's gains into SimStores.farm only, released at stop
 
 ### test_sim_panel.lua (32)
@@ -4535,7 +4540,7 @@ Total.
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
 | test_testdata.lua | 31 |
-| test_testsim_data.lua | 12 |
+| test_testsim_data.lua | 13 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 42 |
 | test_browser_perf.lua | 32 |
@@ -4597,7 +4602,7 @@ Total.
 | test_sim_world.lua | 13 |
 | test_sim_drivers.lua | 14 |
 | test_sim_e2e.lua | 25 |
-| test_sim_store.lua | 7 |
+| test_sim_store.lua | 11 |
 | test_sim_panel.lua | 32 |
 | test_sim_slash.lua | 10 |
 | test_sim_checkbox.lua | 10 |
@@ -4618,4 +4623,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3937** |
+| **Total** | **3942** |

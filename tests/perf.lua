@@ -47,13 +47,13 @@ local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagU
                        lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
                        tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
                        farmGain = 368, auctionGather = 0, auctionGatherPriced = 220,
-                       moneyFlush = 3420, goldMoneyFlush = 3420 }
+                       moneyFlush = 3420, goldMoneyFlush = 3420, farmAuto = 1310, farmAutoOff = 0 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                          reconcileCleanBags = 1, repUnchanged = 0,
                          lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,
                          tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0,
                          auctionGather = 0, auctionGatherPriced = 0,
-                         moneyFlush = 0, goldMoneyFlush = 0 }
+                         moneyFlush = 0, goldMoneyFlush = 0, farmAuto = 0, farmAutoOff = 0 }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -287,6 +287,40 @@ do
   measure("farmGain", 1000, function() NS.Farm:OnGain(FARM_GAIN) end)
   if NS.Farm:Active() then NS.Farm:Finish("manual", os.time()) end
   g.farm = savedFarm
+end
+
+-- Scenario 8b — watching for an automatic session (LH#61, LH-27): 1,000 gains, 5 a second, through
+-- FarmAuto:Feed with no session open. One loot of a ticked kind comes first, so the buffer reaches back to
+-- it and fills to its cap, and then none of them starts one: their kind is unticked. farmAutoOff is the
+-- same switch off with the toasts off too: the dropped loot line of scenario 1 finds nothing registered.
+do
+  local g, farm, F, FA, GF = NS.db.global, NS.db.profile.settings.farm, NS.Farm, NS.FarmAuto, NS.GainFeed
+  local savedFarm, savedAuto, savedRest = g.farm, farm.auto, mocks.IsResting
+  g.farm, farm.auto = {}, { enabled = true, kills = false }
+  mocks.IsResting = nil
+  F:Reconcile()
+  check("harness: watching, with its receiver up", F._watch and FA._on and GF.on)
+  local base, i, most = os.time(), 0, 0
+  FA:Feed({ kind = "ITEM", dir = "IN", id = 765, qty = 1, source = "GATHERING", origin = "chat" }, base)
+  measure("farmAuto", 1000, function()
+    i = i + 1
+    FA:Feed(FARM_GAIN, base + math.floor(i / 5))
+    most = math.max(most, #(FA:Held()))
+  end)
+  check("farmAuto: the buffer fills to its cap and never past it", most == NS.Constants.FARM.AUTO_EVENTS,
+    ("%d events at most"):format(most))
+  check("farmAuto: nothing started", F:Active() == nil)
+  farm.auto = { enabled = false }
+  F:Reconcile()
+  local feeds, on = NS.db.profile.settings.toasts.feeds, {}
+  for fid, f in pairs(feeds) do on[fid], f.enabled = f.enabled, false end
+  GF:Recompute()
+  check("harness: off, nothing listens and nothing is held", not (F._watch or FA._on or GF.on) and #(FA:Held()) == 0)
+  measure("farmAutoOff", 2000, function() NS.Collector:OnChatMsgLoot(nil, line) end)
+  for fid, f in pairs(feeds) do f.enabled = on[fid] end
+  g.farm, farm.auto, mocks.IsResting = savedFarm, savedAuto, savedRest
+  F:Reconcile()
+  GF:Recompute()
 end
 
 -- Scenario 9 — the AH price gather (SD-2, LOOTHISTORY-R-10): AuctionPrice:GatherAll with the default

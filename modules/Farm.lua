@@ -57,13 +57,16 @@ end
 -- The live `settings.farm.auto`, a key it lacks (or a profile not up yet) read from the defaults. One
 -- table for good, so a hot path reads it with no allocation; it is never written through.
 local AUTO_OPTS = setmetatable({}, { __index = function(_, key)
+  local sim = NS.FarmAuto.simOpts   -- the simulator's own while it plays its automatic session (LH-27)
+  if sim then return sim[key] end
   local auto = farmOpt("auto")
   local v = auto and auto[key]
   if v == nil then v = NS.defaults.profile.settings.farm.auto[key] end
   return v
 end })
 
---- The automatic session choices (LH#61), read by key: `Farm.AutoOpts().enabled`. Always live.
+--- The automatic session choices (LH#61), read by key: `Farm.AutoOpts().enabled`. Always live; in the
+--- simulator's automatic steps its own (FarmAuto:SimMode).
 function Farm.AutoOpts() return AUTO_OPTS end
 
 -- ── store routing (§5.1) ─────────────────────────────────────────────────────────────────────
@@ -812,9 +815,10 @@ end
 
 --- An automatic start (LH#61, modules/FarmAuto.lua). `info` = { kind = "loot"|"instance", at, zone,
 --- subzone, n, sec, from, instanceID }. It says nothing (FA:Announce does), and shows the panel only with
---- Open the farm panel too on and never for a split (`from`): a panel the player closed stays closed. nil with a session open, during a simulation or while stood down.
+--- Open the farm panel too on and never for a split (`from`): a panel the player closed stays closed. nil with a session open, while stood down or during a simulation, but for
+--- the simulator's own automatic steps (FA:SimMode).
 function Farm:StartAuto(info)
-  if NS.IsStoodDown() or simulated() or self:Active() then return nil end
+  if NS.IsStoodDown() or self:Active() or (simulated() and not NS.FarmAuto.simOpts) then return nil end
   local s = open(self, info.at, info.zone, info.subzone, {
     auto = info.kind, autoN = info.n, autoSec = info.sec, autoFrom = info.from, instanceID = info.instanceID,
     lootZone = info.kind == "loot" and info.zone or nil,

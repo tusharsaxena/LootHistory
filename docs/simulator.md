@@ -16,7 +16,11 @@ on Retail, removes the look it collected (TS-9). `farm` ("Farm: kills and fishin
 TS-3) starts a farm session, catches two fish (one with no loot window, one with a fishing-bobber window,
 both read as `FISHING`), loots two targeted kills from one AoE window (a shared herb, ore and coin split
 between the corpses) whose experience lines join them, takes an experience line from a third mob it never
-loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Its catches play
+loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Two last steps
+(LH#61, LH-27) then start a second session by itself, from three kills looted a minute apart, and end it as
+idle; they hand the watcher its events directly, at times of their own, on the simulator's own choices, so
+they write no history row and read none of the player's Auto start settings
+([farm.md](farm.md#automatic-sessions-in-the-simulator)). The first session's catches play
 before the kill, because a catch with no window is read through the spare loot context a kill window
 leaves. The world answers the Kills tab's reads too (TS-2): `LootSlotInfo` (each slot's kind and item),
 `LootSourceGUIDs` (each corpse's share) and `UnitGUIDName` (the target's name), and the `loot` and `key`

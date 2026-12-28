@@ -91,6 +91,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Farm: kills and fishing"                                 the scenario's label in the picker
 --   "Farm: start" / "Farm: finish" / "Kill: %s and %s" / "Experience: %s"
 --   "Fish: a catch with no window" / "Fish: a catch with a window"   its steps (each step's tip lines too)
+--   "Farm: automatic start" / "Farm: automatic end"          the session that starts by itself (LH#61)
+--   "Three kills looted 60 seconds apart, handed to the automatic session watcher"
+--   "On the simulator's own choices: your Auto start settings are not read"
+--   "The idle check, 15 minutes after the last loot"           their tips
 -- and the simulator's flight (modules/SimScenario.lua, #60) --
 --   "Flight: take off"          the vendor scenario's (its tip line too)
 -- and the simulator's WoW Forever ammunition steps (modules/SimScenario.lua, test-sim 2026-12-16 TS-1, TS-2) --
