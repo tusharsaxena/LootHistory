@@ -52,6 +52,9 @@ read_globals = {
   "COMBATLOG_XPGAIN_EXHAUSTION4", "COMBATLOG_XPGAIN_EXHAUSTION4_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION4_RAID",
   "COMBATLOG_XPGAIN_EXHAUSTION5", "COMBATLOG_XPGAIN_EXHAUSTION5_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION5_RAID",
   "GetQuestReward", "GetQuestID",
+  -- The automatic farm session's chat link and alert sound (LH#61): core/CompatFarm.lua and
+  -- modules/FarmAutoNotice.lua only.
+  "LinkTypes", "EventRegistry", "SOUNDKIT",
   "BuyMerchantItem", "GetMerchantItemLink", "GetTitleText", "AUCTION_HOUSE",
   "InCombatLockdown", "UnitAffectingCombat", "IsInInstance", "IsInGroup", "hooksecurefunc", "strsplit", "strjoin", "strtrim", "SpellIsTargeting",
   "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",

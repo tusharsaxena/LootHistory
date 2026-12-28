@@ -124,6 +124,9 @@ core\PoolSetup.lua
 # and publishes NS.FeedLib / NS.NewFeed / NS.FeedStub; nothing calls NS.NewFeed at load
 # (modules\ToastFeed.lua builds its feeds from Toasts:Enable). Kept beside the other LibKa0s seams.
 core\FeedSetup.lua
+# The LibKa0s-Toast seam (LH#61). LOAD-BEARING POSITION: modules\FarmAutoNotice.lua calls NS.NewToast at
+# file load, so it must be above it.
+core\ToastSetup.lua
 core\LootHistory.lua
 core\Database.lua
 # LOAD-BEARING POSITION: directly after core\Database.lua, the migration half peeled out of it (LH-105).
@@ -281,6 +284,10 @@ modules\Farm.lua
 # LOAD-BEARING POSITION: the watcher of automatic farm sessions (LH#61); binds NS.FarmAutoRules and NS.Perf at
 # file load, so modules\FarmAutoRules.lua and core\PerfSetup.lua must be above. NS.Farm is reached at call time.
 modules\FarmAuto.lua
+# LOAD-BEARING POSITION: the notice and the chat line of an automatic farm session (LH#61); calls NS.NewToast
+# and binds NS.FarmModel at file load, so core\ToastSetup.lua and modules\FarmModel.lua must be above. Builds no
+# frame until the first notice; reaches NS.Farm, NS.FarmAuto, NS.FarmPanel and NS.Browser at call time.
+modules\FarmAutoNotice.lua
 # LOAD-BEARING POSITION: the instance offer (D37); binds NS.FarmModel as a file-scope upvalue at load,
 # so modules\FarmModel.lua must be above. Reaches NS.Farm, NS.Compat and NS.Sim at call time only.
 modules\FarmOffer.lua

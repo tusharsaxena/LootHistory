@@ -52,7 +52,7 @@ local PLANTED = {
 local function set(leaf, v) NS.Schema:Set(AUTO .. leaf, v) end
 
 --- Run `body(said)` outdoors in Felwood on scratch stores with time() at T0, automatic sessions on
---- (`off` true: as they ship) and every chat line, its prefix stripped, in `said`; then close whatever is
+--- (`off` true: as they ship) and every chat line, its prefix and link stripped, in `said`; then close whatever is
 --- open and put every store, setting and session flag back.
 local function world(body, off)
   local g, cf, farm = NS.db.global, M.DEFAULT_CHAT_FRAME, NS.db.profile.settings.farm
@@ -62,7 +62,8 @@ local function world(body, off)
   farm.auto = {}
   for k, v in pairs(saved[6] or {}) do farm.auto[k] = v end
   cf.AddMessage = function(_, line)
-    said[#said + 1] = tostring(line):gsub("^" .. NS.PREFIX:gsub("%p", "%%%0") .. " ", "")
+    line = tostring(line):gsub("^" .. NS.PREFIX:gsub("%p", "%%%0") .. " ", "")
+    said[#said + 1] = (line:gsub(" |c%x+|Haddon:.-|h.-|h|r$", ""))   -- the link is test_farm_auto_notice's
   end
   clock.t, place = T0, { zone = "Felwood", subzone = "" }
   local ok, err
@@ -78,6 +79,8 @@ local function world(body, off)
     FO:Hide(); FO:Sync()
     NS.CancelDeferral(FO._pending)
     FO._pending, FO._current = nil, nil
+    NS.FarmAutoNotice:Disable()   -- the cards and the link's callback its starts brought up
+    NS.FarmAutoNotice._linked = nil
     NS.FarmPanel:Hide()
   end)
   GF:ResetState()

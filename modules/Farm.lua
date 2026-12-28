@@ -350,7 +350,7 @@ local function splitByZone(self, s, now)
     self:Finish("zone", s.lastGainAt or now, true)
     local info = { kind = "loot", from = "zone", at = now, zone = zone, subzone = subzone }
     s = self:StartAuto(info)
-    NS.FarmAuto:Announce("split", s, info)
+    if s then NS.FarmAuto:Announce("split", s, info) end
   elseif zone ~= nil and zone ~= "" then
     s.lootZone = zone
   end
@@ -725,6 +725,7 @@ end
 -- registrations go.
 local function drop(self, mine, keepUp)
   forget(mine.active)
+  NS.FarmAutoNotice:Remove(mine.active)
   mine.active = nil
   if not keepUp then self:Reconcile() end
   self:Changed("finish")
@@ -751,22 +752,24 @@ local function finishMine(self, mine, reason, at, keepUp)
 end
 
 -- End `mine`'s open session as of when the player left its instance (LH#61).
-local function finishLeft(self, mine)
+local function finishLeft(self, mine, silent)
   local s = finishMine(self, mine, "left", mine.active.leftAt)
-  if s then NS.FarmAuto:Announce("end", s) end
+  if s and not silent then NS.FarmAuto:Announce("end", s) end
   return s
 end
 
---- The open session's player has left its instance: ended then. nil when that is not so.
-function Farm:FinishLeft()
+--- The open session's player has left its instance: ended then, told unless `silent`. nil when that is not so.
+function Farm:FinishLeft(silent)
   local s = self:Active()
   if not (s and hasLeft(s)) then return nil end
-  return finishLeft(self, self:Mine())
+  return finishLeft(self, self:Mine(), silent)
 end
 
+--- The value a session is told by in chat: AH prices, gross or net as the panel's switch stands.
 local function headline(s)
   return FarmModel.Value(Farm:Totals(s), "ah", farmOpt("hudBasis") == "net" and "net" or "gross")
 end
+Farm.Headline = headline
 
 --- Finish the open session (Store()) at `at` for `reason`; `keepUp` when another starts at once. Answers
 --- the saved session or nil.
@@ -830,12 +833,12 @@ function Farm:LeaveInstance(now)
 end
 
 --- The player is back in it: the clock runs again. Past C.FARM.LEAVE_GRACE the session ends as of when
---- they left instead. Answers whether it is still open.
-function Farm:ReturnTo(now)
+--- they left instead (`silent` as FinishLeft's). Answers whether it is still open.
+function Farm:ReturnTo(now, silent)
   local s = self:Active()
   if s.pauseReason ~= "left" then return true end
   if hasLeft(s, now) then
-    self:FinishLeft()
+    self:FinishLeft(silent)
     return false
   end
   s.leftAt = nil
@@ -894,6 +897,7 @@ end
 local function makeOwn(s)
   if not s.auto then return end
   s.owned, s.leftAt = true, nil
+  NS.FarmAutoNotice:Remove(s)
   if s.pauseReason == "left" then s.pauseReason = "manual" end
 end
 

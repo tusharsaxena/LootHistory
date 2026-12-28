@@ -148,6 +148,20 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "End and start new" / "Keep current"                                  ...and its two buttons
 --   "Farm session"                                                        the offer window's title
 --   "Turn this off in Settings > Farm."                                   ...and its footer hint
+-- and what is told of an automatic farm session (LH#61, modules/FarmAutoNotice.lua; %s = a place unless said) --
+--   "Farm session started" / "Open panel" / "Stop"                        the notice's title and buttons
+--   "%s in %s"                                                            ...how it started: loots, time, from
+--   "%d loot" / "%d loots", "%d second" / "%d seconds", "%d minute" / "%d minutes"
+--   "Dungeon" / "Raid" / "Delve or scenario" / "Battleground" / "Arena"   ...or the instance's kind
+--   "TEST" / "SIM"                                                        ...its mode tag, as a gain toast's
+--   "farm session started in %s." / "farm session started."               the chat lines
+--   "new farm session in %s."
+--   "farm session ended after %d idle minute:" / "farm session ended after %d idle minutes:"
+--   "farm session ended, you left the instance: %s"                       %s = the next line, filled in
+--   "%s, %s."                                                             the active time, the money
+--   "%d sec" / "%d min" / "%d h %d min"                                   ...that time
+--   "Open farm session"                                                   the chat link
+--   "that farm session was not kept, or has been deleted."                a click on a lost one's link
 -- and the toast presets' scope words (#50 F76: a preset replaces each feed whole, look included;
 -- modules/ToastPresets.lua, settings/PanelToastPresets.lua, settings/ToastPresetPicker.lua) --
 --   "Apply the %s toast preset? It replaces your toast feeds' whole setup: where they sit, what they

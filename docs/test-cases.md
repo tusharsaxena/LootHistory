@@ -3053,7 +3053,7 @@ Total.
 - v1.147.0: the vendored minors match the release
 - v1.148.0: the vendored minors and the kit revision match the release
 
-### test_surface_parity.lua (27)
+### test_surface_parity.lua (28)
 
 - parity: the Core seam publishes the same NS members on both paths
 - parity: the Widgets seam publishes the same NS members on both paths
@@ -3067,6 +3067,7 @@ Total.
 - parity: the Item stub carries the whole LibKa0s-Item-1.0 surface
 - parity: the Pool stub carries the LibKa0s-Pool-1.0 surface this addon calls
 - parity: the Feed stub carries every member of a live feed instance, and nothing more
+- parity: the Toast stub carries every member of a live toast, and nothing more (LH#61)
 - parity: the Lifecycle stand-in carries every member of the live latch
 - parity: the Env seam publishes the same NS members on both paths
 - parity: the Media seam publishes the same NS members on both paths
@@ -3405,6 +3406,28 @@ Total.
 - Farm auto: Stop leaves a session of the player's alone
 - Farm auto: over the cap the oldest automatic session goes first
 - Farm auto: a list full of the player's own keeps no automatic one, said once; one finished by hand stays
+
+### test_farm_auto_notice.lua (19)
+
+- Farm notice: no frame, callback or line while automatic sessions are off
+- Farm notice: the card names the place and the loots, for the seconds set
+- Farm notice: how it started, in words
+- Farm notice: notice, chat, sound and panel each change their own output alone
+- Farm notice: Stop throws the session away and keeps the place quiet
+- Farm notice: Open panel shows it and the session goes on; the close mark touches nothing
+- Farm notice: the card goes when its session ends, splits or becomes the player's
+- Farm notice: farm test shows a sample tagged TEST that alone can be dragged, and its place is kept
+- Farm notice: a real start takes the sample's place; with the notice off there is no sample
+- Farm chat: the start, split and end lines, each with its link
+- Farm chat: the split shows no second card
+- Farm chat: one idle minute, and leaving an instance
+- Farm chat: when an instance's start ends another session, only the start is told
+- Farm link: the client's addon link, with the store, the id and the start
+- Farm link: a click opens the open session's panel, and never closes it
+- Farm link: a click opens a saved session's summary, and says so when it is gone
+- Farm link: any other link is left alone
+- Farm link: heard from the first link printed, not while stood down, and again after
+- Farm link: a client that hears no addon link gets the line without one
 
 ### test_farm_panel.lua (46)
 
@@ -4531,7 +4554,7 @@ Total.
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
 | test_libka0s_releases.lua | 59 |
-| test_surface_parity.lua | 27 |
+| test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
@@ -4543,6 +4566,7 @@ Total.
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 21 |
 | test_farm_auto.lua | 52 |
+| test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4586,4 +4610,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3909** |
+| **Total** | **3929** |

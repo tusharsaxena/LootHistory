@@ -571,6 +571,11 @@ writers, is `modules/BrowserViews.lua`), the fourth `NS.FarmPanel` and the fifth
   the resize grip's release (`onResizeStop`) store it, never a size tick. A profile reset brings it
   back with the rest of the profile, and `FD:AdoptProfile` (fanned out from `B:AdoptProfile`)
   re-reads it.
+- **`NS.db.profile.settings.farm.auto.point`**, the automatic farm session's notice's
+  `{ point, relPoint, x, y }` (LH#61); unset, it opens where the instance offer does, its center 75 % of the way up
+  the screen. The table's other keys are the Auto start tab's rows. `modules/FarmAutoNotice.lua` is its only writer: the end
+  of a drag, which works only on the sample test mode's farm part shows. A profile reset clears it with the rest
+  of the profile, and `FN:AdoptProfile` (fanned out from `B:AdoptProfile`) re-reads it.
 
 ### The id filter sets: a structural registry
 

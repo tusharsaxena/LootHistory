@@ -878,8 +878,10 @@ end
 --- on, the panel shows a running sample under the Test strip while no live session is open, opening
 --- it and its sessions list if needed, and every session list reads the sample sessions; off, both
 --- samples go, the list test mode opened closes, and so does a panel test mode opened that draws no
---- live session. The settings panel repaints, so the Test mode box re-reads every part.
+--- live session. The automatic session's notice shows its sample too, to be placed (LH#61). The settings
+--- panel repaints, so the Test mode box re-reads every part.
 function FP:SetTestMode(on)
+  NS.FarmAutoNotice:SetTestMode(on)
   if on then
     publishSample(time())
     repaintTestAll()

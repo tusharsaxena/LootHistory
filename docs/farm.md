@@ -26,6 +26,7 @@ and test mode do with it.
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
 | `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
 | `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 46 rows on 2026-12-28, General 11 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
@@ -235,6 +236,32 @@ None of this touches a session the player started or took over.
 - **The cap** takes the oldest automatic sessions first. When every other saved session is the player's
   own, the new one itself goes, and one chat line per login says to raise **Sessions kept per character**.
 - **Finish by hand** keeps it however short, as the player's (`owned`).
+
+### What the player sees
+
+`FarmAuto:Announce` is the one seam; `modules/FarmAutoNotice.lua` is behind it. Each output has its own switch.
+
+- **The notice** (**Show a notice**, **Seconds on screen**): one 380 x 76 card on `LibKa0s-Toast-1.0`
+  (`core/ToastSetup.lua`) at a start, never at a split or an end. *Farm session started*, the zone or the
+  instance, then `3 loots in 2 minutes` or the instance's kind (*Dungeon*). Hovering holds it. **Open panel** shows the farm
+  panel, **Stop** is `FarmAuto:Stop`, and the library's close mark and right-click take only the card. It
+  goes when its session ends, splits or becomes the player's. No frame exists before the first one.
+- **Its place:** where the offer opens, or `settings.farm.auto.point`. Only test mode's sample can be dragged
+  ([below](#the-simulator-and-test-mode)).
+- **The chat** (**Say it in chat**), one line each:
+  - `farm session started in Felwood. [Open farm session]`
+  - `new farm session in Winterspring. [Open farm session]`
+  - `farm session ended after 15 idle minutes: 42 min, <coins>. [Open farm session]`
+  - `farm session ended, you left the instance: 42 min, <coins>. [Open farm session]`
+
+  The value is gross or net as the panel's switch stands. A dropped session has no end line, and neither has one
+  that entering an instance ends: only the start of the next is told.
+- **The link** is the client's addon link, `addon:LootHistory:farm:<live|sim>:<id>:<startedAt>` (the start
+  because ids repeat across characters). A click reaches `EventRegistry`'s `"SetItemRef"`, whose callback goes up with the
+  first link printed; no client function is hooked, so it is safe in combat. The open session's link shows the panel and never hides
+  it, a saved one's opens its summary, and any other says `that farm session was not kept, or has been
+  deleted.` On a client with no addon links (`Compat.AddOnLinkType`) the lines end before the link.
+- **The sound** is the library's alert, played by the shell, or by `Compat.PlayAlert` with the notice off.
 
 **Quiet.** `FarmAuto:Stop` (the notice's button) throws the open automatic session away. After it, and
 after any finish by hand while automatic sessions are on, nothing starts in this place: `autoQuiet` in
@@ -751,7 +778,9 @@ Farm tab (its Insights view too, #48), the panel's docked sessions list and the 
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
 (`B:OnFarmSampleChanged`, the per-tab views' preview rule). Nothing writes the sample, so Rename and
-Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never
+Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` While
+**Start farm sessions automatically** and **Show a notice** are on, the notice shows a sample tagged TEST that
+stays and can be dragged to where the real one should open; it goes with the farm part. The panel never
 reads it: it reads `Store()` and always shows the live (or simulated) session. With none open, the part
 gives the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running,
 under the amber Test strip, with no action row (its verbs would act on no session), stored nowhere.

@@ -687,6 +687,7 @@ function B:AdoptProfile()
   -- chrome and visibility from the new profile (it answers at once when it was never built).
   if NS.FarmPanel and NS.FarmPanel.AdoptProfile then NS.FarmPanel:AdoptProfile() end
   if NS.FarmDetails and NS.FarmDetails.AdoptProfile then NS.FarmDetails:AdoptProfile() end
+  if NS.FarmAutoNotice then NS.FarmAutoNotice:AdoptProfile() end   -- its saved place (LH#61)
   -- The new profile's locks onto both corner grips, built or shown or not (R8B-GRIP).
   if NS.SyncResizeGrips then NS.SyncResizeGrips() end
   if not frame then return end

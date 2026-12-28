@@ -241,22 +241,24 @@ end
 
 -- An open automatic session that belongs to an instance, at a settled read in `id` (nil outside): back in,
 -- it runs on; out, it waits paused; straight into another, it gives way as any automatic one does when
--- `replaced`, else it is over, as a wait is. Answers whether it goes on in here.
-local function settleOwn(s, id, now, replaced)
+-- `replaced`, else it is over, as a wait is. With `next` another starts here at once, and its start is all
+-- that is told. Answers whether it goes on in here.
+local function settleOwn(s, id, now, replaced, next)
   local F = NS.Farm
-  if id == s.instanceID then return F:ReturnTo(now) end
+  if id == s.instanceID then return F:ReturnTo(now, next) end
   local waits = s.pauseReason == "left"
   if not waits and not replaced then F:LeaveInstance(now) end
-  if id ~= nil and (waits or not replaced) then F:FinishLeft() end
+  if id ~= nil and (waits or not replaced) then F:FinishLeft(next) end
   return false
 end
 
-local function enter(self, action, id, name, now)
+local function enter(self, action, id, name, kind, now)
   local F = NS.Farm
   local s = F:Active()
   if action == "replace" then F:Finish("instance", s.lastGainAt or now) end
   local zone, subzone = NS.Compat.Zone()
-  local info = { kind = "instance", at = now, zone = zone, subzone = subzone, instanceID = id, name = name }
+  local info = { kind = "instance", at = now, zone = zone, subzone = subzone, instanceID = id, name = name,
+                 instanceKind = kind }
   s = F:StartAuto(info)
   if s then self:Announce("start", s, info) end
 end
@@ -268,30 +270,27 @@ function FA:OnSettled(id, name, kind)
   local F, now, o = NS.Farm, time(), instanceOpts()
   local s = F:Active()
   local replaced = R.InstanceAction(id, kind, s, o) == "replace"
-  if s and s.instanceID and R.IsAuto(s) and settleOwn(s, id, now, replaced) then return true end
+  local next = R.InstanceAction(id, kind, nil, o) ~= nil and not quietHere(self)
+  if s and s.instanceID and R.IsAuto(s) and settleOwn(s, id, now, replaced, next) then return true end
   local quiet, at = self:Quiet(), placeKey()
   if quiet and quiet == at then return false end
   if quiet and at then self:SetQuiet(false) end   -- the player is somewhere else now
   local action = R.InstanceAction(id, kind, F:Active(), o)
   if not action then return false end
-  enter(self, action, id, name, now)
+  enter(self, action, id, name, kind, now)
   return true
 end
 
 -- ── what the player is told ──────────────────────────────────────────────────────────────────
 
-local SAY = {
-  start = function(s, info)
-    local place = info.name or s.zone
-    if named(place) then return NS.Format("farm session started in %s.", place) end
-    NS.Format("farm session started.")
-  end,
-}
-
 --- Tell the player about an automatic session's edge: `what` is "start", "split" or "end", `info` what
---- Farm:StartAuto took. One chat line, when Say it in chat is on.
+--- Farm:StartAuto took. One chat line, when Say it in chat is on; for a start also the notice, whose shell
+--- plays the sound, or the sound alone with Show a notice off (modules/FarmAutoNotice.lua).
 function FA:Announce(what, s, info)
-  if opts().chat and SAY[what] then SAY[what](s, info) end
+  local FN, o = NS.FarmAutoNotice, opts()
+  if o.chat then FN:Say(what, s, info) end
+  if what ~= "start" then return end
+  if o.notice then FN:Show(s, info) elseif o.sound then NS.Compat.PlayAlert() end
 end
 
 --- What is held right now: events, loots (a test seam).

@@ -230,3 +230,19 @@ function Compat.HookLogoutFamily(onIntent, onCancel)
   if Compat.HookSecureMember(C_UI, "Reload", onCancel) then n = n + 1 end
   return n
 end
+
+--- The client's link type for addon chat links ("addon"), or nil when it cannot deliver a click on one (LH#61,
+--- as Ka0s WhatGroup reads it). The client registers a handler for `|Haddon:...|h` that raises
+--- EventRegistry's "SetItemRef" and treats the click as handled; a link with no EventRegistry to
+--- hear it on would be dead, so both are needed.
+function Compat.AddOnLinkType()
+  if LinkTypes and LinkTypes.AddOn and EventRegistry and EventRegistry.RegisterCallback then return LinkTypes.AddOn end
+  return nil
+end
+
+--- The alert sound LibKa0s-Toast-1.0 plays by default, for a start told with no notice on screen (LH#61).
+function Compat.PlayAlert()
+  local kit = SOUNDKIT
+  local id = kit and (kit.UI_EPICLOOT_TOAST or kit.RAID_WARNING)
+  if id then PlaySound(id, "Master") end
+end

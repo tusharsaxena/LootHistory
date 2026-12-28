@@ -222,6 +222,8 @@ local STAND_DOWN_STEPS = {
   method("Farm", "Disable"),
   -- The instance offer (D37): its two events, its settle timer, a shown offer and its listener.
   method("FarmOffer", "Disable"),
+  -- An automatic session's notice, and the callback behind its chat link (LH#61).
+  method("FarmAutoNotice", "Disable"),
   -- The toast feeds (#38): every feed Clear()ed (rows hidden, clock disarmed, locked) and its two
   -- listeners and combat rows gone; then the gain feed, after every observer that taps it: nothing
   -- is wanted any more.
@@ -272,6 +274,8 @@ local STAND_UP_STEPS = {
   method("Farm", "Enable"),
   -- The instance offer (D37): its settings listener, and its two events while the switch is on.
   method("FarmOffer", "Enable"),
+  -- The chat link's callback again, when a link was printed this session (LH#61).
+  method("FarmAutoNotice", "Enable"),
   method("Browser", "Enable"), method("Analytics", "Enable"), method("HoldingsTab", "Enable"),
   method("Timeline", "Enable"),
   method("GoldTab", "Enable"),

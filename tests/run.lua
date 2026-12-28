@@ -219,6 +219,9 @@ local SUITES = {
   -- writer of the gain feed. After test_farm, with the addon brought up; every case closes its session,
   -- puts the automatic settings back and leaves nothing registered.
   "test_farm_auto",
+  -- modules/FarmAutoNotice.lua (LH#61): the notice and the chat line and link of an automatic session. After
+  -- test_farm_auto, with the addon brought up; every case closes its session and takes the callback down.
+  "test_farm_auto_notice",
   -- modules/FarmPanel.lua and modules/FarmList.lua (#39): the companion panel's views, marks,
   -- visibility, ticker and strip, and the list widget. After test_farm, with the addon brought up;
   -- every case closes its session and hides the panel.

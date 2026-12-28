@@ -84,6 +84,9 @@ local PURE = {
   -- The farm session's logout-family installer (#39, farm spec §11.6): it runs once at stand-up and
   -- installs hooks, so a simulation never replays it.
   HookLogoutFamily = true,
+  -- An automatic farm session's chat link type and its alert sound (LH#61): a constant and a sound,
+  -- answering for nobody.
+  AddOnLinkType = true, PlayAlert = true,
   -- The coin markup (F7): a text helper over the client's coin textures, answering for nobody.
   CoinMarkup = true, CoinIcon = true,
   -- The toast icon's id parse (#57): an item link's id, answering for nobody.
