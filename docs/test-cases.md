@@ -1030,7 +1030,7 @@ Total.
 - ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
-### test_farm_model.lua (37)
+### test_farm_model.lua (38)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -1050,6 +1050,7 @@ Total.
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
 - FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exactly 2000 at Finish
 - FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all
+- FarmModel TrimCap: automatic sessions go first, oldest first; one the player took over does not
 - FarmModel Totals: money, vendor, AH with the vendor fallback (F8), costs
 - FarmModel goldens: the mockup's headline, sub-line and gold-per-hour table
 - FarmModel Value and PerHour: three measures, gross or net; no rate under 60 s
@@ -3325,6 +3326,23 @@ Total.
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
+### test_farm_auto_rules.lua (14)
+
+- FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
+- FarmAuto start: gains in one second are one loot; the third loot starts, backdated
+- FarmAuto start: the window is inclusive at 5:00 and closed at 5:01
+- FarmAuto start: one loot is enough when one is asked for
+- FarmAuto start: the session dates from the window's opening, the earliest of one second's gains
+- FarmAuto start: a shorter window set later counts only the loots still inside it
+- FarmModel LastActivity: the last gain, the clock's start, or the open pause
+- FarmModel Close: the open-only fields of an automatic session go, its record stays
+- FarmAuto end: idle minutes run from the last activity; 0 never ends
+- FarmAuto end: a session the player started, or took over, never ends by itself
+- FarmAuto keep: only a short open-world session nobody touched is dropped
+- FarmAuto split: a loot in another zone, for an open-world automatic session only
+- FarmAuto place: the instance, else the zone, else nothing
+- FarmAuto instance: starts, replaces an automatic session, and leaves the player's to the question
+
 ### test_farm_panel.lua (46)
 
 - FarmPanel: the header reads minimize · lock · settings · close, and it is not a companion
@@ -4375,7 +4393,7 @@ Total.
 | test_toast_elements.lua | 17 |
 | test_toast_template.lua | 22 |
 | test_toast_slot_string.lua | 22 |
-| test_farm_model.lua | 37 |
+| test_farm_model.lua | 38 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 54 |
@@ -4460,6 +4478,7 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
+| test_farm_auto_rules.lua | 14 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4503,4 +4522,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3834** |
+| **Total** | **3849** |

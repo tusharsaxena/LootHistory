@@ -266,6 +266,10 @@ modules\Timeline.lua
 # modules\Farm.lua (and the farm windows, M4.2 on) bind NS.FarmModel as a file-scope upvalue at load,
 # so it must be above them.
 modules\FarmModel.lua
+# LOAD-BEARING POSITION: the pure rules of automatic farm sessions (LH#61); binds NS.FarmModel as a
+# file-scope upvalue at load, so modules\FarmModel.lua must be above (its TrimCap reaches back at call
+# time).
+modules\FarmAutoRules.lua
 # LOAD-BEARING POSITION: the Kills tab's per-kill record (LH-FK), pure; modules\Farm.lua and
 # modules\FarmModel.lua (Close's trim) reach NS.FarmKills at call time. Binds NS.Constants only.
 modules\FarmKills.lua

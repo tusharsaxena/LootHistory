@@ -18,6 +18,7 @@ and test mode do with it.
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`). |
 | `modules/FarmSessions.lua` | The panel's docked sessions list (`LootHistoryFarmSessions`), peeled out of `FarmPanel.lua` for #53: its tool row (zone filter, Group dropdown, Vendor / AH and Gross / Net switches), its groups and its stars. It extends `NS.FarmPanel`. |
+| `modules/FarmAutoRules.lua` | Pure: when a farm session starts, ends, splits and is saved by itself (LH#61). Every rule leaves alone a session the player started, or paused or resumed by hand. |
 | `modules/FarmKills.lua` | Pure: the Kills tab's per-kill record (LH-FK): packing, the cap, the attribution of a loot window's slots and the experience line to kills, the groups and the strip's totals ([Kills](#kills-lh-fk)). |
 | `modules/FarmKillsView.lua` | The Details window's Kills tab: its strip, Group by dropdown, the flat and grouped lists, tooltips, note and export. |
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
@@ -626,7 +627,8 @@ over every character's sessions, open ones included, and the General page's stor
 
 **The keep cap** (D18) is account-wide, `db.global.farmKeep`, default 100, 0 keeps all, and
 reset-exempt: the Farm page's Defaults and *Reset all settings* leave it. Each finish trims that
-character's oldest sessions past the cap. Lowering the cap below what a character holds asks first
+character's sessions past the cap: the oldest automatic ones first (LH#61), then the oldest of the
+rest (`FarmModel.TrimCap`). Lowering the cap below what a character holds asks first
 (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel puts the last confirmed value back.
 
 ## The simulator and test mode

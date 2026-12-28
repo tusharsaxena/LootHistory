@@ -11,6 +11,7 @@ local C = NS.Constants
 --
 --   M.New(now, id, char, classFile, zone, subzone)   a fresh open session (§4.2), running from `now`
 --   M.Elapsed / PausedSec / Bank / BankZone / Pause / Resume / IdleAt / SetZone      the clock (§5.2)
+--   M.LastActivity                              what an automatic session's idle end counts from (LH#61)
 --   M.PrimaryZone / PrimarySubzone / Close      Finish's pure half (§5.4; the subzone #51 F80)
 --   M.Place                                     a session's "Zone - Subzone" (the lists' Zone, #51 F80)
 --   M.Subzone                                   a subzone text read against its zone (one equal to it is none)
@@ -179,7 +180,9 @@ function M.Bank(s, at)
 end
 
 --- Pause for `reason` ("manual"|"idle"|"afk"|"standDown"), the clock banked at `at`; logs `p`.
+--- `pausedAt` keeps when a running clock stopped (LH#61); pausing a paused session leaves it.
 function M.Pause(s, reason, at)
+  if s.runningSince then s.pausedAt = max(at, s.runningSince) end
   M.Bank(s, at)
   s.pauseReason = reason
   M.Log(s, at, "p", reason)
@@ -187,7 +190,7 @@ end
 
 --- Start the clock again at `now`; logs `u`.
 function M.Resume(s, now)
-  s.runningSince, s.zoneSince, s.pauseReason = now, now, nil
+  s.runningSince, s.zoneSince, s.pauseReason, s.pausedAt = now, now, nil, nil
   s.subTrail = nil
   markStretch(s, now)
   M.Log(s, now, "u")
@@ -201,6 +204,13 @@ function M.IdleAt(s, now, idleMinutes)
   local last = max(s.lastGainAt or s.runningSince, s.runningSince)
   if now - last < idleMinutes * 60 then return nil end
   return last
+end
+
+--- When anything last happened in an open session (LH#61): the last gain or, when later, the running
+--- clock's start, or the open pause's stamp (a session paused before the stamp existed: its start).
+function M.LastActivity(s)
+  local clock = s.runningSince or s.pausedAt or s.startedAt
+  return max(s.lastGainAt or 0, clock)
 end
 
 --- Enter `zone` and `subzone` at `now`: the old place banked, the new one remembered; a new zone is
@@ -261,7 +271,7 @@ end
 
 -- The fields a finished session no longer carries (§5.4).
 local OPEN_ONLY = { "runningSince", "pauseReason", "resumeOnLoad", "wasRunning", "mobRing", "mobPos", "lastSeen",
-  "subTrail" }
+  "subTrail", "pausedAt", "lootZone", "instanceID", "leftAt" }   -- the last four LH#61's
 
 --- Finish's pure half at `at`: the clock banked, then false when the log is empty (F6: the caller
 --- discards it). Otherwise the end stamps, the primary zone (else the current zone, else
@@ -373,10 +383,21 @@ function M.Log(s, now, k, ...)
   M.TrimLog(s)
 end
 
---- The saved-sessions cap: drop the oldest while `keep > 0` and there are more. Answers how many.
+--- The saved-sessions cap: while `keep > 0` and there are more, the oldest automatic sessions go
+--- first (LH#61, NS.FarmAutoRules.IsAuto), then the oldest of the player's own. Answers how many.
 function M.TrimCap(sessions, keep)
   local n = (keep and keep > 0) and max(0, #sessions - keep) or 0
-  for _ = 1, n do table.remove(sessions, 1) end
+  if n == 0 then return 0 end
+  local isAuto, left, i = NS.FarmAutoRules.IsAuto, n, 1
+  while left > 0 and i <= #sessions do
+    if isAuto(sessions[i]) then
+      table.remove(sessions, i)
+      left = left - 1
+    else
+      i = i + 1
+    end
+  end
+  for _ = 1, left do table.remove(sessions, 1) end
   return n
 end
 

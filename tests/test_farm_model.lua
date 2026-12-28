@@ -328,6 +328,24 @@ test("FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all", function
   assertEqual(FM().TrimCap(list, 100), 0)
 end)
 
+test("FarmModel TrimCap: automatic sessions go first, oldest first; one the player took over does not", function()
+  -- red under: a trim by age alone, which lets automatic runs push out the player's own.
+  local list = {}
+  for i = 1, 10 do list[i] = { id = i } end
+  list[4].auto, list[7].auto = "loot", "loot"
+  list[2].auto, list[2].owned = "loot", true
+  local function ids()
+    local out = {}
+    for i, s in ipairs(list) do out[i] = s.id end
+    return table.concat(out, ",")
+  end
+  assertEqual(FM().TrimCap(list, 9), 1); assertEqual(ids(), "1,2,3,5,6,7,8,9,10")
+  assertEqual(FM().TrimCap(list, 8), 1); assertEqual(ids(), "1,2,3,5,6,8,9,10")
+  assertEqual(FM().TrimCap(list, 7), 1); assertEqual(ids(), "2,3,5,6,8,9,10", "then the oldest")
+  list[5].auto = "instance"
+  assertEqual(FM().TrimCap(list, 4), 3); assertEqual(ids(), "5,6,9,10", "both kinds in one trim")
+end)
+
 -- ── totals and rates ─────────────────────────────────────────────────────────────────────────
 
 -- The mockup's running session (mockups.html:518-537): money 152g40s, vendor 38g12s, AH 611g05s,

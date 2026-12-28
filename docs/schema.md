@@ -675,7 +675,8 @@ runtime is [farm.md](farm.md).
 ```lua
 db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   active   = <session>|nil,          -- at most one open session per character
-  sessions = { <session>, ... },     -- finished, oldest first, trimmed to farmKeep at each finish
+  sessions = { <session>, ... },     -- finished, oldest first, trimmed to farmKeep at each finish,
+                                     -- the oldest automatic ones first (LH#61)
   nextId   = 1,                      -- ids are unique within a character
   offerAnswered = <instanceID>|nil,  -- the instance offer's last answer (D37): quiet there until
                                      -- a different instance is entered
@@ -703,8 +704,25 @@ db.global.farm[charKey] = {          -- NS.Util.PlayerKey()
   killPlaces = { "zone\tsubzone", ... },       -- LH-FK: the places a kill's <place> indexes
   totals = { money, vendor, ah, costs },           -- written once at finish
   mobRing = { guid, ... }, mobPos,                 -- the open session only
+  auto, autoN, autoSec, autoFrom, owned, endMin,   -- LH#61, below
+  pausedAt, lootZone, instanceID, leftAt,          -- LH#61, below; the open session only
 }
 ```
+
+A session that starts by itself (LH#61, `modules/FarmAutoRules.lua`) carries these too. All are additive:
+`v` stays 1, there is no migration, and a session without `auto` is one the player started.
+
+| Field | Values | Kept after finish |
+|---|---|---|
+| `auto` | `"loot"`, `"instance"`: what started it | yes |
+| `autoN`, `autoSec` | the loots that started it, and the seconds from the first to the last | yes |
+| `autoFrom` | `"zone"` when a zone split started it | yes |
+| `owned` | `true` once the player paused or resumed it by hand: no automatic rule touches it again | yes |
+| `endMin` | the idle setting, in minutes, that ended it | yes |
+| `endReason` | also `"idle"`, `"left"`, `"zone"`, `"instance"` | yes |
+| `pausedAt` | when the running clock stopped, epoch, on any session; cleared by a resume | no |
+| `lootZone` | the zone of the last counted loot | no |
+| `instanceID`, `leftAt` | the instance it belongs to; when the player left it | no |
 
 - **No migration.** `farm = {}` and `farmKeep = 100` are declared in `defaults/Global.lua`, additive and
   backfilled by AceDB, so `schemaVersion` did not move for them (the v11 precedent). The subzone
