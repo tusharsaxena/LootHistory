@@ -4,9 +4,10 @@ local GM = NS.GoldModel
 
 -- The gold figures (issue #60, spec 7.3): balances, the change over a period, profit, the sources
 -- behind it and one point per day. Pure over a source table, so all of it is pinned headless
--- (tests/test_gold_model.lua): `src = { daily, gold, since, holdings, session, now, reset, weekStart }`,
+-- (tests/test_gold_model.lua): `src = { daily, gold, since, holdings, session, now, reset, weekStart, zero }`,
 -- the rollup's day table, the gold record's (modules/GoldStore.lua), its first day, the holdings,
--- the session record, the clock, the seconds to the weekly reset and where a week starts. Amounts are
+-- the session record, the clock, the seconds to the weekly reset, where a week starts and the warband's
+-- doubtful zeros (GoldStore's `goldZero`). Amounts are
 -- copper, days are "YYYY-MM-DD" keys (string order is time order), a nil holder means everyone.
 --
 -- The rules, in full in docs/data-flow.md (How gold figures are worked out):
@@ -71,18 +72,25 @@ local function push(lists, holder, day, v)
   s[#s + 1] = { day = day, v = v }
 end
 
--- A warband close of 0 from before the gold record is one of the client's empty first answers, which
--- were stored as balances until LH-03: not a close at all.
-local function badClose(holder, close, day, since)
-  return holder == WARBAND and close == 0 and since ~= nil and day < since
+-- Whether a warband close is one of the client's empty first answers, which were stored as balances until
+-- LH-03: a 0 up to the day of the v26 step (`zero.doubt`) that no withdrawal of that day explains, and that
+-- the bank's first reading after the step did not confirm (`zero.from`, GoldStore:NoteClose). A source with
+-- no `zero` doubts every 0 from before its gold record.
+local function badClose(self, holder, close, day)
+  if holder ~= WARBAND or close ~= 0 then return false end
+  local z = self.zero
+  if not z then return self.since ~= nil and day < self.since end
+  if day > z.doubt or (z.from and day >= z.from) then return false end
+  local cell = self.gold[day] and self.gold[day][WARBAND]
+  local out = cell and cell.r and cell.r.WARBAND_WITHDRAW
+  return not (out and (out.o or 0) > 0)
 end
 
 local function indexCloses(self)
-  local since = self.since
   for _, day in ipairs(sortedDays(self.daily)) do
     for holder, cells in pairs(self.daily[day]) do
       local c = cells.g and cells.g.c
-      if c and not badClose(holder, c, day, since) then push(self.closes, holder, day, c) end
+      if c and not badClose(self, holder, c, day) then push(self.closes, holder, day, c) end
     end
   end
   for _, day in ipairs(sortedDays(self.gold)) do
@@ -107,7 +115,7 @@ function GM.New(src)
   src = src or {}
   local self = setmetatable({
     daily = src.daily or {}, gold = src.gold or {}, holdings = src.holdings or {},
-    since = src.since, session = src.session, now = src.now or time(),
+    since = src.since, zero = src.zero, session = src.session, now = src.now or time(),
     reset = src.reset, weekStart = src.weekStart, closes = {}, mails = {}, memo = {},
   }, M)
   self.today = Ledger.DayKey(self.now)
@@ -164,10 +172,14 @@ end
 
 -- ── periods ──────────────────────────────────────────────────────────────────────────────────
 
+-- No region resets in the last minutes of a local day, and one that resets at midnight must not fall on the
+-- day before when the computer's clock runs a little behind the server's.
+local RESET_SLACK = 900
+
 -- The first day a week began: the last weekly reset's, or Monday's when the setting says so or the
 -- client gives no reset time.
 local function weekFrom(self)
-  if self.weekStart ~= "monday" and self.reset then return Ledger.DayKey(self.now + self.reset - WEEK) end
+  if self.weekStart ~= "monday" and self.reset then return Ledger.DayKey(self.now + self.reset + RESET_SLACK - WEEK) end
   return Ledger.ShiftDay(self.today, -((tonumber(date("%w", self.now)) + 6) % 7))
 end
 
@@ -482,7 +494,7 @@ local function clocked(src)
   return src
 end
 
-local STAMP = { "daily", "gold", "since", "holdings", "session" }
+local STAMP = { "daily", "gold", "since", "holdings", "session", "zero" }
 local function cached(slot, src)
   clocked(src)
   local rev, day = NS.GoldStore:Rev(), Ledger.DayKey(src.now)
@@ -508,7 +520,7 @@ function GM.Live()
   elseif NS.State.testDaily then
     src.gold = NONE                       -- a sample with no gold half of its own never mixes with the player's
   else
-    src.since, src.session = GS:Since(), GS:Session()
+    src.since, src.session, src.zero = GS:Since(), GS:Session(), GS:Zero()
   end
   return cached(live, src)
 end
@@ -517,5 +529,5 @@ end
 function GM.Real()
   local g = NS.db and NS.db.global or NONE
   return cached(real, { daily = g.daily or NONE, gold = g.goldDaily or NONE, since = g.goldSince,
-    holdings = g.holdings or NONE, session = NS.GoldStore:SavedSession() })
+    zero = g.goldZero, holdings = g.holdings or NONE, session = NS.GoldStore:SavedSession() })
 end

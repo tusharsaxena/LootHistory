@@ -480,7 +480,7 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
-### test_gold_store.lua (25)
+### test_gold_store.lua (31)
 
 - GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
 - GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
@@ -490,6 +490,12 @@ Total.
 - GoldStore: Migrate starts today with no ledger, no gold row, or a first row from today
 - GoldStore: Migrate takes today's mail balances from the holdings
 - GoldStore: Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank
+- GoldStore: a false warband 0 from before the upgrade is no balance, however far back the record goes
+- GoldStore: a warband 0 a withdrawal explains is a balance, and so is one from after the upgrade
+- GoldStore: a bank found empty on the first trusted reading was empty since its closes say 0
+- GoldStore: a bank read full on the first trusted reading was never empty
+- GoldStore: a bank a withdrawal emptied before the upgrade keeps its 0
+- GoldStore: a simulation leaves the warband's doubtful readings alone
 - GoldStore: a login starts a session with every holder's held gold, a reload keeps it
 - GoldStore: another character's record is replaced, on a reload too
 - GoldStore: a login's old record is gone for good: a reload before the scan does not bring it back
@@ -508,13 +514,14 @@ Total.
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
 - GoldStore: ShiftDay crosses months and years
 
-### test_gold_model.lua (19)
+### test_gold_model.lua (20)
 
 - GoldModel: balances, the mail counted only in everyone's
 - GoldModel: holders by balance, the warband last
 - GoldModel: every period's profit and days, for everyone and for one character
 - GoldModel: the period lists hold every period once and each has both labels
 - GoldModel: a week from Monday, by the setting or with no reset time
+- GoldModel: a reset at midnight starts its week that day, a second of clock drift or not
 - GoldModel: labels say where a period's record starts
 - GoldModel: sources by group, own moves apart, the rest Unexplained
 - GoldModel: every reason has a group, and what no group lists is Other
@@ -4289,8 +4296,8 @@ Total.
 | test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
-| test_gold_store.lua | 25 |
-| test_gold_model.lua | 19 |
+| test_gold_store.lua | 31 |
+| test_gold_model.lua | 20 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4433,4 +4440,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3768** |
+| **Total** | **3775** |

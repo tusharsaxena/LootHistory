@@ -3,8 +3,8 @@ local _, NS = ...
 NS.GoldStore = NS.GoldStore or {}
 local GS = NS.GoldStore
 
--- Gold by source (issue #60, spec 7.3): the one writer of db.global.goldDaily, goldSince and
--- goldSession. Three seams feed it, all O(1) table writes:
+-- Gold by source (issue #60, spec 7.3): the one writer of db.global.goldDaily, goldSince,
+-- goldZero and goldSession. Three seams feed it, all O(1) table writes:
 --   * FLOWS come from NS.Database:OnWrite, as the daily rollup's tallies do: a row knows its reason,
 --     and the hook hands over the quantity that CHANGED, so an amended row counts once per delta.
 --   * MAIL comes from modules/Escrow.lua's commit, whenever the gold in the mail to an own character
@@ -59,6 +59,13 @@ function GS:Since()
   return g and g.goldSince or nil
 end
 
+--- What is known of the warband's old zeros (`goldZero`, set by the v26 step), nil during a simulation,
+--- whose readings are its own.
+function GS:Zero()
+  local g = global()
+  return not sim() and g and g.goldZero or nil
+end
+
 -- The saved session record while it is this character's and this session's: begun by this load, or
 -- carried over a /reload. After a login the last one's record is stale until BeginSession replaces it.
 local function liveSession()
@@ -82,8 +89,20 @@ function GS:SavedSession() return liveSession() end
 --- prune or a forget. Readers cache against it.
 function GS:Rev() return rev end
 
---- Something the figures read has changed. NS.Rollup:NoteClose calls it for every gold balance.
+--- Something the figures read has changed.
 function GS:Touch() rev = rev + 1 end
+
+--- NS.Rollup:NoteClose hands over every gold balance as it changes. The warband's first one after the v26
+--- step settles whether the zeros its closes ended on were real: a 0 now says the bank was empty all along,
+--- a balance that it never was.
+function GS:NoteClose(holder, copper, ts)
+  self:Touch()
+  local g = global()
+  local z = g and g.goldZero
+  if holder ~= WARBAND or not z or sim() then return end
+  if copper == 0 then z.from = z.from or z.run or Ledger.DayKey(ts) end
+  z.run = nil
+end
 
 local function ledgerOn()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
@@ -231,24 +250,45 @@ local function withdrawnLast(rows)
   return newest ~= nil and newest.source == "WARBAND_WITHDRAW" and NS.Util.RowDir(newest) == "OUT"
 end
 
+-- The first day of the zeros the warband's closes end on, nil when the last one is a balance.
+local function emptySince(daily)
+  local days, run = {}, nil
+  for day, holders in pairs(daily or {}) do
+    local g = holders[WARBAND] and holders[WARBAND].g
+    if g and g.c then days[#days + 1] = { day = day, c = g.c } end
+  end
+  table.sort(days, function(a, b) return a.day > b.day end)
+  for _, d in ipairs(days) do
+    if d.c ~= 0 then break end
+    run = d.day
+  end
+  return run
+end
+
 -- A stored warband balance of 0 may be one of the client's empty first answers, which were stored until
 -- LH-03. Unless a withdrawal emptied the bank it counts as never read, so the next trusted reading is a
--- baseline and not a gain of the whole balance.
-local function doubtStoredZero(g, rows)
+-- baseline and not a gain of the whole balance. `goldZero` keeps what the closes need to tell the same
+-- readings apart (NS.GoldModel): `doubt`, the last day one may be on; `run`, the first of the zeros the
+-- closes end on, while nothing has said yet whether the bank is empty; `from`, the day from which every 0
+-- is a balance (GS:NoteClose settles the last two).
+local function doubtStoredZero(g, rows, today)
+  local z = { doubt = today, run = emptySince(g.daily) }
+  g.goldZero = z
   local e = g.holdings and g.holdings[WARBAND]
-  if not (e and e.money == 0) or withdrawnLast(rows) then return end
+  if not (e and e.money == 0) then return end
+  if withdrawnLast(rows) then z.from, z.run = z.run, nil; return end
   e.money = nil
   if e.scanned then e.scanned.money = nil end
 end
 
 --- The v25 -> v26 step (core/DatabaseMigrations.lua): goldDaily and goldSince rebuilt from the rows
---- still stored. Reads `g.history` only, never `g.daily`: the warband's Retail tallies there hold large
+--- still stored. Counts `g.history` only, never `g.daily`: the warband's Retail tallies there hold large
 --- false swings. Today's mail balances come from the holdings; earlier days have none. Running it
 --- again gives the same store. Answers the number of rows used.
 function GS.Migrate(g)
   local rows, today = g.history or {}, Ledger.DayKey(time())
   g.goldSince = firstCoveredDay(g, rows, today)
-  doubtStoredZero(g, rows)
+  doubtStoredZero(g, rows, today)
   local store, used = Ledger.BackfillGold(rows, g.goldSince)
   for holder, e in pairs(g.holdings or {}) do
     local mail = e.escrow and e.escrow.mailMoneyAlt or 0

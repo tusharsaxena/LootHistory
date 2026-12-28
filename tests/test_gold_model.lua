@@ -84,6 +84,13 @@ test("GoldModel: a week from Monday, by the setting or with no reset time", func
   assertEqual(model({ weekStart = "monday", now = F.at("2026-12-27") }):Range("week").from, "2026-12-21")
 end)
 
+test("GoldModel: a reset at midnight starts its week that day, a second of clock drift or not", function()
+  -- Wednesday 2026-12-30 00:00 is 36 hours after the fixture's Monday noon.
+  for _, drift in ipairs({ 0, -1, 1, -90 }) do
+    assertEqual(model({ reset = 36 * 3600 + drift }):Range("week").from, "2026-12-23", "drift " .. drift)
+  end
+end)
+
 test("GoldModel: labels say where a period's record starts", function()
   local m = model()
   assertEqual(m:Label("year", true), "this year, since 6 Oct")

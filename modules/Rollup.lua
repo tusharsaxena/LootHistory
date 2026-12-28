@@ -49,7 +49,7 @@ end
 function Rollup:NoteClose(holder, key, ts, close)
   Ledger.RollupClose(self:Store(), Ledger.DayKey(ts), holder, key, close)
   learnKey(self, key)
-  if key == "g" and NS.GoldStore then NS.GoldStore:Touch() end   -- a gold balance moved: its figures are stale
+  if key == "g" and NS.GoldStore then NS.GoldStore:NoteClose(holder, close, ts) end
 end
 
 function Rollup:NoteFlow(holder, key, ts, dir, qty)

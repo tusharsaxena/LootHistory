@@ -33,6 +33,7 @@ db.global = {
   ledgerSince = <ts|nil>,      -- when ledger capture began (v11 step; the reset popup rewrites it)
   goldDaily = {},              -- gold by source per day (v26, #60; see The gold record)
   goldSince = <"YYYY-MM-DD">,  -- the first day goldDaily covers whole (undeclared)
+  goldZero = <table>,          -- which of the warband's old zeros are balances (undeclared)
   goldSession = <table|nil>,   -- the logged-in character's gold session (undeclared)
   resetPrompt = <nil|"reset"|"kept">,  -- the one-time reset recommendation's recorded answer
   probe = <table|nil>,         -- the probe verbs' record (/lh probe, modules/Probe.lua; undeclared, see below)
@@ -648,6 +649,7 @@ db.global.goldDaily["YYYY-MM-DD"][holder] = {     -- sparse, the local calendar 
   m = copper,                                     -- gold in the mail to this holder from own characters at the end of the day
 }
 db.global.goldSince = "YYYY-MM-DD"                -- the first day covered whole; never declared in defaults/Global.lua
+db.global.goldZero = { doubt = day, run = day, from = day }  -- the warband's zeros from before v26 (below); never declared
 db.global.goldSession = {                         -- one record, the logged-in character's; never declared
   char = "Samplehunter-Samplerealm", at = <ts>,
   start = { [holder] = copper },                  -- every holder's held gold at login, mail left out
@@ -658,6 +660,7 @@ db.global.goldSession = {                         -- one record, the logged-in c
 - **One writer, `NS.GoldStore`.** Flows come from the `Database:OnWrite` hook: only `GOLD` rows with direction `IN` or `OUT`, a new row on its own day and an amended one on today, by the quantity that changed. `m` comes from `modules/Escrow.lua`'s commit, whenever `escrow.mailMoneyAlt` changes. With `settings.trackLedger` off nothing is counted.
 - **The session** begins at the end of the login scan, so gold that changed while the character was offline is no part of it. A `/reload` keeps it when it belongs to the same character; a login drops it at the world entry (`GoldStore:NoteEntry`), and so does a load with the addon switched off (`GoldStore:DropSession`); another character replaces it. It begins once per load, so switching the addon off and on again leaves it alone, and a ledger that was off at login begins it at the scan that turning it on arms.
 - **Kept as long as the daily rollup.** `GoldStore:Prune` follows `rollupRetentionDays`, carries each holder's last `m` onto the cutoff day and moves `goldSince` there when it cuts it. `Reconciler:ForgetHolder` drops a holder from every day and from the session.
+- **`goldZero`** tells the warband's old false zeros from real ones ([data-flow.md](data-flow.md#how-gold-figures-are-worked-out)): `doubt` is the day the v26 step ran, `run` the first of the zeros its closes ended on, gone once the bank is read again, and `from` the day from which every 0 counts. `GoldStore:NoteClose` settles `run` into `from`; the closes themselves are never changed, so the Timeline still draws them.
 - **Deleting the history leaves it alone**, as it leaves the daily closes: `/lh purge` and **Purge history** empty `history` only.
 - **The backfill** is the v26 step's, run once from the rows still stored; see [the migration ladder](#schemaversion--the-migration-seam).
 

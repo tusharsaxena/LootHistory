@@ -23,7 +23,7 @@ NS.defaults.global = {
   holdings = {},
   daily = {},
   -- Gold by source per day (schema v26, modules/GoldStore.lua): goldDaily[day][holder] = { r, m }.
-  -- goldSince and goldSession beside it are deliberately NOT declared, as ledgerSince is not.
+  -- goldSince, goldZero and goldSession beside it are deliberately NOT declared, as ledgerSince is not.
   goldDaily = {},
   -- ledgerSince (ts the v11 step ran), resetPrompt (nil | "reset" | "kept") and resetPromptPending
   -- (nil | true, the v11 step's persisted "ask about a reset" marker) are deliberately NOT

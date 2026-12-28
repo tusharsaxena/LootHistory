@@ -15,17 +15,19 @@ local GS = function() return NS.GoldStore end
 local function at(y, mo, d, h) return os.time({ year = y, month = mo, day = d, hour = h or 12 }) end
 local NOW = at(2026, 12, 28)
 local TODAY = "2026-12-28"
-local KEYS = { "goldDaily", "goldSince", "goldSession", "holdings", "history", "daily", "ledgerSince", "rollupRetentionDays" }
+local KEYS = { "goldDaily", "goldSince", "goldSession", "goldZero", "holdings", "history", "daily", "ledgerSince", "rollupRetentionDays" }
 
 local function case(name, body)
   test("GoldStore: " .. name, function()
-    local g, saved, savedTime = NS.db.global, {}, m.time
+    local g, saved, savedTime, savedApi = NS.db.global, {}, m.time, m.C_DateAndTime
+    m.C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return 97200 end }   -- weeks from Tuesday the 22nd
     for _, k in ipairs(KEYS) do saved[k] = g[k] end
     g.goldDaily, g.goldSince, g.goldSession, g.holdings, g.history, g.daily = {}, TODAY, nil, {}, {}, {}
+    g.goldZero = nil
     local clock = NOW
     m.time = function(t) if t then return os.time(t) end return clock end
     local ok, err = pcall(body, g, function(ts) clock = ts end)
-    m.time = savedTime
+    m.time, m.C_DateAndTime = savedTime, savedApi
     NS.SimStores.goldDaily, NS.SimStores.goldSession = nil, nil
     for _, k in ipairs(KEYS) do g[k] = saved[k] end
     GS():NoteEntry(false)
@@ -155,6 +157,83 @@ case("Migrate takes a stored warband 0 for unread, unless a withdrawal emptied t
   taken[#taken + 1] = gold(W, "OUT", "OTHER", 50, at(2026, 12, 8))
   assertNil(run(taken, 0).money, "only the newest gold row says")
   assertEqual(run(legacy(1), 900).money, 900, "a balance is a balance")
+end)
+
+-- The warband's closes as `{ [day] = copper }` on the rollup's shape.
+local function warbandCloses(t)
+  local out = {}
+  for day, c in pairs(t) do out[day] = { [W] = { g = { c = c } } } end
+  return out
+end
+local function deltas(...)
+  local real, out = NS.GoldModel.Real(), {}
+  for i, p in ipairs({ ... }) do out[i] = real:Change(p, W).delta .. "/" .. real:Change(p).profit end
+  return table.concat(out, " ")
+end
+-- A history that reaches back to the ledger's first day, a warband bank of 1000, and `closes` on it.
+local function upgrade(g, closes, money, rows)
+  g.ledgerSince, g.history = at(2026, 11, 1), rows or { gold(ALPHA, "IN", "SELL", 5, at(2026, 11, 1)) }
+  g.daily = warbandCloses(closes)
+  g.holdings = { [W] = { money = money, items = {}, currency = {}, links = {}, scanned = { money = 5 }, meta = { genesis = 1 } } }
+  NS.GoldStore.Migrate(g)
+  GS():Touch()
+end
+
+case("a false warband 0 from before the upgrade is no balance, however far back the record goes", function(g)
+  upgrade(g, { ["2026-11-01"] = 1000, ["2026-12-20"] = 0, ["2026-12-22"] = 1000 }, 1000)
+  assertEqual(g.goldSince, "2026-11-01", "the history was never pruned")
+  -- red under: last week -1000 and this week +1000
+  assertEqual(deltas("lastweek", "week", "month"), "0/0 0/0 0/0")
+end)
+
+case("a warband 0 a withdrawal explains is a balance, and so is one from after the upgrade", function(g)
+  local rows = { gold(ALPHA, "IN", "SELL", 5, at(2026, 11, 1)), gold(W, "OUT", "WARBAND_WITHDRAW", 1000, at(2026, 12, 20)) }
+  upgrade(g, { ["2026-11-01"] = 1000, ["2026-12-20"] = 0, ["2026-12-22"] = 400 }, 400, rows)
+  local real = NS.GoldModel.Real()
+  assertEqual(real:Change("lastweek", W).delta, -1000); assertEqual(real:Change("week", W).delta, 400)
+  upgrade(g, { ["2026-11-01"] = 1000 }, 1000)
+  g.goldZero.doubt = "2026-12-20"; g.daily["2026-12-21"] = { [W] = { g = { c = 0 } } }; GS():Touch()
+  assertEqual(NS.GoldModel.Real():Change("lastweek", W).delta, -1000, "only LH-03's readings are later")
+end)
+
+case("a bank found empty on the first trusted reading was empty since its closes say 0", function(g)
+  local closes = { ["2026-11-01"] = 1000, ["2026-12-02"] = 0, ["2026-12-03"] = 1000, ["2026-12-20"] = 0, ["2026-12-21"] = 0 }
+  upgrade(g, closes, 0)
+  assertEqual(NS.GoldModel.Real():Balance(W), 1000, "until it is read again, the last sure balance")
+  NS.Holdings:ApplyMoney(W, 0, NOW)
+  -- red under: today a loss of 1000, for a bank emptied last week
+  assertEqual(deltas("today", "week"), "0/0 0/0")
+  assertEqual(NS.GoldModel.Real():Change("lastweek", W).delta, -1000)
+  local days = NS.GoldModel.Real():Days("month", W)
+  assertEqual(days[2].close, 1000, "the 0 of the 2nd is still no balance")
+  NS.Holdings:ApplyMoney(W, 300, NOW + 86400)
+  assertEqual(NS.GoldModel.Real():Change("lastweek", W).delta, -1000, "and it stays so once there is gold again")
+end)
+
+case("a bank read full on the first trusted reading was never empty", function(g)
+  upgrade(g, { ["2026-11-01"] = 1000, ["2026-12-20"] = 0 }, 0)
+  NS.Holdings:ApplyMoney(W, 1000, NOW)
+  assertEqual(deltas("today", "week", "lastweek"), "0/0 0/0 0/0")
+  -- emptied by hand the same day: that 0 is real, the one of the 20th is not
+  NS.Holdings:ApplyMoney(W, 0, NOW + 60)
+  assertEqual(NS.GoldModel.Real():Change("today", W).delta, -1000)
+  assertEqual(NS.GoldModel.Real():Change("lastweek", W).delta, 0)
+end)
+
+case("a bank a withdrawal emptied before the upgrade keeps its 0", function(g)
+  upgrade(g, { ["2026-11-01"] = 1000, ["2026-12-20"] = 0 }, 0,
+    { gold(ALPHA, "IN", "SELL", 5, at(2026, 11, 1)), gold(W, "OUT", "WARBAND_WITHDRAW", 1000, at(2026, 12, 20)) })
+  assertEqual(NS.GoldModel.Real():Change("today", W).delta, 0)
+  assertEqual(NS.GoldModel.Real():Change("lastweek", W).delta, -1000)
+end)
+
+case("a simulation leaves the warband's doubtful readings alone", function(g)
+  upgrade(g, { ["2026-12-20"] = 0 }, 0)
+  local before = dump(g.goldZero)
+  NS.SimStores.goldDaily = {}
+  GS():NoteClose(W, 0, NOW)
+  NS.SimStores.goldDaily = nil
+  assertEqual(dump(g.goldZero), before)
 end)
 
 -- ── the session ──
