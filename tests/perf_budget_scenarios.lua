@@ -77,6 +77,11 @@ local HISTORY_ROWS = 20000
 -- goldTooltip and goldBrokerRefresh are new, over a store of their own (buildGoldFixture). A whole model over it
 -- is goldBrokerRefresh, 4 to 6 ms, so none is built ahead in the warm-up. testStart 9661300 -> 10340500, 10137672 measured
 -- on Forever: test mode's gold by source and its 28 single gains.)
+-- (Gold Summary's draw, LH-17-F, 2026-12-29, the larger of the two clients plus 2%: a change no longer adds up the
+-- sources, a draw makes each cell's text once, and a gold page counts no History rows. tabGoldSummary 4319500 ->
+-- 4195300 and 1674 -> 1460 calls, tabAgainGoldSummary 1857100 -> 1731500 and 1060 -> 846, goldTooltip 1769200 ->
+-- 1538600; the calls of tabGoldIncome 679 -> 638 and tabAgainGoldIncome 380 -> 337. tabGoldIncome's bytes 1056800 ->
+-- 1096600, 1,075,081 measured on Forever: the month's sources are read there now, not on Summary before it.)
 -- (farmAutoStart200, LH-27, 2026-12-28, the larger of the two clients plus 2%: 232,583 bytes on Retail, 83 calls on
 -- Forever; the 9 frames are the notice's first card. 2.6 ms, so the replay stays one step.)
 local CEIL = {
@@ -184,15 +189,15 @@ local CEIL = {
   -- lines 425 -> 445 and bytes 250500 -> 260500 at LH-21 (2026-12-28): automatic farm sessions' fifteen rows;
   -- 436 lines and 255,333 bytes measured on Retail (434 and 254,315 on Forever); ceiling = measured + 2%.
   reportList                 = { bytes = 260500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 445 },
-  tabGoldSummary             = { bytes = 4319500, api = 1674, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabGoldIncome              = { bytes = 1056800, api = 679, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldSummary             = { bytes = 4195300, api = 1460, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldIncome              = { bytes = 1096600, api = 638, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldHistory             = { bytes = 412800, api = 401, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldInsights            = { bytes = 3511400, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldSummary        = { bytes = 1857100, api = 1060, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldIncome         = { bytes = 1624700, api = 380, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldHistory        = { bytes = 1543900, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  goldTooltip                = { bytes = 1769200, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldTooltip                = { bytes = 1538600, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }

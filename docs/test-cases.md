@@ -515,7 +515,7 @@ Total.
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
 - GoldStore: ShiftDay crosses months and years
 
-### test_gold_model.lua (21)
+### test_gold_model.lua (22)
 
 - GoldModel: balances, the mail counted only in everyone's
 - GoldModel: holders by balance, the warband last
@@ -525,6 +525,7 @@ Total.
 - GoldModel: a reset at midnight starts its week that day, a second of clock drift or not
 - GoldModel: labels say where a period's record starts
 - GoldModel: sources by group, own moves apart, the rest Unexplained
+- GoldModel: a change reads the own moves alone, never the sources
 - GoldModel: every reason has a group, and what no group lists is Other
 - GoldModel: own moves are known only from the gold record's first day on
 - GoldModel: gold mailed between own characters is no profit at the send nor at the take
@@ -2171,7 +2172,7 @@ Total.
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
 
-### test_gold_tab.lua (18)
+### test_gold_tab.lua (19)
 
 - Gold Summary: characters by gold, the warband bank where there is one, then the total
 - Gold Summary: a character's own row is held gold and its cells say so
@@ -2184,6 +2185,7 @@ Total.
 - Gold Summary: the row menu shows the history and forgets another character only
 - Gold tab: between Holdings and Farm, its controls on the sub header row
 - Gold Summary: the page draws the cards and one row per holder, and reuses its rows
+- Gold Summary, Income: a draw makes each cell's text once
 - Gold Summary: picking a character moves the change cards and marks its row
 - Gold Summary: a picked character that is gone reads as All
 - Gold Summary: the footer says when the session began and the account total
@@ -2540,10 +2542,11 @@ Total.
 - No gold: a saved view drops the picks only gold could match; Holdings keeps its Gold pick
 - No gold: a money toast opens the Gold tab's Summary
 
-### test_browser_perf.lua (32)
+### test_browser_perf.lua (33)
 
 - Browser perf: a switch to another tab does not rebuild the History table
 - Browser perf: a filter change off History repaints only the active tab
+- Browser perf: a gold page, whose footer has its own words, counts no History rows
 - Browser perf: a switch onto History rebuilds the table once and the options once
 - Browser perf: the Search box's echo of a view's text applies nothing of its own
 - Browser perf: a reopen, a resize and a settings change reuse the display list
@@ -4476,7 +4479,7 @@ Total.
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_gold_store.lua | 31 |
-| test_gold_model.lua | 21 |
+| test_gold_model.lua | 22 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4529,7 +4532,7 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 17 |
 | test_holdingstab.lua | 46 |
-| test_gold_tab.lua | 18 |
+| test_gold_tab.lua | 19 |
 | test_gold_income.lua | 11 |
 | test_gold_history.lua | 13 |
 | test_gold_insights.lua | 20 |
@@ -4543,7 +4546,7 @@ Total.
 | test_testsim_data.lua | 13 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 42 |
-| test_browser_perf.lua | 32 |
+| test_browser_perf.lua | 33 |
 | test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
@@ -4623,4 +4626,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3942** |
+| **Total** | **3945** |

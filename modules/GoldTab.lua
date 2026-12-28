@@ -409,15 +409,20 @@ function GT.CellText(row, key)
 end
 
 --- Each column's width: its widest text, the header's included, and 12 px. `textOf(row, key)` answers a
---- cell's text and `measure(text)` px.
+--- cell's text and `measure(text)` px. Answers the texts too, `texts[row][key]`, so a draw writes each once.
 function GT.WidthsOf(columns, rows, textOf, measure)
-  local widths = {}
+  local widths, texts = {}, {}
+  for _, row in ipairs(rows) do texts[row] = {} end
   for _, col in ipairs(columns) do
     local w = measure(col.label)
-    for _, row in ipairs(rows) do w = math.max(w, measure(textOf(row, col.key))) end
+    for _, row in ipairs(rows) do
+      local text = textOf(row, col.key)
+      texts[row][col.key] = text
+      w = math.max(w, measure(text))
+    end
     widths[col.key] = math.ceil(w) + CELL_PAD
   end
-  return widths
+  return widths, texts
 end
 
 function GT.Widths(rows, measure) return GT.WidthsOf(GT.COLUMNS, rows, GT.CellText, measure) end
@@ -499,12 +504,13 @@ function GT:Attach(pane)
 end
 
 local function bindSummary(row, r)
-  for _, col in ipairs(GT.COLUMNS) do GT.SetCell(row, col.key, GT.CellText(r, col.key)) end
+  local texts = GT.texts[r]
+  for _, col in ipairs(GT.COLUMNS) do GT.SetCell(row, col.key, texts[col.key]) end
   local color = "list.header.text"
   if r.kind == "warband" then color = NS.SkinRGB("sem.warbandAlt")
   elseif r.kind == "char" then color = NS.Analytics._classColor(r.classFile) end
   GT.SetCell(row, "char", r.label, color)
-  if r.kind == "total" then GT.SetCell(row, "gold", GT.CellText(r, "gold"), color) end
+  if r.kind == "total" then GT.SetCell(row, "gold", texts.gold, color) end
   row.sel:SetShown(r.holder ~= nil and r.holder == GT.marked)
 end
 
@@ -519,8 +525,10 @@ function GT:Refresh()
   end
   GT.LayoutCards(self.cards, self.table:Width() + 26)
   local rows = GT.SummaryRows(model, time())
-  local layout = GT.ColumnLayout(self.table:Width(), GT.Widths(rows, function(text) return self.table:Measure(text) end))
-  self.table:Draw(rows, layout, bindSummary)
+  local widths
+  widths, GT.texts = GT.Widths(rows, function(text) return self.table:Measure(text) end)
+  self.table:Draw(rows, GT.ColumnLayout(self.table:Width(), widths), bindSummary)
+  GT.texts = nil
 end
 
 -- ── the footer, the export and the live repaint ──────────────────────────────────────────────

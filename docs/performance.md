@@ -145,23 +145,27 @@ start; and the gold record's (below).
 
 **Gold** (#60, LH-17) has a store of its own, set up after every other check: 400 days of closes and gold by
 source for 20 characters, beside the same 20,000 rows. Each repeat has the model rebuilt first, as a repaint
-while gold comes in does. Offline, Retail and WoW Forever, 2026-12-28 (the ms on a quiet machine, against 32):
+while gold comes in does. Offline, Retail and WoW Forever, 2026-12-29. The ms are a quiet machine's and their budget is
+16; the 32 the checks print is that budget times the machine factor, a tolerance for a busy machine and no target:
 
 | Check | ms | Bytes | API calls | Frames |
 |---|---|---|---|---|
-| `tabGoldSummary`, the first with the model | 17-27 | 4,234,963 | 1,641 | 42 |
-| `tabGoldIncome` | 4-5 | 1,036,059 | 665 | 26 |
-| `tabGoldHistory` | 2-3 | 408,592 | 393 | 11 |
-| `tabGoldInsights`, its week grid over 20,000 rows | 7-9 | 3,442,615 | 1,218 | 245 |
-| `tabAgainGoldSummary` | 15-19 | 1,820,671 | 1,039 | 0 |
-| `tabAgainGoldIncome` | 6-8 | 1,592,786 | 372 | 0 |
-| `tabAgainGoldHistory` | 6-8 | 1,513,639 | 232 | 0 |
-| `tabAgainGoldInsights` | 8-12 | 1,916,961 | 529 | 0 |
-| `goldTooltip`, sixteen periods and every character | 14-18 | 1,734,472 | 510 | 0 |
-| `goldBrokerRefresh`, a model and the text | 3-5 | 1,339,224 | 6 | 0 |
+| `tabGoldSummary`, the first with the model | 11-14 | 4,113,023 | 1,431 | 42 |
+| `tabGoldIncome` | 4-6 | 1,075,081 | 625 | 26 |
+| `tabGoldHistory` | 2-3 | 405,837 | 399 | 11 |
+| `tabGoldInsights`, its week grid over 20,000 rows | 7-9 | 3,453,345 | 1,231 | 245 |
+| `tabAgainGoldSummary` | 9-11 | 1,697,489 | 829 | 0 |
+| `tabAgainGoldIncome` | 7-8 | 1,598,831 | 330 | 0 |
+| `tabAgainGoldHistory` | 6-7 | 1,513,971 | 234 | 0 |
+| `tabAgainGoldInsights` | 8-10 | 1,922,255 | 529 | 0 |
+| `goldTooltip`, sixteen periods and every character | 8-10 | 1,508,341 | 510 | 0 |
+| `goldBrokerRefresh`, a model and the text | 3-5 | 1,339,251 | 6 | 0 |
 | `farmAutoStart200`, an automatic farm session started with 200 events held (held to 5 ms) | 2-3 | 232,583 | 83 | 9 |
 
-The model alone is under 6 ms, so none is built ahead in the idle warm-up.
+The model alone is under 6 ms, so none is built ahead in the idle warm-up. What keeps Summary's draw inside its frame
+(LH-17-F): a change reads only the moves between own characters, and the sources are added up when a page lists them;
+each cell's text is made once, to measure and to write; and a tab with a footer of its own counts no History rows
+(`B._tellTable`).
 
 ### How the browser fits the budgets (PL-R-LootHistory)
 
@@ -169,7 +173,8 @@ At 20,000 rows the audit (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WIND
 first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
 
 - **The History pipeline runs for History only.** Another tab's filter change counts its footer
-  with `BT:SetFilterQuiet` (`Database:CountList`, no list built, the count kept per filter), and an
+  with `BT:SetFilterQuiet` (`Database:CountList`, no list built, the count kept per filter; a gold page,
+  whose footer has its own words, none), and an
   echo of the box's own text while a view is applied is ignored (`B._applyingView`).
 - **The list is kept.** `BrowserTable:EnsureDisplayList` builds the filtered, sorted, grouped list
   only when its rows (the dataset, its length, the Database revisions `Database:Rev()`) or its view

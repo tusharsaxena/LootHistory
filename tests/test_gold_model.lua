@@ -114,6 +114,26 @@ test("GoldModel: sources by group, own moves apart, the rest Unexplained", funct
   assertEqual(rows(y.own, "reason"), "WARBAND_DEPOSIT i50 o50, ALT_MAIL o10")
 end)
 
+test("GoldModel: a change reads the own moves alone, never the sources", function()
+  -- red under: a year of every source added up for a figure that shows none, some 5 ms of the Summary's draw.
+  local src = F.src()
+  for _, day in pairs(src.gold) do
+    for _, cell in pairs(day) do
+      for reason in pairs(cell.r or {}) do
+        if not NS.Ledger.HOLDER_MOVE_REASON[reason] then
+          cell.r[reason] = setmetatable({}, { __index = function() error("read " .. reason) end })
+        end
+      end
+    end
+  end
+  local m, plain = GM.New(src), GM.New(F.src())
+  for _, holder in ipairs({ false, A, B, W }) do
+    local got, want = m:Change("year", holder or nil), plain:Change("year", holder or nil)
+    assertEqual(got.profit, want.profit); assertEqual(got.own.i, want.own.i); assertEqual(got.own.o, want.own.o)
+  end
+  assertFalse((pcall(m.Sources, m, "year")), "the sources are read when asked for")
+end)
+
 test("GoldModel: every reason has a group, and what no group lists is Other", function()
   local want = { loot = "KILL CONTAINER MPLUS ROLL BONUS_ROLL GATHERING FISHING", quests = "QUEST",
     vendor = "SELL BUY VENDOR REFUND", ah = "AH AH_SOLD AH_BUY AH_POST_FEE", mail = "MAIL MAIL_SEND",

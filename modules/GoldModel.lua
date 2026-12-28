@@ -295,36 +295,46 @@ local function addFlows(into, byReason)
   end
 end
 
--- One holder's change and flows by reason over a range of days, inside the gold record. The days are read from
--- the newest back, so a short period costs its own days and not the record's.
-local function overDays(self, holder, r)
-  local delta, after = dayChange(self, holder, r)
-  local flows, days, first = {}, self.goldDays, self.since or ""
+-- Add the own moves of one record of flows by reason to `into` ({ i, o }). Only the reasons that are moves are
+-- read: a year of days for every character is worked out in the frame the Summary opens in.
+local function addMoves(into, byReason)
+  if not byReason then return end
+  for n = 1, #OWN_ORDER do
+    local f = byReason[OWN_ORDER[n]]
+    if f then into.i, into.o = into.i + (f.i or 0), into.o + (f.o or 0) end
+  end
+end
+
+-- Hand each of one holder's flows by reason over a range of days, inside the gold record, to `add(into, r)`;
+-- answers `into`. `after` is dayChange's. The days are read from the newest back, so a short period costs its
+-- own days and not the record's.
+local function overDays(self, holder, r, after, add, into)
+  local days, first = self.goldDays, self.since or ""
   if r.from > first then first = r.from end
   for i = after and #days or 0, 1, -1 do
     local day = days[i]
     if day < first or day <= after then break end
     local cell = day <= r.to and self.gold[day][holder]
-    if cell and cell.r then addFlows(flows, cell.r) end
+    if cell and cell.r then add(into, cell.r) end
   end
-  return delta, flows
+  return into
 end
 
--- The same over the session's own record. A holder it did not know at login has no start, so no change.
-local function overSession(self, holder)
-  local start, flows = self.session.start[holder], {}
-  if not start then return 0, flows end
-  addFlows(flows, self.session.r[holder])
-  return heldNow(self, holder) - start, flows
+-- The same over the session's own record: nothing for a holder it did not know at login, who has no start.
+local function overSession(self, holder, add, into)
+  if self.session.start[holder] then add(into, self.session.r[holder]) end
+  return into
 end
 
-local function ownMoves(flows)
-  local i, o = 0, 0
-  for reason in pairs(MOVE) do
-    local f = flows[reason]
-    if f then i, o = i + f.i, o + f.o end
+-- One holder's change over a period, and the moves between own holders in it.
+local function holderChange(self, period, holder, r)
+  local own = { i = 0, o = 0 }
+  if period == "session" then
+    local start = self.session.start[holder]
+    return start and heldNow(self, holder) - start or 0, overSession(self, holder, addMoves, own)
   end
-  return i, o
+  local delta, after = dayChange(self, holder, r)
+  return delta, overDays(self, holder, r, after, addMoves, own)
 end
 
 -- How the mail on its way changed over a range: in everyone's delta only, never in a profit.
@@ -341,17 +351,16 @@ local figures
 
 -- Everyone's: the holders' own figures together, which a page that lists them has worked out already.
 local function overAll(self, period)
-  local delta, flows = 0, {}
+  local delta, own = 0, { i = 0, o = 0 }
   for _, h in ipairs(self:Holders()) do
     local f = figures(self, period, h)
-    delta = delta + f.delta
-    addFlows(flows, f.flows)
+    delta, own.i, own.o = delta + f.delta, own.i + f.own.i, own.o + f.own.o
   end
-  return delta, flows
+  return delta, own
 end
 
--- { delta, profit, flows, own, since, known } of one period and holder, kept for the model's life.
--- `known` is false when part of the period is older than the gold record.
+-- { delta, profit, own, since, known } of one period and holder, kept for the model's life; `flows` joins them
+-- once flowsOf is asked. `known` is false when part of the period is older than the gold record.
 function figures(self, period, holder)
   local key = period .. "|" .. (holder or "")
   local f = self.memo[key]
@@ -359,16 +368,30 @@ function figures(self, period, holder)
   local session = period == "session"
   if session and not self.session then return nil end
   local r = self:Range(period)
-  local delta, flows
-  if not holder then delta, flows = overAll(self, period)
-  elseif session then delta, flows = overSession(self, holder)
-  else delta, flows = overDays(self, holder, r) end
-  local i, o = ownMoves(flows)
-  f = { profit = delta - (i - o), flows = flows, own = { i = i, o = o }, since = sinceOf(self, period, r.from, holder) }
+  local delta, own
+  if holder then delta, own = holderChange(self, period, holder, r) else delta, own = overAll(self, period) end
+  f = { profit = delta - (own.i - own.o), own = own, since = sinceOf(self, period, r.from, holder) }
   f.delta = holder and delta or delta + (session and 0 or mailChange(self, r))
   f.known = session or (self.since ~= nil and (f.since or r.from) >= self.since)
   self.memo[key] = f
   return f
+end
+
+-- The flows by reason of one period and holder: what only the sources need, so read when they are asked for.
+local function flowsOf(self, period, holder)
+  local f = figures(self, period, holder)
+  if not f or f.flows then return f and f.flows end
+  local flows = {}
+  if not holder then
+    for _, h in ipairs(self:Holders()) do addFlows(flows, flowsOf(self, period, h)) end
+  elseif period == "session" then overSession(self, holder, addFlows, flows)
+  else
+    local r = self:Range(period)
+    local _, after = dayChange(self, holder, r)
+    overDays(self, holder, r, after, addFlows, flows)
+  end
+  f.flows = flows
+  return flows
 end
 
 --- The change over a period: `delta` in value, `profit` without the moves between own holders, those
@@ -420,7 +443,8 @@ function M:Sources(period, holder)
     out.rows[#out.rows + 1] = row
     out.i, out.o = out.i + row.i, out.o + row.o
   end
-  local sums = byGroup(f.flows)
+  local flows = flowsOf(self, period, holder)
+  local sums = byGroup(flows)
   for _, g in ipairs(GROUPS) do
     local s = sums[g.key]
     if s then add(sourceRow(g.key, g.label, s.i, s.o)) end
@@ -428,7 +452,7 @@ function M:Sources(period, holder)
   local rest = f.profit - (out.i - out.o)
   add(sourceRow("unexplained", "Unexplained", math.max(rest, 0), math.max(-rest, 0)))
   for _, reason in ipairs(OWN_ORDER) do
-    local m = f.flows[reason]
+    local m = flows[reason]
     if m then out.own[#out.own + 1] = { reason = reason, i = m.i, o = m.o } end
   end
   return out

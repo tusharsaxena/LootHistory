@@ -133,7 +133,7 @@ function GI:Attach(pane)
 end
 
 local function bindRow(row, r)
-  for _, col in ipairs(GI.COLUMNS) do GT.SetCell(row, col.key, GI.CellText(r, col.key)) end
+  for _, col in ipairs(GI.COLUMNS) do GT.SetCell(row, col.key, GI.texts[r][col.key]) end
   GT.SetCell(row, "label", r.label, r.kind and "list.header.text" or MUTED[r.key] and "text.muted" or "text.highlight")
   local at = GI.layout[3]
   row.bar:SetShown(r.kind == nil)
@@ -178,8 +178,11 @@ function GI:Refresh()
   self.empty:SetShown(#rows == 0)
   if #rows > 0 then rows[#rows + 1] = GI.Total(self.sources) end
   local w = t:Width()
-  GI.layout = GI.ColumnLayout(w, GT.WidthsOf(GI.COLUMNS, rows, GI.CellText, function(text) return t:Measure(text) end))
+  local widths
+  widths, GI.texts = GT.WidthsOf(GI.COLUMNS, rows, GI.CellText, function(text) return t:Measure(text) end)
+  GI.layout = GI.ColumnLayout(w, widths)
   local h = t:Draw(rows, GI.layout, bindRow)
+  GI.texts = nil
   if #rows == 0 then
     self.empty:ClearAllPoints(); self.empty:SetPoint("TOPLEFT", t.content, "TOPLEFT", 4, -6)
     self.empty:SetTextColor(NS.SkinColor("text.muted"))

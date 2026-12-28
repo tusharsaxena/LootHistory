@@ -244,6 +244,13 @@ B._applyQualityFloor = applyQualityFloor
 -- A spec's `footer() -> left, right` words both for its own tab (the gold pages, #60). Every other tab
 -- has the History count at the left and the size of the stored history at the right.
 
+--- Give the History table the filter of `tab`, another tab, for when History is shown again: with its count
+--- for the footer, unless the tab words its own (20,000 rows read for a figure nobody sees).
+function B._tellTable(tab)
+  local BT, spec = NS.BrowserTable, B._tabSpec(tab)
+  if spec and spec.footer then BT.filter = B.activeFilter or {} else BT:SetFilterQuiet(B.activeFilter) end
+end
+
 local function ownFooter()
   local spec = B._tabSpec(B:ActiveTab())
   if spec and spec.footer then return spec.footer() end
@@ -308,7 +315,7 @@ local function ApplyFilter()
   local BT = NS.BrowserTable
   local tab, win = B:ActiveTab(), B:GetWindow()
   if BT then
-    if tab ~= "History" then BT:SetFilterQuiet(B.activeFilter)
+    if tab ~= "History" then B._tellTable(tab)
     elseif switching then BT.filter = B.activeFilter or {}
     else BT:SetFilter(B.activeFilter) end
   end

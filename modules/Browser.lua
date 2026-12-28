@@ -1351,7 +1351,7 @@ function B:OnHistoryChanged(fromLoot)
   end
   B._liveDirty = nil
   if BT then
-    if lastTab == "History" then BT:Refresh() else BT:SetFilterQuiet(B.activeFilter) end
+    if lastTab == "History" then BT:Refresh() else B._tellTable(lastTab) end
   end
   self:RefreshFilterOptions()
   self:UpdateFooter()

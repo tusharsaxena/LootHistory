@@ -198,6 +198,20 @@ test("Gold Summary: the page draws the cards and one row per holder, and reuses 
   end)
 end)
 
+test("Gold Summary, Income: a draw makes each cell's text once", function()
+  -- red under: texts made to measure the columns and made again to fill the cells.
+  local function texts(page, columns)
+    local real, n = page.CellText, 0
+    page.CellText = function(...) n = n + 1; return real(...) end
+    local ok, err = pcall(page.Refresh, page)
+    page.CellText = real
+    if not ok then error(err, 0) end
+    assertEqual(n, #page.table.rows.active * #columns)
+  end
+  withGold(function() texts(GT, GT.COLUMNS) end)
+  withGold(function() texts(NS.GoldIncome, NS.GoldIncome.COLUMNS) end, nil, "Gold Income")
+end)
+
 test("Gold Summary: picking a character moves the change cards and marks its row", function()
   withGold(function()
     local dd = B._tabSpec("Gold Summary").bar.controls.char
