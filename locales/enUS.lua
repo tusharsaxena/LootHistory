@@ -187,6 +187,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
+-- and the heatmap on Insights: History (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
+--   "When you loot" / "Gains" / "Fewer" / "More" / "Sunday" / "Tuesday" to "Saturday"
+--   "Green hours have the fewest gains, red ones the most."
 -- and the gold data source for broker displays (modules/GoldBroker.lua) --
 --   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
 --   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"

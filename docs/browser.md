@@ -235,6 +235,7 @@ Section titles are Title Case; charts render top-down in this order:
 | Value Over Time (Per Day) | `valueByDay` | vertical strip |
 | Loot By Hour Of Day | `byHour` (24 buckets) | vertical strip |
 | Loot By Weekday | `byWeekday` (Sun–Sat) | horizontal bars, one palette color per day |
+| When you loot | `byWeekdayHour` (weekday → hour → count) | heatmap, Monday to Sunday by 24 hours; hidden with nothing to draw, or with a library that has no heatmap |
 | Top Zones / Top Items By Count / Top Items By Value | `topZones` / `topItems` / `topItemsByValue` | ranked list panels |
 
 Each "… × Character" companion (`renderCharCompanion`) is placed immediately below its parent: the character is on the Y axis (short name, class-colored label) and the X axis is one stacked bar segmented by that parent chart's categories, in the **same order as the parent's Y axis** and reusing its segment colors. A character spanning more than 9 categories keeps its top 8 and lumps the rest into a neutral **Other** segment (`Analytics._charStackSegments`).
@@ -268,6 +269,7 @@ These pooled renderers back the sections. All but one are `LibKa0s-Charts-1.0`'s
 - **`renderLegend`** — a wrapped row of color-swatch + label chips, drawn below **every** categorical bar chart (single-bar and stacked). Chips start at the bars' left edge, not the text-label column.
 - **`renderCharCompanion`** (`AnalyticsCharts.lua`, this addon's own) — wraps `_buildCharStackRows` + `renderStackedBarSection` + `renderLegend` for the five loot companions (color + label + value formatter per chart).
 - **`renderStrip`** — a per-bucket vertical strip with an axis line and level x-axis labels in a short band under it, thinned so two labels never collide. A column is at most 36 wide in a 48 slot, so a few buckets sit side by side at the left rather than across the pane. Each column's hover shows the bucket's info line.
+- **`renderHeatmap`** (LibKa0s v1.148.0) — a grid of shaded cells with row and axis labels and a legend on the heading's line. `Analytics._weekGrid(spec)` (`AnalyticsCharts.lua`) makes the weekday by hour grid it draws: an empty hour keeps the track color, a busier one goes from green through yellow to red, and a cell, a day or an hour gives its count at the hover.
 - **`renderListPanel`** — a ranked list panel capped at ten rows; item rows are quality-colored with a gold star before epic+ items (`starMarkup`, `AnalyticsFormat.lua`, resolved against a fallback atlas list).
 
 Labels on bar and stacked-bar rows are capped by `Charts.truncate` at 16 glyphs, the `...` among them, and the hover carries the full name with the value (`Charts.tipText`). The hover lines stay `core/Compat.lua`'s, in the `gtip.*` token each widget always used (the host table's `tip`). The cards stay this addon's: they wear the skin's Card, where the library's stat card takes the Panel. The back-to-back ledger bars stay `modules/AnalyticsLedger.lua`'s too.

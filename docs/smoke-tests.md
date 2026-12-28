@@ -41,7 +41,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | HIST-1 to 80 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
-| INS-1 to 28 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
+| INS-1 to 29 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
 | DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
@@ -1878,6 +1878,12 @@ a legend stands under its section's bars. Change the skin → the same at once. 
 the numbers, text over a bar, or a name newly cut with "…".
 Result (Retail):
 Result (WoW Forever):
+
+**INS-29. When you loot (LH-12, LibKa0s#169).** Client: both. **Insights > History**, scroll to **When you loot**, right
+after **Loot By Weekday**. **Expected:** seven rows, Monday to Sunday, and 24 columns; empty hours look like an empty
+bar, busy ones go from green through yellow to red; hovering a square, a day or an hour gives its count;
+changing the Character filter changes the map. Change the skin → the map recolors at once. Fail: a square with no
+hover, a map that ignores a filter, or a Lua error. Result:
 
 ## Filter lists
 
@@ -5987,7 +5993,7 @@ gray labels now).
 
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
 owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80,
-PANEL-33, PANEL-34. HIST-61 is superseded by HIST-80; the rows that
+PANEL-33, PANEL-34, INS-29. HIST-61 is superseded by HIST-80; the rows that
 open "History Insights" or "Farm Insights" now say Insights: History and Insights: Farm (words only, their
 passes stand). Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
 lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients) and TOAST-34 (Money as has no letters choice).

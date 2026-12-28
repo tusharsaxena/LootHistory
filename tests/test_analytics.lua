@@ -369,7 +369,7 @@ test("Analytics: the module's function surface is exactly the published one", fu
     "LayoutCharts", "OnCombat", "OnPaneHidden", "Refresh", "ResetRenderTrace", "Reskin", "SummaryLine", "UpdateCards",
     "_StepBuild", "_buildCharStackRows", "_chartDivider", "_classColor", "_dayKeyList", "_money", "_newCharts",
     "_paletteMap", "_qualityColor", "_shortChar", "_shortDay", "_sortedByCount",
-    "_syncSkinColors", "paletteColor", "renderCharCompanion" }
+    "_syncSkinColors", "_weekGrid", "paletteColor", "renderCharCompanion" }
   local got = {}
   for k, v in pairs(A) do if type(v) == "function" then got[#got + 1] = k end end
   table.sort(got)

@@ -120,15 +120,22 @@ local function fs(label, f)
     f.__shown and "" or "(hidden)")
 end
 
+-- A hover as text: the heatmap's cells carry two lines, its labels a function asked at the hover.
+local function tipText(v)
+  if type(v) == "table" then return table.concat(v, "|") end
+  if type(v) == "function" then return "function" end
+  return tostring(v)
+end
+
 local function describe(o, names)
   local parts = { (o.__shown and "shown" or "hidden"), point(o, names),
     "w=" .. num(o:GetWidth()), "h=" .. num(o:GetHeight()), "ct=" .. color(o.__ct) }
   for _, k in ipairs({ "_tip" }) do
-    if o[k] ~= nil then parts[#parts + 1] = k .. "=" .. ("%q"):format(tostring(o[k])) end
+    if o[k] ~= nil then parts[#parts + 1] = k .. "=" .. ("%q"):format(tipText(o[k])) end
   end
   local s = table.concat(parts, " ")
   s = s .. fs("label", o.label) .. fs("value", o.value) .. fs("name", o.name)
-    .. fs("count", o.count) .. fs("fs", o.fs) .. fs("axis", o.axis)
+    .. fs("count", o.count) .. fs("fs", o.fs) .. fs("axis", o.axis) .. fs("text", o.text)
   if o.segs then
     for i, seg in ipairs(o.segs) do
       if seg.__shown then
@@ -321,6 +328,58 @@ test("Insights layout: PROGRESS is laid out after LOOT, and is hidden for an ite
   assertTrue(not inst.progressUI.divider.__shown, "no progress rows, no PROGRESS block")
   assertTrue(not inst.progressUI.headers.faction.__shown and not inst.progressUI.headers.looks.__shown)
   assertEqual(#inst.progressUI.pools.faction.active, 0)
+end)
+
+-- ── the heatmap (LH-12; LibKa0s#169, ChartsHeatmap minor 1) ──────────────────────────────────
+
+test("Insights heatmap: the week grid reads Monday first, by hour, with its hovers", function()
+  -- red under: no Analytics._weekGrid, a Sunday-first week, or hours counted from 1.
+  local grid = A._weekGrid({ cells = { [1] = { [18] = 2 }, [0] = { [0] = 1 } }, what = "Gains",
+    few = "Fewer", many = "More", tip = "tip" })
+  assertEqual(#grid.rows, 7); assertEqual(grid.rows[1], "Mon"); assertEqual(grid.rows[7], "Sun")
+  assertEqual(grid.cols, 24); assertEqual(grid.max, 2)
+  assertEqual(grid.count(1, 19), 2); assertEqual(grid.count(7, 1), 1); assertEqual(grid.count(3, 5), 0)
+  assertEqual(grid.colLabel(1), "00"); assertEqual(grid.colLabel(7), "06"); assertEqual(grid.colLabel(8), nil)
+  local info = grid.info(1, 19, 2)
+  assertEqual(info[1], "Monday 18:00 to 18:59"); assertEqual(info[2], "Gains: 2")
+  assertEqual(table.concat(grid.rowTip(7), "|"), "Sunday|Gains: 1")
+  assertEqual(table.concat(grid.colTip(19), "|"), "18:00 to 18:59|Gains: 2")
+  assertEqual(grid.legend.few .. grid.legend.many .. grid.legend.tip, "FewerMoretip")
+  local coins = A._weekGrid({ cells = {}, max = 5, what = "Gold", format = function(n) return n .. "g" end })
+  assertEqual(coins.max, 5, "a max given is kept"); assertEqual(coins.info(1, 1, 3)[2], "Gold: 3g")
+end)
+
+test("Insights heatmap: When you loot follows Loot By Weekday, 168 cells, and hides with nothing to draw", function()
+  -- red under: the section missing or out of place, an empty heading left up, or an old library raising.
+  local inst = newInstance()
+  local y = layout(inst, rich)
+  local heat, weekday = inst.headers.heat, inst.headers.weekday
+  assertTrue(heat.__shown, "the heading is shown"); assertEqual(heat:GetText(), "When you loot")
+  assertEqual(#inst.pool.heat.active, 168)
+  assertTrue(heat:__lastPoint().y < weekday:__lastPoint().y, "under Loot By Weekday")
+  assertTrue(heat:__lastPoint().y > inst.itemPanel:__lastPoint().y, "over the ranked lists")
+  layout(inst, empty)
+  assertTrue(not heat.__shown, "an empty range draws no heading"); assertEqual(#inst.pool.heat.active, 0)
+  inst.charts.renderHeatmap = false
+  local without = layout(inst, rich)
+  assertTrue(not heat.__shown, "a library without the heatmap hides the section")
+  assertTrue(without > y, "and takes no room")
+end)
+
+test("Insights heatmap: a two-line hover gives when, then how much", function()
+  -- red under: showTip passing the first line alone.
+  local inst = newInstance()
+  layout(inst, rich)
+  local cell
+  for _, f in ipairs(inst.pool.heat.active) do if f._level > 0 then cell = f; break end end
+  local got = {}
+  local C = NS.Compat
+  local saved = C.ShowTextTooltip
+  C.ShowTextTooltip = function(_, title, body) got = { title, body } end
+  local ok, err = pcall(cell.__scripts.OnEnter, cell)
+  C.ShowTextTooltip = saved
+  assertTrue(ok, tostring(err))
+  assertEqual(got[1], "Tuesday 07:00 to 07:59"); assertEqual(got[2], "Gains: 4")
 end)
 
 -- Smoke LED-9, the Insights half: the same class of leak the Timeline case looks for. Every region

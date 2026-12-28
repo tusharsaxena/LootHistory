@@ -27,6 +27,8 @@ end
 
 local function showTip(owner, lines, anchor, ctx)
   local place = ctx and ctx.PlaceTip and function(tt, o) return ctx:PlaceTip(tt, o) end
+  -- Two lines are the heatmap's: when, and how much.
+  if lines[2] then return NS.Compat.ShowTextTooltip(owner, lines[1], lines[2], place) end
   NS.Compat.ShowLineTooltip(owner, lines[1], tipToken(owner, anchor), place)
 end
 
@@ -68,6 +70,57 @@ function Analytics:renderCharCompanion(poolKey, legendKey, header, matrix, catOr
     y = self.charts:renderLegend(self.pool[legendKey], legend, y, w, pad)
   end
   return y
+end
+
+-- ── the week grid (LibKa0s#169, ChartsHeatmap minor 1) ───────────────────────────────────────
+
+-- The rows, Monday first, as the weekday each one reads (0 = Sunday, date()'s wday less one).
+local WEEK_ROWS = { 1, 2, 3, 4, 5, 6, 0 }
+local L, F = NS.L, Analytics._fmt
+local DAY_NAME = { [0] = L["Sunday"], L["Monday"], L["Tuesday"], L["Wednesday"], L["Thursday"], L["Friday"],
+  L["Saturday"] }
+
+local function hourSpan(h) return ("%02d:00 to %02d:59"):format(h, h) end
+
+--- The weekday by hour grid `ctx:renderHeatmap` draws, seven rows from Monday and 24 columns:
+---   cells     [wday 0-6, 0 = Sunday][hour 0-23] = n, sparse
+---   max       the largest cell; counted here when left out
+---   what      the hover's word for the number ("Gains")
+---   format    function(n) -> its text; tostring when left out
+---   few, many, tip  the legend's two words and its hover
+--- Insights: History and Insights: Gold both draw through it (#60).
+function Analytics._weekGrid(spec)
+  local cells, format = spec.cells, spec.format or tostring
+  local max = spec.max
+  if not max then
+    max = 0
+    for _, hours in pairs(cells) do
+      for _, n in pairs(hours) do if n > max then max = n end end
+    end
+  end
+  local function count(r, c)
+    local hours = cells[WEEK_ROWS[r]]
+    return hours and hours[c - 1] or 0
+  end
+  local function said(n) return ("%s: %s"):format(spec.what, format(n)) end
+  local rows = {}
+  for r, d in ipairs(WEEK_ROWS) do rows[r] = F.WEEKDAY[d] end
+  return {
+    rows = rows, cols = 24, max = max, count = count,
+    colLabel = function(c) if (c - 1) % 6 == 0 then return ("%02d"):format(c - 1) end end,
+    info = function(r, c, n) return { DAY_NAME[WEEK_ROWS[r]] .. " " .. hourSpan(c - 1), said(n) } end,
+    rowTip = function(r)
+      local n = 0
+      for c = 1, 24 do n = n + count(r, c) end
+      return { DAY_NAME[WEEK_ROWS[r]], said(n) }
+    end,
+    colTip = function(c)
+      local n = 0
+      for r = 1, #WEEK_ROWS do n = n + count(r, c) end
+      return { hourSpan(c - 1), said(n) }
+    end,
+    legend = { few = spec.few, many = spec.many, tip = spec.tip },
+  }
 end
 
 -- Hide every chart section (used for the empty-range state).

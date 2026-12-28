@@ -11,8 +11,8 @@ local F = {}
 -- ── fixtures ──────────────────────────────────────────────────────────────────────────────────
 --
 -- Timestamps sit at 12:00 UTC, so a day key is the same date in every timezone from UTC-11 to
--- UTC+11. byHour and byWeekday are overwritten with fixed buckets after Stats, so the hour and
--- weekday charts do not depend on the machine's timezone either.
+-- UTC+11. byHour, byWeekday and byWeekdayHour are overwritten with fixed buckets after Stats, so the
+-- hour and weekday charts and the heatmap do not depend on the machine's timezone either.
 
 local DAY = 86400
 local NOON = 1600000000 - (1600000000 % DAY) + 12 * 3600
@@ -65,6 +65,7 @@ end
 
 local FIXED_HOURS = { [0] = 2, [7] = 5, [13] = 9, [22] = 1 }
 local FIXED_WEEKDAYS = { [0] = 3, [2] = 7, [5] = 4 }
+local FIXED_WEEK_HOURS = { [0] = { [0] = 2, [22] = 1 }, [2] = { [7] = 4, [13] = 3 }, [5] = { [13] = 4 } }
 
 function F.statsFor(history)
   local saved = NS.db.global.history
@@ -76,6 +77,7 @@ function F.statsFor(history)
   NS.State.testRecords = savedTest
   if stats.totals.records > 0 then
     stats.byHour, stats.byWeekday = FIXED_HOURS, FIXED_WEEKDAYS
+    stats.byWeekdayHour = FIXED_WEEK_HOURS
   end
   return stats
 end

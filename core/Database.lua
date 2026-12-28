@@ -455,6 +455,7 @@ local function newAccumulator()
     bySource = {}, byQuality = {}, byDay = {}, byZone = {}, byItem = {},
     valueBySource = {}, valueByDay = {}, valueByZone = {},
     byChar = {}, byType = {}, byBound = {}, byHour = {}, byWeekday = {},
+    byWeekdayHour = {},   -- [wday 0 = Sunday][hour 0-23] = n, only the filled hours (the heatmap, LH-12)
     byKeystone = MYTHIC_PLUS and {} or nil, byConfidence = {},
     -- Per-character × category matrices (feed the "… by Character" stacked companion charts). Each
     -- mirrors its parent aggregation's guards; { [charKey] = { [categoryKey] = magnitude } }.
@@ -627,6 +628,9 @@ local function accumulateTime(A, r, value)
   A.valueByDay[day] = (A.valueByDay[day] or 0) + value
   A.byHour[m.hour] = (A.byHour[m.hour] or 0) + 1
   A.byWeekday[m.wday] = (A.byWeekday[m.wday] or 0) + 1
+  local hours = A.byWeekdayHour[m.wday]
+  if not hours then hours = {}; A.byWeekdayHour[m.wday] = hours end
+  hours[m.hour] = (hours[m.hour] or 0) + 1
   if not A.firstTs or r.ts < A.firstTs then A.firstTs = r.ts end
   if not A.lastTs or r.ts > A.lastTs then A.lastTs = r.ts end
 end
@@ -860,7 +864,7 @@ function Database:StatsResult(S)
     topItems = topItems, topItemsByValue = topItemsByValue,
     valueBySource = A.valueBySource, valueByDay = A.valueByDay, valueByZone = A.valueByZone,
     byChar = A.byChar, byType = A.byType, byBound = A.byBound,
-    byHour = A.byHour, byWeekday = A.byWeekday, byKeystone = A.byKeystone,
+    byHour = A.byHour, byWeekday = A.byWeekday, byWeekdayHour = A.byWeekdayHour, byKeystone = A.byKeystone,
     byConfidence = A.byConfidence,
     charBySource = A.charBySource, charValueBySource = A.charValueBySource,
     charByQuality = A.charByQuality,

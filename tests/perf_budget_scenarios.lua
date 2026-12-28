@@ -61,11 +61,19 @@ local HISTORY_ROWS = 20000
 -- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each. tabAgainFarm
 -- and tabAgainFarmInsights too, over on Forever only: a switch away from History reads its saved picks and
 -- option lists without the gold ones, about 2,000 bytes.)
+-- (LibKa0s v1.148.0 and the heatmap, RV-LH and LH-12, 2026-12-28, the larger of the two clients plus 2%:
+-- settingsGeneralWindow 134800 -> 145700, Tool window scale's row, 142,750 measured. settingsGeneralInterface
+-- 403700 -> 541600 and settingsGeneralKeybindings 314500 -> 354500: neither tab changed, one large table growth
+-- each (135,168 and 57,344 bytes over the figures before) now lands there. tabInsights 1149000 -> 1174400, on
+-- Forever, the heading and the week grid's tables; testStart 9349100 -> 9661300, the same page's sample draw.
+-- testStart's frames 412 -> 415 are the hour of the day: a run between about 21:00 and midnight spreads the
+-- sample over one more day, before LH-12 as after it. insightsFirstDraw and insightsRedraw are new: the page's
+-- draw was in no check, and the heatmap adds 190 frames to the first one.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
   windowReopen               = { bytes = 313900, api = 767, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
-  tabInsights                = { bytes = 1149000, api = 356, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
+  tabInsights                = { bytes = 1174400, api = 356, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
   tabTimeline                = { bytes = 481100, api = 858, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHoldings                = { bytes = 4911700, api = 2894, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabFarm                    = { bytes = 279100, api = 146, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
@@ -86,10 +94,12 @@ local CEIL = {
   historyBurst               = { bytes = 259100, api = 738, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 1 },
   settingsChanged            = { bytes = 237100, api = 730, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 0 },
   insightsBuild              = { bytes = 826100, api = 957, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 14 },
+  insightsFirstDraw          = { bytes = 8174400, api = 1664, frames = 499, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  insightsRedraw             = { bytes = 831900, api = 278, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   insightsFilter             = { bytes = 12900, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24600, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   windowUnfold               = { bytes = 14300, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  testStart                  = { bytes = 9349100, api = 3397, frames = 412, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  testStart                  = { bytes = 9661300, api = 3397, frames = 415, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
@@ -134,15 +144,15 @@ local CEIL = {
   -- 335,792 bytes measured on Retail (307,120 on Forever), 26 widgets; ceiling = measured + 2%.
   -- bytes 342600 -> 403700 and widgets 26 -> 33 at LH-15 (2026-12-28): the tab's fourth subsection, Gold, and
   -- its two dropdowns; 395,767 bytes measured on Retail (367,095 on Forever), 33 widgets; ceiling = measured + 2%.
-  settingsGeneralInterface   = { bytes = 403700, api = 3, frames = 0, widgets = 33, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralInterface   = { bytes = 541600, api = 3, frames = 0, widgets = 33, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
   -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
-  settingsGeneralWindow      = { bytes = 134800, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralWindow      = { bytes = 145700, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes 257100 -> 314500 at LN-AD-LootHistory (2026-12-23): the switch from Interface releases its five more
   -- widgets (the Chat subsection); 308,306 measured on both clients, the same 20 widgets drawn; ceiling = measured + 2%.
   -- api 13 -> 14 and widgets 21 -> 24 at LH-15 (2026-12-28): the fifth binding's row, Toggle gold.
-  settingsGeneralKeybindings = { bytes = 314500, api = 14, frames = 0, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  settingsGeneralKeybindings = { bytes = 354500, api = 14, frames = 0, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipContainers  = { bytes = 1406700, api = 35, frames = 27, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -347,7 +357,10 @@ return function(NS, mocks, frames)
         A:Refresh()
         if A.stepper then A.stepper:Cancel() end
       end, ceilings = ceil("insightsBuild") })
-    A:Refresh()
+    -- The page's own draw, once the read is done: the first makes every chart's widgets, the heatmap's 168
+    -- cells and its labels among them (LH-12), a later one re-uses them all.
+    Bud:open("insightsFirstDraw", function() A:Refresh() end, { ceilings = ceil("insightsFirstDraw") })
+    Bud:repaint("insightsRedraw", function() A:Refresh() end, { iters = 3, ceilings = ceil("insightsRedraw") })
   end
   Bud:repaint("insightsFilter", function() B:SetCharSet(nil) end, { ceilings = ceil("insightsFilter") })
   Bud:repaint("insightsLive", function() B:OnHistoryChanged(); NS.Analytics:Refresh() end, {

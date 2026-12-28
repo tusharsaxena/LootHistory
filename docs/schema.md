@@ -256,7 +256,7 @@ currency row. Currency is excluded from every **LOOT** chart — the item-attrib
 (quality/ilvl/bound/type/top-items) *and* the Loot-by-source / value / per-character charts — so
 per-character totals tally across the section; it drives its own **CURRENCY** sections instead (under a
 dedicated divider below the **LOOT** divider — see [browser.md](./browser.md)). Currency still counts
-in the time/activity strips (`byDay`/`byHour`/`byWeekday`/`byZone`) and the headline `records`/`characters`
+in the time/activity strips (`byDay`/`byHour`/`byWeekday`/`byWeekdayHour`/`byZone`) and the headline `records`/`characters`
 KPIs. `Database:Stats` computes these off the same filtered pass as
 the item stats: `byCurrency` (qty per currency name), `currencySourceMatrix` (currency name →
 source → qty), `currencyCharMatrix` (character → currency name → qty — feeds the **Currency by

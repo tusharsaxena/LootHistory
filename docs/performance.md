@@ -129,7 +129,7 @@ farm stores. Nothing is copied from a player's SavedVariables.
 The checks cover the idle warm-up (stepped), the History window's first open, reopen, scroll bind
 and fold, every tab's first switch and a switch again, a header sort, Group by, a search keystroke,
 a keystroke that narrows and its suggestions, the live repaint and a three-row loot burst, a
-settings change with the window up, the Insights build (stepped), filter change, live repaint and
+settings change with the window up, the Insights build (stepped), its first draw and a redraw, filter change, live repaint and
 the unfold, test mode's start (judged as an open: it builds some 400 frames of test windows) and
 end, the row menu's and the Export modal's first opens, History's All Data export (its gather and its
 write, both stepped) and the Holdings repaint; the farm panel,

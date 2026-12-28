@@ -1288,7 +1288,7 @@ Total.
 - Database: Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates still read the live store
 - Filter noGold leaves gold rows out of every reader, and out of nothing without it
 
-### test_stats.lua (32)
+### test_stats.lua (33)
 
 - Stats: bySource / byQuality counts
 - Stats: byDay buckets via date()
@@ -1310,6 +1310,7 @@ Total.
 - Stats: currencyCharMatrix splits each character's currency by type
 - Stats: per-character category matrices split each char by category
 - Stats: the time buckets match a per-record date() across 10:00, 10:05 and local midnight
+- Stats: byWeekdayHour counts gains by weekday and hour, sparse, with no more date() calls
 - Stats: legacy breakdowns count only gains of items and currency
 - Stats: ledger gains, losses, net and transfers
 - Stats: preLedgerRows counts rows older than ledgerSince
@@ -2092,7 +2093,7 @@ Total.
 - Insights: a two-word character key stays whole in every by-character label
 - Insights: a long two-word name is cut on its bar and named whole by the bar's hover
 
-### test_analytics_layout.lua (14)
+### test_analytics_layout.lua (17)
 
 - Insights layout: the fixtures exercise the branches they are meant to
 - Insights layout: a full pass over items and currency matches the golden snapshot
@@ -2104,6 +2105,9 @@ Total.
 - Insights layout: losses only — no empty text, no LOOT divider
 - Insights layout: a reputation-only range draws the PROGRESS block alone, not the empty text
 - Insights layout: PROGRESS is laid out after LOOT, and is hidden for an item-only range
+- Insights heatmap: the week grid reads Monday first, by hour, with its hovers
+- Insights heatmap: When you loot follows Loot By Weekday, 168 cells, and hides with nothing to draw
+- Insights heatmap: a two-line hover gives when, then how much
 - Insights layout: nothing it draws stays visible once its pane is hidden (LED-9)
 - Insights layout: each widget's hover goes through Compat in its own token
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
@@ -4325,7 +4329,7 @@ Total.
 | test_reconciler_rows.lua | 54 |
 | test_escrow.lua | 25 |
 | test_database.lua | 92 |
-| test_stats.lua | 32 |
+| test_stats.lua | 33 |
 | test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
 | test_browser_headers.lua | 16 |
@@ -4354,7 +4358,7 @@ Total.
 | test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
-| test_analytics_layout.lua | 14 |
+| test_analytics_layout.lua | 17 |
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 18 |
 | test_gold_income.lua | 11 |
@@ -4446,4 +4450,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3781** |
+| **Total** | **3785** |

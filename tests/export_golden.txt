@@ -128,6 +128,11 @@ By Hour,13:00,9,
 By Hour,07:00,5,
 By Hour,00:00,2,
 By Hour,22:00,1,
+Loot by weekday and hour,Tue 07:00,4,
+Loot by weekday and hour,Tue 13:00,3,
+Loot by weekday and hour,Fri 13:00,4,
+Loot by weekday and hour,Sun 00:00,2,
+Loot by weekday and hour,Sun 22:00,1,
 Top Zones,Valley,28,52g 56s 84c
 Top Zones,Spire,13,77g 24s 84c
 Top Zones,Cavern,7,18g 13s 98c
@@ -221,6 +226,11 @@ By Hour,13:00,9,
 By Hour,07:00,5,
 By Hour,00:00,2,
 By Hour,22:00,1,
+Loot by weekday and hour,Tue 07:00,4,
+Loot by weekday and hour,Tue 13:00,3,
+Loot by weekday and hour,Fri 13:00,4,
+Loot by weekday and hour,Sun 00:00,2,
+Loot by weekday and hour,Sun 22:00,1,
 Top Zones,Unknown,12,0g 0s 0c
 Top Items by Count,Plain 0,4,0g 0s 0c
 Top Items by Count,Plain 1,4,0g 0s 0c
