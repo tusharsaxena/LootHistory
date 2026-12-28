@@ -12,7 +12,7 @@
 -- are the kit's MOCK, so the ms is the Lua logic alone; the counts carry the in-client cost, and a
 -- count that grows is the regression this file exists to catch.
 --
--- THE FIXTURE. The addon's own invented test-mode sample (BrowserTable:BuildTestData, 318 rows)
+-- THE FIXTURE. The addon's own invented test-mode sample (BrowserTable:BuildTestData, its first 318 rows)
 -- replicated to HISTORY_ROWS rows, one a minute, all on the current character: the audit's 20k
 -- synthetic store, the size of the owner's largest history. The holdings and daily stores are the
 -- sample's own (TestData.Build), the farm store the farm sample's (FarmTestData.Build). Nothing is
@@ -73,6 +73,10 @@ local HISTORY_ROWS = 20000
 -- one more entry in every walk of the pages. windowUnfold 14300 -> 15400 and windowFold 13100 -> 14100, 15,005
 -- and 13,760 measured on both; farmTestEnd 24200 -> 25200, 24,638 on both; simStart 847300 -> 868800, 851,703 on
 -- Retail.)
+-- (The gold record, LH-17, 2026-12-28, the larger of the two clients plus 2%: the tabGold and tabAgainGold rows,
+-- goldTooltip and goldBrokerRefresh are new, over a store of their own (buildGoldFixture). A whole model over it
+-- is goldBrokerRefresh, 4 to 6 ms, so none is built ahead in the warm-up. testStart 9661300 -> 10340500, 10137672 measured
+-- on Forever: test mode's gold by source and its 28 single gains.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -103,7 +107,7 @@ local CEIL = {
   insightsFilter             = { bytes = 12900, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24600, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   windowUnfold               = { bytes = 15400, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  testStart                  = { bytes = 9661300, api = 3397, frames = 415, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  testStart                  = { bytes = 10340500, api = 3397, frames = 415, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
@@ -172,6 +176,16 @@ local CEIL = {
   settingsFarmActivity       = { bytes = 319000, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   reportHoldings             = { bytes = 320000, api = 162, frames = 18, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 13 },
   reportList                 = { bytes = 250500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 425 },
+  tabGoldSummary             = { bytes = 4319500, api = 1674, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldIncome              = { bytes = 1056800, api = 679, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldHistory             = { bytes = 412800, api = 401, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldInsights            = { bytes = 3511400, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldSummary        = { bytes = 1857100, api = 1060, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldIncome         = { bytes = 1624700, api = 380, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldHistory        = { bytes = 1543900, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldTooltip                = { bytes = 1769200, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldBrokerRefresh          = { bytes = 1366100, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }
 
 local function ceil(name) return assert(CEIL[name], "no ceilings for " .. name) end
@@ -189,8 +203,10 @@ end
 -- minute apart and ending now, with the sample's holdings, daily and farm stores.
 local function buildFixture(NS, sample, now)
   local me, hist = NS.Util.PlayerKey(), {}
+  -- Without the sample's last rows, its single gold gains (LH-17): the rows the figures were pinned on.
+  local n = #sample - NS.BrowserTable.TestSample.goldGains
   for i = 1, HISTORY_ROWS do
-    hist[i] = sampleRow(sample[(i - 1) % #sample + 1], now - (HISTORY_ROWS - i) * 60, me)
+    hist[i] = sampleRow(sample[(i - 1) % n + 1], now - (HISTORY_ROWS - i) * 60, me)
   end
   local g = NS.db.global
   g.history = hist
@@ -236,6 +252,74 @@ local function checkSettingsPages(Bud, mocks, pages)
     home:__fire("OnClick")
     panel:Hide()
   end
+end
+
+-- ── The gold record (#60, LH-17) ────────────────────────────────────────────────────────────────
+-- GOLD_DAYS days of closes and gold by source for GOLD_CHARS invented characters, the current one the
+-- first, beside the same HISTORY_ROWS rows: more characters and days than any store seen. Set up after
+-- every other check, so no figure above moves.
+local GOLD_DAYS, GOLD_CHARS = 400, 20
+local GOLD_REASONS = { { "KILL", "i" }, { "QUEST", "i" }, { "SELL", "i" }, { "AH_SOLD", "i" }, { "REPAIR", "o" },
+  { "TRAVEL", "o" }, { "AH_BUY", "o" } }
+
+local function buildGoldFixture(NS, now)
+  local g, Ledger = NS.db.global, NS.Ledger
+  local holders = { NS.Util.PlayerKey() }
+  for i = 2, GOLD_CHARS do holders[i] = ("Alt%02d-Realm"):format(i) end
+  g.holdings, g.daily, g.goldDaily = {}, {}, {}
+  local today, held = Ledger.DayKey(now), {}
+  for i = 1, #holders do held[i] = 1000000 * i end
+  for back = GOLD_DAYS - 1, 0, -1 do
+    local day = Ledger.ShiftDay(today, -back)
+    g.daily[day] = {}
+    for i, h in ipairs(holders) do
+      local net = 0
+      for k, r in ipairs(GOLD_REASONS) do
+        local n = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100
+        Ledger.GoldFlow(g.goldDaily, day, h, r[1], r[2] == "i" and "IN" or "OUT", n)
+        net = net + (r[2] == "i" and n or -n)
+      end
+      held[i] = held[i] + net
+      g.daily[day][h] = { g = { c = held[i], i = net > 0 and net or nil, o = net < 0 and -net or nil } }
+    end
+  end
+  for i, h in ipairs(holders) do
+    g.holdings[h] = { money = held[i], items = {}, currency = {}, links = {}, scanned = { money = now },
+      meta = { genesis = now - GOLD_DAYS * 86400, partial = false, lastSeen = now, classFile = "MAGE" } }
+  end
+  g.goldSince, g.goldZero, g.goldSession = Ledger.ShiftDay(today, 1 - GOLD_DAYS), nil, nil
+  NS.GoldStore:Touch()
+end
+
+-- The four pages' first draw and each again after a change (the model rebuilt: a repaint while gold comes
+-- in), and the broker's tooltip and text.
+local function checkGold(NS, Bud, now)
+  local B, GS = NS.Browser, NS.GoldStore
+  buildGoldFixture(NS, now)
+  B:Show(); B:SelectTab("History")
+  local PAGES = { "Gold Summary", "Gold Income", "Gold History", "Gold Insights" }
+  for _, tab in ipairs(PAGES) do
+    local id = "tab" .. tab:gsub(" ", "")
+    Bud:transition(id, function() B:SelectTab(tab) end, { ceilings = ceil(id) })
+  end
+  for _, tab in ipairs(PAGES) do
+    local id = "tabAgain" .. tab:gsub(" ", "")
+    Bud:transition(id, function() B:SelectTab(tab) end, { iters = 3, ceilings = ceil(id),
+      setup = function() B:SelectTab("History"); GS:Touch() end })
+  end
+  B:SelectTab("History"); B:Hide()
+
+  local GB = NS.GoldBroker
+  local saved, tip = GB.object, { AddLine = function() end, AddDoubleLine = function() end }
+  GB:Disable()
+  GB.object = GB.Create({ NewDataObject = function(_, _, object) return object end })
+  GB:Enable()
+  Bud:frame("goldTooltip", function() GB.object.OnTooltipShow(tip) end, { iters = 3,
+    setup = function() GS:Touch() end, ceilings = ceil("goldTooltip") })
+  Bud:frame("goldBrokerRefresh", function() GB:Refresh() end, { iters = 3,
+    setup = function() GS:Touch() end, ceilings = ceil("goldBrokerRefresh") })
+  GB:Disable()
+  GB.object = saved
 end
 
 return function(NS, mocks, frames)
@@ -515,6 +599,8 @@ return function(NS, mocks, frames)
   Bud:transition("simStart", function() chatless(function() NS.Slash:OnSlash("sim start loot") end) end, {
     ceilings = ceil("simStart") })
   chatless(function() NS.Slash:OnSlash("sim stop") end)
+
+  checkGold(NS, Bud, now)
 
   api.restore()
   return Bud:finish(true)

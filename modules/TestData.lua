@@ -3,13 +3,15 @@ NS.TestData = NS.TestData or {}
 local TD = NS.TestData
 
 -- Test mode's ledger half (timeline-ledger P6, smoke TM-1). /lh test fills History and Insights from
--- BrowserTable:BuildTestData; this fills the Holdings and Timeline tabs the same way, with two
+-- BrowserTable:BuildTestData; this fills the Holdings, Timeline and Gold tabs the same way, with three
 -- session-only stores published beside NS.State.testRecords:
 --   * NS.State.testHoldings -- db.global.holdings' shape: five holders (four of the History sample's
 --     characters and the Warband; on WoW Forever, which has no warband bank, the account holder only
 --     when an account currency is in the sample), the sample's thirty items, the client's sample
 --     currencies and gold;
---   * NS.State.testDaily -- db.global.daily's shape: SPAN_DAYS of closes and gained/lost tallies.
+--   * NS.State.testDaily -- db.global.daily's shape: SPAN_DAYS of closes and gained/lost tallies;
+--   * NS.State.testGold -- { daily, since, session }: goldDaily's, goldSince's and goldSession's shapes
+--     (#60), the same days' gold by source from the sample's tenth day on. NS.GoldModel.Live reads it.
 -- Read paths reach them through NS.Holdings:ActiveStore and NS.Rollup:ActiveStore, as History's do
 -- through Database:ActiveHistory. No write path (Apply*, Credit*, the rollup writer) sees them.
 --
@@ -290,7 +292,104 @@ local function sortedKeys(t)
   return out
 end
 
---- Build both sample stores for `now` from the History sample `records`. Returns holdings, daily.
+-- ── gold by source (#60, LH-17) ──
+-- Worked out from the finished daily closes, never a PRNG draw, so nothing above moves and each day's
+-- sources add up to that day's own gain and loss.
+
+local GOLD_SINCE = 10             -- the record begins on the sample's tenth day: what came before is Unexplained
+local ALT_MAIL_EVERY = 8          -- days between two mails of gold from one of them to another
+local SESSION_AGE, SESSION_GAIN = 5400, 123456   -- 90 minutes, 12g 34s 56c
+local SESSION_FLOWS = { KILL = { i = 100000 }, QUEST = { i = 41456 }, REPAIR = { o = 18000 } }   -- SESSION_GAIN in all
+
+-- The share of a day's gold each source has, in percent; the last takes what the rounding leaves.
+local SHARES = {
+  IN = { { "KILL", 40 }, { "QUEST", 25 }, { "SELL", 20 }, { "AH_SOLD", 15 } },
+  OUT = { { "AH_BUY", 50 }, { "REPAIR", 25 }, { "TRAVEL", 15 }, { "TRAINING", 10 } },
+}
+local SIDE = { IN = "i", OUT = "o" }
+
+-- One day being booked: `left[holder]` is the gain and loss (i, o) no reason has named yet.
+local function book(ctx, holder, reason, dir, qty)
+  local rest = ctx.left[holder]
+  rest[SIDE[dir]] = rest[SIDE[dir]] - qty
+  NS.Ledger.GoldFlow(ctx.store, ctx.day, holder, reason, dir, qty)
+end
+
+-- Up to `most` copper from one holder to another, no more than the one lost and the other gained that day.
+local function moveGold(ctx, from, to, reason, most)
+  local a, b = ctx.left[from], ctx.left[to]
+  if not (a and b) or from == to then return end
+  local qty = math.min(a.o, b.i, most or math.huge)
+  if qty <= 0 then return end
+  book(ctx, from, reason, "OUT", qty)
+  book(ctx, to, reason, "IN", qty)
+end
+
+-- The characters' gold in and out of the warband bank, and now and then a mail between two of them. `n`
+-- is the day's number, so it is not the same character first every day.
+local function bookMoves(ctx, chars, n)
+  for k = 1, #chars do
+    local who = chars[(n + k) % #chars + 1]
+    moveGold(ctx, who, WARBAND, "WARBAND_DEPOSIT")
+    moveGold(ctx, WARBAND, who, "WARBAND_WITHDRAW")
+  end
+  if n % ALT_MAIL_EVERY ~= 0 then return end
+  for k = 1, #chars do moveGold(ctx, chars[(n + k) % #chars + 1], chars[(n + k + 1) % #chars + 1], "ALT_MAIL", 400 * GOLD) end
+end
+
+local function bookShares(ctx, holder, dir)
+  local total, shares = ctx.left[holder][SIDE[dir]], SHARES[dir]
+  for i, s in ipairs(shares) do
+    book(ctx, holder, s[1], dir, i == #shares and ctx.left[holder][SIDE[dir]] or math.floor(total * s[2] / 100))
+  end
+end
+
+-- The sample's own gold rows by day: each goes under the reason it was written with.
+local function goldRows(records)
+  local out = {}
+  for _, r in ipairs(records or {}) do
+    if NS.Util.RowKind(r) == "GOLD" and NS.Util.RowDir(r) ~= "MOVE" then
+      local day = NS.Ledger.DayKey(r.ts)
+      out[day] = out[day] or {}
+      out[day][#out[day] + 1] = r
+    end
+  end
+  return out
+end
+
+local function bookGoldDay(ctx, chars, rows, n)
+  for _, r in ipairs(rows or {}) do
+    local h = NS.Util.RowHolder(r)
+    if ctx.left[h] then book(ctx, h, r.source, NS.Util.RowDir(r), r.quantity) end
+  end
+  bookMoves(ctx, chars, n)
+  -- No source brings the warband bank gold, so what no character moved stays Unexplained.
+  for _, h in ipairs(chars) do
+    if ctx.left[h] then bookShares(ctx, h, "IN"); bookShares(ctx, h, "OUT") end
+  end
+end
+
+local function sampleSession(holdings, now)
+  local char, start = charKey(CLASSES[1]), {}
+  for h, e in pairs(holdings) do start[h] = e.money end
+  start[char] = start[char] - SESSION_GAIN
+  return { char = char, at = now - SESSION_AGE, start = start, r = { [char] = NS.Util.DeepCopy(SESSION_FLOWS) } }
+end
+
+local function buildGold(records, holdings, daily, days, now)
+  local store, chars, rows = {}, {}, goldRows(records)
+  for _, h in ipairs(sortedKeys(holdings)) do if h ~= WARBAND then chars[#chars + 1] = h end end
+  for n = GOLD_SINCE, #days do
+    local left = {}
+    for h, cells in pairs(daily[days[n]] or {}) do
+      if cells.g then left[h] = { i = cells.g.i or 0, o = cells.g.o or 0 } end
+    end
+    bookGoldDay({ store = store, day = days[n], left = left }, chars, rows[days[n]], n)
+  end
+  return { daily = store, since = days[GOLD_SINCE], session = sampleSession(holdings, now) }
+end
+
+--- Build the sample stores for `now` from the History sample `records`. Returns holdings, daily, gold.
 function TD.Build(records, now)
   local rng = sample().rng(0x7E57DA7A)   -- fixed seed: identical stores every run
   local days = dayKeys(now)
@@ -305,7 +404,7 @@ function TD.Build(records, now)
       walk(rng, daily, days, h, key, held[h][key], flows[h] and flows[h][key])
     end
   end
-  return holdings, daily
+  return holdings, daily, buildGold(records, holdings, daily, days, now)
 end
 
 --- Publish the sample stores beside test mode's `records` (BrowserTable:SetTestMode), or clear them
@@ -314,9 +413,9 @@ end
 --- the history part alone leaves the farm lists on the real sessions.
 function TD.Publish(records)
   if records then
-    NS.State.testHoldings, NS.State.testDaily = TD.Build(records, time())
+    NS.State.testHoldings, NS.State.testDaily, NS.State.testGold = TD.Build(records, time())
   else
-    NS.State.testHoldings, NS.State.testDaily = nil, nil
+    NS.State.testHoldings, NS.State.testDaily, NS.State.testGold = nil, nil, nil
   end
 end
 

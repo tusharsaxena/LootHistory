@@ -369,7 +369,10 @@ test("TestData: the seeded sample stores are byte-identical to the pinned build"
     -- Re-pinned by test-sim 2026-12-26 TS-3 (Retail was 3244:1654032519 and 119816:639097464): Retail's
     -- sample currencies are Midnight's (Hero Mistcrest 3445 and Voidlight Marl 3316 for Valorstones
     -- and Resonance Crystals), so the currency keys moved in both stores; WoW Forever's pins did not.
-    local pin = ({ retail = { "3244:2094147985", "119816:310504601" }, forever = { "2695:156811768", "95965:706053146" } })[CLIENT]
+    -- Re-pinned by LH-17 (2026-12-28; daily was Retail 119816:310504601, WoW Forever 95965:706053146): the
+    -- History sample's single gold gains (When you earn gold) are folded into two holders' gold; the
+    -- holdings and every PRNG draw did not move.
+    local pin = ({ retail = { "3244:2094147985", "119926:2090673082" }, forever = { "2695:156811768", "96112:1160801796" } })[CLIENT]
     assertEqual(#hs .. ":" .. checksum(hs), pin[1], "holdings")
     assertEqual(#ds .. ":" .. checksum(ds), pin[2], "daily")
   end)
@@ -719,4 +722,107 @@ test("Test mode: the History sample ends with its fixed progress rows, Retail's 
   assertEqual(#looks, CLIENT == "forever" and 0 or 2, "appearances only where the feature is")
   assertSampleTailRows(data)
   assertSampleRepOwners(reps)
+end)
+
+-- ── the gold half (LH-17, #60): NS.State.testGold, by source and for the running session ─────
+
+local GM = NS.GoldModel
+
+--- The gold model over a build of the sample for `now`, and the gold half itself.
+local function goldModel(now)
+  local holdings, daily, gold = NS.TestData.Build(NS.BrowserTable:BuildTestData(), now)
+  return GM.New({ now = now, reset = 97200, weekStart = "monday", daily = daily, gold = gold.daily,
+    since = gold.since, session = gold.session, holdings = holdings }), gold, daily
+end
+
+test("TestData: the gold sample is the same for one now, its record from the tenth day", function()
+  local now = T.mocks.time()
+  local records = NS.BrowserTable:BuildTestData()
+  local _, d1, g1 = NS.TestData.Build(records, now)
+  local _, _, g2 = NS.TestData.Build(records, now)
+  assertTrue(deepEqual(g1, g2), "two gold builds differ")
+  assertEqual(g1.since, NS.TimelineModel.SortedDays(d1)[10])
+  for day in pairs(g1.daily) do assertTrue(day >= g1.since, day .. " is older than the record") end
+end)
+
+test("TestData: every gold period's sources add up to its profit, for every sample holder", function()
+  local m = goldModel(T.mocks.time())
+  local holders = { false }
+  for _, h in ipairs(m:Holders()) do holders[#holders + 1] = h end
+  assertEqual(#holders, T.forever and 5 or 6)
+  for _, p in ipairs(GM.LONG_PERIODS) do
+    for _, h in ipairs(holders) do
+      local src, sum = m:Sources(p, h or nil), 0
+      for _, r in ipairs(src.rows) do
+        sum = sum + r.net
+        -- red under: a source booked for more or less than the day's own gain and loss. Only the warband's
+        -- gold, which no source brings, and the days before the record may be unexplained.
+        if h and h ~= WARBAND and r.key == "unexplained" then
+          assertTrue(src.sourceSince ~= nil, p .. " " .. h .. ": unexplained inside the record")
+        end
+      end
+      assertEqual(sum, m:Change(p, h or nil).profit, p .. " " .. tostring(h))
+    end
+  end
+end)
+
+test("TestData: the gold sample has every source, Unexplained and an own move", function()
+  local src = goldModel(T.mocks.time()):Sources("all")
+  local rows = {}
+  for _, r in ipairs(src.rows) do rows[r.key] = r end
+  for _, key in ipairs({ "loot", "quests", "vendor", "ah" }) do assertTrue(rows[key] and rows[key].i > 0, key .. " in") end
+  for _, key in ipairs({ "ah", "repairs", "travel", "training" }) do assertTrue(rows[key] and rows[key].o > 0, key .. " out") end
+  assertTrue(rows.unexplained ~= nil, "Unexplained"); assertTrue(src.sourceSince ~= nil, "the note's day")
+  local own = {}
+  for _, m in ipairs(src.own) do own[m.reason] = m.i end
+  assertTrue((own.ALT_MAIL or 0) > 0, "gold mailed between two of them")
+  assertEqual((own.WARBAND_DEPOSIT or 0) > 0, not T.forever, "warband moves on Retail only")
+end)
+
+test("TestData: the sample session began 90 minutes ago, 12g 34s 56c poorer", function()
+  local now = T.mocks.time()
+  local m, gold = goldModel(now)
+  assertEqual(gold.session.at, now - 5400)
+  assertEqual(m:Change("session").profit, 123456)
+  for _, r in ipairs(m:Sources("session").rows) do assertTrue(r.key ~= "unexplained") end
+end)
+
+test("TestData: When you earn gold has hours from each part of the sample's three weeks", function()
+  local grid, hours, days = GM.EarnGrid(NS.BrowserTable:BuildTestData()), 0, 0
+  for _, row in pairs(grid.cells) do
+    days = days + 1
+    for _ in pairs(row) do hours = hours + 1 end
+  end
+  assertTrue(days == 7 and hours >= 20, days .. " days, " .. hours .. " hours")
+end)
+
+test("Test mode: the gold pages draw the sample, and the broker and the saved record never do", function()
+  withStores(function()
+    local g, B = NS.db.global, NS.Browser
+    local saved = { g.goldDaily, g.goldSince, g.goldSession, g.goldZero }
+    g.goldDaily, g.goldSince, g.goldSession, g.goldZero = {}, NS.Ledger.DayKey(os.time()), nil, nil
+    local real = NS.Util.DeepCopy(g.goldDaily)
+    local texts, object = {}, NS.GoldBroker.object
+    NS.GoldBroker.object = setmetatable({}, { __newindex = function(_, _, v) texts[#texts + 1] = v end })
+    local before = NS.GoldBroker.Text("account", GM.Real())
+    local ok, err = pcall(function()
+      NS.BrowserTable:SetTestMode(true)
+      assertTrue(NS.State.testGold ~= nil, "test mode published no gold")
+      for _, name in ipairs({ "Gold Summary", "Gold Income", "Gold History", "Gold Insights" }) do
+        B:SelectTab(name)
+        assertEqual(B:ActiveTab(), name); assertEqual((B.ModeMark()), "test", name .. ": the test strip")
+      end
+      assertEqual(GM.Live():Balance(), goldModel(T.mocks.time()):Balance(), "the page reads the sample")
+      assertTrue(#NS.GoldInsights.lists >= 4, "Insights: Gold has its lists")
+      assertEqual(NS.GoldBroker.Text("account", GM.Real()), before, "the broker's gold")
+      for _, t in ipairs(texts) do assertTrue(t == before or t == "Off", "the broker read " .. t) end
+      NS.BrowserTable:SetTestMode(false)
+      assertEqual(NS.State.testGold, nil)
+      assertTrue(deepEqual(g.goldDaily, real) and g.goldSession == nil, "test mode wrote the saved record")
+    end)
+    B:SelectTab("History")
+    NS.GoldBroker.object = object
+    g.goldDaily, g.goldSince, g.goldSession, g.goldZero = saved[1], saved[2], saved[3], saved[4]
+    if not ok then error(err, 0) end
+  end)
 end)

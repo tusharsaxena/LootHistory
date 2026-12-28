@@ -13,7 +13,7 @@ quality threshold, attributes each drop to a **source** (kill / container / M+ /
 roll / quest / trade / mail / AH / vendor / deconstruct / craft / refund / other), records
 reputation gains and losses and, on Retail, transmog appearances collected and removed as rows of
 their own kind, stores it all account-wide, and presents it in a standalone browser window with a filter/sort/group table plus
-an Insights tab (History, and Farm for saved farm sessions) beside the Timeline, Holdings, Gold and Farm tabs. Up to three on-screen **toast feeds** (#38) show each gain as it lands (items,
+an Insights tab (History, Farm for saved farm sessions, and Gold) beside the Timeline, Holdings, Gold and Farm tabs. Up to three on-screen **toast feeds** (#38) show each gain as it lands (items,
 money, currencies, reputation, appearances, experience and profession skill-ups), read
 **before** the capture filters by a pre-gate gain feed and drawn by `LibKa0s-Feed-1.0`. Every item and
 currency tooltip gains a holdings block (#34): who on the account holds the thing, and where, shaped by a
@@ -89,7 +89,7 @@ The full field table, the `SourceType` / `Confidence` enums, currency rows, the 
 
 Beside the loot log sits the **timeline ledger's** account-wide state (schema v11): `db.global.holdings` (what each character and the virtual `"§warband"` holder owns now, by container, with the time each container was last read), the sparse `daily` rollup the Timeline reads (written by `modules/Rollup.lua`, with its own retention `rollupRetentionDays`), and the `ledgerSince` / `resetPrompt` bookkeeping. Row fields `dir` / `kind` / `holder` / `from` / `to` are reserved and written from Phase 2. Shapes and writers are in [schema.md](schema.md#the-ledger-stores); the scan engine is in [data-flow.md](data-flow.md#holdings-scan).
 
-Beside the rollup, `modules/GoldStore.lua` keeps gold by source per day (`goldDaily`, `goldSince`) and the running session's (`goldSession`), schema v26: see [schema.md](schema.md#the-gold-record).
+Beside the rollup, `modules/GoldStore.lua` keeps gold by source per day (`goldDaily`, `goldSince`) and the running session's (`goldSession`), schema v26: see [schema.md](schema.md#the-gold-record). `modules/GoldModel.lua` turns it, the rollup's gold closes and the holdings into every figure the Gold tab (`modules/GoldTab.lua`, `GoldIncome.lua`, `GoldHistory.lua`), Insights: Gold (`GoldInsights.lua`) and the broker (`GoldBroker.lua`) show; test mode's half is `NS.State.testGold`.
 
 The capture paths reach the three stores through one accessor each (`Database`'s local `historyStore()`, `Holdings:Store()`, `Rollup:Store()`; the gold record's is `GoldStore:Store()`), which answers a simulation's session table from the host's `NS.SimStores` first and the saved store otherwise. Retention, purge, the storage summary, the bound repair, the migrations and the rollup's seed and prune stay on the saved stores. The table is in [data-flow.md](data-flow.md#capture-path-stores).
 
@@ -452,8 +452,8 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1497 lines,
-then `modules/Browser.lua` at 1418, `tests/test_toast_feed.lua` at 1341 and `tests/test_browser.lua`
-at 1324; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-28).
+then `modules/Browser.lua` at 1430, `tests/test_libka0s_releases.lua` at 1365, `tests/test_browser.lua` at 1343
+and `tests/test_toast_feed.lua` at 1342; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-28).
 On 2026-12-28 (LH-01) `modules/Browser.lua`, at 1500 of 1500, shed its Master controls chrome, lock all,
 `/lh history` verb and General visibility rule word for word to `modules/BrowserChrome.lua` (180); on the same day (LH-08) the footer's two lines went to `modules/BrowserViews.lua`.
 On 2026-12-10 (SF AT-2) `tests/test_toast_content.lua` (1464), `tests/test_browser.lua` (1437) and

@@ -88,8 +88,10 @@ on, the line builds or merges a toast. That is real work the player asked for, r
 | `farmGain` (8) | 368 | 0 | 350.8 (2026-12-14; 271.7 before LH-FK made a Kill gain repack its kill record) |
 | `auctionGather` (9) | 0 | 0 | 0.0 (2026-12-10; 696.0 before the memo) |
 | `auctionGatherPriced` (9) | 220 | 0 | 208.0 (2026-12-10; 904.0 before the memo) |
+| `moneyFlush` (10) | 3420 | 0 | 3256.0 (2026-12-28) |
+| `goldMoneyFlush` (10) | 3420 | 0 | 3256.0 (2026-12-28) |
 
-Every scenario is gated: fourteen rows, each with a bytes ceiling and a scan pin. Scenario 9 (`auctionGather`, `auctionGatherPriced`; SD-2, 2026-12-10) measures `AuctionPrice:GatherAll` with the default capture set, with no pricing addon and then with one answering a price; it measured `wantedByProvider`'s regrouping at 696 bytes per call, on which that grouping was memoized (`LOOTHISTORY-R-10`, [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized)), and both rows are gated at the memoized figures. Until AT-2 (side findings, 2026-12-10) seven of them were **recorded, not gated** (a `RECORDED_ONLY` set that is gone now); they gained their ceilings from the 2026-12-10 figures on both kit clients, the larger plus about 5% where the scenario does real work and the zero itself where it measures zero, and their scan pins at 0 once the `ScanContainers` counter stayed wrapped to the end of the run (before, it was put back after scenario 3, so a later 0 was never a reading). What each measures: `lootDroppedToasted` (1b, #44) is
+Every scenario is gated: sixteen rows, each with a bytes ceiling and a scan pin. Scenario 10 (`moneyFlush`, `goldMoneyFlush`; #60, LH-17) is one repair through the write path, its stamp and money flush into a coalesced gold row, with the gold record's write hook off and then on: the same bytes, so gold by source adds nothing to a money change once the day's cell exists. Scenario 9 (`auctionGather`, `auctionGatherPriced`; SD-2, 2026-12-10) measures `AuctionPrice:GatherAll` with the default capture set, with no pricing addon and then with one answering a price; it measured `wantedByProvider`'s regrouping at 696 bytes per call, on which that grouping was memoized (`LOOTHISTORY-R-10`, [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized)), and both rows are gated at the memoized figures. Until AT-2 (side findings, 2026-12-10) seven of them were **recorded, not gated** (a `RECORDED_ONLY` set that is gone now); they gained their ceilings from the 2026-12-10 figures on both kit clients, the larger plus about 5% where the scenario does real work and the zero itself where it measures zero, and their scan pins at 0 once the `ScanContainers` counter stayed wrapped to the end of the run (before, it was put back after scenario 3, so a later 0 was never a reading). What each measures: `lootDroppedToasted` (1b, #44) is
 scenario 1's dropped line with the default toast feeds on: about 17 KB per line on 2026-12-07 and 21.9 KB on 2026-12-10, the
 toast row built or merged and repainted. The others are the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so its ceiling is that figure plus 5% rather than a zero; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `toastContent200` (7b) splits that figure: it calls `ToastContent.Content`, the call behind each feed's `content` closure, for the same item 200 times with its quantity up by one per call as a merge raises it, and no Feed. On 2026-12-08 it measured 56.4 bytes per paint against `toastMerge200`'s 15810.1 (20466.1 on 2026-12-10), so the addon's template fill is well under 1% of a merge's repaint and the rest is the library Feed's row layout. That half is LibKa0s's to shrink, a request to the library's Feed rather than local work. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (271.7 bytes per gain, unchanged from 2026-12-08 to 2026-12-10), so its ceiling is that figure plus 5%; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
 
@@ -135,8 +137,27 @@ end, the row menu's and the Export modal's first opens, History's All Data expor
 write, both stepped) and the Holdings repaint; the farm panel,
 the Sessions, Details (and each of its seven tabs, first and again), summary and offer windows; the
 farm sample's start and end; each settings page's first draw and each tab of its strip (the General
-page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; and the simulator's
-start.
+page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; the simulator's
+start; and the gold record's (below).
+
+**Gold** (#60, LH-17) has a store of its own, set up after every other check: 400 days of closes and gold by
+source for 20 characters, beside the same 20,000 rows. Each repeat has the model rebuilt first, as a repaint
+while gold comes in does. Offline, Retail and WoW Forever, 2026-12-28 (the ms on a quiet machine, against 32):
+
+| Check | ms | Bytes | API calls | Frames |
+|---|---|---|---|---|
+| `tabGoldSummary`, the first with the model | 17-27 | 4,234,963 | 1,641 | 42 |
+| `tabGoldIncome` | 4-5 | 1,036,059 | 665 | 26 |
+| `tabGoldHistory` | 2-3 | 408,592 | 393 | 11 |
+| `tabGoldInsights`, its week grid over 20,000 rows | 7-9 | 3,442,615 | 1,218 | 245 |
+| `tabAgainGoldSummary` | 15-19 | 1,820,671 | 1,039 | 0 |
+| `tabAgainGoldIncome` | 6-8 | 1,592,786 | 372 | 0 |
+| `tabAgainGoldHistory` | 6-8 | 1,513,639 | 232 | 0 |
+| `tabAgainGoldInsights` | 8-12 | 1,916,961 | 529 | 0 |
+| `goldTooltip`, sixteen periods and every character | 14-18 | 1,734,472 | 510 | 0 |
+| `goldBrokerRefresh`, a model and the text | 3-5 | 1,339,224 | 6 | 0 |
+
+The model alone is under 6 ms, so none is built ahead in the idle warm-up.
 
 ### How the browser fits the budgets (PL-R-LootHistory)
 

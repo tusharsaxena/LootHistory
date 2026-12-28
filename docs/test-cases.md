@@ -514,7 +514,7 @@ Total.
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
 - GoldStore: ShiftDay crosses months and years
 
-### test_gold_model.lua (20)
+### test_gold_model.lua (21)
 
 - GoldModel: balances, the mail counted only in everyone's
 - GoldModel: holders by balance, the warband last
@@ -535,6 +535,7 @@ Total.
 - GoldModel: an empty source answers zeros
 - GoldModel: Live is kept until a store, a holding, the week or the day moves
 - GoldModel: Live reads the sample and the simulation, Real the saved stores
+- GoldModel: a record that began today counts from the balances it opened with
 - Compat: SecondsUntilWeeklyReset is nil without the API or an answer
 
 ### test_attribution.lua (58)
@@ -2435,7 +2436,7 @@ Total.
 - Search box: the clear mark shows with text and a click empties the box and the filter
 - Search box: the clear mark drops an Open in Loot History id filter
 
-### test_testdata.lua (25)
+### test_testdata.lua (31)
 
 - TestData: the sample holdings and daily stores build deterministically
 - TestData: a day's close is its flows applied to the day before
@@ -2462,6 +2463,12 @@ Total.
 - Test mode and sim: Retail's season content is Midnight's, WoW Forever's unchanged
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
+- TestData: the gold sample is the same for one now, its record from the tenth day
+- TestData: every gold period's sources add up to its profit, for every sample holder
+- TestData: the gold sample has every source, Unexplained and an own move
+- TestData: the sample session began 90 minutes ago, 12g 34s 56c poorer
+- TestData: When you earn gold has hours from each part of the sample's three weeks
+- Test mode: the gold pages draw the sample, and the broker and the saved record never do
 
 ### test_testsim_data.lua (12)
 
@@ -3892,7 +3899,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (26)
+### test_sim_e2e.lua (27)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3920,6 +3927,7 @@ Total.
 - SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, social +1), Retail's name no arrow
 - SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; the shots are skipped with Ignore ammunition on and an OTHER loss with it off (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
 - SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, and the alt's mail holds them (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
+- SimScenario: a simulated flight is Travel in the session's gold, and the saved record is left alone
 
 ### test_sim_store.lua (7)
 
@@ -4351,7 +4359,7 @@ Total.
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_gold_store.lua | 31 |
-| test_gold_model.lua | 20 |
+| test_gold_model.lua | 21 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4414,7 +4422,7 @@ Total.
 | test_timelinetab.lua | 39 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
-| test_testdata.lua | 25 |
+| test_testdata.lua | 31 |
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
 | test_views.lua | 42 |
@@ -4473,7 +4481,7 @@ Total.
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 13 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 24 |
+| test_sim_e2e.lua | 25 |
 | test_sim_store.lua | 7 |
 | test_sim_panel.lua | 32 |
 | test_sim_slash.lua | 10 |
@@ -4495,4 +4503,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3826** |
+| **Total** | **3834** |

@@ -35,18 +35,25 @@
 -- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
 --   auctionGather            0.0           -> 0      the grouped capture set, memoized
 --   auctionGatherPriced    208.0           -> 220    one provider's sub-map and the outer map
+-- moneyFlush and goldMoneyFlush (scenario 10, LH-17, 2026-12-28), one repair coalesced into its row, without
+-- and with the gold record's write hook: the same 3256.0 on both clients, so the tally adds nothing once
+-- the day's cell exists; the ceiling is that plus 5%.
+--   moneyFlush            3256.0           -> 3420   the flush, the claim search and the amended row
+--   goldMoneyFlush        3256.0           -> 3420   the same and the day's and the session's tally
 -- Every one scans nothing: the ScanContainers counter now stays wrapped to the end of the run, so a
 -- 0 pin is a real reading rather than an unwrapped counter.
 local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                        reconcileCleanBags = 124000, repUnchanged = 0,
                        lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
                        tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
-                       farmGain = 368, auctionGather = 0, auctionGatherPriced = 220 }
+                       farmGain = 368, auctionGather = 0, auctionGatherPriced = 220,
+                       moneyFlush = 3420, goldMoneyFlush = 3420 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                          reconcileCleanBags = 1, repUnchanged = 0,
                          lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,
                          tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0,
-                         auctionGather = 0, auctionGatherPriced = 0 }
+                         auctionGather = 0, auctionGatherPriced = 0,
+                         moneyFlush = 0, goldMoneyFlush = 0 }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -295,6 +302,32 @@ do
   mocks.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 1234 end } } }
   measure("auctionGatherPriced", 1000, function() AP:GatherAll(link, 2589) end)
   mocks.Auctionator = savedAuctionator
+end
+
+-- Scenario 10 (#60, LH-17): one repair through the write path, its hook's stamp and PLAYER_MONEY's dirty
+-- bit to the coalesced gold row, first with the gold record's write hook off (what the path cost before
+-- it) and then on: the difference is GoldStore:OnWrite's, the day's tally and the session's.
+do
+  local g, savedMoney = NS.db.global, mocks.__money
+  local savedHistory, savedGold = g.history, g.goldDaily
+  local stamp = { kinds = { GOLD = true }, dirs = { OUT = true } }
+  mocks.__money, g.history, g.goldDaily = 1000000000, {}, {}
+  NS.Reconciler:LoginScan()
+  g.goldDaily = {}   -- the login's own reading of the new purse
+  local function flush()
+    mocks.__money = mocks.__money - 25
+    NS.Attribution:StampOut("REPAIR", stamp)
+    NS.Reconciler:MarkDirty("money"); NS.Reconciler:Flush()
+  end
+  local hooked = NS.GoldStore._hook ~= nil
+  NS.GoldStore:Disable()
+  measure("moneyFlush", 500, flush)
+  local tallied = next(g.goldDaily)
+  NS.GoldStore:Enable()
+  measure("goldMoneyFlush", 500, flush)
+  check("harness: the flush wrote a gold row, tallied with the hook on alone",
+    hooked and #g.history > 0 and tallied == nil and next(g.goldDaily) ~= nil)
+  mocks.__money, g.history, g.goldDaily = savedMoney, savedHistory, savedGold
 end
 
 local function gate(r)

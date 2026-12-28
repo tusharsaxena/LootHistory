@@ -4,10 +4,10 @@ local GM = NS.GoldModel
 
 -- The gold figures (issue #60, spec 7.3): balances, the change over a period, profit, the sources
 -- behind it and one point per day. Pure over a source table, so all of it is pinned headless
--- (tests/test_gold_model.lua): `src = { daily, gold, since, holdings, session, now, reset, weekStart, zero }`,
+-- (tests/test_gold_model.lua): `src = { daily, gold, since, holdings, session, now, reset, weekStart, zero, opening }`,
 -- the rollup's day table, the gold record's (modules/GoldStore.lua), its first day, the holdings,
 -- the session record, the clock, the seconds to the weekly reset, where a week starts and the warband's
--- doubtful zeros (GoldStore's `goldZero`). Amounts are
+-- doubtful zeros (GoldStore's `goldZero`), and what a record that began today opened with. Amounts are
 -- copper, days are "YYYY-MM-DD" keys (string order is time order), a nil holder means everyone.
 --
 -- The rules, in full in docs/data-flow.md (How gold figures are worked out):
@@ -111,6 +111,14 @@ local function lastValue(series, day, before)
   return nil
 end
 
+-- A record that began today, a simulation's: the balances it opened with stand as yesterday's closes, so
+-- Today counts what was done since instead of taking the day as the one the record began on.
+local function openBefore(self, opening)
+  local day = Ledger.ShiftDay(self.today, -1)
+  for holder, copper in pairs(opening) do push(self.closes, holder, day, copper) end
+  if self.since and self.since > day then self.since = day end
+end
+
 --- A model over one source table. It keeps what it worked out, so build a new one when the source changed.
 function GM.New(src)
   src = src or {}
@@ -120,6 +128,7 @@ function GM.New(src)
     reset = src.reset, weekStart = src.weekStart, closes = {}, mails = {}, memo = {},
   }, M)
   self.today = Ledger.DayKey(self.now)
+  if src.opening then openBefore(self, src.opening) end
   indexCloses(self)
   return self
 end
@@ -671,7 +680,7 @@ function GM.Live()
   elseif NS.State.testDaily then
     src.gold = NONE                       -- a sample with no gold half of its own never mixes with the player's
   else
-    src.since, src.session, src.zero = GS:Since(), GS:Session(), GS:Zero()
+    src.since, src.session, src.zero, src.opening = GS:Since(), GS:Session(), GS:Zero(), GS:Opening()
   end
   return cached(live, src)
 end

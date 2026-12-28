@@ -295,6 +295,20 @@ test("GoldModel: Live reads the sample and the simulation, Real the saved stores
   end)
 end)
 
+test("GoldModel: a record that began today counts from the balances it opened with", function()
+  -- red under: today taken as the day the record began on, which counts none of it (a simulation, LH-17)
+  local src = { now = F.at("2026-12-28"), since = "2026-12-28", opening = { [A] = 5 * G },
+    daily = { ["2026-12-28"] = { [A] = { g = { c = 4 * G } } } }, holdings = { [A] = { money = 4 * G } },
+    gold = { ["2026-12-28"] = { [A] = { r = { TRAVEL = { o = G } } } } } }
+  local m = GM.New(src)
+  assertEqual(m:Change("today", A).profit, -G)
+  local s = m:Sources("today")
+  assertEqual(#s.rows, 1); assertEqual(s.rows[1].key, "travel"); assertEqual(s.sourceSince, nil)
+  assertEqual(m:Sources("all").sourceSince, nil, "all of it is known")
+  src.opening = nil
+  assertEqual(GM.New(src):Change("today", A).profit, 0, "a saved record's first day counts nothing")
+end)
+
 test("Compat: SecondsUntilWeeklyReset is nil without the API or an answer", function()
   local saved = mocks.C_DateAndTime
   local function with(api) mocks.C_DateAndTime = api; return NS.Compat.SecondsUntilWeeklyReset() end

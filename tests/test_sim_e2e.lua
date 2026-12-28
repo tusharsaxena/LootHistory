@@ -53,6 +53,7 @@ local EXPECT = {
     -- step's purchase on one BUY row, amended inside the ledger's coalesce window (core/Ledger.lua).
     "IN ITEM:236761 x3 VENDOR @me",
     "OUT GOLD x18000 REPAIR @me",
+    "OUT GOLD x1200 TRAVEL @me",   -- the flight from the merchant (#60, LH-17)
     "OUT GOLD x2950 BUY @me",
     "OUT ITEM:236761 x3 SELL @me",
     "OUT ITEM:273796 x1 DECONSTRUCT @me",
@@ -561,7 +562,7 @@ test("SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, soci
   assertEqual(Host.SCENARIO_ITEMS.arrow and Host.SCENARIO_ITEMS.arrow.id, T.forever and ARROW or nil,
     "the arrow is WoW Forever's scenario item alone")
   local vendor = labels("vendor")
-  assertEqual(#defs.vendor.steps, T.forever and 10 or 8, "vendor's steps: " .. vendor)
+  assertEqual(#defs.vendor.steps, T.forever and 11 or 9, "vendor's steps: " .. vendor)
   assertEqual(vendor:find("Merchant: buy arrows", 1, true) ~= nil, T.forever == true, "the buy step")
   assertEqual(vendor:find("Shoot: arrows used up", 1, true) ~= nil, T.forever == true, "the shoot step")
   -- red under: no mail step for the arrows in social (test-sim 2026-12-16 TS-2).
@@ -600,3 +601,17 @@ test("SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MA
     end)
   end)
 end, FOREVER_ONLY)
+
+test("SimScenario: a simulated flight is Travel in the session's gold, and the saved record is left alone", function()
+  local g = NS.db.global
+  local function saved() return H.serialize({ daily = g.goldDaily or {}, session = g.goldSession or {} }) end
+  local before = saved()
+  H.run("vendor", "step", function(rows)
+    find(rows, "OUT GOLD x1200 TRAVEL @me")
+    local out = {}
+    for _, r in ipairs(NS.GoldModel.Live():Sources("today", NS.Util.PlayerKey()).rows) do out[r.key] = r.o end
+    -- red under: no flight step, or a fare read as the repair's
+    assertEqual(out.travel, 1200); assertEqual(out.repairs, 18000)
+  end)
+  assertEqual(saved(), before, "the run wrote the saved gold record")
+end)

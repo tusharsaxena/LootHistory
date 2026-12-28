@@ -59,6 +59,13 @@ function GS:Since()
   return g and g.goldSince or nil
 end
 
+--- The balances a simulation opened with, `{ [holder] = copper }`: its stores hold no day before today.
+--- Nil for the saved record.
+function GS:Opening()
+  local S = sim()
+  return S and S.goldSession and S.goldSession.start or nil
+end
+
 --- What is known of the warband's old zeros (`goldZero`, set by the v26 step), nil during a simulation,
 --- whose readings are its own.
 function GS:Zero()

@@ -181,6 +181,8 @@ function OPS.craft(recipeSpellID, reagents) return D.Craft("recipe", recipeSpell
 --- Buy back merchant buyback slot `index`: `qty` of `key` for `price` copper (test-sim TS-8).
 function OPS.buyback(index, key, qty, price) return D.Buyback(index, key, qty, price) end
 function OPS.repair(cost) return D.Repair(cost) end
+--- A flight for `cost` copper (#60, LH-17).
+function OPS.taxi(cost) return D.Taxi(cost) end
 function OPS.buy(index, key, qty, price) return D.Buy(index, key, qty, price) end
 function OPS.warbandGold(copper) return D.WarbandGold(copper) end
 function OPS.auctionBuy(key, qty, price) return D.AuctionBuy(key, qty, price) end
@@ -403,6 +405,8 @@ STEPS.vendor = {
     { { "destroy", "cache" } }),
   step("repair", L["Merchant: repair"], { L["hook:RepairAllItems, PLAYER_MONEY"] }, { { "repair", 18000 } }),
   step("close", L["Merchant: close"], { L["PLAYER_INTERACTION_MANAGER_FRAME_HIDE (Merchant)"] }, { { "close", "Merchant" } }),
+  -- The fare (#60, LH-17): Travel beside the repair's Repairs in Gold: Income & Expenses.
+  step("flight", L["Flight: take off"], { L["hook:TakeTaxiNode, then PLAYER_MONEY"] }, { { "taxi", 1200 } }),
   step("disenchant", L["Disenchant: %s"]:format(World.ITEMS.trinket.name),
     { L["UNIT_SPELLCAST_SUCCEEDED (Disenchant), LOOT_OPENED (Item GUID)"],
       L["The materials' CHAT_MSG_LOOT line, the item leaving the bags"] },
