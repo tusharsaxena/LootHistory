@@ -61,9 +61,25 @@ function R.AddLoot(loots, at, from, zone, subzone, within)
   return loots
 end
 
+local function named(zone) return zone ~= nil and zone ~= "" end
+
+-- The zone most of `loots` from the `first` on were in, the latest of equals; nil with none read.
+local function homeZone(loots, first)
+  local n, home = {}, nil
+  for i = first, #loots do
+    local zone = loots[i].zone
+    if named(zone) then
+      n[zone] = (n[zone] or 0) + 1
+      if home == nil or n[zone] >= n[home] then home = zone end
+    end
+  end
+  return home
+end
+
 --- Whether `loots` start a session: at least `need` of them within `within` minutes of the newest.
---- Answers { from, zone, subzone, n, sec } (dated from the first of them and in its place, `n` loots
---- over `sec` seconds), else nil.
+--- Answers { from, zone, subzone, n, sec, home } (dated from the first of them and in its place, `n` loots
+--- over `sec` seconds, most of them in the zone `home`), else nil. Their zones need not be the same: along a
+--- border a start takes no longer than elsewhere.
 function R.StartFrom(loots, need, within)
   local newest = loots[#loots]
   if not newest then return nil end
@@ -71,7 +87,8 @@ function R.StartFrom(loots, need, within)
   while newest.t - loots[i].t > within * 60 do i = i + 1 end
   local n, first = #loots - i + 1, loots[i]
   if n < need then return nil end
-  return { from = first.from, zone = first.zone, subzone = first.subzone, n = n, sec = newest.t - first.t }
+  return { from = first.from, zone = first.zone, subzone = first.subzone, n = n, sec = newest.t - first.t,
+           home = homeZone(loots, i) }
 end
 
 -- ── the end ──────────────────────────────────────────────────────────────────────────────────
@@ -91,8 +108,6 @@ function R.Keeps(s, reason, shortestMin)
   if not R.IsAuto(s) or s.auto ~= "loot" or reason == "manual" then return true end
   return s.activeSec >= (shortestMin or 0) * 60
 end
-
-local function named(zone) return zone ~= nil and zone ~= "" end
 
 --- Whether a loot in `zone` counts toward a new session there (R.CountAway): an open-world automatic
 --- session, a zone other than its own (`lootZone`), outside an instance, with the setting `on`. An

@@ -28,8 +28,8 @@ local C = NS.Constants
 --                  counts, Shortest automatic session kept at every finish.
 --   quiet          Stop and a finish by hand keep this place (FarmAutoRules.PlaceKey) from starting one
 --                  until a settled read finds the player elsewhere, or a start by hand.
---   where not      a rest area and any instance empty the buffer. With New session in each zone on, a loot in
---                  another zone than the last starts the count over.
+--   where not      a rest area and any instance empty the buffer. Another zone does not: loots on both sides
+--                  of a border start a session together, which belongs where most of them were.
 --
 -- FA:Announce is the one seam for what the player is told.
 
@@ -40,8 +40,6 @@ local function opts() return NS.Farm.AutoOpts() end
 local function debug(fmt, ...)
   if NS.State.debug and NS.Debug then NS.Debug("Farm", fmt, ...) end
 end
-
-local function named(zone) return zone ~= nil and zone ~= "" end
 
 --- Forget everything held.
 function FA:Clear()
@@ -162,19 +160,7 @@ local function openedAt(source, now)
   return now
 end
 
--- New session in each zone: a loot in another zone than the last drops what was held elsewhere.
-local function startOver(zone)
-  local last = loots[#loots]
-  if not (opts().split and last and named(zone) and named(last.zone) and last.zone ~= zone) then return end
-  loots = {}
-  local here = {}
-  for _, e in ipairs(events) do
-    if e.zone == zone then here[#here + 1] = e end
-  end
-  events = here
-end
-
-local function start(self, st, zone)
+local function start(self, st)
   local held = {}
   for _, e in ipairs(events) do
     if e.t >= st.from then held[#held + 1] = e end
@@ -190,7 +176,7 @@ local function start(self, st, zone)
   self:Clear()
   if not s then return end
   NS.Farm:Replay(s, held)
-  if named(zone) then s.lootZone = zone end
+  s.lootZone = st.home or s.lootZone
   debug("auto start #%s: %d loots in %d s, %d events replayed", tostring(s.id), st.n, st.sec, #held)
   self:Announce("start", s, info)
 end
@@ -210,14 +196,13 @@ function FA:Feed(g, now)
   if not self:Listening() then return end
   local zone, subzone = NS.Compat.Zone()
   local loot = FA.IsLoot(g)
-  if loot then startOver(zone) end
   hold({ k = "gain", g = copyGain(g) }, now, zone, subzone)
   if not loot then return end
   local o = opts()
   R.AddLoot(loots, now, openedAt(g.source, now), zone, subzone, o.within)
   prune(now)
   local st = R.StartFrom(loots, o.loots, o.within)
-  if st then start(self, st, zone) end
+  if st then start(self, st) end
 end
 
 -- GAIN is sent only from inside GainFeed:Send's gainSend bracket, as modules/Farm.lua's own receiver is.

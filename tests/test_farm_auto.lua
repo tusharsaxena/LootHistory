@@ -440,7 +440,8 @@ test("Farm auto: what is older than the first loot left in the window goes", fun
   end)
 end)
 
-test("Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on", function()
+test("Farm auto: a loot in another zone counts toward a start, with New session in each zone on or off", function()
+  -- red under: the count starting over at every step across a zone border, so nothing starts there.
   for _, split in ipairs({ true, false }) do
     world(function()
       set("split", split)
@@ -450,17 +451,9 @@ test("Farm auto: with New session in each zone on, a loot elsewhere starts the c
       killWindow(5)
       loot(T0 + 60); loot(T0 + 120)
       local s = F:Active()
-      if split then
-        assertNil(s, "one loot in Felwood, two in Winterspring")
-        loot(T0 + 180)
-        s = F:Active()
-        assertEqual(s.startedAt, T0 + 58, "from its window there"); assertEqual(s.zone, "Winterspring")
-        assertEqual(table.concat(s.zoneOrder, ","), "Winterspring")
-      else
-        assertEqual(table.concat(s.zoneOrder, ","), "Felwood,Winterspring")
-        assertEqual(s.startedAt, T0); assertEqual(s.zone, "Winterspring")
-        assertEqual(s.zoneSec.Felwood, 58); assertEqual(s.lootZone, "Winterspring")
-      end
+      assertEqual(table.concat(s.zoneOrder, ","), "Felwood,Winterspring")
+      assertEqual(s.startedAt, T0); assertEqual(s.zone, "Winterspring"); assertEqual(s.items[LINEN].qty, 6)
+      assertEqual(s.zoneSec.Felwood, 58); assertEqual(s.lootZone, "Winterspring", "two of the three")
     end)
   end
 end)
@@ -869,6 +862,18 @@ test("Farm auto: the third loot in a row in another zone splits it once; travel 
       assertNil(FA:Quiet())
     end)
   end
+end)
+
+test("Farm auto: a start on a zone border belongs where most of its loots were, and goes on there", function()
+  -- red under: the last loot's zone, which three more loots at home would then end as too short to save.
+  world(function(said)
+    loot(T0); loot(T0 + 30)
+    place.zone = "Winterspring"; loot(T0 + 60)
+    local s = F:Active()
+    assertEqual(s.lootZone, "Felwood")
+    travel("Felwood"); loot(T0 + 90); loot(T0 + 120); loot(T0 + 150)
+    assertTrue(F:Active() == s); assertEqual(#saved(), 0); assertEqual(#said, 1, "the start alone")
+  end)
 end)
 
 test("Farm auto: farming across a zone border stays one session", function()

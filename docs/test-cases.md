@@ -3332,7 +3332,7 @@ Total.
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
 
-### test_farm_auto_rules.lua (26)
+### test_farm_auto_rules.lua (27)
 
 - FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
 - FarmAuto start: gains in one second are one loot; the third loot starts, backdated
@@ -3340,6 +3340,7 @@ Total.
 - FarmAuto start: a loot before the last one, the clock set back, is the first again
 - FarmAuto start: one loot is enough when one is asked for
 - FarmAuto start: the session dates from the window's opening, the earliest of one second's gains
+- FarmAuto start: its zone is the one most of its loots were in, the latest of equals
 - FarmAuto start: a shorter window set later counts only the loots still inside it
 - FarmModel LastActivity: the last gain, the clock's start, or the open pause
 - FarmModel Close: the open-only fields of an automatic session go, its record stays
@@ -3361,7 +3362,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (58)
+### test_farm_auto.lua (59)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3381,7 +3382,7 @@ Total.
 - Farm auto: gains the full buffer let go are not in the session, which is dated from the oldest left
 - Farm auto: a clock set back starts the count over
 - Farm auto: what is older than the first loot left in the window goes
-- Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on
+- Farm auto: a loot in another zone counts toward a start, with New session in each zone on or off
 - Farm auto: an unread zone neither starts the count over nor stops a start
 - Farm auto: a stand-down and a simulation drop what was held; the watcher comes back empty
 - Farm auto: entering a ticked instance starts a session at once, and nothing asks
@@ -3404,6 +3405,7 @@ Total.
 - Farm auto: End after idle at 0 never ends it
 - Farm auto: End after idle never cuts the five minutes to come back to an instance short
 - Farm auto: the third loot in a row in another zone splits it once; travel alone does not
+- Farm auto: a start on a zone border belongs where most of its loots were, and goes on there
 - Farm auto: farming across a zone border stays one session
 - Farm auto: a window and its lines are one loot of the three, and another zone starts the count over
 - Farm auto: the count toward a split outlasts a reload
@@ -4588,8 +4590,8 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
-| test_farm_auto_rules.lua | 26 |
-| test_farm_auto.lua | 58 |
+| test_farm_auto_rules.lua | 27 |
+| test_farm_auto.lua | 59 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 46 |
@@ -4634,4 +4636,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3953** |
+| **Total** | **3955** |

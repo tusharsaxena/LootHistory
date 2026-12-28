@@ -70,6 +70,18 @@ test("FarmAuto start: the session dates from the window's opening, the earliest 
   assertEqual(st.subzone, "Jadefire Glen")
 end)
 
+test("FarmAuto start: its zone is the one most of its loots were in, the latest of equals", function()
+  local function home(...)
+    local l = {}
+    for i, zone in ipairs({ ... }) do R.AddLoot(l, T0 + i, T0 + i, zone, "", 5) end
+    return R.StartFrom(l, 1, 5).home
+  end
+  assertEqual(home("Felwood", "Felwood", "Winterspring"), "Felwood")
+  assertEqual(home("Felwood", "Winterspring", "Felwood"), "Felwood")
+  assertEqual(home("Felwood", "Winterspring"), "Winterspring")
+  assertEqual(home("Felwood", "", ""), "Felwood", "an unread zone is no zone"); assertNil(home("", ""))
+end)
+
 test("FarmAuto start: a shorter window set later counts only the loots still inside it", function()
   -- red under: a start on loots kept under the old, longer setting.
   local l = loots({ 0, 250, 290 }, 5)

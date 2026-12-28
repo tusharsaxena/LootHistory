@@ -195,8 +195,9 @@ session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRul
   loot, but the Kills tab shows no XP for the kills before the start.
 - **Where not.** A rest area (`Compat.IsResting`) and any instance start nothing by loot and empty what
   was held, and so do a session started by hand, a stand-down and a simulation (its own
-  [two steps](#automatic-sessions-in-the-simulator) aside). With **New session in
-  each zone** on, a loot in another zone than the last starts the count over.
+  [two steps](#automatic-sessions-in-the-simulator) aside). Another zone
+  stops nothing: loots on both sides of a border count together, and the session belongs (`lootZone`) to the
+  zone most of them were in, the latest of equals.
 - **Whose it is.** The session carries `auto`, `autoN` and `autoSec` ([schema.md](schema.md#the-farm-store)).
   Pausing or resuming it by hand, or turning automatic sessions off while it is open, makes it the
   player's (`owned`): it stays open and no rule ends, splits or drops it from then on.

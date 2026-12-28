@@ -4613,7 +4613,8 @@ Result:
 **FARM-80. A new zone splits it (LH#61).** Client: both. During an automatic session of 5 minutes or
 more, travel to another zone → nothing happens until you loot there. Loot twice → still the old session. Loot
 a third time → the old session is saved and a new one holds that third loot; the first two are in the old one.
-Farm back and forth across a zone border, never three in a row in the other zone → one session, and no chat line. Then
+Farm back and forth across a zone border, never three in a row in the other zone → one session, and no chat line.
+With no session open, loot three times within 5 minutes there, on both sides → one starts. Then
 go AFK for a minute in a session, come back and loot three in another zone → in the old session's summary the
 active minutes fit between its start and end. Fail: a split on travel alone or on the first loot, or more
 active time than that.
