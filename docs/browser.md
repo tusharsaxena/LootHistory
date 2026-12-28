@@ -412,6 +412,10 @@ The [Timeline](#timeline-tab) still charts gold beside everything else, one line
 **With recording off** the pages show no zeros. `GT.Off()` answers the sentence for **Track holdings and
 losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and Export says it in chat.
 
+**On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
+account's gold as its text, every character and the eight periods in its tooltip, a left click for Summary
+and a right click for the settings. It reads the saved record, so test mode and a simulation do not show on it.
+
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does
 nothing on another tab or in a closed or folded window. `B:ShowGold(child, holder)` opens a page from

@@ -1733,6 +1733,22 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
+### test_gold_broker.lua (13)
+
+- gold broker: a data source of its own, Off until the addon stands up
+- gold broker: it is never given to LibDBIcon
+- gold broker: the text is the account's gold, this character's, or that and the session
+- gold broker: a session's loss is red, and no change shows the gold alone
+- gold broker: a refresh with the same figures writes nothing
+- gold broker: a burst of holdings messages is one refresh
+- gold broker: recording off reads Off and the tooltip says why
+- gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
+- gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
+- gold broker tooltip: seventeen characters are fifteen lines and '+2 more'
+- gold broker tooltip: it draws every line
+- gold broker: left-click opens Gold: Summary, right-click the gold settings
+- gold broker: stood down it reads Off, listens to nothing, and a click says one line
+
 ### test_launcher_skin_entry.lua (2)
 
 - launcher descriptor passes openSkinPicker, which runs the skin verb
@@ -4299,6 +4315,7 @@ Total.
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 23 |
+| test_gold_broker.lua | 13 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 21 |
 | test_slash.lua | 50 |
@@ -4403,4 +4420,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3742** |
+| **Total** | **3755** |

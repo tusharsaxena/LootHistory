@@ -81,6 +81,7 @@ and `tests/test_perf.lua` drives the `perf` hold through the harness.
 | The Reconciler's two private bus targets (the `SettingsChanged` listener and the sixteen capture events, fourteen on WoW Forever) and its held flush state | `Reconciler:Disable`, from `NS.StandDown` |
 | The Holdings tab's private bus target (`HOLDINGS_CHANGED`) | `HoldingsTab:Disable`, from `NS.StandDown` |
 | The Gold tab's private bus target (`HOLDINGS_CHANGED`, `HISTORY_CHANGED`, `SETTINGS_CHANGED`, #60) | `GoldTab:Disable`, from `NS.StandDown` |
+| The gold data source's private bus target (`HOLDINGS_CHANGED`, `SETTINGS_CHANGED`, #60). Its LibDataBroker object stays, made at file load, with the text **Off**; its tooltip is the title and the refusal line, and either click prints that line | `GoldBroker:Disable`, from `NS.StandDown`, right after `GoldTab:Disable` |
 | The Timeline tab's private bus target (`HOLDINGS_CHANGED` and `RECORD_ADDED`, one coalesced repaint) and any tooltip it owns | `Timeline:Disable`, from `NS.StandDown` |
 | The farm reading windows' private bus target (#39: `FARM_CHANGED` and `SETTINGS_CHANGED`, each a coalesced repaint), then `LootHistoryFarmDetails` and `LootHistoryFarmSummary` hidden | `FarmDetails:Disable`, after `FarmPanel:Disable`; `FarmDetails:Hide`, after `FarmPanel:Hide` |
 | The Farm tab's private bus target (#39: `FARM_CHANGED` and `SETTINGS_CHANGED`, one coalesced repaint); the sessions list `LootHistoryFarmSessions` goes with the panel's Hide | `FarmTab:Disable`, after `FarmDetails:Disable` |

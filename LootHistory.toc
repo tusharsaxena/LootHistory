@@ -237,6 +237,10 @@ modules\GoldIncome.lua
 # LOAD-BEARING POSITION: the Gold tab's History page (#60); registers under GoldTab's header and binds NS.GoldTab and
 # NS.GoldModel.LONG_PERIODS at file load, so modules\GoldTab.lua must be above.
 modules\GoldHistory.lua
+# CONVENTIONAL: the gold data source for broker displays (#60). Makes its LibDataBroker object at file load, which
+# binds only that library (libs\, above) and NS.Constants; the gold model, the Gold tab and NS.Browser are reached at
+# call time. Kept beside the Gold pages it opens.
+modules\GoldBroker.lua
 # CONVENTIONAL: the holdings tally (#34). Reads NS.Constants at load (core\, fixed by section
 # order) and NS.Holdings, NS.Compat, NS.Reconciler, NS.Sim and NS.Util at call time; kept beside
 # the Holdings tab because both read the same store.

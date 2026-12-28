@@ -234,6 +234,16 @@ function M:Label(period, long, holder)
   return label
 end
 
+--- A period's name at the head of a row, saying where the record starts when that is inside the period
+--- ("This year, since 6 Oct"); `holder` for one holder's record.
+function M:RowLabel(period, holder)
+  local r = self:Range(period)
+  local since = sinceOf(self, period, r.from, holder)
+  local label = self:Label(period)
+  if since and since <= r.to then return L["%s, since %s"]:format(label, shortDay(since)) end
+  return label
+end
+
 -- ── the change and what is behind it ─────────────────────────────────────────────────────────
 
 -- The value at the end of `day`: what is held now for today, else the last close.

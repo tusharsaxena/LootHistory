@@ -208,6 +208,8 @@ local STAND_DOWN_STEPS = {
   method("Browser", "Disable"), method("Analytics", "Disable"), method("HoldingsTab", "Disable"),
   method("Timeline", "Disable"),
   method("GoldTab", "Disable"),
+  -- The gold data source (#60): its bus target, and its text reads "Off".
+  method("GoldBroker", "Disable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39); the frames go
   -- in the Hide steps below.
   method("FarmPanel", "Disable"), method("FarmDetails", "Disable"), method("FarmTab", "Disable"),
@@ -273,6 +275,8 @@ local STAND_UP_STEPS = {
   method("Browser", "Enable"), method("Analytics", "Enable"), method("HoldingsTab", "Enable"),
   method("Timeline", "Enable"),
   method("GoldTab", "Enable"),
+  -- The gold data source (#60), after the holdings and the gold record it reads.
+  method("GoldBroker", "Enable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39): FARM_CHANGED
   -- and SETTINGS_CHANGED, coalesced.
   method("FarmPanel", "Enable"), method("FarmDetails", "Enable"), method("FarmTab", "Enable"),

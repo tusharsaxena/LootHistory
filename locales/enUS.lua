@@ -187,6 +187,10 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
+-- and the gold data source for broker displays (modules/GoldBroker.lua) --
+--   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
+--   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"
+--   "Left-click: open the Gold tab" / "Right-click: gold settings"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI
