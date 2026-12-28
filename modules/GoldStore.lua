@@ -17,6 +17,7 @@ local GS = NS.GoldStore
 local Ledger = NS.Ledger
 
 local DAY = 86400
+local WARBAND = NS.Constants.WARBAND_HOLDER
 
 -- Session-only: the counter readers cache against, whether this load's record has begun, and whether
 -- this load was a /reload.
@@ -91,7 +92,7 @@ end
 
 local function addToSession(self, holder, reason, dir, qty)
   local s = self:Session()
-  if not s then return end
+  if not s or self._before then return end
   local h = s.r[holder]
   if not h then h = {}; s.r[holder] = h end
   Ledger.AddFlow(h, reason, dir, qty)
@@ -133,7 +134,8 @@ end
 
 --- Start this session's record, or keep the one a /reload carried over. Called at the end of every
 --- finished login scan; the saved record begins once per load, so the scan a stand-up runs leaves it
---- alone. While a simulation runs it is the simulated record that begins, once per simulation.
+--- alone. While a simulation runs it is the simulated record that begins, once per simulation. Answers
+--- true when a new saved record began.
 function GS:BeginSession(now)
   now = now or time()
   local S = sim()
@@ -149,6 +151,18 @@ function GS:BeginSession(now)
   began = true
   self:Touch()
   debug("session %s", kept and "kept over a reload" or "started")
+  return not kept
+end
+
+--- A change of `copper` in `holder`'s gold that came before this session and is only read now (a doubted
+--- warband reading at the login): the session's start takes it in, and what `write` writes is counted for
+--- the day alone.
+function GS:BeforeSession(holder, copper, write)
+  local s = self:Session()
+  if s and s.start[holder] then s.start[holder] = s.start[holder] + copper end
+  self._before = true
+  write()
+  self._before = nil
 end
 
 -- ── forget, prune and the one-time backfill ──────────────────────────────────────────────────
@@ -199,6 +213,26 @@ local function firstCoveredDay(g, rows, today)
   return after < today and after or today
 end
 
+-- Whether the newest stored row of the warband's gold is a withdrawal.
+local function withdrawnLast(rows)
+  local newest
+  for _, r in ipairs(rows) do
+    if NS.Util.RowKind(r) == "GOLD" and NS.Util.RowHolder(r) == WARBAND and r.ts
+      and (not newest or r.ts >= newest.ts) then newest = r end
+  end
+  return newest ~= nil and newest.source == "WARBAND_WITHDRAW" and NS.Util.RowDir(newest) == "OUT"
+end
+
+-- A stored warband balance of 0 may be one of the client's empty first answers, which were stored until
+-- LH-03. Unless a withdrawal emptied the bank it counts as never read, so the next trusted reading is a
+-- baseline and not a gain of the whole balance.
+local function doubtStoredZero(g, rows)
+  local e = g.holdings and g.holdings[WARBAND]
+  if not (e and e.money == 0) or withdrawnLast(rows) then return end
+  e.money = nil
+  if e.scanned then e.scanned.money = nil end
+end
+
 --- The v25 -> v26 step (core/DatabaseMigrations.lua): goldDaily and goldSince rebuilt from the rows
 --- still stored. Reads `g.history` only, never `g.daily`: the warband's Retail tallies there hold large
 --- false swings. Today's mail balances come from the holdings; earlier days have none. Running it
@@ -206,6 +240,7 @@ end
 function GS.Migrate(g)
   local rows, today = g.history or {}, Ledger.DayKey(time())
   g.goldSince = firstCoveredDay(g, rows, today)
+  doubtStoredZero(g, rows)
   local store, used = Ledger.BackfillGold(rows, g.goldSince)
   for holder, e in pairs(g.holdings or {}) do
     local mail = e.escrow and e.escrow.mailMoneyAlt or 0

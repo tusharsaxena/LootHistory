@@ -139,6 +139,24 @@ case("Migrate takes today's mail balances from the holdings", function()
   assertNil(g.goldDaily[TODAY][BETA])
 end)
 
+case("Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank", function()
+  local function run(rows, money)
+    local g = { history = rows, ledgerSince = at(2026, 12, 1),
+      holdings = { [W] = { money = money, scanned = { money = 5, currency = 6 }, meta = { genesis = 1 } } } }
+    NS.GoldStore.Migrate(g)
+    return g.holdings[W]
+  end
+  local lone = run(legacy(1), 0)
+  -- red under: the next real reading booked as income, the whole warband balance as profit
+  assertNil(lone.money); assertNil(lone.scanned.money); assertEqual(lone.scanned.currency, 6, "the rest stays read")
+  local taken = legacy(1)
+  taken[#taken + 1] = gold(W, "OUT", "WARBAND_WITHDRAW", 50, at(2026, 12, 7))
+  assertEqual(run(taken, 0).money, 0); assertEqual(run(taken, 0).scanned.money, 5)
+  taken[#taken + 1] = gold(W, "OUT", "OTHER", 50, at(2026, 12, 8))
+  assertNil(run(taken, 0).money, "only the newest gold row says")
+  assertEqual(run(legacy(1), 900).money, 900, "a balance is a balance")
+end)
+
 -- ── the session ──
 
 local function login(reload, now) GS():NoteEntry(reload); GS():BeginSession(now) end

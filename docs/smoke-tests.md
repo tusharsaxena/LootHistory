@@ -3059,7 +3059,8 @@ type, the elements' example amounts are coins too. Export History: the file stil
 
 **GOLD-2. The warband's gold does not drop to zero by itself.** Client: Retail. With gold in the
 warband bank, log in, wait ten seconds, open Holdings, then `/reload` twice. **Expected:** the Warband
-keeps its real amount each time and an All Data export gains no Warband gold row. Withdraw all of it at a
+keeps its real amount each time, an All Data export gains no Warband gold row, and Gold: Summary shows no
+Session change for the Warband bank. Withdraw all of it at a
 banker: it reads 0 at once. Result:
 
 **GOLD-3. A flight is Travel.** Client: both. Take a flight that costs money, then `/lh holdings gold`

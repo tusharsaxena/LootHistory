@@ -480,7 +480,7 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
-### test_gold_store.lua (21)
+### test_gold_store.lua (22)
 
 - GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
 - GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
@@ -489,6 +489,7 @@ Total.
 - GoldStore: Migrate keeps the ledger's first day when the rows reach back to it
 - GoldStore: Migrate starts today with no ledger, no gold row, or a first row from today
 - GoldStore: Migrate takes today's mail balances from the holdings
+- GoldStore: Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank
 - GoldStore: a login starts a session with every holder's held gold, a reload keeps it
 - GoldStore: another character's record is replaced, on a reload too
 - GoldStore: before the login scan ends there is no session, and rows do not count in the last one
@@ -1097,7 +1098,7 @@ Total.
 - Reconciler: a claim waits out combat, so one loot is one row
 - Reconciler: WriteRows asks ReasonFor exactly once per net key
 
-### test_reconciler_rows.lua (51)
+### test_reconciler_rows.lua (54)
 
 - Reconciler: bag to bank deposit writes one MOVE and no gain or loss
 - Reconciler: equipping and unequipping writes no row, and no gain or loss (the owner, 2026-11-27)
@@ -1150,6 +1151,9 @@ Total.
 - Reconciler: a withdrawal whose warband half lands first is still one pair
 - Reconciler: with no warband gold stored, a lone 0 is no baseline
 - Reconciler: the skipped 0 arms one re-read, and ResetState puts it out
+- Reconciler: what changed behind a doubted login 0 is untracked and no part of the session
+- Reconciler: a doubted login 0 that proves real is untracked too, and a login with none stored starts at the read
+- Reconciler: over a reload the session goes on, so a doubted 0 leaves its start alone
 
 ### test_escrow.lua (25)
 
@@ -4282,7 +4286,7 @@ Total.
 | test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
-| test_gold_store.lua | 21 |
+| test_gold_store.lua | 22 |
 | test_gold_model.lua | 19 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
@@ -4302,7 +4306,7 @@ Total.
 | test_farm_model.lua | 37 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
-| test_reconciler_rows.lua | 51 |
+| test_reconciler_rows.lua | 54 |
 | test_escrow.lua | 25 |
 | test_database.lua | 92 |
 | test_stats.lua | 32 |
@@ -4426,4 +4430,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3761** |
+| **Total** | **3765** |

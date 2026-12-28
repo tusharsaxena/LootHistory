@@ -56,7 +56,7 @@ local function reset()
   r.claims, r.recent, r.reasonMemo = {}, {}, {}
   r._pending, r._recheck = nil, nil                       -- a stale fuse from another case never suppresses scheduling
   r._readyCheck, r._bankOpenAt = nil, nil
-  r._warbandCheck, r._warbandZeroAt, r._warbandDoubt = nil, nil, nil
+  r._warbandCheck, r._warbandZeroAt, r._warbandDoubt, r._warbandLogin = nil, nil, nil, nil
   r.pendingCur, r.curGain, r.curLoss, r.pendingTransfer, r.loginPending = {}, {}, {}, nil, nil
   r._enabled = true
   NS.State.outContext, NS.State.lootContext = nil, nil
@@ -1067,4 +1067,66 @@ case("Reconciler: the skipped 0 arms one re-read, and ResetState puts it out", f
   end)
   NS.After = after
   if not ok then error(err, 0) end
+end, T.RETAIL_ONLY)
+
+-- `body(GS)` after a login whose warband gold read 0 over `held`, with the gold record's hook on.
+-- `reload` keeps the session a login began before it.
+local function doubtedLogin(held, body, reload)
+  local GS, g = NS.GoldStore, NS.db.global
+  local saved, had = { g.goldDaily, g.goldSession }, GS._hook
+  reset()
+  stored(ME, 0); stored(WARBAND, held)
+  if held == nil then NS.Holdings:Get(WARBAND).scanned.money = nil end
+  g.goldDaily, g.goldSession = {}, nil
+  GS:Enable()
+  local ok, err = pcall(function()
+    GS:NoteEntry(false)
+    if reload then GS:BeginSession(1); GS:NoteEntry(true) end
+    R():LoginScan()
+    body(GS)
+  end)
+  if not had then GS:Disable() end
+  g.goldDaily, g.goldSession = saved[1], saved[2]
+  GS:NoteEntry(false)
+  if not ok then error(err, 0) end
+end
+
+-- The warband's gold reads `copper` now; a gain with no claim waits CLAIM_WAIT for its chat line.
+local function warbandReads(copper)
+  m.__warbandMoney = copper; flushMoney()
+  m.__now = m.__now + 2; flushMoney()
+end
+
+case("Reconciler: what changed behind a doubted login 0 is untracked and no part of the session", function()
+  doubtedLogin(50, function(GS)
+    assertEqual(#H(), 0); assertEqual(GS:Session().start[WARBAND], 50)
+    warbandReads(70)
+    -- red under: OTHER, and 20 of session profit for what another computer put in
+    assertEqual(#H(), 1); assertEqual(H()[1].source, "UNTRACKED"); assertEqual(H()[1].quantity, 20)
+    assertEqual(GS:Session().start[WARBAND], 70); assertEqual(GS:Session().r[WARBAND], nil)
+    assertEqual(NS.db.global.goldDaily[NS.Ledger.DayKey(5000)][WARBAND].r.UNTRACKED.i, 20, "the day counts it")
+    warbandReads(75)
+    assertEqual(#H(), 2, "the next change is its own again")
+    assertEqual(GS:Session().start[WARBAND], 70)
+  end)
+end, T.RETAIL_ONLY)
+
+case("Reconciler: a doubted login 0 that proves real is untracked too, and a login with none stored starts at the read", function()
+  doubtedLogin(50, function(GS)
+    m.__now = m.__now + 5; flushMoney()
+    assertEqual(H()[1].source, "UNTRACKED"); assertEqual(H()[1].dir, "OUT")
+    assertEqual(GS:Session().start[WARBAND], 0)
+  end)
+  doubtedLogin(nil, function(GS)
+    warbandReads(1000)
+    assertEqual(#H(), 0, "the first reading is the baseline"); assertEqual(GS:Session().start[WARBAND], nil)
+  end)
+end, T.RETAIL_ONLY)
+
+case("Reconciler: over a reload the session goes on, so a doubted 0 leaves its start alone", function()
+  doubtedLogin(50, function(GS)
+    warbandReads(70)
+    assertEqual(H()[1].source, "UNTRACKED"); assertEqual(GS:Session().start[WARBAND], 50)
+    assertEqual(GS:Session().r[WARBAND].UNTRACKED.i, 20)
+  end, true)
 end, T.RETAIL_ONLY)

@@ -352,8 +352,10 @@ local function readWarbandMoney(self, snap, me)
   self._warbandDoubt = nil
   local v = NS.Scanner.ReadWarbandMoney()
   if not v then return end
-  if self:TrustWarbandMoney(v, snap[me] and snap[me].money, me) then snapFor(snap, WARBAND).money = v
-  else self._warbandDoubt = true end
+  if self:TrustWarbandMoney(v, snap[me] and snap[me].money, me) then snapFor(snap, WARBAND).money = v; return end
+  self._warbandDoubt = true
+  -- A login's reading, waiting: its change is that login's, whenever it is read (writeNet).
+  if self.forceReason then self._warbandLogin = self._warbandLogin or "login" end
 end
 
 function R:Scan(me)
@@ -757,15 +759,28 @@ local function feedDiff(holder, me, key, dlt, reason, clock, force)
   GainFeed:FromDiff(key, dlt, reason, clock, kind == "ITEM" and linkFor(holder, id) or nil)
 end
 
+-- The warband's gold when its login reading was doubted (`_warbandLogin`): the change behind it came
+-- before this login, so it is UNTRACKED as the rest of the login's is, and a session that began at that
+-- login (`"session"`) takes it into its start.
+local function writeLateWarband(self, dlt, now)
+  local GS, dir = NS.GoldStore, dlt > 0 and "IN" or "OUT"
+  local function write() self:Write(WARBAND, "g", dir, C.SourceType.UNTRACKED, math.abs(dlt), now) end
+  if GS and self._warbandLogin == "session" then GS:BeforeSession(WARBAND, dlt, write) else write() end
+end
+
 local function writeNet(self, plan, now, clock)
   local me = NS.Util.PlayerKey()
   local force = (self.forceReason or self.drift) and true or false
   for holder, net in pairs(plan.net) do
     for key, dlt in pairs(net) do
-      local dir = dlt > 0 and "IN" or "OUT"
-      local reason = self:ReasonFor(holder, key, dir, clock)
-      if GainFeed.on then feedDiff(holder, me, key, dlt, reason, clock, force) end
-      self:Write(holder, key, dir, reason, math.abs(dlt), now)
+      if self._warbandLogin and holder == WARBAND and key == "g" then
+        writeLateWarband(self, dlt, now)
+      else
+        local dir = dlt > 0 and "IN" or "OUT"
+        local reason = self:ReasonFor(holder, key, dir, clock)
+        if GainFeed.on then feedDiff(holder, me, key, dlt, reason, clock, force) end
+        self:Write(holder, key, dir, reason, math.abs(dlt), now)
+      end
     end
   end
 end
@@ -838,6 +853,7 @@ local function flushBody(self)
   if ext then for _, step in ipairs(ext) do step(self, plan, me, clock, now) end end
   local changed = applySnap(snap, now)
   self:WriteRows(plan, now, clock)
+  if snap[WARBAND] and snap[WARBAND].money then self._warbandLogin = nil end
   clearReadDirty(self)
   if not self.silent then settleGenesis(snap, now) end
   local e = NS.Holdings:Get(me)
@@ -957,7 +973,8 @@ function R:LoginScan()
   self.silent, self.forceReason = nil, nil
   self:MarkLoginGenesis()
   -- After the scan, so what changed while the character was offline is no part of the session (#60).
-  if NS.GoldStore then NS.GoldStore:BeginSession(time()) end
+  local began = NS.GoldStore and NS.GoldStore:BeginSession(time())
+  if began and self._warbandLogin then self._warbandLogin = "session" end
 end
 
 -- The sixteen capture rows (core/Dispatch.lua) on the private `__ev` target, appended at FILE LOAD
@@ -1019,7 +1036,7 @@ function R:ResetState()
   NS.CancelDeferral(self._recheck)
   NS.CancelDeferral(self._readyCheck)
   NS.CancelDeferral(self._warbandCheck)
-  self._warbandCheck, self._warbandZeroAt, self._warbandDoubt = nil, nil, nil
+  self._warbandCheck, self._warbandZeroAt, self._warbandDoubt, self._warbandLogin = nil, nil, nil, nil
   self.dirty, self.readable = {}, {}
   self.deferred, self._pending, self.driftPending = nil, nil, nil
   self._deferredAt = nil
