@@ -11,7 +11,9 @@ if not lib then return end
 -- Core is guaranteed present here: Perf.lua refuses to register without it, so reaching this line
 -- at all means the lookup above already succeeded on a Core-backed probe.
 local core = LibStub("LibKa0s-Core-1.0", true)
-local PANEL_MINOR = 15
+local PANEL_MINOR = 16
+-- Minor 16 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the panel takes
+-- the player's Tool window scale at its build and on each show, its center where it is at scale 1.
 -- Minor 15 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
 -- panel shows and hides through LibKa0s-Widgets-1.0's fader for its owner (`addonName`, else `name`),
 -- and IsPanelShown reads the logical state; resolved at call time, a Widgets without it plainly.
@@ -245,6 +247,12 @@ function lib.__AttachPanel(P, d, tr, runCommand)
     })
   end
 
+  --- The owner's Tool window scale on the panel (minor 16), or 1 over a Widgets without it.
+  local function toolScale()
+    local W = LibStub("LibKa0s-Widgets-1.0", true)
+    return W and type(W.ApplyToolScale) == "function" and W.ApplyToolScale(frame, owner) or 1
+  end
+
   --- The header's close (and settings, minor 14): a host's `decorate` first, else HeaderButtons,
   --- else Core's close alone. See the note at EnsureFrame's call for the folder name's role.
   local function buildHeader()
@@ -291,7 +299,7 @@ function lib.__AttachPanel(P, d, tr, runCommand)
     local width = ROW_W + PAD * 2
     frame = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
     frame:SetSize(width, height)
-    frame:SetPoint("CENTER", -320, 0)
+    frame:SetPoint("CENTER", -320 / toolScale(), 0)   -- scaled before it is placed
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:HookScript("OnShow", raisePopups)
@@ -376,6 +384,7 @@ function lib.__AttachPanel(P, d, tr, runCommand)
     local f = EnsureFrame()
     if not f then return end
     P.RefreshPanel()
+    toolScale()
     local W = fader()
     if W then W.FadeShow(f, owner) else f:Show() end
   end

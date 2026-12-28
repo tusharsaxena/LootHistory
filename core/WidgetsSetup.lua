@@ -507,7 +507,8 @@ end
 --
 -- standalone-windows *Fading in and out*: every window this addon builds fades in on show and out
 -- on hide, through the library's one fader, at the profile's General > Window settings
--- (`settings.windowFade`: fade, fadeIn, fadeOut; options-ui-§24). Every show and every hide of a
+-- (`settings.windowFade`: fade, fadeIn, fadeOut; options-ui-§24; `toolScale` beside them is the size of the
+-- library's own windows, LibKa0s#167, which the library reads from the same table). Every show and every hide of a
 -- routed window goes through these seams, never a bare frame:Show() (a plain Show during a fade-out
 -- is invisible to the fader, which then still hides the frame), and a toggle reads NS.FadeShown,
 -- the LOGICAL state: false from the moment a fade-out starts, so a second press reverses it (C5).

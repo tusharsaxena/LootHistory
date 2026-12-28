@@ -212,7 +212,7 @@ if not lib then
     BorderGroup    = function() return {} end,
     BarGroup       = function() return {} end,
     -- The Window tab's fade rows (LibKa0s v1.134.0, OptionsAppearance minor 9; options-ui-§24): a
-    -- composer like the four above, so it answers no rows here. The three stored values still exist
+    -- composer like the four above, so it answers no rows here. The four stored values still exist
     -- (defaults/Profile.lua's settings.windowFade), and without the library nothing fades.
     FadeRows       = function() return {} end,
 

@@ -43,6 +43,8 @@ local LIB_FILES = {
   "libs/LibKa0s/Lifecycle.lua",
   -- New in v1.137.0: LibKa0s-Stepper-1.0 (Stepper 1), the frame stepper and idle runner (LibKa0s#149).
   "libs/LibKa0s/Stepper.lua",
+  -- New in v1.148.0: Stepper.Index (StepperIndex 1, SearchMaster#19). Nothing here indexes through it.
+  "libs/LibKa0s/StepperIndex.lua",
   -- New in v1.55.0, in XML order: LibKa0s-Bus-1.0 (core/Constants.lua takes its `Catalog`) and
   -- LibKa0s-Schema-1.0 (settings/Schema.lua's runtime).
   "libs/LibKa0s/Bus.lua",
@@ -96,6 +98,8 @@ local LIB_FILES = {
   -- New in v1.84.0: LibKa0s-Charts-1.0 (Charts 1, ChartsRender 1), the Insights chart renderers.
   "libs/LibKa0s/Charts.lua",
   "libs/LibKa0s/ChartsRender.lua",
+  -- New in v1.148.0: ctx:renderHeatmap (ChartsHeatmap 1, LibKa0s#169).
+  "libs/LibKa0s/ChartsHeatmap.lua",
   "libs/LibKa0s/Media.lua",
   -- New in v1.74.0: the generated icon catalog, a second file of LibKa0s-Media-1.0 (key 5.1).
   "libs/LibKa0s/MediaIcons.lua",
@@ -160,6 +164,10 @@ local LIB_FILES = {
   -- (WidgetsVirtualBand 1, LibKa0s#162), in XML order.
   "libs/LibKa0s/WidgetsReorderPool.lua",
   "libs/LibKa0s/WidgetsVirtualBand.lua",
+  -- New in v1.148.0: the export windows' mode strip (WidgetsMarker 1, LibKa0s#171) and the library windows'
+  -- one scale (WidgetsToolScale 1, LibKa0s#167).
+  "libs/LibKa0s/WidgetsMarker.lua",
+  "libs/LibKa0s/WidgetsToolScale.lua",
   -- New in v1.129.0: LibKa0s-Export-1.0 (Export 1, ExportWindow 1), in XML order (LibKa0s#122).
   "libs/LibKa0s/Export.lua",
   "libs/LibKa0s/ExportWindow.lua",
@@ -235,6 +243,10 @@ local LIB_FILES = {
   "libs/LibKa0s/OptionsMedia.lua",
   -- New in v1.123.0: O.IconChooser (LibKa0s#123).
   "libs/LibKa0s/OptionsIconChooser.lua",
+  -- New in v1.148.0: the composed rows' default sentence (LibKa0s#168) and the Window tab's rows peeled out
+  -- of OptionsAppearance.lua, with Tool window scale (OptionsWindowTab 1, LibKa0s#167).
+  "libs/LibKa0s/OptionsDefaultLine.lua",
+  "libs/LibKa0s/OptionsWindowTab.lua",
   -- New in v1.86.0: LibKa0s-IconBrowser-1.0 (IconBrowserSources 1, IconBrowserWindow 1, IconBrowser 1),
   -- in XML order. This addon offers no icon chooser and wires nothing from it; the client loads
   -- every file of the XML, so the suite must too.

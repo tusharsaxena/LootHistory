@@ -85,7 +85,7 @@ if not lib then return end
 -- Core is guaranteed present here: DebugLog.lua refuses to register without it.
 local core = LibStub("LibKa0s-Core-1.0", true)
 
-local WINDOW_MINOR = 6
+local WINDOW_MINOR = 7
 -- Minor 3 (cause L9 of Ka0sAddonsCommonTasks docs/2026-11-01-FULL_SKINNING): the title bar is 30 high, the
 -- skin's `title.height` and the band S.Shell paints, not 26. The console's title stays centered: the
 -- bar's two ends hold its controls.
@@ -106,6 +106,9 @@ local WINDOW_MINOR = 6
 -- Minor 6 (LibKa0s#139, LK-139 of Ka0sAddonsCommonTasks docs/2026-12-13-ISSUE_BATCH, ruling D9): the
 -- stock minimize mark and a Fold, so the console folds to its title bar (THE FOLD above). `f.fold` is
 -- the fold and `f.minimizeButton` the mark.
+-- Minor 7 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the console is built
+-- at the player's Tool window scale, its center where it is at scale 1. The fold reads and sets the
+-- frame's own units, so it needed nothing.
 -- Paired on the SHELL's minor as well as this file's own, as DebugLogGates.lua is: a window built
 -- by one vendored copy for a shell from another would call back into members that shell may not
 -- have, and nothing would say the two came from different copies.
@@ -640,7 +643,10 @@ function lib.__buildConsole(D, ctx)
   ctx.adopt(f)
   f.__palette = pal
   f:SetSize(CONSOLE_W, CONSOLE_H)
-  f:SetPoint("CENTER", 220, -80)
+  -- Scaled before it is placed: 220 and -80 are screen units, the point the frame's own (minor 7).
+  local W = LibStub("LibKa0s-Widgets-1.0", true)
+  local s = W and type(W.ApplyToolScale) == "function" and W.ApplyToolScale(f, d.addonName) or 1
+  f:SetPoint("CENTER", 220 / s, -80 / s)
   f:SetFrameStrata("DIALOG")
   f:SetToplevel(true)
   f:EnableMouse(true)

@@ -1597,9 +1597,11 @@ Total.
 - History grip: every lock route moves it (verb, lock all, profile adopt)
 - History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
-### test_fade.lua (9)
+### test_fade.lua (11)
 
 - Window tab: General carries the library's three fade rows, in order, at the profile's paths
+- window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: a new Tool window scale reaches the open debug console at once
 - Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua
 - Window tab: the tab sits after History and before the Skin tab
 - Window tab: the fader reads the profile at every show; the sliders gray while the fade is off
@@ -2947,7 +2949,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (58)
+### test_libka0s_releases.lua (59)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3007,6 +3009,7 @@ Total.
 - v1.145.0: the vendored minors match the release
 - v1.146.0: the vendored minors match the release
 - v1.147.0: the vendored minors match the release
+- v1.148.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (27)
 
@@ -4233,12 +4236,13 @@ Total.
 - diagnostics contract: both forms run while the addon is disabled
 - diagnostics contract: no other name runs the report
 
-### test_lizard_sighted.lua (8)
+### test_lizard_sighted.lua (9)
 
 - lizard sighted: every hazard lizard loses a function over is neutralized
 - lizard sighted: fields, strings, comments and look-alike names come through unchanged
 - lizard sighted: a method definition is rewritten to its dot form with self
 - lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: a multi-line loop header keeps its line count
 - lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
 - lizard sighted: listedCounts reads the per-file table, once per file
 - lizard sighted: parity names every file whose counts differ, and only those
@@ -4330,7 +4334,7 @@ Total.
 | test_browser_footer.lua | 5 |
 | test_browsertable.lua | 81 |
 | test_browser_fold.lua | 17 |
-| test_fade.lua | 9 |
+| test_fade.lua | 11 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 45 |
 | test_export_step.lua | 6 |
@@ -4388,7 +4392,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 58 |
+| test_libka0s_releases.lua | 59 |
 | test_surface_parity.lua | 27 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4439,7 +4443,7 @@ Total.
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
-| test_lizard_sighted.lua | 8 |
+| test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3777** |
+| **Total** | **3781** |

@@ -1,7 +1,7 @@
 -- testkit/lizard_sighted.lua — the sanitized shadow the complexity suite measures, and the parity
 -- check that says whether lizard saw every function in it (kit revision 35, WowAddonStandards#6).
 --
--- WHY A SHADOW. lizard 1.24.0 reads Lua through a reader that is not a Lua reader. Two families of
+-- WHY A SHADOW. lizard 1.24.0 reads Lua through a reader that is not a Lua reader. Three families of
 -- token make it lose functions without a word:
 --
 --   * `#`, read as a C preprocessor line, so `t[#t + 1] = x` swallows the rest of its line and the
@@ -9,6 +9,9 @@
 --   * the Ruby-like reader's (lizard_languages/rubylike.py) bare `class`, `module`, `begin` and
 --     `unless`, which open a block that wants an `end`, and `it`, which enters an RSpec state.
 --     `{ class = "?" }` or `for _, it in ipairs(t)` drops the whole function they sit in.
+--   * a `while` or `for` that starts its line and whose header spans lines before its `do` (kit
+--     revision 83, LibKa0s#170). The reader opens one block at the line break and another at the
+--     `do`, so the one `end` leaves the function open and it is never listed.
 --
 -- A dropped function is a function whose CCN is never measured, and a gate that reports "no
 -- function above 15" over a set it could not see is the green that measured nothing. Measured on
@@ -25,13 +28,17 @@
 --     `class` / `module` / `begin` become `class_` and so on everywhere but after `.`, where the
 --     reader already reads them as a field name (after `:` too: `x:begin()` loses its function);
 --   * `function a:b(` becomes `function a.b(self, ` (`function a.b(self)` with no parameters), so a
---     method is listed under its own name, `a.b`, rather than lizard's `a`.
+--     method is listed under its own name, `a.b`, rather than lizard's `a`;
+--   * a line-leading `while` or `for` whose header spans lines gets `_ ` in front of it. The keyword
+--     is no longer first on its line, so the reader opens one block, at the `do`, and still counts
+--     the loop and every `and` / `or` in its header. It costs lizard one more token per rewritten
+--     header, so `Avg.token` rises by that much and CCN does not move.
 --
 -- Strings, long strings and comments are copied byte for byte, and no newline is added or removed,
 -- so every line number lizard reports is the line number in the real file.
 --
 -- PARITY IS WHAT MAKES IT SAFE. The sanitizer is a heuristic: the next lizard blind spot will not be
--- one of the five words above. So the runner also counts the `function` keyword tokens in each
+-- one of the forms above. So the runner also counts the `function` keyword tokens in each
 -- shadow file and compares them with the functions lizard listed for it. Any file where the two
 -- differ is a file lizard was blind in, and the complexity suite does not pass
 -- (`automated-tests-§3`). That catches a blind spot nobody has named yet, which the sanitizer alone
@@ -122,23 +129,59 @@ local function methodHead(src, i)
   return chain .. "." .. S.renamed(method, ".") .. paren .. (empty and "self" or "self, "), e
 end
 
+-- What a nested function's body opens and closes, for `headerSpans`. A `while` or `for` in there
+-- opens at its own `do`.
+local OPENS = { ["function"] = true, ["if"] = true, ["do"] = true, ["repeat"] = true }
+local CLOSES = { ["end"] = true, ["until"] = true }
+
+--- Whether the loop header whose keyword ends just before `i` spans lines: a newline stands between
+--- the keyword and the last code token before the header's own `do`. A break directly before a lone
+--- `do` does not count, since lizard reads that one right; nor does a header with no `do` at all.
+local function headerSpans(src, i)
+  local from, last, depth = i, i - 1, 0
+  while i <= #src do
+    local kind, e = piece(src, i)
+    local word = kind == "name" and src:sub(i, e) or ""
+    if word == "do" and depth == 0 then
+      return src:sub(from, last):find("\n", 1, true) ~= nil
+    elseif word == "function" or (depth > 0 and OPENS[word]) then
+      depth = depth + 1
+    elseif depth > 0 and CLOSES[word] then
+      depth = depth - 1
+    end
+    if kind ~= "space" and kind ~= "comment" then last = e end
+    i = e + 1
+  end
+  return false
+end
+
+--- A name token as the shadow writes it, and the index of the last byte it stands for. `leads` says
+--- that only whitespace stands before it on its line.
+local function nameText(src, i, e, prev, leads)
+  local text = S.renamed(src:sub(i, e), prev)
+  if text == "function" then
+    local head, headEnd = methodHead(src, e + 1)
+    if head then return text .. head, headEnd end
+  elseif leads and (text == "while" or text == "for") and headerSpans(src, e + 1) then
+    return "_ " .. text, e
+  end
+  return text, e
+end
+
 --- `src` with every lizard hazard neutralized and every line where it was (see the header).
 function S.sanitize(src)
-  local out, i, n, prev = {}, 1, #src, ""
+  local out, i, n, prev, leads = {}, 1, #src, "", true
   while i <= n do
     local kind, e = piece(src, i)
     local text = src:sub(i, e)
     if kind == "hash" then
       text = " "
     elseif kind == "name" then
-      text = S.renamed(text, prev)
-      if text == "function" then
-        local head, headEnd = methodHead(src, e + 1)
-        if head then text, e = text .. head, headEnd end
-      end
+      text, e = nameText(src, i, e, prev, leads)
     end
     out[#out + 1] = text
     if kind ~= "space" and kind ~= "comment" then prev = text:match("(%S)%s*$") or prev end
+    if kind ~= "space" then leads = false elseif text == "\n" then leads = true end
     i = e + 1
   end
   return table.concat(out)

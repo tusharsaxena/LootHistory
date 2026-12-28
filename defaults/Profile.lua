@@ -114,7 +114,10 @@ NS.defaults.profile = {
     -- builds fades in on show and out on hide, at these speeds (seconds, 0 = at once). The library's
     -- own defaults (lib.FadeDefaults(): on, 0.2, 0.2), written out because defaults\ loads with no
     -- library guaranteed. New keys with defaults, so no schema step and no migration.
-    windowFade       = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
+    windowFade       = {
+      fade = true, fadeIn = 0.2, fadeOut = 0.2,
+      toolScale = 1,           -- the scale of the library's own windows (Tool window scale)
+    },
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,

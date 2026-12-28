@@ -157,7 +157,9 @@ if not lib then return end
 -- list's rows are made on its first open, not in the window's first show, and kept; a skin registered
 -- since gains its row at the next open. A row's face is read off lib.__pickerFaces, and the skins' faces
 -- load through the warm while it runs: THE FIRST OPEN, OptionsSkinPickerQueue.lua minor 4.
-local PICKER_MINOR = 15
+-- Minor 16 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the window takes the
+-- owner's Tool window scale when it is placed, its center still 75% of the way up the screen.
+local PICKER_MINOR = 16
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__pickerMinor and lib.__pickerMinor >= PICKER_MINOR
   and lib.__pickerShellMinor == lib.MINOR then return end
@@ -414,12 +416,14 @@ local function attachTip(btn, text, P)
   end)
 end
 
---- Center the window 75% of the way up UIParent, read now (its height can change between shows).
-local function place(f)
+--- Center the window 75% of the way up UIParent, read now (its height can change between shows), at `owner`'s Tool window scale.
+local function place(f, owner)
+  local Widgets = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
+  local s = Widgets and type(Widgets.ApplyToolScale) == "function" and Widgets.ApplyToolScale(f, owner) or 1
   f:ClearAllPoints()
   local h = UIParent and type(UIParent.GetHeight) == "function" and UIParent:GetHeight() or 0
   if type(h) == "number" and h > 0 then
-    f:SetPoint("CENTER", UIParent, "BOTTOM", 0, h * HEIGHT_SHARE)
+    f:SetPoint("CENTER", UIParent, "BOTTOM", 0, h * HEIGHT_SHARE / s)
   else
     f:SetPoint("CENTER")
   end
@@ -1274,7 +1278,7 @@ function lib.__AttachSkinPicker(O, d)
     if fresh then
       P.pending, P.reload = nil, false
       opening(P)
-      place(f)
+      place(f, owner)
       P.previewWas, P.previewMoved = nil, nil
       local h = previewHook(spec)
       if h then P.previewWas = previewState(h) end

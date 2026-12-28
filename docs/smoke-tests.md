@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 9 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 31 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap |
+| PANEL-1 to 34 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 6 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6) |
@@ -523,6 +523,21 @@ with times in chat, under this addon prefix (`History` with its seconds and step
 start line (LibKa0s v1.140.1). Untick the box and `/reload` → no lines. Fail: no line with the box on, any
 `Indexing: ...` start line, more than one done line, lines without the addon's prefix, any line with the box off, or a Lua error.
 Result: owner reported pass (2026-12-25)
+
+**PANEL-33. Tool window scale (RV-LH, LibKa0s#167).** Client: both, run on each. `/lh config` → General → **Window** →
+a fourth row, **Tool window scale**, 0.5 to 2, at 1. Set it to 1.5 with the debug console open (`/lh debug`)
+→ the console grows around its own center. Open the copy window (the console's Copy), the performance panel
+(`/lh perf`), the simulator's panel (`/lh sim`), the icon browser (Tooltip page) and the skin picker (`/lh skin`)
+→ all are larger, and each opens where it did before. The History window and the farm panel do not change size.
+Fold the console → its title bar stays put. Set the row back to 1 → every open one returns to its size.
+Fail: a window that jumps, one that opens somewhere else or off screen, a History window that moves with
+the slider, or a Lua error. Result:
+
+**PANEL-34. A composed row's tooltip says its default (RV-LH, LibKa0s#168).** Client: both. Hover three rows the
+library composes: General → Master controls → **Master scale**, Toasts → Style → **Font size**, and General →
+Window → **Fade-in duration**. Each tooltip gives the default once ("Default: 1.", "Default: 13." and
+"Default: 0.2 seconds."). Hover Toasts → Style → an icon border row: its default stands before "Needs Show icon."
+Fail: no default, the default twice, or a Lua error. Result:
 
 ## Profiles
 
@@ -5971,7 +5986,8 @@ its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are wh
 gray labels now).
 
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
-owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80. HIST-61 is superseded by HIST-80; the rows that
+owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3 to GOLD-8, INSTALL-9, HIST-80,
+PANEL-33, PANEL-34. HIST-61 is superseded by HIST-80; the rows that
 open "History Insights" or "Farm Insights" now say Insights: History and Insights: Farm (words only, their
 passes stand). Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
 lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients) and TOAST-34 (Money as has no letters choice).

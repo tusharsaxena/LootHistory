@@ -106,7 +106,9 @@ if not lib then return end   -- the shell refused (no Core or Media): nothing to
 -- hand-drawn magnifier and the hand-rolled clear button are gone. Widgets() answers the box as
 -- `search`, its mark as `clear`, its magnifier as `magnifier` and the mark's art as `clearGlyph`.
 -- And a large tab's search text is warmed a step at a time once it shows (Sources minor 2).
-local BROWSER_MINOR = 6
+-- Minor 7 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the browser takes
+-- the player's Tool window scale as it opens; its full-screen click-catcher keeps scale 1.
+local BROWSER_MINOR = 7
 -- Paired on the SHELL's minor as well as this file's own, as WidgetsCopyWindow.lua is.
 if lib.__browserMinor and lib.__browserMinor >= BROWSER_MINOR
   and lib.__browserShellMinor == lib.MINOR then return end
@@ -920,6 +922,7 @@ end
 --- Show the window through the fader (minor 5: in only; close() hides at once), plain Show without it.
 local function fadeOpen(self)
   local Widgets = LibStub("LibKa0s-Widgets-1.0", true)
+  if Widgets and type(Widgets.ApplyToolScale) == "function" then Widgets.ApplyToolScale(self.frame, self.owner) end
   if Widgets and type(Widgets.FadeShow) == "function" then
     Widgets.Fader(self.frame, { owner = self.owner })
     Widgets.FadeShow(self.frame, self.owner)

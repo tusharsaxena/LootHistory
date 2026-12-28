@@ -411,11 +411,12 @@ local ROWS = {
 -- `settings.windowFade.fade|fadeIn|fadeOut`, profile-scoped and additive (defaults\Profile.lua), and
 -- core\WidgetsSetup.lua's NS.RegisterFade points the fader at the same table, so a write takes at
 -- the next show or hide and the two sliders gray while the fade is off (the rows' `owner`, the
--- Options instance's addonName). The tab sits after History and before Appearance (the Skin tab),
--- the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
+-- Options instance's addonName). The fourth row, Tool window scale (`.toolScale`, LibKa0s#167), sizes the
+-- library's own windows for this addon; its onChange is the library's, so nothing is stamped over it. The
+-- tab sits after History and before Appearance (the Skin tab), the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
 -- are stamped here. A degraded install's Options stub composes no rows; the stored values remain.
-local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs" }
-local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General" })
+local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs", toolScale = "%.2f" }
+local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General", toolScale = true })
 for _, row in ipairs(WINDOW_ROWS) do
   row.widget = row.type == "bool" and "CheckBox" or "Slider"
   row.fmt = FADE_FMT[row.key]

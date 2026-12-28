@@ -836,6 +836,17 @@ local function settleGenesis(snap, now)
   end
 end
 
+-- One message for each holder whose holdings this flush changed.
+local function announceChanged(changed)
+  local n = 0
+  for h in pairs(changed) do
+    n = n + 1
+    NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, h)
+  end
+  -- Only a flush that moved something writes a line (debug-logging-§9, quiet steady state).
+  if n > 0 and NS.State.debug and NS.Debug then NS.Debug("Holdings", "flush: %d holder(s) changed", n) end
+end
+
 local function flushBody(self)
   local me, now, clock = NS.Util.PlayerKey(), time(), GetTime()
   L.PruneClaims(self.claims, clock)
@@ -858,13 +869,7 @@ local function flushBody(self)
   if not self.silent then settleGenesis(snap, now) end
   local e = NS.Holdings:Get(me)
   if e and not e.meta.classFile then e.meta.classFile = Compat.PlayerClassFile() end
-  local n = 0
-  for h in pairs(changed) do
-    n = n + 1
-    NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, h)
-  end
-  -- Only a flush that moved something writes a line (debug-logging-§9, quiet steady state).
-  if n > 0 and NS.State.debug and NS.Debug then NS.Debug("Holdings", "flush: %d holder(s) changed", n) end
+  announceChanged(changed)
 end
 
 -- Bank drift (timeline-ledger spec §5.6, P4 Task 4). The bank and the warband tabs are only

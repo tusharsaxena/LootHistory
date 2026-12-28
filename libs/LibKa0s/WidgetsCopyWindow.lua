@@ -19,7 +19,11 @@
 local lib = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 if not lib then return end
 
-local COPY_MINOR = 9
+local COPY_MINOR = 10
+-- Minor 10 (LK-171B of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#171): `win:Show(text,
+-- marker)`: the strip saying the text is samples (WidgetsMarker.lua), the scroll frame under it.
+-- Still minor 10 (LK-167 of the same bundle, LibKa0s#167): each Show takes the player's Tool window
+-- scale (WidgetsToolScale.lua) before it is centered on its opener.
 -- Minor 9 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
 -- window shows and hides through the fader (WidgetsFade.lua) for the descriptor's `addonName`: the
 -- handle's Show and Hide, the close mark and Escape in the edit box. Resolved at call time; a major
@@ -209,6 +213,17 @@ end
 -- equal; a window draws one with no Skin major too).
 local TITLE_H = 30
 
+--- Minor 10: the marker strip shown, changed or hidden, and the scroll frame moved under it. Nothing
+--- for a window that was never handed a marker.
+local function markCopy(f, d, marker)
+  local given = type(marker) == "table"
+  if not (given or f.__markers) or type(lib.TitleMarker) ~= "function" then return end
+  local off = lib.TitleMarker(f, { kind = given and marker.kind or nil, text = given and marker.text or nil,
+    owner = d.addonName, titleBar = f.titleBar })
+  f.scroll:SetPoint("TOPLEFT", 8, -(TITLE_H + 4 + off))
+  f.scroll:SetPoint("BOTTOMRIGHT", -28, COPY_SCROLL_BOTTOM)
+end
+
 --- Build the frame. Called once, lazily, on the first Show — a modal rebuilt per open leaks a
 --- frame per open for the life of the session, because frames are never destroyed in WoW.
 local function buildCopyFrame(d)
@@ -317,11 +332,14 @@ function lib.CopyWindow(d)
   --- then highlight. Highlighting before the frame is shown selects nothing, and focusing before
   --- the text is set leaves the cursor wherever the last export left it. All four hand-rolled
   --- copies got this right and the fifth author would have had to rediscover it.
-  function win:Show(text)
+  --- `marker` (minor 10) is { kind = "test"|"sim", text }, what the text is; none hides the strip.
+  function win:Show(text, marker)
     local f = self:GetFrame()
+    markCopy(f, desc, marker)
 
     -- Re-anchored on EVERY show, not once at build: the popup has to land over the window that
     -- spawned it, wherever the user has since dragged that window.
+    if type(lib.ApplyToolScale) == "function" then lib.ApplyToolScale(f, desc.addonName) end
     f:ClearAllPoints()
     local anchor = desc.anchorTo and desc.anchorTo()
     if anchor and anchor.IsShown and anchor:IsShown() then

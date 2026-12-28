@@ -24,7 +24,7 @@
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib or type(lib.__composeKit) ~= "table" then return end
 
-local MASTER_MINOR = 4
+local MASTER_MINOR = 5
 -- Minor 1: the Master controls block of compose minor 20, moved unchanged (compose minor 21).
 -- Minor 2: the Test mode row declares `default = false`, so Reset all settings ends test mode
 -- (options-ui-§15); `spec.defaults.testMode` still overrides it (LG-03, G-11 of Ka0sAddonsCommonTasks
@@ -33,6 +33,8 @@ local MASTER_MINOR = 4
 -- player's own content (LibKa0s#135, PanelMaster S-2: Panel Master shows the player's panels).
 -- Minor 4 (R8B-LK1, the owner's ruling of 2026-12-16): the plain *Lock frame* tooltip names resizing,
 -- "Stop the frame being dragged or resized.", since a locked window's grip hides (Core minor 22).
+-- Minor 5 (LK-168, LibKa0s#168): the host's note counts as words, so the default sentence follows it,
+-- and Debug console says "Default: off." with its `default` still nil (masterRows says why).
 -- Paired on the SHELL's minor as well as this file's own, as OptionsCompose.lua is.
 if lib.__masterMinor and lib.__masterMinor >= MASTER_MINOR
   and lib.__masterShellMinor == lib.MINOR then return end
@@ -64,7 +66,10 @@ end
 --- name, never the `keys` rename. An omitted row takes no note.
 local function emitNoted(ms, rows, notes, leaf, row)
   local out = emit(ms, rows, leaf, row)
-  if out then out.tooltip = withNote(out.tooltip, notes[leaf]) end
+  if out then
+    out.tooltip = withNote(out.tooltip, notes[leaf])
+    if type(out.tooltip) == "string" then out.defaultAfter = out.tooltip end   -- minor 5
+  end
   return out
 end
 
@@ -222,8 +227,9 @@ local function masterRows(ms, spec, notes)
     path = spec.debugConsolePath or "state.debugConsole",
     type = "bool", label = "Debug console", tooltip = "Show this session's developer log window.",
     -- Session state, never persisted: a console left open is not a setting the next character
-    -- inherits.
-    sessionOnly = true,
+    -- inherits. No `default`: Reset all settings writes every session row's, so `false` would close
+    -- the console the player is reading; the sentence is given its word instead (minor 5).
+    sessionOnly = true, defaultText = "off",
     startsLine = simBesideLock and true or nil,
   })
   masterTail(ms, rows, notes, spec, consoleRow, simBesideLock)

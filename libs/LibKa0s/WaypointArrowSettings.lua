@@ -53,7 +53,9 @@ if not lib or type(lib.__methods) ~= "table" then return end
 -- Minor 4 (SC-1 of docs/settings-coverage/2026-12-24/, the owner's ruling of 2026-12-24): paired on
 -- WaypointArrow minor 6; the Arrow opacity row (`alpha`, a percent readout, 10 to 100% in 5% steps,
 -- default 100%) directly after Arrow scale, for a host that names an `alpha` path.
-local SETTINGS_MINOR = 4
+-- Minor 5 (LK-168, LibKa0s#168): every row is stamped for the Options major's default sentence, so the
+-- Arrow opacity row no longer types its own.
+local SETTINGS_MINOR = 5
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -72,8 +74,8 @@ lib.SETTINGS_STRINGS = {
   FAR = "Far color", FAR_TIP = "The arrow's color 300 yards away or more. Not read while Use the skin's colors is on.",
   NEAR = "Near color", NEAR_TIP = "The arrow's color 30 yards away or closer. Not read while Use the skin's colors is on.",
   SCALE = "Arrow scale", SCALE_TIP = "The size of the arrow and its distance, 0.5 to 2.",
-  -- Minor 4: options-ui's glossary words, the tooltip ending with its default.
-  ALPHA = "Arrow opacity", ALPHA_TIP = "Opacity of the arrow and its distance. Default: 100%.",
+  -- Minor 4: options-ui's glossary words.
+  ALPHA = "Arrow opacity", ALPHA_TIP = "Opacity of the arrow and its distance.",
   -- Minor 2: the Text block (the Font block's words are OptionsCompose's FontGroup's).
   FONT = "Font", FONT_TIP = "The face this text is drawn in.",
   FONT_SIZE = "Font size", FONT_SIZE_TIP = "Height of the text, in points.",
@@ -219,6 +221,12 @@ local function flagValues(L)
   return values
 end
 
+--- `row` starts on the skin's `what` while its companion row defaults on (minor 5; the Options
+--- composer's rule, for its default sentence).
+local function startsOnSkin(row, companion, what)
+  row.defaultSkin = function() return companion.default == true and what or nil end
+end
+
 --- The Font block's rows, built here (no Options instance): FontGroup's leaves, order, types,
 --- defaults and words, `startsLine` on Font, Font color and the first and third companions (the
 --- composer's pairing), Font shadow disabled while its companion is on. `paths` has the
@@ -237,6 +245,8 @@ local function ownFontRows(opts, L, paths)
     fontColorFromSkin = { type = "bool" },
     fontShadowFromSkin = { type = "bool", startsLine = true },
   }
+  startsOnSkin(made.font, made.fontFromSkin, "font")
+  startsOnSkin(made.fontColor, made.fontColorFromSkin, "color")
   for _, leaf in ipairs(FONT_LEAVES) do
     local row, path = made[leaf.key], paths[leaf.key]
     if path then
@@ -405,21 +415,28 @@ local function textRows(opts, L, paths, subgroup)
   return font
 end
 
---- Stamp the host's placement and the change route on `row`.
+--- Stamp the host's placement, the change route and (minor 5) the default sentence's place on `row`.
+--- After the words are final: localizeComposed may have rewritten a composed row's.
 local function place(opts, row, subgroup)
   row.page, row.group, row.subgroup = opts.page, opts.group, subgroup
   row.onChange = onChangeFor(opts, row.key)
+  row.defaultAfter = row.tooltip or row.desc
   return row
 end
 
 --- The look's rows (minor 1's five, and from minor 4 Arrow opacity after Arrow scale), into `out`.
 local function lookRows(opts, L, paths, out)
+  local useSkin
   for _, spec in ipairs(ROWS) do
     local path = paths[spec.key]
     if path then
       local row = spec.make(opts, L)
       row.path, row.key = path, spec.key
-      if spec.color and paths.useSkinColors then row.disabledIf = paths.useSkinColors end
+      if spec.key == "useSkinColors" then useSkin = row end   -- before both color rows in ROWS
+      if spec.color and useSkin then
+        row.disabledIf = paths.useSkinColors
+        startsOnSkin(row, useSkin, "color")
+      end
       out[#out + 1] = place(opts, row, opts.subgroup)
     end
   end

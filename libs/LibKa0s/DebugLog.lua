@@ -56,7 +56,9 @@ if not widgets or (widgets.MINOR or 0) < NEEDS_WIDGETS then return end
 -- Minor 27 (IR-LK-154 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, LibKa0s#154): the
 -- string DIAG_QUEUED, the diagnostics report's chat line while a stepped report still has lines to
 -- come (DebugLogDiagnostics minor 19 steps RunDiagnostics on a `stepReports` console). No member change.
-local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 27
+-- Minor 28 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): D.Show gives the
+-- console the player's Tool window scale (Widgets' ApplyToolScale), read at each show.
+local MAJOR, MINOR = "LibKa0s-DebugLog-1.0", 28
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -685,6 +687,7 @@ function lib.New(_, d)
     local f = EnsureFrame()
     if not f then return end
     local W = fader()
+    if W and type(W.ApplyToolScale) == "function" then W.ApplyToolScale(f, d.addonName) end
     if W then W.FadeShow(f, d.addonName) else f:Show() end
   end
 

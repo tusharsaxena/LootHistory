@@ -4,31 +4,34 @@
 -- stays in Drop Watcher's modules/CollectFeed.lua) (DropWatcher#19).
 --
 --   facts.category = "equipment" | "tierToken" | "mount" | "pet" | "toy" | "recipe" | "cosmetic"
---                    | "lockbox" | "container" | "reagent" | nil
+--                    | "lockbox" | "container" | "reagent" | "questItem" | nil
 --   facts.collect  = { kind, mountID?, speciesID?, known = true | false | nil, count?, limit?,
 --                      skillLine?, hasProfession? } | nil   (collectibles only; a cosmetic's
 --                      known is always nil: its state is facts.transmogKnown)
 --
 -- THE PURE HALF. CategoryOf(facts, probe) reads the facts and the probe's collection answers
--- ({ mountID, speciesID, toy, cosmetic, opens }, all optional) and names the category, first match
--- wins: tierToken, equipment, mount, pet, toy, recipe, cosmetic, lockbox, container, reagent, else
--- nil. Equipment is armor and weapons that are not cosmetic (the Cosmetic armor subclass, or the
+-- ({ mountID, speciesID, toy, cosmetic, opens, questItems }, all optional) and names the category,
+-- first match wins: tierToken, equipment, mount, pet, toy, recipe, cosmetic, lockbox, container,
+-- reagent, questItem, else nil. Equipment is armor and weapons that are not cosmetic (the Cosmetic armor subclass, or the
 -- client's cosmetic flag); a cosmetic comes after the collectibles, so a toy or mount carrying the
 -- flag keeps its own category. A lockbox is Miscellaneous Junk that opens; a container is a bag or,
--- on WoW Forever, a quiver or ammo pouch; a reagent is the Trade Goods class.
+-- on WoW Forever, a quiver or ammo pouch; a reagent is the Trade Goods class. A questItem is an item
+-- of the Quest class that does not bind (bindType 0, a card or a trophy that can be traded), and only
+-- when the probe's `questItems` is true; without it such an item has no category.
 -- Verdict(facts, forced) answers the `me` verdict of a collectible (new, collected, unknown, or
--- can't use for a recipe of a profession you lack), of a lockbox, container or reagent (its kind
--- word), of an item of no kind (`item`, category `other`); nil for gear and a tier token (the
+-- can't use for a recipe of a profession you lack), of a lockbox, container, reagent or questItem (its
+-- kind word), of an item of no kind (`item`, category `other`); nil for gear and a tier token (the
 -- kernel judges them). `forced` (the host let the item through on its own list) adds the
 -- `whitelisted` reason, and answers `unknown` for an item of no category only while its class is
 -- not read or when it reads as gear. IsCollectible says whether a category gets a collection
 -- verdict (C.CATEGORIES' `collectible`).
 --
--- THE READ. Collect.Read(facts, R) asks the reads `R` (an instance's `v.R`) for the probes and the
+-- THE READ. Collect.Read(facts, R, opts) asks the reads `R` (an instance's `v.R`) for the probes and the
 -- collection state and fills `category` and `collect`. The probes are spent where they can
 -- matter: the cosmetic flag on armor and weapons, the mount, pet and toy probes on anything else,
 -- none on a tier token; the recipe's known line and the professions on recipes alone; the opens
--- read on Miscellaneous Junk alone. The facts reader calls it on the facts it is building, before
+-- read on Miscellaneous Junk alone. `opts.questItems` true (from `host.questItems`) turns the questItem
+-- category on. The facts reader calls it on the facts it is building, before
 -- they are cached.
 --
 -- THE RE-READ (the instance's). A mount, pet, toy or recipe learned, or a profession gained or
@@ -43,7 +46,8 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.C then return end
 
-local COLLECT_MINOR = 1
+local COLLECT_MINOR = 2
+-- Minor 2 (LK-26, DropWatcher#26): the opt-in questItem category, and Read's third argument.
 local ORDER = 60   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's category, collection verdict and read, the
 -- reads the instance's.
@@ -102,12 +106,14 @@ local function containerOf(facts, probe)
   if facts.classID == IC.CONTAINER or facts.classID == IC.QUIVER then return "container" end
   if probe.opens and isMisc(facts, MS.JUNK) then return "lockbox" end
   if facts.classID == IC.TRADEGOODS then return "reagent" end
+  if probe.questItems == true and facts.classID == IC.QUEST and facts.bindType == 0 then return "questItem" end
   return nil
 end
 
 --- The category an item falls in, or nil when it has none (see the header for the order).
 --- @param facts table
---- @param probe table|nil { mountID, speciesID, toy, cosmetic, opens }: the client's answers
+--- @param probe table|nil { mountID, speciesID, toy, cosmetic, opens }: the client's answers, and
+---   questItems = true to name the questItem category
 --- @return string|nil
 function CO.CategoryOf(facts, probe)
   if type(facts) ~= "table" then return nil end
@@ -245,11 +251,13 @@ end
 --- instance's `v.R`, else lib.Reads). Answers the same table.
 --- @param facts table
 --- @param R table|nil
+--- @param opts table|nil { questItems = true }: name the questItem category (any other value: no)
 --- @return table
-function CO.Read(facts, R)
+function CO.Read(facts, R, opts)
   if type(facts) ~= "table" then return facts end
   R = R or lib.Reads
   local probe = probeOf(facts, R)
+  probe.questItems = opts ~= nil and opts.questItems == true
   facts.category = CO.CategoryOf(facts, probe)
   facts.collect = COLLECTIBLE[facts.category] and collectOf(facts.category, facts, probe, R) or nil
   return facts

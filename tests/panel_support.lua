@@ -111,7 +111,7 @@ end
 -- AH price, which is this addon's alone, sits directly after them.
 local STRIP = {
   "Master controls", "Capture", "Filters", "AH price", "Interface", "History",
-  -- options-ui-§24: the Window tab, the fade's three composed rows (LibKa0s#98, FF-2), after the
+  -- options-ui-§24: the Window tab, the composed rows (LibKa0s#98, #167), after the
   -- schema-drawn tabs and before the Skin tab.
   "Window",
   -- skinning-§3: the library's Appearance tab (O.AppearanceTab), after History and before
