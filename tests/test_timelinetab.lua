@@ -54,7 +54,8 @@ end
 
 test("Timeline tab: registered between Insights and Holdings", function()
   local names = NS.Browser:Tabs()
-  assertEqual(names[3], "Timeline"); assertEqual(names[4], "Holdings")
+  assertEqual(names[3], "Farm Insights", "the last page of Insights (#60)")
+  assertEqual(names[4], "Timeline"); assertEqual(names[5], "Holdings")
 end)
 
 case("Timeline tab: Total plus one line per holder; the Character filter narrows it", function()

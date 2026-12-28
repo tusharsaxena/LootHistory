@@ -352,7 +352,7 @@ return function(NS, mocks)
     -- The settings mark beside it (AD-86-LH, W.HeaderButtons): painted through the facade's Mark.
     { name = "the settings mark", build = function() return (windows()).settingsButton end },
     { name = "the selected tab's label", build = function() return (windows()).tabs.History.label end },
-    { name = "an unselected tab's label", build = function() return (windows()).tabs.Insights.label end },
+    { name = "an unselected tab's label", build = function() return (windows()).tabs.InsightsGroup.label end },
     { name = "the record footer", build = function() windows(); return NS.Browser._footer end },
     { name = "the DB-size footer", build = function() windows(); return NS.Browser._dbFooter end },
     { name = "the filter bar's Export button", build = function() windows(); return NS.Browser._barCtl.export end },

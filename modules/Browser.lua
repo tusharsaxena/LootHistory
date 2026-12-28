@@ -267,13 +267,19 @@ function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end
 function B:ActiveTab() return lastTab end
 -- What a tab's button, its Export title and its debug line call it: the spec's `label`, else its
 -- name. The name is the tab's stable key (saved views, SelectTab, CurrentFilter), so a renamed tab
--- keeps its key and nobody's saved view moves (#54: "Insights" reads History Insights).
+-- keeps its key and nobody's saved view moves (#60: "Insights" reads History, under Insights).
 function B:TabLabel(name)
   local spec = tabSpecs[name]
   return (spec and spec.label) or headers:Label(name) or tostring(name)
 end
 --- The header `name` sits under, nil for a tab with a header button of its own.
 function B:HeaderOf(name) return headers:Parent(name) end
+--- `name` where its header is not in view (Export's title, the Save and Reset lines, the debug line):
+--- "Insights: History", or the label alone for a tab under no header.
+function B:TabTitle(name)
+  local parent = headers:Parent(name)
+  return (parent and B:TabLabel(parent) .. ": " or "") .. B:TabLabel(name)
+end
 --- How `name` shows its sub headers: "row" (their own row above the filter bar), "inline" (a spec's
 --- `subInline`: in the filter bar's place, which is hidden), nil for a tab under no header.
 function B:SubHeaderKind(name)
@@ -330,8 +336,7 @@ end
 
 -- Lay every band below the title bar out again at the current body offset: the divider (and the
 -- tab strip under it), the sub header row, the filter bar and the panes. The strips' `onOffset` and
--- B:UpdateTestStrip call it, so a show or hide of a strip by either path moves the body; B:SelectTab
--- calls it when the new tab's sub header kind differs.
+-- B:UpdateTestStrip call it, so a show or hide of a strip by either path moves the body.
 local function relayBody()
   if not frame then return end
   local off = bodyOffset()
@@ -381,7 +386,7 @@ local function showSubRow()
   for header, set in pairs(frame.subTabs) do
     for name, tab in pairs(set) do
       tab:SetShown(header == headers:Parent(lastTab))
-      NS.Skin.SetTabSelection(tab, name == lastTab)
+      if tab.on ~= (name == lastTab) then tab.on = name == lastTab; NS.Skin.SetTabSelection(tab, tab.on) end
     end
   end
   showSubBar()
@@ -409,7 +414,7 @@ function B:SelectTab(key)
   end
   for button, tab in pairs(frame.tabs) do NS.Skin.SetTabSelection(tab, button == (headers:Parent(name) or name)) end
   showSubRow()
-  if B:SubHeaderKind(name) ~= kind then relayBody() end
+  if B:SubHeaderKind(name) ~= kind then anchorBand(frame.filterHost, select(2, bodyTop(B:SubHeaderKind(name)))) end
   BuildPane(name)
   -- The Farm tab carries the farm part's Test mark, the others do not (#51, F77 review).
   B:UpdateTestStrip()
@@ -420,11 +425,11 @@ function B:SelectTab(key)
   B:UpdateFooter()
   B:UpdateDbSize()
   if timer then timer:Done() end
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabLabel(name)) end
+  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabTitle(name)) end
 end
 
--- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: six tabs,
--- "History Insights" among them, fit the minimum window in every skin's font; TabStripWidth pins it).
+-- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: the
+-- strip fits the minimum window in every skin's font; TabStripWidth pins it).
 local TAB_W, TAB_PAD, TAB_GAP = NS.BrowserHeaders.BUTTON_MIN, 24, NS.BrowserHeaders.BUTTON_GAP
 local function tabWidth(tab)
   local fs = tab.label
@@ -442,6 +447,7 @@ local function makeTabButton(host, key, height, selected)
   tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(key))
   tab:SetScript("OnClick", function() B:SelectTab(key) end)
   NS.Skin.Tab(tab, { text = tab.label, selected = selected })
+  tab.on = selected   -- what showSubRow last painted a sub header as
   return tab
 end
 
@@ -743,9 +749,11 @@ B:RegisterTab{ name = "History", order = 10,
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
--- History Insights (#54): the label is the new name, the key stays "Insights", so the saved views keyed
--- by it, every CurrentFilter("Insights") and the [Insights] debug lines need no migration.
-B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
+-- One Insights tab (#60) over History (this pane, key still "Insights", so its saved views, every
+-- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
+-- (modules/FarmInsightsView.lua). The header's own key is not a tab's.
+B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 20 }
+B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,

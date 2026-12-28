@@ -22,8 +22,8 @@ and test mode do with it.
 | `modules/FarmKillsView.lua` | The Details window's Kills tab: its strip, Group by dropdown, the flat and grouped lists, tooltips, note and export. |
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
-| `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
-| `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
+| `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
 | `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 31 rows on 2026-12-16, General 16 (the instance offer's five, Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
@@ -459,7 +459,7 @@ then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's
 same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
 given its own pair of halves. Both paint at once (R8-LH1): `FP:SetSessionsPrice` repaints the list, and
 `FP:SetBasis` runs `FP:PaintBasis`, which repaints every shown surface that reads the basis (the panel,
-this list, the summary, the Farm and Farm Insights tabs) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
+this list, the summary, the Farm tab and Insights: Farm) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
 row's coalesced 0.25 s refresh lands on the same paint. The zone pick is the window's own state for the play session
 (`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
 The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
@@ -474,7 +474,7 @@ and a **blue** one (`sem.info`, #53) on the one best of all the sessions listed 
 after the zone filter, at the list's price and basis, from `MIN_RATE_SEC` active seconds, a tie to the
 earlier session). The overall best is always its place's best too, so that row carries both, gold
 first so the gold stars keep one column, blue beside it (`FT.Star`); the column is 36 px for the pair.
-The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Farm Insights
+The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Insights: Farm
 **best per hour** tile reads the same `FarmModel.BestOverall` and draws the blue star before its rate,
 so the tile and the star always name one session. Exported, a blue-starred row's Best reads `best
 overall`. A session saved before #51 has no subzone, so it is its zone's own place: it
@@ -528,16 +528,17 @@ row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-3
 
 ## Insights (#48)
 
-The History window's **Farm Insights** tab (order 60, right after **Farm**) sums the saved sessions.
-Until #54 it was the Farm tab's second view behind a **Sessions | Insights** switch on its band; #54
-made it a header tab of its own, and the Farm tab is now the sessions list alone. Farm Insights keeps
+The **Farm** page of the History window's **Insights** tab sums the saved sessions. Until #54 it was the
+Farm tab's second view behind a **Sessions | Insights** switch on its band; #54 made it a header tab of
+its own and #60 put it under Insights (its key is still "Farm Insights"). The Farm tab is the sessions
+list alone. Insights: Farm keeps
 its own Search, Date, Zone, Character and Min. time on the shared bar (the history filters are hidden on
 both farm tabs, and Group on this one, which has no list to group) and its own Measure (`farmMeasure` in
 its saved view, apart from the Farm tab's), and reads the HUD's Gross / Net (`settings.farm.hudBasis`).
 Since R8-LH3 (owner Option A, round 8) neither farm tab has a band: the bar's farm rows carry the
 Measure and Basis switches (Basis writing the same row as the panel's and the docked list's switches),
 the tab's hint and Export, and the reclaimed height is the pane's ([browser.md](browser.md#filter-bar--one-set-of-controls-a-state-per-tab-issue-13-p11)). The v25 schema step dropped the switch's stored
-`farmView` from saved Farm views, seeding a Farm Insights view from one that had opened on Insights
+`farmView` from saved Farm views, seeding an Insights: Farm view from one that had opened on Insights
 ([schema.md](schema.md)).
 
 `modules/FarmInsights.lua` is the pure half. `FI.Collect(store, kind, f, matches)` gathers the entries
@@ -570,7 +571,7 @@ row counted; the best tile's click does the same for the best session's zone and
 pane is built the first time the tab shows and redrawn only while it is on screen, from the tab's own
 refreshes (the filter bar, its Measure) and the Farm tab's coalesced bus refresh (`FARM_CHANGED` for
 finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat or while closed.
-Without the library it says the farm insights are unavailable, as the History Insights tab does. Test
+Without the library it says the farm insights are unavailable, as Insights: History does. Test
 mode and the per-tab view rule reopen the tab on its stock view, as they reset the Measure. Smokes
 FARM-40, FARM-41 and FARM-44 to FARM-46 (with HIST-61).
 

@@ -156,6 +156,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."
 --                                                             the tab's Apply preset... tooltip
 --   "Replaces your feeds' whole setup, look included."        the preset picker's scope line
+-- and the Insights tab and its sub headers (#60, modules/Browser.lua, FarmInsightsView.lua) --
+--   "Insights", "History", "Farm"                             the header and its two buttons; Export
+--                                                             and Save name both ("Insights: History")
 -- and the farm tabs' two-row bar (R8-LH3, modules/BrowserFilterBar.lua, FarmTab.lua, FarmInsightsView.lua) --
 --   "Search sessions or zones…"                               the farm tabs' Search placeholder
 --   "Group: Week"                                             the Farm tab's fourth Group mode

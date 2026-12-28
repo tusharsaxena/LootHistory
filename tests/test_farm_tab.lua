@@ -113,10 +113,10 @@ end
 
 -- ── the registration ─────────────────────────────────────────────────────────────────────────
 
-test("FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights", function()
+test("FarmTab: registered at order 60, after Timeline and Holdings", function()
   local names = B:Tabs()
-  assertEqual(table.concat(names, ","), "History,Insights,Timeline,Holdings,Farm,Farm Insights")
-  assertEqual(B._tabSpec("Farm").order, 50)
+  assertEqual(table.concat(names, ","), "History,Insights,Farm Insights,Timeline,Holdings,Farm")
+  assertEqual(B._tabSpec("Farm").order, 60)
   assertTrue(B._tabSpec("Farm").hideUnhonored, "the history filters are hidden on it (#54)")
 end)
 

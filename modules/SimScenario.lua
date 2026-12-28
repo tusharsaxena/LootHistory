@@ -527,7 +527,7 @@ if not NS.Constants.SOURCE_ABSENT.PROSPECTING then
 end
 
 -- The farm scenario (test-sim 2026-12-14 TS-3): a farm session's kills, experience lines and fishing,
--- for the sessions list, Farm Insights, the Details window's Kills tab and Fish caught. The creatures are
+-- for the sessions list, Insights: Farm, the Details window's Kills tab and Fish caught. The creatures are
 -- the farm sample's own (FarmTestData.MOBS: each client's), so test mode and a simulation name the same
 -- ones. The kill window holds two corpses sharing the herb slot by quantity, the ore from the second
 -- and the coin from the first; each corpse's experience line follows it. A third mob dies to the

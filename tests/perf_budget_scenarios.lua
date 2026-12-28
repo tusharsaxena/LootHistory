@@ -45,21 +45,26 @@ local HISTORY_ROWS = 20000
 -- with their bytes and API calls (307,933 bytes, 782 calls; Forever still binds none). Re-set by the
 -- rule above from Retail, the larger: still one query and one refresh, and a list that binds past the
 -- view breaches the rows count.)
+-- (Sub headers, LH-06 and LH-07, 2026-12-28, the larger of the two clients plus 2%: windowFold
+-- 9200 -> 10200 and windowUnfold 10200 -> 11400, one more band shown or hidden; tabInsights 47 frames
+-- and 349 calls, the page's own row and what LH-02's coin figures had already added (348 before);
+-- tabAgainInsights 74500 -> 78100 and tabAgainFarmInsights 94200 -> 97600, the filter bar moved down
+-- for the row; windowFirstOpen 146 frames on Forever, the row and its two buttons.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
-  windowFirstOpen            = { bytes = 6080800, api = 2607, frames = 143, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
+  windowFirstOpen            = { bytes = 6130000, api = 2612, frames = 146, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
   windowReopen               = { bytes = 304500, api = 767, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
-  tabInsights                = { bytes = 1149000, api = 322, frames = 46, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
+  tabInsights                = { bytes = 1149000, api = 356, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 1 },
   tabTimeline                = { bytes = 459200, api = 858, frames = 10, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHoldings                = { bytes = 4911700, api = 2894, frames = 47, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabFarm                    = { bytes = 273300, api = 146, frames = 12, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabFarmInsights            = { bytes = 617800, api = 236, frames = 33, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHistory                 = { bytes = 312400, api = 773, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
-  tabAgainInsights           = { bytes = 74500, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainInsights           = { bytes = 78100, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainTimeline           = { bytes = 193500, api = 441, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainHoldings           = { bytes = 343700, api = 932, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainFarm               = { bytes = 97200, api = 95, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabAgainFarmInsights       = { bytes = 94200, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainFarmInsights       = { bytes = 97600, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainHistory            = { bytes = 301700, api = 770, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   historySort                = { bytes = 396800, api = 717, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
   historyGroup               = { bytes = 387700, api = 679, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
@@ -72,14 +77,14 @@ local CEIL = {
   insightsBuild              = { bytes = 826100, api = 957, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 14 },
   insightsFilter             = { bytes = 12400, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24000, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  windowUnfold               = { bytes = 10200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  windowUnfold               = { bytes = 11400, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   testStart                  = { bytes = 9349100, api = 3397, frames = 412, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 311700, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 136500, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
   simStart                   = { bytes = 829400, api = 259, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  windowFold                 = { bytes = 9200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  windowFold                 = { bytes = 10200, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   rowMenuFirstOpen           = { bytes = 96300, api = 49, frames = 7, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- History's All Data export, stepped (LibKa0s#159, IR-R-LootHistory, 2026-12-22, both kit profiles).
   exportAllGather            = { bytes = 59658200, api = 227, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 21 },

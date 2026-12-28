@@ -248,7 +248,7 @@ test("Browser sub headers: a fold hides the row and unfolding shows only what th
   end)
 end)
 
-test("Browser sub headers: a child keeps its own saved view, and the message names it by its label", function()
+test("Browser sub headers: a child keeps its own saved view, and the message names it with its header", function()
   withHeaders(function()
     NS.db.profile.savedViews = { ZTwo = { search = "ore" } }
     assertEqual(B._savedViewOrStock("ZTwo").search, "ore")
@@ -259,7 +259,82 @@ test("Browser sub headers: a child keeps its own saved view, and the message nam
     local ok, err = pcall(function() B:SaveView(); B:ResetView() end)
     NS.Format = real
     if not ok then error(err, 0) end
-    assertEqual(keys(lines), "Second view saved as default.,Second view reset to stock defaults.")
+    assertEqual(keys(lines), "Z Head: Second view saved as default.,Z Head: Second view reset to stock defaults.")
     assertEqual(NS.db.profile.savedViews, nil, "Reset dropped the child's own view")
+  end)
+end)
+
+-- ── the Insights tab (#60, LH-07) ────────────────────────────────────────────────────────────
+
+-- The window open with the stored views `saved`, both Insights pages' parked states forgotten before
+-- and after, so each opens on its own saved view. The panes are stubbed (their own suites build
+-- them); only the tabs are under test here.
+local function withInsights(saved, fn)
+  local s, A, FV = NS.db.profile.settings, NS.Analytics, NS.FarmInsightsView
+  local vis, views, measure = s.visibility, NS.db.profile.savedViews, FV.measure
+  local real = { A.Attach, A.Refresh, FV.AttachTab, FV.RefreshTab }
+  A.Attach, A.Refresh, FV.AttachTab, FV.RefreshTab = noop, noop, noop, noop
+  local built
+  s.visibility = "always"
+  NS.db.profile.savedViews = saved
+  local ok, err = pcall(function()
+    B:Show(); B:SelectTab("History")
+    B._forgetLive("Insights"); B._forgetLive("Farm Insights")
+    local panes = B:GetWindow().panes
+    built = { panes.Insights._built, panes["Farm Insights"]._built }
+    fn(B:GetWindow())
+  end)
+  B:SelectTab("History")
+  B._forgetLive("Insights"); B._forgetLive("Farm Insights")
+  -- A pane "built" by a stub is still to build.
+  local panes = B:GetWindow().panes
+  panes.Insights._built, panes["Farm Insights"]._built = built and built[1], built and built[2]
+  A.Attach, A.Refresh, FV.AttachTab, FV.RefreshTab = real[1], real[2], real[3], real[4]
+  FV.measure = measure
+  B:Hide()
+  s.visibility, NS.db.profile.savedViews = vis, views
+  if not ok then error(err, 0) end
+end
+
+test("Insights: the tab opens History, then the sub header used last", function()
+  withInsights(nil, function(f)
+    B:SelectTab("Insights"); B:SelectTab("History")
+    f.tabs.InsightsGroup:__fire("OnClick", "LeftButton")
+    assertEqual(B:ActiveTab(), "Insights")
+    assertTrue(f.subHost:IsShown() and f.filterHost:IsShown(), "the row stands above the filters")
+    f.subTabs.InsightsGroup["Farm Insights"]:__fire("OnClick", "LeftButton")
+    assertEqual(B:ActiveTab(), "Farm Insights")
+    B:SelectTab("History"); B:SelectTab("InsightsGroup")
+    assertEqual(B:ActiveTab(), "Farm Insights", "coming back opens Farm")
+    B:SelectTab("History")
+    assertFalse(f.subHost:IsShown(), "the History tab has no sub headers")
+  end)
+end)
+
+test("Insights: a view saved on either page before the change is still that page's (#60)", function()
+  -- red under: a renamed key, or a view read by the header's key.
+  withInsights({ Insights = { search = "ore" }, ["Farm Insights"] = { search = "dorn", farmMeasure = "vendor" } }, function()
+    B:SelectTab("Insights")
+    assertEqual(B._search:GetText(), "ore")
+    B:SelectTab("Farm Insights")
+    assertEqual(B._search:GetText(), "dorn"); assertEqual(NS.FarmInsightsView.measure, "vendor")
+  end)
+end)
+
+test("Insights: the farm part's sample marks Farm alone, not History", function()
+  withInsights(nil, function(f)
+    local real = NS.State.testFarm
+    NS.State.testFarm = {}
+    local ok, err = pcall(function()
+      B:SelectTab("Insights")
+      assertFalse(f.testStrip:IsShown(), "History's insights are real")
+      B:SelectTab("Farm Insights")
+      assertTrue(f.testStrip:IsShown())
+      B:SelectTab("History")
+      assertFalse(f.testStrip:IsShown())
+    end)
+    NS.State.testFarm = real
+    B:UpdateTestStrip()
+    if not ok then error(err, 0) end
   end)
 end)

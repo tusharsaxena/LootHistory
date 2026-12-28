@@ -38,7 +38,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | COMBAT-1 to 9 | [Combat](#combat) | both | The window in combat, the settings combat lock, combat-driven refusals, a settings confirmation accepted in combat |
 | CAP-1 to 44 | [Capture, attribution and retention](#capture-attribution-and-retention) | both | The source matrix, context lifetimes, currency, the gates, zone stamps, retention prune, the Compat-routed capture reads, the 2026-11-25 deconstruct seed changes (Retail), an item-returning refund (CAP-41, #16); CAP-39 (a fishing catch reads Fishing), CAP-40 (ammunition used up ignored on WoW Forever) and CAP-42 to CAP-44 (ammunition bought, mailed to an alt and received, R8B-LH3) sit under [Pending sign-off](#pending-sign-off) |
 | LEDGER-SWAP-1 | [Pending sign-off](#pending-sign-off) | both | Equipping a weapon or bag is not a transfer |
-| HIST-1 to 79 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, the six tabs with History Insights and Farm Insights (HIST-61, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
+| HIST-1 to 80 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
 | INS-1 to 28 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
@@ -57,7 +57,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
-| FARM-1 to 73 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Farm Insights as a header tab of its own, the Farm tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2), and the farm bars' Save / Reset / Clear block over Export (FARM-70, R8B-LH1), and row 1's Search filling up to Save (FARM-71, R8B-LH2), and the Details grip hidden while the farm is locked (FARM-72, R8B-GRIP) |
+| FARM-1 to 73 | [Farm mode](#farm-mode) | both | The farm session (#39): start, pause, resume and finish, AFK and idle pauses, `/reload`, `/logout`, a canceled `/camp`, Alt-F4 and a disconnect, gathering, fishing, AoE loot of three corpses, chests and bag containers, a repair cost and the ledger-off note, the panel's minimize, lock and visibility, where the farm windows' tooltips open, Details resize and the Log, the two key bindings, the launcher entry and the History mark, the Farm tab and the sessions list, test mode and the simulator's strips, the instance offer (D37): its Ka0s window and two shapes, no nagging, leaving and the switches, the coin icons (F7), and the panel redesign: the HUD, Gross / Net, the state colors and the Details toggle (F1-F6), the Details window's stripes, source colors and column fit (F8), the History window's farm mark badge (FARM-33, HB-LH), and the chips' and action row's geometry (FARM-34, #46 F59, F60), and gold in gold, silver and copper on every farm screen (FARM-35, #46 F64), and a pause keeping the panel as it was (FARM-36, #50 F72), and test mode filling every farm window (FARM-37, #51 F77), and the panel's one-color stopwatch and the sessions list's row hover (FARM-38, #51 F78, F79), and bests per zone and subzone (FARM-39, #51 F80), and the Farm tab's Insights view (FARM-40, FARM-41, #48), and the Details window's Export (FARM-42, LibKa0s#122), and Fish caught counting every catch, window or not (FARM-43, #58), and Insights: Farm apart from the Farm tab, that tab's switch gone and the history filters hidden on both (FARM-44 to FARM-46, #54), and the sessions list's Vendor / AH switch, groups and blue star (FARM-47 to FARM-49, #53), and the Details window's Kills tab: loot, AoE, unlooted kills, Group by and Export (FARM-50 to FARM-54, LH-FK), and the Details window's fold to its title bar and the panel's own small view kept (FARM-55 to FARM-57, MIN-LH), and Gross / Net painting at once (FARM-64, R8-LH1), and the Export buttons' mark clear of its label (FARM-65, R8-LH2), and the farm bars' Save / Reset / Clear block over Export (FARM-70, R8B-LH1), and row 1's Search filling up to Save (FARM-71, R8B-LH2), and the Details grip hidden while the farm is locked (FARM-72, R8B-GRIP) |
 | SIM-1 to 21 | [Simulator](#simulator) | both | `/lh sim`: start and stop, the refusals, each scenario end to end, a real loot stopping it, saved data untouched after `/reload`, the panel, the destructive surfaces refused, starting opens the window, the step delay, the picker's dropdown, a started simulation playing on its own, the cyan simulation strip, the Master controls Sim mode checkbox, the box following the sim window, the alt and stranger as sample characters, every start showing the step panel, the craft scenario and the new steps (SIM-17), the panel pinned while a session runs (SIM-18), the sample "you" in place of your name (SIM-19), the farm scenario and a farm session's named kill during a simulation (SIM-20), the WoW Forever ammunition steps (SIM-21) |
 | LOC-1 to 5 | [Non-English client](#non-english-client) | Retail | Bind lines, AH mail, deconstruct names on deDE or frFR |
 | SEEDS-LH-1 to 4 | [Item sources (ForeverDB)](#item-sources-foreverdb) | both | Removed on 2026-11-25 (IS-LH-01): SEEDS-LH-1 to 3 are superseded by ITEM-SEARCH; SEEDS-LH-4 checks the History item tooltip is back to what it was before Item sources, with no setting row and nothing loading ForeverDB |
@@ -1491,7 +1491,7 @@ Fail: a tooltip that runs off the screen, opens at the cursor or a corner, one l
 wrong row, another addon's or the bag's tooltip hidden by leaving one of ours, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. History Insights → **Export** → **Export History Insights** (#54), Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
+**HIST-57. The export modal is the library's, with a Format picker (LibKa0s#122, RV-LootHistory).** History → **Export** → the modal reads **Export History** with a **Data set** row (All Data, Current View) and a **Format** row offering **CSV** and **TSV** only; the button reads **Export to CSV** with its spreadsheet mark, and **Export to TSV** once TSV is picked. Export TSV → paste into a spreadsheet: one column per header, the same headers as the CSV, money in its own columns. Insights: History → **Export** → **Export Insights: History** (#54), Format offering **CSV**, **TSV**, **Markdown** and **Plain text**: paste Markdown into Discord → a table renders, with single `|` separators (the pipes survive the copy box); Plain text → the columns line up in a monospace paste. Reopen the modal → the last format is still picked. Lock the History window → the modal does not drag. Press Escape with a menu open → modal and menu both close. Do the same in combat → no error, no taint report (`/console taintLog 1`). Fail: a Format row missing, a History Markdown option, a TSV header unlike the CSV's, doubled pipes, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-58. The Timeline exports its chart (LibKa0s#122, RV-LootHistory).** Timeline → pick Gold, range 30 d → **Export** is enabled → the modal reads **Export Timeline**, no Data set row, Format offering **CSV**, **TSV**, **Markdown** and **Plain text**. Export CSV → paste into a spreadsheet: a **Holdings over time** block (Date, one column per line in the legend, Total last, each with its Raw copper column) and a **Flows** block (Date, In, Out), money as `Ng Ns Nc`, no coin icons. Hide a character in the legend, export again → its column is gone. Pick Today → the Date column carries the time too. Turn ledger tracking off (Settings, Capture) → Export prints why in chat and opens nothing. Fail: a texture code (`|T`) in a cell, a hidden line exported, or a Lua error.
@@ -1500,7 +1500,7 @@ Result: owner reported pass (2026-12-25)
 **HIST-59. Holdings exports every group and thing (LibKa0s#122, RV-LootHistory).** Holdings → Group by Type, collapse one group, leave every thing closed → **Export** is enabled → the modal reads **Export Holdings**, Data set **Current View** and **Current View, per character**. Current View → CSV → a Group column first, one row per thing, the collapsed group's things included, AH price, Total and Value as `Ng Ns Nc` with their Raw copper. Per character → one row per thing and holder, with Holder, Count, Containers and Scanned. Group None → the Group column is gone. Fail: a collapsed group missing, a Group column ungrouped, coin icons, or a Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Open the **Farm Insights** tab (#54) → Export → the modal reads **Export Farm Insights**, one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
+**HIST-60. The Farm tab exports its sessions and its insights (LibKa0s#122, RV-LootHistory).** Farm → Sessions, with a Character filter on and the list sorted by Total → **Export** is enabled → the modal reads **Export Farm**, Data set **All Data** and **Current View**. Current View → CSV → the rows the list shows, in its order, scrolled-off rows included: Date (with the time), Name, Character as Name-Realm, Zone, Active, Total and Gross/h as `Ng Ns Nc` beside integer Raw columns, and Best reading `best` on the starred rows. All Data → every saved session, the filter ignored, in the same order. Open the **Insights: Farm** tab (#54) → Export → the modal reads **Export Insights: Farm**, one data set, a book of **Summary**, **By zone**, **Top items** and **Money**. Fail: a coin icon or star glyph in a cell, a fractional Raw, a filtered All Data, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **HIST-61. Six tabs: History Insights and Farm Insights (LH-54, LootHistory#54).** Client: both.
@@ -1514,6 +1514,7 @@ the modal reads **Export History Insights**. With debug on (`/lh debug`), click 
 reads `tab -> History Insights`. Fail: a five-tab strip, a cut-off or overlapping label at the minimum
 width or under any skin, a saved Insights view lost, the old title, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
+Superseded on 2026-12-28 by HIST-80: one Insights tab holds both pages (#60).
 
 **HIST-62. The History window folds to its title bar (MIN-LH).** Client: both. `/lh show` → the title
 bar reads, left to right, the stopwatch, the padlock, a **minimize** mark, the gear and the close.
@@ -1618,10 +1619,10 @@ deleting a letter widens it again). With `/lh debug on` each tab switch writes a
 Lua error.
 Result: owner reported pass (2026-12-25)
 
-**HIST-73. History Insights builds behind a loading line (PL-R-LootHistory).** Client: both. With more
+**HIST-73. Insights: History builds behind a loading line (PL-R-LootHistory).** Client: both. With more
 than 4,000 rows in the history (the read walks every row and filters each, so the size of the whole
-history decides, not the rows the filter keeps), `/reload`, `/lh show`, pick the
-History Insights tab → the pane shows **Reading N of M rows...** for a moment, the count climbing, then
+history decides, not the rows the filter keeps), `/reload`, `/lh show`, pick 
+Insights: History → the pane shows **Reading N of M rows...** for a moment, the count climbing, then
 the cards and charts paint once, whole. Switch away and back → the totals paint at once, no loading line.
 Change the Character filter → it reads again, behind the loading line again on a history over 4,000
 rows, however few rows the new filter keeps. Drag another price source to the top of General → AH
@@ -1674,6 +1675,13 @@ mid-way → it goes back to *Export to CSV* and no copy window opens. Do it agai
 mid-way → nothing opens later. Current View exports as before. Fail: a freeze on the click, a
 Preparing label that never ends, a copy window after a cancel, or a Lua error.
 Result: owner reported pass (2026-12-25)
+
+**HIST-80. One Insights tab with sub headers.** Client: both. `/lh show`, click **Insights**, then
+**Farm** under it, then the History tab, then **Insights** again. **Expected:** the tabs read History,
+Insights, Timeline, Holdings, Farm; under Insights two smaller buttons, History and Farm, sit on their
+own row above the filters; coming back opens Farm. A view saved before the update on either page is still
+there. **Export** on them reads **Export Insights: History** and **Export Insights: Farm**. Fold and
+unfold the window: the row goes and comes back. Test mode: the strip pushes the whole row down. Result:
 
 **FB-1. The filter bar fills the window (P6).** `/lh show`, drag the grip down to the minimum width
 → both filter rows end the same distance in from the right border as they start from the left
@@ -1828,7 +1836,7 @@ included. Fail: a card, bar or strip that keeps the old skin until `/reload`, a 
 Ka0s Default, or a Lua error. Result:
 
 **INS-26. The KPI cards look like the Farm Session boxes.** Client: both, run on each. `/lh show` →
-**History Insights** with real history (or `/lh test`), the Farm Session panel open beside it → every
+**Insights: History** with real history (or `/lh test`), the Farm Session panel open beside it → every
 card has its small gray label on top and its larger white figure under it, centered, as the Vendor
 value and Auction value boxes do; gained, lost and net keep their green and red; the cards are the
 size they were. Narrow the window to its minimum → a long value (value, richest drop, date range,
@@ -1839,7 +1847,7 @@ Result (Retail):
 Result (WoW Forever):
 
 **INS-27. Insights opened in combat says why it waits.** Client: both, run on each. With several thousand
-rows of history, `/reload`, start a fight and open **History Insights** in it → under the empty cards one
+rows of history, `/reload`, start a fight and open **Insights: History** in it → under the empty cards one
 line reads "Paused while you are in combat. Your totals show when the fight ends." Resize the window →
 still that line alone. End the fight → the totals come within a second or two. Then `/reload`, open the
 tab out of combat and pull at once → the same line if the read was still going, and the totals after.
@@ -1849,7 +1857,7 @@ Result (Retail):
 Result (WoW Forever):
 
 **INS-28. The bars reach close to their names and numbers (LibKa0s v1.145.0).** Client: both, run on each.
-Open **History Insights** with loot recorded (or test mode) → in every section the bars start a small gap
+Open **Insights: History** with loot recorded (or test mode) → in every section the bars start a small gap
 after the longest name and end a small gap before the numbers, all bars of a section start and end level, and
 a legend stands under its section's bars. Change the skin → the same at once. Fail: a wide empty strip beside
 the numbers, text over a bar, or a name newly cut with "…".
@@ -4172,13 +4180,13 @@ only Search, Zone, Character, **Export** and Save / Reset / Clear; Group, Direct
 Quality, Type, SubType and Source are hidden (not grayed), and the controls left stay where they were.
 Switch to **History** → every control shows again; to **Timeline** → its unused controls are grayed as
 before. A profile that saved its Farm view on **Insights** before this build → **Farm** opens on the
-sessions list (the switch's saved value is gone), and **Farm Insights** opens with that view's
+sessions list (the switch's saved value is gone), and **Insights: Farm** opens with that view's
 filters and Measure (FARM-46). Fail: the switch still drawn, a history filter showing on Farm, a
 control moved, History missing a control afterwards, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
-**FARM-45. The Farm Insights tab (LH-54, LootHistory#54).** Client: both. With three or more saved
-sessions in two or more zones (or `/lh farm test`), open History → **Farm Insights** → the band reads
+**FARM-45. The Insights: Farm tab (LH-54, LootHistory#54).** Client: both. With three or more saved
+sessions in two or more zones (or `/lh farm test`), open History → **Insights: Farm** → the band reads
 **Farm insights**, **Measure: AH**, the hint "Click a zone to list its sessions on the Farm tab. Click
 the best tile for its summary." and a **Gross / Net** switch at its right end; below it the five tiles,
 the trend and the By zone, Top items and Money tables, as FARM-40 drew them. The filter bar shows only
@@ -4187,18 +4195,18 @@ sessions alone, and **Farm** keeps its own Character pick. Cycle **Measure** her
 Measure is unchanged. Click **Net** → the numbers drop by the costs and the farm panel's own switch shows
 Net. Click a **By zone** row → the window switches to **Farm**, its Zone filter reads that zone and
 subzone, its Character and Search match the insights', and the list holds exactly the sessions that row
-counted. Back on **Farm Insights**, its own filters are as you left them. Click the **best per hour**
+counted. Back on **Insights: Farm**, its own filters are as you left them. Click the **best per hour**
 tile → **Farm** opens filtered to that session's zone and the session's summary opens. **Save** on Farm
 Insights, `/reload`, reopen → it opens on the saved filters and Measure. Finish a farm session with the
-tab open → the new session shows within a moment. Fail: the click staying on Farm Insights, a zone
+tab open → the new session shows within a moment. Fail: the click staying on Insights: Farm, a zone
 list missing a counted session, the two tabs sharing a Measure or filters, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
-**FARM-46. An old saved Farm view on Insights moves to Farm Insights (LH-54, schema v25).** Client:
+**FARM-46. An old saved Farm view on Insights moves to Insights: Farm (LH-54, schema v25).** Client:
 both. Before updating, on the old build: History → Farm → **Insights**, pick Measure **Vendor** and a
 Character, **Save**. Update, log in → the debug console's `[Migrate]` line reports the v24 to v25 step.
-Open **Farm Insights** → Measure reads **Vendor** with that Character picked; open **Farm** → the
-sessions list, in the sort it had. A profile that saved Farm on **Sessions** → Farm Insights opens on
+Open **Insights: Farm** → Measure reads **Vendor** with that Character picked; open **Farm** → the
+sessions list, in the sort it had. A profile that saved Farm on **Sessions** → Insights: Farm opens on
 its stock view. Fail: the saved Measure or filters lost, Farm opening on anything but the list, or a
 Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4242,7 +4250,7 @@ hour in its zone and subzone. ★ best per hour of all the sessions listed." wit
 blue one. Hover the empty star column header → it explains both colors. Pick one zone in the zone
 filter → the blue star moves to that zone's best row. Switch Gross / Net and Vendor / AH → the blue
 star follows the best rate under each. History → **Farm** → the same blue star on the same session
-when no filter is set. **Farm Insights** → the **best per hour** tile shows a blue star before its
+when no filter is set. **Insights: Farm** → the **best per hour** tile shows a blue star before its
 rate, and clicking it opens the summary of the blue-starred session. Switch skins (`/lh skin`) → both
 star colors follow the skin. Fail: two blue stars, none, a blue star that stays put under a zone
 filter, an Insights best tile naming another session, or a Lua error.
@@ -4380,7 +4388,7 @@ session and open the panel's **Sessions** list, then open the History window on 
 Click the list's **Net**, then **Gross**, several times → each click presses its half and moves the
 rows, totals and stars on the same frame, as quickly as the **Vendor** / **AH** switch does, and the
 panel's own Gross / Net switch and its two boxes follow at once. Do the same on the panel's switch and
-on the Farm Insights tab's → the same. Finish a session and flip the summary's switch → its boxes follow
+on Insights: Farm's → the same. Finish a session and flip the summary's switch → its boxes follow
 at once. The History window's table, filters and footer do not flicker or re-sort on any of these clicks.
 Fail: a click whose pressed half or rows trail it by a beat, a switch left showing the other basis, or a
 Lua error.
@@ -4400,7 +4408,7 @@ window at about 1400 wide and select **Farm** → no band above the list (no "Sa
 Measure button); the bar's row 1 reads, packed from the left with no gaps, Search ("Search sessions or
 zones…") · Date · Zone · Character · Group · Min. time, then Save · Reset · Clear at the right; row 2
 reads **Measure** Money | Vendor | AH · **Basis** Gross | Net · a muted hint (a gold star, a blue star,
-what they mean, then what a click does) · Export at the right. Select **Farm Insights** → the same rows
+what they mean, then what a click does) · Export at the right. Select **Insights: Farm** → the same rows
 without Group, and its own hint. Narrow the window to its minimum → nothing overlaps, nothing leaves the
 bar, the hint cuts with an ellipsis. Select **History**, then **Timeline** and **Holdings** → each bar is
 exactly as before (its dropdowns in their old places, grayed or hidden where they were), with no Min.
@@ -4412,14 +4420,14 @@ Result: pass (owner-marked 2026-12-16)
 **FARM-67. Date and Min. time on the farm tabs (R8-LH3).** Client: both. `/lh test farm`, the Farm tab,
 Character All → eight sample sessions, one of them a 0:00 run yesterday. **Min. time: 5 m** → that run
 goes; **Any** → it is back. **Date: Today** → only today's two runs; **7 d** → the runs of the last seven
-days. Do the same on **Farm Insights** → its tiles and trend count follow (the 0:00 run never adds a trend
+days. Do the same on **Insights: Farm** → its tiles and trend count follow (the 0:00 run never adds a trend
 column). Fail: a filter that changes nothing, a run that should be hidden still listed, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
 
 **FARM-68. Group on the Farm tab (R8-LH3).** Client: both. `/lh test farm`, the Farm tab, Character All →
 **Group: Zone** → a header per zone with its subzones nested under it, each with its active time, total
 and rate; click a header → it folds, click again → it opens. **Group: Day** → a header per day (today
-holds two runs); **Group: Week** → a header per week; **Group: None** → the flat list. The Farm Insights
+holds two runs); **Group: Week** → a header per week; **Group: None** → the flat list. The Insights: Farm
 tab has no Group dropdown. Fail: a group that does not lay the list out, a header that does not fold, or
 a Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4448,7 +4456,7 @@ Result: pass (owner-marked 2026-12-16)
 History window and select **Farm** → row 1's Search box is as wide as the row allows, so Min. time ends
 one small gap before Save, with no empty space between them. Widen the window to about 1650, then narrow
 it to its minimum → Search grows and shrinks with the window and Min. time stays one gap before Save;
-at the minimum Search is still wide enough to type in. Select **Farm Insights** (no Group) → the same,
+at the minimum Search is still wide enough to type in. Select **Insights: Farm** (no Group) → the same,
 its Search wider by Group's room. Fail: a hole between Min. time and Save, a control overlapping Save,
 a Search box squeezed to nothing, or a Lua error.
 Result: pass (owner-marked 2026-12-16)
@@ -4649,7 +4657,7 @@ a catch with no window*, *Fish: a catch with a window*, *Kill: <mob> and <mob>*,
 *Farm: finish*, and plays to its end; the mobs are the client's own (Retail Mana Wyrm, Springpaw Cub and
 Tender; WoW Forever Defias Bandit, Harvest Watcher and Murloc Coastrunner) and the fish Raw Brilliant
 Smallfish, each read against the client and recorded if it does not resolve. The finish opens the
-session's summary; the **Farm** tab and **Farm Insights** list it. Its **Details** > **Kills**: the two
+session's summary; the **Farm** tab and **Insights: Farm** list it. Its **Details** > **Kills**: the two
 named kills, the shared herb split 2 and 3 between them, the ore on the second, the coin on the first and
 experience on each, and the third mob *not looted*; Activity's **Fish caught** reads 2. History shows the
 catches under **Fishing**. `/lh sim stop` → the session and its rows are gone, and the next real loot
@@ -5910,7 +5918,9 @@ its Result cleared: INS-23 (the KPI cards' gold figures and gray captions are wh
 gray labels now).
 
 Added by the 2026-12-28 issue batch (Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`), awaiting the
-owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3, INSTALL-9. Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
+owner, new, on both clients unless noted: GOLD-1, GOLD-2 (Retail), GOLD-3, INSTALL-9, HIST-80. HIST-61 is superseded by HIST-80; the rows that
+open "History Insights" or "Farm Insights" now say Insights: History and Insights: Farm (words only, their
+passes stand). Amended, their Results cleared: FARM-25 and FARM-35 (the farm chat
 lines and the Timeline's axis draw coins), FOREVER-15 (one coin drawing on both clients) and TOAST-34 (Money as has no letters choice).
 
 ## Release load check

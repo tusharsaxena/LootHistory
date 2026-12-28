@@ -766,35 +766,53 @@ test("Browser: tab registry orders History, Insights, then registered tabs", fun
   assertEqual(names[1], "History"); assertEqual(names[2], "Insights")
 end)
 
-test("Browser: the Insights tab reads History Insights; its key stays Insights (#54)", function()
-  -- red under: the label renamed by renaming the key (every saved "Insights" view would be orphaned),
-  -- or the button, the Export title or the tab line still reading the key.
+test("Browser: one Insights tab over History and Farm; both keep their keys (#60)", function()
+  -- red under: a label renamed by renaming the key (every saved "Insights" and "Farm Insights" view
+  -- would be orphaned), or the button, the Export title or the tab line still reading the key.
+  assertEqual(table.concat(B:Tabs(), ","), "History,Insights,Farm Insights,Timeline,Holdings,Farm")
   local labels = {}
-  for i, n in ipairs(B:Tabs()) do labels[i] = B:TabLabel(n) end
-  assertEqual(table.concat(labels, ","), "History,History Insights,Timeline,Holdings,Farm,Farm Insights")
-  assertTrue(B._tabSpec("Insights") ~= nil, "the key is unchanged")
+  for _, n in ipairs(B:Tabs()) do
+    local header = B:TabLabel(B:HeaderOf(n) or n)
+    if labels[#labels] ~= header then labels[#labels + 1] = header end
+  end
+  assertEqual(table.concat(labels, ","), "History,Insights,Timeline,Holdings,Farm")
+  assertEqual(B:HeaderOf("Insights"), "InsightsGroup"); assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
+  assertEqual(B:SubHeaderKind("Insights"), "row"); assertEqual(B:SubHeaderKind("Farm Insights"), "row")
+  assertEqual(B:TabLabel("Insights"), "History"); assertEqual(B:TabLabel("Farm Insights"), "Farm")
+  assertEqual(B:TabTitle("Insights"), "Insights: History"); assertEqual(B:TabTitle("Farm Insights"), "Insights: Farm")
+  assertEqual(B:TabTitle("History"), "History", "a tab with no header is its label alone")
+  assertEqual(B:TabTitle("Farm"), "Farm")
   assertEqual(B:TabLabel("Nope"), "Nope", "an unknown name reads as itself")
   -- The Export title and the button read the label: a labeled test tab stands in for Insights, whose
   -- pane this file cannot build.
   local title
   B:RegisterTab{ name = "ZLabel", label = "Z Label Tab", order = 98, build = function() end,
     export = function(t) title = t end }
+  B:RegisterTab{ name = "ZChild", label = "Z Child", parent = "InsightsGroup", order = 98, build = function() end,
+    export = function(t) title = t end }
   local ok, err = pcall(withSettings, { visibility = "always" }, function()
     B:Show()
-    assertEqual(B:GetWindow().tabs.Insights.label:GetText(), "History Insights")
+    local win = B:GetWindow()
+    assertEqual(win.tabs.Insights, nil, "no button of its own in the strip")
+    assertEqual(win.tabs.InsightsGroup.label:GetText(), "Insights")
+    assertEqual(win.subTabs.InsightsGroup.Insights.label:GetText(), "History")
+    assertEqual(win.subTabs.InsightsGroup["Farm Insights"].label:GetText(), "Farm")
     assertEqual(B:GetWindow().tabs.ZLabel.label:GetText(), "Z Label Tab")
     B:SelectTab("ZLabel")
     B:OpenExport()
     assertEqual(title, "Export Z Label Tab")
+    B:SelectTab("ZChild")
+    B:OpenExport()
+    assertEqual(title, "Export Insights: Z Child", "the header names it too")
     B:SelectTab("History")
     B:Hide()
   end)
-  B:_UnregisterTabForTest("ZLabel")
+  B:_UnregisterTabForTest("ZLabel"); B:_UnregisterTabForTest("ZChild")
   if not ok then error(err, 0) end
 end)
 
-test("Browser: six tabs fit the minimum window width at their labels' widths (#54)", function()
-  -- red under: fixed 90 px buttons (History Insights cut off) or a strip wider than the window.
+test("Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)", function()
+  -- red under: fixed 90 px buttons (a long label cut off) or a strip wider than the window.
   local ok, err = pcall(withSettings, { visibility = "always" }, function()
     B:Show()
     local tabs = B:GetWindow().tabs
@@ -804,11 +822,12 @@ test("Browser: six tabs fit the minimum window width at their labels' widths (#5
       saved[name] = rawget(tab.label, "GetUnboundedStringWidth")
       tab.label.GetUnboundedStringWidth = function(fs) return #(fs:GetText() or "") * 8 end
     end
+    tabs.InsightsGroup.label:SetText("A longer Insights")
     B:RelayoutTabs()
-    local w = tabs.Insights:GetWidth()
-    assertEqual(w, #"History Insights" * 8 + 24, "sized to its label")
+    assertEqual(tabs.InsightsGroup:GetWidth(), #"A longer Insights" * 8 + 24, "sized to its label")
     assertEqual(tabs.Farm:GetWidth(), 90, "a short label keeps the stock width")
     assertTrue(B:TabStripWidth() <= B:MinWidth() - 12, "the strip fits the minimum window inside its insets")
+    tabs.InsightsGroup.label:SetText("Insights")
     for name, tab in pairs(tabs) do tab.label.GetUnboundedStringWidth = saved[name] end
     B:RelayoutTabs()
     B:Hide()

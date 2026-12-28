@@ -392,7 +392,7 @@ local function paintHistoryBasis()
 end
 
 --- Repaint what reads the basis now: each shown surface once, in full (the panel, the sessions list,
---- the summary, the Farm and Farm Insights tabs); every Gross / Net switch built but hidden only
+--- the summary, the Farm tab and Insights: Farm); every Gross / Net switch built but hidden only
 --- pressed, so it opens right.
 function FP:PaintBasis()
   local basis = FP.Basis()

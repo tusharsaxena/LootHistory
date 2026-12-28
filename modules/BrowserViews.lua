@@ -18,13 +18,13 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
 -- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
--- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing).
+-- it does not honor instead (#54: Farm and Insights: Farm, where the history filters mean nothing).
 --
 -- THE ONE EXCEPTION to "the bar never reflows" (R8-LH3, owner Option A, round 8): a spec with
--- `barRows` (Farm and Farm Insights) lays the bar out by its own two rows, its controls packed from the
+-- `barRows` (Farm and Insights: Farm) lays the bar out by its own two rows, its controls packed from the
 -- left with no holes (modules/BrowserFilterBar.lua B._barLayoutFor), and the controls only those rows
 -- place (Min. time, the Measure and Basis switches, their labels and the hint) are hidden on every
--- other tab. History, History Insights, Timeline and Holdings keep the grid: their controls gray in
+-- other tab. History, Insights: History, Timeline and Holdings keep the grid: their controls gray in
 -- place and never move, and a switch back to one of them puts the grid back.
 local GRAY_ALPHA = 0.4
 
@@ -254,7 +254,7 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- The tabs that read the farm store (#39, #54): the Farm tab's sessions and the Farm Insights tab.
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Insights: Farm.
 local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
 B.FARM_TABS = FARM_TABS
 
@@ -641,7 +641,7 @@ function B:SaveView()
     v.thingKey, v.search = nil, (d and d.name) or ""
   end
   p.savedViews[B:ActiveTab()] = v
-  NS.Format("%s view saved as default.", B:TabLabel(B:ActiveTab()))
+  NS.Format("%s view saved as default.", B:TabTitle(B:ActiveTab()))
 end
 
 -- `silent` suppresses the chat line when called programmatically; the filter-bar Reset button
@@ -655,7 +655,7 @@ function B:ResetView(silent)
   end
   self:ApplyView(stockView(B:ActiveTab()), scopeFor(B:ActiveTab()))
   if not silent then
-    NS.Format("%s view reset to stock defaults.", B:TabLabel(B:ActiveTab()))
+    NS.Format("%s view reset to stock defaults.", B:TabTitle(B:ActiveTab()))
   end
 end
 
@@ -695,11 +695,11 @@ function B:ShowHolding(itemID)
   return true
 end
 
--- Route the Export button to the active tab's modal (issue #15), titled after the tab's label ("Export
--- History Insights", #54). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
+-- Insights: History", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
-  local title = "Export " .. B:TabLabel(B:ActiveTab())
+  local title = "Export " .. B:TabTitle(B:ActiveTab())
   local s = B._tabSpec(B:ActiveTab())
   if s and s.export then return s.export(title) end
 end

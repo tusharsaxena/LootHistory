@@ -1383,8 +1383,8 @@ Total.
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
 - Browser: tab registry orders History, Insights, then registered tabs
-- Browser: the Insights tab reads History Insights; its key stays Insights (#54)
-- Browser: six tabs fit the minimum window width at their labels' widths (#54)
+- Browser: one Insights tab over History and Farm; both keep their keys (#60)
+- Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting
 - Browser: the default view floors items at the minimum-quality setting
@@ -1408,7 +1408,7 @@ Total.
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 - Browser: the title bar reads the bare name, Loot History, never the Ka0s brand
 
-### test_browser_headers.lua (13)
+### test_browser_headers.lua (16)
 
 - BrowserHeaders: headers and lone tabs by order, a header with no child left out
 - BrowserHeaders: a header opens the child used last, else its first
@@ -1422,7 +1422,10 @@ Total.
 - Browser sub headers: buttons are as wide as their label and 24, at least 90, 4 apart, and the floor covers the shared row
 - Browser sub headers: the mode strip moves the row, the filter bar and the panes alike
 - Browser sub headers: a fold hides the row and unfolding shows only what the tab has
-- Browser sub headers: a child keeps its own saved view, and the message names it by its label
+- Browser sub headers: a child keeps its own saved view, and the message names it with its header
+- Insights: the tab opens History, then the sub header used last
+- Insights: a view saved on either page before the change is still that page's (#60)
+- Insights: the farm part's sample marks Farm alone, not History
 
 ### test_browser_filterbar.lua (29)
 
@@ -3326,7 +3329,7 @@ Total.
 
 ### test_farm_tab.lua (47)
 
-- FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights
+- FarmTab: registered at order 60, after Timeline and Holdings
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
@@ -3391,7 +3394,7 @@ Total.
 
 ### test_farm_insights_view.lua (14)
 
-- FarmInsights tab: its own header tab after Farm, built the first time it shows
+- FarmInsights tab: the Farm sub header of Insights (#60), built the first time it shows
 - FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters
 - FarmInsights tab: the Measure is part of the tab's saved view, apart from the Farm tab's
 - FarmInsights view: tiles, tables and the trend over every character's sessions
@@ -4192,7 +4195,7 @@ Total.
 | test_stats.lua | 32 |
 | test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
-| test_browser_headers.lua | 13 |
+| test_browser_headers.lua | 16 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 5 |
@@ -4306,4 +4309,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3657** |
+| **Total** | **3660** |
