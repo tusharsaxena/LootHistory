@@ -53,7 +53,9 @@ local HISTORY_ROWS = 20000
 -- (The Gold tab, LH-08 to LH-10, 2026-12-28, the larger of the two clients plus 2%: one more header in the
 -- strip and three pages under it cost every tab switch, the fold and the first open a few KB.
 -- settingsGeneralHistory and settingsGeneralWindow are not re-set: one large table growth lands in either
--- of them, by client and by what ran before, and is not the tab switch's own cost.)
+-- of them, by client and by what ran before, and is not the tab switch's own cost. Since LH-15 it lands in
+-- neither, and settingsGeneralHistory reads 136,517 bytes on both clients, 160 over its figure before the Gold
+-- tab: 136500 -> 139300, measured plus 2%.)
 -- (Gold out of History and Insights: History, LH-11, 2026-12-28, the larger of the two clients plus 2%:
 -- their filter carries one more field, `noGold`, and Holdings' option lists join the gold rows' values to
 -- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each. tabAgainFarm
@@ -89,7 +91,7 @@ local CEIL = {
   windowUnfold               = { bytes = 14300, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   testStart                  = { bytes = 9349100, api = 3397, frames = 412, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
-  settingsGeneralHistory     = { bytes = 136500, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
   simStart                   = { bytes = 847300, api = 267, frames = 37, widgets = 0, rows = 0, refresh = 2, queries = 1, stats = 1, storage = 2 },
   historyScrollBind          = { bytes = 231100, api = 713, frames = 0, widgets = 0, rows = 20, refresh = 0, queries = 0, stats = 0, storage = 0 },

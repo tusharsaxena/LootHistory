@@ -252,6 +252,8 @@ end)
 
 test("Gold tab: one repaint for a burst of changes, only while a Gold page is on screen", function()
   withGold(function()
+    -- What an earlier suite's stand-up still has armed (the login scan it owes) is not this burst's.
+    for _ = 1, 5 do if T.mocks.__fireTimers() == 0 then break end end
     local calls, real, visible = 0, GT.Refresh, GT.pane.IsVisible
     GT.Refresh = function(...) calls = calls + 1; return real(...) end
     local ok, err = pcall(function()
