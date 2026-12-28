@@ -8,14 +8,15 @@ local L = NS.L
 
 -- modules/FarmOffer.lua — the farm session offer (D37, farm spec docs/superpowers/specs/
 -- 2026-11-27-39-farm-mode-design.md §5.10). Entering instanced content (a dungeon, a raid, a delve or
--- another scenario, a battleground or an arena) asks whether to start a farm session; it never starts
--- one by itself. With a session already open (running or paused) it asks whether to end it and start
+-- another scenario, a battleground or an arena) asks whether to start a farm session. The offer itself
+-- starts none unasked; with Start in instances without asking on, automatic sessions do (LH#61), and
+-- its settled read is what tells them where the player is. With a session already open (running or paused) it asks whether to end it and start
 -- a new one. The decision is pure (FarmModel.OfferKind); this file owns when it is asked, the window
 -- (LootHistoryFarmOffer, a small Ka0s window built like the toast preset picker) and the two answers:
 --
 --   registration   `FO.__ev` holds PLAYER_ENTERING_WORLD and ZONE_CHANGED_NEW_AREA while the addon
---                  stands up AND Offer a farm session in instances is on: unticked, it is a real
---                  unregister, never a draw gate. `FO._settings` hears SETTINGS_CHANGED (`farm`,
+--                  stands up AND Offer a farm session in instances or Start farm sessions
+--                  automatically is on: both unticked, it is a real unregister, never a draw gate. `FO._settings` hears SETTINGS_CHANGED (`farm`,
 --                  `profile`) for as long as the addon is up, to hear the switch come back.
 --   timing         every zone event (re)arms one NS.After of C.FARM.OFFER_DELAY seconds, so the read
 --                  lands once the client has settled on where the player is; the stand-up arms one
@@ -58,6 +59,11 @@ end
 local function on()
   local o = offerOpts()
   return o ~= nil and o.enabled == true
+end
+
+-- Whether anything reads the settled zone: the offer, or the automatic sessions (LH#61).
+local function heard()
+  return on() or NS.Farm.AutoOpts().enabled == true
 end
 
 -- ── the answered instance (persisted) ────────────────────────────────────────────────────────
@@ -315,27 +321,34 @@ end
 
 -- ── the check ────────────────────────────────────────────────────────────────────────────────
 
---- The settled read (the timer's body): hide an offer the player walked out of (a simulation
---- included), drop the persisted answer once inside a different instance, then ask when
---- FarmModel.OfferKind says so. Quiet while stood down, while the switch is off and during a
---- simulation.
-function FO:Check()
-  self._pending = nil
-  if NS.IsStoodDown() or not on() then return end
-  local id, name, kind = NS.Compat.CurrentInstance()
-  if self._shown and self._shown.id ~= id then self:Hide() end
-  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then return end
-  if id == nil then
-    self._current = nil
-    return
-  end
+-- What the offer asks on a settled read inside instance `id` (FarmModel.OfferKind), or nil. The answer
+-- saved for another instance is dropped here.
+local function question(self, id, kind)
   local answered = self:Answered()
   if answered ~= nil and answered ~= id then
     self:Forget()
     answered = nil
   end
-  local what = FarmModel.OfferKind(id, kind, NS.Farm:Active() ~= nil, self._current, answered, offerOpts())
-  if what and not show(self, what, id, name or (NS.Compat.Zone()) or "") then return end
+  return FarmModel.OfferKind(id, kind, NS.Farm:Active() ~= nil, self._current, answered, offerOpts())
+end
+
+--- The settled read (the timer's body): hide an offer the player walked out of (a simulation
+--- included), drop the persisted answer once inside a different instance, then ask when
+--- FarmModel.OfferKind says so. An automatic session gets the read first, and an instance it has is not
+--- asked about (LH#61). Quiet while stood down, while the switch is off and during a simulation.
+function FO:Check()
+  self._pending = nil
+  if NS.IsStoodDown() or not heard() then return end
+  local id, name, kind = NS.Compat.CurrentInstance()
+  if self._shown and self._shown.id ~= id then self:Hide() end
+  if NS.Sim and NS.Sim.IsActive and NS.Sim:IsActive() then return end
+  local handled = NS.FarmAuto:OnSettled(id, name, kind)
+  if id == nil then
+    self._current = nil
+    return
+  end
+  local what = question(self, id, kind)
+  if what and not handled and not show(self, what, id, name or (NS.Compat.Zone()) or "") then return end
   self._current = id
 end
 
@@ -364,18 +377,27 @@ local function goDown(self)
   self:Hide()
 end
 
---- Bring the two events in line with the switch: up while the addon stands up and Offer a farm
---- session in instances is on, down otherwise. A shown offer whose kind was just switched off goes.
+-- A shown offer whose switch or kind was just turned off goes.
+local function dropUnasked(self, asks)
+  local _, _, kind = NS.Compat.CurrentInstance()
+  local switch = FarmModel.OFFER_KINDS[kind]
+  if not (asks and switch and offerOpts()[switch]) then self:Hide() end
+end
+
+--- Bring the two events in line with the switches: up while the addon stands up and the offer or the
+--- automatic sessions are on, down otherwise. One of the two switched on beside events already up reads
+--- where the player is, as bringing them up does, and the offer then asks afresh. A shown offer whose
+--- switch or kind was just turned off goes.
 function FO:Sync()
-  local want = not NS.IsStoodDown() and on()
+  local want, asks, auto = not NS.IsStoodDown() and heard(), on(), NS.Farm.AutoOpts().enabled == true
   if want and not self._live then goLive(self)
-  elseif not want and self._live then goDown(self) end
-  if self._shown and want then
-    local o = offerOpts()
-    local _, _, kind = NS.Compat.CurrentInstance()
-    local switch = FarmModel.OFFER_KINDS[kind]
-    if not (switch and o[switch]) then self:Hide() end
+  elseif not want and self._live then goDown(self)
+  elseif want then
+    if asks and self._asks == false then self._current = nil; self:Arm() end
+    if auto and self._auto == false then self:Arm() end
   end
+  self._asks, self._auto = asks, auto
+  if self._shown and want then dropUnasked(self, asks) end
 end
 
 --- Stand-up (core/LifecycleSetup.lua, after Farm:Enable): the listener (SETTINGS_CHANGED re-syncs;

@@ -3351,7 +3351,7 @@ Total.
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (19)
+### test_farm_auto.lua (35)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
@@ -3372,6 +3372,22 @@ Total.
 - Farm auto: with New session in each zone on, a loot elsewhere starts the count over; off, it goes on
 - Farm auto: an unread zone neither starts the count over nor stops a start
 - Farm auto: a stand-down and a simulation drop what was held; the watcher comes back empty
+- Farm auto: entering a ticked instance starts a session at once, and nothing asks
+- Farm auto: Start in instances without asking off leaves the question to the offer
+- Farm auto: with the offer off the settled read still reaches the automatic sessions
+- Farm auto: ticking either switch inside an instance reads where the player is
+- Farm auto: with a session of the player's own open the offer asks, and the session is untouched
+- Farm auto: an automatic session from outdoors ends at its last gain when an instance starts one
+- Farm auto: an unticked kind leaves an automatic session from outdoors running
+- Farm auto: leaving pauses it, going back within five minutes runs it on
+- Farm auto: past five minutes outside it ends as of the leaving
+- Farm auto: another instance ends it, whether it waits or runs, ticked or not
+- Farm auto: while out of the instance gains do not count, costs do, and AFK resumes nothing
+- Farm auto: an idle pause becomes the leaving's, and going back starts the clock
+- Farm auto: a reload while out waits on within five minutes and ends it past them; a logout ends it
+- Farm auto: Resume, Pause or the switch off while out makes it the player's, and nothing waits
+- Farm auto: an instance walked out of with nothing gained saves no session; finished by hand it does
+- Farm auto: the panel says it left the instance and how to carry on, on one line
 
 ### test_farm_panel.lua (46)
 
@@ -4509,7 +4525,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 21 |
-| test_farm_auto.lua | 19 |
+| test_farm_auto.lua | 35 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 44 |
 | test_farm_details_fold.lua | 13 |
@@ -4553,4 +4569,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3876** |
+| **Total** | **3892** |

@@ -114,8 +114,10 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
 
 ## The instance offer (D37)
 
-Entering instanced content **offers** a session; it never starts one by itself (the owner's request
-of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `FarmModel.OfferKind`.
+Entering instanced content **offers** a session (the owner's request of 2026-11-28). The offer itself
+starts none unasked; for a player who turns **Start farm sessions automatically** and **Start in
+instances without asking** on, an automatic session starts instead of the question (LH#61,
+[Instances](#instances-start-leave-return)). `modules/FarmOffer.lua` owns the offer, and the decision is pure, `FarmModel.OfferKind`.
 
 - **What counts.** Any instance `Compat.CurrentInstance()` reports: a dungeon (`party`, Mythic+ and
   Timewalking included), a raid, a delve or another scenario (`scenario`), a battleground (`pvp`) or
@@ -160,8 +162,9 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's Auto start tab. The four
   kinds serve automatic sessions too, so they gray out only while the offer is off and **Start in
   instances without asking** is not in force, each tooltip ending *Needs Offer a farm session in
-  instances or Start in instances without asking.* The offer switched off unregisters both events; its
-  `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
+  instances or Start in instances without asking.* The offer and **Start farm sessions automatically**
+  both switched off unregister both
+  events; the `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
 - **Never** while the addon stands down (both events, the timer, a shown offer and the listener go in
   `FarmOffer:Disable`) or during a simulation (a walk-out still hides a shown offer then, so its
   accept never writes to the simulation's store). Nothing protected is touched, so combat does not gate it.
@@ -193,10 +196,32 @@ session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRul
   Pausing or resuming it by hand, or turning automatic sessions off while it is open, makes it the
   player's (`owned`): it stays open and no rule ends, splits or drops it from then on.
 
+### Instances: start, leave, return
+
+The offer's settled read (2 s after a zone event) goes to `FarmAuto:OnSettled` first, whether the offer
+is on or not. With **Start in instances without asking** on and the instance's kind ticked:
+
+- **Entering** starts a session at once (`auto = "instance"`, `instanceID`), and nothing is asked. An
+  automatic session from outdoors ends first, as `instance`, at its last gain. A session of the player's
+  own is left alone, and the offer asks its question as before. A kind not ticked changes nothing for a
+  session from outdoors.
+- **Leaving** pauses it (`left`, `leftAt`), an idle or AFK pause included: the clock stops, gains do not
+  count, costs do, and neither a gain nor clearing AFK resumes it. The panel reads *Paused: left the
+  instance* and *Go back within 5 minutes, or Resume to keep it as yours.*
+- **Going back** into the same instance within `C.FARM.LEAVE_GRACE` (5 minutes) runs it on. Later than
+  that, or on entering another instance, it is over: finished as `left`, dated from the moment they left.
+- **Resume** while out runs the clock wherever the player is and makes the session theirs.
+- A **logout** while out finishes it as of the leaving, and so does a load more than 5 minutes after it.
+- One nothing was gained in is not saved (a pause line alone would keep it, F6), unless the player
+  finished it by hand.
+
+After one ends while the player is still inside, loot starts no other; the next settled read (a new
+area, or going back in) does.
+
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
-stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`), sets `primaryZone` (the zone with
+stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`; an automatic session also `left` or `instance`), sets `primaryZone` (the zone with
 the most time, a tie to the first seen) and `primarySubzone` (the subzone with the most time **within
 the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
 F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
@@ -233,7 +258,8 @@ reconnect stay off the clock.
 
 1. Suspended (`resumeOnLoad`): resumed if it was running.
 2. Still running (no clean logout: a crash, Alt-F4, a disconnect): banked to `lastSeen`, then resumed.
-3. Paused: stays paused; a `standDown` pause resumes.
+3. Paused: stays paused; a `standDown` pause resumes. A `left` one (LH#61) past 5 minutes outside its
+   instance is finished as of the leaving, before anything else; within them it waits for the settled read.
 
 In each case a session last seen more than `C.FARM.STALE_SEC` (30 minutes) ago is instead finished as
 `stale` at its `lastSeen` (F5), with the chat line

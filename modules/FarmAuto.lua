@@ -20,8 +20,10 @@ local C = NS.Constants
 --   the start      the loot that completes a start dates the session from the first loot's window, and
 --                  Farm:Replay gives it everything held since. Farm's own GAIN receiver does not see that
 --                  gain again: the bus queues a receiver added during a send.
---   where not      a rest area and any instance empty the buffer (entering an instance has its own rule,
---                  modules/FarmOffer.lua's settled read). With New session in each zone on, a loot in
+--   instances      FA:OnSettled, on modules/FarmOffer.lua's settled zone read: entering a ticked kind
+--                  starts a session at once (an automatic one ends first), leaving pauses it, and going
+--                  back within C.FARM.LEAVE_GRACE runs it on.
+--   where not      a rest area and any instance empty the buffer. With New session in each zone on, a loot in
 --                  another zone than the last starts the count over.
 --
 -- FA:Announce is the one seam for what the player is told.
@@ -177,19 +179,65 @@ function FA:Sync()
   if not want then self:Clear() end
 end
 
+-- ── instances ────────────────────────────────────────────────────────────────────────────────
+
+-- The rules' own choices and the instance kinds, which the offer keeps (settings.farm.offer).
+local function instanceOpts()
+  local o, kinds = opts(), NS.db.profile.settings.farm.offer
+  return { enabled = o.enabled, instances = o.instances, party = kinds.party, raid = kinds.raid,
+           scenario = kinds.scenario, pvp = kinds.pvp }
+end
+
+-- An open automatic session that belongs to an instance, at a settled read in `id` (nil outside): back in,
+-- it runs on; out, it waits paused; straight into another, it gives way as any automatic one does when
+-- `replaced`, else it is over, as a wait is. Answers whether it goes on in here.
+local function settleOwn(s, id, now, replaced)
+  local F = NS.Farm
+  if id == s.instanceID then return F:ReturnTo(now) end
+  local waits = s.pauseReason == "left"
+  if not waits and not replaced then F:LeaveInstance(now) end
+  if id ~= nil and (waits or not replaced) then F:FinishLeft() end
+  return false
+end
+
+local function enter(self, action, id, name, now)
+  local F = NS.Farm
+  local s = F:Active()
+  if action == "replace" then F:Finish("instance", s.lastGainAt or now) end
+  local zone, subzone = NS.Compat.Zone()
+  local info = { kind = "instance", at = now, zone = zone, subzone = subzone, instanceID = id, name = name }
+  s = F:StartAuto(info)
+  if s then self:Announce("start", s, info) end
+end
+
+--- A settled read of where the player is (modules/FarmOffer.lua, C.FARM.OFFER_DELAY after a zone event):
+--- instance `id`, its `name` and `kind`, all nil outside one. Answers whether an automatic session has
+--- this instance, so the offer must not ask about it.
+function FA:OnSettled(id, name, kind)
+  local F, now, o = NS.Farm, time(), instanceOpts()
+  local s = F:Active()
+  local replaced = R.InstanceAction(id, kind, s, o) == "replace"
+  if s and s.instanceID and R.IsAuto(s) and settleOwn(s, id, now, replaced) then return true end
+  local action = R.InstanceAction(id, kind, F:Active(), o)
+  if not action then return false end
+  enter(self, action, id, name, now)
+  return true
+end
+
 -- ── what the player is told ──────────────────────────────────────────────────────────────────
 
 local SAY = {
-  start = function(s)
-    if named(s.zone) then return NS.Format("farm session started in %s.", s.zone) end
+  start = function(s, info)
+    local place = info.name or s.zone
+    if named(place) then return NS.Format("farm session started in %s.", place) end
     NS.Format("farm session started.")
   end,
 }
 
 --- Tell the player about an automatic session's edge: `what` is "start", "split" or "end", `info` what
 --- Farm:StartAuto took. One chat line, when Say it in chat is on.
-function FA:Announce(what, s, info) -- luacheck: ignore 212/info
-  if opts().chat and SAY[what] then SAY[what](s) end
+function FA:Announce(what, s, info)
+  if opts().chat and SAY[what] then SAY[what](s, info) end
 end
 
 --- What is held right now: events, loots (a test seam).

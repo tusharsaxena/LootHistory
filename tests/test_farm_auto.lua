@@ -11,7 +11,7 @@ local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse, assertNil =
   T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 
-local F, FA, FM, GF, C = NS.Farm, NS.FarmAuto, NS.FarmModel, NS.GainFeed, NS.Constants
+local F, FA, FM, FO, GF, C = NS.Farm, NS.FarmAuto, NS.FarmModel, NS.FarmOffer, NS.GainFeed, NS.Constants
 local AUTO = "settings.farm.auto."
 local LINEN = 2589
 local T0 = 1795000000
@@ -75,6 +75,9 @@ local function world(body, off)
     if F:Active() then F:Finish("manual", clock.t) end
     farm.auto = saved[6]
     F:Reconcile()
+    FO:Hide(); FO:Sync()
+    NS.CancelDeferral(FO._pending)
+    FO._pending, FO._current = nil, nil
     NS.FarmPanel:Hide()
   end)
   GF:ResetState()
@@ -457,5 +460,289 @@ test("Farm auto: a stand-down and a simulation drop what was held; the watcher c
       assertTrue(F._watch == true); assertEqual(farmReceivers(), 1)
       assertEqual(table.concat({ heldCounts() }, ","), "0,0")
     end
+  end)
+end)
+
+-- ── instances ────────────────────────────────────────────────────────────────────────────────
+
+local ROOKERY = { id = 2290, name = "The Rookery", kind = "party" }
+local PALACE = { id = 2657, name = "Nerub-ar Palace", kind = "raid" }
+
+--- Move to `instance` (nil: outdoors) at `at` and run the settled read C.FARM.OFFER_DELAY arms.
+local function go(instance, at)
+  clock.t, place.instance = at, instance
+  place.zone = instance and instance.name or "Dornogal"
+  M.__fire("ZONE_CHANGED_NEW_AREA")
+  assertTrue(FO._pending ~= nil, "the zone event arms the settled read")
+  FO._pending.timer.fn()
+end
+
+local function saved()
+  local mine = NS.db.global.farm[NS.Util.PlayerKey()]
+  return mine and mine.sessions or {}
+end
+
+test("Farm auto: entering a ticked instance starts a session at once, and nothing asks", function()
+  world(function(said)
+    go(ROOKERY, T0)
+    local s = F:Active()
+    assertEqual(s.auto, "instance"); assertEqual(s.instanceID, 2290); assertEqual(s.startedAt, T0)
+    assertNil(s.autoN); assertNil(s.lootZone); assertNil(FO._shown, "no question")
+    assertEqual(table.concat(said, " | "), "farm session started in The Rookery.")
+    go(ROOKERY, T0 + 60)
+    assertTrue(F:Active() == s and s.runningSince == T0, "another area of it changes nothing")
+    loot(T0 + 70)
+    assertEqual(s.items[LINEN].qty, 2, "loot in it counts")
+    set("enabled", false)
+    go(ROOKERY, T0 + 90)
+    assertNil(FO._shown, "the start answered the offer, so the player's own now is not asked about either")
+  end)
+end)
+
+test("Farm auto: Start in instances without asking off leaves the question to the offer", function()
+  world(function()
+    set("instances", false)
+    go(ROOKERY, T0)
+    assertNil(F:Active()); assertEqual(FO._shown.what, "start")
+  end)
+end)
+
+test("Farm auto: with the offer off the settled read still reaches the automatic sessions", function()
+  world(function()
+    local offer = "settings.farm.offer.enabled"
+    local ok, err = pcall(function()
+      NS.Schema:Set(offer, false)
+      go(ROOKERY, T0)
+      assertEqual(F:Active().auto, "instance"); assertNil(FO._shown)
+      F:Finish("manual", T0 + 1)
+      set("instances", false)
+      go(ROOKERY, T0 + 5)
+      assertNil(F:Active()); assertNil(FO._shown, "the offer is off")
+      NS.Schema:Set(offer, true)
+      FO._pending.timer.fn()
+      assertNil(FO._shown, "answered by the start before")
+      set("enabled", false); NS.Schema:Set(offer, false)
+      assertNil(FO._live, "neither on: nothing registered")
+    end)
+    NS.Schema:Set(offer, true)
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Farm auto: ticking either switch inside an instance reads where the player is", function()
+  world(function()
+    place.instance = ROOKERY
+    set("instances", false)
+    NS.CancelDeferral(FO._pending); FO._pending = nil
+    set("enabled", false)
+    assertNil(FO._pending)
+    set("instances", true); set("enabled", true)
+    FO._pending.timer.fn()
+    assertEqual(F:Active().auto, "instance")
+  end)
+end)
+
+test("Farm auto: with a session of the player's own open the offer asks, and the session is untouched", function()
+  world(function()
+    local s = F:Start()
+    go(ROOKERY, T0 + 50)
+    assertEqual(FO._shown.what, "replace")
+    assertTrue(F:Active() == s and s.runningSince == T0)
+  end)
+end)
+
+test("Farm auto: an automatic session from outdoors ends at its last gain when an instance starts one", function()
+  world(function(said)
+    set("loots", 2)
+    loot(T0); loot(T0 + 50)
+    go(ROOKERY, T0 + 90)
+    local old, s = saved()[1], F:Active()
+    assertEqual(old.auto, "loot"); assertEqual(old.endReason, "instance"); assertEqual(old.endedAt, T0 + 50)
+    assertEqual(s.auto, "instance"); assertEqual(s.startedAt, T0 + 90); assertEqual(s.id, old.id + 1)
+    assertEqual(#said, 2, "one line per start, none for the end")
+  end)
+end)
+
+test("Farm auto: an unticked kind leaves an automatic session from outdoors running", function()
+  world(function()
+    local raid = "settings.farm.offer.raid"
+    NS.Schema:Set(raid, false)
+    local ok, err = pcall(function()
+      set("loots", 1)
+      loot(T0)
+      local s = F:Active()
+      go(PALACE, T0 + 20)
+      assertTrue(F:Active() == s and s.runningSince ~= nil); assertNil(FO._shown)
+    end)
+    NS.Schema:Set(raid, true)
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("Farm auto: leaving pauses it, going back within five minutes runs it on", function()
+  -- red under: a new session on the return, or the time outside on the clock.
+  world(function()
+    assertEqual(C.FARM.LEAVE_GRACE, 300, "the panel's hint says 5 minutes")
+    go(ROOKERY, T0)
+    local s = F:Active()
+    loot(T0 + 590)
+    go(nil, T0 + 600)
+    assertEqual(s.pauseReason, "left"); assertEqual(s.leftAt, T0 + 600); assertNil(s.runningSince)
+    go(nil, T0 + 700)
+    assertEqual(s.leftAt, T0 + 600, "another zone out there is not another leaving")
+    F:IdleTick(T0 + 890)
+    go(ROOKERY, T0 + 900)
+    assertTrue(F:Active() == s); assertEqual(s.runningSince, T0 + 900); assertEqual(s.activeSec, 600)
+    assertNil(s.pauseReason); assertNil(s.leftAt)
+  end)
+end)
+
+test("Farm auto: past five minutes outside it ends as of the leaving", function()
+  world(function()
+    go(ROOKERY, T0)
+    loot(T0 + 10)
+    go(nil, T0 + 600)
+    F:IdleTick(T0 + 900)
+    assertTrue(F:Active() ~= nil, "five minutes to the second: still waiting")
+    F:IdleTick(T0 + 901)
+    assertNil(F:Active())
+    local old = saved()[1]
+    assertEqual(old.endReason, "left"); assertEqual(old.endedAt, T0 + 600); assertEqual(old.activeSec, 600)
+    assertNil(old.leftAt); assertNil(old.instanceID); assertTrue(F._watch == true)
+    -- The settled read alone ends it too, and the return starts another.
+    go(ROOKERY, T0 + 1000)
+    loot(T0 + 1010)
+    go(nil, T0 + 1100)
+    go(ROOKERY, T0 + 1500)
+    assertEqual(saved()[2].endedAt, T0 + 1100); assertEqual(saved()[2].endReason, "left")
+    assertEqual(F:Active().startedAt, T0 + 1500)
+  end)
+end)
+
+test("Farm auto: another instance ends it, whether it waits or runs, ticked or not", function()
+  local raid = "settings.farm.offer.raid"
+  for _, case in ipairs({ { waits = true, ticked = true }, { waits = true }, { ticked = true }, {} }) do
+    local name = ("waits %s, ticked %s"):format(tostring(case.waits), tostring(case.ticked))
+    world(function()
+      NS.Schema:Set(raid, case.ticked == true)
+      local ok, err = pcall(function()
+        go(ROOKERY, T0)
+        loot(T0 + 30)
+        if case.waits then go(nil, T0 + 100) end
+        go(PALACE, T0 + 200)
+        local old, s = saved()[1], F:Active()
+        local replaced = case.ticked and not case.waits
+        assertEqual(old.endReason, replaced and "instance" or "left", name)
+        assertEqual(old.endedAt, replaced and T0 + 30 or case.waits and T0 + 100 or T0 + 200, name)
+        assertEqual(s and s.instanceID, case.ticked and 2657 or nil, name)
+      end)
+      NS.Schema:Set(raid, true)
+      if not ok then error(err, 0) end
+    end)
+  end
+end)
+
+test("Farm auto: while out of the instance gains do not count, costs do, and AFK resumes nothing", function()
+  world(function()
+    go(ROOKERY, T0)
+    local s = F:Active()
+    sendGold(100, "KILL")
+    go(nil, T0 + 60)
+    sendGold(5000, "KILL"); loot(T0 + 70); F:OnQuestTurnedIn(9); windowOf("GATHERING")
+    NS.Database:Add({ ts = clock.t, dir = "OUT", kind = "GOLD", holder = NS.Util.PlayerKey(), quantity = 900, source = "REPAIR" })
+    assertEqual(s.money.KILL, 100); assertNil(s.items[LINEN]); assertEqual(s.activity.quests + s.activity.nodes, 0)
+    assertEqual(s.costs.REPAIR, 900)
+    for _, afk in ipairs({ true, false }) do
+      with(M, { UnitIsAFK = function() return afk end }, function() F:OnFlags("player") end)
+      assertEqual(s.pauseReason, "left")
+    end
+  end)
+end)
+
+test("Farm auto: an idle pause becomes the leaving's, and going back starts the clock", function()
+  world(function()
+    go(ROOKERY, T0)
+    local s = F:Active()
+    loot(T0 + 10)
+    F:IdleTick(T0 + 400)
+    assertEqual(s.pauseReason, "idle")
+    go(nil, T0 + 500)
+    assertEqual(s.pauseReason, "left"); assertEqual(s.activeSec, 10)
+    go(ROOKERY, T0 + 600)
+    assertEqual(s.runningSince, T0 + 600)
+  end)
+end)
+
+test("Farm auto: a reload while out waits on within five minutes and ends it past them; a logout ends it", function()
+  for _, case in ipairs({ { 200, open = true }, { 301 }, { 100, logout = true } }) do
+    world(function()
+      go(ROOKERY, T0)
+      loot(T0 + 10)
+      go(nil, T0 + 600)
+      local s = F:Active()
+      clock.t = T0 + 600 + case[1]
+      if case.logout then F:OnLogoutIntent() end
+      F:OnLogout()
+      NS.State.farmLogoutIntent = nil
+      if not case.logout then F:Restore(clock.t) end
+      if case.open then
+        assertTrue(F:Active() == s and s.pauseReason == "left" and s.runningSince == nil, "still waiting")
+        F:Reconcile()
+        go(ROOKERY, clock.t + 5)
+        assertTrue(F:Active() == s and s.runningSince ~= nil, "and it runs on inside")
+      else
+        assertNil(F:Active()); assertEqual(saved()[1].endedAt, T0 + 600)
+        assertEqual(saved()[1].endReason, case.logout and "logout" or "left")
+      end
+    end)
+  end
+end)
+
+test("Farm auto: Resume, Pause or the switch off while out makes it the player's, and nothing waits", function()
+  local acts = { resume = function() F:ResumeVerb() end, pause = function() F:PauseVerb() end,
+                 off = function() set("enabled", false) end }
+  for name, act in pairs(acts) do
+    world(function()
+      go(ROOKERY, T0)
+      go(nil, T0 + 60)
+      clock.t = T0 + 90
+      act()
+      local s = F:Active()
+      assertEqual(s.owned, true, name); assertNil(s.leftAt, name)
+      if name == "resume" then assertEqual(s.runningSince, T0 + 90) else assertEqual(s.pauseReason, "manual", name) end
+      F:IdleTick(T0 + 100)
+      go(nil, T0 + 1000)
+      assertTrue(F:Active() == s, name .. ": never ended for being out")
+    end)
+  end
+end)
+
+test("Farm auto: an instance walked out of with nothing gained saves no session; finished by hand it does", function()
+  world(function()
+    go(ROOKERY, T0)
+    go(nil, T0 + 20)
+    F:IdleTick(T0 + 400)
+    assertNil(F:Active()); assertEqual(#saved(), 0)
+    go(ROOKERY, T0 + 500)
+    go(nil, T0 + 520)
+    F:FinishVerb()
+    assertEqual(#saved(), 1, "the player's own finish follows the log alone (F6)")
+  end)
+end)
+
+test("Farm auto: the panel says it left the instance and how to carry on, on one line", function()
+  world(function()
+    go(ROOKERY, T0)
+    go(nil, T0 + 60)
+    local s, HUD, FP = F:Active(), NS.FarmHud, NS.FarmPanel
+    assertEqual(HUD.StateOf(s), "auto", "an automatic pause's color")
+    assertEqual((HUD.BadgeFor(s, 5)):match("Paused: (.*)$"), "left the instance")
+    local hint = FP.PausedHint(s)
+    assertEqual(hint, "Go back within 5 minutes, or Resume to keep it as yours.")
+    assertTrue(T.textWidth(hint) <= 320 - 2 * 12, T.textWidth(hint) .. " px")
+    local _, title, tip = HUD.TipFor("left")
+    assertEqual(title, "Paused"); assertTrue(tip:find("Going back within 5 minutes", 1, true) ~= nil)
+    FP:Show(); FP:Refresh()
+    assertEqual(FP.frame and FP.frame.hud.tipKey or "left", "left")
   end)
 end)

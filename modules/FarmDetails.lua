@@ -52,7 +52,7 @@ local KILLS = "Kills"   -- the Kills tab (LH-FK) is modules/FarmKillsView.lua's,
 
 -- The reasons a SAVED session's window can be touched by (an open session's moves on every one).
 local SAVED_REASONS = { finish = true, rename = true, delete = true, store = true }
-local PAUSE_WORDS = { manual = "manual", idle = "idle", afk = "AFK", standDown = "addon disabled" }
+local PAUSE_WORDS = { manual = "manual", idle = "idle", afk = "AFK", standDown = "addon disabled", left = "left the instance" }
 
 local details, summary   -- the two frames, built on first show
 

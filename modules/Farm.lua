@@ -3,6 +3,7 @@ local _, NS = ...
 NS.Farm = NS.Farm or {}
 local Farm = NS.Farm
 local FarmModel = NS.FarmModel  -- load-time upvalue: modules/FarmModel.lua loads above
+local Rules = NS.FarmAutoRules  -- load-time upvalue: modules/FarmAutoRules.lua loads above
 local Perf = NS.Perf            -- load-time upvalue (performance-§2); core/PerfSetup.lua loads above
 local C = NS.Constants
 
@@ -166,21 +167,30 @@ local function resume(self, s, now)
   self:Changed("resume")
 end
 
--- A manual pause stops the tally and the clock; a stand-down pause too (F2). Costs still count.
-local function closedToGains(s)
-  return s.pauseReason == "manual" or s.pauseReason == "standDown"
-end
+-- A manual pause stops the tally and the clock; a stand-down pause too (F2), and so does being out of
+-- the instance an automatic session belongs to (LH#61). Costs still count.
+local CLOSED = { manual = true, standDown = true, left = true }
+local function closedToGains(s) return CLOSED[s.pauseReason] == true end
 
 -- An idle or AFK pause stops only the clock: the next tally resumes it (F2).
 local function resumeOnTally(self, s, now)
   if s.pauseReason == "idle" or s.pauseReason == "afk" then resume(self, s, now) end
 end
 
---- The idle ticker's body (§5.2, D16): stamp lastSeen, then pause a running session idle past
---- `idleMinutes`, banked back to the last gain.
+-- Whether `s` is an automatic session whose player left its instance (LH#61); `now` given, longer ago
+-- than C.FARM.LEAVE_GRACE.
+local function hasLeft(s, now)
+  if s.pauseReason ~= "left" or not s.leftAt or not Rules.IsAuto(s) then return false end
+  return now == nil or now - s.leftAt > C.FARM.LEAVE_GRACE
+end
+
+--- The idle ticker's body (§5.2, D16): stamp lastSeen, end an automatic session whose player has been out
+--- of its instance too long (LH#61), then pause a running session idle past `idleMinutes`, banked back to
+--- the last gain.
 function Farm:IdleTick(now)
   local s = self:Active()
   if not s then return end
+  if hasLeft(s, now) then return self:FinishLeft() end
   s.lastSeen = now
   local at = FarmModel.IdleAt(s, now, farmOpt("idleMinutes"))
   if at then pause(self, s, "idle", at) end
@@ -646,13 +656,19 @@ function Farm:Keep()
   return keep
 end
 
+-- An automatic session nothing was gained in, unless finished by hand: not kept (LH#61). Its log alone
+-- would keep it (F6): walking out of an instance writes a pause line.
+local function emptyAuto(s, reason)
+  return reason ~= "manual" and Rules.IsAuto(s) and s.lastGainAt == nil
+end
+
 -- Close `mine.active` at `at` for `reason`: the last price fill, the pure close, then into the saved
--- list and the cap (or discarded, F6). Answers the saved session, or nil when it was discarded.
+-- list and the cap (or discarded, F6 and emptyAuto). Answers the saved session, or nil when it was discarded.
 local function finishMine(self, mine, reason, at)
   local s = mine.active
   enqueueUnpriced(s)
   fillPrices(s)
-  local kept = FarmModel.Close(s, reason, at)
+  local kept = not emptyAuto(s, reason) and FarmModel.Close(s, reason, at)
   mine.active = nil
   forget(s)
   if kept then
@@ -667,6 +683,20 @@ local function finishMine(self, mine, reason, at)
   self:Reconcile()
   self:Changed("finish")
   return kept and s or nil
+end
+
+-- End `mine`'s open session as of when the player left its instance (LH#61).
+local function finishLeft(self, mine)
+  local s = finishMine(self, mine, "left", mine.active.leftAt)
+  if s then NS.FarmAuto:Announce("end", s) end
+  return s
+end
+
+--- The open session's player has left its instance: ended then. nil when that is not so.
+function Farm:FinishLeft()
+  local s = self:Active()
+  if not (s and hasLeft(s)) then return nil end
+  return finishLeft(self, self:Mine())
 end
 
 local function headline(s)
@@ -712,8 +742,31 @@ function Farm:StartAuto(info)
     auto = info.kind, autoN = info.n, autoSec = info.sec, autoFrom = info.from, instanceID = info.instanceID,
     lootZone = info.kind == "loot" and info.zone or nil,
   })
+  if s.instanceID and NS.FarmOffer then NS.FarmOffer:NoteStart() end   -- as a start by hand does (D37)
   if AUTO_OPTS.panel and NS.FarmPanel then NS.FarmPanel:Show() end
   return s
+end
+
+--- The player is out of the instance of its automatic session (LH#61): the clock stops, whatever had
+--- paused it, and no gain counts until ReturnTo or a resume by hand.
+function Farm:LeaveInstance(now)
+  local s = self:Active()
+  s.leftAt = now
+  pause(self, s, "left", now)
+end
+
+--- The player is back in it: the clock runs again. Past C.FARM.LEAVE_GRACE the session ends as of when
+--- they left instead. Answers whether it is still open.
+function Farm:ReturnTo(now)
+  local s = self:Active()
+  if s.pauseReason ~= "left" then return true end
+  if hasLeft(s, now) then
+    self:FinishLeft()
+    return false
+  end
+  s.leftAt = nil
+  resume(self, s, now)
+  return true
 end
 
 -- One held event applied as of its own second. Answers whether it counted.
@@ -762,8 +815,11 @@ local function noSession()
 end
 
 -- A session the player paused or resumed by hand is theirs (LH#61): no rule ends, splits or drops it.
+-- One paused because they left its instance is then paused as by hand: nothing waits for them any more.
 local function makeOwn(s)
-  if s.auto then s.owned = true end
+  if not s.auto then return end
+  s.owned, s.leftAt = true, nil
+  if s.pauseReason == "left" then s.pauseReason = "manual" end
 end
 
 -- The session-edge verbs ask the refusal line first, as Start does: the slash gate keys on the stored
@@ -982,7 +1038,7 @@ function Farm:OnLogout()
   if not s then return end
   local now = time()
   if intentHolds() then
-    finishMine(self, mine, "logout", now)
+    finishMine(self, mine, "logout", hasLeft(s) and s.leftAt or now)
     return
   end
   s.wasRunning = s.runningSince ~= nil
@@ -1020,13 +1076,19 @@ local RESUME = {
 }
 
 --- The first stand-up of the client session: the saved open session suspended, crashed or left paused
---- is resumed, or finished as stale past STALE_SEC (F5). Answers the rule applied, or nil.
+--- is resumed, or finished as stale past STALE_SEC (F5). An automatic session whose player had left its
+--- instance (LH#61) ends as of then past C.FARM.LEAVE_GRACE, and within it waits for the settled zone
+--- read (modules/FarmOffer.lua). Answers the rule applied, or nil.
 function Farm:Restore(now)
   local mine = self:LiveStore()[NS.Util.PlayerKey()]
   local s = mine and mine.active
   if not s then return nil end
   local rule = restoreRule(s)
   s.resumeOnLoad = nil
+  if hasLeft(s, now) then
+    finishLeft(self, mine)
+    return rule
+  end
   if rule == 2 then FarmModel.Bank(s, s.lastSeen or s.runningSince) end
   if now - (s.lastSeen or s.startedAt) > C.FARM.STALE_SEC then
     s.wasRunning = nil

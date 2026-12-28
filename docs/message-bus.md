@@ -95,7 +95,7 @@ A sixteenth, `"profile"`, comes from the same module but not from a row: `S:Adop
 - **HoldingsAPI** (`modules/HoldingsAPI.lua`) re-checks its availability on `"ledger"` and `"profile"` and, when it flipped, fires `HoldingsChanged` with a nil holder.
 - **GainFeed** (`modules/GainFeed.lua`, #38, its `__ev` target) runs `Recompute` on `"toasts"`, `"profile"` and `"enabled"`: which kinds an enabled feed takes, then each observer's `SyncCapture` (Reputation, Appearance and Progress register or drop their rows) and `ToastBlizz.Apply`.
 - **Toasts** (`modules/ToastFeed.lua`, #38, its `__ev` target) runs `RefreshConfig` on the same three: the config snapshot is dropped, each feed's `Refresh()` re-reads its layout, motion and style getters, and the combat rows follow the enabled set.
-- **FarmOffer** (`modules/FarmOffer.lua`, D37, its `_settings` target) runs `Sync` on `"farm"` and `"profile"`: its two zone events are registered while the addon stands up and Offer a farm session in instances is on, and dropped otherwise, and a shown offer whose master or kind switch went off is hidden.
+- **FarmOffer** (`modules/FarmOffer.lua`, D37, its `_settings` target) runs `Sync` on `"farm"` and `"profile"`: its two zone events are registered while the addon stands up and Offer a farm session in instances or Start farm sessions automatically (LH#61) is on, and dropped otherwise, and a shown offer whose master or kind switch went off is hidden.
 
 ### What does NOT broadcast
 
@@ -126,7 +126,7 @@ Because multiple consumers subscribe to the same messages — `HistoryChanged` h
 - Farm — `self.__ev = NS.NewBusTarget()`, for `Gain`, registered only while a farm session is open (`modules/Farm.lua`, #39).
 - FarmAuto — `self.__ev`, for `Gain`, registered only while `Farm._watch` is set, by `FarmAuto:Sync` from `Farm:Reconcile` (`modules/FarmAuto.lua`, LH#61).
 - FarmPanel, FarmDetails and FarmTab — one `self.__ev = NS.NewBusTarget()` each, in their `Enable`, for `FarmChanged` and `SettingsChanged` (`modules/FarmPanel.lua`, `modules/FarmDetails.lua`, `modules/FarmTab.lua`, #39).
-- FarmOffer — **two** targets, the Reconciler's shape: `self._settings` hears `SettingsChanged("farm" | "profile")` and `FarmChanged("start" | "finish")` for as long as the addon is up, so ticking Offer a farm session in instances back on can re-register; `self.__ev` carries `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA` only while that switch is on (`modules/FarmOffer.lua`, D37).
+- FarmOffer — **two** targets, the Reconciler's shape: `self._settings` hears `SettingsChanged("farm" | "profile")` and `FarmChanged("start" | "finish")` for as long as the addon is up, so ticking Offer a farm session in instances or Start farm sessions automatically can re-register; `self.__ev` carries `PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA` only while either switch is on (`modules/FarmOffer.lua`, D37, LH#61).
 
 The capture **game events** are not on this list: they are rows of `NS.EVENT_ROWS` (`core/Dispatch.lua`), registered through `NS.RegisterRows` on the bus (Attribution, Collector, Reputation, Appearance, Progress), on `Attribution.__outEv` (AttributionOut), on the Reconciler's `__ev` and on `Toasts.__rows`; see [data-flow.md § Event subscriptions](data-flow.md#event-subscriptions). Messages never go through the row table.
 - HoldingsTab — `self.__ev = NS.NewBusTarget()`, for `HoldingsChanged` (`modules/HoldingsTab.lua`).
