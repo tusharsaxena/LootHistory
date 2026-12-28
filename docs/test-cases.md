@@ -1707,7 +1707,7 @@ Total.
 - Layers: the row menu closes when the History window hides
 - Layers: BrowserTable:HideMenu is safe before the menu exists
 
-### test_launcher.lua (23)
+### test_launcher.lua (24)
 
 - launcher: the 128 logo ships, and it is the uncompressed 32-bit file the client can load
 - launcher: the TOC's IconTexture and the LDB object's icon are the SAME file
@@ -1720,6 +1720,7 @@ Total.
 - launcher: right-click opens the options menu — the brand title, then the four entries in order
 - launcher: each menu entry toggles through the addon's own handler, once
 - launcher: Farm session is ticked while the farm panel is shown, and runs the bare /lh farm once
+- launcher: Gold is ticked while a gold page shows, and runs the bare /lh gold once
 - launcher: while disabled, Enabled stays live and the other three are grayed and call nothing
 - launcher: the Minimap button row moves the real button, through the single write seam
 - launcher: Reset all settings leaves LibDBIcon's global table alone, so nothing needs re-pointing
@@ -1733,7 +1734,7 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (13)
+### test_gold_broker.lua (14)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
@@ -1742,6 +1743,7 @@ Total.
 - gold broker: a refresh with the same figures writes nothing
 - gold broker: a burst of holdings messages is one refresh
 - gold broker: recording off reads Off and the tooltip says why
+- gold broker: the Gold broker text setting rewrites the text
 - gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
 - gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
 - gold broker tooltip: seventeen characters are fifteen lines and '+2 more'
@@ -1754,9 +1756,9 @@ Total.
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (21)
+### test_keybinding.lua (22)
 
-- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
+- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, Toggle gold, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
 - keybinding: Bindings.xml is not listed in LootHistory.toc
 - keybinding: the button exists, is named, is not secure, registers AnyDown
@@ -1767,7 +1769,8 @@ Total.
 - keybinding: the farm labels are set and say what each binding does
 - keybinding: one farm toggle press is one bare /lh farm; Start or finish picks the word
 - keybinding: a farm press refuses with the RefusalLine while the addon cannot act
-- keybinding: the farm buttons exist on a degraded install (no Launcher library)
+- keybinding: a Toggle gold press is one bare /lh gold, or the refusal alone
+- keybinding: the farm and gold buttons exist on a degraded install (no Launcher library)
 - keybinding: the Open in Loot History button exists, is named, is not secure, registers AnyDown
 - keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once
 - keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act
@@ -1831,7 +1834,7 @@ Total.
 - OnSlash dispatches a host verb and lower-cases only the verb
 - an unknown verb says so and then prints the help index
 
-### test_slash_verbs.lua (20)
+### test_slash_verbs.lua (22)
 
 - bare /lh runs the config verb with an empty argument and prints no help
 - whitespace-only /lh is bare too and runs the config verb
@@ -1851,6 +1854,8 @@ Total.
 - /lh lock and /lh unlock are feature verbs: refused while disabled, writing nothing (AF-HDR-LH)
 - /lh farm: each word runs its verb and answers its own line, refusals included
 - /lh farm: the bare verb toggles the companion panel
+- /lh gold: bare opens Gold: Summary then closes the window; a word opens its page
+- /lh gold is a feature verb: refused while disabled on the one line, opening nothing
 - /lh farm is a feature verb: refused while disabled on the one line, opening nothing
 - /lh list headings are page-aware: a General, a Toasts and a Farm row list under three headings
 
@@ -1973,7 +1978,7 @@ Total.
 - Schema: cancel restores the last confirmed cap and says so; a raise that deletes nothing asks nothing
 - Schema: a simulation refuses a trim and writes the cap back
 
-### test_schema_seam.lua (26)
+### test_schema_seam.lua (27)
 
 - seam: Set answers true, or false and a reason, in the host's own words
 - seam: one write logs its [Set] line, then runs onChange, once each
@@ -1999,6 +2004,7 @@ Total.
 - Schema: the stored settings (path, type, default, range) are the pinned set
 - Schema: the tooltip rows name their parents, and where trackLedger lives (options-ui-§21)
 - Schema: the Capture tooltips name the controls a player can find (item 020)
+- Schema: the Gold group's two rows, their choices, and what a change does at once
 - Schema: Interface and History read as item 020 laid them out
 - Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)
 
@@ -4314,18 +4320,18 @@ Total.
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
-| test_launcher.lua | 23 |
-| test_gold_broker.lua | 13 |
+| test_launcher.lua | 24 |
+| test_gold_broker.lua | 14 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 21 |
+| test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
-| test_slash_verbs.lua | 20 |
+| test_slash_verbs.lua | 22 |
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
 | test_locks.lua | 10 |
 | test_testmode.lua | 14 |
 | test_schema.lua | 55 |
-| test_schema_seam.lua | 26 |
+| test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 14 |
@@ -4420,4 +4426,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3755** |
+| **Total** | **3761** |

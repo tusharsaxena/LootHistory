@@ -26,6 +26,9 @@ local FARM_SF_BINDING     = "CLICK " .. FARM_SF .. ":LeftButton"
 local OPEN_ITEM_DEFAULT = "ALT-CTRL-L"
 local OPEN_ITEM = "LootHistoryOpenItem"
 local OPEN_ITEM_BINDING = "CLICK " .. OPEN_ITEM .. ":LeftButton"
+-- The Gold tab (#60): fifth, in the same category, no default key.
+local GOLD = "LootHistoryToggleGold"
+local GOLD_BINDING = "CLICK " .. GOLD .. ":LeftButton"
 
 local function readBindings()
   local f = io.open("Bindings.xml", "rb")
@@ -36,7 +39,7 @@ local function readBindings()
 end
 
 test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in "
-  .. "Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled", function()
+  .. "Loot History, Toggle gold, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled", function()
   -- The kit's shared check (Kit.assertBindingsXml, kit revision 42): every <Binding> carries
   -- category="BINDING_HEADER_LOOTHISTORY" (its own section in Options -> Keybindings, titled with
   -- the brand) and no header= (a header inside a category draws as a blank spacer row); no default
@@ -72,15 +75,16 @@ test("keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two 
     brand    = NS.BRAND,
     labels   = { [BINDING] = "Toggle history browser", [FARM_TOGGLE_BINDING] = "Toggle farm session",
                  [FARM_SF_BINDING] = "Start or finish farm session",
-                 [OPEN_ITEM_BINDING] = "Open in Loot History" },
+                 [OPEN_ITEM_BINDING] = "Open in Loot History", [GOLD_BINDING] = "Toggle gold" },
   })
   os.remove(path)
   if not ok then error(list, 0) end
-  assertEqual(#list, 4, "exactly four <Binding>s")
+  assertEqual(#list, 5, "exactly five <Binding>s")
   assertEqual(list[1].name, BINDING, "the binding's name never changes: saved keys survive")
   assertEqual(list[2].name, FARM_TOGGLE_BINDING, "the farm toggle second")
   assertEqual(list[3].name, FARM_SF_BINDING, "Start or finish third")
   assertEqual(list[4].name, OPEN_ITEM_BINDING, "Open in Loot History fourth")
+  assertEqual(list[5].name, GOLD_BINDING, "Toggle gold fifth")
   -- No Lua in the element: the click IS the action, and a body would be a second handler.
   local text = readBindings()
   for tag in text:gmatch("<Binding%s[^>]*>") do
@@ -94,7 +98,7 @@ test("keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window firs
     -- red under: a second list somewhere else, the Show window binding not first, or a row with no
     -- tooltip (the tab's label would hover blank).
     assertEqual(type(NS.BINDINGS), "table", "NS.BINDINGS is declared")
-    assertEqual(#NS.BINDINGS, 4, "four bindings")
+    assertEqual(#NS.BINDINGS, 5, "five bindings")
     assertEqual(NS.BINDINGS[1].command, BINDING, "Show window first")
     assertEqual(NS.BINDINGS[1].tooltip, NS.L["Shows or hides the history browser."], "its tooltip")
     assertEqual(NS.BINDINGS[1].tooltip, "Shows or hides the history browser.", "the English")
@@ -106,6 +110,8 @@ test("keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window firs
     assertEqual(NS.BINDINGS[4].command, OPEN_ITEM_BINDING, "Open in Loot History fourth")
     assertEqual(NS.BINDINGS[4].tooltip,
       "Opens the Holdings tab on the item in the tooltip you are looking at.", "its tooltip")
+    assertEqual(NS.BINDINGS[5].command, GOLD_BINDING, "Toggle gold fifth")
+    assertEqual(NS.BINDINGS[5].tooltip, "Shows or hides the Gold tab.", "its tooltip")
   end)
 
 test("keybinding: Bindings.xml is not listed in LootHistory.toc", function()
@@ -180,11 +186,13 @@ end)
 -- above the launcher seam's degraded exit, asked for a refusal by hold first, and one press is ONE
 -- call of the `/lh farm` verb in NS.COMMANDS (spied in place), never the model underneath it.
 
---- Run `fn(calls)` with the `/lh farm` verb's handler replaced by a recorder of the word it is handed.
-local function withFarmVerb(fn)
+--- Run `fn(calls)` with the `/lh farm` verb's handler (or `verb`'s) replaced by a recorder of the word it
+--- is handed.
+local function withFarmVerb(fn, verb)
+  verb = verb or "farm"
   local entry
-  for _, c in ipairs(NS.COMMANDS) do if c[1] == "farm" then entry = c end end
-  assertTrue(entry ~= nil, "a /lh farm verb exists")
+  for _, c in ipairs(NS.COMMANDS) do if c[1] == verb then entry = c end end
+  assertTrue(entry ~= nil, "a /lh " .. verb .. " verb exists")
   local real, calls = entry[3], {}
   entry[3] = function(rest) calls[#calls + 1] = rest end
   local ok, err = pcall(fn, calls)
@@ -254,9 +262,32 @@ test("keybinding: a farm press refuses with the RefusalLine while the addon cann
   end)
 end)
 
-test("keybinding: the farm buttons exist on a degraded install (no Launcher library)", function()
+test("keybinding: a Toggle gold press is one bare /lh gold, or the refusal alone", function()
+  -- red under: a missing or secure button, a press reaching B:ShowGold past the verb's gate, or a press
+  -- that says nothing while the addon cannot act.
+  NS.Schema:Set("settings.enabled", true)
+  local b = M.__namedFrames[GOLD]
+  assertTrue(b ~= nil, "no frame named " .. GOLD)
+  assertTrue(b.__template == nil, "no template, so nothing secure")
+  assertEqual(b:IsShown(), false, "hidden")
+  assertEqual(table.concat(b.__clicks or {}, ","), "AnyDown")
+  withFarmVerb(function(calls)
+    b:GetScript("OnClick")(b, "LeftButton", true)
+    assertEqual(#calls, 1); assertEqual(calls[1], "")
+    local realRefusal, realPrint, printed = NS.RefusalLine, NS.Print, {}
+    NS.RefusalLine = function() return "refused for the test." end
+    NS.Print = function(line) printed[#printed + 1] = line end
+    local ok, err = pcall(b:GetScript("OnClick"), b, "LeftButton", true)
+    NS.RefusalLine, NS.Print = realRefusal, realPrint
+    if not ok then error(err, 0) end
+    assertEqual(#calls, 1, "no verb call while refused")
+    assertEqual(table.concat(printed, "|"), "refused for the test.")
+  end, "gold")
+end)
+
+test("keybinding: the farm and gold buttons exist on a degraded install (no Launcher library)", function()
   local _, _, mocks = dofile("tests/degraded_env.lua")()
-  for _, name in ipairs({ FARM_TOGGLE, FARM_SF }) do
+  for _, name in ipairs({ FARM_TOGGLE, FARM_SF, GOLD }) do
     local b = mocks.__namedFrames[name]
     assertTrue(b ~= nil, "no " .. name .. " on the degraded path")
     assertEqual(type(b:GetScript("OnClick")), "function", name .. " has its click handler")

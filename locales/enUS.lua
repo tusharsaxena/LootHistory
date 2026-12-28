@@ -191,6 +191,12 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
 --   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"
 --   "Left-click: open the Gold tab" / "Right-click: gold settings"
+-- and the gold settings, verb and key (settings/SchemaGeneral.lua, Schema.lua, core/LauncherSetup.lua) --
+--   "Gold broker text" / "Account total" / "This character" / "This character and session"
+--   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."
+--   "What the gold display for broker bars shows. Default: Account total."
+--   "Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."
+--   "Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

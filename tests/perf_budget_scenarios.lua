@@ -56,7 +56,9 @@ local HISTORY_ROWS = 20000
 -- of them, by client and by what ran before, and is not the tab switch's own cost.)
 -- (Gold out of History and Insights: History, LH-11, 2026-12-28, the larger of the two clients plus 2%:
 -- their filter carries one more field, `noGold`, and Holdings' option lists join the gold rows' values to
--- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each.)
+-- the rest: tabAgainHoldings, searchSuggest, insightsFilter and insightsLive, 80 to 260 bytes each. tabAgainFarm
+-- and tabAgainFarmInsights too, over on Forever only: a switch away from History reads its saved picks and
+-- option lists without the gold ones, about 2,000 bytes.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -70,8 +72,8 @@ local CEIL = {
   tabAgainInsights           = { bytes = 86900, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainTimeline           = { bytes = 198700, api = 441, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainHoldings           = { bytes = 350900, api = 932, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabAgainFarm               = { bytes = 100500, api = 95, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabAgainFarmInsights       = { bytes = 104500, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainFarm               = { bytes = 104900, api = 95, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainFarmInsights       = { bytes = 108500, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainHistory            = { bytes = 311600, api = 770, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   historySort                = { bytes = 396800, api = 717, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
   historyGroup               = { bytes = 387700, api = 679, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 1, stats = 0, storage = 0 },
@@ -128,14 +130,17 @@ local CEIL = {
   -- bytes 279200 -> 342600 and widgets 21 -> 26 at LN-AD-LootHistory (2026-12-23): the tab's third subsection,
   -- Chat, and its Announce load-time indexing in chat checkbox (the heading, the row and its flow cells);
   -- 335,792 bytes measured on Retail (307,120 on Forever), 26 widgets; ceiling = measured + 2%.
-  settingsGeneralInterface   = { bytes = 342600, api = 3, frames = 0, widgets = 26, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- bytes 342600 -> 403700 and widgets 26 -> 33 at LH-15 (2026-12-28): the tab's fourth subsection, Gold, and
+  -- its two dropdowns; 395,767 bytes measured on Retail (367,095 on Forever), 33 widgets; ceiling = measured + 2%.
+  settingsGeneralInterface   = { bytes = 403700, api = 3, frames = 0, widgets = 33, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-LootHistory): 132150, up from about 128800, the
   -- kept body's row-shape signature a tab switch now takes (OptionsTabbed 5, LibKa0s#160); ceiling = measured + 2%.
   settingsGeneralWindow      = { bytes = 134800, api = 3, frames = 0, widgets = 8, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsGeneralAppearance  = { bytes = 540000, api = 3, frames = 0, widgets = 49, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- bytes 257100 -> 314500 at LN-AD-LootHistory (2026-12-23): the switch from Interface releases its five more
   -- widgets (the Chat subsection); 308,306 measured on both clients, the same 20 widgets drawn; ceiling = measured + 2%.
-  settingsGeneralKeybindings = { bytes = 314500, api = 13, frames = 0, widgets = 21, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- api 13 -> 14 and widgets 21 -> 24 at LH-15 (2026-12-28): the fifth binding's row, Toggle gold.
+  settingsGeneralKeybindings = { bytes = 314500, api = 14, frames = 0, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipFirstOpen   = { bytes = 414900, api = 6, frames = 4, widgets = 30, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsTooltipContainers  = { bytes = 1406700, api = 35, frames = 27, widgets = 63, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsToastsFirstOpen    = { bytes = 562900, api = 11, frames = 9, widgets = 38, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

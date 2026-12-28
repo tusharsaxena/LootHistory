@@ -483,12 +483,15 @@ end
 -- The gold pages by the words `/lh gold` and the menus use (#60).
 local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", history = "Gold History", insights = "Gold Insights" }
 
+--- Whether `child` names a gold page that is registered.
+function B.HasGoldPage(child) return GOLD_PAGES[child] ~= nil and B._tabSpec(GOLD_PAGES[child]) ~= nil end
+
 --- Open a gold page: `child` is "summary", "income", "history" or "insights", `holder` (optional) the
 --- character to show there. False, with nothing changed, when there is no such page or the window may
 --- not show (stood down, or the visibility setting).
 function B:ShowGold(child, holder)
   local tab = GOLD_PAGES[child]
-  if not (tab and B._tabSpec(tab)) then return false end
+  if not B.HasGoldPage(child) then return false end
   self:Show()
   local win = B:GetWindow()
   if not (win and NS.FadeShown(win)) then return false end

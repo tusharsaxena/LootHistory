@@ -140,6 +140,22 @@ test("gold broker: recording off reads Off and the tooltip says why", function()
   end)
 end)
 
+test("gold broker: the Gold broker text setting rewrites the text", function()
+  withBroker(function(obj, _, m)
+    local S = NS.Schema
+    local before = S:Get("settings.gold.text")
+    local ok, err = pcall(function()
+      for _, mode in ipairs({ "char", "charSession", "account" }) do
+        S:Set("settings.gold.text", mode)
+        for _ = 1, 5 do if T.mocks.__fireTimers() == 0 then break end end
+        assertEqual(obj.text, GB.Text(mode, m), mode)
+      end
+    end)
+    S:Set("settings.gold.text", before)
+    if not ok then error(err, 0) end
+  end)
+end)
+
 -- ── the tooltip ──────────────────────────────────────────────────────────────────────────────
 
 test("gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods", function()

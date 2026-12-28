@@ -172,9 +172,11 @@ test("Gold Summary: the page draws the cards and one row per holder, and reuses 
     assertEqual(GT.cards[1].num:GetText(), NS.Compat.CoinMarkup(590 * G))
     assertEqual(GT.cards[5].caption:GetText(), "this year, since 6 Oct")
     assertTrue(GT.body:IsShown())
+    -- An earlier suite may have drawn more holders, so what is counted is that a repaint makes no row.
+    local free = NS.Pool.Counts(GT.table.rows)
     GT:Refresh()
-    local free, active = NS.Pool.Counts(GT.table.rows)
-    assertEqual(free, 0); assertEqual(active, n)
+    local freeAfter, active = NS.Pool.Counts(GT.table.rows)
+    assertEqual(freeAfter, free); assertEqual(active, n)
   end)
 end)
 

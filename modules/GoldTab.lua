@@ -582,6 +582,29 @@ function GT.RefreshPage()
   B:RefreshTab(name)
 end
 
+--- Whether a gold page is on screen: the launcher's Gold entry is ticked by it.
+function GT.IsShown()
+  local win, spec = B:GetWindow(), B._tabSpec(B:ActiveTab())
+  return (win and NS.FadeShown(win) and spec and spec.gold) and true or false
+end
+
+--- Open Gold: Summary, or close the window while a gold page is up, so one key does both.
+function GT.Toggle()
+  if GT.IsShown() then return B:Hide() end
+  B:ShowGold("summary")
+end
+
+--- `/lh gold [summary|income|history|insights]`: that page, or bare the toggle. Any other word, or a
+--- page that is not there, prints the usage.
+function GT.RunVerb(rest)
+  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
+  if word == "" then return GT.Toggle() end
+  if not B.HasGoldPage(word) then
+    return NS.Print(L["Usage: /lh %s [%s]"]:format("gold", "summary|income|history|insights"))
+  end
+  B:ShowGold(word)
+end
+
 --- The Reconciler sends HOLDINGS_CHANGED once per holder and a loot burst its own messages, so the three
 --- share one coalesced repaint, for whichever gold page is up.
 function GT:Enable()

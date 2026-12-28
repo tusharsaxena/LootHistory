@@ -1305,7 +1305,7 @@ end
 -- (settings/SchemaFarm.lua), the minimized and folded rows lay their windows out, and the farm
 -- windows' chrome reads only the master rows, which send their own reasons.
 function B:OnSettingsChanged(reason)
-  if reason == "farm" then return end
+  if reason == "farm" or reason == "gold" then return end
   B:ApplyChrome(frame, NS.db.profile.settings.windowScale)
   B:PaintLockMark()
   if NS.Export and NS.Export.ApplyChrome then NS.Export:ApplyChrome() end

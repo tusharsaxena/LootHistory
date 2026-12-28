@@ -440,9 +440,9 @@ test("profile verb: a COMMANDS row after resetall, and the whole verb order pinn
   local order = {}
   for i, c in ipairs(NS.COMMANDS) do order[i] = c[1] end
   assertEqual(table.concat(order, " "), "show hide toggle config skin lock unlock enable disable version get set "
-    .. "list reset resetall profile holdings history toast preset tooltip farm debug diagnostics probe perf test sim "
+    .. "list reset resetall profile holdings history gold toast preset tooltip farm debug diagnostics probe perf test sim "
     .. "purge help")
-  assertEqual(#NS.COMMANDS, 30, "thirty verbs (LH-91 added the top-level probe)")
+  assertEqual(#NS.COMMANDS, 31, "thirty-one verbs (LH-91 added the top-level probe, #60 gold)")
   assertEqual(NS.COMMANDS[16][2], "List profiles, or switch to one: profile <name>")
 end)
 

@@ -250,7 +250,7 @@ end
 local MENU = dofile("tests/mock_menu.lua")(T.mocks)
 MENU.remove()
 
-local SPIED_VERBS = { enable = true, disable = true, test = true, toggle = true, farm = true }
+local SPIED_VERBS = { enable = true, disable = true, test = true, toggle = true, farm = true, gold = true }
 
 --- Run `fn(calls)` with the panel opener and the four verbs the menu reaches replaced by counters,
 --- IN NS.COMMANDS ITSELF -- the table `/lh <verb>` dispatches through -- so a case can tell a toggle
@@ -346,9 +346,10 @@ test("launcher: right-click opens the options menu — the brand title, then the
     assertEqual(#menu.titles, 1)
     assertEqual(menu.titles[1], NS.BRAND, "the menu's title is the plain-text label")
     local texts = menu:Texts()
-    -- The five built-ins, then the farm session's extra entry (#39, farm spec §8; launcher-§2).
-    local want = { "Enabled", "Locked", "Test mode", "Sim mode", "Show window", "Farm session" }
-    assertEqual(#texts, #want, "the menu lists exactly six entries: " .. table.concat(texts, " / "))
+    -- The five built-ins, then the two extra entries launcher-§2 allows: the farm session (#39, farm
+    -- spec §8) and Gold (#60).
+    local want = { "Enabled", "Locked", "Test mode", "Sim mode", "Show window", "Farm session", "Gold" }
+    assertEqual(#texts, #want, "the menu lists exactly seven entries: " .. table.concat(texts, " / "))
     for i, w in ipairs(want) do assertEqual(texts[i], w, "menu entry " .. i) end
     for _, e in ipairs(menu.entries) do assertTrue(e.enabled, e.text .. " must be live while enabled") end
     assertEqual(menu:Checked("Enabled"), true)
@@ -431,6 +432,26 @@ test("launcher: Farm session is ticked while the farm panel is shown, and runs t
     if not ok then error(err, 0) end
   end)
 
+test("launcher: Gold is ticked while a gold page shows, and runs the bare /lh gold once", function()
+  -- #60: the second extra entry. red under: a cached tick, or a click reaching B:ShowGold past the verb.
+  local realShown, up = NS.GoldTab.IsShown, false
+  NS.GoldTab.IsShown = function() return up end
+  local ok, err = pcall(function()
+    withSpies(function(calls)
+      withState({ locked = false, test = false, enabled = true }, function()
+        local m = openMenu(false)
+        assertEqual(m:Checked("Gold"), false)
+        up = true
+        assertEqual(m:Checked("Gold"), true)
+        m:Click("Gold")
+      end)
+      assertEqual(table.concat(calls.verbs, ","), "gold")
+    end)
+  end)
+  NS.GoldTab.IsShown = realShown
+  if not ok then error(err, 0) end
+end)
+
 test("launcher: while disabled, Enabled stays live and the other three are grayed and call nothing",
   function()
     -- launcher-§2 and slash-commands-§7: features refuse while the addon is off, so the menu shows
@@ -444,11 +465,11 @@ test("launcher: while disabled, Enabled stays live and the other three are graye
         local texts = menu:Texts()
         local want = { "Enabled", "Locked (enable the addon first)",
           "Test mode (enable the addon first)", "Sim mode (enable the addon first)",
-          "Show window (enable the addon first)", "Farm session (enable the addon first)" }
+          "Show window (enable the addon first)", "Farm session (enable the addon first)", "Gold (enable the addon first)" }
         for i, w in ipairs(want) do assertEqual(texts[i], w, "disabled menu entry " .. i) end
         assertTrue(menu:Find("Enabled").enabled, "Enabled stays clickable while off")
         local lockedBefore = NS.Schema:Get("settings.locked")
-        for _, prefix in ipairs({ "Locked", "Test mode", "Sim mode", "Show window", "Farm session" }) do
+        for _, prefix in ipairs({ "Locked", "Test mode", "Sim mode", "Show window", "Farm session", "Gold" }) do
           assertEqual(menu:Find(prefix).enabled, false, prefix .. " must be grayed while off")
           assertTrue(menu:Click(prefix) == nil, "a grayed entry cannot be clicked")
           menu:ForceClick(prefix)
