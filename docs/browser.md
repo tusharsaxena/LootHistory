@@ -1,6 +1,6 @@
 # The browser window
 
-The standalone loot browser is a single non-secure window with six tabs — **History** (the table), **Insights** (two pages under it, [History](#insights-history--analytics-key-insights) and [Farm](#insights-farm-60)), and the [Timeline](#timeline-tab), [Holdings](#holdings-tab), [Gold](#the-gold-tab) and [Farm](#farm-tab) tabs below. `modules/Browser.lua` owns the window shell; `modules/BrowserChrome.lua` the addon-wide scale, opacity, lock and visibility; `modules/BrowserViews.lua` owns its per-tab view layer (the footer's two lines, what each tab honors on the shared bar, the saved and stock views, each tab's parked state, Save / Reset / Clear and the Export routing); `modules/BrowserTable.lua` owns the History table; `modules/Analytics.lua` owns Insights: History. All three read the same dataset through `Database:ActiveHistory` (see [schema.md](schema.md)), so `/lh test` swaps synthetic data under both views at once.
+The standalone loot browser is a single non-secure window with six tabs — **History** (the table), **Insights** (three pages under it, [History](#insights-history--analytics-key-insights), [Farm](#insights-farm-60) and [Gold](#insights-gold-60)), and the [Timeline](#timeline-tab), [Holdings](#holdings-tab), [Gold](#the-gold-tab) and [Farm](#farm-tab) tabs below. `modules/Browser.lua` owns the window shell; `modules/BrowserChrome.lua` the addon-wide scale, opacity, lock and visibility; `modules/BrowserViews.lua` owns its per-tab view layer (the footer's two lines, what each tab honors on the shared bar, the saved and stock views, each tab's parked state, Save / Reset / Clear and the Export routing); `modules/BrowserTable.lua` owns the History table; `modules/Analytics.lua` owns Insights: History. All three read the same dataset through `Database:ActiveHistory` (see [schema.md](schema.md)), so `/lh test` swaps synthetic data under both views at once.
 
 ## The standalone window (standalone-windows)
 
@@ -113,6 +113,7 @@ A tab's spec may contribute its own fields: `stock` (laid over `STOCK_VIEW` — 
 - **Gold: Summary** — exports its table (`GT.ExportTable`) whole, with every column a narrow window hides: money as letters with the copper as `raw`.
 - **Gold: Income & Expenses** — `GI.ExportTable`: Source, Expenses, Income, Net, a total, and a `Moved: <reason>` row for each kind of move between your characters.
 - **Gold: History** — `GH.ExportTable`: Date, Change and Balance, one row a day whatever the bars stand for.
+- **Insights: Gold** — `GN.ExportTable`: Section, Label, Amount and Share, a row for each card, bar and filled hour.
 - **Holdings tab** — exports the **list** through the pure `HoldingsTab.ExportTable(filter, sortKey, sortAsc, groupBy, perHolder)`, which walks `BuildModel` with every thing open and no group collapsed, so the export carries the data rather than the viewport. Two data sets, every format, both in a **full flat form** whatever the pane shows (LH-56): **Current View** (one row per thing: `Group` when grouped, `Name`, `iLvl`, `Quality`, `Type`, `SubType`, `AH price`, then every location this client has as its own column, the thing's sums, `0` where none is and blank for gold and currencies, then `Total`, `Value`, money plain with copper raw) and **Current View, per character** (one row per thing and holder: after `Value`, `Holder`, the same location columns holding that holder's counts, `Count`, `Scanned`).
 - **Farm tab** — the sessions, every format: two data sets over `FarmTab.ExportTable(rows)`, the list's columns (`FarmTab.ExportColumns`: each `FT.COLUMNS` entry carries a plain `export` and, where there is one, a `raw`: the start as `%Y-%m-%d %H:%M` and epoch, the full Name-Realm, Active and its seconds, Total and the rate as plain money with integer copper, the star as `best`) with the session name after Date; **Current View** is `FarmList:Data()`, every row the list holds in its sort (not the visible slice), and **All Data** every saved session in the active store, sorted the same way (`FarmList:SortRows`).
 - **Insights: Farm** (#60) — one data set, every format: `FarmInsightsView.ExportBook()`, a four-table book (Summary, By zone, Top items, Money) off `FV.Model()`, money plain with copper raw.
@@ -425,6 +426,31 @@ and a right click for the settings. It reads the saved record, so test mode and 
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does
 nothing on another tab or in a closed or folded window. `B:ShowGold(child, holder)` opens a page from
 elsewhere, on a character when given, and answers false when it could not.
+
+## Insights: Gold (#60)
+
+`modules/GoldInsights.lua` registers the **Gold** page of the Insights tab (`{ name = "Gold Insights", label =
+"Gold", parent = "InsightsGroup", order = 30, subInline = true }`). It is a gold page like the Gold tab's: the
+same bar (`GT.MakeBar`), footer total, words with recording off, and repaint (`gold = true`). Its period and
+character are **its own** (`GN.state`, This month and everyone until picked), so neither page moves the other.
+The figures are `GoldModel:Insights` and `GoldModel.EarnGrid` ([data-flow.md](data-flow.md)), and gold moved
+between your own characters is in none of them, which the footer says.
+
+- **Five cards**: profit, average per day, best day, the source that earned most and the one that cost most.
+  Unexplained, Untracked and Other are named there only when there is nothing else.
+- **Where gold comes from** and **Where gold goes**: each source's gross income and gross expense, the largest
+  first and Unexplained last, with its share of the side. Auction house and Vendor can be on both. A period
+  older than the detailed record says so under them, in Income & Expenses' words.
+- **Profit by character**, those who made or lost something; left out when one character is picked.
+- **Average profit by weekday**: each weekday's profit over how often it came in the days counted. Left out
+  under seven days.
+- **When you earn gold**: the week by hour, the copper earned in each. It is read from the single gold rows of
+  the history, so the line under its heading says from which day they are kept. `GN:Grid` walks the history
+  once and keeps the grid until a row, the period or the character changes.
+
+A list that is left out closes the gap: the next one takes its place, two abreast. The bars are this file's
+own, because the library's bar rows keep 92 px for the value and coins with a share need more. The export is
+one table: Section, Label, Amount and Share, with a row for each card, bar and filled hour.
 
 ## Farm tab
 

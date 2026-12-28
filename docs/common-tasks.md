@@ -73,7 +73,7 @@ below.
 Every export is a `LibKa0s-Export-1.0` table built by its view (LibKa0s#122): History's `COLUMNS` in
 `modules/Export.lua` (append, never insert: a user's spreadsheet reads columns by index, and
 `tests/export_golden.txt` is the byte gate), Insights' emitters there, `TimelineModel.ExportBook`,
-`HoldingsTab.ExportTable`, `GoldTab.ExportTable`, `GoldIncome.ExportTable`, `GoldHistory.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
+`HoldingsTab.ExportTable`, `GoldTab.ExportTable`, `GoldIncome.ExportTable`, `GoldHistory.ExportTable`, `GoldInsights.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
 `FarmInsightsView.ExportBook` and `FarmDetails`' `EXPORT_FIELDS`. A cell is the column's `export`
 (plain text), else its `text` with the escapes stripped, else `row[key]`. Never hand the export a
 display string with coin icons or colors: money goes through `NS.Export.Money` with the copper as

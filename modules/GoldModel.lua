@@ -230,11 +230,14 @@ function M:Range(period)
   return { key = period, from = from, to = to, since = sinceOf(self, period, from) }
 end
 
-local function shortDay(day)
+local function noon(day)
   local y, mo, d = day:match("^(%d+)-(%d+)-(%d+)$")
-  local ts = time({ year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = 12 })
-  return ("%d %s"):format(tonumber(d), date("%b", ts))
+  return time({ year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = 12 })
 end
+
+--- A day key as a caption writes it ("6 Oct").
+function GM.ShortDay(day) return ("%d %s"):format(tonumber(day:sub(9, 10)), date("%b", noon(day))) end
+local shortDay = GM.ShortDay
 
 --- A period's name; `long` is the one for a sentence, saying where the record starts when that is
 --- inside the period ("this year, since 6 Oct"), one holder's record with `holder`.
@@ -502,6 +505,131 @@ function M:Days(period, holder)
   local key = "days|" .. period .. "|" .. (holder or "")
   self.memo[key] = self.memo[key] or buildDays(self, period, holder)
   return self.memo[key]
+end
+
+-- ── the insights ─────────────────────────────────────────────────────────────────────────────
+
+-- Rows that name no source: never a headline while there is one that does.
+local VAGUE = { unexplained = true, untracked = true, other = true }
+
+-- One side of the sources (`side` "i" or "o"), the largest first and Unexplained last, each with its
+-- share of the side's total.
+local function ranked(rows, side)
+  local out, total = {}, 0
+  for _, r in ipairs(rows) do
+    if r[side] > 0 then
+      out[#out + 1] = { key = r.key, label = r.label, copper = r[side] }
+      total = total + r[side]
+    end
+  end
+  table.sort(out, function(a, b)
+    if (a.key == "unexplained") ~= (b.key == "unexplained") then return b.key == "unexplained" end
+    if a.copper ~= b.copper then return a.copper > b.copper end
+    return a.label < b.label
+  end)
+  for _, r in ipairs(out) do r.share = r.copper / total end
+  return out
+end
+
+local function headline(list)
+  for _, r in ipairs(list) do if not VAGUE[r.key] then return r end end
+  return list[1]
+end
+
+-- The holders that made or lost something, most first.
+local function profitRows(self, period)
+  local out, total = {}, 0
+  for _, h in ipairs(self:Holders()) do
+    local profit = figures(self, period, h).profit
+    if profit ~= 0 then
+      out[#out + 1] = { key = h, label = NS.LedgerFormat.HolderLabel(h), copper = profit }
+      total = total + math.abs(profit)
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.copper ~= b.copper then return a.copper > b.copper end
+    return a.key < b.key
+  end)
+  for _, r in ipairs(out) do r.share = math.abs(r.copper) / total end
+  return out
+end
+
+-- The best day, nil without a gain; and the average by weekday (0 = Sunday), nil under seven days.
+local function byDay(days)
+  local best, sums, counts = nil, {}, {}
+  local wday = days[1] and tonumber(date("%w", noon(days[1].day))) or 0
+  for _, d in ipairs(days) do   -- one entry per calendar day, so the weekday only steps
+    if d.profit > (best and best.profit or 0) then best = d end
+    sums[wday], counts[wday] = (sums[wday] or 0) + d.profit, (counts[wday] or 0) + 1
+    wday = (wday + 1) % 7
+  end
+  if #days < 7 then return best, nil end
+  local avg = {}
+  for w = 0, 6 do avg[w] = math.floor(sums[w] / counts[w]) end
+  return best, avg
+end
+
+local function buildInsights(self, period, holder)
+  local s = self:Sources(period, holder)
+  if not s then return nil end
+  local days = self:Days(period, holder)
+  local best, weekdays = byDay(days)
+  -- A session's gain is its own record's, not its day's; over midnight it is no one day's.
+  if period == "session" then best = #days == 1 and s.net > 0 and { day = days[1].day, profit = s.net } or nil end
+  local from, to = ranked(s.rows, "i"), ranked(s.rows, "o")
+  return { profit = s.net, days = #days, perDay = #days > 0 and math.floor(s.net / #days) or 0,
+    best = best and { day = best.day, profit = best.profit }, earned = headline(from), spent = headline(to),
+    from = from, to = to, byChar = holder and {} or profitRows(self, period), weekdays = weekdays,
+    since = #days > 0 and figures(self, period, holder).since or nil, sourceSince = s.sourceSince }
+end
+
+--- What Insights: Gold says of one period and holder: `profit`, `perDay` over the `days` from the later of
+--- the period's start and the first recorded day, the `best` day, the sources that `earned` and `spent`
+--- most, both sides ranked (`from`, `to`: `{ key, label, copper, share }`, their difference the profit),
+--- `byChar` (empty for one holder), the average profit by weekday (`weekdays`), and since when the record
+--- and its sources go back. Moves between own holders are in none. Nil for a session with no record.
+function M:Insights(period, holder)
+  local key = "insights|" .. period .. "|" .. (holder or "")
+  self.memo[key] = self.memo[key] or buildInsights(self, period, holder)
+  return self.memo[key]
+end
+
+-- Weekday and hour of a time, kept by quarter hour: no time zone is off the hour by less.
+local function clock(slots, ts)
+  local slot = math.floor(ts / 900)
+  local at = slots[slot]
+  if not at then at = date("*t", ts); slots[slot] = at end
+  return at.wday - 1, at.hour
+end
+
+-- Whether gold row `r` is a gain of `holder`'s (nil: anyone's) from outside their own characters.
+local function earned(r, holder)
+  return r.ts and NS.Util.RowDir(r) == "IN" and not MOVE[r.source] and (not holder or NS.Util.RowHolder(r) == holder)
+end
+
+-- Add `r` to its hour; answers what the hour holds now.
+local function addHour(cells, slots, r)
+  local wday, hour = clock(slots, r.ts)
+  local hours = cells[wday]
+  if not hours then hours = {}; cells[wday] = hours end
+  hours[hour] = (hours[hour] or 0) + (r.quantity or 0)
+  return hours[hour]
+end
+
+--- The copper earned in each hour of the week, from single gold rows: `cells[wday 0-6, 0 = Sunday][hour]`,
+--- the largest cell, and the time of the first gain on record, in the range or not. From `fromTs` up to
+--- `toTs`, nil for no bound; moves between own holders left out.
+function GM.EarnGrid(history, fromTs, toTs, holder)
+  local cells, max, firstTs, slots = {}, 0, nil, {}
+  fromTs, toTs = fromTs or 0, toTs or math.huge
+  for i = 1, #history do
+    local r = history[i]
+    if r.kind == "GOLD" and earned(r, holder) then
+      firstTs = math.min(firstTs or r.ts, r.ts)
+      if r.ts >= fromTs and r.ts < toTs then max = math.max(max, addHour(cells, slots, r)) end
+    end
+  end
+  return { cells = cells, max = max, firstTs = firstTs }
 end
 
 -- ── the two models the addon reads ───────────────────────────────────────────────────────────

@@ -321,6 +321,19 @@ return function(NS, mocks)
       "bars", "first", "last", "chart", "view", "today", "inset", "axisW", "tipOwner" }, "30d")
   end
 
+  local function build_goldInsights()
+    local GN = NS.GoldInsights
+    local state, rows = { period = GN.state.period, char = GN.state.char }, NS.Database.ActiveHistory
+    local at = dofile("tests/gold_support.lua").at("2026-12-28", 11)
+    later(function() GN.state.period, GN.state.char, NS.Database.ActiveHistory = state.period, state.char, rows end)
+    GN.state.period, GN.state.char = "month", nil
+    NS.Database.ActiveHistory = function()
+      return { { kind = "GOLD", dir = "IN", source = "QUEST", quantity = 900000, char = NS.Util.PlayerKey(), ts = at } }
+    end
+    return goldPage(GN, { "pane", "scroll", "content", "cards", "note", "reach", "empty", "heads", "charts", "bars",
+      "bare", "view", "lists", "sinceNote", "week", "gridKey", "grid" })
+  end
+
   -- ── the AH price table, on the settings panel ───────────────────────────────────────────────
 
   local function build_auction()
@@ -371,6 +384,7 @@ return function(NS, mocks)
   local function goldTab() return shared(build_goldTab) end
   local function goldIncome() return shared(build_goldIncome) end
   local function goldHistory() return shared(build_goldHistory) end
+  local function goldInsights() return shared(build_goldInsights) end
   local function auction() return shared(build_auction) end
   local function console() return shared(build_console) end
   local function exportCopy() return shared(build_exportCopy) end
@@ -528,6 +542,16 @@ return function(NS, mocks)
     { name = "the Gold history bars' axis", build = function() return goldHistory().axis end },
     { name = "a Gold history bar", expect = "texture", build = function() return goldHistory().bars.active[30].fill end },
     { name = "the Gold history first day", build = function() return goldHistory().first end },
+
+    { name = "a Gold insights card", build = function() return goldInsights().cards[1] end },
+    { name = "a Gold insights heading", build = function() return goldInsights().heads.from end },
+    { name = "a Gold insights bar's track", build = function() return goldInsights().bars.active[1].track end },
+    { name = "a Gold insights bar", expect = "texture", build = function() return goldInsights().bars.active[1].fill end },
+    { name = "a Gold insights bar's label", build = function() return goldInsights().bars.active[1].label end },
+    { name = "the Gold insights note", build = function() return goldInsights().note end },
+    { name = "a Gold insights hour", build = function()
+      return goldInsights().charts:Pool("heat").active[12].fill
+    end },
 
     { name = "the AH table's header", scope = "panel", build = function() return auction()._priHeads[1] end },
     { name = "the AH table's addon name", scope = "panel", build = function()

@@ -2219,6 +2219,29 @@ Total.
 - Gold History: Show gold history opens it on that character
 - Gold History: the export is a row a day
 
+### test_gold_insights.lua (20)
+
+- Gold Insights: the month's five figures
+- Gold Insights: what it came from and went to, ranked, Unexplained last, with shares
+- Gold Insights: Unexplained is the headline only when there is nothing else
+- Gold Insights: profit by character leaves out who had none, and is no list for one
+- Gold Insights: a weekday's average is over how often it came, from seven days on
+- Gold Insights: came from less went to is the profit, for every period and holder
+- Gold Insights: a session is its own record; without one there is nothing
+- Gold Insights: no best day without a gain, and an empty record is zeros
+- Gold Insights: the week grid sums the copper earned in each hour, own moves left out
+- Gold Insights: a sub header of Insights with its controls beside it
+- Gold Insights: the five cards and the four lists
+- Gold Insights: This year says where the record starts
+- Gold Insights: Today has no weekdays, one character no list of characters
+- Gold Insights: the bars of a list are on one scale and no list runs into the next
+- Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes
+- Gold Insights: the grid is read once until the history, the period or the character moves
+- Gold Insights: its period and character are its own
+- Gold Insights: nothing recorded says so, and recording off takes the page down
+- Gold Insights: without the chart library the cards stay and a line says why
+- Gold Insights: the export is one table by section
+
 ### test_holdings_tip.lua (49)
 
 - HoldingsTip: an item block is a spacer, the header, its gap, the holders and the Total, in order
@@ -4056,7 +4079,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (158)
+### test_skin_switch.lua (172)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -4208,6 +4231,20 @@ Total.
 - skin switch: a Gold history bar changes with the Scope ignored
 - skin switch: the Gold history first day changes
 - skin switch: the Gold history first day changes with the Scope ignored
+- skin switch: a Gold insights card changes
+- skin switch: a Gold insights card changes with the Scope ignored
+- skin switch: a Gold insights heading changes
+- skin switch: a Gold insights heading changes with the Scope ignored
+- skin switch: a Gold insights bar's track changes
+- skin switch: a Gold insights bar's track changes with the Scope ignored
+- skin switch: a Gold insights bar changes
+- skin switch: a Gold insights bar changes with the Scope ignored
+- skin switch: a Gold insights bar's label changes
+- skin switch: a Gold insights bar's label changes with the Scope ignored
+- skin switch: the Gold insights note changes
+- skin switch: the Gold insights note changes with the Scope ignored
+- skin switch: a Gold insights hour changes
+- skin switch: a Gold insights hour changes with the Scope ignored
 - skin switch: the AH table's header changes
 - skin switch: the AH table's addon name changes
 - skin switch: the AH table's status changes
@@ -4370,6 +4407,7 @@ Total.
 | test_gold_tab.lua | 18 |
 | test_gold_income.lua | 11 |
 | test_gold_history.lua | 13 |
+| test_gold_insights.lua | 20 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4449,7 +4487,7 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_toc_paths.lua | 2 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 158 |
+| test_skin_switch.lua | 172 |
 | test_client_globals.lua | 3 |
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
@@ -4457,4 +4495,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3792** |
+| **Total** | **3826** |

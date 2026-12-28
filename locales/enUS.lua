@@ -187,6 +187,12 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
+-- and Insights: Gold (modules/GoldInsights.lua) --
+--   "profit" / "average per day" / "best day, %s" / "most earned: %s" / "most spent: %s" (and capitalized, in the export)
+--   "Where gold comes from" / "Where gold goes" / "Profit by character" / "Average profit by weekday"
+--   "When you earn gold" / "Earned" / "Less" / "Green hours earned the least gold, red ones the most."
+--   'Single gold gains go back to %s, as far as "Keep history for" allows.'
+--   "Profit leaves out gold moved between your characters" / "Gold insights" / "Section" / "Label" / "Share"
 -- and the heatmap on Insights: History (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
 --   "When you loot" / "Gains" / "Fewer" / "More" / "Sunday" / "Tuesday" to "Saturday"
 --   "Green hours have the fewest gains, red ones the most."
