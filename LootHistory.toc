@@ -194,6 +194,8 @@ modules\Reconciler.lua
 modules\Escrow.lua
 modules\AuctionPrice.lua
 modules\LedgerFormat.lua
+# LOAD-BEARING POSITION: publishes NS.BrowserHeaders, the set of header buttons and the tabs under them (#60), which modules\Browser.lua builds one of at load; it must be above modules\Browser.lua.
+modules\BrowserHeaders.lua
 # LOAD-BEARING POSITION: publishes B._dataset, B._withAll, B._options and the Bound labels, which
 # modules\Browser.lua binds as file-scope locals at load; it must be above modules\Browser.lua.
 modules\BrowserWidgets.lua

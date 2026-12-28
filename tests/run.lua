@@ -97,7 +97,7 @@ local SUITES = {
   "test_ledgerformat",
   "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_gold_store", "test_gold_model", "test_attribution", "test_attribution_out",
   "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_toast_elements", "test_toast_template", "test_toast_slot_string", "test_farm_model", "test_farm_insights", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
-  "test_browser_master", "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
+  "test_browser_master", "test_browser", "test_browser_headers", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
   -- The History window's fold to its title bar (MIN-LH, standalone-windows *The minimize mark*):
   -- after the window's own suites; every case closes the window and leaves it expanded.
   "test_browser_fold",

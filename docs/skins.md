@@ -142,7 +142,8 @@ Outside the gate's reach, also on purpose:
   every string keeps its own face and size and the skin still colors it. Two strings stay on their own face: the row's
   direction glyph (the mono font, for its arrows) and the close button's mark. The browser's top tabs
   are the skin's `S.Tab`, so their labels read `tab.text` / `tab.onText` on the backing it draws
-  ([browser.md](browser.md#tabs)).
+  ([browser.md](browser.md#tabs)). The sub header row under them wears the same look
+  ([browser.md](browser.md#headers-and-sub-headers)).
 - **The minimap button and the broker tooltip's frame** stay stock: LibDBIcon gives every addon's button
   one look, and the LDB tooltip's frame and backdrop are the client's. The lines follow the skin: the
   library paints its title, status and hint lines from `gtip.title`, `gtip.line`, `gtip.on` and

@@ -641,7 +641,7 @@ function B:SaveView()
     v.thingKey, v.search = nil, (d and d.name) or ""
   end
   p.savedViews[B:ActiveTab()] = v
-  NS.Format("%s view saved as default.", B:ActiveTab())
+  NS.Format("%s view saved as default.", B:TabLabel(B:ActiveTab()))
 end
 
 -- `silent` suppresses the chat line when called programmatically; the filter-bar Reset button
@@ -655,7 +655,7 @@ function B:ResetView(silent)
   end
   self:ApplyView(stockView(B:ActiveTab()), scopeFor(B:ActiveTab()))
   if not silent then
-    NS.Format("%s view reset to stock defaults.", B:ActiveTab())
+    NS.Format("%s view reset to stock defaults.", B:TabLabel(B:ActiveTab()))
   end
 end
 

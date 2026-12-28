@@ -449,7 +449,7 @@ terminal state it sits in. Vendored code (`libs/`, `tests/_kit/`) is outside the
 kit's `tests/_kit/test_layout_cap.lua`.
 
 Nothing is over the cap today. The largest authored file is `modules/FarmDetails.lua` at 1497 lines,
-then `tests/test_toast_feed.lua` at 1341, `modules/Browser.lua` at 1329 and `tests/test_browser.lua`
+then `modules/Browser.lua` at 1441, `tests/test_toast_feed.lua` at 1341 and `tests/test_browser.lua`
 at 1324; `core/Compat.lua` is 1112 (`git ls-files '*.lua' | grep -v '^libs/' | grep -v '^tests/_kit/' | xargs wc -l`, 2026-12-28).
 On 2026-12-28 (LH-01) `modules/Browser.lua`, at 1500 of 1500, shed its Master controls chrome, lock all,
 `/lh history` verb and General visibility rule word for word to `modules/BrowserChrome.lua` (180).

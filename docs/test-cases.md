@@ -1408,6 +1408,22 @@ Total.
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 - Browser: the title bar reads the bare name, Loot History, never the Ka0s brand
 
+### test_browser_headers.lua (13)
+
+- BrowserHeaders: headers and lone tabs by order, a header with no child left out
+- BrowserHeaders: a header opens the child used last, else its first
+- BrowserHeaders: equal orders keep the order they were added in
+- BrowserHeaders: the widest shared row counts its buttons and its bar, an own row counts nothing
+- BrowserHeaders: a parent no header declared is a load-order mistake and raises
+- Browser sub headers: a header button opens its first child, then the one used last
+- Browser sub headers: Tabs lists every real tab, in header order then child order
+- Browser sub headers: a row of their own moves the filter bar and the pane down, a shared row takes the bar's place
+- Browser sub headers: tabs with one bar key share one built host, refreshed at each select
+- Browser sub headers: buttons are as wide as their label and 24, at least 90, 4 apart, and the floor covers the shared row
+- Browser sub headers: the mode strip moves the row, the filter bar and the panes alike
+- Browser sub headers: a fold hides the row and unfolding shows only what the tab has
+- Browser sub headers: a child keeps its own saved view, and the message names it by its label
+
 ### test_browser_filterbar.lua (29)
 
 - filter bar: a bar button's tooltip is attached above the button
@@ -4176,6 +4192,7 @@ Total.
 | test_stats.lua | 32 |
 | test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
+| test_browser_headers.lua | 13 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 5 |
@@ -4289,4 +4306,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3644** |
+| **Total** | **3657** |

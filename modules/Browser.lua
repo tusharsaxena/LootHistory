@@ -33,11 +33,13 @@ local BAR_INSET   = 6        -- the filter bar host's left and right inset (Ensu
 
 -- Minimum (and default-open) window width: the wider of the column-derived table floor
 -- (BrowserTable:MinFrameWidth) and the toolbar-fit floor (the dropdown span + an 8px gap + a
--- minimum Export + 12px pane margins). Shared by EnsureFrame and the resize grip.
+-- minimum Export + 12px pane margins), or the widest shared sub header row (#60). Shared by
+-- EnsureFrame and the resize grip.
+local sharedRowWidth   -- forward: the tab strip section below
 function B:MinWidth()
   local colW = (NS.BrowserTable and NS.BrowserTable.MinFrameWidth and NS.BrowserTable:MinFrameWidth())
     or 822
-  return math.max(colW, self:ToolbarSpan() + 8 + EXPORT_MIN + 2 * BAR_INSET)
+  return math.max(colW, self:ToolbarSpan() + 8 + EXPORT_MIN + 2 * BAR_INSET, sharedRowWidth() + 2 * BAR_INSET)
 end
 
 -- Wear the shared Ka0s window edge. Every value this used to spell out — the WHITE8x8 backdrop at
@@ -247,12 +249,19 @@ end
 -- `captureView(v)` and `applyView(view)` (the tab's own fields, P11). The filter bar and footer are
 -- shared window chrome (EnsureFrame, issue #13); a pane holds only its view, and each tab keeps its
 -- own filter state on that one bar (see "Per-tab views" in modules/BrowserViews.lua).
+--
+-- SUB HEADERS (#60, docs/browser.md *Headers and sub headers*). Tabs can share one header button:
+-- B:RegisterHeader declares it and a spec's `parent` names it. `headers` (modules/BrowserHeaders.lua,
+-- pure) knows which tab sits under which button. `lastTab` is always a real tab, never a header's key.
 local tabSpecs, tabOrder = {}, {}
+local headers = NS.BrowserHeaders.New()
 local lastTab = "History"   -- remembered within a session
 -- Shared chrome heights; panes sit between the filter bar and the footer. The footer's is the
 -- library's FOOTER.HEIGHT (24, NS.FooterHeight), read where it is published, never copied here
 -- (standalone-windows' *Window chrome geometry*, AD-89-LH).
 local FILTERBAR_H, FILTER_GAP = 46, 8
+-- The sub header row: its height and the gap to the filter bar under it.
+local SUB_H, SUB_GAP = 20, 6
 
 function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end; return out end
 function B:ActiveTab() return lastTab end
@@ -261,7 +270,15 @@ function B:ActiveTab() return lastTab end
 -- keeps its key and nobody's saved view moves (#54: "Insights" reads History Insights).
 function B:TabLabel(name)
   local spec = tabSpecs[name]
-  return (spec and spec.label) or tostring(name)
+  return (spec and spec.label) or headers:Label(name) or tostring(name)
+end
+--- The header `name` sits under, nil for a tab with a header button of its own.
+function B:HeaderOf(name) return headers:Parent(name) end
+--- How `name` shows its sub headers: "row" (their own row above the filter bar), "inline" (a spec's
+--- `subInline`: in the filter bar's place, which is hidden), nil for a tab under no header.
+function B:SubHeaderKind(name)
+  if not headers:Parent(name) then return nil end
+  return tabSpecs[name].subInline and "inline" or "row"
 end
 -- A registered tab's spec (nil for none): how modules/BrowserViews.lua reads the registry this file owns.
 function B._tabSpec(name) return tabSpecs[name] end
@@ -284,18 +301,37 @@ local function bodyOffset()
   return 0
 end
 
--- Where a pane sits: between the shared filter bar and the shared footer, and `bodyOffset()` lower
--- while a mode strip shows (LootHistory#36). Re-run on every pane by relayBody.
-local function anchorPane(pane)
-  local top = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + FILTERBAR_H + FILTER_GAP + bodyOffset()
+-- Where the bands under the tab strip start for a tab of this sub header `kind` (B:SubHeaderKind),
+-- `bodyOffset()` lower while a mode strip shows (LootHistory#36): the sub header row, the filter bar
+-- and the pane. An own row pushes the last two down; a shared row stands where the filter bar was.
+local function bodyTop(kind)
+  local row = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + bodyOffset()
+  if kind == "inline" then return row, row, row + SUB_H + FILTER_GAP end
+  local bar = row + (kind == "row" and SUB_H + SUB_GAP or 0)
+  return row, bar, bar + FILTERBAR_H + FILTER_GAP
+end
+
+-- Where the pane of the tab `name` sits: under its own bands and above the shared footer. Re-run on
+-- every pane by relayBody.
+local function anchorPane(name, pane)
+  local _, _, top = bodyTop(B:SubHeaderKind(name))
   pane:ClearAllPoints()
   pane:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -top)
   pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -6, NS.FooterHeight())
 end
 
+-- A band across the window, `top` below its top edge.
+local function anchorBand(host, top)
+  if not host then return end
+  host:ClearAllPoints()
+  host:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -top)
+  host:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -top)
+end
+
 -- Lay every band below the title bar out again at the current body offset: the divider (and the
--- tab strip under it), the filter bar and the panes. The strips' `onOffset` and B:UpdateTestStrip
--- call it, so a show or hide of a strip by either path moves the body.
+-- tab strip under it), the sub header row, the filter bar and the panes. The strips' `onOffset` and
+-- B:UpdateTestStrip call it, so a show or hide of a strip by either path moves the body; B:SelectTab
+-- calls it when the new tab's sub header kind differs.
 local function relayBody()
   if not frame then return end
   local off = bodyOffset()
@@ -305,44 +341,81 @@ local function relayBody()
     divider:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 0, -off)
     divider:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", 0, -off)
   end
-  local host = frame.filterHost
-  if host then
-    local barTop = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + off
-    host:ClearAllPoints()
-    host:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -barTop)
-    host:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -barTop)
-  end
-  for _, pane in pairs(frame.panes or {}) do anchorPane(pane) end
+  local rowTop, barTop = bodyTop(B:SubHeaderKind(lastTab))
+  anchorBand(frame.subHost, rowTop)
+  anchorBand(frame.filterHost, barTop)
+  for name, pane in pairs(frame.panes or {}) do anchorPane(name, pane) end
 end
 
 -- One content pane, filling between the shared filter bar and the shared footer.
 local function CreatePane(name)
   local pane = CreateFrame("Frame", nil, frame)
-  anchorPane(pane)
+  anchorPane(name, pane)
   pane:Hide(); frame.panes[name] = pane
 end
 
-function B:SelectTab(name)
-  if not (frame and tabSpecs[name]) then return end
+-- The controls the active tab puts on a shared row (a spec's `bar`: `key`, `build(host)`,
+-- `refresh()`, `minWidth`), right of its sub header buttons. Tabs with one `key` share one host, built
+-- the first time one of them is opened; every other host hides.
+local function showSubBar()
+  local bar = B:SubHeaderKind(lastTab) == "inline" and tabSpecs[lastTab].bar or nil
+  if bar and not frame.subBars[bar.key] then
+    local host = CreateFrame("Frame", nil, frame.subHost)
+    frame.subBars[bar.key] = host
+    bar.build(host)
+  end
+  for key, host in pairs(frame.subBars) do host:SetShown(bar ~= nil and key == bar.key) end
+  if not bar then return end
+  local host = frame.subBars[bar.key]
+  host:ClearAllPoints()
+  host:SetPoint("TOPLEFT", frame.subHost, "TOPLEFT", frame.subUsed[headers:Parent(lastTab)] + NS.BrowserHeaders.BAR_GAP, 0)
+  host:SetPoint("BOTTOMRIGHT", frame.subHost, "BOTTOMRIGHT", 0, 0)
+end
+
+-- The sub header row and the filter bar as the active tab wants them: the row with its header's
+-- buttons on a child, the filter bar unless the row stands in its place; folded, neither (MIN-LH).
+local function showSubRow()
+  local kind, open = B:SubHeaderKind(lastTab), not folded()
+  frame.subHost:SetShown(open and kind ~= nil)
+  frame.filterHost:SetShown(open and kind ~= "inline")
+  for header, set in pairs(frame.subTabs) do
+    for name, tab in pairs(set) do
+      tab:SetShown(header == headers:Parent(lastTab))
+      NS.Skin.SetTabSelection(tab, name == lastTab)
+    end
+  end
+  showSubBar()
+end
+
+--- Open a tab. `key` is a tab's name, or a header's key, which opens the child used last, else its first.
+function B:SelectTab(key)
+  local name = headers:Resolve(key)
+  if not (frame and name) then return end
   -- Per-tab views (P11): the outgoing tab's live state is parked and the incoming tab's put on the
   -- shared bar before the tab's controls are grayed and its options rebuilt. A re-select of the
   -- active tab (Show) keeps what is on the bar.
   local timer = name ~= lastTab and NS.OpenTimer and NS.OpenTimer("tab " .. name, "transition")
+  local kind = B:SubHeaderKind(lastTab)
   if name ~= lastTab then
     B._stashLive(lastTab)
     lastTab = name
     B._restoreLive(name)
   end
+  headers:Used(name)
   B:ApplyTabFilters(name)
   for _, t in ipairs(tabOrder) do
     local active = (t == name)
     frame.panes[t]:SetShown(active and not folded())   -- a folded window shows no pane (MIN-LH)
-    NS.Skin.SetTabSelection(frame.tabs[t], active)
   end
+  for button, tab in pairs(frame.tabs) do NS.Skin.SetTabSelection(tab, button == (headers:Parent(name) or name)) end
+  showSubRow()
+  if B:SubHeaderKind(name) ~= kind then relayBody() end
   BuildPane(name)
   -- The Farm tab carries the farm part's Test mark, the others do not (#51, F77 review).
   B:UpdateTestStrip()
   -- Refresh the shown view against the shared filter, then the shared footer/DB size (issue #13).
+  local bar = B:SubHeaderKind(name) == "inline" and tabSpecs[name].bar
+  if bar and bar.refresh then bar.refresh() end
   if tabSpecs[name].refresh then tabSpecs[name].refresh() end
   B:UpdateFooter()
   B:UpdateDbSize()
@@ -352,14 +425,45 @@ end
 
 -- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: six tabs,
 -- "History Insights" among them, fit the minimum window in every skin's font; TabStripWidth pins it).
-local TAB_W, TAB_PAD, TAB_GAP = 90, 24, 4
+local TAB_W, TAB_PAD, TAB_GAP = NS.BrowserHeaders.BUTTON_MIN, 24, NS.BrowserHeaders.BUTTON_GAP
 local function tabWidth(tab)
   local fs = tab.label
   local w = fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth()) or 0
   return math.max(TAB_W, math.ceil(tonumber(w) or 0) + TAB_PAD)
 end
 
--- Strip on first call, missing buttons, then every button placed left to right (late tabs re-flow it).
+-- One tab button for `key`, a header's or a tab's. The skin's Tab: backing, edge, underline and
+-- label, repainted by the library on a switch; SelectTab moves the selection. The tokens are tab.*,
+-- drawn for this backing, so tab.text reads on it in every skin (cause A1 of the full skinning run;
+-- the look moves a little on Ka0s Default, which gains the backing).
+local function makeTabButton(host, key, height, selected)
+  local tab = CreateFrame("Button", nil, host); tab:SetSize(TAB_W, height)
+  tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(key))
+  tab:SetScript("OnClick", function() B:SelectTab(key) end)
+  NS.Skin.Tab(tab, { text = tab.label, selected = selected })
+  return tab
+end
+
+-- Lay `buttons` (by key) out left to right in `keys`' order on `host`: a missing one is built, one
+-- whose key is gone is dropped. Answers the row's drawn width.
+local function layoutRow(host, buttons, keys, height, selected)
+  local x, kept = 0, {}
+  for _, key in ipairs(keys) do
+    kept[key] = true
+    local tab = buttons[key] or makeTabButton(host, key, height, key == selected)
+    buttons[key] = tab
+    local w = tabWidth(tab)
+    tab:SetWidth(w)
+    tab:ClearAllPoints(); tab:SetPoint("LEFT", x, 0)
+    x = x + w + TAB_GAP
+  end
+  for key, tab in pairs(buttons) do if not kept[key] then tab:Hide(); buttons[key] = nil end end
+  return math.max(0, x - TAB_GAP)
+end
+
+-- The tab strip and the sub header row on the first call, then every header button and every header's
+-- sub header buttons (a late tab re-flows them). Which sub headers show is showSubRow's.
 local function LayoutTabButtons()
   local strip = frame.tabStrip
   if not strip then
@@ -368,29 +472,21 @@ local function LayoutTabButtons()
     strip:SetPoint("TOPRIGHT", frame.dividerBar, "BOTTOMRIGHT", -6, -2)
     strip:SetHeight(SKIN.tabStripH)
     frame.tabStrip, frame.tabs = strip, {}
+    frame.subHost = CreateFrame("Frame", nil, frame)
+    frame.subHost:SetHeight(SUB_H); frame.subHost:Hide()
+    frame.subTabs, frame.subUsed, frame.subBars = {}, {}, {}
   end
-  local x = 0
+  strip.used = layoutRow(strip, frame.tabs, headers:Order(), SKIN.tabStripH, headers:Parent(lastTab) or lastTab)
   for _, name in ipairs(tabOrder) do
-    local tab = frame.tabs[name]
-    if not tab then
-      tab = CreateFrame("Button", nil, strip); tab:SetSize(TAB_W, SKIN.tabStripH)
-      tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-      tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(name))
-      tab:SetScript("OnClick", function() B:SelectTab(name) end)
-      -- The skin's Tab: backing, edge, underline and label, repainted by the library on a switch.
-      -- SelectTab moves the selection. The tokens are tab.*, drawn for this backing, so tab.text
-      -- reads on it in every skin (cause A1 of the full skinning run; the look moves a little on
-      -- Ka0s Default, which gains the backing).
-      NS.Skin.Tab(tab, { text = tab.label, selected = name == lastTab })
-      frame.tabs[name] = tab
-    end
-    local w = tabWidth(tab)
-    tab:SetWidth(w)
-    tab:ClearAllPoints(); tab:SetPoint("LEFT", x, 0)
-    x = x + w + TAB_GAP
+    local parent = headers:Parent(name)
+    if parent then frame.subTabs[parent] = frame.subTabs[parent] or {} end
   end
-  strip.used = x - TAB_GAP
+  for header, set in pairs(frame.subTabs) do
+    frame.subUsed[header] = layoutRow(frame.subHost, set, headers:Children(header), SUB_H, lastTab)
+  end
 end
+
+sharedRowWidth = function() return headers:SharedRowWidth(tabSpecs, frame and frame.subUsed) end
 
 --- The tab strip's drawn width (every button and the gaps between them), 0 before the window is built.
 function B:TabStripWidth()
@@ -400,27 +496,43 @@ end
 --- Lay the tab buttons out again at their labels' current widths: a skin's font moves them, so a
 --- skin switch re-runs it.
 function B:RelayoutTabs()
-  if frame and frame.tabStrip then LayoutTabButtons() end
+  if frame and frame.tabStrip then LayoutTabButtons(); showSubRow() end
 end
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() B:RelayoutTabs() end) end
 
+--- Declare a header button that owns no pane: `{ name, label, order }`. The tabs whose spec names it as
+--- `parent` are its sub headers; it is drawn once it has one. Declared before its first child.
+function B:RegisterHeader(spec) headers:AddHeader(spec) end
+
+-- The tab names in header order, then in each header's own order.
+local function reorder()
+  tabOrder = {}
+  for _, header in ipairs(headers:Order()) do
+    for _, name in ipairs(headers:Children(header)) do tabOrder[#tabOrder + 1] = name end
+  end
+end
+
 -- Meant for file load, before the window is built; a later call creates the pane + button on the spot.
+-- `parent` puts the tab under a header (B:RegisterHeader), its `order` then among that header's tabs;
+-- `subInline` and `bar` are its shared row (B:SubHeaderKind, showSubBar).
 function B:RegisterTab(spec)
-  if not tabSpecs[spec.name] then tabOrder[#tabOrder + 1] = spec.name end
+  headers:AddTab(spec.name, spec.parent, spec.order)
   tabSpecs[spec.name] = spec
-  table.sort(tabOrder, function(a, b) return tabSpecs[a].order < tabSpecs[b].order end)
-  if frame then if not frame.panes[spec.name] then CreatePane(spec.name) end; LayoutTabButtons() end
+  reorder()
+  if frame then if not frame.panes[spec.name] then CreatePane(spec.name) end; B:RelayoutTabs() end
 end
 
 -- Test-only: drop a tab, its pane and its button; an active one falls back to History.
 function B:_UnregisterTabForTest(name)
-  for i, n in ipairs(tabOrder) do if n == name then table.remove(tabOrder, i); break end end
+  headers:Remove(name)
   tabSpecs[name] = nil
+  reorder()
   if lastTab == name then lastTab = "History" end
   B._forgetLive(name)
   if not frame then return end
-  for _, set in ipairs({ frame.panes, frame.tabs }) do if set[name] then set[name]:Hide(); set[name] = nil end end
-  LayoutTabButtons()
+  local pane = frame.panes[name]
+  if pane then pane:Hide(); frame.panes[name] = nil end
+  B:RelayoutTabs()
 end
 
 -- ── Filter bar ──────────────────────────────────────────────────────────────────
@@ -747,6 +859,7 @@ local function onFold(f, down)
   foldResize(f, down, was)
   f.foldLaid = down
   for name, pane in pairs(f.panes) do pane:SetShown(not down and name == lastTab) end
+  showSubRow()   -- the fold shows its whole body expanded; the active tab may want less of it
   B:UpdateTestStrip()
   if was == down then return end
   foldChanged(f, down)
@@ -779,7 +892,7 @@ end
 local function buildFold(f)
   f.fold = NS.MakeFold and NS.MakeFold(f, {
     header = foldHeight,
-    body = { f.tabStrip, f.filterHost, f.footer },
+    body = { f.tabStrip, f.subHost, f.filterHost, f.footer },
     grip = f.resizeGrip,
     get = function() return B:IsFolded() end,
     set = function(_, down) NS.Schema:Set("settings.windowFolded", down) end,
@@ -988,18 +1101,17 @@ local function EnsureFrame()
 
   -- Shared window chrome (issue #13): one singleton filter bar above both panes, and one shared
   -- footer below them. Layout from the top: title bar · mode strip (while one shows) · tab strip ·
-  -- content gap · FILTER BAR · panes · FOOTER. The panes now hold only their view (table / charts).
-  local barTop = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap
+  -- content gap · sub headers (a tab under a header, #60) · FILTER BAR · panes · FOOTER. The panes
+  -- now hold only their view (table / charts).
   frame.panes = {}
   for _, name in ipairs(tabOrder) do CreatePane(name) end   -- one content pane per registered tab
   LayoutTabButtons()   -- builds the tab strip on its first call
 
   -- Shared singleton filter bar host, anchored below the tab strip and above the panes.
   local filterHost = CreateFrame("Frame", nil, frame)
-  filterHost:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -barTop)
-  filterHost:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -barTop)
   filterHost:SetHeight(FILTERBAR_H)
   frame.filterHost = filterHost
+  relayBody()   -- places it and the sub header row
 
   -- The mode strips (LootHistory#36 #37, LibKa0s#48): one per mode, the library's amber test band
   -- and its cyan simulation band, each docked directly under the title bar (AD-88-LH) and shown by
