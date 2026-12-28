@@ -1282,3 +1282,30 @@ test("Database: Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates
   assertEqual(dump(session), sessionBefore, "no live-only path touched the session rows")
   g.retentionDays = savedDays
 end)
+
+-- ── gold rows left out of a read (#60, spec 7.6) ─────────────────────────────────────────────
+
+test("Filter noGold leaves gold rows out of every reader, and out of nothing without it", function()
+  local DB = NS.Database
+  local rows = {
+    { ts = 1, itemID = 5, quality = 2, quantity = 1, source = "KILL", char = "A-R" },
+    { ts = 2, kind = "CURRENCY", currencyID = 3008, quantity = 4, source = "KILL", char = "A-R" },
+    { ts = 3, kind = "GOLD", dir = "IN", quantity = 500, source = "SELL", char = "A-R" },
+  }
+  assertEqual(#DB:QueryList(rows, { noGold = true }), 2)
+  assertEqual(#DB:QueryList(rows, {}), 3)
+  assertEqual(DB:CountList(rows, { noGold = true }), 2)
+  local out = {}
+  assertEqual(DB:QueryRange(rows, { noGold = true }, out, 2, 3), 1)
+  local saved = NS.State.testRecords
+  NS.State.testRecords = rows
+  local ok, err = pcall(function()
+    assertEqual(DB:Stats({ noGold = true }).ledger.goldIn, 0)
+    assertEqual(DB:Stats({}).ledger.goldIn, 500)
+    assertEqual(DB:Stats({ noGold = true }).ledger.gainedCount, 2)
+    assertEqual(#DB:Export({ noGold = true }), 2)
+    assertEqual(#DB:Export({}), 3)
+  end)
+  NS.State.testRecords = saved
+  if not ok then error(err, 0) end
+end)

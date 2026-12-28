@@ -1,6 +1,6 @@
 local T = _G.LH_TEST
 local NS = T.NS
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 -- Per-tab filter views (timeline-ledger Phase 11, owner decision 2026-10-07). Every browser tab
 -- keeps its OWN live filter state on the one shared bar and its OWN saved view
@@ -959,4 +959,129 @@ test("Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insigh
   sv.global.schemaVersion = 24
   migrate({ global = sv.global, sv = sv })
   assertEqual(ser(sv.profiles), after, "a second run changes nothing")
+end)
+
+-- ── Gold leaves History and Insights: History; Timeline and Holdings keep it (#60, R13) ──────
+
+-- An item, a currency and two gold rows, one of them the only Repair and the only row of its zone.
+local function mixedRows()
+  local me = NS.Util.PlayerKey()
+  return {
+    { ts = 1000, char = me, itemName = "Robe", itemID = 11, quality = 2, itemType = "Armor", source = "KILL", zone = "Here" },
+    { ts = 1100, char = me, kind = "CURRENCY", currencyID = 3008, itemName = "Token", itemType = "Currency",
+      quantity = 3, source = "QUEST", zone = "Here" },
+    { ts = 1200, char = me, kind = "GOLD", dir = "OUT", itemName = "Gold", itemType = "Gold", quantity = 50,
+      source = "REPAIR", zone = "Smithy" },
+    { ts = 1300, char = me, kind = "GOLD", dir = "IN", itemName = "Gold", itemType = "Gold", quantity = 90,
+      source = "KILL", zone = "Here" },
+  }
+end
+
+local function offers(opts, value)
+  for _, o in ipairs(opts) do if o.value == value then return true end end
+  return false
+end
+
+local function withMixed(fn)
+  local saved = NS.State.testRecords
+  NS.State.testRecords = mixedRows()
+  local ok, err = pcall(function()
+    for _, tab in ipairs({ "Holdings", "History" }) do B:SelectTab(tab); B:SetCharSet(nil) end
+    fn(NS.State.testRecords)
+  end)
+  NS.State.testRecords = saved
+  if not ok then error(err, 0) end
+end
+
+case("No gold: only History and Insights ask for rows without gold, and the shared filter never does", function()
+  -- red under: noGold written into B.activeFilter, which the Timeline and Holdings read.
+  for tab, want in pairs({ History = true, Insights = true, Timeline = false, Holdings = false }) do
+    B:SelectTab(tab)
+    assertEqual(B:CurrentFilter().noGold == true, want, tab .. " on the bar")
+    assertEqual(B.activeFilter.noGold, nil, tab)
+    B:SelectTab(tab == "Farm" and "History" or "Farm")
+    assertEqual(B:CurrentFilter(tab).noGold == true, want, tab .. " parked")
+  end
+end)
+
+case("No gold: History lists two of four rows and the footer counts two of two, on Timeline too", function()
+  withMixed(function()
+    assertEqual(#NS.BrowserTable:OrderedFilteredRecords(), 2)
+    assertEqual(B._goldRows(), 2)
+    assertTrue(B._footer:GetText():find("Showing 2 of 2", 1, true) ~= nil, B._footer:GetText())
+    B:SelectTab("Timeline"); B:SetCharSet(nil)
+    assertTrue(B._footer:GetText():find("Showing 2 of 2", 1, true) ~= nil, B._footer:GetText())
+  end)
+end)
+
+case("No gold: the lists leave out what only gold rows carry; Holdings keeps it", function()
+  withMixed(function(rows)
+    local O = B._options
+    assertFalse(offers(O.source(), "REPAIR")); assertTrue(offers(O.source(), "KILL"))
+    assertFalse(offers(O.itemType(), "Gold")); assertFalse(offers(O.zone(), "Smithy"))
+    B:SelectTab("Holdings")
+    assertTrue(offers(O.source(), "REPAIR")); assertTrue(offers(O.itemType(), "Gold")); assertTrue(offers(O.zone(), "Smithy"))
+    B:SelectTab("History")
+    rows[#rows + 1] = { ts = 1400, char = NS.Util.PlayerKey(), itemName = "Bolt", itemID = 12, source = "REPAIR", zone = "Here" }
+    assertTrue(offers(O.source(), "REPAIR"), "an item row carries it now")
+  end)
+end)
+
+case("No gold: a loot burst of an item and money adds one line to the list", function()
+  withMixed(function(rows)
+    local me = NS.Util.PlayerKey()
+    rows[#rows + 1] = { ts = 2000, char = me, itemName = "Cloth", itemID = 13, quality = 2, source = "KILL", zone = "Here" }
+    rows[#rows + 1] = { ts = 2001, char = me, kind = "GOLD", dir = "IN", itemName = "Gold", quantity = 7, source = "KILL" }
+    assertTrue(NS.BrowserTable:CanAppend(), "the burst goes into the list in hand")
+    B:OnHistoryChanged(true)
+    assertEqual(#NS.BrowserTable.displayList, 3)
+    assertEqual(NS.BrowserTable.displayList[1].record.itemName, "Cloth")
+    assertTrue(B._footer:GetText():find("Showing 3 of 3", 1, true) ~= nil, B._footer:GetText())
+  end)
+end)
+
+case("No gold: History exports money in All Data and not in Current View; Insights in neither", function()
+  withMixed(function()
+    local cfg
+    local open = NS.Export.Open
+    NS.Export.Open = function(_, c) cfg = c; return true end
+    local ok, err = pcall(function()
+      B:OpenExport()
+      local _, all = cfg.prepare.allData(nil, {})
+      assertEqual(#all, 4); assertEqual(#cfg.providers.currentView(), 2)
+      B:SelectTab("Insights"); B:SetCharSet(nil)
+      B:OpenExport()
+      for _, key in ipairs({ "allData", "currentView" }) do
+        local _, stats = cfg.prepare[key](nil, {})
+        assertEqual(stats.ledger.goldIn + stats.ledger.goldOut, 0, key)
+        assertEqual(stats.ledger.gainedCount, 2, key)
+      end
+    end)
+    NS.Export.Open = open
+    if not ok then error(err, 0) end
+  end)
+end)
+
+case("No gold: a saved view drops the picks only gold could match; Holdings keeps its Gold pick", function()
+  local p = NS.db.profile
+  p.savedViews = {
+    History = { source = { REPAIR = true, KILL = true }, itemType = { Gold = true }, sortKey = "item" },
+    Insights = { source = { TRAINING = true, TRAVEL = true, AH_POST_FEE = true }, itemType = "Gold" },
+    Holdings = { itemType = { Gold = true } },
+  }
+  B._forgetLive()
+  B:SelectTab("Holdings"); B:SelectTab("Insights")
+  assertEqual(B.activeFilter.source, nil, "nothing left picked shows everything")
+  assertEqual(B.activeFilter.itemType, nil, "the old one-value form too")
+  assertEqual(ser(B:CurrentFilter("Holdings").itemType), "{Gold=true}")
+  B._forgetLive()
+  B:SelectTab("History"); B:ApplyView(B._savedViewOrStock("History"), "all")
+  assertEqual(ser(B.activeFilter.source), "{KILL=true}"); assertEqual(B.activeFilter.itemType, nil)
+  assertEqual(B._savedViewOrStock("History").sortKey, "item", "the rest of the view stays")
+  assertEqual(ser(p.savedViews.History.source), "{KILL=true,REPAIR=true}", "loading rewrites nothing")
+end)
+
+case("No gold: a money toast opens the Gold tab's Summary", function()
+  assertEqual(B:ShowGain({ kind = "GOLD", qty = 5 }), true)
+  assertEqual(B:ActiveTab(), "Gold Summary")
 end)

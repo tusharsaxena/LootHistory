@@ -501,9 +501,9 @@ test("Browser: Character Current shows the character's half of a warband move, W
   local W = NS.Constants.WARBAND_HOLDER
   local me = NS.Util.PlayerKey()
   local rows = {
-    { ts = 100, char = me, holder = W, dir = "OUT", kind = "GOLD", itemName = "Gold", quantity = 500,
+    { ts = 100, char = me, holder = W, dir = "OUT", itemID = 9, itemName = "Bar", quality = 2, quantity = 5,
       source = "WARBAND_WITHDRAW", from = W .. "/tabs", to = me .. "/bags", pairId = "100:1" },
-    { ts = 100, char = me, holder = me, dir = "IN", kind = "GOLD", itemName = "Gold", quantity = 500,
+    { ts = 100, char = me, holder = me, dir = "IN", itemID = 9, itemName = "Bar", quality = 2, quantity = 5,
       source = "WARBAND_WITHDRAW", from = W .. "/tabs", to = me .. "/bags", pairId = "100:1" },
   }
   withFixture(rows, function()

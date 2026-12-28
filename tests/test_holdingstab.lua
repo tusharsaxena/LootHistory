@@ -143,6 +143,7 @@ test("Holdings row actions: a thing line offers Show in Timeline", function()
   local a = labels(NS.HoldingsTab.RowActions({ kind = "thing", key = "c:3008" }))
   assertTrue(a["Show in Timeline"] ~= nil and a["Show in Timeline"].enabled)
   assertEqual(a["Forget this character"], nil, "a thing line is not a character")
+  assertEqual(NS.HoldingsTab.RowActions({ kind = "thing", key = "g" })[1].label, "Show in Timeline", "gold too (#60, R13)")
 end)
 
 test("Holdings row actions: Forget is offered for an alt, never for the warband or the logged-in character", function()

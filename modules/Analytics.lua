@@ -238,7 +238,9 @@ function Analytics:Refresh()
   self:UpdateCards(stats)
   self:Layout() -- Layout → LayoutCharts binds the charts off self.stats
   if NS.State.debug and NS.DebugChanged then
-    local line = Analytics.SummaryLine(next(filter) and "filtered" or "all", stats.totals.records)
+    local filtered = false
+    for k in pairs(filter) do filtered = filtered or k ~= "noGold" end   -- noGold is on every read of this page
+    local line = Analytics.SummaryLine(filtered and "filtered" or "all", stats.totals.records)
     NS.DebugChanged(SUMMARY_KEY, "Insights", "%s", line)
   end
 end

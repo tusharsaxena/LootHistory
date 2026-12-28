@@ -243,6 +243,7 @@ end
 
 -- The History window under the DEFAULT view (the stock view: this character, the quality floor,
 -- every direction) shows every session row of this character at or above the floor, and no other.
+-- Gold rows are written and not listed (#60).
 local function assertBrowserShows(rows, label)
   NS.Browser:ApplyView(nil)
   local shown, n = {}, 0
@@ -253,7 +254,7 @@ local function assertBrowserShows(rows, label)
   local want = 0
   for _, r in ipairs(rows) do
     local poor = NS.Util.RowKind(r) == "ITEM" and (r.quality or 0) < floor
-    if NS.Util.RowHolder(r) == me and not poor then
+    if NS.Util.RowHolder(r) == me and not poor and NS.Util.RowKind(r) ~= "GOLD" then
       want = want + 1
       assertTrue(shown[r], label .. ": the History window shows " .. H.describe(r))
     end

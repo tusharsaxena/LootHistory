@@ -210,8 +210,8 @@ end
 -- source/char/itemType/zone each accept a scalar (equality) OR a set table (membership, for
 -- the Browser's multi-select filters); quality accepts a number (EXACT match) or a set table.
 --   quality · source · char · itemType · zone · from/to (ts, inclusive) · text (case-
---   insensitive substring on itemName) · dir · minQuality · minQualityExempt. Empty/nil filter
---   returns all.
+--   insensitive substring on itemName) · dir · minQuality · minQualityExempt · noGold (gold rows
+--   left out: History and Insights: History, #60). Empty/nil filter returns all.
 -- `zone` matches the zone NAME, not mapID: one named zone spans many UiMapIDs (each dungeon floor
 -- and sub-map carries its own), so an id-keyed filter splits a single zone into several. A record
 -- with no captured name matches the empty string — the "Unknown" bucket.
@@ -291,7 +291,8 @@ local function underFloor(r, minQ, exempt)
   return (r.quality or 0) < minQ and not (exempt and exempt[r.itemID])
 end
 
-local function matchLedger(r, dirSet, minQ, exempt)
+local function matchLedger(r, dirSet, minQ, exempt, noGold)
+  if noGold and r.kind == "GOLD" then return false end
   if dirSet and not dirSet[r.dir or "IN"] then return false end
   if minQ and r.itemID ~= nil and underFloor(r, minQ, exempt) then return false end
   return true
@@ -336,11 +337,12 @@ local function compileFilter(filter)
     dirSet   = membershipSet(filter.dir),
     minQ     = clauseOfType(filter.minQuality, "number"),
     minQEx   = clauseOfType(filter.minQualityExempt, "table"),
+    noGold   = filter.noGold == true or nil,   -- History and Insights: History leave gold rows out (#60)
   }
   p.anyQ      = p.qSet or p.qExact
   p.anyScalar = p.srcSet or p.chrSet or p.itypeSet or p.isubSet or p.zoneSet
   p.anyRange  = p.boundSet or p.from or p.to or p.text
-  p.anyLedger = p.dirSet or p.minQ
+  p.anyLedger = p.dirSet or p.minQ or p.noGold
   return p
 end
 
@@ -365,7 +367,7 @@ local function walkList(records, filter, out, first, last)
   local qSet, qExact = p.qSet, p.qExact
   local srcSet, chrSet, itypeSet, isubSet, zoneSet = p.srcSet, p.chrSet, p.itypeSet, p.isubSet, p.zoneSet
   local boundSet, from, to, text = p.boundSet, p.from, p.to, p.text
-  local anyLedger, dirSet, minQ, minQEx = p.anyLedger, p.dirSet, p.minQ, p.minQEx
+  local anyLedger, dirSet, minQ, minQEx, noGold = p.anyLedger, p.dirSet, p.minQ, p.minQEx, p.noGold
 
   local lo, hi, base = walkBounds(records, out, first, last)
   local n = 0
@@ -374,7 +376,7 @@ local function walkList(records, filter, out, first, last)
     if (not anyQ or matchQuality(r, qSet, qExact))
         and (not anyScalar or matchScalarOrSet(r, srcSet, chrSet, itypeSet, isubSet, zoneSet))
         and (not anyRange or matchRange(r, boundSet, from, to, text))
-        and (not anyLedger or matchLedger(r, dirSet, minQ, minQEx)) then
+        and (not anyLedger or matchLedger(r, dirSet, minQ, minQEx, noGold)) then
       n = n + 1
       if out then out[base + n] = r end
     end
@@ -761,7 +763,7 @@ local function matchOne(p, r)
   return (not p.anyQ or matchQuality(r, p.qSet, p.qExact))
     and (not p.anyScalar or matchScalarOrSet(r, p.srcSet, p.chrSet, p.itypeSet, p.isubSet, p.zoneSet))
     and (not p.anyRange or matchRange(r, p.boundSet, p.from, p.to, p.text))
-    and (not p.anyLedger or matchLedger(r, p.dirSet, p.minQ, p.minQEx))
+    and (not p.anyLedger or matchLedger(r, p.dirSet, p.minQ, p.minQEx, p.noGold))
 end
 
 -- One record into a Stats build's accumulators: the ledger, the progress, and the loot breakdowns.

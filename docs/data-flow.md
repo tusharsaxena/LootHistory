@@ -350,6 +350,8 @@ It is seeded once, by the v26 migration, pruned beside the rollup in the login d
 - **Days** gives one entry per calendar day from the first recorded one: the balance at its end and its profit. The profits add up to the period's.
 - **A warband close of 0 dated before `goldSince` is ignored**: it is one of the empty first answers the Reconciler took for a balance until LH-03.
 
+**Who lists gold rows.** Every gold gain and loss is still a history row, pruned and deleted with the rest. The History tab and Insights: History ask for rows with `noGold = true` and never show one ([browser.md](browser.md#no-gold-in-history-60)); the Gold tab reads the tallies above, the Timeline and Holdings the rollup and the holdings, and History's All Data export the rows themselves.
+
 ### The Timeline's read of it
 
 `TimelineModel.Build` walks the days of the chosen range, carries each holder's last close forward across days with no cell, ranks the holders of the thing by latest balance, caps them at `settings.timelineMaxLines` and adds a Total. A holder's line starts at its genesis (never before: back-casting is out of scope), is drawn dashed until `meta.completeAt` (its gate container's first read), and the ledger's `ledgerSince` is drawn as a dashed rule when the range reaches it.

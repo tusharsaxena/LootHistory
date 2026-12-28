@@ -94,6 +94,18 @@ case("Timeline tab: typing in Search offers matching things, Gold first", functi
   assertEqual(#NS.Browser:Suggest(""), 0, "no text, no suggestion list")
 end)
 
+case("Timeline tab: gold stays its opening thing, a saved pick of it still works, and it charts (#60, R13)", function()
+  seed()
+  NS.db.profile.savedViews, NS.Timeline.thing = nil, nil
+  assertEqual(NS.Timeline:Thing(), "g", "nothing stored opens on gold")
+  NS.db.profile.savedViews = { Timeline = { timelineThing = "g" } }
+  assertEqual(NS.Timeline:Thing(), "g")
+  NS.Browser:ShowTimeline("g")
+  assertEqual(NS.Browser:ActiveTab(), "Timeline")
+  NS.Browser:SetCharSet(nil)
+  assertEqual(NS.Timeline.model.key, "g"); assertTrue(NS.Timeline:VisibleSeriesCount() > 0)
+end)
+
 case("Timeline tab: the pick is remembered in the saved view", function()
   seed(); open()
   NS.Timeline:SetThing("c:3008")

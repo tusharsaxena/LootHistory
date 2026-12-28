@@ -139,24 +139,6 @@ local function stockView(tab)
   return v
 end
 
--- A tab's saved view (the active tab's by default), or its stock view when it has none.
-local function savedViewOrStock(tab)
-  tab = tab or B:ActiveTab()
-  local all = NS.db and NS.db.profile and NS.db.profile.savedViews
-  local v = type(all) == "table" and all[tab]
-  if type(v) == "table" then return v end
-  return stockView(tab)
-end
-
--- Copy a multi-select set into a plain filter value: a fresh set when non-empty, else nil (no
--- filter). Copied — not aliased to the dropdown's live set — so a later toggle can't mutate the
--- filter behind the table's back.
-local function setToFilter(set)
-  local copy, n = {}, 0
-  if type(set) == "table" then for k in pairs(set) do copy[k] = true; n = n + 1 end end
-  return n > 0 and copy or nil
-end
-
 -- Normalize a stored view field into a selection set. Tolerates the legacy scalar form (a single
 -- value, or the "all" sentinel) alongside the current set form, so pre-multi-select saved views
 -- still load.
@@ -168,6 +150,52 @@ local function asSet(v)
     s[v] = true
   end
   return s
+end
+
+-- Picks that match gold rows alone. History and Insights: History show no gold (#60), so a view saved
+-- with one would open empty and name a value its list no longer offers.
+local GOLD_PICKS = {
+  source = { REPAIR = true, TRAINING = true, TRAVEL = true, AH_POST_FEE = true },
+  itemType = { [NS.Constants.GOLD_TYPE] = true },
+}
+
+-- `view` as a tab with no gold loads it: itself, or a copy without those picks. A pick left empty shows
+-- everything.
+local function withoutGoldPicks(view)
+  local out = view
+  for field, gold in pairs(GOLD_PICKS) do
+    local keep, dropped = {}, false
+    for v in pairs(asSet(view[field])) do
+      if gold[v] then dropped = true else keep[v] = true end
+    end
+    if dropped then
+      if out == view then
+        out = {}
+        for k, v in pairs(view) do out[k] = v end
+      end
+      out[field] = keep
+    end
+  end
+  return out
+end
+
+-- A tab's saved view (the active tab's by default), or its stock view when it has none.
+local function savedViewOrStock(tab)
+  tab = tab or B:ActiveTab()
+  local all = NS.db and NS.db.profile and NS.db.profile.savedViews
+  local v = type(all) == "table" and all[tab]
+  if type(v) ~= "table" then return stockView(tab) end
+  local spec = B._tabSpec(tab)
+  return spec and spec.noGold and withoutGoldPicks(v) or v
+end
+
+-- Copy a multi-select set into a plain filter value: a fresh set when non-empty, else nil (no
+-- filter). Copied — not aliased to the dropdown's live set — so a later toggle can't mutate the
+-- filter behind the table's back.
+local function setToFilter(set)
+  local copy, n = {}, 0
+  if type(set) == "table" then for k in pairs(set) do copy[k] = true; n = n + 1 end end
+  return n > 0 and copy or nil
 end
 
 -- The Direction filter's default (spec §7): gains and losses; transfers only when the player asked
@@ -229,7 +257,7 @@ function B:UpdateFooter()
   local text = ownFooter()
   if not text then
     local shown = (NS.BrowserTable and NS.BrowserTable.matchCount) or 0
-    text = ("Showing %d of %d"):format(shown, #B._dataset())
+    text = ("Showing %d of %d"):format(shown, #B._dataset() - B._goldRows())   -- History lists no gold
   end
   if NS.Sim and NS.Sim:IsActive() then
     local st = NS.Sim:Status()
@@ -385,11 +413,19 @@ end
 
 -- A tab's filter as a plain copy (issue #13; per tab since P11): the active tab's live filter, or,
 -- for `tab` naming another tab, that tab's own parked state. Shares the exact field shape
--- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text).
+-- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text), with
+-- `noGold` on a tab whose spec says so (History, Insights: History; #60).
 function B:CurrentFilter(tab)
-  if tab and tab ~= B:ActiveTab() then return parkedFilter(tab) end
-  local out = {}
-  for k, v in pairs(self.activeFilter or {}) do out[k] = v end
+  tab = tab or B:ActiveTab()
+  local out
+  if tab ~= B:ActiveTab() then
+    out = parkedFilter(tab)
+  else
+    out = {}
+    for k, v in pairs(self.activeFilter or {}) do out[k] = v end
+  end
+  local spec = B._tabSpec(tab)
+  if spec and spec.noGold then out.noGold = true end
   return out
 end
 
@@ -430,16 +466,17 @@ function B:ShowTimeline(key)
 end
 
 -- A toast's plain click (#38 T12): History opened on the History tab with the gain's name in Search,
--- whether or not the gain wrote a row; the tab's other filters are left alone. Experience and
+-- whether or not the gain wrote a row; the tab's other filters are left alone. Money opens the Gold
+-- tab's Summary instead: History lists no gold (#60). Experience and
 -- skill-ups have no rows, so they open nothing. Show refuses while stood down or hidden by the
 -- visibility setting.
 function B:ShowGain(p)
   if type(p) ~= "table" or p.kind == "XP" or p.kind == "SKILL" then return false end
+  if p.kind == "GOLD" then return self:ShowGold("summary") end
   self:Show()
   self:SelectTab("History")
   if B:ActiveTab() ~= "History" then return false end
-  local text = p.kind == "GOLD" and "Gold" or p.name
-  if text then self:SetSearchText(text) end
+  if p.name then self:SetSearchText(p.name) end
   return true
 end
 

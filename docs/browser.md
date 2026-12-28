@@ -516,9 +516,19 @@ Test mode is session-only: it resets on `/reload` and is never persisted (Standa
 
 The master act reaches the **toast feeds** (#38) through their own part, `NS.Toasts:SetTestMode(on)` (before #50 the history switch called it; F68 moved that fan-out to the master act). On, each enabled feed shows one sticky sample toast per kind it takes, through the same present and paint path a real gain takes, each leading its title with the localized **TEST** tag (a toast carries its mode's tag in its own text and no feed wears a strip, preview-mode v2.129.0, LibKa0s#135 RV130-SF-1; a gain pushed while a simulation runs reads **SIM**); off, or at the start of combat, the samples go. Real gains still toast during test mode, untagged.
 
+## No gold in History (#60)
+
+Gold rows are written, pruned, deleted and counted in the storage estimate as ever, and neither **History** nor **Insights: History** shows them: the Gold tab does, by source and by day. A tab spec says so with `noGold = true`, and three things follow.
+
+- **The reads.** `B:CurrentFilter` answers that tab's filter with `noGold = true`, which every `Database` reader taking a filter honors (`matchLedger`). The History table's own reads (`rowsFilter`, `modules/BrowserTableGroup.lua`) always add it to a copy of the filter, whatever tab is up, because the shared footer counts History's rows; its total leaves out `B._goldRows()`. `B.activeFilter` never carries it, so the Timeline and Holdings read gold as before.
+- **The option lists** leave out what only gold rows carry (Repair, Training, Travel, the Gold type, a zone where only money was looted). Holdings' lists keep them.
+- **Saved views.** A pick only gold could match (Repair, Training, Travel, AH Deposit; the Gold type) is dropped as the view loads, on these two tabs alone; a pick left empty shows everything. The stored view is not rewritten.
+
+**All Data** on History is the one place that still lists single gold gains. Insights: History exports both its data sets without gold, as the page reads.
+
 ## Opened from a toast (`B:ShowGain`)
 
-A plain left click on a toast (#38, ruling T12) calls `B:ShowGain(payload)` (`modules/BrowserViews.lua`): it shows the window, selects the History tab and puts the gain's name in Search (`Gold` for money), whether or not the gain wrote a row. The tab's other filters are left as they are, and the table has no scroll-to-row, so the search is the whole of the jump. It does nothing for an experience or skill-up toast, which has no row, and `B:Show`'s own refusals hold: nothing opens while the addon is stood down or the visibility setting forbids the window. A shift click on a toast links the item (or the currency) in chat and a ctrl click opens the dressing room; neither opens this window.
+A plain left click on a toast (#38, ruling T12) calls `B:ShowGain(payload)` (`modules/BrowserViews.lua`): it shows the window, selects the History tab and puts the gain's name in Search, whether or not the gain wrote a row. A money toast opens **Gold: Summary** instead (`B:ShowGold("summary")`), since History lists no gold ([No gold in History](#no-gold-in-history-60)). The tab's other filters are left as they are, and the table has no scroll-to-row, so the search is the whole of the jump. It does nothing for an experience or skill-up toast, which has no row, and `B:Show`'s own refusals hold: nothing opens while the addon is stood down or the visibility setting forbids the window. A shift click on a toast links the item (or the currency) in chat and a ctrl click opens the dressing room; neither opens this window.
 
 ## Simulation marker (`/lh sim`)
 

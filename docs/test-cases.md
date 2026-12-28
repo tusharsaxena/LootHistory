@@ -1179,7 +1179,7 @@ Total.
 - Escrow: a sale mail for another item leaves the exit pending (LH-11)
 - Escrow: loads above the Reconciler, and its steps are its own lists
 
-### test_database.lua (91)
+### test_database.lua (92)
 
 - Database: Add appends, increments Count, returns index
 - Database: Add fires RecordAdded with record + index
@@ -1272,6 +1272,7 @@ Total.
 - Database: with NS.SimStores set, Add/Amend/History/Count/Delete act on the session table
 - Database: ActiveHistory is test records, then the session store, then live
 - Database: Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates still read the live store
+- Filter noGold leaves gold rows out of every reader, and out of nothing without it
 
 ### test_stats.lua (32)
 
@@ -2288,13 +2289,14 @@ Total.
 - Timeline model: LegendLayout keeps the Total's slot and one gap between the rest, wrapping rows
 - Timeline tab: one pane resize renders the chart twice (accepted, bounded)
 
-### test_timelinetab.lua (38)
+### test_timelinetab.lua (39)
 
 - Timeline tab: registered between Insights and Holdings
 - Timeline tab: Total plus one line per holder; the Character filter narrows it
 - Timeline tab: refresh twice recycles Lines and pooled rows
 - Timeline tab: maxLines caps the holders drawn
 - Timeline tab: typing in Search offers matching things, Gold first
+- Timeline tab: gold stays its opening thing, a saved pick of it still works, and it charts (#60, R13)
 - Timeline tab: the pick is remembered in the saved view
 - Timeline tab: grays every filter but Search, Date and Character, and keeps Export
 - Timeline tab: a hover with no model or index hides the tooltip and does not raise
@@ -2410,7 +2412,7 @@ Total.
 - Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
 - Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
 
-### test_views.lua (35)
+### test_views.lua (42)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2447,6 +2449,13 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 - Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
+- No gold: only History and Insights ask for rows without gold, and the shared filter never does
+- No gold: History lists two of four rows and the footer counts two of two, on Timeline too
+- No gold: the lists leave out what only gold rows carry; Holdings keeps it
+- No gold: a loot burst of an item and money adds one line to the list
+- No gold: History exports money in All Data and not in Current View; Insights in neither
+- No gold: a saved view drops the picks only gold could match; Holdings keeps its Gold pick
+- No gold: a money toast opens the Gold tab's Summary
 
 ### test_browser_perf.lua (32)
 
@@ -4273,7 +4282,7 @@ Total.
 | test_reconciler.lua | 20 |
 | test_reconciler_rows.lua | 51 |
 | test_escrow.lua | 25 |
-| test_database.lua | 91 |
+| test_database.lua | 92 |
 | test_stats.lua | 32 |
 | test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
@@ -4310,13 +4319,13 @@ Total.
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
-| test_timelinetab.lua | 38 |
+| test_timelinetab.lua | 39 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
 | test_testdata.lua | 25 |
 | test_testsim_data.lua | 12 |
 | test_sample_you.lua | 4 |
-| test_views.lua | 35 |
+| test_views.lua | 42 |
 | test_browser_perf.lua | 32 |
 | test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
@@ -4394,4 +4403,4 @@ Total.
 | test_lizard_sighted.lua | 8 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3733** |
+| **Total** | **3742** |

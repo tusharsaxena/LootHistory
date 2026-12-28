@@ -956,7 +956,7 @@ function BrowserTable:Refresh()
   self:EnsureDisplayList()
   self:Bind()
   if NS.State.debug and NS.DebugChanged then
-    local total = #(NS.Database:ActiveHistory() or {})
+    local total = #(NS.Database:ActiveHistory() or {}) - NS.Browser._goldRows()
     local fc = 0
     for _ in pairs(self.filter or {}) do fc = fc + 1 end
     local line = BrowserTable.RenderSummary(

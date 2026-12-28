@@ -53,7 +53,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 32 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| GOLD-1 to 8 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
+| GOLD-1 to 10 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
 | TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
@@ -770,15 +770,15 @@ an empty one. Open **History** → set **Type** to **Currency**: one gain of eac
 Hero Mistcrest, Voidlight Marl, Undercoin; WoW Forever: Honor Points, Merchant's Favor) and a spend of the
 first, each in its quality color, and hovering one shows that currency's own tooltip, name and icon; on
 Retail set **Type** to **Reputation** → the renown row names *Silvermoon Court* (*Renown 11*); clear Type
-→ three Gold rows (a kill's 4g 82s 50c, a sale's 12g 50s, a repair's 8g 75s out). **Insights** → the
-CURRENCY block's four charts draw bars. On Retail, `/lh toast test` → the skill-up toast's expansion reads
+→ no Gold row is listed, and **Export** → **All Data** has the sample's three (a kill's 4g 82s 50c, a
+sale's 12g 50s, a repair's 8g 75s out). **Insights** → the CURRENCY block's four charts draw bars. On Retail, `/lh toast test` → the skill-up toast's expansion reads
 *Midnight*. The **Farm** tab's sessions name the client's own zones and subzones: Retail Eversong Woods
 (Fairbreeze Village, Falconwing Square), Isle of Quel'Danas (Sun's Reach) and Tirisfal Glades (Brill); WoW
 Forever Westfall (Sentinel Hill, Moonbrook), Elwynn Forest (Goldshire) and Duskwood (Darkshire). Read each
 name against the client's own map and record any that does not exist. Fail: a client item or currency
-tooltip on a sample, a missing currency or gold row, an empty CURRENCY chart, a Khaz Algar zone, a The War
+tooltip on a sample, a missing currency row, a gold row in the list, an empty CURRENCY chart, a Khaz Algar zone, a The War
 Within currency, faction or expansion on Retail, a zone or subzone the client does not have, or a Lua
-error. Result: ruled passed (owner, 2026-12-26)
+error. Result:
 
 **TM-6. The 2026-12-13 batch's features in test mode (test-sim 2026-12-14 TS-1, TS-4 to TS-7;
 docs/test-sim/2026-12-14/).** Client: both, run on each. `/lh test`. Open the farm panel's sessions list:
@@ -2368,19 +2368,17 @@ so rows come back from the pool → none keeps the old stripe or hover. Pick **K
 the first look comes back exactly. Fail: a row or arrow that keeps the old skin until `/reload`, a
 changed look on Ka0s Default, or a Lua error. Result: Passed (owner, 2026-11-02)
 
-**LED-12. History gold amounts and the Gold tooltip (P5).** With **Record gold** ticked, open History
-on rows that include gold gains and losses (a large one if you have it, six or seven digits of gold).
+**LED-12. History's Qty column and tooltips, with no gold (P5; reworded for #60).** With **Record gold**
+ticked, loot an item, a currency and some money, then open History.
 
-- The Qty column shows every gold amount in full, sign included (`+1,521g 3s 7c`, `-9,661g …`), with no
-  `…` cut-off; item and currency counts still read as before.
-- Hover a gold row: the tooltip matches BankLedger's gold row: a `Gold` title in pale gold, an
-  `Amount` line with the signed coin string on the right, and a gray `Right-click for options` line.
-  It never shows an item tooltip. Moving off the row hides it.
-- Hover an item row and a currency row: their own tooltips are unchanged.
+- The item and the currency are listed and the money is not (single gold gains are in **Export** →
+  **All Data**).
+- The Qty column shows every item and currency count in full, sign included, with no `…` cut-off.
+- Hover an item row and a currency row: each shows its own tooltip.
 - The window's minimum width still shows every column: drag the grip to the smallest size and no
   column overlaps its neighbor.
 
-Result: pass (owner-marked 2026-10-10)
+Result:
 
 **LED-14. Where Holdings' tooltips open (AD-92-LH, LibKa0s#92).** `/lh show` → **Holdings**, the window
 in the screen's middle. Hover an item, a currency and Gold → each tooltip opens **beside the window**,
@@ -2437,7 +2435,8 @@ dropdown, row 1 of the filter bar) so transfers show, and Quality left on its de
 one holder is one `⇄` row; since Phase 7 a move between two holders is a loss on the sender and a
 gain on the receiver under the action's reason (TR-1 to TR-3). **Bracketed lines are API facts the headless suite could not verify**:
 when one fails, the fix is a Compat or mock correction in a follow-up commit, and the check is
-re-run. Phase 2 is signed off only when all of LED-P2-01 to LED-P2-24 are recorded.
+re-run. Phase 2 is signed off only when all of LED-P2-01 to LED-P2-24 are recorded. Since #60 the
+History list leaves gold out: read every gold row these checks name in **Export** → **All Data**.
 
 **LED-P2-01. Bank deposit and withdraw.** At a banker, deposit a stack from your bags, then withdraw
 half of it → only `⇄` rows (Direction filter, Transfers), `Bags` to `Bank` and back; no gain or loss
@@ -2553,10 +2552,10 @@ History's **Character** column names the row's holder (the Warband reads **Warba
 Character filter matches it. Same setup as above (Direction **All**).
 
 **TR-1. Warband withdraw, gold and an item.** Client: Retail. At a banker, withdraw some gold and one item stack from
-the warband bank → exactly two rows for each: a `▼ Loss` on **Warband** and a `▲ Gain` on the
+the warband bank → exactly two rows for each (the item's in History, the gold's in an All Data export, #60): a `▼ Loss` on **Warband** and a `▲ Gain` on the
 character, both reason **Warband Withdraw**, same quantity; no `⇄ Transfer` row. With the Character
 filter on **Character: Current** only the gains show; pick **Warband** and only the losses show.
-Insights → Gains Vs Losses By Reason has a **Warband Withdraw** row with both sides. Result: pass (owner-marked 2026-10-10)
+Insights → Gains Vs Losses By Reason has a **Warband Withdraw** row with both sides. Result:
 
 **TR-2. Bags to your own bank.** Deposit an item stack from your bags into your character bank →
 exactly one `⇄ Transfer` row (Bags to Bank) on the character, and no gain or loss. Result: pass (owner-marked 2026-10-10)
@@ -3060,7 +3059,7 @@ type, the elements' example amounts are coins too. Export History: the file stil
 
 **GOLD-2. The warband's gold does not drop to zero by itself.** Client: Retail. With gold in the
 warband bank, log in, wait ten seconds, open Holdings, then `/reload` twice. **Expected:** the Warband
-keeps its real amount each time and the History list gains no Warband gold row. Withdraw all of it at a
+keeps its real amount each time and an All Data export gains no Warband gold row. Withdraw all of it at a
 banker: it reads 0 at once. Result:
 
 **GOLD-3. A flight is Travel.** Client: both. Take a flight that costs money, then `/lh holdings gold`
@@ -3090,6 +3089,17 @@ only below, as not counted. Pick All time: a line says from which date details a
 character. **Expected:** a line of your gold over time with a bar per day under it, green for a gain and red
 for a loss; the axis shows coins, not letters; hovering a day shows its change and balance. With more than 92
 days recorded, This year shows a bar per month. Result:
+
+**GOLD-9. No gold in History or Insights: History.** Client: both. Loot money, open History, group by
+Source, then open **Insights > History**. **Expected:** no money rows, no Gold type, no Repair, Training or
+Travel source unless an item has it; the footer's two numbers match once every filter is cleared (the
+minimum-quality floor and the Direction default still hide rows). Export History, All Data: the money rows
+are in the file. Result:
+
+**GOLD-10. Where gold still shows, and the toast.** Client: both. Click a money toast. Open Timeline and type
+`gold`. In Holdings right-click Gold. **Expected:** the toast opens Gold: Summary; Timeline offers gold and
+charts it with coins; Holdings lists gold and its menu still says **Show in Timeline**, which opens the
+chart. Result:
 
 ## Loot toasts
 
@@ -3169,8 +3179,8 @@ in combat. Result: owner reported pass (2026-12-25)
 **TOAST-10. Clicks.** Client: both. Shift-click an item card → the link goes into the chat box;
 shift-click a currency card → the currency link. Ctrl-click a gear card → the dressing room opens.
 Right-click a card → it goes. Plain-click an item card → the History window opens on the History tab
-with the item's name in Search; on a money card Search reads Gold. Plain-click an experience or
-skill-up card → nothing. Fail: any of these doing something else. Result: owner reported pass (2026-12-25)
+with the item's name in Search; a money card opens **Gold: Summary** instead (#60). Plain-click an experience
+or skill-up card → nothing. Fail: any of these doing something else. Result:
 
 **TOAST-11. The detail lines.** Client: both. On an item card: the bag, bank and (Retail) warband
 bank marks with counts, the source tag on the right, the item level badge on gear, and the value line:

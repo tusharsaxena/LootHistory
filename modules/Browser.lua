@@ -701,8 +701,10 @@ end
 
 -- The built-in tabs. History's filter push stays ApplyFilter's unconditional half (the footer needs it).
 -- Both offer the item and currency names their rows hold, and a pick puts the name in Search
--- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file).
-B:RegisterTab{ name = "History", order = 10,
+-- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file). `noGold`:
+-- neither shows gold rows (#60, spec 7.6), in its filter (B:CurrentFilter), its option lists or its
+-- saved picks; All Data on History still exports them.
+B:RegisterTab{ name = "History", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
@@ -722,7 +724,7 @@ B:RegisterTab{ name = "History", order = 10,
 -- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
 -- (modules/FarmInsightsView.lua). The header's own key is not a tab's.
 B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 20 }
-B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10,
+B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,
@@ -731,7 +733,7 @@ B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup"
   -- the whole history, so both are gathered in steps (Database StatsBegin / StatsStep / StatsResult
   -- through E.Prepared, LibKa0s#159) behind the modal's Preparing state.
   export = function(title) return NS.Export:Open({ title = title,
-    prepare = { allData = NS.Export.StatsPrepared(function() return {} end),
+    prepare = { allData = NS.Export.StatsPrepared(function() return { noGold = true } end),
                 currentView = NS.Export.StatsPrepared(function() return B:CurrentFilter("Insights") end) },
     table = function(stats) return NS.Export:InsightsTable(stats) end }) end }
 
