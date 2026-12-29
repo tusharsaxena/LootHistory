@@ -1604,10 +1604,11 @@ Total.
 - History grip: every lock route moves it (verb, lock all, profile adopt)
 - History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
-### test_fade.lua (11)
+### test_fade.lua (12)
 
 - Window tab: General carries the library's three fade rows, in order, at the profile's paths
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale
 - window tab: a new Tool window scale reaches the open debug console at once
 - Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua
 - Window tab: the tab sits after History and before the Skin tab
@@ -2111,7 +2112,7 @@ Total.
 - Insights: a two-word character key stays whole in every by-character label
 - Insights: a long two-word name is cut on its bar and named whole by the bar's hover
 
-### test_analytics_layout.lua (17)
+### test_analytics_layout.lua (19)
 
 - Insights layout: the fixtures exercise the branches they are meant to
 - Insights layout: a full pass over items and currency matches the golden snapshot
@@ -2120,6 +2121,8 @@ Total.
 - Insights layout: an empty range hides every chart and shows the empty text
 - Insights layout: with no totals yet nothing is drawn, the empty text neither
 - Insights layout: a range with losses draws the gains-vs-losses section first
+- Insights layout: the money sections draw a large sum whole, the count sections as before (LibKa0s#178)
+- Insights layout: only the money sections ask for a wider value column (LibKa0s#178)
 - Insights layout: losses only — no empty text, no LOOT divider
 - Insights layout: a reputation-only range draws the PROGRESS block alone, not the empty text
 - Insights layout: PROGRESS is laid out after LOOT, and is hidden for an item-only range
@@ -2239,7 +2242,7 @@ Total.
 - Gold History: a legend click hides a line and shows it again, and the last one stays
 - Gold History: Account is everyone as one line, and the other pages read it as All
 
-### test_gold_insights.lua (20)
+### test_gold_insights.lua (21)
 
 - Gold Insights: the month's five figures
 - Gold Insights: what it came from and went to, ranked, Unexplained last, with shares
@@ -2255,6 +2258,7 @@ Total.
 - Gold Insights: This year says where the record starts
 - Gold Insights: Today has no weekdays, one character no list of characters
 - Gold Insights: the bars of a list are on one scale and no list runs into the next
+- Gold Insights: a large sum with its silver and copper is drawn whole (LibKa0s#178)
 - Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes
 - Gold Insights: the grid is read once until the history, the period or the character moves
 - Gold Insights: its period and character are its own
@@ -3017,7 +3021,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (59)
+### test_libka0s_releases.lua (60)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3078,6 +3082,7 @@ Total.
 - v1.146.0: the vendored minors match the release
 - v1.147.0: the vendored minors match the release
 - v1.148.0: the vendored minors and the kit revision match the release
+- v1.149.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (28)
 
@@ -4543,7 +4548,7 @@ Total.
 | test_browser_footer.lua | 5 |
 | test_browsertable.lua | 81 |
 | test_browser_fold.lua | 17 |
-| test_fade.lua | 11 |
+| test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
@@ -4563,12 +4568,12 @@ Total.
 | test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
-| test_analytics_layout.lua | 17 |
+| test_analytics_layout.lua | 19 |
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 20 |
 | test_gold_income.lua | 12 |
 | test_gold_history.lua | 18 |
-| test_gold_insights.lua | 20 |
+| test_gold_insights.lua | 21 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4602,7 +4607,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 59 |
+| test_libka0s_releases.lua | 60 |
 | test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4659,4 +4664,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3978** |
+| **Total** | **3983** |

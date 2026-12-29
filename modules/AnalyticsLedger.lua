@@ -223,12 +223,25 @@ function AL.HideProgress(inst)
   NS.Pool.ReleaseAll(ui.pools.faction)
 end
 
-local function section(inst, ui, key, rows, y, w, pad)
+-- The value column of a section whose values may be long: VALUE_W, or what the widest one needs up to
+-- `widest`. A value the client cannot measure yet asks for no more than VALUE_W.
+local function valueColumn(bars, widest)
+  local need = VALUE_W
+  for _, bar in ipairs(widest and bars or {}) do
+    local text = bar.value:GetUnboundedStringWidth()
+    if type(text) == "number" then need = math.max(need, math.min(widest, math.ceil(text) + 2)) end
+  end
+  return need
+end
+
+-- `widest` (optional): how wide the value column may grow, for a section of money (LibKa0s#178's width).
+local function section(inst, ui, key, rows, y, w, pad, widest)
   local header = ui.headers[key]
   if #rows == 0 then header:Hide(); return y end
   header:ClearAllPoints(); header:SetPoint("TOPLEFT", inst.content, "TOPLEFT", pad, y); header:Show()
   y = y - 18
-  for _, row in ipairs(rows) do
+  local bars = {}
+  for i, row in ipairs(rows) do
     local bar = NS.Pool.Acquire(ui.pools[key], function() return makeBar(inst.content) end)
     bar._fullLabel = tostring(row.label)
     bar._info = row.rightTip .. "   " .. row.leftTip
@@ -236,7 +249,11 @@ local function section(inst, ui, key, rows, y, w, pad)
     local lc = row.labelColor
     if lc then bar.label:SetTextColor(lc[1], lc[2], lc[3]) else bar.label:SetTextColor(NS.SkinColor("text.body")) end
     bar.value:SetText(row.value)
-    placeBar(bar, inst.content, pad, y, w - pad * 2, row)
+    bars[i] = bar
+  end
+  local valueW = valueColumn(bars, widest)
+  for i, bar in ipairs(bars) do
+    placeBar(bar, inst.content, pad, y, w - pad * 2, rows[i], nil, valueW)
     bar:Show()
     y = y - (BAR_H + BAR_GAP)
   end
@@ -276,7 +293,7 @@ function AL.Layout(inst, stats, y, w, pad)
   y = section(inst, ui, "reason", AL.BackToBackRows(L.reasonIn, L.reasonOut, srcLabel, nil, LF.SignedCount, tostring),
     y, w, pad)
   y = section(inst, ui, "char", AL.BackToBackRows(L.charIn, L.charOut, AL.HolderShort,
-    charColor, LF.SignedMoney, function(v) return NS.Util.FormatMoney(v) end), y, w, pad)
+    charColor, LF.SignedMoney, function(v) return NS.Util.FormatMoney(v) end), y, w, pad, Analytics.K.MONEY_BARS.valueW)
   y = section(inst, ui, "kind", AL.BackToBackRows(L.kindIn, L.kindOut, function(k) return KIND_LABEL[k] or k end,
     nil, LF.SignedCount, tostring), y, w, pad)
   return y

@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 9 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 34 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
+| PANEL-1 to 35 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 7 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7) |
@@ -41,7 +41,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | HIST-1 to 82 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
-| INS-1 to 30 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
+| INS-1 to 31 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
 | DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
@@ -539,6 +539,11 @@ library composes: General → Master controls → **Master scale**, Toasts → S
 Window → **Fade-in duration**. Each tooltip gives the default once ("Default: 1.", "Default: 13." and
 "Default: 0.2 seconds."). Hover Toasts → Style → an icon border row: its default stands before "Needs Show icon."
 Fail: no default, the default twice, or a Lua error. Result: pass (owner-marked 2026-12-29)
+
+**PANEL-35. Tool window scale names this addon's windows (R2-LH, LibKa0s#179).** Client: both. `/lh config` → General →
+**Window** → hover **Tool window scale**. **Expected:** "Scales this addon's debug console, copy, export, simulator,
+performance, icon and skin picker windows. Separate from Master scale.", then its default, 1. **Fail:** another window, one
+of the seven missing, or no line on Master scale. Result:
 
 ## Profiles
 
@@ -1903,6 +1908,13 @@ hover, a map that ignores a filter, or a Lua error. Result: pass (owner-marked 2
 with the three buttons; five cards, then where gold comes from and goes, profit by character, average by weekday and
 **When you earn gold**, all with coin icons; Today hides the weekday chart; moving gold to an alt changes nothing. The
 Gold tab's own period does not change. Result: pass (owner-marked 2026-12-29)
+
+**INS-31. A large sum on a money bar is not cut (R2-LH, LibKa0s#178).** Client: both. **Insights > History** on a range
+with a lot of vendor value (or `/lh test`), then read **Value By Source**, its **× Character** chart and **Gains Vs Losses
+By Character**; then **Insights > Gold** on All time. **Expected:** every amount shows its gold, silver and copper with
+their coins on one line, also past 10,000 gold; the bars start and end level, and the legend stands under them. The
+count charts (Loot By Source, By Quality) look as before. Repeat at the window's smallest size. **Fail:** an amount cut
+with "…", wrapped, or drawn over a bar. Result:
 
 ## Filter lists
 
@@ -6144,6 +6156,9 @@ how the switch ships, words only, so their passes stand.
 The gold feedback (the owner, 2026-12-29), awaiting the owner, on both clients: GOLD-14, new. GOLD-11, GOLD-13,
 PANEL-5, FARM-28 and FARM-33 say where the settings are and the mark's color with no session, words only,
 so their passes stand; GOLD-14 checks the new state.
+
+The re-vendor of LibKa0s v1.149.0 (R2-LH, Ka0sAddonsCommonTasks `docs/2026-12-29-ISSUE_BATCH_2/`), awaiting the
+owner, new, on both clients: PANEL-35 and INS-31.
 
 ## Release load check
 

@@ -10,8 +10,8 @@ local GN = NS.GoldInsights
 -- It has a period and a character of its own, GN.state, apart from the Gold tab's, for the session.
 --
 -- The headings, the pools and the grid are the Insights' chart context (modules/AnalyticsCharts.lua). The
--- bars are this file's: the library's value column holds 92 px, and an amount in coins beside its share is
--- wider than that.
+-- bars are this file's: the library's rows have no column for a share beside the amount. The value column is
+-- as wide as the list's widest amount, with no cap.
 --
 -- LOAD-BEARING: registers its page with NS.Browser at file load, under the header modules/Browser.lua
 -- registers, and binds NS.GoldTab at load. Reaches NS.Analytics, NS.GoldIncome, NS.TimelineModel and

@@ -60,10 +60,11 @@ end
 
 -- Render a "… by Character" companion: a per-character stacked bar (segments = a chart's categories,
 -- colored by colorFn, hover-tipped via labelFn) plus a color-swatch legend naming each category.
--- catOrder is the global category order; colorFn(k)/labelFn(k) map a category key to color/label.
-function Analytics:renderCharCompanion(poolKey, legendKey, header, matrix, catOrder, colorFn, labelFn, valueFmt, y, w, pad)
+-- catOrder is the global category order; colorFn(k)/labelFn(k) map a category key to color/label;
+-- `opts` (optional) is the bar section's own (Analytics.K.MONEY_BARS for a chart of money).
+function Analytics:renderCharCompanion(poolKey, legendKey, header, matrix, catOrder, colorFn, labelFn, valueFmt, y, w, pad, opts)
   local rows = Analytics._buildCharStackRows(matrix or {}, self.stats.byChar, catOrder, colorFn, valueFmt, labelFn)
-  y = self.charts:renderStackedBarSection(self.pool[poolKey], header, rows, y, w, pad)
+  y = self.charts:renderStackedBarSection(self.pool[poolKey], header, rows, y, w, pad, opts)
   if #rows > 0 then
     local legend = {}
     for _, k in ipairs(catOrder) do legend[#legend + 1] = { label = labelFn(k), color = colorFn(k) } end

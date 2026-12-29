@@ -398,7 +398,13 @@ local ROWS = {
 -- tab sits after History and before Appearance (the Skin tab), the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
 -- are stamped here. A degraded install's Options stub composes no rows; the stored values remain.
 local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs", toolScale = "%.2f" }
-local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General", toolScale = true })
+-- The library's windows this addon opens, which the scale row's tooltip names (LibKa0s#179): all seven it knows
+-- (where each one opens: docs/revendor/2026-12-29-v1.149.0/03_DECISIONS.md). Master controls compose Master scale.
+local TOOL_SCALE = {
+  windows = { "debugConsole", "copy", "export", "simulator", "performance", "icon", "skinPicker" },
+  masterScale = true,
+}
+local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General", toolScale = TOOL_SCALE })
 for _, row in ipairs(WINDOW_ROWS) do
   row.widget = row.type == "bool" and "CheckBox" or "Slider"
   row.fmt = FADE_FMT[row.key]

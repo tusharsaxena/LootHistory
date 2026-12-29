@@ -1138,7 +1138,7 @@ test("v1.137.0: the vendored minors and the kit revision match the release", fun
   assertTrue(mods("LibKa0s-Stepper-1.0").Stepper >= 1) -- 2 since v1.140.0, pinned there
   -- ForeverDB 8, ForeverDBCreatures 2, ForeverDBLoad 1: not vendored since v1.138.0 (LibKa0s forever: no., LibKa0s#153)
   local v = mods("LibKa0s-Verdict-1.0")
-  assertEqual(v.VerdictScore, 3); assertEqual(v.VerdictGear, 4)
+  assertTrue(v.VerdictScore >= 3); assertEqual(v.VerdictGear, 4) -- VerdictScore 4 since v1.149.0, pinned there
   assertEqual(mods("LibKa0s-Feed-1.0").FeedPreview, 4)
   assertEqual(mods("LibKa0s-Skin-1.0").Skin, 20)
   local w = mods("LibKa0s-Widgets-1.0")
@@ -1307,8 +1307,8 @@ test("v1.145.0: the vendored minors match the release", function()
   -- red under: the v1.144.0 payload.
   local lib = T.mocks.LibStub("LibKa0s-Charts-1.0", true)
   assertTrue(lib ~= nil and type(lib.MODULES) == "table", "LibKa0s-Charts-1.0 missing: re-vendor v1.145.0")
-  assertEqual(lib.MODULES.Charts, 6)
-  assertEqual(lib.MODULES.ChartsRender, 4)
+  assertTrue(lib.MODULES.Charts >= 6) -- 7 since v1.149.0, pinned there
+  assertTrue(lib.MODULES.ChartsRender >= 4) -- 5 since v1.149.0, pinned there
 end)
 
 test("v1.146.0: the vendored minors match the release", function()
@@ -1332,9 +1332,10 @@ end)
 test("v1.148.0: the vendored minors and the kit revision match the release", function()
   -- Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH: the Insights heatmap (ChartsHeatmap 1, LibKa0s#169), the mode
   -- strip on the export and copy windows (WidgetsMarker 1, #171), the composed rows' default sentence
-  -- (OptionsDefaultLine 1, #168), Tool window scale (WidgetsToolScale 1 and OptionsWindowTab 1, #167) and
+  -- (OptionsDefaultLine 1, #168), Tool window scale (WidgetsToolScale 1 and OptionsWindowTab, #167) and
   -- StepperIndex 1. This addon takes the four numbered ones; it reads neither StepperIndex nor the Verdict,
-  -- Callout and WaypointArrow files that moved with them.
+  -- Callout and WaypointArrow files that moved with them. OptionsWindowTab, Verdict and VerdictFacts moved at
+  -- v1.149.0 and are pinned below.
   -- red under: the v1.147.0 payload.
   local function mods(major)
     local lib = T.mocks.LibStub(major, true)
@@ -1345,7 +1346,7 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
     ["LibKa0s-Charts-1.0"] = { ChartsHeatmap = 1 },
     ["LibKa0s-Export-1.0"] = { ExportWindow = 5 },
     ["LibKa0s-Widgets-1.0"] = { WidgetsMarker = 1, WidgetsToolScale = 1, WidgetsCopyWindow = 10 },
-    ["LibKa0s-Options-1.0"] = { OptionsDefaultLine = 1, OptionsWindowTab = 1, OptionsSkinPicker = 16,
+    ["LibKa0s-Options-1.0"] = { OptionsDefaultLine = 1, OptionsSkinPicker = 16,
       OptionsWidgets = 49, OptionsCompose = 23, OptionsComposeMaster = 5, OptionsAppearance = 10 },
     ["LibKa0s-DebugLog-1.0"] = { DebugLog = 28, DebugLogWindow = 7 },
     ["LibKa0s-Perf-1.0"] = { PerfPanel = 16 },
@@ -1354,12 +1355,29 @@ test("v1.148.0: the vendored minors and the kit revision match the release", fun
     ["LibKa0s-Stepper-1.0"] = { StepperIndex = 1 },
     ["LibKa0s-Callout-1.0"] = { CalloutSettings = 9 },
     ["LibKa0s-WaypointArrow-1.0"] = { WaypointArrowSettings = 5 },
-    ["LibKa0s-Verdict-1.0"] = { Verdict = 5, VerdictConstants = 2, VerdictCollect = 2, VerdictFacts = 2,
-      VerdictSettings = 4 },
+    ["LibKa0s-Verdict-1.0"] = { VerdictConstants = 2, VerdictCollect = 2, VerdictSettings = 4 },
   }
   for major, files in pairs(WANT) do
     local got = mods(major)
     for file, minor in pairs(files) do assertEqual(got[file], minor, major .. " " .. file) end
+  end
+  assertEqual(T.KIT_VERSION, 83)
+end)
+
+test("v1.149.0: the vendored minors and the kit revision match the release", function()
+  -- Ka0sAddonsCommonTasks docs/2026-12-29-ISSUE_BATCH_2: a bar section may ask for a wider value column (Charts 7,
+  -- ChartsRender 5, LibKa0s#178) and the scale tooltip names the windows the host names (OptionsWindowTab 2, #179).
+  -- This addon takes both. The three Verdict files moved too and are not used here; the kit stays at 83.
+  -- red under: the v1.148.0 payload.
+  local WANT = {
+    ["LibKa0s-Charts-1.0"] = { Charts = 7, ChartsRender = 5, ChartsHeatmap = 1 },
+    ["LibKa0s-Options-1.0"] = { OptionsWindowTab = 2 },
+    ["LibKa0s-Verdict-1.0"] = { Verdict = 6, VerdictFacts = 3, VerdictScore = 4 },
+  }
+  for major, files in pairs(WANT) do
+    local lib = T.mocks.LibStub(major, true)
+    assertTrue(lib ~= nil and type(lib.MODULES) == "table", major .. " missing: re-vendor v1.149.0")
+    for file, minor in pairs(files) do assertEqual(lib.MODULES[file], minor, major .. " " .. file) end
   end
   assertEqual(T.KIT_VERSION, 83)
 end)

@@ -15,7 +15,7 @@
 local lib = LibStub and LibStub("LibKa0s-Charts-1.0", true)
 if not lib then return end
 
-local RENDER_MINOR = 4
+local RENDER_MINOR = 5
 -- Minor 2 (SD-LK-97.3's Charts part, LibKa0s#97; the owner's U-4): a strip column's alpha is set
 -- before its fill is painted, so the skin's gloss on it fades with the column: a zero column's
 -- faint stub no longer carries a full-strength gloss under Glass.
@@ -25,6 +25,8 @@ local RENDER_MINOR = 4
 -- Minor 4 (the owner's round of 2026-12-27): a bar, stacked or range section's label and value
 -- columns are as wide as its own widest texts (THE COLUMNS below), where they were always 108 and 92,
 -- which left a short number far from its bar. The scale line and a legend follow the same columns.
+-- Minor 5 (LibKa0s#178): the three bar sections take `opts`, whose `valueW` lets the value column grow
+-- past K.VALW, for a long value such as a large sum of gold with its coins.
 if lib.__renderMinor and lib.__renderMinor >= RENDER_MINOR
   and lib.__renderShellMinor == lib.MINOR then return end
 lib.__renderMinor      = RENDER_MINOR
@@ -297,6 +299,9 @@ end
 -- track, which takes the rest. The context keeps the two widths for what lines up with that track:
 -- the scale line, and a legend the host draws next. Whatever does not stand under those bars forgets
 -- them (dropColumns), and then both read the widest columns, as they always did through minor 3.
+-- A section whose `opts` name a `valueW` over K.VALW may grow its value column up to that, as far as
+-- its values need and while the track keeps K.TRACK_MIN; in a window too narrow for that it is the
+-- section it would be without the option, never a tighter one.
 -- A string whose width cannot be read is given the widest column, never a guess: 0 before its font is
 -- loaded or in a headless run, or a secret on Retail, which may not be compared. Every text keeps a
 -- width of its own, so one that outgrows its column (a skin's wider face, until the host draws the
@@ -337,22 +342,35 @@ local function columnFor(fs, text, widest)
   return w and math.min(widest, math.ceil(w) + K.COLUMN_SLACK) or widest
 end
 
--- Bind a section's rows to bars out of `pool` and fit the context's columns to them; answers the bars.
--- `labelColor(ctx, row)` is a label's color when the row gives none.
-local function bindRows(ctx, pool, factory, rows, labelColor)
-  local bars, labelW, valueW = {}, 1, 1
+-- The widest a section's value column may be: `opts.valueW` where that is a width over K.VALW.
+local function widestValue(opts)
+  local asked = type(opts) == "table" and opts.valueW or nil
+  return readable(asked) and math.max(K.VALW, asked) or K.VALW
+end
+
+-- A value column in a row `barW` wide: one over K.VALW gives way until the track has K.TRACK_MIN.
+local function besideTrack(valueW, labelW, barW)
+  if valueW <= K.VALW then return valueW end
+  local room = math.floor(barW - labelW - 2 * K.TRACK_GAP - K.TRACK_MIN)
+  return math.max(K.VALW, math.min(valueW, room))
+end
+
+-- Bind a section's rows to bars out of `pool` and fit the context's columns to them, in rows `barW`
+-- wide; answers the bars. `labelColor(ctx, row)` is a label's color when the row gives none.
+local function bindRows(ctx, pool, factory, rows, labelColor, barW, opts)
+  local bars, labelW, valueW, widest = {}, 1, 1, widestValue(opts)
   for i, row in ipairs(rows) do
     local bar = ctx:acquire(pool, factory)
     bars[i] = bar
     -- bindBarText gives the label its widest column back, and this the value: a reused row is still
     -- bound to the last section's.
-    bar.value:SetWidth(K.VALW)
+    bar.value:SetWidth(widest)
     ctx:bindBarText(bar, row, row.labelColor or labelColor(ctx, row))
     labelW = math.max(labelW, columnFor(bar.label, row.label, K.LABELW))
     if row.sublabel then labelW = math.max(labelW, columnFor(bar.sub, row.sublabel, K.LABELW)) end
-    valueW = math.max(valueW, columnFor(bar.value, row.value, K.VALW))
+    valueW = math.max(valueW, columnFor(bar.value, row.value, widest))
   end
-  ctx.__labelW, ctx.__valueW = labelW, valueW
+  ctx.__labelW, ctx.__valueW = labelW, besideTrack(valueW, labelW, barW)
   return bars
 end
 
@@ -447,13 +465,15 @@ end
 --- takes its bar's color unless the row gives one, so single bars are self-legending; a sublabel is
 --- a second, muted line under it (every row then K.BAR_H2 tall). The rows are not written.
 --- `legendPool` (optional) draws a legend of the rows under the bars. The label and value columns fit
---- the rows (THE COLUMNS), here and in the two sections below. Skipped when rows is empty.
+--- the rows (THE COLUMNS), here and in the two sections below. `opts` (optional, minor 5, all three
+--- sections): { valueW = the widest the value column may grow, over K.VALW }. Skipped when rows is
+--- empty.
 --- @return number  the cursor under the section
-function Ctx:renderBarSection(pool, header, rows, y, w, pad, legendPool)
+function Ctx:renderBarSection(pool, header, rows, y, w, pad, legendPool, opts)
   if #rows == 0 then return emptySection(self, header, y) end
   local top, rowH = longest(rows), rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  local bars = bindRows(self, pool, makeBar, rows, barColor)
+  local bars = bindRows(self, pool, makeBar, rows, barColor, w - pad * 2, opts)
   for i, row in ipairs(rows) do
     local bar = bars[i]
     self.barFill(bar.fill, barColor(self, row), 0.95)
@@ -499,11 +519,11 @@ end
 --- relative to the longest row (the caller divides by the largest total), and a row draws its first
 --- K.MAX_STACK_SEGS segments (lib.StackSegments folds the rest). Skipped when rows is empty.
 --- @return number  the cursor under the section
-function Ctx:renderStackedBarSection(pool, header, rows, y, w, pad)
+function Ctx:renderStackedBarSection(pool, header, rows, y, w, pad, opts)
   if #rows == 0 then return emptySection(self, header, y) end
   local rowH = rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  local bars = bindRows(self, pool, makeStackedBar, rows, bodyColor)
+  local bars = bindRows(self, pool, makeStackedBar, rows, bodyColor, w - pad * 2, opts)
   for i, row in ipairs(rows) do
     placeSegments(self, bars[i], placeTrack(self, bars[i], pad, y, w - pad * 2, rowH), row.segments or {})
     y = y - (rowH + K.BAR_GAP)
@@ -550,12 +570,12 @@ end
 --- With `scalePool` and `fmt`, a line under the bars names the scale's two ends. Skipped when rows
 --- is empty.
 --- @return number  the cursor under the section
-function Ctx:renderRangeSection(pool, header, rows, y, w, pad, scalePool, fmt)
+function Ctx:renderRangeSection(pool, header, rows, y, w, pad, scalePool, fmt, opts)
   if #rows == 0 then return emptySection(self, header, y) end
   local lo0, hi0 = lib.RangeScale(rows)
   local rowH = rowHeight(rows)
   y = self:placeHeader(header, y, pad)
-  local bars = bindRows(self, pool, makeRange, rows, barColor)
+  local bars = bindRows(self, pool, makeRange, rows, barColor, w - pad * 2, opts)
   for i, row in ipairs(rows) do
     placeRange(self, bars[i], row, placeTrack(self, bars[i], pad, y, w - pad * 2, rowH), lo0, hi0)
     y = y - (rowH + K.BAR_GAP)

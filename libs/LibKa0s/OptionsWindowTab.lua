@@ -13,7 +13,9 @@ if not lib then return end
 
 -- Minor 1 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the peel, then the
 -- `toolScale` row, its default and its two words.
-local WINDOW_TAB_MINOR = 1
+-- Minor 2 (LK-179 of Ka0sAddonsCommonTasks docs/2026-12-29-ISSUE_BATCH_2, LibKa0s#179): `toolScale` may be a
+-- table naming the host's own windows, and the tooltip names those and no others.
+local WINDOW_TAB_MINOR = 2
 -- Paired on the SHELL's minor as well as this file's own -- see OptionsScroll.lua for why.
 if lib.__windowTabMinor and lib.__windowTabMinor >= WINDOW_TAB_MINOR
   and lib.__windowTabShellMinor == lib.MINOR then return end
@@ -37,6 +39,10 @@ lib.MODULES.OptionsWindowTab = WINDOW_TAB_MINOR
 -- to know the key: a library that added it by itself would hand every host a row over a path its
 -- schema refuses. WidgetsToolScale.lua reads it back through the same RegisterFade source. Its
 -- onChange resizes the windows first and then calls the host's.
+--
+-- ITS TOOLTIP names a window only when the host says it opens it, because the library cannot tell which of
+-- them an addon wires: `toolScale = { windows = { "debugConsole", "copy" }, masterScale = true }`. Under a
+-- plain `true` it names none but the debug console, as an example.
 
 --- The rows' words, keyed for `spec.strings` (a host with a locale passes its translations).
 lib.WINDOW_STRINGS = {
@@ -49,8 +55,29 @@ lib.WINDOW_STRINGS = {
   FADE_OUT     = "Fade-out duration (s)",
   FADE_OUT_TIP = "How long a window or display takes to fade out, in seconds. 0 hides it at once.",
   TOOL_SCALE     = "Tool window scale",
-  TOOL_SCALE_TIP = "Scales this addon's debug console, copy, export, simulator, performance, icon and " ..
-                   "skin picker windows. Separate from Master scale.",
+  -- The tooltip of a host that names no window. A host's own word here is the whole tooltip, always.
+  TOOL_SCALE_TIP = "Scales the tool windows this addon opens, such as its debug console.",
+  -- The tooltip of a host that names its windows: %s is their list, or the one name.
+  TOOL_SCALE_NAMED  = "Scales this addon's %s windows.",
+  TOOL_SCALE_ONE    = "Scales this addon's %s window.",
+  TOOL_SCALE_COMMA  = ", ",
+  TOOL_SCALE_AND    = " and ",
+  TOOL_SCALE_MASTER = "Separate from Master scale.",
+  TOOL_WINDOW_DEBUG_CONSOLE = "debug console",
+  TOOL_WINDOW_COPY          = "copy",
+  TOOL_WINDOW_EXPORT        = "export",
+  TOOL_WINDOW_SIMULATOR     = "simulator",
+  TOOL_WINDOW_PERFORMANCE   = "performance",
+  TOOL_WINDOW_ICON          = "icon",
+  TOOL_WINDOW_SKIN_PICKER   = "skin picker",
+}
+
+-- The windows `toolScale.windows` may name, in the order the tooltip says them, and each one's word.
+local TOOL_WINDOWS = {
+  { "debugConsole", "TOOL_WINDOW_DEBUG_CONSOLE" }, { "copy", "TOOL_WINDOW_COPY" },
+  { "export", "TOOL_WINDOW_EXPORT" }, { "simulator", "TOOL_WINDOW_SIMULATOR" },
+  { "performance", "TOOL_WINDOW_PERFORMANCE" }, { "icon", "TOOL_WINDOW_ICON" },
+  { "skinPicker", "TOOL_WINDOW_SKIN_PICKER" },
 }
 
 -- The library defaults and the sliders' range (C1), the same figures as Widgets' FADE_DEFAULTS and
@@ -70,11 +97,45 @@ function lib.FadeDefaults(spec)
   return d
 end
 
---- The Tool window scale row, laid by FadeRows' `row`. Its own onChange resizes the owner's open
---- windows, then calls the host's (which `row` put on it).
-local function toolScaleRow(row, word, owner)
+-- The words of the windows a host named, in the library's order, each once. A key the library does not
+-- know is left out.
+local function windowNames(windows, word)
+  local has, names = {}, {}
+  for _, key in ipairs(type(windows) == "table" and windows or {}) do has[key] = true end
+  for _, w in ipairs(TOOL_WINDOWS) do
+    if has[w[1]] then names[#names + 1] = word(w[2]) end
+  end
+  return names
+end
+
+-- "a", "a and b", "a, b and c".
+local function listed(names, word)
+  local last = names[#names]
+  if #names == 1 then return last end
+  return table.concat(names, word("TOOL_SCALE_COMMA"), 1, #names - 1) .. word("TOOL_SCALE_AND") .. last
+end
+
+-- The scale row's tooltip: the host's own TOOL_SCALE_TIP, else the sentence for the windows it named,
+-- else the one that names none; and the Master scale sentence where the host has one.
+local function toolScaleTip(toolScale, word, own)
+  if own("TOOL_SCALE_TIP") then return word("TOOL_SCALE_TIP") end
+  local spec = type(toolScale) == "table" and toolScale or {}
+  local names, tip = windowNames(spec.windows, word), word("TOOL_SCALE_TIP")
+  if #names > 0 then
+    local list = listed(names, word)
+    -- A function, so a "%" in a translated name is only text, and no string.format, so one in a
+    -- translated sentence is too.
+    tip = word(#names == 1 and "TOOL_SCALE_ONE" or "TOOL_SCALE_NAMED"):gsub("%%s", function() return list end)
+  end
+  if spec.masterScale == true then tip = tip .. " " .. word("TOOL_SCALE_MASTER") end
+  return tip
+end
+
+--- The Tool window scale row, laid by FadeRows' `row`, with the tooltip `tip`. Its own onChange resizes
+--- the owner's open windows, then calls the host's (which `row` put on it).
+local function toolScaleRow(row, word, owner, tip)
   local r = row("toolScale", { type = "number", default = SCALE_DEFAULT, min = SCALE_MIN, max = SCALE_MAX,
-    step = SCALE_STEP, label = word("TOOL_SCALE"), desc = word("TOOL_SCALE_TIP") })
+    step = SCALE_STEP, label = word("TOOL_SCALE"), desc = tip })
   local host = r.onChange
   r.onChange = function(v)
     local W = widgetsMajor()
@@ -96,17 +157,22 @@ end
 ---   strings   table   optional word overrides, keyed to WINDOW_STRINGS
 ---   onChange  fn      optional: onChange(key, value) after a write; key "fade", "fadeIn",
 ---                     "fadeOut" or "toolScale"
----   toolScale bool    optional: the Tool window scale row, last (`owner` is whose windows it resizes)
+---   toolScale bool or table  optional: the Tool window scale row, last (`owner` is whose windows it
+---                     resizes). As a table (minor 2) it says what the tooltip names: `windows`, an array
+---                     of "debugConsole", "copy", "export", "simulator", "performance", "icon" and
+---                     "skinPicker" (another key is ignored), and `masterScale = true` for a host with a
+---                     Master scale. `true` names no window of the host's
 --- @return table  a fresh list of the rows, or an empty list without `base`
 function lib.FadeRows(spec)
   spec = type(spec) == "table" and spec or {}
   local base = spec.base
   if type(base) ~= "string" or base == "" then return {} end
   local L = type(spec.strings) == "table" and spec.strings or {}
-  local function word(k)
+  local function own(k)
     local v = rawget(L, k)
-    return type(v) == "string" and v or lib.WINDOW_STRINGS[k]
+    return type(v) == "string" and v or nil
   end
+  local function word(k) return own(k) or lib.WINDOW_STRINGS[k] end
   local page, group = spec.page or "general", spec.group or word("TAB")
   local owner, onChange = spec.owner, spec.onChange
   local function row(key, r)
@@ -128,6 +194,6 @@ function lib.FadeRows(spec)
     row("fadeOut", { type = "number", default = FADE_OUT, min = FADE_MIN, max = FADE_MAX, step = FADE_STEP,
       label = word("FADE_OUT"), desc = word("FADE_OUT_TIP"), disabledIf = disabledIf }),
   }
-  if spec.toolScale then rows[4] = toolScaleRow(row, word, owner) end
+  if spec.toolScale then rows[4] = toolScaleRow(row, word, owner, toolScaleTip(spec.toolScale, word, own)) end
   return rows
 end

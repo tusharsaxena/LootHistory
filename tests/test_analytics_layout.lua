@@ -66,12 +66,12 @@ local function newInstance()
   return inst
 end
 
-local function layout(inst, stats)
+local function layout(inst, stats, frames)
   local savedCF = mocks.CreateFrame
   local g = NS.db.global
   local savedRP = g.resetPrompt
   g.resetPrompt = nil                       -- the pre-ledger caveat is pinned by its own case
-  mocks.CreateFrame = recordingCreateFrame()
+  mocks.CreateFrame = (frames or recordingCreateFrame)()
   inst.stats = stats
   local ok, y = pcall(inst.LayoutCharts, inst, -100, 780, 8)
   mocks.CreateFrame = savedCF
@@ -273,6 +273,68 @@ test("Insights layout: a range with losses draws the gains-vs-losses section fir
   assertTrue(y < -100)
   -- Drawn above LOOT: the divider's anchor y is above the loot divider's.
   assertTrue(ui.divider:__lastPoint().y > inst.lootDivider:__lastPoint().y)
+end)
+
+-- LibKa0s#178 (R2-LH): a sum of gold with its silver and copper is drawn whole. The kit measures nothing, so each
+-- value answers T.textWidth here; the count sections keep the library's own column.
+local function measuredCreateFrame()
+  local base = recordingCreateFrame()
+  return function(...)
+    local f = base(...)
+    local createFS = f.CreateFontString
+    rawset(f, "CreateFontString", function(...)
+      local s = createFS(...)
+      rawset(s, "GetUnboundedStringWidth", function(fontString) return T.textWidth(fontString.__text) end)
+      return s
+    end)
+    return f
+  end
+end
+
+test("Insights layout: the money sections draw a large sum whole, the count sections as before (LibKa0s#178)", function()
+  -- red under: a money section without `valueW` (cut at the library's 92), or the by-character losses at 110.
+  local big = 99999999 * 10000 + 9999
+  local stats = statsFor({
+    { ts = 1600000000, char = "A-Realm", holder = "A-Realm", classFile = "MAGE", itemID = 10, itemName = "Sword", quality = 4,
+      source = "KILL", quantity = 1, vendorPrice = big },
+    { ts = 1600000000, char = "B-Realm", holder = "B-Realm", classFile = "MAGE", itemID = 10, itemName = "Sword", quality = 4,
+      source = "CONSUME", dir = "OUT", kind = "ITEM", quantity = 1, vendorPrice = big },
+  })
+  local inst = newInstance()
+  layout(inst, stats, measuredCreateFrame)
+  local function whole(what, bar)
+    local text = bar.value.__text
+    assertTrue(T.textWidth(text) > 110, what .. ": the case draws a sum that long: " .. T.coinLetters(text))
+    assertTrue(bar.value:GetWidth() >= T.textWidth(text), ("%s: %d px in %d px"):format(what, T.textWidth(text), bar.value:GetWidth()))
+    assertTrue(bar.value:GetWidth() <= A.K.MONEY_BARS.valueW, what .. ": no wider than asked")
+  end
+  whole("Value By Source", inst.pool.vsource.active[1])
+  whole("Value By Character × Source", inst.pool.chvsource.active[1])
+  for i, bar in ipairs(inst.ledgerUI.pools.char.active) do whole("Gains Vs Losses By Character " .. i, bar) end
+  assertEqual(#inst.ledgerUI.pools.char.active, 2)
+  for _, bar in ipairs(inst.ledgerUI.pools.reason.active) do assertEqual(bar.value:GetWidth(), 110, "a count keeps its column") end
+  for _, key in ipairs({ "source", "char", "chsource" }) do
+    local bar = inst.pool[key].active[1]
+    assertEqual(bar.value:GetWidth(), T.textWidth(bar.value.__text) + 2, key .. ": a count's column fits its count")
+  end
+end)
+
+test("Insights layout: only the money sections ask for a wider value column (LibKa0s#178)", function()
+  local inst, asked = newInstance(), {}
+  local ctx = inst.charts
+  for name, at in pairs({ renderBarSection = 8, renderStackedBarSection = 7 }) do
+    local real = ctx[name]
+    rawset(ctx, name, function(self, pool, ...)
+      local opts = select(at - 1, ...)
+      if opts then
+        for key, p in pairs(inst.pool) do if p == pool then asked[#asked + 1] = key .. " " .. opts.valueW end end
+      end
+      return real(self, pool, ...)
+    end)
+  end
+  layout(inst, rich)
+  table.sort(asked)
+  assertEqual(table.concat(asked, ","), "chvsource 150,vsource 150")
 end)
 
 test("Insights layout: losses only — no empty text, no LOOT divider", function()

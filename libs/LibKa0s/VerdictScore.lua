@@ -37,7 +37,7 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.ClassData then return end
 
-local SCORE_MINOR = 3
+local SCORE_MINOR = 4
 local ORDER = 80   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's scorers, the settings the host's config.
 -- Minor 2 (NS-FIX-7 of Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/): an item the client
@@ -50,6 +50,8 @@ local ORDER = 80   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- it lives; VerdictGear.lua's judge keeps one scorer per snapshot and config instead of one a call,
 -- so the items you wear are valued once per scale, not once per drop. Each memo is cleared past
 -- S.MEMO_CAP entries.
+-- Minor 4 (LibKa0s#175): the no-stat line is said at the first judgment made with the host's logging
+-- on, not lost when the item settled while it was off.
 if lib.__scoreMinor and lib.__scoreMinor >= SCORE_MINOR
   and lib.__scoreShellMinor == lib.MINOR and not lib.__Stale(ORDER) then return end
 lib.__scoreMinor      = SCORE_MINOR
@@ -366,11 +368,12 @@ function methods:PawnScorer()
     if none[link] == nil then
       grow()
       none[link] = pawnNone(R, f)
-      if none[link] then
-        self:DebugOnce("pawnNone:" .. link, "SCORE", "Pawn reads no stat on %s: no score, item level decides", link)
-      end
     end
-    return none[link]
+    if none[link] == true and self:__debugSink() then   -- not told yet: logging was off until now
+      self:DebugOnce("pawnNone:" .. link, "SCORE", "Pawn reads no stat on %s: no score, item level decides", link)
+      none[link] = "told"
+    end
+    return none[link] ~= false
   end
   local function scaleFor(candidate, dropLink)
     local key = memoKey(candidate, dropLink)

@@ -202,6 +202,26 @@ test("Gold Insights: the bars of a list are on one scale and no list runs into t
   end)
 end)
 
+test("Gold Insights: a large sum with its silver and copper is drawn whole (LibKa0s#178)", function()
+  -- The page draws its own bars, so it has no library column to widen: each list's column is its widest amount.
+  -- red under: a cap on the value column.
+  withPage(function()
+    local big = 999999999 * G + 9999
+    GN.lists = { { key = "from", rows = { { label = "Vendor", copper = big, text = coins(big), share = "100%", frac = 1,
+      token = "sem.good" } } } }
+    for _, bar in ipairs(GN.bars.active) do
+      rawset(bar.value, "GetUnboundedStringWidth", function(fs) return T.textWidth(fs:GetText()) end)
+    end
+    GN:Layout(1000)
+    local value = GN.bars.active[1].value
+    local need = T.textWidth(coins(big))
+    assertTrue(need > 110, "the case draws a sum that long")
+    assertTrue(value:GetWidth() >= need, ("%d px in %d px"):format(need, value:GetWidth()))
+    for _, fs in ipairs(GN.bars.active) do rawset(fs.value, "GetUnboundedStringWidth", nil) end
+    for _, fs in ipairs(GN.bars.free) do rawset(fs.value, "GetUnboundedStringWidth", nil) end
+  end)
+end)
+
 test("Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes", function()
   withPage(function()
     if not GN.charts.renderHeatmap then return end
