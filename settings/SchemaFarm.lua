@@ -149,7 +149,7 @@ end
 
 -- ── Auto start (LH#61; the approved board FarmAuto) ──────────────────────────────────────────
 --
--- Farm sessions that start and end by themselves (modules/FarmAutoRules.lua), off as shipped, and the
+-- Farm sessions that start and end by themselves (modules/FarmAutoRules.lua), on as shipped, and the
 -- instance offer (D37, modules/FarmOffer.lua), which asks in the same four kinds of instance. The
 -- offer's rows keep their stored paths; only the tab they draw on moved. Rows draw two to a line, so
 -- each list is in the board's reading order. modules/FarmOffer.lua hears the SETTINGS_CHANGED `farm`
@@ -175,7 +175,7 @@ SF._autoOff, SF._kindsOff = autoOff, kindsOff   -- tests only
 SF.AUTO = {
   { SF.WORLD_SUBGROUP, {
     { "auto.enabled", "Start farm sessions automatically", "Starts a farm session when you loot a few times in "
-      .. "a short while, and ends it when you stop.", "off" },
+      .. "a short while, and ends it when you stop.", "on" },
     { "auto.kills", "Kills", "Loot from corpses and Mythic+ chests counts toward starting a session.",
       "on", SF.NEEDS_AUTO, autoOff },
     { "auto.loots", "Loots before starting", "How many loots start a session. Everything you loot in the same "

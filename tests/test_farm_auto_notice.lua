@@ -2,7 +2,7 @@
 -- itself (LH#61): the notice on LibKa0s-Toast-1.0 and the chat line with its link (modules/FarmAutoNotice.lua).
 --
 -- After tests/test_farm_auto.lua, with the addon brought up. Every case runs on scratch stores with time() on a
--- test clock, and leaves no session, no card, no link callback and the automatic settings as they ship. It runs
+-- test clock, and leaves no session, no card, no link callback and the automatic settings as it found them. It runs
 -- on both kit profiles.
 
 local T = _G.LH_TEST
@@ -41,7 +41,7 @@ local PLANTED = {
 
 local function set(leaf, v) NS.Schema:Set("settings.farm.auto." .. leaf, v) end
 
---- Run `body(said)` in Felwood at T0 with automatic sessions on (`off`: as they ship), every chat line, its
+--- Run `body(said)` in Felwood at T0 with automatic sessions on (`off`: off, as tests/run.lua starts them), every chat line, its
 --- prefix stripped, in `said`; then put everything back.
 local function world(body, off)
   local g, cf, farm = NS.db.global, M.DEFAULT_CHAT_FRAME, NS.db.profile.settings.farm

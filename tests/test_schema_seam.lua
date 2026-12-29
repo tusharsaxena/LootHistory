@@ -401,7 +401,7 @@ settings.farm.activity.rep | bool | true | nil | nil | nil
 settings.farm.activity.skill | bool | true | nil | nil | nil
 settings.farm.activity.xp | bool | true | nil | nil | nil
 settings.farm.auto.chat | bool | true | nil | nil | nil
-settings.farm.auto.enabled | bool | false | nil | nil | nil
+settings.farm.auto.enabled | bool | true | nil | nil | nil
 settings.farm.auto.endIdle | number | 15 | 0 | 60 | 1
 settings.farm.auto.fishing | bool | true | nil | nil | nil
 settings.farm.auto.gathering | bool | true | nil | nil | nil

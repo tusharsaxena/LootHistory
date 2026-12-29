@@ -56,7 +56,7 @@ writes saved data.
 **Registration follows the store and one switch.** `Farm:Reconcile()` runs after every edge and every
 farm setting, and is the one caller of `GainFeed:SetFarm`, only when the set changes. Three states:
 
-- **off**, no session open and **Start farm sessions automatically** off (as it ships), a simulation
+- **off**, no session open and **Start farm sessions automatically** off (it ships on), a simulation
   with no session of its own, or the addon standing down: no registration at all, no row, event, message, hook or timer, and
   `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
   follow its switches instead: [below](#the-instance-offer-d37));
@@ -117,8 +117,9 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
 ## The instance offer (D37)
 
 Entering instanced content **offers** a session (the owner's request of 2026-11-28). The offer itself
-starts none unasked; for a player who turns **Start farm sessions automatically** and **Start in
-instances without asking** on, an automatic session starts instead of the question (LH#61,
+starts none unasked. With **Start farm sessions automatically** and **Start in instances without
+asking** on, as both ship, an automatic session starts instead of the question; the question is left for
+a player who turns either off, or who has a session of their own open (LH#61,
 [Instances](#instances-start-leave-return)). `modules/FarmOffer.lua` owns the offer, and the decision is pure, `FarmModel.OfferKind`.
 
 - **What counts.** Any instance `Compat.CurrentInstance()` reports: a dungeon (`party`, Mythic+ and
@@ -173,7 +174,7 @@ instances without asking** on, an automatic session starts instead of the questi
 
 ## Automatic sessions (LH#61)
 
-With **Start farm sessions automatically** on (Settings > Farm > Auto start; off as it ships) and no
+With **Start farm sessions automatically** on (Settings > Farm > Auto start; on as it ships since 2026-12-29) and no
 session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRules.lua` holds the rules.
 
 - **A loot** is one or more items, money or currencies gained in the same second from a kill (a Mythic+
