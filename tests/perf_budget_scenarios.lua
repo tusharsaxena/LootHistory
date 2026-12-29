@@ -218,6 +218,11 @@ local CEIL = {
   -- goldTooltip 521 -> 547, each arrow's tint is one more skin read and the current character is looked up for its
   -- own first line (536 on Retail, 532 on Forever).
   goldTooltip                = { bytes = 1538600, api = 547, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- The gold broker's hover window (2026-12-30), the larger of the two clients plus 2%: made at the first hover (3
+  -- frames: itself, the chart's clip and the chart), then filled again over a changed store, where the gold model is
+  -- most of the bytes, as it is of goldTooltip's.
+  goldHoverFirst             = { bytes = 1401500, api = 425, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmAutoStart200           = { bytes = 237300, api = 85, frames = 9, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
 }
@@ -327,7 +332,7 @@ end
 
 -- The four pages' first draw and each again after a change (the model rebuilt: a repaint while gold comes
 -- in), and the broker's tooltip and text.
-local function checkGold(NS, Bud, now)
+local function checkGold(NS, Bud, now, mocks)
   local B, GS = NS.Browser, NS.GoldStore
   buildGoldFixture(NS, now)
   B:Show(); B:SelectTab("History")
@@ -350,6 +355,12 @@ local function checkGold(NS, Bud, now)
   GB:Enable()
   Bud:frame("goldTooltip", function() GB.object.OnTooltipShow(tip) end, { iters = 3,
     setup = function() GS:Touch() end, ceilings = ceil("goldTooltip") })
+  -- The hover window (modules/GoldTip.lua): made at the first hover, then filled again over a changed store.
+  local button = mocks.CreateFrame("Button", nil, mocks.UIParent)
+  Bud:transition("goldHoverFirst", function() GB.object.OnEnter(button) end, { ceilings = ceil("goldHoverFirst") })
+  Bud:frame("goldHover", function() GB.object.OnEnter(button) end, { iters = 3,
+    setup = function() GB.object.OnLeave(button); GS:Touch() end, ceilings = ceil("goldHover") })
+  GB.object.OnLeave(button)
   Bud:frame("goldBrokerRefresh", function() GB:Refresh() end, { iters = 3,
     setup = function() GS:Touch() end, ceilings = ceil("goldBrokerRefresh") })
   GB:Disable()
@@ -678,7 +689,7 @@ return function(NS, mocks, frames)
     ceilings = ceil("simStart") })
   chatless(function() NS.Slash:OnSlash("sim stop") end)
 
-  checkGold(NS, Bud, now)
+  checkGold(NS, Bud, now, mocks)
   checkFarmAuto(NS, Bud, now)
 
   api.restore()

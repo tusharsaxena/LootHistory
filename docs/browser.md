@@ -424,10 +424,17 @@ losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and 
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
 current character's gold and the session's change as its text (**Gold broker text** picks), a left click for
-Summary and a right click for the Gold settings page. Its tooltip has the current character first, the others by
-gold under a separator, then the totals and the eight periods, for this character and for all; each name has its
-faction's badge and each change an arrow in place of its sign. It reads the saved record, so test mode and a
-simulation do not show on it.
+Summary and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do
+not show on it.
+
+Hovering it opens `modules/GoldTip.lua`'s window (the owner's board D, 2026-12-30), on a display that hands its
+button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It has the total; a bar for each
+character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
+bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
+from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
+shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change
+is whole gold from 10 gold on. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
+current character, the others under a separator, the totals and the eight periods, for this character and for all.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does

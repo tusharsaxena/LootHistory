@@ -127,6 +127,7 @@ local SUITES = {
   -- suites after it, which bring the launcher up on a registered button.
   "test_launcher",
   "test_gold_broker",
+  "test_gold_tip",
   "test_launcher_skin_entry",
   -- The Show window key binding (launcher-§6): the root Bindings.xml and the button it clicks.
   -- After test_launcher, beside the rest of the launcher's surface; it builds no window.

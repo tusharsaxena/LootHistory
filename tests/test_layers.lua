@@ -67,6 +67,7 @@ test("Layers: NS.Constants.LAYERS names its strata by the standard's tier keys",
   assertEqual(L.STRATA.WINDOW, "HIGH")
   assertEqual(L.STRATA.MODAL, "DIALOG")
   assertEqual(L.STRATA.POPUP, "FULLSCREEN_DIALOG")
+  assertEqual(L.STRATA.CURSOR, "TOOLTIP")   -- the gold broker's hover window
   -- T5 on DIALOG, not HIGH: this addon's documented deviation (#45 F57, docs/ARCHITECTURE.md).
   assertEqual(L.STRATA.ALERT, "DIALOG")
 end)

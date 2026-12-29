@@ -226,6 +226,8 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
 --   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"
 --   "Left-click: open the Gold tab" / "Right-click: gold settings"
+-- and its hover window (modules/GoldTip.lua) --
+--   "Change, everyone" / "since %s" / "30 days ago" / "Click: Gold tab. Right-click: settings"
 -- and the gold settings, verb and key (settings/SchemaGold.lua, Schema.lua, core/LauncherSetup.lua) --
 --   "Gold broker text" / "Account total" / "This character" / "This character and session"
 --   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."

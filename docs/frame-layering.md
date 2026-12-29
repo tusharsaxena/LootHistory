@@ -4,7 +4,8 @@ Every strata and frame level the addon writes, by the standard's tiers (frame-la
 
 Every strata this addon writes is read from the one layers table, `NS.Constants.LAYERS` in
 `core/Constants.lua` (frame-layering-§5), whose header comment states the whole stack, the library's
-and Blizzard's tiers included. The addon owns five tiers, by the standard's keys: `WINDOW_PERSISTENT`
+and Blizzard's tiers included. The addon owns six tiers, by the standard's keys: `CURSOR`
+(TOOLTIP: the gold broker's hover window, `modules/GoldTip.lua`, clamped, no mouse), `WINDOW_PERSISTENT`
 (MEDIUM: the farm session's companion panel, #39, a window kept up while playing, toplevel and
 clamped; frame-layering-§1 T4, standard v2.123.0), `WINDOW` (HIGH:
 the History window, the farm Details and summary windows and the farm sessions list docked to the panel, #39, each toplevel and clamped, every

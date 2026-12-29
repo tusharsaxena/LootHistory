@@ -3,9 +3,10 @@ NS.GoldBroker = NS.GoldBroker or {}
 local GB = NS.GoldBroker
 
 -- The gold data source for broker displays (#60, spec 7.8): a second LibDataBroker object beside the
--- launcher's, `LootHistoryGold`, whose text is an amount of gold and whose tooltip is every character's
--- gold and the eight periods. It is never handed to LibDBIcon, so it makes no minimap button
--- (launcher-§1's ratified deviation, docs/ARCHITECTURE.md).
+-- launcher's, `LootHistoryGold`, whose text is an amount of gold and whose hover is every character's gold
+-- and the eight periods: the window of modules/GoldTip.lua on a display that hands over its button (OnEnter),
+-- and GB.Lines in the display's own tooltip on one that does not (OnTooltipShow). It is never
+-- handed to LibDBIcon, so it makes no minimap button (launcher-§1's ratified deviation, docs/ARCHITECTURE.md).
 --
 -- Every figure is NS.GoldModel.Real()'s, the saved record: a broker bar has no place for a test marker,
 -- so the sample and a simulation never show on it. GB.Text and GB.Lines are pure over a model
@@ -172,6 +173,15 @@ local function drawTooltip(tt)
   for i, line in ipairs(lines) do drawLine(tt, line, i == 1) end
 end
 
+-- ── the hover window ─────────────────────────────────────────────────────────────────────────
+
+local function onEnter(owner)
+  local note = NS.RefusalLine() or NS.GoldTab.Off()
+  NS.GoldTip:Show(owner, NS.GoldTip.View(not note and NS.GoldModel.Real() or nil, note))
+end
+
+local function onLeave(owner) NS.GoldTip:Hide(owner) end
+
 -- ── the object ───────────────────────────────────────────────────────────────────────────────
 
 --- The right click: the Gold settings page. In combat the library says so and opens nothing.
@@ -192,7 +202,7 @@ function GB.Create(ldb)
   if not (ldb and ldb.NewDataObject) then return nil end
   return ldb:NewDataObject(GB.NAME, {
     type = "data source", label = L["Loot History: Gold"], icon = ICON, text = L["Off"],
-    OnClick = onClick, OnTooltipShow = drawTooltip,
+    OnClick = onClick, OnEnter = onEnter, OnLeave = onLeave, OnTooltipShow = drawTooltip,
   })
 end
 
@@ -217,6 +227,7 @@ end
 
 --- The stand-down half (slash-commands-§7): the bus target goes and the text reads "Off".
 function GB:Disable()
+  NS.GoldTip:Hide()
   if not self.__ev then return end
   self.__ev:UnregisterAllMessages()
   self.__ev:UnregisterAllEvents()
