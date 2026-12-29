@@ -116,7 +116,10 @@ local CEIL = {
   insightsFilter             = { bytes = 12900, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24600, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   windowUnfold               = { bytes = 15400, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  testStart                  = { bytes = 10340500, api = 3469, frames = 424, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  -- testStart fell at LH-62 (2026-12-29): the farm sessions list it was the first to open is built by
+  -- farmSessionsFirstOpen just before it, 30 frames and about 503,000 bytes less. 9,733,673 bytes, 3,321 api and 391
+  -- frames measured on Retail (394 frames after 22:00, the extra day); ceiling = measured + 2%.
+  testStart                  = { bytes = 9928400, api = 3388, frames = 399, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },
@@ -136,7 +139,9 @@ local CEIL = {
   exportFirstOpen            = { bytes = 197600, api = 36, frames = 13, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   holdingsRefresh            = { bytes = 267700, api = 872, bound = 32, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmPanelShow              = { bytes = 3900, api = 29, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  farmSessionsFirstOpen      = { bytes = 519600, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- LH-62 (LootHistory#62, 2026-12-29): the check runs before testStart, whose farm part had built the window ahead
+  -- of it, so it is a first open again: 512,244 bytes on Retail, 132 api on Forever, 30 frames; ceiling = measured + 2%.
+  farmSessionsFirstOpen      = { bytes = 522500, api = 135, frames = 31, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmDetailsFirstOpen       = { bytes = 928400, api = 182, frames = 46, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmDetailsTabItems        = { bytes = 72500, api = 41, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmDetailsTabMoney        = { bytes = 230400, api = 56, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -380,6 +385,19 @@ local function checkFarmAuto(NS, Bud, now)
   F:Reconcile()
 end
 
+-- The sessions list's first open (LootHistory#62), on a window nothing in the run has built: the panel beside
+-- it up for the check, and left as it was found.
+local function checkFarmSessions(NS, Bud)
+  local FP = NS.FarmPanel
+  assert(FP:SessionsWindow() == nil, "farmSessionsFirstOpen: something earlier built the sessions window")
+  local up = FP:IsShown()
+  if not up then FP:Show() end
+  Bud:open("farmSessionsFirstOpen", function() FP:ShowSessions() end, { ceilings = ceil("farmSessionsFirstOpen") })
+  assert(FP:SessionsShown(), "the sessions list opened")
+  FP:HideSessions()
+  if not up then FP:Hide() end
+end
+
 return function(NS, mocks, frames)
   local s = NS.db.profile.settings
   s.visibility = "always"
@@ -517,6 +535,9 @@ return function(NS, mocks, frames)
     setup = function() B:SetFolded(true) end, ceilings = ceil("windowUnfold") })
   B:SelectTab("History")
 
+  -- The farm panel's sessions list, before test mode's farm part opens it (LH-62).
+  checkFarmSessions(NS, Bud)
+
   -- Test mode (`/lh test`, every part): its first start is the first open of the windows its parts
   -- show (the farm panel's sample sessions, the toast previews, the tooltip placeholder: some 400
   -- frames), so it is judged as an open; its end as a transition. A second start is not here (WHAT
@@ -592,8 +613,6 @@ return function(NS, mocks, frames)
   FP:Hide()
   Bud:open("farmPanelShow", function() FP:Show() end, { iters = 5, setup = function() FP:Hide() end,
     ceilings = ceil("farmPanelShow") })
-  Bud:open("farmSessionsFirstOpen", function() FP:ShowSessions() end, { ceilings = ceil("farmSessionsFirstOpen") })
-  FP:HideSessions()
 
   local ref = firstFarmSession(NS.db.global.farm)
   assert(ref, "the farm sample has a finished session")
