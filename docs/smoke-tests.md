@@ -3164,10 +3164,10 @@ Off and a click says how to enable it. Result:
 
 **GOLD-12. Its hover window.** Client: both, on an EllesmereUI data bar and, if installed, another broker display. Hover
 it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top: the total, then
-a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
+three sections with a header and a clear gap between them. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
 "+N more"). An Alliance or Horde badge stands before each name, and a name with no known faction still lines up. Gold
-in the mail between your characters has a line of its own. Then a gold line, filled under it, from **30 days ago** (or the day
-your record began) to **Today**, with no axis numbers and nothing drawn outside its box, then **Change, everyone**:
+in the mail between your characters has a line of its own. **Gold, last 30 days**: a gold line, filled under it, from **30 days ago** (or the day
+your record began) to **Today**, with no axis numbers and nothing drawn outside its box. **Change, everyone**:
 eight periods with a bar and a green up or red down arrow, a dash for no change. Move off the bar: it closes. Move
 fast between two bar items: no window stays behind. Hovering does not stutter. Switch the skin and hover again: the colors
 follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result:

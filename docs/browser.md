@@ -428,8 +428,8 @@ Summary and a right click for the Gold settings page. It reads the saved record,
 not show on it.
 
 Hovering it opens `modules/GoldTip.lua`'s window (the owner's board D, 2026-12-30), on a display that hands its
-button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It has the total; a bar for each
-character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
+button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It has the total, then three sections with
+a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
 bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
 from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
 shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change

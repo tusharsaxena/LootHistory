@@ -18,7 +18,8 @@ local GOLD, SILVER = 10000, 100
 
 local MAX_CHARS = 15   -- the current character included
 local WIDTH, PAD, GAP = 300, 12, 8
-local TITLE_H, LINE_H, BAR_H, HOLDER_H = 22, 16, 4, 23
+local SECTION, HEAD_H = 16, 19   -- the space above a section, and its header's own height
+local TITLE_H, LINE_H, BAR_H, HOLDER_H = 30, 16, 4, 23
 local CHART_H, BAR_W, VALUE_W = 48, 96, 84
 local ARROW_SIZE = 10
 local NO_CHANGE = "\226\128\148"
@@ -168,6 +169,7 @@ local function make()
   f.note:SetWidth(WIDTH - 2 * PAD)
   f.mail, f.mailValue = text(f), text(f, "RIGHT")
   f.first, f.last = text(f), text(f, "RIGHT")
+  f.holdersHead, f.chartHead = text(f, "LEFT", "GameFontNormal"), text(f, "LEFT", "GameFontNormal")
   f.head, f.since = text(f, "LEFT", "GameFontNormal"), text(f, "RIGHT")
   f.hint = text(f)
   f.holders, f.changes = {}, {}
@@ -184,6 +186,13 @@ end
 local function say(fs, words, token)
   fs:SetText(words)
   fs:SetTextColor(NS.SkinColor(token))
+end
+
+-- A section's header at `y`; answers where its content starts.
+local function header(f, y, fs, words)
+  say(fs, words, "gtip.title")
+  place(f, y, fs)
+  return y - HEAD_H
 end
 
 -- A bar `w` wide at `x`, `y`, filled from `from` to `to`; a figure that is not nothing keeps a pixel.
@@ -211,6 +220,7 @@ local function hideFrom(list, n)
 end
 
 local function drawHolders(f, v, y)
+  y = header(f, y, f.holdersHead, L["Characters"])
   for i, h in ipairs(v.holders) do
     local r = row(f.holders, i, newHolder, f)
     local cr, cg, cb = h.color[1], h.color[2], h.color[3]
@@ -245,7 +255,7 @@ end
 
 local function drawChart(f, v, y)
   if not (f.chart and v.chart) then return y end
-  y = y - GAP
+  y = header(f, y - SECTION, f.chartHead, L["Gold, last 30 days"])
   f.clip:ClearAllPoints()
   f.clip:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   f.clip:Show()
@@ -271,11 +281,9 @@ local function changeText(n)
 end
 
 local function drawChanges(f, v, y)
-  y = y - GAP
-  say(f.head, L["Change, everyone"], "gtip.title")
-  place(f, y, f.head)
+  y = y - SECTION
   if v.since then say(f.since, v.since, "gtip.muted"); place(f, y, nil, f.since) end
-  y = y - LINE_H - 2
+  y = header(f, y, f.head, L["Change, everyone"])
   local x = WIDTH - PAD - VALUE_W - BAR_W
   for i, c in ipairs(v.changes) do
     local r = row(f.changes, i, newChange, f)
@@ -296,7 +304,8 @@ local function drawChanges(f, v, y)
 end
 
 local function clear(f)
-  for _, k in ipairs({ "total", "note", "more", "mail", "mailValue", "first", "last", "head", "since", "hint", "clip" }) do
+  for _, k in ipairs({ "total", "note", "more", "mail", "mailValue", "first", "last", "head", "since", "hint", "clip",
+      "holdersHead", "chartHead" }) do
     if f[k] then f[k]:Hide() end
   end
   hideFrom(f.holders, 1)

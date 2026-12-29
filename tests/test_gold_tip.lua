@@ -139,6 +139,7 @@ test("gold tip: a display's hover opens it on the button and its leave closes it
     obj.OnEnter(one)
     local f = GP.frame
     assertTrue(GP:IsShown()); assertEqual(GP.owner, one)
+    assertEqual(f.holdersHead:GetText(), "Characters"); assertEqual(f.chartHead:GetText(), "Gold, last 30 days")
     assertEqual(f.head:GetText(), "Change, everyone"); assertEqual(f.total:GetText(), coins(590 * G))
     assertEqual(f.holders[1].value:GetText(), coins(420 * G))
     assertTrue(f.clip:IsShown()); assertTrue(#f.chart.__madeLines > 1, "the line is drawn")
@@ -171,6 +172,7 @@ test("gold tip: recording off it says why and shows no figure left from before",
     assertEqual(f.note:GetText(), GT.Off()); assertTrue(f.note:IsShown())
     assertFalse(f.total:IsShown()); assertFalse(f.clip:IsShown()); assertFalse(f.holders[1].fill:IsShown())
     assertFalse(f.changes[1].zero:IsShown())
+    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown())
   end)
 end)
 
@@ -199,7 +201,7 @@ test("gold tip: without the library's chart the rest still draws", function()
     GP.frame, NS.LineChartChrome = nil, function() return nil end
     local ok, err = pcall(function()
       obj.OnEnter(button())
-      assertEqual(GP.frame.chart, nil); assertEqual(GP.frame.head:GetText(), "Change, everyone")
+      assertEqual(GP.frame.chart, nil); assertFalse(GP.frame.chartHead:IsShown()); assertEqual(GP.frame.head:GetText(), "Change, everyone")
     end)
     GP:Hide()
     GP.frame, NS.LineChartChrome = frame, chrome
