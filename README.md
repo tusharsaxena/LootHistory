@@ -87,7 +87,7 @@ Open the History window with **Show window**, `/lh toggle` (or `/lh history`), o
 
 ### Insights and Timeline
 
-Insights has three pages. **History** breaks your loot down by source, value, quality and character, with currency, reputation and, on Retail, appearances. **Farm** adds up your saved farm sessions, and **Gold** shows where your gold comes from, where it goes and when you earn it. Timeline charts gold, a currency or an item over time: a Total line, a line per character and the Warband (the Account on WoW Forever), with daily gained and lost bars. Every tab has an **Export** button that writes CSV, TSV, Markdown or plain text (History's rows: CSV or TSV) in a box you copy from.
+Insights has three pages. **History** breaks your loot down by source, value, quality and character, with currency, reputation and, on Retail, appearances. **Farm** adds up your saved farm sessions, and **Gold** shows where your gold comes from, where it goes and when you earn it. Timeline charts gold, a currency or an item over time: a Total line, a line per character and, on Retail, the Warband, with daily gained and lost bars. Pick **Account** under Character for one line of everything you own. Every tab has an **Export** button that writes CSV, TSV, Markdown or plain text (History's rows: CSV or TSV) in a box you copy from.
 
 ### Holdings
 
@@ -97,7 +97,7 @@ Item and currency tooltips get the same as a **Loot History: Holdings** block. Y
 
 ### Gold
 
-The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day. They open on all time and every character; pick a shorter period, down to this session, or one character. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it, hover for every character, and right-click for its settings. The History table lists no single money gains; its **All Data** export has them.
+The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day, a line per character or one for the account. They open on all time and every character; pick a shorter period, down to this session, or one character. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it, hover for every character, and right-click for its settings. The History table lists no single money gains; its **All Data** export has them.
 
 ### Toasts
 

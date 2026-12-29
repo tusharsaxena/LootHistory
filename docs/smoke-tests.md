@@ -3168,6 +3168,14 @@ two. Switch the skin → still no band. Right-click **Loot History: Gold** on th
 **Ka0s Loot History > Gold**, with Gold broker text and Week starts on; the Interface tab of General no longer
 has them. **Fail:** a gray band, a white stopwatch beside gray marks, This month, or the General page. Result:
 
+**GOLD-15. A line per character, Account, and the Timeline's bars (the owner, 2026-12-29).** Client: both. Open
+**Gold > History** on All time and **Character: All** → a thick Total and a line per character in class colors, with
+a legend under the bars; hover a day → each line's balance, then the change; click a name in the legend → its line
+goes and its name dims, click again → it is back. Pick **Account** → one line and no legend. Open **Timeline**, chart
+gold on Date: All and Character: All → every green and red bar is inside the window, under its day's point, today's
+too. Pick **Account** there → one line of the account's gold, no Total only box, and a footer that still counts rows.
+**Fail:** an empty chart, two entries named Account, or a bar past the right edge. Result:
+
 ## Loot toasts
 
 The on-screen toast feeds (#38, spec `docs/superpowers/specs/2026-11-27-38-loot-toasts-design.md`),

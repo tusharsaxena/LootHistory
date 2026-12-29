@@ -554,6 +554,20 @@ function M:Days(period, holder)
   return self.memo[key]
 end
 
+--- One holder's balance at the end of each day Days lists for it, oldest first, and the balance the first of them
+--- opened with (nil on its first day ever): a chart's line, without the profits.
+function M:Closes(period, holder)
+  local r, out = self:Range(period), {}
+  local day = firstShown(self, r, holder)
+  if not day then return out, nil end
+  local before, at = lastValue(self.closes[holder], day, true), cursor(self.closes[holder])
+  while day <= r.to do
+    out[#out + 1] = day == self.today and heldNow(self, holder) or at(day)
+    day = dayAfter(day)
+  end
+  return out, before
+end
+
 --- How many days Days lists, without working them out: for a page that only says so.
 function M:DayCount(period, holder)
   local r = self:Range(period)

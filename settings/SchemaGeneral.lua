@@ -194,10 +194,11 @@ local ROWS = {
   { path = "settings.timelineMaxLines", default = PD.settings.timelineMaxLines, type = "number",
     min = 2, max = 16, step = 1, widget = "Slider", fmt = "%d",
     page = "General", group = "Interface", subgroup = "History window", label = "Timeline lines",
-    tooltip = "How many characters the Timeline draws as their own line, besides the Total. "
+    tooltip = "How many characters the Timeline and Gold > History draw as their own line, besides the Total. "
       .. "The ones holding the most of the charted item, currency or gold are shown first.",
     onChange = function()
       if NS.Timeline and NS.Timeline.RefreshIfShown then NS.Timeline:RefreshIfShown() end
+      if NS.GoldTab and NS.GoldTab.RefreshPage then NS.GoldTab.RefreshPage() end
     end },
 
   -- The History window's Direction default (timeline-ledger spec §7): read when a view that never

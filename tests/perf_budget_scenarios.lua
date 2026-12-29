@@ -97,7 +97,7 @@ local CEIL = {
   tabFarmInsights            = { bytes = 617800, api = 243, frames = 33, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabHistory                 = { bytes = 323000, api = 773, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 0, storage = 1 },
   tabAgainInsights           = { bytes = 86900, api = 60, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
-  tabAgainTimeline           = { bytes = 198700, api = 441, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
+  tabAgainTimeline           = { bytes = 202800, api = 441, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainHoldings           = { bytes = 350900, api = 932, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainFarm               = { bytes = 104900, api = 95, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   tabAgainFarmInsights       = { bytes = 108500, api = 91, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
@@ -197,13 +197,16 @@ local CEIL = {
   -- one month's: tabGoldHistory bytes 412800 -> 1241400 and api 401 -> 2692, tabAgainGoldHistory bytes 1543900
   -- -> 1786800, the larger of the two clients plus 2%. Income & Expenses stays under its own: its sources are
   -- read in one walk and its footer counts the days (GoldModel's flowsOf and DayCount).
+  -- History then draws a line per character with a legend (the owner, 2026-12-29), eight here: tabGoldHistory
+  -- bytes -> 2033600 and frames 11 -> 21, tabAgainGoldHistory bytes -> 2422000, and tabAgainTimeline 198700 ->
+  -- 202800 for its Account choice.
   tabGoldSummary             = { bytes = 4195300, api = 1460, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldIncome              = { bytes = 1096600, api = 638, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabGoldHistory             = { bytes = 1241400, api = 2692, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldHistory             = { bytes = 2033600, api = 2692, frames = 21, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldInsights            = { bytes = 3511400, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldHistory        = { bytes = 1786800, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldHistory        = { bytes = 2422000, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldTooltip                = { bytes = 1538600, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

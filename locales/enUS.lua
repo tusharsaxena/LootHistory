@@ -211,6 +211,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and its History page (modules/GoldHistory.lua) --
 --   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
+--   "Account" / "Total" / "Click to hide/show"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
 -- and Insights: Gold (modules/GoldInsights.lua) --
 --   "profit" / "average per day" / "best day, %s" / "most earned: %s" / "most spent: %s" (and capitalized, in the export)

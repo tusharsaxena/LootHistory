@@ -231,6 +231,9 @@ C.Container = {
 -- On WoW Forever, which has no warband bank, it holds the account-wide currencies alone and reads
 -- "Account" (C.ACCOUNT.holder).
 C.WARBAND_HOLDER = "§warband"
+-- The Character pick "Account" on the two gold charts' tabs (Timeline, Gold: History): everyone's total as one
+-- line. A pick, never a holder: nothing is stored under it.
+C.ACCOUNT_TOTAL = "§account"
 
 -- ── The gain feed (#38, toast spec §4) ───────────────────────────────────────────────────────
 -- What a GAIN payload's `kind` says. The first five equal the C.Kind strings; XP and SKILL are never

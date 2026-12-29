@@ -2211,7 +2211,7 @@ Total.
 - Gold Income: Record gold off takes the page down
 - Gold Income: the export lists the sources, the moves and the total
 
-### test_gold_history.lua (13)
+### test_gold_history.lua (18)
 
 - Gold History: a point per day on its closing balance, and the bars under the same days
 - Gold History: one day is a line from what it opened with to now
@@ -2226,6 +2226,11 @@ Total.
 - Gold History: with no chart library, or no day recorded, it says so
 - Gold History: Show gold history opens it on that character
 - Gold History: the export is a row a day
+- Gold History: All draws the Total and a line per character on the figures the days carry
+- Gold History: one day's line per character runs from what it opened with
+- Gold History: the hover lists the lines shown, and leaves out a character with no record yet
+- Gold History: a legend click hides a line and shows it again, and the last one stays
+- Gold History: Account is everyone as one line, and the other pages read it as All
 
 ### test_gold_insights.lua (20)
 
@@ -2370,7 +2375,7 @@ Total.
 - Timeline model: LegendLayout keeps the Total's slot and one gap between the rest, wrapping rows
 - Timeline tab: one pane resize renders the chart twice (accepted, bounded)
 
-### test_timelinetab.lua (39)
+### test_timelinetab.lua (45)
 
 - Timeline tab: registered between Insights and Holdings
 - Timeline tab: Total plus one line per holder; the Character filter narrows it
@@ -2411,6 +2416,12 @@ Total.
 - Timeline tab: a legend too wide for the pane wraps to a second row and the body makes room
 - Timeline tab: gold's axis draws coins, any other thing its count (LH-02)
 - Timeline tab: a gold label wider than the chart's margin moves the plot in; a short one, or a count, does not (LH-02)
+- Timeline tab: Account is one line of what everyone holds, past the line cap
+- Timeline tab: a character picked beside Account is a line under everyone's total
+- Timeline tab: Account is offered once, third in the list, and only here
+- Timeline: Account narrows no history rows
+- Timeline tab: every column of the strip stands inside the plot, under its day's point
+- Timeline model: a column that would pass the plot's edge is moved in
 
 ### test_export_views.lua (9)
 
@@ -4549,12 +4560,12 @@ Total.
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 20 |
 | test_gold_income.lua | 12 |
-| test_gold_history.lua | 13 |
+| test_gold_history.lua | 18 |
 | test_gold_insights.lua | 20 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
-| test_timelinetab.lua | 39 |
+| test_timelinetab.lua | 45 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
 | test_testdata.lua | 31 |
@@ -4641,4 +4652,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3960** |
+| **Total** | **3971** |

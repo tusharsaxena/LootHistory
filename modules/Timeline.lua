@@ -91,7 +91,8 @@ end
 
 -- What the toggle reads as: the Total drawn and every holder in this chart hidden, however it got so.
 function TL:TotalOnlyShown()
-  if not self.model then return totalOnly() end
+  -- With no line but the Total (Account) the toggle has nothing to hide: it keeps what is remembered.
+  if not self.model or #self.model.series < 2 then return totalOnly() end
   for _, s in ipairs(self.model.series) do
     if (s.holder == TM.TOTAL) == self:IsHidden(s.holder) then return false end
   end
@@ -318,7 +319,10 @@ function TL:Refresh()
   end
   self.model = TM.Build(self:Params(f))
   self.title:SetText(self.model.title or "")
-  self.totalOnlyBtn:Show()
+  local lines = #self.model.series > 1   -- one line alone (Account) has none to hide
+  self.totalOnlyBtn:SetShown(lines)
+  self.hint:ClearAllPoints()
+  self.hint:SetPoint("LEFT", lines and self.totalOnlyBtn or self.title, "RIGHT", 10, 0)
   self.totalOnlyBtn:SetChecked(self:TotalOnlyShown())
   -- The chart re-fires onHover only when the nearest index CHANGES, so a hover left up across a live
   -- repaint would keep the old model's tooltip and crosshair. Dropping it here lets the armed OnUpdate
@@ -443,9 +447,10 @@ function TL:RenderStrip()
   for _, f in ipairs(m.flows) do
     local bar = NS.Pool.Acquire(self.stripPool, function() return makeFlowBar(self.strip) end)
     bar:ClearAllPoints()
-    bar:SetPoint("BOTTOMLEFT", self.strip, "BOTTOMLEFT", toPx(f.x), 0)
-    bar:SetSize(dayPx, STRIP_H)
-    paintFlow(bar, f, peak, STRIP_H / 2 - 2, dayPx)
+    local x, barW = TM.ColumnSpan(m, toPx(f.x), dayPx, left, left + pw)
+    bar:SetPoint("BOTTOMLEFT", self.strip, "BOTTOMLEFT", x, 0)
+    bar:SetSize(barW, STRIP_H)
+    paintFlow(bar, f, peak, STRIP_H / 2 - 2, barW)
     bar.flow = f
   end
   self:RefreshFlowTip()
@@ -665,7 +670,7 @@ NS.Browser:RegisterTab{ name = "Timeline", order = 30,
   -- The Timeline charts holdings over days: Search picks the thing, Date sets the window and
   -- Character narrows the holders; nothing else describes it (spec §8.0).
   filters = { search = true, date = true, char = true, export = true },
-  charSource = "holders",
+  charSource = "timeline",   -- the holders, and Account: everyone as one line
   -- The remembered pick and Total only are written to this tab's saved view as they change (spec
   -- §8.1), so a Save carries them; no view applies them back, which keeps them through Clear (P11).
   captureView = function(v)

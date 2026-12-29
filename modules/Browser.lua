@@ -578,8 +578,8 @@ function B:RefreshFilterOptions()
   dd.source:SetOptions(sourceOptions())
   dd.type:SetOptions(typeOptions())
   dd.subtype:SetOptions(subtypeOptions())
-  -- The tab spec's option sources: `charSource` nil (History rows), "holders" (Timeline, Holdings)
-  -- or "farm" (the Farm tab's saved sessions), and `zoneSource` nil or "farm" (farm spec §7.5).
+  -- The tab spec's option sources: `charSource` nil (History rows), "holders" (Holdings),
+  -- "timeline" or "farm" (the Farm tab's saved sessions), and `zoneSource` nil or "farm" (farm spec §7.5).
   local spec = tabSpecs[lastTab]
   local mode = spec and spec.charSource or "history"
   local charOpts = charOptions(spec and spec.charSource)

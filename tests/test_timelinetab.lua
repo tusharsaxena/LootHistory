@@ -777,3 +777,81 @@ case("Timeline tab: a gold label wider than the chart's margin moves the plot in
     assertEqual(NS.Timeline.axisInset, 0, "a hundred gold fits the margin")
   end)
 end)
+
+-- ── Account, and the strip inside the plot (the owner, 2026-12-29) ──
+
+local ACCOUNT = NS.Constants.ACCOUNT_TOTAL
+
+case("Timeline tab: Account is one line of what everyone holds, past the line cap", function()
+  seed(); open()
+  NS.db.profile.settings.timelineMaxLines = 2
+  for i = 1, 4 do NS.Holdings:ApplyMoney(("Alt%d-Realm"):format(i), 10000, os.time()) end
+  NS.Browser:SetCharSet({ [ACCOUNT] = true })
+  local m = NS.Timeline.model
+  assertEqual(#m.series, 1); assertEqual(m.series[1].label, "Account")
+  assertEqual(m.series[1].points[#m.series[1].points].y, 120000)
+  assertFalse(NS.Timeline.emptyMsg:IsShown()); assertFalse(NS.Timeline.totalOnlyBtn:IsShown())
+  assertEqual(NS.TimelineModel.LegendTip(m, NS.TimelineModel.TOTAL).value, NS.TimelineModel.FormatHolding("GOLD", 120000))
+  NS.Timeline:ToggleSeries(NS.TimelineModel.TOTAL); NS.Timeline:ToggleSeries(NS.TimelineModel.TOTAL)
+  NS.Browser:SetCharSet(nil)
+  assertEqual(NS.Timeline:VisibleSeriesCount(), 3, "All has its lines back"); assertTrue(NS.Timeline.totalOnlyBtn:IsShown())
+end)
+
+case("Timeline tab: a character picked beside Account is a line under everyone's total", function()
+  seed(); open()
+  NS.Browser:SetCharSet({ [ACCOUNT] = true, ["Alt-Realm"] = true })
+  local s = NS.Timeline.model.series
+  assertEqual(#s, 2); assertEqual(s[1].holder, "Alt-Realm")
+  assertEqual(s[2].points[#s[2].points].y, 80000)
+end)
+
+case("Timeline tab: Account is offered once, third in the list, and only here", function()
+  seed()
+  NS.Holdings:ApplyMoney(NS.Constants.WARBAND_HOLDER, 5, 1)
+  local n, opts = 0, NS.Browser._options.char("timeline")
+  assertEqual(opts[3].value, ACCOUNT)
+  for _, o in ipairs(opts) do if o.label == "Account" then n = n + 1 end end
+  assertEqual(n, 1)
+  for _, o in ipairs(NS.Browser._options.char("holders")) do assertTrue(o.value ~= ACCOUNT) end
+end)
+
+test("Timeline: Account narrows no history rows", function()
+  assertEqual(#NS.Database:QueryList({ char = { [ACCOUNT] = true } }), #NS.Database:QueryList({}))
+end)
+
+case("Timeline tab: every column of the strip stands inside the plot, under its day's point", function()
+  seed()
+  local daily, today = NS.db.global.daily, NS.Ledger.DayKey(os.time())
+  for back = 0, 9 do
+    local day = NS.Ledger.ShiftDay(today, -back)
+    daily[day] = daily[day] or {}
+    daily[day]["Mock-Realm"] = { g = { c = 70000, i = 100, o = 50 } }
+  end
+  open()
+  -- The spans the strip asks for: the mock hands a bar's texture back as the bar, so its anchor is not the bar's.
+  local TL, TM, spans = NS.Timeline, NS.TimelineModel, {}
+  local real = TM.ColumnSpan
+  TM.ColumnSpan = function(m, x, ...)
+    local left, w = real(m, x, ...)
+    spans[#spans + 1] = { mid = x, left = left, w = w }
+    return left, w
+  end
+  local ok, err = pcall(TL.RenderStrip, TL)
+  TM.ColumnSpan = real
+  if not ok then error(err, 0) end
+  assertEqual(TL.model.mode, "daily"); assertEqual(#spans, 10)
+  local left, _, w = TL.chart:GetPlotRect()
+  for i, s in ipairs(spans) do
+    assertTrue(s.left >= left and s.left + s.w <= left + w + 0.001, "inside the plot")
+    assertTrue(math.abs(s.left + s.w / 2 - s.mid) < 0.001, "under its point")
+    assertTrue(math.abs(s.mid - TL.chart:XToPixel(TL.model.flows[i].x)) < 0.001)
+  end
+end)
+
+test("Timeline model: a column that would pass the plot's edge is moved in", function()
+  local span = NS.TimelineModel.ColumnSpan
+  local x, w = span({ mode = "intraday" }, 98, 20, 10, 100)
+  assertEqual(x, 80); assertEqual(w, 20)
+  x, w = span({ mode = "intraday" }, 10, 200, 10, 100)
+  assertEqual(x, 10); assertEqual(w, 90)
+end)
