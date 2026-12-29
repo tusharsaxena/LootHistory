@@ -3149,9 +3149,15 @@ text keeps it. With gold gained this session, `/reload`: the session's change is
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
 Off and a click says how to enable it. Result:
 
-**GOLD-12. Its tooltip.** Client: both. Hover it. **Expected:** characters by gold, the Warband bank on Retail
-only, the total, then eight periods for this character and eight for all, with coin icons. Mail gold to an
-alt: a line for mail on its way appears and the total does not drop. Hovering does not stutter. Result: pass (owner-marked 2026-12-29)
+**GOLD-12. Its tooltip.** Client: both. Hover it. **Expected:** the character you are on first, whatever it holds,
+a thin line, the others by gold (fifteen lines with the first, then "+N more"), a second thin line, the Warband bank
+on Retail only, the total, then eight periods for this character and eight for all, with coin icons. An Alliance or
+Horde badge stands before each name; a character with no known faction (not logged in since factions were stored, or
+Neutral) has none, and its name still starts under the others. A gain has a green up arrow and no `+`, a loss a red
+down arrow and no `-`, and a period with no change is a plain dash. Switch the skin and hover again: the thin lines, the
+green and the red follow it. Mail gold to an alt: a line for mail on its way appears and the total does not drop.
+Hovering does not stutter. Move to another tooltip on the bar: no thin line is left on it. **Fail:** a green square, a
+missing-glyph box or an empty badge where a faction is known. Result:
 
 **GOLD-13. Gold settings, verb, menu and key.** Client: both. Change both settings on the Gold
 settings page; type `/lh gold`, `/lh gold` again, `/lh gold history`; right-click the minimap button; bind **Toggle

@@ -440,6 +440,15 @@ Kit.skinValues = {
     { file = "core/CompatFarm.lua", substring = 'c = "Interface\\\\MoneyFrame\\\\UI-CopperIcon"',
       why = "the client's copper coin, the money glyph Blizzard's own money strings draw: the denomination itself, the same under every skin",
       cause = "F7" },
+    { file = "core/CompatFarm.lua", substring = 'Alliance = "Interface\\\\PVPFrame\\\\PVP-Currency-Alliance"',
+      why = "the client's Alliance badge: the faction itself, the same under every skin",
+      cause = "LH-TIP" },
+    { file = "core/CompatFarm.lua", substring = 'Horde = "Interface\\\\PVPFrame\\\\PVP-Currency-Horde"',
+      why = "the client's Horde badge: the faction itself, the same under every skin",
+      cause = "LH-TIP" },
+    { file = "core/CompatFarm.lua", substring = 'local NO_ICON = "Interface\\\\Common\\\\spacer"',
+      why = "the client's transparent texture, the room a missing badge leaves: it draws nothing",
+      cause = "LH-TIP" },
   },
 }
 -- The painted surfaces the skin-switch test flips, one object each (tests/skin_surfaces.lua).

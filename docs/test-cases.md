@@ -360,7 +360,7 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (14)
+### test_compat_farm.lua (15)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
@@ -371,6 +371,7 @@ Total.
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
 - CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)
+- CompatFarm FactionIcon: each faction's badge, and an empty square of the same size for anything else
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 - CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
 - CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
@@ -1762,7 +1763,7 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (16)
+### test_gold_broker.lua (20)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
@@ -1776,7 +1777,11 @@ Total.
 - gold broker: the Gold broker text setting rewrites the text
 - gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
 - gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
-- gold broker tooltip: seventeen characters are fifteen lines and '+2 more'
+- gold broker tooltip: seventeen characters are fifteen lines and '+2 more', the current one first
+- gold broker tooltip: a character alone has one separator, over the totals
+- gold broker tooltip: a faction icon before the name, and its room kept without one
+- gold broker tooltip: a gain is a green up arrow, a loss a red down arrow, nothing is neither
+- gold broker tooltip: the separators are the skin's hairline on their own lines, gone with the tooltip
 - gold broker tooltip: it draws every line
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
@@ -4499,7 +4504,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 14 |
+| test_compat_farm.lua | 15 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 14 |
@@ -4544,7 +4549,7 @@ Total.
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
-| test_gold_broker.lua | 16 |
+| test_gold_broker.lua | 20 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
@@ -4653,4 +4658,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3972** |
+| **Total** | **3977** |

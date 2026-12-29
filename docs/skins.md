@@ -156,7 +156,9 @@ Outside the gate's reach, also on purpose:
   `NS.IconTextureMarkup` and never tinted by the skin; the toasts' container counts draw the six defaults.
   The separator above the block's header is one physical pixel of the owner token `lh.tipRule`
   (`core/SkinSetup.lua`), painted again on a skin switch by the LibKa0s-TooltipBlock-1.0 block's own looks listener
-  (`modules/HoldingsTip.lua`, TB-LH).
+  (`modules/HoldingsTip.lua`, TB-LH). The gold broker's tooltip (`modules/GoldBroker.lua`) hangs the same
+  hairline under the current character and over the totals. Its change arrows are tinted `sem.goodAlt` and
+  `sem.badAlt` like their amounts, and its faction badges (`Compat.FactionIcon`) are the client's own, never tinted.
 - **Stock Blizzard dialogs and pickers**: the reset and purge `StaticPopup`s and `ColorPickerFrame`.
 - **Constants' semantic tables** need no entry: the tables LH-04 kept are values, not paint calls,
   and the meaning colors that moved became `sem.*` tokens.

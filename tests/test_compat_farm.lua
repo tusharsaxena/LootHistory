@@ -197,6 +197,16 @@ test("CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)", f
   assertEqual("1" .. icon("g", 12), cm(10000, { height = 12 }), "the height sizes it")
 end)
 
+test("CompatFarm FactionIcon: each faction's badge, and an empty square of the same size for anything else", function()
+  local icon = C().FactionIcon
+  assertEqual(icon("Alliance"), "|TInterface\\PVPFrame\\PVP-Currency-Alliance:14:14|t")
+  assertEqual(icon("Horde"), "|TInterface\\PVPFrame\\PVP-Currency-Horde:14:14|t")
+  for _, faction in ipairs({ "Neutral", "", "Pandaren" }) do
+    assertEqual(icon(faction), "|TInterface\\Common\\spacer:14:14|t", faction)
+  end
+  assertEqual(icon(nil), icon("Neutral"))
+end)
+
 test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared", function()
   local cm = C().CoinMarkup
   assertEqual(cm(10000, { height = 12 }), "1|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t")

@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 NS.GoldBroker = NS.GoldBroker or {}
 local GB = NS.GoldBroker
 
@@ -21,7 +21,9 @@ local WARBAND = C.WARBAND_HOLDER
 GB.NAME = "LootHistoryGold"
 
 local ICON = "Interface\\Icons\\INV_Misc_Coin_01"
-local MAX_CHARS = 15
+local MAX_CHARS = 15   -- the current character's line included
+local ARROW_SIZE = 10
+local NO_CHANGE = "\226\128\148"
 
 local function coins(copper) return NS.Compat.CoinMarkup(copper) end
 
@@ -47,23 +49,30 @@ end
 
 -- ── the tooltip ──────────────────────────────────────────────────────────────────────────────
 
--- The characters by gold, the richest MAX_CHARS of them, and how many more there are.
+local function characterLine(model, holder)
+  local e = model.holdings[holder]
+  local meta = e and e.meta or {}
+  return { NS.GoldTab.HolderLabel(holder), coins(model:Balance(holder)),
+    icon = NS.Compat.FactionIcon(meta.faction), color = NS.Analytics._classColor(meta.classFile) }
+end
+
+-- The current character, whatever it holds; then the others by gold under a separator, MAX_CHARS lines
+-- at most with the first, and how many more there are.
 local function addCharacters(out, model)
-  local n = 0
+  local me, n = NS.Util.PlayerKey(), 1
+  out[#out + 1] = characterLine(model, me)
   for _, h in ipairs(model:Holders()) do
-    if h ~= WARBAND then
+    if h ~= WARBAND and h ~= me then
+      if n == 1 then out[#out + 1] = { rule = true } end
       n = n + 1
-      if n <= MAX_CHARS then
-        local e = model.holdings[h]
-        out[#out + 1] = { NS.GoldTab.HolderLabel(h), coins(model:Balance(h)),
-          color = NS.Analytics._classColor(e and e.meta and e.meta.classFile) }
-      end
+      if n <= MAX_CHARS then out[#out + 1] = characterLine(model, h) end
     end
   end
   if n > MAX_CHARS then out[#out + 1] = { note = L["+%d more"]:format(n - MAX_CHARS) } end
 end
 
 local function addTotals(out, model)
+  out[#out + 1] = { rule = true }
   if C.FEATURE.warbandBank then
     out[#out + 1] = { L["Warband bank"], coins(model:Balance(WARBAND)), color = NS.SkinRGB("sem.warbandAlt") }
   end
@@ -72,12 +81,23 @@ local function addTotals(out, model)
   out[#out + 1] = { L["Total"], coins(model:Balance()), total = true }
 end
 
+-- A period's change: an arrow in place of the sign, both in the skin's green or red; nothing moved is a
+-- plain dash. The arrow is a texture, because the game's fonts carry no arrow glyph.
+local function changeText(n)
+  if n == 0 then return NO_CHANGE end
+  local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
+  local r, g, b = NS.SkinColor(token)
+  local arrow = n > 0 and NS.IconMarkup("arrow-up", "Interface\\Buttons\\Arrow-Up-Up", ARROW_SIZE, r, g, b)
+    or NS.IconMarkup("arrow-down", "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE, r, g, b)
+  return arrow .. " " .. NS.SkinEscape(token) .. coins(math.abs(n)) .. "|r"
+end
+
 -- One line for each period under a heading; `holder` nil is everyone.
 local function addPeriods(out, model, heading, holder)
   out[#out + 1] = { head = heading }
   for _, p in ipairs(NS.GoldModel.PERIODS) do
     local change = model:Change(p, holder)
-    out[#out + 1] = { model:RowLabel(p, holder), NS.LedgerFormat.SignedMoney(change and change.profit or 0) }
+    out[#out + 1] = { model:RowLabel(p, holder), changeText(change and change.profit or 0) }
   end
 end
 
@@ -96,8 +116,8 @@ local function addOwnMoves(out, model, holder)
   out[#out + 1] = { note = text:format(coins(sum)) }
 end
 
---- The tooltip's lines over `model`, in order: `{ left, right, color = rgb }`, `{ head = text }` or
---- `{ note = text }`. While recording is off, the title and why.
+--- The tooltip's lines over `model`, in order: `{ left, right, color = rgb, icon = markup }`, `{ head =
+--- text }`, `{ note = text }` or `{ rule = true }`, a separator. While recording is off, the title and why.
 function GB.Lines(model)
   local out = { { head = L["Loot History: Gold"] } }
   local off = NS.GoldTab.Off()
@@ -116,7 +136,22 @@ function GB.Lines(model)
   return out
 end
 
+-- The separators are LibKa0s-TooltipBlock-1.0's hairlines, the holdings tooltip's token and inset: hung on
+-- a spacer line, taken down by the library when the display clears or hides its tooltip. Without the
+-- library, or on a tooltip whose lines it cannot find, the spacer line alone keeps the parts apart.
+local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local RULE = { token = C.TIP_RULE_TOKEN, inset = C.TIP_RULE_INSET, texture = C.TIP_RULE_TEXTURE }
+GB.block = TB and TB.NewBlock({
+  name = "LootHistory.Gold", owner = addonName, colorOf = function(token) return NS.Skin.Color(token) end,
+}) or nil
+
+local function drawRule(tt)
+  tt:AddLine(" ")
+  if GB.block and GB.block.Rule then GB.block:Rule(tt, TB.NumLines(tt), RULE) end
+end
+
 local function drawLine(tt, line, first)
+  if line.rule then return drawRule(tt) end
   if (line.head and not first) or line.gap then tt:AddLine(" ") end
   if line.head then return tt:AddLine(line.head, NS.SkinColor("gtip.title")) end
   if line.note then
@@ -126,7 +161,7 @@ local function drawLine(tt, line, first)
   local vr, vg, vb = NS.SkinColor("gtip.value")
   local lr, lg, lb = NS.SkinColor(line.total and "gtip.title" or "gtip.body")
   if line.color then lr, lg, lb = line.color[1], line.color[2], line.color[3] end
-  tt:AddDoubleLine(line[1], line[2], lr, lg, lb, vr, vg, vb)
+  tt:AddDoubleLine(line.icon and line.icon .. " " .. line[1] or line[1], line[2], lr, lg, lb, vr, vg, vb)
 end
 
 local function drawTooltip(tt)
@@ -186,6 +221,7 @@ function GB:Disable()
   self.__ev:UnregisterAllMessages()
   self.__ev:UnregisterAllEvents()
   self.__ev = nil
+  if self.block then self.block:ReleaseAll() end
   self:Refresh()
 end
 

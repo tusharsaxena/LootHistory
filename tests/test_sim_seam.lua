@@ -62,7 +62,7 @@ local CLASSIFIED = {
   -- #51 F82's Equip slot: the client's INVTYPE_* words, a client read wrapped like ItemTypeName
   EquipSlotName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
-  HookLogoutFamily = "pure", CoinMarkup = "pure", CoinIcon = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  HookLogoutFamily = "pure", CoinMarkup = "pure", CoinIcon = "pure", FactionIcon = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
   IsResting = "wrapped",
   -- an automatic farm session's chat link type and alert sound (LH#61)
   AddOnLinkType = "pure", PlayAlert = "pure",

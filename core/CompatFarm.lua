@@ -2,7 +2,7 @@ local _, NS = ...
 -- core/CompatFarm.lua — the farm session's client reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): every source GUID of a loot slot,
 -- the player's AFK flag, whether they rest, a quest's title, the instance the player is in (D37), the coin markup the
--- whole addon draws money with (F7, LH-02: CoinMarkup, CoinIcon), and the logout-family hook
+-- whole addon draws money with (F7, LH-02: CoinMarkup, CoinIcon), the faction badge (FactionIcon), and the logout-family hook
 -- installer. Its own file so
 -- core/Compat.lua and its split siblings stay under their layout-§1 re-check; the rules are
 -- core/Compat.lua's: globals read bare at call time, never captured at load; a secret is never
@@ -208,6 +208,24 @@ function Compat.CoinMarkup(copper, opts)
   n = subPart(n, copper % COPPER_PER_SILVER, "c", height, opts.zeros)
   if n == 0 then return coin("0", "c", height) end
   return sign .. table.concat(COIN_PARTS, " ", 1, n)
+end
+
+-- ── The faction badge (LH-TIP, the gold broker's tooltip) ─────────────────────────────────────
+
+-- The badge the client draws beside faction currencies, and the client's transparent texture; both
+-- clients ship all three.
+local FACTION_ICONS = {
+  Alliance = "Interface\\PVPFrame\\PVP-Currency-Alliance",
+  Horde = "Interface\\PVPFrame\\PVP-Currency-Horde",
+}
+local NO_ICON = "Interface\\Common\\spacer"
+local FACTION_ICON_SIZE = 14
+
+--- PURE. A stored faction token ("Alliance", "Horde") as an inline badge. Neutral, nil or any other
+--- token answers an empty square of the same size, so names under each other keep their column.
+function Compat.FactionIcon(faction)
+  local path = FACTION_ICONS[faction or ""] or NO_ICON
+  return ("|T%s:%d:%d|t"):format(path, FACTION_ICON_SIZE, FACTION_ICON_SIZE)
 end
 
 -- The logout family (farm spec §5.4): the calls that mean "this character is leaving" and the ones
