@@ -3355,19 +3355,20 @@ Total.
 - FarmAuto place: the instance, else the zone, else nothing
 - FarmAuto instance: starts, replaces an automatic session, and leaves the player's to the question
 - Farm page: Auto start holds the twenty rows in order, under four subsections
-- Farm page: automatic sessions ship off, with every other choice made; the offer's defaults stay on
+- Farm page: automatic sessions ship on, with every other choice made; the offer's defaults stay on
 - Farm page: the Auto start sliders cover the approved ranges
 - Farm page: every Auto start row says its default, then what it needs
 - Farm page: with the master off every automatic row is gray but the master
 - Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
 - Farm AutoOpts: the live profile's choices, a missing one read from the defaults
 
-### test_farm_auto.lua (59)
+### test_farm_auto.lua (60)
 
 - Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
 - Farm auto: the gain feed hears the farm set once per change, the stand-down's too
 - Farm auto: watching, starting and finishing keep the one farm set; off drops it
 - Farm auto: off registers nothing, and three loots start nothing
+- Farm auto: on the shipped settings the addon comes up watching, and three loots start a session
 - Farm auto: the third loot starts a session dated from the first, with all three in it
 - Farm auto: Say it in chat off is silent; Open the farm panel too shows the panel
 - Farm auto: the session is dated from the first loot's window, ten seconds back at most
@@ -4591,7 +4592,7 @@ Total.
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
 | test_farm_auto_rules.lua | 27 |
-| test_farm_auto.lua | 59 |
+| test_farm_auto.lua | 60 |
 | test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
 | test_farm_details.lua | 46 |
@@ -4636,4 +4637,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3955** |
+| **Total** | **3956** |

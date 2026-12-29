@@ -199,10 +199,10 @@ NS.defaults.profile = {
       killsGroup = "mob",
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
-      -- Automatic sessions (LH#61), off as shipped: the kinds of loot that count, how many of them in
+      -- Automatic sessions (LH#61), on as shipped (the owner, 2026-12-29): the kinds of loot that count, how many of them in
       -- how many minutes start one, instances (in the kinds `offer` ticks), when one ends (0 = never),
       -- the shortest one saved (minutes, 0 = all), the zone split, and how the player is told.
-      auto = { enabled = false, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
+      auto = { enabled = true, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
                instances = true, endIdle = 15, shortest = 5, split = true,
                notice = true, noticeSec = 8, chat = true, sound = false, panel = false },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,

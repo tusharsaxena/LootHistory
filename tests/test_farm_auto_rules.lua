@@ -248,22 +248,22 @@ local TAB = {
   { "Ending", { "auto.endIdle", "auto.shortest", "auto.split" } },
   { "Notice", { "auto.notice", "auto.noticeSec", "auto.chat", "auto.sound", "auto.panel" } },
 }
-local DEFAULTS = { enabled = false, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
+local DEFAULTS = { enabled = true, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
   instances = true, endIdle = 15, shortest = 5, split = true,
   notice = true, noticeSec = 8, chat = true, sound = false, panel = false }
 local KINDS = { "party", "raid", "scenario", "pvp" }
 
 local function autoRow(leaf) return NS.Schema:FindRow(AUTO .. leaf) end
 
---- Run `body` with chat quiet, then put every switch a case writes back to its default.
+--- Run `body` with chat quiet, then put every switch a case writes back as it was.
 local function settings(body)
   local cf = T.mocks.DEFAULT_CHAT_FRAME
   local say = cf.AddMessage
   cf.AddMessage = function() end
+  local paths, was = { AUTO .. "enabled", AUTO .. "instances", AUTO .. "notice", OFFER .. "enabled" }, {}
+  for i, path in ipairs(paths) do was[i] = NS.Schema:Get(path) end
   local ok, err = pcall(body)
-  for _, path in ipairs({ AUTO .. "enabled", AUTO .. "instances", AUTO .. "notice", OFFER .. "enabled" }) do
-    NS.Schema:Set(path, NS.Schema:FindRow(path).default)
-  end
+  for i, path in ipairs(paths) do NS.Schema:Set(path, was[i]) end
   cf.AddMessage = say
   if not ok then error(err, 0) end
 end
@@ -282,7 +282,7 @@ test("Farm page: Auto start holds the twenty rows in order, under four subsectio
   assertEqual(table.concat(SF.TABS, "|"), "General|Auto start|Activity")
 end)
 
-test("Farm page: automatic sessions ship off, with every other choice made; the offer's defaults stay on", function()
+test("Farm page: automatic sessions ship on, with every other choice made; the offer's defaults stay on", function()
   local shipped, n = NS.defaults.profile.settings.farm.auto, 0
   for leaf, v in pairs(DEFAULTS) do
     n = n + 1
@@ -305,7 +305,7 @@ end)
 test("Farm page: every Auto start row says its default, then what it needs", function()
   -- red under: a row with no default sentence, a tail naming a label no row carries, or words after it.
   local master = autoRow("enabled")
-  assertTrue(master.tooltip:find("Default: off.", 1, true) ~= nil)
+  assertTrue(master.tooltip:find("Default: on.", 1, true) ~= nil)
   assertNil(master.tooltip:find("Needs", 1, true), "the master needs nothing")
   for _, row in ipairs(NS.Schema.Schema) do
     if row.page == "Farm" and row.group == "Auto start" then

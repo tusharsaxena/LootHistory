@@ -62,6 +62,19 @@ kick("NS.Launcher:Register", function() if NS.Launcher then NS.Launcher:Register
 -- tests/test_disabled.lua wants the whole addon registered underneath it.
 kick("NS.BindLifecycle", function() NS.BindLifecycle() end)
 
+-- Automatic farm sessions ship on (LH#61; the owner, 2026-12-29), and the client's profile starts so. The
+-- suites' profile starts with them off: most drive a session by hand, or count what is registered with
+-- none open, and three loots of one suite would open a session under the next. A case about them turns
+-- them on; the shipped state has its own cases in tests/test_farm_auto.lua and tests/test_farm_auto_rules.lua.
+-- A suite that resets or switches the profile brings the shipped value back, so it is put off again after each.
+local function autoFarmOff()
+  local auto = NS.db.profile.settings.farm.auto
+  if auto.enabled == false then return end
+  auto.enabled = false
+  NS.Farm:Reconcile(); NS.FarmOffer:Sync()
+end
+NS.db.profile.settings.farm.auto.enabled = false
+
 -- The client keeps a settings canvas hidden until the player opens its category; the mock builds every
 -- frame shown. Hidden here, as in the client, so a profile write in an early suite marks the pages
 -- dirty instead of rendering them before tests/test_panel.lua opens them (panel_support.lua's show
@@ -554,4 +567,5 @@ _G.LH_TEST = Kit.expose{
 -- on WoW Forever (2026-12-07); before LootHistory#40 the retention reached 351 MB and needed an override.
 -- The release is the kit's afterSuite hook (kit revision 71): it runs after each suite's last case and
 -- before the leak gate measures.
-Kit.run{ dir = "tests/", suites = SUITES, afterSuite = dofile("tests/suite_release.lua")(NS, mocks) }
+local release = dofile("tests/suite_release.lua")(NS, mocks)
+Kit.run{ dir = "tests/", suites = SUITES, afterSuite = function(suite) autoFarmOff(); release(suite) end }

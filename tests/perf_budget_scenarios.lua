@@ -84,6 +84,8 @@ local HISTORY_ROWS = 20000
 -- 1096600, 1,075,081 measured on Forever: the month's sources are read there now, not on Summary before it.)
 -- (farmAutoStart200, LH-27, 2026-12-28, the larger of the two clients plus 2%: 232,583 bytes on Retail, 83 calls on
 -- Forever; the 9 frames are the notice's first card. 2.6 ms, so the replay stays one step.)
+-- (Automatic sessions on as shipped, 2026-12-29: test mode now shows the notice's sample card too, 9 frames and
+-- about 25 calls. testStart frames 415 -> 424, and 3397 -> 3469 calls, 3401 measured on Retail plus 2%.)
 local CEIL = {
   browserWarm                = { bytes = 472100, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, steps = 30 },
   windowFirstOpen            = { bytes = 6283100, api = 2612, frames = 161, widgets = 0, rows = 40, refresh = 3, queries = 0, stats = 0, storage = 2 },
@@ -114,7 +116,7 @@ local CEIL = {
   insightsFilter             = { bytes = 12900, api = 5, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 1, storage = 0 },
   insightsLive               = { bytes = 24600, api = 20, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   windowUnfold               = { bytes = 15400, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  testStart                  = { bytes = 10340500, api = 3397, frames = 415, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
+  testStart                  = { bytes = 10340500, api = 3469, frames = 424, widgets = 0, rows = 20, refresh = 2, queries = 2, stats = 1, storage = 2 },
   testEnd                    = { bytes = 321500, api = 831, frames = 0, widgets = 0, rows = 20, refresh = 1, queries = 0, stats = 1, storage = 1 },
   settingsGeneralHistory     = { bytes = 139300, api = 4, frames = 0, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 1 },
   reportDiagnostics          = { bytes = 245300, api = 121, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 111 },

@@ -3,8 +3,8 @@
 -- three states, StartAuto and Replay).
 --
 -- After tests/test_farm.lua, with the addon brought up. Every case runs on a scratch farm, history and
--- daily store with time() on a test clock, and leaves no session open, the automatic settings as they
--- ship and nothing registered. It runs on both kit profiles.
+-- daily store with time() on a test clock, and leaves no session open, the automatic settings as it
+-- found them and nothing registered. It runs on both kit profiles.
 
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
@@ -52,7 +52,7 @@ local PLANTED = {
 local function set(leaf, v) NS.Schema:Set(AUTO .. leaf, v) end
 
 --- Run `body(said)` outdoors in Felwood on scratch stores with time() at T0, automatic sessions on
---- (`off` true: as they ship) and every chat line, its prefix and link stripped, in `said`; then close whatever is
+--- (`off` true: off, as the suites' profile starts, tests/run.lua) and every chat line, its prefix and link stripped, in `said`; then close whatever is
 --- open and put every store, setting and session flag back.
 local function world(body, off)
   local g, cf, farm = NS.db.global, M.DEFAULT_CHAT_FRAME, NS.db.profile.settings.farm
@@ -221,6 +221,22 @@ test("Farm auto: off registers nothing, and three loots start nothing", function
     assertEqual(farmReceivers(), 1, "ticked, the watcher's receiver comes up at once")
     set("enabled", false)
     assertEqual(farmReceivers(), 0)
+  end, true)
+end)
+
+test("Farm auto: on the shipped settings the addon comes up watching, and three loots start a session", function()
+  -- red under: the master switch shipping off, or a stand-up that waits for a settings write to listen.
+  world(function()
+    F:Disable()
+    local shipped = {}
+    for k, v in pairs(NS.defaults.profile.settings.farm.auto) do shipped[k] = v end
+    NS.db.profile.settings.farm.auto = shipped
+    F:Enable()
+    assertTrue(F._watch == true); assertEqual(farmReceivers(), 1)
+    loot(T0); loot(T0 + 60)
+    assertNil(F:Active())
+    loot(T0 + 120)
+    assertEqual(F:Active().auto, "loot"); assertEqual(F:Active().startedAt, T0)
   end, true)
 end)
 
