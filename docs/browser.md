@@ -359,8 +359,8 @@ gold of their own, so they agree with each other and with the footer.
 
 **One row of controls.** The gold pages are `subInline`: the sub headers stand at the left where the filter
 bar was, and `GT.MakeBar(state, { key, period, periods, onChange, export })` puts **Export**, **Character**
-and, on a page that needs one, **Period** at the right. `GT.state` holds the period (it opens on This month)
-and the character (everyone) for all of them until you log out or reload; nothing is saved. A character the
+and, on a page that needs one, **Period** at the right. `GT.state` holds the period (it opens on All time)
+and the character (it opens on everyone) for all of them until you log out or reload; nothing is saved. A character the
 data no longer knows reads as All.
 
 **Summary** (`Gold Summary`) has:
@@ -386,7 +386,7 @@ the tooltip of the first card and of the Total row says so.
 the chosen period, in a fixed order: Expenses, a bar, Income and Net. Expenses are red and Income green with
 no sign; Net has both. The bar grows left for what was spent
 and right for what came in, all rows on one scale (`AL.PlaceBar`, the Insights bars with their text columns
-at 0). A **Total** row adds up to the same period on Summary. Every period is offered, Last 30 days and All
+at 0 and no track behind them, `GI.NewBar`). A **Total** row adds up to the same period on Summary. Every period is offered, Last 30 days and All
 time too. Under the table:
 
 - when the period starts before the detailed record, `Details by source since <date>; what came before is in
@@ -420,7 +420,7 @@ losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and 
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
 account's gold as its text, every character and the eight periods in its tooltip, a left click for Summary
-and a right click for the settings. It reads the saved record, so test mode and a simulation do not show on it.
+and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do not show on it.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does

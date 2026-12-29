@@ -97,7 +97,7 @@ Item and currency tooltips get the same as a **Loot History: Holdings** block. Y
 
 ### Gold
 
-The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day. Pick one of eight periods, from this session to **This year**. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it and hover for every character. The History table lists no single money gains; its **All Data** export has them.
+The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day. They open on all time and every character; pick a shorter period, down to this session, or one character. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it, hover for every character, and right-click for its settings. The History table lists no single money gains; its **All Data** export has them.
 
 ### Toasts
 

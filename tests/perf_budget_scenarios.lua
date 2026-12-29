@@ -187,17 +187,23 @@ local CEIL = {
   settingsFarmFirstOpen      = { bytes = 326100, api = 6, frames = 4, widgets = 24, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsFarmAutostart      = { bytes = 546100, api = 2, frames = 0, widgets = 55, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   settingsFarmActivity       = { bytes = 329600, api = 2, frames = 0, widgets = 32, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- The Gold page (2026-12-29): 113,392 bytes on both clients; ceiling = measured + 2%.
+  settingsGoldFirstOpen      = { bytes = 115700, api = 5, frames = 2, widgets = 7, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   reportHoldings             = { bytes = 320000, api = 162, frames = 18, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 13 },
   -- lines 425 -> 445 and bytes 250500 -> 260500 at LH-21 (2026-12-28): automatic farm sessions' fifteen rows;
   -- 436 lines and 255,333 bytes measured on Retail (434 and 254,315 on Forever); ceiling = measured + 2%.
   reportList                 = { bytes = 260500, api = 0, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0, lines = 445 },
+  -- The Gold tab opens on All time (the owner, 2026-12-29), so History's first draw is all 400 days instead of
+  -- one month's: tabGoldHistory bytes 412800 -> 1241400 and api 401 -> 2692, tabAgainGoldHistory bytes 1543900
+  -- -> 1786800, the larger of the two clients plus 2%. Income & Expenses stays under its own: its sources are
+  -- read in one walk and its footer counts the days (GoldModel's flowsOf and DayCount).
   tabGoldSummary             = { bytes = 4195300, api = 1460, frames = 42, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldIncome              = { bytes = 1096600, api = 638, frames = 26, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabGoldHistory             = { bytes = 412800, api = 401, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabGoldHistory             = { bytes = 1241400, api = 2692, frames = 11, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabGoldInsights            = { bytes = 3511400, api = 1243, frames = 245, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldHistory        = { bytes = 1543900, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  tabAgainGoldHistory        = { bytes = 1786800, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldTooltip                = { bytes = 1538600, api = 521, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
@@ -616,6 +622,7 @@ return function(NS, mocks, frames)
     { name = "Toasts", ctx = function() return NS.ToastsPage.ctx end,
       tabs = { "Presets", "Layout", "Style", "Motion", "Countdown", "Behavior" } },
     { name = "Farm", ctx = function() return NS.FarmPage.ctx end, tabs = { "Auto start", "Activity" } },
+    { name = "Gold", ctx = function() return NS.GoldPage.ctx end, tabs = {} },
   }
   checkSettingsPages(Bud, mocks, PAGES)
 

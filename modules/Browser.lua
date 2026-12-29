@@ -152,7 +152,7 @@ end
 -- The History window's farm session mark (#39, farm spec §8, D21): the Phosphor `ph:timer` stopwatch (owner, 2026-11-28), left of
 -- the lock. A click runs the bare `/lh farm` verb through NS.RunVerb, so the feature-verb gate and the
 -- companion panel's toggle are the verb's own. The icon and the tip never change; its rest tint is
--- the farm clock's state (feedback round F6; #45 F50), which NS.FarmPanel:PaintStateMarks sets.
+-- the farm clock's state (feedback round F6; #45 F50), or the other marks' with no session, which NS.FarmPanel:PaintStateMarks sets.
 local function farmExtra()
   return { key = "farm", icon = "ph:timer", tip = NS.L["Farm session: shows or hides the panel."],
     onClick = function() if NS.RunVerb then NS.RunVerb("farm") end end }

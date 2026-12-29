@@ -111,14 +111,22 @@ local function line(parent, template)
   return fs
 end
 
+--- The Insights bars, on the row's own stripe: no track behind them (the owner, 2026-12-29), and the
+--- hover is the row's.
+function GI.NewBar(row)
+  local bar = NS.Analytics._ledger.MakeBar(row)
+  bar.track:Hide()
+  bar:EnableMouse(false)
+  return bar
+end
+
 function GI:Attach(pane)
   if self.pane then return end
   self.pane = pane
   self.table = GT.NewTable(GT.NewBody(pane), { columns = GI.COLUMNS,
     onSize = function() GI:Refresh() end,
     onMake = function(row)
-      row.bar = NS.Analytics._ledger.MakeBar(row)
-      row.bar:EnableMouse(false)   -- the hover is the row's
+      row.bar = GI.NewBar(row)
     end,
     onEnter = function(row, r)
       if GI.HINT[r.key] then NS.Compat.ShowTextTooltip(row, r.label, GI.HINT[r.key]) end
@@ -197,7 +205,7 @@ local function footer()
   local model, period = NS.GoldModel.Live(), GT.Period(GT.state, NS.GoldModel.LONG_PERIODS)
   if GT.Off() then return "", "" end
   local left = sinceText(model:Sources(period, GT.Char(GT.state, model)))
-  return left or GT.DaysText(#model:Days(period, GT.Char(GT.state, model))), GT.FooterRight()
+  return left or GT.DaysText(model:DayCount(period, GT.Char(GT.state, model))), GT.FooterRight()
 end
 
 --- The page as a LibKa0s-Export-1.0 table: the sources, the total, then what moved between your characters.
@@ -217,7 +225,7 @@ function GI.ExportTable()
   } }
 end
 
---- A skin switch: the pooled rows and their bars' tracks, then a repaint while the page is up, which takes
+--- A skin switch: the pooled rows and their bars' center lines, then a repaint while the page is up, which takes
 --- every text color and bar fill again.
 function GI:Reskin()
   if not self.pane then return end

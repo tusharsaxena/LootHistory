@@ -19,7 +19,7 @@ local L, C = NS.L, NS.Constants
 local WARBAND = C.WARBAND_HOLDER
 local B = NS.Browser
 
-GT.state = { period = "month", char = nil }
+GT.state = { period = "all", char = nil }   -- opens on All time, everyone (the owner, 2026-12-29)
 
 local ROW_H, HEADER_H, PAD, GAP = 18, 20, 4, 8
 local CELL_PAD, CHAR_MIN = 12, 140

@@ -28,7 +28,7 @@ local tabAt         = S.tabAt
 
 -- ── registration ─────────────────────────────────────────────────────────────────────────────
 
-test("Panel: the parent category and its four sub-pages are registered", function()
+test("Panel: the parent category and its five sub-pages are registered", function()
   -- R6: Filters and AH price were canvas sub-pages of their own until this pass and are tabs on
   -- General's strip now. Asserted as an exact set — a leftover registration is a page nobody draws
   -- and a presence check could never see one.
@@ -37,9 +37,9 @@ test("Panel: the parent category and its four sub-pages are registered", functio
   for name in pairs(mocks.__subcategories) do names[#names + 1] = name end
   table.sort(names)
   -- The Tooltip page (#34b, D33) is the second, the holdings block's rows. The Toasts page (#38) is
-  -- the third: the three toast feeds, picked in its banner. The Farm page (#39, D23) the fourth.
+  -- the third: the three toast feeds, picked in its banner. The Farm page (#39, D23) the fourth, the Gold page (#60) the fifth.
   -- Sorted, because the mock's registry is keyed by name.
-  assertEqual(table.concat(names, " | "), "Farm | General | Toasts | Tooltip",
+  assertEqual(table.concat(names, " | "), "Farm | General | Gold | Toasts | Tooltip",
     "Filters and AH price must NOT still be subcategories of their own")
 end)
 
@@ -474,6 +474,28 @@ test("Tooltip page: Defaults restores every Tooltip row and no other page's", fu
   tooltipPanel():Hide()
 end)
 
+-- ── the Gold page (#60; settings/PanelGold.lua) ──────────────────────────────────────────────
+
+test("Gold page: one tab draws the broker text and the week, and its Defaults restores both", function()
+  -- red under: the page unregistered, a row left on General > Interface, or a Defaults on another page's rows.
+  local panel = mocks.__subcategories["Gold"]
+  assertTrue(panel ~= nil, "the Gold page is registered")
+  local created = show(panel)
+  for _, label in ipairs({ "Gold broker text", "Week starts on" }) do
+    assertTrue(findByLabel(created, label) ~= nil, "the Gold page draws " .. label)
+  end
+  NS.Schema:Set("settings.gold.text", "char")
+  NS.Schema:Set("settings.gold.weekStart", "monday")
+  local rowHeight = NS.Schema:Get("settings.rowHeight")
+  NS.Schema:Set("settings.rowHeight", rowHeight + 1)
+  NS.GoldPage.ctx.panel.defaultsOnClick()
+  assertEqual(NS.Schema:Get("settings.gold.text"), "account")
+  assertEqual(NS.Schema:Get("settings.gold.weekStart"), "reset")
+  assertEqual(NS.Schema:Get("settings.rowHeight"), rowHeight + 1, "a General row is left alone")
+  NS.Schema:Set("settings.rowHeight", rowHeight)
+  panel:Hide()
+end)
+
 -- ── the Farm page (#39, farm spec §9.3; settings/PanelFarm.lua) ──────────────────────────────
 
 local function farmPanel() return mocks.__subcategories["Farm"] end
@@ -605,7 +627,7 @@ local SUBGROUPS = {
   -- The holdings tooltip's rows (#34) were a third subject here until #34b (D33) moved them to the
   -- Tooltip page of their own. The load-time indexing notice (LN-AD-LootHistory) is a third subject
   -- again, under **Chat**.
-  ["Interface"]       = { "History window", "Gold", "Simulator", "Chat" },
+  ["Interface"]       = { "History window", "Simulator", "Chat" },
   ["History"]         = {},
   -- The Window tab (options-ui-§24): one subject, so no subsection heading (§7).
   ["Window"]          = {},

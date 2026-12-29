@@ -853,6 +853,10 @@ function P:Register()
   if NS.FarmPage then
     O.RegisterOptionsPage("Farm", "Farm", NS.FarmPage.Build)
   end
+  -- Gold after Farm (#60). Its builder is settings/PanelGold.lua's.
+  if NS.GoldPage then
+    O.RegisterOptionsPage("Gold", NS.L["Gold"], NS.GoldPage.Build)
+  end
   -- Profiles LAST in the Settings tree (options-ui-§3), registered here rather than at its own file
   -- load so the order is this function's and not the TOC's. The builder answers nil -- the page
   -- opts out -- when AceDBOptions or AceConfig is missing.

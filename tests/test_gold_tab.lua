@@ -39,6 +39,16 @@ local function withGold(fn, over, tab)
   if not ok then error(err, 0) end
 end
 
+-- Read as the file loads, before any case moves it.
+local OPENED = { period = GT.state.period, char = GT.state.char }
+
+test("Gold tab: it opens on All time and every character", function()
+  -- red under: the opening pick back on This month (the owner, 2026-12-29).
+  assertEqual(OPENED.period, "all"); assertEqual(OPENED.char, nil)
+  assertEqual(GT.Period(OPENED, GM.LONG_PERIODS), "all", "Income & Expenses offers it")
+  assertEqual(GT.Period(OPENED, NS.GoldHistory.PERIODS), "all", "and so does History")
+end)
+
 -- ── the rows and the cards ───────────────────────────────────────────────────────────────────
 
 test("Gold Summary: characters by gold, the warband bank where there is one, then the total", function()

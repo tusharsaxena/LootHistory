@@ -482,6 +482,7 @@ test("FarmPanel: the badge and the History mark draw the clock's state; the titl
     -- below lands on Ka0s Default, so the token's value moves within the case.
     local function ICON() return tokenColor("icon.tint") end
     assertEqual(marks(), ICON(), "not started: the header icons' color")
+    assertEqual(history(), nil, "and the History window's mark rests like the lock and gear beside it")
     local s = mockSession()
     FP:Refresh()
     assertEqual(FP.State(), "running")
@@ -521,7 +522,7 @@ test("FarmPanel: the badge and the History mark draw the clock's state; the titl
     local got = marks()
     NS.ApplySkinChoice("ka0s", "ka0s")
     assertEqual(got, obsidian, "the title stopwatch follows the skin's icon.tint")
-    assertEqual(history(), TOK.none, "not started: the tint in the none token")
+    assertEqual(history(), nil, "not started again: no tint of its own")
     assertTrue(not mark:GetBadge(), "still no badge")
     rawset(f.titleIcon, "SetVertexColor", nil)
   end)
@@ -534,12 +535,16 @@ test("FarmPanel: a mark without SetTint (WidgetsHeader 3) falls back to the badg
     if not NS.Browser:GetWindow() then NS.Browser:Show(); NS.Browser:Hide() end
     local w = NS.Browser:GetWindow()
     local real = w.farmButton
-    local got
+    local got, idle
     w.farmButton = { SetBadge = function(_, token) got = token end }
-    local ok, err = pcall(function() FP:PaintStateMarks() end)
+    local ok, err = pcall(function()
+      FP:PaintStateMarks(); idle = got
+      mockSession(); FP:PaintStateMarks()
+    end)
     w.farmButton = real
     assertTrue(ok, tostring(err))
-    assertEqual(got, NS.FarmHud.STATE_TOKEN.none, "badged in the state's token")
+    assertEqual(got, NS.FarmHud.STATE_TOKEN.running, "badged in the state's token")
+    assertEqual(idle, false, "and with no session, no badge")
   end)
 end)
 

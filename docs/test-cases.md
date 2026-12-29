@@ -515,7 +515,7 @@ Total.
 - GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
 - GoldStore: ShiftDay crosses months and years
 
-### test_gold_model.lua (22)
+### test_gold_model.lua (23)
 
 - GoldModel: balances, the mail counted only in everyone's
 - GoldModel: holders by balance, the warband last
@@ -539,6 +539,7 @@ Total.
 - GoldModel: Live reads the sample and the simulation, Real the saved stores
 - GoldModel: a record that began today counts from the balances it opened with
 - Compat: SecondsUntilWeeklyReset is nil without the API or an answer
+- GoldModel: DayCount is what Days lists, and the sources read the same whichever is asked first
 
 ### test_attribution.lua (58)
 
@@ -2032,7 +2033,7 @@ Total.
 - Schema: the stored settings (path, type, default, range) are the pinned set
 - Schema: the tooltip rows name their parents, and where trackLedger lives (options-ui-§21)
 - Schema: the Capture tooltips name the controls a player can find (item 020)
-- Schema: the Gold group's two rows, their choices, and what a change does at once
+- Schema: the Gold page's two rows, their choices, and what a change does at once
 - Schema: Interface and History read as item 020 laid them out
 - Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)
 
@@ -2172,8 +2173,9 @@ Total.
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
 
-### test_gold_tab.lua (19)
+### test_gold_tab.lua (20)
 
+- Gold tab: it opens on All time and every character
 - Gold Summary: characters by gold, the warband bank where there is one, then the total
 - Gold Summary: a character's own row is held gold and its cells say so
 - Gold Summary: Last seen counts from the clock, not from when the figures were worked out
@@ -2194,7 +2196,7 @@ Total.
 - Browser: ShowGold opens a page, on a character when given, and says when it could not
 - Gold Summary: the export is the whole table, money as letters with raw copper
 
-### test_gold_income.lua (11)
+### test_gold_income.lua (12)
 
 - Gold Income: one row per source with an amount, on one scale of bars
 - Gold Income: the total adds up to the period's profit
@@ -2205,6 +2207,7 @@ Total.
 - Gold Income: with no moves there is no heading, and an empty period says so
 - Gold Income: the row hover explains Unexplained and Untracked alone
 - Gold Income: its period and character are the Gold tab's
+- Gold Income: the bars have no track behind them
 - Gold Income: Record gold off takes the page down
 - Gold Income: the export lists the sources, the moves and the total
 
@@ -2587,9 +2590,9 @@ Total.
 - load notices: enabled() is the setting AND not stood down AND not perf-held AND not test mode
 - load notices: the History warm-up's stepper carries announce = historyWarm and host = LootHistory
 
-### test_panel.lua (45)
+### test_panel.lua (46)
 
-- Panel: the parent category and its four sub-pages are registered
+- Panel: the parent category and its five sub-pages are registered
 - Panel: registration is idempotent
 - Panel: the sub-page carries the addon's name for the Blizzard left tree
 - Panel: the General page draws the whole strip, in order, opening on Master controls
@@ -2609,6 +2612,7 @@ Total.
 - Tooltip page: the whole-value rows refuse a malformed table
 - Tooltip page: the dependent rows gray out under their parents (options-ui-§22)
 - Tooltip page: Defaults restores every Tooltip row and no other page's
+- Gold page: one tab draws the broker text and the week, and its Defaults restores both
 - Farm page: the strip is General, Auto start, then Activity, each drawing its rows
 - Farm page: Defaults restores every Farm row and leaves Sessions kept per character
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
@@ -4352,8 +4356,8 @@ Total.
 - skin switch: a Gold row's hover changes with the Scope ignored
 - skin switch: a Gold row's cell changes
 - skin switch: a Gold row's cell changes with the Scope ignored
-- skin switch: a Gold income row's bar track changes
-- skin switch: a Gold income row's bar track changes with the Scope ignored
+- skin switch: a Gold income row's center line changes
+- skin switch: a Gold income row's center line changes with the Scope ignored
 - skin switch: a Gold income row's gain changes
 - skin switch: a Gold income row's gain changes with the Scope ignored
 - skin switch: the Gold income note changes
@@ -4490,7 +4494,7 @@ Total.
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
 | test_gold_store.lua | 31 |
-| test_gold_model.lua | 22 |
+| test_gold_model.lua | 23 |
 | test_attribution.lua | 58 |
 | test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
@@ -4543,8 +4547,8 @@ Total.
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 17 |
 | test_holdingstab.lua | 46 |
-| test_gold_tab.lua | 19 |
-| test_gold_income.lua | 11 |
+| test_gold_tab.lua | 20 |
+| test_gold_income.lua | 12 |
 | test_gold_history.lua | 13 |
 | test_gold_insights.lua | 20 |
 | test_holdings_tip.lua | 49 |
@@ -4559,7 +4563,7 @@ Total.
 | test_views.lua | 42 |
 | test_browser_perf.lua | 33 |
 | test_load_notices.lua | 6 |
-| test_panel.lua | 45 |
+| test_panel.lua | 46 |
 | test_panel_ahtab.lua | 13 |
 | test_panel_filters.lua | 23 |
 | test_panel_auction.lua | 3 |
@@ -4637,4 +4641,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3956** |
+| **Total** | **3960** |

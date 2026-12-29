@@ -531,7 +531,7 @@ return function(NS, mocks)
     { name = "a Gold row's hover", build = function() return goldTab().table.rows.active[1].hl end },
     { name = "a Gold row's cell", build = function() return goldTab().table.rows.active[1].cells.gold end },
 
-    { name = "a Gold income row's bar track", build = function() return goldIncome().table.rows.active[1].bar.track end },
+    { name = "a Gold income row's center line", build = function() return goldIncome().table.rows.active[1].bar.axis end },
     { name = "a Gold income row's gain", expect = "texture",
       build = function() return goldIncome().table.rows.active[1].bar.right end },
     { name = "the Gold income note", build = function() return goldIncome().note end },
