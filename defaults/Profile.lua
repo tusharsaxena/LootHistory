@@ -132,8 +132,9 @@ NS.defaults.profile = {
     announceIndexing = true,
     -- The gold pages and the gold data source (#60, General > Interface > Gold): what the broker text
     -- shows ("account", "char", "charSession") and where a week begins ("reset", "monday"). New keys with
-    -- defaults: no migration owed.
-    gold             = { text = "account", weekStart = "reset" },
+    -- defaults: no migration owed. charSession is the text's default since LH-DEF (the owner, 2026-12-29);
+    -- a stored pick is kept.
+    gold             = { text = "charSession", weekStart = "reset" },
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
     -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.

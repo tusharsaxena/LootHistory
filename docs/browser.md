@@ -423,7 +423,7 @@ The [Timeline](#timeline-tab) still charts gold beside everything else, one line
 losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and Export says it in chat.
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
-account's gold as its text, every character and the eight periods in its tooltip, a left click for Summary
+current character's gold and the session's change as its text (**Gold broker text** picks), every character and the eight periods in its tooltip, a left click for Summary
 and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do not show on it.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`

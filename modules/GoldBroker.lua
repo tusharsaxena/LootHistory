@@ -29,7 +29,7 @@ local function coins(copper) return NS.Compat.CoinMarkup(copper) end
 
 local function textMode()
   local s = NS.db and NS.db.profile and NS.db.profile.settings
-  return s and s.gold and s.gold.text or "account"
+  return s and s.gold and s.gold.text or "charSession"
 end
 
 --- What the bar reads: `mode` "account" everyone's gold, "char" this character's, "charSession" that and

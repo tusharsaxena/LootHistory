@@ -3143,11 +3143,11 @@ charts it with coins; Holdings lists gold and its menu still says **Show in Time
 chart. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-11. The gold broker.** Client: both, with a broker display installed. Add **Loot History: Gold** to it.
-**Expected:** a coin and the account total, which follows a loot or a repair; no second minimap button. With Gold broker
-text on This character and session and gold gained this session, `/reload`: the session's change is back a few
-seconds later.
+**Expected:** on a profile that never picked a Gold broker text, a coin, this character's gold and, once it moved, the
+session's change (green `+`, red `-`); both follow a loot or a repair; no second minimap button. A profile that picked a
+text keeps it. With gold gained this session, `/reload`: the session's change is back a few seconds later.
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
-Off and a click says how to enable it. Result: pass (owner-marked 2026-12-29)
+Off and a click says how to enable it. Result:
 
 **GOLD-12. Its tooltip.** Client: both. Hover it. **Expected:** characters by gold, the Warband bank on Retail
 only, the total, then eight periods for this character and eight for all, with coin icons. Mail gold to an

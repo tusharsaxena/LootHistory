@@ -27,13 +27,15 @@ local function countingLdb()
   return ldb
 end
 
--- `fn(object, ldb)` as Alpha over the fixture, enabled on a fresh object; everything put back after.
+-- `fn(object, ldb)` as Alpha over the fixture, enabled on a fresh object, the text on Account total (the
+-- fixture's one round figure); everything put back after.
 local function withBroker(fn, over)
   local s, key, real = NS.db.profile.settings, NS.Util.PlayerKey, GM.Real
   local saved = { s.trackLedger, s.recordGold, s.gold, GB.object, GB.__ev }
   local ldb, model = countingLdb(), GM.New(F.src(over))
   GM.Real = function() return model end
   NS.Util.PlayerKey = function() return A end
+  s.gold = { text = "account", weekStart = "reset" }
   GB.object, GB.__ev = GB.Create(ldb), nil
   local ok, err = pcall(function() GB:Enable(); fn(GB.object, ldb, model) end)
   GB:Disable()
@@ -105,6 +107,20 @@ test("gold broker: a session's loss is red, and no change shows the gold alone",
   end, { session = src.session })
   src.session.start[A] = 420 * G
   withBroker(function(_, _, m) assertEqual(GB.Text("charSession", m), coins(420 * G)) end, { session = src.session })
+end)
+
+test("gold broker: with nothing picked the text is this character and the session, and a pick is kept", function()
+  -- LH-DEF. red under: the account's total as the default, in the profile or in the broker's own fallback.
+  assertEqual(NS.defaults.profile.settings.gold.text, "charSession")
+  withBroker(function(obj, _, m)
+    local s = NS.db.profile.settings
+    s.gold = nil
+    GB:Refresh()
+    assertEqual(obj.text, GB.Text("charSession", m))
+    s.gold = { text = "account" }
+    GB:Refresh()
+    assertEqual(obj.text, coins(590 * G))
+  end)
 end)
 
 test("gold broker: a refresh with the same figures writes nothing", function()

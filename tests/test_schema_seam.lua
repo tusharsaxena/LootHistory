@@ -432,7 +432,7 @@ settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.sessionsGroup | string | "none" | nil | nil | nil
 settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
-settings.gold.text | string | "account" | nil | nil | nil
+settings.gold.text | string | "charSession" | nil | nil | nil
 settings.gold.weekStart | string | "reset" | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil

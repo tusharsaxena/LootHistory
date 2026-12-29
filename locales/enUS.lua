@@ -229,7 +229,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and the gold settings, verb and key (settings/SchemaGold.lua, Schema.lua, core/LauncherSetup.lua) --
 --   "Gold broker text" / "Account total" / "This character" / "This character and session"
 --   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."
---   "What the gold display for broker bars shows. Default: Account total."
+--   "What the gold display for broker bars shows. Default: This character and session."
 --   "Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."
 --   "Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"
 -- and NS.RefusalLine's answer under the perf hold --
