@@ -360,7 +360,7 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (14)
+### test_compat_farm.lua (15)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
@@ -371,6 +371,7 @@ Total.
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
 - CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)
+- CompatFarm FactionIcon: each faction's badge, and an empty square of the same size for anything else
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 - CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
 - CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
@@ -1603,10 +1604,11 @@ Total.
 - History grip: every lock route moves it (verb, lock all, profile adopt)
 - History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
-### test_fade.lua (11)
+### test_fade.lua (12)
 
 - Window tab: General carries the library's three fade rows, in order, at the profile's paths
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale
 - window tab: a new Tool window scale reaches the open debug console at once
 - Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua
 - Window tab: the tab sits after History and before the Skin tab
@@ -1762,12 +1764,13 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (15)
+### test_gold_broker.lua (21)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
 - gold broker: the text is the account's gold, this character's, or that and the session
 - gold broker: a session's loss is red, and no change shows the gold alone
+- gold broker: with nothing picked the text is this character and the session, and a pick is kept
 - gold broker: a refresh with the same figures writes nothing
 - gold broker: after a reload the session's change shows as soon as the login scan is over
 - gold broker: a burst of holdings messages is one refresh
@@ -1775,10 +1778,31 @@ Total.
 - gold broker: the Gold broker text setting rewrites the text
 - gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
 - gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
-- gold broker tooltip: seventeen characters are fifteen lines and '+2 more'
+- gold broker tooltip: seventeen characters are fifteen lines and '+2 more', the current one first
+- gold broker tooltip: a character alone has one separator, over the totals
+- gold broker tooltip: a faction icon before the name, and its room kept without one
+- gold broker tooltip: a gain is a green up arrow, a loss a red down arrow, nothing is neither
+- gold broker tooltip: the separators are the skin's hairline on their own lines, gone with the tooltip
+- gold broker tooltip: standing down takes the separators off a tooltip still shown
 - gold broker tooltip: it draws every line
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
+
+### test_gold_tip.lua (13)
+
+- gold tip: amounts drop the small change
+- gold tip: on Retail the Warband bank has its bar after the characters, on WoW Forever no line
+- gold tip: a bank that holds the most sets every bar's length
+- gold tip: gold put in the Warband bank is no loss for everyone, and the line counts it
+- gold tip: the bars share one zero, a loss runs left of it
+- gold tip: the line's left end is 30 days ago, or the day a younger record began
+- gold tip: with nothing recorded there is no line and no bar, and no error
+- gold tip: seventeen characters are fifteen bars and '+2 more'
+- gold tip: a display's hover opens it on the button and its leave closes it
+- gold tip: a second hover makes no new region
+- gold tip: recording off it says why and shows no figure left from before
+- gold tip: standing the addon down closes it, and a hover then says how to enable
+- gold tip: without the library's chart the rest still draws
 
 ### test_launcher_skin_entry.lua (2)
 
@@ -2104,7 +2128,7 @@ Total.
 - Insights: a two-word character key stays whole in every by-character label
 - Insights: a long two-word name is cut on its bar and named whole by the bar's hover
 
-### test_analytics_layout.lua (17)
+### test_analytics_layout.lua (19)
 
 - Insights layout: the fixtures exercise the branches they are meant to
 - Insights layout: a full pass over items and currency matches the golden snapshot
@@ -2113,6 +2137,8 @@ Total.
 - Insights layout: an empty range hides every chart and shows the empty text
 - Insights layout: with no totals yet nothing is drawn, the empty text neither
 - Insights layout: a range with losses draws the gains-vs-losses section first
+- Insights layout: the money sections draw a large sum whole, the count sections as before (LibKa0s#178)
+- Insights layout: only the money sections ask for a wider value column (LibKa0s#178)
 - Insights layout: losses only — no empty text, no LOOT divider
 - Insights layout: a reputation-only range draws the PROGRESS block alone, not the empty text
 - Insights layout: PROGRESS is laid out after LOOT, and is hidden for an item-only range
@@ -2232,7 +2258,7 @@ Total.
 - Gold History: a legend click hides a line and shows it again, and the last one stays
 - Gold History: Account is everyone as one line, and the other pages read it as All
 
-### test_gold_insights.lua (20)
+### test_gold_insights.lua (21)
 
 - Gold Insights: the month's five figures
 - Gold Insights: what it came from and went to, ranked, Unexplained last, with shares
@@ -2248,6 +2274,7 @@ Total.
 - Gold Insights: This year says where the record starts
 - Gold Insights: Today has no weekdays, one character no list of characters
 - Gold Insights: the bars of a list are on one scale and no list runs into the next
+- Gold Insights: a large sum with its silver and copper is drawn whole (LibKa0s#178)
 - Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes
 - Gold Insights: the grid is read once until the history, the period or the character moves
 - Gold Insights: its period and character are its own
@@ -3010,7 +3037,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (59)
+### test_libka0s_releases.lua (60)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -3071,6 +3098,7 @@ Total.
 - v1.146.0: the vendored minors match the release
 - v1.147.0: the vendored minors match the release
 - v1.148.0: the vendored minors and the kit revision match the release
+- v1.149.0: the vendored minors and the kit revision match the release
 
 ### test_surface_parity.lua (28)
 
@@ -4498,7 +4526,7 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 14 |
+| test_compat_farm.lua | 15 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
 | test_holdings.lua | 14 |
@@ -4536,14 +4564,15 @@ Total.
 | test_browser_footer.lua | 5 |
 | test_browsertable.lua | 81 |
 | test_browser_fold.lua | 17 |
-| test_fade.lua | 11 |
+| test_fade.lua | 12 |
 | test_browsertable_testmode.lua | 10 |
 | test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
-| test_gold_broker.lua | 15 |
+| test_gold_broker.lua | 21 |
+| test_gold_tip.lua | 13 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
@@ -4556,12 +4585,12 @@ Total.
 | test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
-| test_analytics_layout.lua | 17 |
+| test_analytics_layout.lua | 19 |
 | test_holdingstab.lua | 46 |
 | test_gold_tab.lua | 20 |
 | test_gold_income.lua | 12 |
 | test_gold_history.lua | 18 |
-| test_gold_insights.lua | 20 |
+| test_gold_insights.lua | 21 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
@@ -4595,7 +4624,7 @@ Total.
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 59 |
+| test_libka0s_releases.lua | 60 |
 | test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
@@ -4652,4 +4681,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3971** |
+| **Total** | **3996** |

@@ -6,7 +6,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-3589%2F3589_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-3996%2F3996_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Loot History: Every item you loot, and where it came from](https://media.forgecdn.net/attachments/2505/236/loothistory-showcase-webp.webp)
 
@@ -97,7 +97,7 @@ Item and currency tooltips get the same as a **Loot History: Holdings** block. Y
 
 ### Gold
 
-The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day, a line per character or one for the account. They open on all time and every character; pick a shorter period, down to this session, or one character. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it, hover for every character, and right-click for its settings. The History table lists no single money gains; its **All Data** export has them.
+The Gold tab has three pages: **Summary** lists each character's gold and what it made, **Income & Expenses** says where the gold came from and went, and **History** draws your balance day by day, a line per character or one for the account. They open on all time and every character; pick a shorter period, down to this session, or one character. Gold you mail, trade or bank between your own characters isn't counted as earned or spent. `/lh gold` opens the tab, and `/lh gold income`, `history` or `insights` opens that page. A broker display can show your gold too: add **Loot History: Gold** to it, hover for every character and the last 30 days, and right-click for its settings. The History table lists no single money gains; its **All Data** export has them.
 
 ### Toasts
 

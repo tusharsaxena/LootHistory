@@ -51,6 +51,9 @@
 --            L = table,                                 -- the host's locale (TierTokens.WORDS keys)
 --            reads = { [member] = fn } | nil,           -- per-read overrides of lib.Reads
 --            debug = function(tag, msg) | nil,
+--            debugEnabled = function() -> boolean | nil,   -- since minor 6: whether logging is on.
+--                     Asked before a line is built, so none is while it answers false. Left out,
+--                     every line reaches `debug`, as before.
 --            perf = { on, Note(key, ms) } | nil,
 --            deferWhile = function() -> boolean | nil,  -- hold bag events (Drop Watcher: combat)
 --            questItems = true | nil,                   -- since minor 5: an item that is only a quest
@@ -94,7 +97,9 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- docs/superpowers/plans/2026-11-27-itemsearch-split.md): the shell and the pure kernel.
 -- Minor 2 (LibKa0s#108): StandUp(opts), `opts.lazy` handed to each stand-up step.
 -- Minor 3 (LibKa0s#111): v.R holds a forwarder per read, so a seam can wrap the instance's reads.
-local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 5
+-- Minor 5 (DropWatcher#26): host.questItems, the opt-in quest item kind.
+-- Minor 6 (LibKa0s#175): host.debugEnabled, asked before a debug line is built.
+local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 6
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -223,16 +228,27 @@ function methods:Config()
   return out
 end
 
---- Hand the host a debug line, `fmt` formatted with the rest (host.debug; nothing without one).
-function methods:Debug(tag, fmt, ...)
-  local fn = self.host.debug
-  if type(fn) == "function" then fn(tag, select("#", ...) > 0 and fmt:format(...) or fmt) end
+-- The host's debug function, or nil when it gave none or its `debugEnabled` says logging is off.
+-- Asked at every line, so turning logging on is enough.
+function methods:__debugSink()
+  local fn, enabled = self.host.debug, self.host.debugEnabled
+  if type(fn) ~= "function" then return nil end
+  if type(enabled) == "function" and not enabled() then return nil end
+  return fn
 end
 
---- The same line once per `key` for the instance's life (an unknown stat weight, say).
+--- Hand the host a debug line, `fmt` formatted with the rest (host.debug; nothing without one, and
+--- nothing formatted while host.debugEnabled answers false).
+function methods:Debug(tag, fmt, ...)
+  local fn = self:__debugSink()
+  if fn then fn(tag, select("#", ...) > 0 and fmt:format(...) or fmt) end
+end
+
+--- The same line once per `key` for the instance's life (an unknown stat weight, say). A call made
+--- while logging is off does not count as said.
 function methods:DebugOnce(key, tag, fmt, ...)
   self.__once = self.__once or {}
-  if self.__once[key] then return end
+  if self.__once[key] or not self:__debugSink() then return end
   self.__once[key] = true
   self:Debug(tag, fmt, ...)
 end

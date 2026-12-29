@@ -754,7 +754,8 @@ C.TIMELINE = {
 --   FULLSCREEN_DIALOG POPUP  the History / Holdings row context menu, clamped, dismissed by
 --                      GLOBAL_MOUSE_DOWN (no click catcher), closed with its window. Peers: the
 --                      library's dropdown menu, the Search autocomplete and the IdList suggestions.
---   TOOLTIP            GameTooltip and the library's reorder drag ghost.
+--   TOOLTIP  CURSOR    the gold broker's hover window (modules/GoldTip.lua), clamped, no mouse. Peers:
+--                      GameTooltip and the library's reorder drag ghost.
 --
 -- LEVEL names the addon's two relative bands (frame-layering-§5); it writes no absolute level. Every
 -- other child takes the client's parent + 1, and the library's bands are the other explicit ones in
@@ -769,6 +770,7 @@ C.LAYERS = {
     ALERT  = "DIALOG",   -- the toast feeds: a documented deviation from T5 HIGH (#45 F57)
     MODAL  = "DIALOG",
     POPUP  = "FULLSCREEN_DIALOG",
+    CURSOR = "TOOLTIP",
   },
   LEVEL = {
     TREND_AVERAGE   = 5,                     -- Farm Insights' average line over its trend strip (columns at +1)

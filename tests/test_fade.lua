@@ -71,6 +71,22 @@ test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1", fun
   assertEqual(scale, 1.5, "the library reads the stored value")
 end)
 
+test("window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale", function()
+  -- LibKa0s#179 (v1.149.0). This addon opens all seven (evidence: docs/revendor/2026-12-29-v1.149.0/). red under:
+  -- `toolScale = true`, whose sentence names the debug console alone, or a window left out of the call.
+  local tip, master
+  for _, r in ipairs(NS.Schema.Schema) do
+    if r.path == "settings.windowFade.toolScale" then tip = r.desc end
+    if r.label == "Master scale" then master = r.path end
+  end
+  for _, word in ipairs({ "debug console", "copy", "export", "simulator", "performance", "icon", "skin picker" }) do
+    assertTrue(tip:find(word, 1, true) ~= nil, "names the " .. word .. " window")
+  end
+  assertEqual(master, "settings.scale", "the panel has a Master scale row")
+  assertEqual(tip, "Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker " ..
+    "windows. Separate from Master scale.")
+end)
+
 test("window tab: a new Tool window scale reaches the open debug console at once", function()
   -- red under: the row's onChange replaced by one that never calls W.RefreshToolScale.
   NS.DebugLog:Show()

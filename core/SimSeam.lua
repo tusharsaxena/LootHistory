@@ -89,6 +89,8 @@ local PURE = {
   AddOnLinkType = true, PlayAlert = true,
   -- The coin markup (F7): a text helper over the client's coin textures, answering for nobody.
   CoinMarkup = true, CoinIcon = true,
+  -- The faction badge (LH-TIP): the same, over a stored faction token.
+  FactionIcon = true,
   -- The toast icon's id parse (#57): an item link's id, answering for nobody.
   ItemIDOf = true,
 }

@@ -250,7 +250,11 @@ Analytics._money        = money
 --
 -- The constants and the color tables, published once so modules/Analytics.lua reads the same
 -- numbers. It binds these to file-scope locals at load.
-Analytics.K = { NEUTRAL = NEUTRAL, COIN_H = COIN_H }
+--
+-- MONEY_BARS is what a bar section of money asks the library for (LibKa0s#178): its value column may grow
+-- to 150 px, past the library's 92, and still fits the section's own values. "999,999,999g 99s 99c" with
+-- 10 px coins measures 126 px in the game's font and 138 in the widest face shipped (JetBrains Mono).
+Analytics.K = { NEUTRAL = NEUTRAL, COIN_H = COIN_H, MONEY_BARS = { valueW = 150 } }
 Analytics._fmt = {
   SOURCE_COLOR = SOURCE_CATEGORY_COLOR, BOUND_LABEL = BOUND_LABEL, BOUND_COLOR = BOUND_COLOR,
   BOUND_ORDER = BOUND_ORDER, WEEKDAY = WEEKDAY, starMarkup = starMarkup,

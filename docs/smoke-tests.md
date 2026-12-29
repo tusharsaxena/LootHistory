@@ -29,7 +29,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 |---|---|---|---|
 | INSTALL-1 to 9 | [Install and upgrade](#install-and-upgrade) | both | Clean load, TOC order, the SavedVariables shape, the upgrade migrations |
 | SLASH-1 to 12 | [Slash commands](#slash-commands) | both | Bare `/lh`, help, `list`/`get`/`set`/`reset`/`resetall`, input refusals, `version`, `/lh skin`, the lock pair (SLASH-11) and the `history` verb (SLASH-12, #50 F69) |
-| PANEL-1 to 34 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
+| PANEL-1 to 35 | [Settings panel](#settings-panel) | both | Landing page, the General strip, Master controls, reset and purge dialogs, panel chrome, AH price, the item 020 layout, the Skin tab, the AH price table on the skin, the panel's own controls and the Scope, the Font outline, the media pickers, the notes' row gap, the Window tab with Tool window scale, a composed row's default in its tooltip |
 | PROFILE-1 to 13 | [Profiles](#profiles) | both | The Profiles page, what a profile holds, `/lh profile` |
 | STATE-1 to 23 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Enable/disable, General visibility, Lock frame, test mode, the test-mode strip and no title badge beside it, the three independent locks and Lock frame as lock all (STATE-19 to 21, #50 F67), the four test-mode parts and Test mode as test all (STATE-22 and 23, #50 F68, F69) |
 | TM-1 to 7 | [Enabled state, lock and test mode](#enabled-state-lock-and-test-mode) | both | Test mode's Holdings and Timeline sample, its History row tooltips, its sample characters, every one of them the library's, and the samples' hovers, currency and gold rows and zones (TM-5), the 2026-12-13 batch's features in test mode: the sessions list's groups, Fish caught, the Kills tab's states and the Holdings tab's columns and prices (TM-6), the Gold pages on the sample (TM-7) |
@@ -41,7 +41,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | HIST-1 to 82 | [History window](#history-window) | both | Window, table, dropdowns, saved views, character scope, row actions, marks, export, the one-line filter bar, per-tab views, frame layering (row menu, window and modal stacking), the window chrome and the table on the skin, the mode strip under the title bar, the library footer, the title-bar marks and where the window's tooltips open, the lock on four surfaces, the full-name hover on cut-off character names, the export modal as a companion (the close alone), the Character menu's selected rows gold in every skin, one Insights tab with Insights: History and Insights: Farm under it (HIST-80, #60; HIST-61 before it, #54), the fold to the title bar: the minimize mark, the saved size and place, the profile, the mode badge (HIST-62 to HIST-64, MIN-LH), the grip hidden while locked (HIST-67, R8B-GRIP), Holdings opening on Character: All (HIST-68, R9-LH1), the footer's right line closing up while the grip is hidden (HIST-69, R9-LH2), the title bars reading the bare name (HIST-70, WT-LH), a large history's first open, switches, Insights loading, live loot, Holdings scroll, test mode and login work (HIST-71 to HIST-77, PL-R-LootHistory), the Search box's clear mark (HIST-78) |
 | FB-1 | [History window](#history-window) | both | The filter bar fills the window and scales with it |
 | AC-1 | [History window](#history-window) | both | The Search autocomplete on History, Insights, Timeline and Holdings |
-| INS-1 to 30 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
+| INS-1 to 31 | [Insights](#insights) | both | Filter scope, KPI cards, chart order, colors, legends, tooltips, the currency block, Insights on the skin |
 | FILT-1 to 25 | [Filter lists](#filter-lists) | both | Blacklist, whitelist and currency lists: gate, add box, suggestions, grid, refresh |
 | LAUNCH-1 to 17 | [Launcher](#launcher) | both | Minimap button and broker row: art, tooltip, clicks, menu, visibility; the Show window key binding, its own Keybindings section and the General page's Keybindings tab |
 | DIAG-1 to 34 | [Debug console and diagnostics](#debug-console-and-diagnostics) | both | Console window and logging, resizing, tag coverage, the diagnostics report and the logging it turns on, the console's Diagnostics link, the library's own `[Cmd]` and `[Lifecycle]` lines, state lines held for `debug on` |
@@ -53,7 +53,7 @@ each with its safe default, are [`forever-probes.md`](forever-probes.md).
 | TIP-1 to 32 | [Holdings tooltip](#holdings-tooltip) | both | The holdings block on item and currency tooltips and its Tooltip page (#34b): holders, class colors, container icons and counts, the layouts, the segment editor and icon picker, each row's Choose icon…, clear mark and glyph color (TIP-21, F22), the separator and header size, the Total rule, currencies, live counts at a banker, the stale age, the Tooltip page's General and Containers rows, off with the ledger or the addon, every tooltip once and never on a comparison tooltip, the bank count after a reload (TIP-9, Retail), the Open in Loot History binding and its hint line (TIP-10, TIP-11), test mode's placeholder tooltip (TIP-20, F13), the block on LibKa0s-TooltipBlock-1.0 (TIP-23, TIP-24, TB-LH), each row's chooser as the library's O.IconChooser (TIP-25, IC-LH), and the placeholder showing each setting's effect (TIP-26), and Ctrl-Alt-L firing at last, an old stored chord repaired (TIP-27, SF 2026-12-10), the sample "you" on the placeholder (TIP-28), the binding opening exactly the item, not every name containing it (TIP-29, #55) |
 | API-1 to 3 | [Holdings tooltip](#holdings-tooltip) | both | `LootHistory.API.v1`: counts that match the tooltip, the `HoldingsChanged` callback, the empty answers while disabled |
 | TL-1 to 19 | [Timeline](#timeline) | both | The Timeline tab: lines, line cap, hover, picker, ranges, dashed partial and marker, Warband and colors, per-tab filter graying, Show in Timeline, Forget this character, rollup retention, load, the WoW API facts to verify, the line toggles, the strip tooltips, smoother lines, the legend tooltip and spacing, the Timeline on the skin and where its tooltips open |
-| GOLD-1 to 14 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
+| GOLD-1 to 16 | [Gold](#gold) | both | Gold: money as coins, the Gold tab, gold insights, the gold broker |
 | TOAST-1 to 43 | [Loot toasts](#loot-toasts) | both | The toast feeds (#38): a gain at its slot, every kind on each client, read before the capture filters, merge and pulse, the nine slots and the nudge, unlock and drag, pin on hover, combat hold, click-through and lock, the clicks, the detail lines, upgrades, highlights and sounds, every style override and Reset style to skin under three skins, motion, hiding Blizzard's alerts, test mode, the feed acts, the simulator's SIM-tagged toasts, disabled, no Feed major, Retail skill-ups on an expansion line, the level-ups, the Countdown tab (TOAST-24, F25), the Layout editor (TOAST-25, F20, round 2's F33 to F37), the Style tab's Icon group (TOAST-26, #43's F47), the corner count (TOAST-27, F45), the Layout tab's Icon picker and bare preview (TOAST-28, F46, F49) Price in its own slot with the split default (TOAST-29, #45 F54), the toasts above the windows (TOAST-30, #45 F57), three slot rows with the old bottom row migrated (TOAST-31, #51 F81) each type's elements after the review (TOAST-32, #51 F82) and the element changes of #52 (TOAST-33, F88-F93), the element editor (TOAST-34, F84, F85, F88), the slot string (TOAST-35, F86) and worded pieces with no value, Text elements and a narrow toast (TOAST-36, F87), the thinner, softer glow (TOAST-37), the edge state (TOAST-38), the TEST and SIM tags in each toast's own title with no feed strip (TOAST-39), the item's own icon on item and appearance toasts and **Use the item's icon** (TOAST-40, #57), the edge state's no-icon look (TOAST-41) |
 | SKIN-1 to 56 | [Skins](#skins) | both | The skinning run's checks (CT-01's SK rows): Ka0s Default unchanged but for its face and bar texture, the Skin tab, each skin live, other addons stock, WoW Forever and High Contrast, fonts, the tool windows, EllesmereUI on and off and the reload, copy to every addon, profiles, combat, the minimap button, tooltips and popups, the AH table, other Ka0s addons unchanged; the font and texture overrides and the first-run skin picker (LibKa0s#63, #64), and the picker's preview, Apply, Apply to all, one window across Ka0s addons and combat (LibKa0s PK-02), a queued picker in combat, every skin's bar texture; the v1.82.0 faces' width parity with the outline on, text outlined from the skin with no font setting of its own, no box where a character should be, no line under any window title, the round 4 third re-cut unchanged here, the round 5 re-cut, every header on the title band, the round 6 re-cut, the picker's test-mode preview, the ledger reset prompt's headings and an open row menu following a switch |
 | PRESET-1 to 15 | [Toast presets](#toast-presets) | both | The first-run toast preset picker (#46 F62): offered first on a new profile, the preview and Not now, the first-run Apply, never on an upgrade, `/lh toast preset` on demand with its confirm, combat, the gear, the stand-down and a profile switch; then the apply surfaces (F63): `/lh toast preset <name>` and its alias, the Toasts page's Presets tab (#47) with its preview and every route that restores it, each preset's feeds, the presets on WoW Forever, and a preset replacing each feed whole, look and layouts included (#50 F76), and each preset's own toast layouts (PRESET-14, #51 F83) |
@@ -539,6 +539,11 @@ library composes: General → Master controls → **Master scale**, Toasts → S
 Window → **Fade-in duration**. Each tooltip gives the default once ("Default: 1.", "Default: 13." and
 "Default: 0.2 seconds."). Hover Toasts → Style → an icon border row: its default stands before "Needs Show icon."
 Fail: no default, the default twice, or a Lua error. Result: pass (owner-marked 2026-12-29)
+
+**PANEL-35. Tool window scale names this addon's windows (R2-LH, LibKa0s#179).** Client: both. `/lh config` → General →
+**Window** → hover **Tool window scale**. **Expected:** "Scales this addon's debug console, copy, export, simulator,
+performance, icon and skin picker windows. Separate from Master scale.", then its default, 1. **Fail:** another window, one
+of the seven missing, or no line on Master scale. Result:
 
 ## Profiles
 
@@ -1904,6 +1909,13 @@ with the three buttons; five cards, then where gold comes from and goes, profit 
 **When you earn gold**, all with coin icons; Today hides the weekday chart; moving gold to an alt changes nothing. The
 Gold tab's own period does not change. Result: pass (owner-marked 2026-12-29)
 
+**INS-31. A large sum on a money bar is not cut (R2-LH, LibKa0s#178).** Client: both. **Insights > History** on a range
+with a lot of vendor value (or `/lh test`), then read **Value By Source**, its **× Character** chart and **Gains Vs Losses
+By Character**; then **Insights > Gold** on All time. **Expected:** every amount shows its gold, silver and copper with
+their coins on one line, also past 10,000 gold; the bars start and end level, and the legend stands under them. The
+count charts (Loot By Source, By Quality) look as before. Repeat at the window's smallest size. **Fail:** an amount cut
+with "…", wrapped, or drawn over a bar. Result:
+
 ## Filter lists
 
 Filtering is point-in-time: a list changes what happens to future loot and never touches stored rows.
@@ -3143,15 +3155,27 @@ charts it with coins; Holdings lists gold and its menu still says **Show in Time
 chart. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-11. The gold broker.** Client: both, with a broker display installed. Add **Loot History: Gold** to it.
-**Expected:** a coin and the account total, which follows a loot or a repair; no second minimap button. With Gold broker
-text on This character and session and gold gained this session, `/reload`: the session's change is back a few
-seconds later.
+**Expected:** on a profile that never picked a Gold broker text, a coin, this character's gold and, once it moved, the
+session's change (green `+`, red `-`); both follow a loot or a repair; no second minimap button. A profile that picked **This
+character** or **This character and session** keeps it. **Account total** picked before this update was the default then
+and was never saved, so it shows the new default until it is picked once more; that pick then survives a `/reload`. With gold gained this session, `/reload`: the session's change is back a few seconds later.
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
-Off and a click says how to enable it. Result: pass (owner-marked 2026-12-29)
+Off and a click says how to enable it. Result:
 
-**GOLD-12. Its tooltip.** Client: both. Hover it. **Expected:** characters by gold, the Warband bank on Retail
-only, the total, then eight periods for this character and eight for all, with coin icons. Mail gold to an
-alt: a line for mail on its way appears and the total does not drop. Hovering does not stutter. Result: pass (owner-marked 2026-12-29)
+**GOLD-12. Its hover window.** Client: both, on an EllesmereUI data bar and, if installed, another broker display. Hover
+it. **Expected:** a window in your Ka0s skin, above the bar or below it when the bar is at the top: the total, then
+three sections with a header and a clear gap between them. **Characters**: a bar for each character in its class color, the one you are on first and the others by gold (fifteen at most, then
+"+N more"). An Alliance or Horde badge stands before each name, and a name with no known faction still lines up. Gold
+in the mail between your characters has a line of its own. **Gold, last 30 days**: a gold line, filled under it, from **30 days ago** (or the day
+your record began) to **Today**, with no axis numbers and nothing drawn outside its box. **Change, everyone**:
+eight periods with a bar and a green up or red down arrow, a dash for no change. Move off the bar: it closes. Move
+fast between two bar items: no window stays behind. Hovering does not stutter. Switch the skin and hover again: the colors
+follow. **Fail:** two tooltips at once, text over a bar, cut-off amounts, a stray line outside the chart, or a green square. Result:
+
+**GOLD-16. The Warband bank in the hover window.** Client: Retail. Hover the gold broker, then move some gold into the
+Warband bank and hover again. **Expected:** **Warband bank** has its own bar after your characters, and that gold is in the
+total. After the move its bar is longer and yours shorter, the total and the line's right end stay the same, and **Change,
+everyone** does not count the move. On WoW Forever there is no such line. Result:
 
 **GOLD-13. Gold settings, verb, menu and key.** Client: both. Change both settings on the Gold
 settings page; type `/lh gold`, `/lh gold` again, `/lh gold history`; right-click the minimap button; bind **Toggle
@@ -6137,6 +6161,9 @@ how the switch ships, words only, so their passes stand.
 The gold feedback (the owner, 2026-12-29), awaiting the owner, on both clients: GOLD-14, new. GOLD-11, GOLD-13,
 PANEL-5, FARM-28 and FARM-33 say where the settings are and the mark's color with no session, words only,
 so their passes stand; GOLD-14 checks the new state.
+
+The re-vendor of LibKa0s v1.149.0 (R2-LH, Ka0sAddonsCommonTasks `docs/2026-12-29-ISSUE_BATCH_2/`), awaiting the
+owner, new, on both clients: PANEL-35 and INS-31.
 
 ## Release load check
 

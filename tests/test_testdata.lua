@@ -804,7 +804,7 @@ test("Test mode: the gold pages draw the sample, and the broker and the saved re
     local real = NS.Util.DeepCopy(g.goldDaily)
     local texts, object = {}, NS.GoldBroker.object
     NS.GoldBroker.object = setmetatable({}, { __newindex = function(_, _, v) texts[#texts + 1] = v end })
-    local before = NS.GoldBroker.Text("account", GM.Real())
+    local before = NS.GoldBroker.Text("charSession", GM.Real())
     local ok, err = pcall(function()
       NS.BrowserTable:SetTestMode(true)
       assertTrue(NS.State.testGold ~= nil, "test mode published no gold")
@@ -814,7 +814,7 @@ test("Test mode: the gold pages draw the sample, and the broker and the saved re
       end
       assertEqual(GM.Live():Balance(), goldModel(T.mocks.time()):Balance(), "the page reads the sample")
       assertTrue(#NS.GoldInsights.lists >= 4, "Insights: Gold has its lists")
-      assertEqual(NS.GoldBroker.Text("account", GM.Real()), before, "the broker's gold")
+      assertEqual(NS.GoldBroker.Text("charSession", GM.Real()), before, "the broker's gold")
       for _, t in ipairs(texts) do assertTrue(t == before or t == "Off", "the broker read " .. t) end
       NS.BrowserTable:SetTestMode(false)
       assertEqual(NS.State.testGold, nil)

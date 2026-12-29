@@ -14,6 +14,13 @@ local WARBAND = NS.Constants.FEATURE.warbandBank
 
 local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
+-- A period's change as the tooltip draws it: the arrow in the skin's color, then the amount in it.
+local function arrowed(token, name, fallback, copper)
+  return NS.IconMarkup(name, fallback, 10, NS.SkinColor(token)) .. " " .. NS.SkinEscape(token) .. coins(copper) .. "|r"
+end
+local function up(copper) return arrowed("sem.goodAlt", "arrow-up", "Interface\\Buttons\\Arrow-Up-Up", copper) end
+local function down(copper) return arrowed("sem.badAlt", "arrow-down", "Interface\\Buttons\\Arrow-Down-Up", copper) end
+
 -- An object that counts what is written to it, as LibDataBroker's attribute proxy sees every write.
 local function countingLdb()
   local ldb = { writes = {} }
@@ -27,13 +34,15 @@ local function countingLdb()
   return ldb
 end
 
--- `fn(object, ldb)` as Alpha over the fixture, enabled on a fresh object; everything put back after.
+-- `fn(object, ldb)` as Alpha over the fixture, enabled on a fresh object, the text on Account total (the
+-- fixture's one round figure); everything put back after.
 local function withBroker(fn, over)
   local s, key, real = NS.db.profile.settings, NS.Util.PlayerKey, GM.Real
   local saved = { s.trackLedger, s.recordGold, s.gold, GB.object, GB.__ev }
   local ldb, model = countingLdb(), GM.New(F.src(over))
   GM.Real = function() return model end
   NS.Util.PlayerKey = function() return A end
+  s.gold = { text = "account", weekStart = "reset" }
   GB.object, GB.__ev = GB.Create(ldb), nil
   local ok, err = pcall(function() GB:Enable(); fn(GB.object, ldb, model) end)
   GB:Disable()
@@ -105,6 +114,20 @@ test("gold broker: a session's loss is red, and no change shows the gold alone",
   end, { session = src.session })
   src.session.start[A] = 420 * G
   withBroker(function(_, _, m) assertEqual(GB.Text("charSession", m), coins(420 * G)) end, { session = src.session })
+end)
+
+test("gold broker: with nothing picked the text is this character and the session, and a pick is kept", function()
+  -- LH-DEF. red under: the account's total as the default, in the profile or in the broker's own fallback.
+  assertEqual(NS.defaults.profile.settings.gold.text, "charSession")
+  withBroker(function(obj, _, m)
+    local s = NS.db.profile.settings
+    s.gold = nil
+    GB:Refresh()
+    assertEqual(obj.text, GB.Text("charSession", m))
+    s.gold = { text = "account" }
+    GB:Refresh()
+    assertEqual(obj.text, coins(590 * G))
+  end)
 end)
 
 test("gold broker: a refresh with the same figures writes nothing", function()
@@ -193,15 +216,17 @@ test("gold broker tooltip: characters by gold, the bank, the mail, the total, th
     local lines = GB.Lines(m)
     assertEqual(lines[1].head, "Loot History: Gold")
     assertEqual(lines[2][1], GT.HolderLabel(A)); assertEqual(lines[2][2], coins(420 * G))
-    assertEqual(lines[3][1], GT.HolderLabel(B_)); assertEqual(lines[3][2], coins(80 * G))
+    assertTrue(lines[3].rule, "a separator under the current character")
+    assertEqual(lines[4][1], GT.HolderLabel(B_)); assertEqual(lines[4][2], coins(80 * G))
+    assertTrue(lines[5].rule, "and one over the totals")
     assertEqual((right(lines, "Warband bank")), WARBAND and coins(80 * G) or nil)
     assertEqual((right(lines, "Mail on its way to your characters")), coins(10 * G))
     assertEqual((right(lines, "Total")), coins(590 * G))
     local mine, all = headAt(lines, GT.HolderLabel(A)), headAt(lines, "All characters")
     assertTrue(mine ~= nil and all ~= nil and mine < all)
-    assertEqual(lines[mine + 1][1], "Session"); assertEqual(plain(lines[mine + 1][2]), "+" .. coins(30 * G))
-    assertEqual(lines[mine + 8][1], "This year, since 6 Oct"); assertEqual(plain(lines[mine + 8][2]), "+" .. coins(380 * G))
-    assertEqual(lines[all + 8][1], "This year, since 6 Oct"); assertEqual(plain(lines[all + 8][2]), "+" .. coins(410 * G))
+    assertEqual(lines[mine + 1][1], "Session"); assertEqual(lines[mine + 1][2], up(30 * G))
+    assertEqual(lines[mine + 8][1], "This year, since 6 Oct"); assertEqual(lines[mine + 8][2], up(380 * G))
+    assertEqual(lines[all + 8][1], "This year, since 6 Oct"); assertEqual(lines[all + 8][2], up(410 * G))
     assertEqual(lines[mine + 9].note, "Not counted: " .. coins(60 * G) .. " moved to your other characters")
     assertEqual(lines[#lines - 1].note, "Left-click: open the Gold tab")
     assertEqual(lines[#lines].note, "Right-click: gold settings")
@@ -222,15 +247,100 @@ test("gold broker tooltip: gold moved to the Warband bank alone is named so; non
   end, { gold = {} })
 end)
 
-test("gold broker tooltip: seventeen characters are fifteen lines and '+2 more'", function()
-  local holdings = {}
-  for i = 1, 17 do holdings[T.nameKey("Alt" .. i)] = { money = i * G, meta = {} } end
+test("gold broker tooltip: seventeen characters are fifteen lines and '+2 more', the current one first", function()
+  -- LH-TIP. red under: the current character left to its place by gold, which here is past the fifteenth.
+  local holdings = { [A] = { money = 1, meta = {} } }
+  for i = 1, 16 do holdings[T.nameKey("Alt" .. i)] = { money = i * G, meta = {} } end
   withBroker(function(_, _, m)
     local lines, n = GB.Lines(m), 0
-    while lines[n + 2][1] do n = n + 1 end
-    assertEqual(n, 15); assertEqual(lines[n + 2].note, "+2 more")
+    assertEqual(lines[2][1], GT.HolderLabel(A)); assertEqual(lines[2][2], coins(1))
+    assertTrue(lines[3].rule)
+    assertEqual(lines[4][1], GT.HolderLabel(T.nameKey("Alt16")), "then the richest")
+    while lines[n + 4][1] do
+      assertTrue(lines[n + 4][1] ~= GT.HolderLabel(A), "the current character is listed once")
+      n = n + 1
+    end
+    assertEqual(n, 14); assertEqual(lines[n + 4].note, "+2 more"); assertTrue(lines[n + 5].rule)
     assertEqual((right(lines, "Mail on its way to your characters")), nil, "no mail, no line")
   end, { holdings = holdings, daily = {}, gold = {} })
+end)
+
+test("gold broker tooltip: a character alone has one separator, over the totals", function()
+  withBroker(function(_, _, m)
+    local lines, rules = GB.Lines(m), 0
+    for _, l in ipairs(lines) do if l.rule then rules = rules + 1 end end
+    assertEqual(rules, 1); assertTrue(lines[3].rule)
+  end, { holdings = { [A] = { money = G, meta = {} } }, daily = {}, gold = {} })
+end)
+
+test("gold broker tooltip: a faction icon before the name, and its room kept without one", function()
+  -- red under: no icon, one for Neutral or an unknown faction, or a name out of line with the others.
+  local FI = NS.Compat.FactionIcon
+  local src = F.src()
+  src.holdings[A].meta.faction, src.holdings[B_].meta.faction = "Horde", "Neutral"
+  withBroker(function(obj, _, m)
+    local lines = GB.Lines(m)
+    assertEqual(lines[2].icon, FI("Horde")); assertEqual(lines[4].icon, FI(nil))
+    assertTrue(FI("Horde") ~= FI("Alliance") and FI("Horde") ~= FI(nil))
+    for _, l in ipairs(lines) do assertTrue(l.icon == nil or l[1] ~= "Total", "characters only") end
+    local tt = tooltip()
+    obj.OnTooltipShow(tt)
+    assertEqual(tt.lines[2], FI("Horde") .. " " .. GT.HolderLabel(A) .. " = " .. plain(coins(420 * G)))
+    assertEqual(tt.lines[4], FI(nil) .. " " .. GT.HolderLabel(B_) .. " = " .. plain(coins(80 * G)))
+  end, { holdings = src.holdings })
+end)
+
+test("gold broker tooltip: a gain is a green up arrow, a loss a red down arrow, nothing is neither", function()
+  -- red under: a sign beside the arrow, a color typed instead of the skin's, or a mark on a zero.
+  local src = F.src()
+  src.session.start[A] = 450 * G; src.session.r = {}
+  withBroker(function(_, _, m)
+    local lines = GB.Lines(m)
+    local mine = headAt(lines, GT.HolderLabel(A))
+    assertEqual(lines[mine + 1][2], down(30 * G))
+    assertEqual(lines[mine + 8][2], up(380 * G))
+    assertFalse(lines[mine + 1][2]:find("-" .. coins(30 * G), 1, true) ~= nil, "the arrow stands for the sign")
+  end, { session = src.session })
+  src.session.start[A] = 420 * G
+  withBroker(function(_, _, m)
+    local lines = GB.Lines(m)
+    assertEqual(lines[headAt(lines, GT.HolderLabel(A)) + 1][2], "\226\128\148")
+  end, { session = src.session })
+end)
+
+test("gold broker tooltip: the separators are the skin's hairline on their own lines, gone with the tooltip", function()
+  local h = dofile("tests/mock_tooltip_data.lua").install(T.mocks)
+  local ok, err = pcall(withBroker, function(obj, _, m)
+    local tip = h.tooltip("GameTooltip")
+    obj.OnTooltipShow(tip)
+    local want = 0
+    for _, l in ipairs(GB.Lines(m)) do if l.rule then want = want + 1 end end
+    assertEqual(GB.block:Rules(tip), want)
+    local tex = GB.block:RuleAt(tip, 3)
+    assertTrue(tex ~= nil and tex:IsShown(), "under the current character")
+    assertEqual(tip.__lines[3].text, " ")
+    assertEqual(tex.__vertex[1], (NS.Skin.Color(NS.Constants.TIP_RULE_TOKEN)))
+    tip:ClearLines()
+    for _ = 1, 5 do if T.mocks.__fireTimers() == 0 then break end end
+    assertEqual(GB.block:Rules(tip), 0); assertFalse(tex:IsShown())
+  end)
+  h.uninstall()
+  if not ok then error(err, 0) end
+end)
+
+test("gold broker tooltip: standing down takes the separators off a tooltip still shown", function()
+  -- red under: GB:Disable without its ReleaseAll. The tooltip is not cleared here, so nothing else hides them.
+  local h = dofile("tests/mock_tooltip_data.lua").install(T.mocks)
+  local ok, err = pcall(withBroker, function(obj)
+    local tip = h.tooltip("GameTooltip")
+    obj.OnTooltipShow(tip)
+    local tex = GB.block:RuleAt(tip, 3)
+    assertTrue(tex ~= nil and tex:IsShown(), "drawn first")
+    GB:Disable()
+    assertEqual(GB.block:Rules(tip), 0); assertFalse(tex:IsShown())
+  end)
+  h.uninstall()
+  if not ok then error(err, 0) end
 end)
 
 test("gold broker tooltip: it draws every line", function()
@@ -239,7 +349,7 @@ test("gold broker tooltip: it draws every line", function()
     obj.OnTooltipShow(tt)
     local text = table.concat(tt.lines, "\n")
     for _, l in ipairs(GB.Lines(m)) do
-      local want = l.head or l.note or (l[1] .. " = " .. plain(l[2]))
+      local want = l.rule and " " or l.head or l.note or ((l.icon and l.icon .. " " or "") .. l[1] .. " = " .. plain(l[2]))
       assertTrue(text:find(want, 1, true) ~= nil, want)
     end
   end)

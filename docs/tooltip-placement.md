@@ -39,6 +39,8 @@ this addon's code:
   (`settings/PanelTooltip.lua`) sits on one too but does not copy them: its hovers go through
   `Compat.ShowTextTooltip` and `Compat.HideTooltipFor(owner)`, so the guard keeps `ANCHOR_RIGHT` to
   `settings/PanelAuction.lua` alone.
+- **The gold broker's hover window** (`modules/GoldTip.lua`): not GameTooltip but a frame of ours, placed by the
+  same `Tip.PlaceOr` as a chrome element: centered above the display's button, below it with no room above.
 - **The minimap button and the broker row** (`core/LauncherSetup.lua` fills one line): the launcher
   library places the minimap tooltip (`PlaceLauncher`, Launcher minor 11, launcher-§7), and a broker
   display places its own.

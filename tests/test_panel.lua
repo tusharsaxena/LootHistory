@@ -489,7 +489,7 @@ test("Gold page: one tab draws the broker text and the week, and its Defaults re
   local rowHeight = NS.Schema:Get("settings.rowHeight")
   NS.Schema:Set("settings.rowHeight", rowHeight + 1)
   NS.GoldPage.ctx.panel.defaultsOnClick()
-  assertEqual(NS.Schema:Get("settings.gold.text"), "account")
+  assertEqual(NS.Schema:Get("settings.gold.text"), "charSession")
   assertEqual(NS.Schema:Get("settings.gold.weekStart"), "reset")
   assertEqual(NS.Schema:Get("settings.rowHeight"), rowHeight + 1, "a General row is left alone")
   NS.Schema:Set("settings.rowHeight", rowHeight)

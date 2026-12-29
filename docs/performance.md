@@ -158,8 +158,8 @@ while gold comes in does. Offline, Retail and WoW Forever, 2026-12-29. The ms ar
 | `tabAgainGoldIncome` | 7-8 | 1,598,831 | 330 | 0 |
 | `tabAgainGoldHistory` | 6-7 | 1,513,971 | 234 | 0 |
 | `tabAgainGoldInsights` | 8-10 | 1,922,255 | 529 | 0 |
-| `goldTooltip`, sixteen periods and every character | 8-10 | 1,508,341 | 510 | 0 |
-| `goldBrokerRefresh`, a model and the text | 3-5 | 1,339,251 | 6 | 0 |
+| `goldTooltip`, sixteen periods and every character | 8-10 | 1,512,986 | 536 | 0 |
+| `goldBrokerRefresh`, a model and the text | 3-5 | 1,337,249 | 9 | 0 |
 | `farmAutoStart200`, an automatic farm session started with 200 events held (held to 5 ms) | 2-3 | 232,583 | 83 | 9 |
 
 The model alone is under 6 ms, so none is built ahead in the idle warm-up. What keeps Summary's draw inside its frame

@@ -28,6 +28,10 @@
 -- item C.TIER_TOKENS lists (lib.TierTokens, the words from host.L). A use spell whose text has not
 -- loaded leaves its id in `useSpellLoading`, and Request waits for it as for an item; SPELL_TEXT_UPDATE
 -- re-reads a cached item still waiting on it. A concrete token slot becomes the facts' equipLoc.
+-- A class line alone does not make a token of a Quest class item that can be traded (minor 3): on WoW
+-- Forever some of those (idols, class books) are for a few classes and make no gear. One that binds
+-- on pickup, that the table lists or whose Use text makes a piece for your class is still a token, and
+-- one whose Use text has not loaded is taken for one until it has, or never does.
 --
 -- CATEGORIES. `rawEquipLoc` is the client's own equipLoc; the appearance is read from it. Last,
 -- lib.Collect.Read fills `category` and `collect`; a collection change re-reads them on every
@@ -51,8 +55,9 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.C or not lib.TierTokens then return end
 
-local FACTS_MINOR = 2
+local FACTS_MINOR = 3
 -- Minor 2 (LK-26, DropWatcher#26): host.questItems reaches Collect.Read.
+-- Minor 3 (LK-27, DropWatcher#27): a tradeable quest item is no tier token for its class line alone.
 local ORDER = 70   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's item facts and link reads, the cache per
 -- instance.
@@ -254,12 +259,23 @@ local function readUseText(v, facts)
   if notGear(v, facts) then facts.useText, facts.useSpellLoading = v.R.ItemUseText(facts.link) end
 end
 
+-- The bind types an item can still be traded under (Enum.ItemBind): none, on equip, on use. The quest
+-- bind (4) is not one: like bind on pickup, it binds when you take the item.
+local TRADEABLE_BIND = { [0] = true, [2] = true, [3] = true }
+
+--- Whether a class line says nothing about `facts` being a tier token (see TIER TOKENS above).
+local function isClassQuestItem(facts, L)
+  return facts.classID == C.ITEM_CLASS.QUEST and TRADEABLE_BIND[facts.bindType] == true
+    and not facts.useSpellLoading and not lib.TierTokens.UseNamesClass(facts.useText, L)
+end
+
 local function readClasses(v, facts)
   local TT, L = lib.TierTokens, v.host.L
   facts.classes = v.R.ItemClassRestriction(facts.link)
   local listed, token = TT.Listed(facts.itemID), notGear(v, facts)
   facts.tokenUsers = (token or listed) and TT.Users(facts, L) or nil
-  facts.isTierToken = (token and (facts.classes ~= nil or facts.tokenUsers ~= nil)) or listed
+  local named = facts.classes ~= nil and not isClassQuestItem(facts, L)
+  facts.isTierToken = (token and (named or facts.tokenUsers ~= nil)) or listed
 end
 
 local function readTokenSlot(v, facts)
@@ -312,6 +328,17 @@ local function readCollect(v, facts)
   if lib.Collect then lib.Collect.Read(facts, v.R, collectOpts(v)) end
 end
 
+local function judgeToken(v, facts)
+  readClasses(v, facts)
+  readTokenSlot(v, facts)
+  readCollect(v, facts)
+end
+
+local function rereadToken(v, facts)
+  readUseText(v, facts)
+  judgeToken(v, facts)
+end
+
 --- The facts of a link read from the client now, uncached; nil while the client has not cached the
 --- item, or for a link that names no item.
 --- @param link string
@@ -333,18 +360,8 @@ function methods:ReadFacts(link)
   }
   readSpecs(R, facts)
   readBinds(R, facts)
-  readUseText(self, facts)
-  readClasses(self, facts)
-  readTokenSlot(self, facts)
-  readCollect(self, facts)
+  rereadToken(self, facts)
   return facts
-end
-
-local function rereadToken(v, facts)
-  readUseText(v, facts)
-  readClasses(v, facts)
-  readTokenSlot(v, facts)
-  readCollect(v, facts)
 end
 
 local function spellLoading(v, facts)
@@ -417,7 +434,10 @@ local function onLoaded(v, link, job)
   if facts and not spellLoading(v, facts) then return finish(v, link, job, facts) end
   if job.tries < IF.MAX_LOAD_TRIES then return attempt(v, link, job) end
   v:Debug(TAG, "item facts: gave up on item %s after %d loads", job.itemID, job.tries)
-  if facts then facts.useSpellLoading = nil end
+  if facts and facts.useSpellLoading then
+    facts.useSpellLoading = nil
+    judgeToken(v, facts)
+  end
   finish(v, link, job, facts)
 end
 

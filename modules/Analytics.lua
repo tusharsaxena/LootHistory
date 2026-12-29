@@ -494,10 +494,10 @@ local function layoutValueSources(self, stats, y, w, pad)
         color = SOURCE_COLOR[e.src] or NEUTRAL, frac = e.v / vMax, value = money(e.v) }
     end
   end
-  y = self.charts:renderBarSection(P.vsource, H.vsource, rows, y, w, pad, P.vsourceleg)
+  y = self.charts:renderBarSection(P.vsource, H.vsource, rows, y, w, pad, P.vsourceleg, Analytics.K.MONEY_BARS)
 
   return self:renderCharCompanion("chvsource", "chvsourceleg", H.charValueSource, stats.charValueBySource,
-    vsrcOrder, srcColor, srcLabel, moneyText, y, w, pad)
+    vsrcOrder, srcColor, srcLabel, moneyText, y, w, pad, Analytics.K.MONEY_BARS)
 end
 
 -- Quality distribution — bars in quality order, length relative to the biggest bucket — and its

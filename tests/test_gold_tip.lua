@@ -1,0 +1,210 @@
+local T = _G.LH_TEST
+local NS = T.NS
+local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
+
+-- The gold broker's hover window (the owner's board D, 2026-12-30; modules/GoldTip.lua): what GP.View works
+-- out over the shared fixture, and the frame a display's OnEnter opens.
+
+local F = dofile("tests/gold_support.lua")
+local A, B_, W, G = F.A, F.B, F.W, F.G
+local GP, GB, GM, GT = NS.GoldTip, NS.GoldBroker, NS.GoldModel, NS.GoldTab
+local coins = NS.Compat.CoinMarkup
+local FEATURE = NS.Constants.FEATURE
+local installPaint = dofile("tests/_kit/mock_paint.lua")
+
+-- `fn(object, model)` as Alpha over the fixture; everything put back and the window closed after.
+local function withTip(fn, over)
+  local key, real, bank, s = NS.Util.PlayerKey, GM.Real, FEATURE.warbandBank, NS.db.profile.settings
+  local saved = { s.trackLedger, s.recordGold }
+  local model = GM.New(F.src(over))
+  GM.Real = function() return model end
+  NS.Util.PlayerKey = function() return A end
+  s.trackLedger, s.recordGold = true, true
+  local object = GB.Create({ NewDataObject = function(_, _, o) return o end })
+  -- A window of its own under the kit's paint recorder, so a texture is a region and not its frame.
+  local frame, restore = GP.frame, installPaint(T.mocks)
+  GP.frame = nil
+  local ok, err = pcall(fn, object, model)
+  GP:Hide()
+  GP.frame = frame
+  restore()
+  GM.Real, NS.Util.PlayerKey, FEATURE.warbandBank = real, key, bank
+  s.trackLedger, s.recordGold = saved[1], saved[2]
+  if not ok then error(err, 0) end
+end
+
+local function button()
+  local b = T.mocks.CreateFrame("Button", nil, T.mocks.UIParent)
+  b:SetSize(80, 20); b:SetPoint("CENTER")
+  return b
+end
+
+local function change(v, period)
+  for _, c in ipairs(v.changes) do if c.period == period then return c end end
+end
+
+local function near(a, b) assertTrue(math.abs(a - b) < 1e-6, tostring(a) .. " is not " .. tostring(b)) end
+
+test("gold tip: amounts drop the small change", function()
+  assertEqual(GP.Held(3202599), coins(3202500)); assertEqual(GP.Held(35), coins(35)); assertEqual(GP.Held(0), coins(0))
+  assertEqual(GP.Brief(4309432), coins(431 * G), "whole gold from ten")
+  assertEqual(GP.Brief(26976), coins(27000), "whole silver under it"); assertEqual(GP.Brief(42), coins(42))
+end)
+
+test("gold tip: on Retail the Warband bank has its bar after the characters, on WoW Forever no line", function()
+  withTip(function(_, m)
+    FEATURE.warbandBank = true
+    local v = GP.View(m)
+    assertEqual(#v.holders, 3); assertEqual(v.holders[1].holder, A); assertEqual(v.holders[2].holder, B_)
+    local bank = v.holders[3]
+    assertEqual(bank.holder, W); assertEqual(bank.label, "Warband bank"); assertEqual(bank.copper, 80 * G)
+    near(bank.share, 80 / 420); assertEqual(bank.icon, nil)
+    assertEqual(v.total, 590 * G, "the bank and the mail count"); assertEqual(v.mail, 10 * G)
+    FEATURE.warbandBank = false
+    assertEqual(#GP.View(m).holders, 2)
+  end)
+end)
+
+test("gold tip: a bank that holds the most sets every bar's length", function()
+  local src = F.src()
+  src.holdings[W].money = 840 * G
+  withTip(function(_, m)
+    FEATURE.warbandBank = true
+    local v = GP.View(m)
+    near(v.holders[3].share, 1); near(v.holders[1].share, 0.5)
+  end, { holdings = src.holdings })
+end)
+
+test("gold tip: gold put in the Warband bank is no loss for everyone, and the line counts it", function()
+  withTip(function(_, m)
+    local v = GP.View(m)
+    assertEqual(change(v, "yesterday").copper, m:Change("yesterday").profit)
+    local days = v.chart.days
+    assertEqual(days[#days].close, 590 * G, "the line ends on the total")
+    local bank = m:Closes("30d", W)
+    assertEqual(bank[#bank], 80 * G)
+    assertEqual(days[#days - 1].close, (350 + 80 + 80) * G, "yesterday, bank included")
+  end)
+end)
+
+test("gold tip: the bars share one zero, a loss runs left of it", function()
+  local real = GM.New(F.src())
+  local moved = { session = -10, today = 30, yesterday = 0 }
+  withTip(function(_, m)
+    m.Change = function(_, p) return { profit = (moved[p] or 0) * G } end
+    m.Label = real.Label
+    local v = GP.View(m)
+    near(v.zero, 0.25)
+    near(change(v, "session").from, 0); near(change(v, "session").to, 0.25)
+    near(change(v, "today").from, 0.25); near(change(v, "today").to, 1)
+    near(change(v, "yesterday").from, 0.25); near(change(v, "yesterday").to, 0.25)
+  end)
+end)
+
+test("gold tip: the line's left end is 30 days ago, or the day a younger record began", function()
+  withTip(function(_, m)
+    local v = GP.View(m)
+    assertEqual(#v.chart.days, 30); assertEqual(v.first, "30 days ago")
+    assertEqual(v.since, "since 6 Oct")
+  end)
+  withTip(function(_, m)
+    local v = GP.View(m)
+    assertEqual(#v.chart.days, 9); assertEqual(v.first, "20 Dec")
+  end, { daily = { ["2026-12-20"] = { [A] = { g = { c = 5 * G } } } }, gold = {} })
+end)
+
+test("gold tip: with nothing recorded there is no line and no bar, and no error", function()
+  withTip(function(obj, m)
+    local v = GP.View(m)
+    assertEqual(v.chart, nil); assertEqual(v.zero, 0); assertEqual(v.holders[1].share, 0)
+    obj.OnEnter(button())
+    assertTrue(GP:IsShown()); assertFalse(GP.frame.changes[1].fill:IsShown())
+  end, { holdings = {}, daily = {}, gold = {}, session = {} })
+end)
+
+test("gold tip: seventeen characters are fifteen bars and '+2 more'", function()
+  local holdings = { [A] = { money = 1, meta = {} } }
+  for i = 1, 16 do holdings[T.nameKey("Alt" .. i)] = { money = i * G, meta = {} } end
+  withTip(function(_, m)
+    FEATURE.warbandBank = false
+    local v = GP.View(m)
+    assertEqual(#v.holders, 15); assertEqual(v.more, 2)
+    assertEqual(v.holders[1].holder, A); assertEqual(v.holders[2].label, GT.HolderLabel(T.nameKey("Alt16")))
+  end, { holdings = holdings, daily = {}, gold = {} })
+end)
+
+test("gold tip: a display's hover opens it on the button and its leave closes it", function()
+  withTip(function(obj)
+    local one, two = button(), button()
+    obj.OnEnter(one)
+    local f = GP.frame
+    assertTrue(GP:IsShown()); assertEqual(GP.owner, one)
+    assertEqual(f.holdersHead:GetText(), "Characters"); assertEqual(f.chartHead:GetText(), "Gold, last 30 days")
+    assertEqual(f.head:GetText(), "Change, everyone"); assertEqual(f.total:GetText(), coins(590 * G))
+    assertEqual(f.holders[1].value:GetText(), coins(420 * G))
+    assertTrue(f.clip:IsShown()); assertTrue(#f.chart.__madeLines > 1, "the line is drawn")
+    obj.OnEnter(two)
+    assertEqual(GP.frame, f, "one frame, reused")
+    obj.OnLeave(one)
+    assertTrue(GP:IsShown(), "a late leave of the first button leaves the second's window")
+    obj.OnLeave(two)
+    assertFalse(GP:IsShown())
+  end)
+end)
+
+test("gold tip: a second hover makes no new region", function()
+  withTip(function(obj)
+    local b = button()
+    obj.OnEnter(b); obj.OnLeave(b)
+    local lines, holders = #GP.frame.chart.__madeLines, #GP.frame.holders
+    obj.OnEnter(b)
+    assertEqual(#GP.frame.chart.__madeLines, lines); assertEqual(#GP.frame.holders, holders)
+  end)
+end)
+
+test("gold tip: recording off it says why and shows no figure left from before", function()
+  withTip(function(obj)
+    local b = button()
+    obj.OnEnter(b)
+    NS.db.profile.settings.recordGold = false
+    obj.OnEnter(b)
+    local f = GP.frame
+    assertEqual(f.note:GetText(), GT.Off()); assertTrue(f.note:IsShown())
+    assertFalse(f.total:IsShown()); assertFalse(f.clip:IsShown()); assertFalse(f.holders[1].fill:IsShown())
+    assertFalse(f.changes[1].zero:IsShown())
+    assertFalse(f.holdersHead:IsShown()); assertFalse(f.chartHead:IsShown())
+  end)
+end)
+
+test("gold tip: standing the addon down closes it, and a hover then says how to enable", function()
+  local S, said = NS.Schema, NS.Print
+  withTip(function(obj)
+    local before, b = S:Get("settings.enabled"), button()
+    GB:Enable()
+    obj.OnEnter(b)
+    NS.Print = function() end
+    local ok, err = pcall(function()
+      S:Set("settings.enabled", false)
+      assertFalse(GP:IsShown())
+      obj.OnEnter(b)
+      assertEqual(GP.frame.note:GetText(), NS.RefusalLine())
+    end)
+    S:Set("settings.enabled", before)
+    NS.Print = said
+    if not ok then error(err, 0) end
+  end)
+end)
+
+test("gold tip: without the library's chart the rest still draws", function()
+  withTip(function(obj)
+    local frame, chrome = GP.frame, NS.LineChartChrome
+    GP.frame, NS.LineChartChrome = nil, function() return nil end
+    local ok, err = pcall(function()
+      obj.OnEnter(button())
+      assertEqual(GP.frame.chart, nil); assertFalse(GP.frame.chartHead:IsShown()); assertEqual(GP.frame.head:GetText(), "Change, everyone")
+    end)
+    GP:Hide()
+    GP.frame, NS.LineChartChrome = frame, chrome
+    if not ok then error(err, 0) end
+  end)
+end)

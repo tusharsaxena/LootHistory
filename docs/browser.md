@@ -226,8 +226,8 @@ Section titles are Title Case; charts render top-down in this order:
 | Loot By Character | `byChar` (items only, count > 0) | class-colored horizontal bars (first chart) |
 | Loot By Source | `bySource` (items only) | horizontal bars, per-source color + legend |
 | Loot By Character × Source | `charBySource` (items only) | stacked bars (Y = character, segments colored like Loot By Source, order = parent's) + legend |
-| Value By Source | `valueBySource` (items only) | horizontal bars, per-source color, order by value desc + legend |
-| Value By Character × Source | `charValueBySource` (items only) | stacked bars (segment magnitude = vendor value, order = parent's value-desc) + legend |
+| Value By Source | `valueBySource` (items only) | horizontal bars, per-source color, order by value desc + legend; a money value column |
+| Value By Character × Source | `charValueBySource` (items only) | stacked bars (segment magnitude = vendor value, order = parent's value-desc) + legend; a money value column |
 | Loot By Quality | `byQuality` (quality order) | horizontal bars, quality color + legend |
 | Loot By Character × Quality | `charByQuality` | stacked bars (segments quality-colored) + legend |
 | Loot By Item Type | `byType` | horizontal bars, standard-palette color per type (rank = count order) + legend |
@@ -267,7 +267,7 @@ In History, a reputation row's Name cell is painted `sem.info` and its hover is 
 
 These pooled renderers back the sections. All but one are `LibKa0s-Charts-1.0`'s (LibKa0s#66), reached through `self.charts`, the context `Analytics._newCharts` builds in `modules/AnalyticsCharts.lua`:
 
-- **`renderBarSection`** — a header + one horizontal bar per row (fixed label + track/fill + value). The largest bar fills the track and the rest scale relative to it.
+- **`renderBarSection`** — a header + one horizontal bar per row (fixed label + track/fill + value). The largest bar fills the track and the rest scale relative to it. The label and value columns fit the section's own texts, the value one up to the library's 92 px; a section of money passes `Analytics.K.MONEY_BARS` (LibKa0s#178) and may grow to 150, which holds 999,999,999 gold with its silver and copper in every shipped font.
 - **`renderStackedBarSection`** — like `renderBarSection`, but each row is one stacked bar whose segments are pre-computed fractions of a shared max. Backs **Currency by Type × Source**, **Currency by Character × Type**, and all five loot companions, each segment carrying its own hover.
 - **`renderLegend`** — a wrapped row of color-swatch + label chips, drawn below **every** categorical bar chart (single-bar and stacked). Chips start at the bars' left edge, not the text-label column.
 - **`renderCharCompanion`** (`AnalyticsCharts.lua`, this addon's own) — wraps `_buildCharStackRows` + `renderStackedBarSection` + `renderLegend` for the five loot companions (color + label + value formatter per chart).
@@ -275,7 +275,7 @@ These pooled renderers back the sections. All but one are `LibKa0s-Charts-1.0`'s
 - **`renderHeatmap`** (LibKa0s v1.148.0) — a grid of shaded cells with row and axis labels and a legend on the heading's line. `Analytics._weekGrid(spec)` (`AnalyticsCharts.lua`) makes the weekday by hour grid it draws: an empty hour keeps the track color, a busier one goes from green through yellow to red, and a cell, a day or an hour gives its count at the hover.
 - **`renderListPanel`** — a ranked list panel capped at ten rows; item rows are quality-colored with a gold star before epic+ items (`starMarkup`, `AnalyticsFormat.lua`, resolved against a fallback atlas list).
 
-Labels on bar and stacked-bar rows are capped by `Charts.truncate` at 16 glyphs, the `...` among them, and the hover carries the full name with the value (`Charts.tipText`). The hover lines stay `core/Compat.lua`'s, in the `gtip.*` token each widget always used (the host table's `tip`). The cards stay this addon's: they wear the skin's Card, where the library's stat card takes the Panel. The back-to-back ledger bars stay `modules/AnalyticsLedger.lua`'s too.
+Labels on bar and stacked-bar rows are capped by `Charts.truncate` at 16 glyphs, the `...` among them, and the hover carries the full name with the value (`Charts.tipText`). The hover lines stay `core/Compat.lua`'s, in the `gtip.*` token each widget always used (the host table's `tip`). The cards stay this addon's: they wear the skin's Card, where the library's stat card takes the Panel. The back-to-back ledger bars stay `modules/AnalyticsLedger.lua`'s too; their value column is 110 px, and **Gains Vs Losses By Character**, the one that shows money, grows to the same 150 when a sum needs it.
 
 Every renderer draws from a per-section pool in `self.pool` (`Analytics.lua`, `Analytics:BuildCharts`); `LayoutCharts` releases all pools up front, then re-acquires only the widgets it needs, so no chart holds a widget per data point. `Analytics:Layout` (`Analytics.lua`) sets the scroll child height from the final y-cursor. If the range has no records, `HideAllCharts` runs and an empty-state label shows (both dividers hide with it).
 
@@ -423,8 +423,18 @@ The [Timeline](#timeline-tab) still charts gold beside everything else, one line
 losses** or **Record gold**, `GT.Unavailable` puts it in place of the page, and Export says it in chat.
 
 **On a broker bar.** `modules/GoldBroker.lua` is a second LibDataBroker object, `LootHistoryGold`: the
-account's gold as its text, every character and the eight periods in its tooltip, a left click for Summary
-and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do not show on it.
+current character's gold and the session's change as its text (**Gold broker text** picks), a left click for
+Summary and a right click for the Gold settings page. It reads the saved record, so test mode and a simulation do
+not show on it.
+
+Hovering it opens `modules/GoldTip.lua`'s window (the owner's board D, 2026-12-30), on a display that hands its
+button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It has the total, then three sections with
+a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
+bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
+from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
+shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change
+is whole gold from 10 gold on. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
+current character, the others under a separator, the totals and the eight periods, for this character and for all.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
 share one coalesced `GT.RefreshPage`, which redraws the page on screen, its bar and the footer, and does
@@ -453,7 +463,8 @@ between your own characters is in none of them, which the footer says.
   once and keeps the grid until a row, the period or the character changes.
 
 A list that is left out closes the gap: the next one takes its place, two abreast. The bars are this file's
-own, because the library's bar rows keep 92 px for the value and coins with a share need more. The export is
+own, because the library's bar rows have no column for a share; the value column is as wide as the list's
+widest amount. The export is
 one table: Section, Label, Amount and Share, with a row for each card, bar and filled hour.
 
 ## Farm tab

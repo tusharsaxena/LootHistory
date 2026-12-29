@@ -24,7 +24,7 @@ local ROWS = {
     page = SGo.PAGE, group = "General", label = L["Gold broker text"],
     values = { { value = "account", text = L["Account total"] }, { value = "char", text = L["This character"] },
       { value = "charSession", text = L["This character and session"] } },
-    tooltip = L["What the gold display for broker bars shows. Default: Account total."],
+    tooltip = L["What the gold display for broker bars shows. Default: This character and session."],
     onChange = changed },
   { path = "settings.gold.weekStart", default = PD.settings.gold.weekStart, type = "string", widget = "Dropdown",
     page = SGo.PAGE, group = "General", label = L["Week starts on"],
