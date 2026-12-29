@@ -328,6 +328,21 @@ test("gold broker tooltip: the separators are the skin's hairline on their own l
   if not ok then error(err, 0) end
 end)
 
+test("gold broker tooltip: standing down takes the separators off a tooltip still shown", function()
+  -- red under: GB:Disable without its ReleaseAll. The tooltip is not cleared here, so nothing else hides them.
+  local h = dofile("tests/mock_tooltip_data.lua").install(T.mocks)
+  local ok, err = pcall(withBroker, function(obj)
+    local tip = h.tooltip("GameTooltip")
+    obj.OnTooltipShow(tip)
+    local tex = GB.block:RuleAt(tip, 3)
+    assertTrue(tex ~= nil and tex:IsShown(), "drawn first")
+    GB:Disable()
+    assertEqual(GB.block:Rules(tip), 0); assertFalse(tex:IsShown())
+  end)
+  h.uninstall()
+  if not ok then error(err, 0) end
+end)
+
 test("gold broker tooltip: it draws every line", function()
   withBroker(function(obj, _, m)
     local tt = tooltip()

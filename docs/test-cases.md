@@ -1763,7 +1763,7 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
-### test_gold_broker.lua (20)
+### test_gold_broker.lua (21)
 
 - gold broker: a data source of its own, Off until the addon stands up
 - gold broker: it is never given to LibDBIcon
@@ -1782,6 +1782,7 @@ Total.
 - gold broker tooltip: a faction icon before the name, and its room kept without one
 - gold broker tooltip: a gain is a green up arrow, a loss a red down arrow, nothing is neither
 - gold broker tooltip: the separators are the skin's hairline on their own lines, gone with the tooltip
+- gold broker tooltip: standing down takes the separators off a tooltip still shown
 - gold broker tooltip: it draws every line
 - gold broker: left-click opens Gold: Summary, right-click the gold settings
 - gold broker: stood down it reads Off, listens to nothing, and a click says one line
@@ -4549,7 +4550,7 @@ Total.
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
 | test_launcher.lua | 24 |
-| test_gold_broker.lua | 20 |
+| test_gold_broker.lua | 21 |
 | test_launcher_skin_entry.lua | 2 |
 | test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
@@ -4658,4 +4659,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3977** |
+| **Total** | **3978** |
