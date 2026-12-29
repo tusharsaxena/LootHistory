@@ -10,6 +10,7 @@
 	<Script file="Role.lua"/>
 	<Script file="Lifecycle.lua"/>
 	<Script file="Stepper.lua"/>
+	<Script file="StepperIndex.lua"/>
 	<Script file="Bus.lua"/>
 	<Script file="Schema.lua"/>
 	<Script file="Pool.lua"/>
@@ -42,6 +43,7 @@
 	<Script file="WaypointArrowProvider.lua"/>
 	<Script file="Charts.lua"/>
 	<Script file="ChartsRender.lua"/>
+	<Script file="ChartsHeatmap.lua"/>
 	<Script file="Media.lua"/>
 	<Script file="MediaIcons.lua"/>
 	<Script file="Skin.lua"/>
@@ -75,6 +77,8 @@
 	<Script file="WidgetsVirtualList.lua"/>
 	<Script file="WidgetsReorderPool.lua"/>
 	<Script file="WidgetsVirtualBand.lua"/>
+	<Script file="WidgetsMarker.lua"/>
+	<Script file="WidgetsToolScale.lua"/>
 	<Script file="Export.lua"/>
 	<Script file="ExportWindow.lua"/>
 	<Script file="ExportChat.lua"/>
@@ -110,6 +114,8 @@
 	<Script file="OptionsSwitch.lua"/>
 	<Script file="OptionsMedia.lua"/>
 	<Script file="OptionsIconChooser.lua"/>
+	<Script file="OptionsDefaultLine.lua"/>
+	<Script file="OptionsWindowTab.lua"/>
 	<Script file="IconBrowserSources.lua"/>
 	<Script file="IconBrowserWindow.lua"/>
 	<Script file="IconBrowser.lua"/>

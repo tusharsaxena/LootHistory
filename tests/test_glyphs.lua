@@ -70,3 +70,28 @@ test("glyphs: the Quality column's tooltip reads \"Poor to Legendary\"", functio
   assertEqual(desc, "Item quality (Poor to Legendary).")
   T.assertGlyphSafe(desc, "the Quality tooltip")
 end)
+
+test("Money: no on-screen path spells an amount in letters", function()
+  -- R12: gold, silver and copper are drawn with the client's coin icons, never letters. Two files
+  -- write letters on purpose: modules/Export.lua (a text file cannot show an icon) and
+  -- modules/SimDrivers.lua (it imitates the client's own chat line).
+  -- red under: `.. "g"` or a "%dg" format back in any other file.
+  local ALLOWED = { ["modules/Export.lua"] = true, ["modules/SimDrivers.lua"] = true }
+  local bad, seen = {}, 0
+  for _, path in ipairs(T.addonFiles) do
+    path = path:gsub("\\", "/")
+    if path:find("^core/") or path:find("^modules/") or path:find("^settings/") then
+      seen = seen + 1
+      local n = 0
+      for line in (T.Loader.readFile(path) .. "\n"):gmatch("(.-)\r?\n") do
+        n = n + 1
+        local code = line:gsub("%-%-.*$", "")
+        if not ALLOWED[path] and (code:find('%.%.%s*"%s?g"') or code:find("%%%d*d%s?g%f[%W]")) then
+          bad[#bad + 1] = path .. ":" .. n .. ": " .. line
+        end
+      end
+    end
+  end
+  assertTrue(seen > 100, "the scan reads the addon's files: " .. seen)
+  assertEqual(table.concat(bad, "\n"), "")
+end)

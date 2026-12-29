@@ -16,8 +16,8 @@ local L = NS.L
 --               Date, Character, Zone, Active, Total, Gross/h or Net/h and the best-per-zone star.
 --               The shared bar's farm rows (R8-LH3) carry the filters, the Measure (part of the tab's
 --               saved view), the HUD's Gross / Net and the hint; the tab has no band of its own any
---               more. The open session is not listed: it is on the panel. Farm Insights
---               is its own header tab since #54 (modules/FarmInsightsView.lua); its By zone rows and
+--               more. The open session is not listed: it is on the panel. Insights: Farm
+--               sums the same sessions (#60, modules/FarmInsightsView.lua); its By zone rows and
 --               best tile open this list filtered to their zone.
 --   the rows    FT.Entry, the column builders, the click routes (summary, Details, the menu) and
 --               the Rename and Delete popups, read at call time by the panel's sessions list
@@ -149,11 +149,21 @@ local function starText(e)
   return out
 end
 
+local MARK_FALLBACK = "Interface\\Icons\\INV_Misc_PocketWatch_01"
+
+--- Session `s`'s Date cell: its day, a small muted timer before it when it started by itself (LH#61).
+function FT.DateCell(s)
+  local day = FarmModel.DayLabel(s.startedAt)
+  if s.auto == nil then return day end
+  return NS.IconMarkup("timer", MARK_FALLBACK, 10, NS.SkinColor("text.muted")) .. " " .. day
+end
+
 --- The list columns by key, as FarmList column specs (the two lists pick and size their own). Each
 --- `tip` is its header's one-line explanation (F23).
 FT.COLUMNS = {
-  date = { key = "date", label = "Date", align = "LEFT", text = function(e) return FarmModel.DayLabel(e.s.startedAt) end,
-    sort = function(e) return e.s.startedAt or 0 end, tip = "The day the session started." },
+  date = { key = "date", label = "Date", align = "LEFT", text = function(e) return FT.DateCell(e.s) end,
+    sort = function(e) return e.s.startedAt or 0 end,
+    tip = "The day the session started. A small timer before it: it started by itself." },
   char = { key = "char", label = "Character", align = "LEFT", text = function(e) return charName(e.ref.char) end,
     color = function(e) return NS.Compat.ClassColor(e.s.classFile) end, defaultAsc = true,
     tip = "The character who farmed it." },
@@ -193,14 +203,18 @@ FT.COLUMNS.star.export = function(e)
 end
 -- The session's name is searched (FT.Matches) but not a list column; the export carries it.
 local NAME_COLUMN = { key = "name", label = "Name", export = function(e) return e.s.name or "" end }
-local EXPORT_KEYS = { "date", "name", "char", "zone", "active", "total", "rate", "star" }
+-- How the session started, last; the list says it with the date's mark (LH#61).
+local STARTED_COLUMN = { key = "started", label = "Started",
+  export = function(e) return e.s.auto ~= nil and "Automatic" or "By you" end }
+local EXPORT_ONLY = { name = NAME_COLUMN, started = STARTED_COLUMN }
+local EXPORT_KEYS = { "date", "name", "char", "zone", "active", "total", "rate", "star", "started" }
 
 --- The sessions list's export columns: the list's, in its order, the session name after Date, the
---- star column labeled Best and the Total and rate columns labeled as the list labels them.
+--- star column labeled Best, how each started last, and the Total and rate columns labeled as the list labels them.
 function FT.ExportColumns(labels)
   local out = {}
   for i, key in ipairs(EXPORT_KEYS) do
-    local src = key == "name" and NAME_COLUMN or FT.COLUMNS[key]
+    local src = EXPORT_ONLY[key] or FT.COLUMNS[key]
     local c = {}
     for k, v in pairs(src) do c[k] = v end
     if key == "star" then c.label = "Best" end
@@ -292,7 +306,7 @@ end
 local function clockOf(epoch) return epoch and date("%H:%M", epoch) or "" end
 
 --- A row's hover (F23): the session's name over its zone, character, times and both rates (Vendor and
---- AH per hour, on the entry's basis), as FarmList.ShowTip's "lines" descriptor. The click hint is
+--- AH per hour, on the entry's basis), then how an automatic one started and ended (LH#61), as FarmList.ShowTip's "lines" descriptor. The click hint is
 --- each list's own (the sessions list's foot, the Farm tab's header band), so the tooltip leaves it out.
 function FT.RowTip(e)
   local s = e.s
@@ -303,7 +317,7 @@ function FT.RowTip(e)
   local function rate(measure) return FarmModel.RateCoins(FarmModel.PerHour(FarmModel.Value(t, measure, basis), active)) end
   local r, g, b = NS.Compat.ClassColor(s.classFile)
   local word = L[basis == "net" and "Net" or "Gross"]
-  return "lines", title, {
+  local lines = {
     { label = L["Zone"], text = place },
     { label = L["Character"], text = charName(e.ref.char), valueColor = r and { r, g, b } or nil },
     { label = L["Date"], text = FarmModel.DayLabel(s.startedAt) .. " " .. date("%Y", s.startedAt) },
@@ -312,6 +326,8 @@ function FT.RowTip(e)
     { label = L["Vendor"] .. " /h (" .. word .. ")", text = rate("vendor") },
     { label = L["AH"] .. " /h (" .. word .. ")", text = rate("ah") },
   }
+  for _, row in ipairs(NS.FarmAutoRules.TipRows(s) or {}) do lines[#lines + 1] = row end
+  return "lines", title, lines
 end
 
 local function editBox(dialog)
@@ -366,7 +382,9 @@ end
 
 local TAB_KEYS = { "date", "char", "zone", "active", "total", "rate", "star" }
 -- Total and Gross/h fit a full g/s/c value ("12,345g 67s 89c") unscaled down to a 600 px pane (#46 F64).
-local TAB_WIDTHS = { 60, 110, nil, 54, 110, 110, 36 }   -- the star column holds both stars (#53)
+-- The star column holds both stars (#53); the date column holds an automatic session's mark, 14 px the
+-- zone column gave (LH#61).
+local TAB_WIDTHS = { 74, 110, nil, 54, 110, 110, 36 }
 
 --- The Measure switch's write (the shared bar's row 2, R8-LH3): Money, Vendor or AH.
 function FT:SetMeasure(v)
@@ -450,7 +468,7 @@ end
 -- The sort and the measure ride in the Farm view, so Save, Reset and Clear reach them. A stored
 -- column this tab does not have (a view migrated from History's) reads as Date, newest first. The
 -- retired Sessions / Insights switch's `farmView` (#48) is read by nothing: #54 made Farm Insights a
--- tab, and the v25 migration moved a stored one there.
+-- tab (Insights: Farm since #60), and the v25 migration moved a stored one there.
 local function captureView(v)
   v.sortKey, v.sortAsc, v.farmMeasure, v.farmGroup = FT.sortKey, FT.sortAsc, FT.measure, FT.groupBy
 end
@@ -489,7 +507,7 @@ local function onChanged(_, reason)
 end
 
 --- Stand-up: the tab's own bus target; FARM_CHANGED (a saved list's reasons) and SETTINGS_CHANGED,
---- coalesced, repaint the tab, and the Farm Insights tab (#54), while it is on screen.
+--- coalesced, repaint the tab, and Insights: Farm, while it is on screen.
 function FT:Enable()
   if self.__ev or not NS.bus then return end
   self._refresh = NS.Coalesce(function()
@@ -523,7 +541,7 @@ end
 
 if NS.Skin then NS.Skin.OnLooksChanged(function() FT:Reskin() end) end
 
-NS.Browser:RegisterTab{ name = "Farm", order = 50,
+NS.Browser:RegisterTab{ name = "Farm", order = 60,
   -- Saved sessions are records, not loot rows: Search, Date, Zone, Character, Group and Min. time
   -- describe them, and Export copies them (LibKa0s#122); every history filter is hidden here (#54).
   -- The bar is laid out by the farm rows (R8-LH3, owner Option A): row 1 the filters and Save / Reset
@@ -547,7 +565,7 @@ NS.Browser:RegisterTab{ name = "Farm", order = 50,
   build = function(pane) FT:Attach(pane) end,
   refresh = function() FT:Refresh() end,
   -- The list as shown (Current View) or every saved session in the same order (All Data), in every
-  -- format (LibKa0s#122). Farm Insights exports its own book from its own tab (#54).
+  -- format (LibKa0s#122). Insights: Farm exports its own book.
   export = function(title)
     return NS.Export:Open({ title = title, datasets = {
       { key = "allData", label = "All Data", get = function()

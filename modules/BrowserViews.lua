@@ -18,13 +18,13 @@ local print = NS.Print   -- secret-safe, [LH]-prefixed shared printer (events-fr
 -- control GRAYS it rather than hiding it, so the bar never reflows when the player switches tabs and
 -- the filter it still holds is visible. A spec with no `filters` set honors every control (History,
 -- Insights). Keys are B._dd's keys plus "search" and "export". A spec with `hideUnhonored` HIDES what
--- it does not honor instead (#54: Farm and Farm Insights, where the history filters mean nothing).
+-- it does not honor instead (#54: Farm and Insights: Farm, where the history filters mean nothing).
 --
 -- THE ONE EXCEPTION to "the bar never reflows" (R8-LH3, owner Option A, round 8): a spec with
--- `barRows` (Farm and Farm Insights) lays the bar out by its own two rows, its controls packed from the
+-- `barRows` (Farm and Insights: Farm) lays the bar out by its own two rows, its controls packed from the
 -- left with no holes (modules/BrowserFilterBar.lua B._barLayoutFor), and the controls only those rows
 -- place (Min. time, the Measure and Basis switches, their labels and the hint) are hidden on every
--- other tab. History, History Insights, Timeline and Holdings keep the grid: their controls gray in
+-- other tab. History, Insights: History, Timeline and Holdings keep the grid: their controls gray in
 -- place and never move, and a switch back to one of them puts the grid back.
 local GRAY_ALPHA = 0.4
 
@@ -139,24 +139,6 @@ local function stockView(tab)
   return v
 end
 
--- A tab's saved view (the active tab's by default), or its stock view when it has none.
-local function savedViewOrStock(tab)
-  tab = tab or B:ActiveTab()
-  local all = NS.db and NS.db.profile and NS.db.profile.savedViews
-  local v = type(all) == "table" and all[tab]
-  if type(v) == "table" then return v end
-  return stockView(tab)
-end
-
--- Copy a multi-select set into a plain filter value: a fresh set when non-empty, else nil (no
--- filter). Copied — not aliased to the dropdown's live set — so a later toggle can't mutate the
--- filter behind the table's back.
-local function setToFilter(set)
-  local copy, n = {}, 0
-  if type(set) == "table" then for k in pairs(set) do copy[k] = true; n = n + 1 end end
-  return n > 0 and copy or nil
-end
-
 -- Normalize a stored view field into a selection set. Tolerates the legacy scalar form (a single
 -- value, or the "all" sentinel) alongside the current set form, so pre-multi-select saved views
 -- still load.
@@ -168,6 +150,52 @@ local function asSet(v)
     s[v] = true
   end
   return s
+end
+
+-- Picks that match gold rows alone. History and Insights: History show no gold (#60), so a view saved
+-- with one would open empty and name a value its list no longer offers.
+local GOLD_PICKS = {
+  source = { REPAIR = true, TRAINING = true, TRAVEL = true, AH_POST_FEE = true },
+  itemType = { [NS.Constants.GOLD_TYPE] = true },
+}
+
+-- `view` as a tab with no gold loads it: itself, or a copy without those picks. A pick left empty shows
+-- everything.
+local function withoutGoldPicks(view)
+  local out = view
+  for field, gold in pairs(GOLD_PICKS) do
+    local keep, dropped = {}, false
+    for v in pairs(asSet(view[field])) do
+      if gold[v] then dropped = true else keep[v] = true end
+    end
+    if dropped then
+      if out == view then
+        out = {}
+        for k, v in pairs(view) do out[k] = v end
+      end
+      out[field] = keep
+    end
+  end
+  return out
+end
+
+-- A tab's saved view (the active tab's by default), or its stock view when it has none.
+local function savedViewOrStock(tab)
+  tab = tab or B:ActiveTab()
+  local all = NS.db and NS.db.profile and NS.db.profile.savedViews
+  local v = type(all) == "table" and all[tab]
+  if type(v) ~= "table" then return stockView(tab) end
+  local spec = B._tabSpec(tab)
+  return spec and spec.noGold and withoutGoldPicks(v) or v
+end
+
+-- Copy a multi-select set into a plain filter value: a fresh set when non-empty, else nil (no
+-- filter). Copied — not aliased to the dropdown's live set — so a later toggle can't mutate the
+-- filter behind the table's back.
+local function setToFilter(set)
+  local copy, n = {}, 0
+  if type(set) == "table" then for k in pairs(set) do copy[k] = true; n = n + 1 end end
+  return n > 0 and copy or nil
 end
 
 -- The Direction filter's default (spec §7): gains and losses; transfers only when the player asked
@@ -212,6 +240,66 @@ B._asSet        = asSet
 B._defaultDirSet = defaultDirSet
 B._applyQualityFloor = applyQualityFloor
 
+-- ── The footer's two lines ──────────────────────────────────────────────────────────────────────
+-- A spec's `footer() -> left, right` words both for its own tab (the gold pages, #60). Every other tab
+-- has the History count at the left and the size of the stored history at the right.
+
+--- Give the History table the filter of `tab`, another tab, for when History is shown again: with its count
+--- for the footer, unless the tab words its own (20,000 rows read for a figure nobody sees).
+function B._tellTable(tab)
+  local BT, spec = NS.BrowserTable, B._tabSpec(tab)
+  if spec and spec.footer then BT.filter = B.activeFilter or {} else BT:SetFilterQuiet(B.activeFilter) end
+end
+
+local function ownFooter()
+  local spec = B._tabSpec(B:ActiveTab())
+  if spec and spec.footer then return spec.footer() end
+  return nil
+end
+
+-- While a simulation runs the footer leads with where it stands (preview-mode's footer marker):
+-- `Simulating: loot · step 2/3`, ahead of the usual words.
+function B:UpdateFooter()
+  if not self._footer then return end
+  local text = ownFooter()
+  if not text then
+    local shown = (NS.BrowserTable and NS.BrowserTable.matchCount) or 0
+    text = ("Showing %d of %d"):format(shown, #B._dataset() - B._goldRows())   -- History lists no gold
+  end
+  if NS.Sim and NS.Sim:IsActive() then
+    local st = NS.Sim:Status()
+    text = NS.L["Simulating: %s \194\183 step %d/%d"]:format(tostring(st.scenario), st.pos or 0, st.total or 0)
+      .. "  \194\183  " .. text
+  end
+  self._footer:SetText(text)
+end
+
+-- Estimated SavedVariables size of the stored history (the same estimate the settings panel
+-- shows, Database:StorageStats). Recomputed only when history changes or the window (re)opens —
+-- never on a filter keystroke, since filtering can't change what's stored. "~" marks the estimate:
+-- U+2248 is missing from Expressway and Philosopher, which drew it as a box (the owner's image-19;
+-- ruling D-19 of the skin fonts and feedback run, tests/test_glyphs.lua).
+function B:UpdateDbSize()
+  if not self._dbFooter then return end
+  local _, right = ownFooter()
+  if not right then
+    local bytes = (NS.Database and NS.Database.StorageStats and NS.Database:StorageStats().bytes) or 0
+    right = ("Database ~%s"):format(NS.Util.FormatBytes(bytes))
+  end
+  self._dbFooter:SetText(right)
+end
+
+--- Refresh a tab: its own controls on the sub header row, the view against the shared filter, then the
+--- footer's two lines (issue #13).
+function B:RefreshTab(name)
+  local spec = B._tabSpec(name)
+  local bar = B:SubHeaderKind(name) == "inline" and spec.bar
+  if bar and bar.refresh then bar.refresh() end
+  if spec.refresh then spec.refresh() end
+  self:UpdateFooter()
+  self:UpdateDbSize()
+end
+
 -- Push the current filter to the table and refresh the footer count. B.activeFilter is the ACTIVE
 -- tab's filter (P11: each tab keeps its own). On History it rebuilds the table. On any other tab the
 -- table only learns it (BrowserTable:SetFilterQuiet: the footer's count of the rows it keeps, no
@@ -227,7 +315,7 @@ local function ApplyFilter()
   local BT = NS.BrowserTable
   local tab, win = B:ActiveTab(), B:GetWindow()
   if BT then
-    if tab ~= "History" then BT:SetFilterQuiet(B.activeFilter)
+    if tab ~= "History" then B._tellTable(tab)
     elseif switching then BT.filter = B.activeFilter or {}
     else BT:SetFilter(B.activeFilter) end
   end
@@ -254,7 +342,7 @@ B._currentKey = currentKey   -- the Character dropdown's "Current" preset (modul
 
 local live = {}
 
--- The tabs that read the farm store (#39, #54): the Farm tab's sessions and the Farm Insights tab.
+-- The tabs that read the farm store (#39, #54): the Farm tab's sessions and Insights: Farm.
 local FARM_TABS = { Farm = true, ["Farm Insights"] = true }
 B.FARM_TABS = FARM_TABS
 
@@ -332,11 +420,19 @@ end
 
 -- A tab's filter as a plain copy (issue #13; per tab since P11): the active tab's live filter, or,
 -- for `tab` naming another tab, that tab's own parked state. Shares the exact field shape
--- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text).
+-- Database:QueryList consumes (quality/source/itemType/itemSubType/zone/bound/char/from/text), with
+-- `noGold` on a tab whose spec says so (History, Insights: History; #60).
 function B:CurrentFilter(tab)
-  if tab and tab ~= B:ActiveTab() then return parkedFilter(tab) end
-  local out = {}
-  for k, v in pairs(self.activeFilter or {}) do out[k] = v end
+  tab = tab or B:ActiveTab()
+  local out
+  if tab ~= B:ActiveTab() then
+    out = parkedFilter(tab)
+  else
+    out = {}
+    for k, v in pairs(self.activeFilter or {}) do out[k] = v end
+  end
+  local spec = B._tabSpec(tab)
+  if spec and spec.noGold then out.noGold = true end
   return out
 end
 
@@ -377,17 +473,38 @@ function B:ShowTimeline(key)
 end
 
 -- A toast's plain click (#38 T12): History opened on the History tab with the gain's name in Search,
--- whether or not the gain wrote a row; the tab's other filters are left alone. Experience and
+-- whether or not the gain wrote a row; the tab's other filters are left alone. Money opens the Gold
+-- tab's Summary instead: History lists no gold (#60). Experience and
 -- skill-ups have no rows, so they open nothing. Show refuses while stood down or hidden by the
 -- visibility setting.
 function B:ShowGain(p)
   if type(p) ~= "table" or p.kind == "XP" or p.kind == "SKILL" then return false end
+  if p.kind == "GOLD" then return self:ShowGold("summary") end
   self:Show()
   self:SelectTab("History")
   if B:ActiveTab() ~= "History" then return false end
-  local text = p.kind == "GOLD" and "Gold" or p.name
-  if text then self:SetSearchText(text) end
+  if p.name then self:SetSearchText(p.name) end
   return true
+end
+
+-- The gold pages by the words `/lh gold` and the menus use (#60).
+local GOLD_PAGES = { summary = "Gold Summary", income = "Gold Income", history = "Gold History", insights = "Gold Insights" }
+
+--- Whether `child` names a gold page that is registered.
+function B.HasGoldPage(child) return GOLD_PAGES[child] ~= nil and B._tabSpec(GOLD_PAGES[child]) ~= nil end
+
+--- Open a gold page: `child` is "summary", "income", "history" or "insights", `holder` (optional) the
+--- character to show there. False, with nothing changed, when there is no such page or the window may
+--- not show (stood down, or the visibility setting).
+function B:ShowGold(child, holder)
+  local tab = GOLD_PAGES[child]
+  if not B.HasGoldPage(child) then return false end
+  self:Show()
+  local win = B:GetWindow()
+  if not (win and NS.FadeShown(win)) then return false end
+  if holder then NS.GoldTab.state.char = holder end
+  self:SelectTab(tab)
+  return B:ActiveTab() == tab
 end
 
 -- The table's dataset changed (entering/leaving test mode): rebuild the dropdowns from the new
@@ -641,7 +758,7 @@ function B:SaveView()
     v.thingKey, v.search = nil, (d and d.name) or ""
   end
   p.savedViews[B:ActiveTab()] = v
-  NS.Format("%s view saved as default.", B:ActiveTab())
+  NS.Format("%s view saved as default.", B:TabTitle(B:ActiveTab()))
 end
 
 -- `silent` suppresses the chat line when called programmatically; the filter-bar Reset button
@@ -655,7 +772,7 @@ function B:ResetView(silent)
   end
   self:ApplyView(stockView(B:ActiveTab()), scopeFor(B:ActiveTab()))
   if not silent then
-    NS.Format("%s view reset to stock defaults.", B:ActiveTab())
+    NS.Format("%s view reset to stock defaults.", B:TabTitle(B:ActiveTab()))
   end
 end
 
@@ -695,11 +812,11 @@ function B:ShowHolding(itemID)
   return true
 end
 
--- Route the Export button to the active tab's modal (issue #15), titled after the tab's label ("Export
--- History Insights", #54). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
+-- Route the Export button to the active tab's modal (issue #15), titled after the tab ("Export
+-- Insights: History", #60). Every exporting tab's spec carries `export(title)` (History its loot rows, Insights
 -- the analytics summary off the SAME shared filter, LibKa0s#122); a tab without one exports nothing.
 function B:OpenExport()
-  local title = "Export " .. B:TabLabel(B:ActiveTab())
+  local title = "Export " .. B:TabTitle(B:ActiveTab())
   local s = B._tabSpec(B:ActiveTab())
   if s and s.export then return s.export(title) end
 end

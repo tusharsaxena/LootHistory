@@ -35,18 +35,25 @@
 -- wantedByProvider's memo (R-10, adopted on that figure), 0.0 and 208.0 after, on both clients:
 --   auctionGather            0.0           -> 0      the grouped capture set, memoized
 --   auctionGatherPriced    208.0           -> 220    one provider's sub-map and the outer map
+-- moneyFlush and goldMoneyFlush (scenario 10, LH-17, 2026-12-28), one repair coalesced into its row, without
+-- and with the gold record's write hook: the same 3256.0 on both clients, so the tally adds nothing once
+-- the day's cell exists; the ceiling is that plus 5%.
+--   moneyFlush            3256.0           -> 3420   the flush, the claim search and the amended row
+--   goldMoneyFlush        3256.0           -> 3420   the same and the day's and the session's tally
 -- Every one scans nothing: the ScanContainers counter now stays wrapped to the end of the run, so a
 -- 0 pin is a real reading rather than an unwrapped counter.
 local BYTE_CEILING = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                        reconcileCleanBags = 124000, repUnchanged = 0,
                        lootDroppedToasted = 23200, tallyItemCold = 108100, tallyItemWarm = 0,
                        tooltipBlockReplay = 0, toastMerge200 = 21700, toastContent200 = 60,
-                       farmGain = 368, auctionGather = 0, auctionGatherPriced = 220 }
+                       farmGain = 368, auctionGather = 0, auctionGatherPriced = 220,
+                       moneyFlush = 3420, goldMoneyFlush = 3420, farmAuto = 1310, farmAutoOff = 0 }
 local SCANS_PER_ITER = { lootDroppedBracketed = 0, lootDroppedBare = 0, combatBagUpdate = 0,
                          reconcileCleanBags = 1, repUnchanged = 0,
                          lootDroppedToasted = 0, tallyItemCold = 0, tallyItemWarm = 0,
                          tooltipBlockReplay = 0, toastMerge200 = 0, toastContent200 = 0, farmGain = 0,
-                         auctionGather = 0, auctionGatherPriced = 0 }
+                         auctionGather = 0, auctionGatherPriced = 0,
+                         moneyFlush = 0, goldMoneyFlush = 0, farmAuto = 0, farmAutoOff = 0 }
 
 local USAGE = "usage: lua tests/perf.lua [--out <path>] [--label <text>]\n"
 
@@ -282,6 +289,40 @@ do
   g.farm = savedFarm
 end
 
+-- Scenario 8b — watching for an automatic session (LH#61, LH-27): 1,000 gains, 5 a second, through
+-- FarmAuto:Feed with no session open. One loot of a ticked kind comes first, so the buffer reaches back to
+-- it and fills to its cap, and then none of them starts one: their kind is unticked. farmAutoOff is the
+-- same switch off with the toasts off too: the dropped loot line of scenario 1 finds nothing registered.
+do
+  local g, farm, F, FA, GF = NS.db.global, NS.db.profile.settings.farm, NS.Farm, NS.FarmAuto, NS.GainFeed
+  local savedFarm, savedAuto, savedRest = g.farm, farm.auto, mocks.IsResting
+  g.farm, farm.auto = {}, { enabled = true, kills = false }
+  mocks.IsResting = nil
+  F:Reconcile()
+  check("harness: watching, with its receiver up", F._watch and FA._on and GF.on)
+  local base, i, most = os.time(), 0, 0
+  FA:Feed({ kind = "ITEM", dir = "IN", id = 765, qty = 1, source = "GATHERING", origin = "chat" }, base)
+  measure("farmAuto", 1000, function()
+    i = i + 1
+    FA:Feed(FARM_GAIN, base + math.floor(i / 5))
+    most = math.max(most, #(FA:Held()))
+  end)
+  check("farmAuto: the buffer fills to its cap and never past it", most == NS.Constants.FARM.AUTO_EVENTS,
+    ("%d events at most"):format(most))
+  check("farmAuto: nothing started", F:Active() == nil)
+  farm.auto = { enabled = false }
+  F:Reconcile()
+  local feeds, on = NS.db.profile.settings.toasts.feeds, {}
+  for fid, f in pairs(feeds) do on[fid], f.enabled = f.enabled, false end
+  GF:Recompute()
+  check("harness: off, nothing listens and nothing is held", not (F._watch or FA._on or GF.on) and #(FA:Held()) == 0)
+  measure("farmAutoOff", 2000, function() NS.Collector:OnChatMsgLoot(nil, line) end)
+  for fid, f in pairs(feeds) do f.enabled = on[fid] end
+  g.farm, farm.auto, mocks.IsResting = savedFarm, savedAuto, savedRest
+  F:Reconcile()
+  GF:Recompute()
+end
+
 -- Scenario 9 — the AH price gather (SD-2, LOOTHISTORY-R-10): AuctionPrice:GatherAll with the default
 -- capture set, 1000 calls. With no pricing addon installed every provider fetch answers nil at its
 -- presence check and allocates nothing, so auctionGather is wantedByProvider's own grouping of the
@@ -295,6 +336,32 @@ do
   mocks.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 1234 end } } }
   measure("auctionGatherPriced", 1000, function() AP:GatherAll(link, 2589) end)
   mocks.Auctionator = savedAuctionator
+end
+
+-- Scenario 10 (#60, LH-17): one repair through the write path, its hook's stamp and PLAYER_MONEY's dirty
+-- bit to the coalesced gold row, first with the gold record's write hook off (what the path cost before
+-- it) and then on: the difference is GoldStore:OnWrite's, the day's tally and the session's.
+do
+  local g, savedMoney = NS.db.global, mocks.__money
+  local savedHistory, savedGold = g.history, g.goldDaily
+  local stamp = { kinds = { GOLD = true }, dirs = { OUT = true } }
+  mocks.__money, g.history, g.goldDaily = 1000000000, {}, {}
+  NS.Reconciler:LoginScan()
+  g.goldDaily = {}   -- the login's own reading of the new purse
+  local function flush()
+    mocks.__money = mocks.__money - 25
+    NS.Attribution:StampOut("REPAIR", stamp)
+    NS.Reconciler:MarkDirty("money"); NS.Reconciler:Flush()
+  end
+  local hooked = NS.GoldStore._hook ~= nil
+  NS.GoldStore:Disable()
+  measure("moneyFlush", 500, flush)
+  local tallied = next(g.goldDaily)
+  NS.GoldStore:Enable()
+  measure("goldMoneyFlush", 500, flush)
+  check("harness: the flush wrote a gold row, tallied with the hook on alone",
+    hooked and #g.history > 0 and tallied == nil and next(g.goldDaily) ~= nil)
+  mocks.__money, g.history, g.goldDaily = savedMoney, savedHistory, savedGold
 end
 
 local function gate(r)

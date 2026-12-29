@@ -117,6 +117,22 @@ test("sim panel: a running session pins the panel (no close mark, off UISpecialF
   end)
 end)
 
+test("sim window: a running simulation marks every page and the export modal's rows (LH-16)", function()
+  -- red under: a ModeMark that reads test mode alone, or says other words than the window's own strip.
+  clean(function()
+    B:Show()
+    assertEqual((B.ModeMark()), nil)
+    start("loot")
+    local kind, text = B.ModeMark()
+    assertEqual(kind, "sim")
+    assertEqual(text, B:GetWindow().simStrip.text:GetText())
+    local mark, words = NS.Export:Mark()
+    assertEqual(mark, "sim"); assertEqual(words, text)
+    Sim:Stop("stop")
+    assertEqual((NS.Export:Mark()), nil, "and the stop takes it away")
+  end)
+end)
+
 test("sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)", function()
   clean(function()
     B:Show()

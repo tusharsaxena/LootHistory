@@ -51,7 +51,8 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.C or not lib.TierTokens then return end
 
-local FACTS_MINOR = 1
+local FACTS_MINOR = 2
+-- Minor 2 (LK-26, DropWatcher#26): host.questItems reaches Collect.Read.
 local ORDER = 70   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B2): Drop Watcher's item facts and link reads, the cache per
 -- instance.
@@ -296,8 +297,19 @@ local function levelOf(v, link, info)
   return info.itemLevel, "base"
 end
 
+--- What the host asked of Collect.Read: one table per instance, read from the host at each call.
+local function collectOpts(v)
+  local opts = v.__collectOpts
+  if not opts then
+    opts = {}
+    v.__collectOpts = opts
+  end
+  opts.questItems = v.host.questItems == true
+  return opts
+end
+
 local function readCollect(v, facts)
-  if lib.Collect then lib.Collect.Read(facts, v.R) end
+  if lib.Collect then lib.Collect.Read(facts, v.R, collectOpts(v)) end
 end
 
 --- The facts of a link read from the client now, uncached; nil while the client has not cached the
@@ -461,7 +473,7 @@ function methods:RereadCollections()
   if not CO then return 0 end
   for _, facts in pairs(store(self).cache) do
     if CO.IsCollectible(facts) then
-      CO.Read(facts, self.R)
+      CO.Read(facts, self.R, collectOpts(self))
       n = n + 1
     end
   end

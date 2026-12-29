@@ -281,6 +281,59 @@ return function(NS, mocks)
     return HT
   end
 
+  -- The Gold tab's Summary (#60) over the shared gold fixture.
+  local GT_KEYS = { "pane", "body", "cards", "table", "marked" }
+
+  local function build_goldTab()
+    local GT, GM, F = NS.GoldTab, NS.GoldModel, dofile("tests/gold_support.lua")
+    local live, char = GM.Live, GT.state.char
+    later(function() GM.Live, GT.state.char = live, char end)
+    local model = GM.New(F.src())
+    GM.Live, GT.state.char = function() return model end, nil
+    local pane = fresh(GT, GT_KEYS)
+    pane:SetSize(900, 400)
+    GT:Attach(pane)
+    GT:Refresh()
+    return GT
+  end
+
+  -- One of the Gold tab's other pages over the same fixture, on `period`.
+  local function goldPage(mod, keys, period)
+    local GT, GM, F = NS.GoldTab, NS.GoldModel, dofile("tests/gold_support.lua")
+    local live, state = GM.Live, { period = GT.state.period, char = GT.state.char }
+    later(function() GM.Live, GT.state.period, GT.state.char = live, state.period, state.char end)
+    local model = GM.New(F.src())
+    GM.Live, GT.state.period, GT.state.char = function() return model end, period, nil
+    local pane = fresh(mod, keys)
+    pane:SetSize(900, 400)
+    mod:Attach(pane)
+    mod:Refresh()
+    return mod
+  end
+
+  local function build_goldIncome()
+    return goldPage(NS.GoldIncome, { "pane", "table", "note", "ownTitle", "ownLines", "empty", "sources", "holder",
+      "layout" }, "year")
+  end
+
+  local function build_goldHistory()
+    return goldPage(NS.GoldHistory, { "pane", "body", "title", "barTitle", "message", "axisMeter", "strip", "axis",
+      "bars", "first", "last", "chart", "view", "today", "inset", "axisW", "tipOwner" }, "30d")
+  end
+
+  local function build_goldInsights()
+    local GN = NS.GoldInsights
+    local state, rows = { period = GN.state.period, char = GN.state.char }, NS.Database.ActiveHistory
+    local at = dofile("tests/gold_support.lua").at("2026-12-28", 11)
+    later(function() GN.state.period, GN.state.char, NS.Database.ActiveHistory = state.period, state.char, rows end)
+    GN.state.period, GN.state.char = "month", nil
+    NS.Database.ActiveHistory = function()
+      return { { kind = "GOLD", dir = "IN", source = "QUEST", quantity = 900000, char = NS.Util.PlayerKey(), ts = at } }
+    end
+    return goldPage(GN, { "pane", "scroll", "content", "cards", "note", "reach", "empty", "heads", "charts", "bars",
+      "bare", "view", "lists", "sinceNote", "week", "gridKey", "grid" })
+  end
+
   -- ── the AH price table, on the settings panel ───────────────────────────────────────────────
 
   local function build_auction()
@@ -328,6 +381,10 @@ return function(NS, mocks)
   local function insights() return shared(build_insights) end
   local function timeline() return shared(build_timeline) end
   local function holdingsTab() return shared(build_holdingsTab) end
+  local function goldTab() return shared(build_goldTab) end
+  local function goldIncome() return shared(build_goldIncome) end
+  local function goldHistory() return shared(build_goldHistory) end
+  local function goldInsights() return shared(build_goldInsights) end
   local function auction() return shared(build_auction) end
   local function console() return shared(build_console) end
   local function exportCopy() return shared(build_exportCopy) end
@@ -352,7 +409,7 @@ return function(NS, mocks)
     -- The settings mark beside it (AD-86-LH, W.HeaderButtons): painted through the facade's Mark.
     { name = "the settings mark", build = function() return (windows()).settingsButton end },
     { name = "the selected tab's label", build = function() return (windows()).tabs.History.label end },
-    { name = "an unselected tab's label", build = function() return (windows()).tabs.Insights.label end },
+    { name = "an unselected tab's label", build = function() return (windows()).tabs.InsightsGroup.label end },
     { name = "the record footer", build = function() windows(); return NS.Browser._footer end },
     { name = "the DB-size footer", build = function() windows(); return NS.Browser._dbFooter end },
     { name = "the filter bar's Export button", build = function() windows(); return NS.Browser._barCtl.export end },
@@ -465,6 +522,36 @@ return function(NS, mocks)
     { name = "a Holdings row's stripe", build = function() return holdingsTab().rows.active[1].stripe end },
     { name = "a Holdings row's hover", build = function() return holdingsTab().rows.active[1].hl end },
     { name = "a Holdings row's cell", build = function() return holdingsTab().rows.active[1].cells.total end },
+
+    { name = "a Gold card", build = function() return goldTab().cards[1] end },
+    { name = "a Gold card's caption", build = function() return goldTab().cards[1].caption end },
+    { name = "the Gold table's header band", build = function() return goldTab().table.header end },
+    { name = "a Gold table header label", build = function() return goldTab().table.header.cells.gold end },
+    { name = "a Gold row's stripe", build = function() return goldTab().table.rows.active[2].stripe end },
+    { name = "a Gold row's hover", build = function() return goldTab().table.rows.active[1].hl end },
+    { name = "a Gold row's cell", build = function() return goldTab().table.rows.active[1].cells.gold end },
+
+    { name = "a Gold income row's bar track", build = function() return goldIncome().table.rows.active[1].bar.track end },
+    { name = "a Gold income row's gain", expect = "texture",
+      build = function() return goldIncome().table.rows.active[1].bar.right end },
+    { name = "the Gold income note", build = function() return goldIncome().note end },
+    { name = "the Gold income moves' heading", build = function() return goldIncome().ownTitle end },
+
+    { name = "the Gold history heading", build = function() return goldHistory().title end },
+    { name = "the Gold history chart", build = function() return goldHistory().chart end },
+    { name = "the Gold history bars' axis", build = function() return goldHistory().axis end },
+    { name = "a Gold history bar", expect = "texture", build = function() return goldHistory().bars.active[30].fill end },
+    { name = "the Gold history first day", build = function() return goldHistory().first end },
+
+    { name = "a Gold insights card", build = function() return goldInsights().cards[1] end },
+    { name = "a Gold insights heading", build = function() return goldInsights().heads.from end },
+    { name = "a Gold insights bar's track", build = function() return goldInsights().bars.active[1].track end },
+    { name = "a Gold insights bar", expect = "texture", build = function() return goldInsights().bars.active[1].fill end },
+    { name = "a Gold insights bar's label", build = function() return goldInsights().bars.active[1].label end },
+    { name = "the Gold insights note", build = function() return goldInsights().note end },
+    { name = "a Gold insights hour", build = function()
+      return goldInsights().charts:Pool("heat").active[12].fill
+    end },
 
     { name = "the AH table's header", scope = "panel", build = function() return auction()._priHeads[1] end },
     { name = "the AH table's addon name", scope = "panel", build = function()

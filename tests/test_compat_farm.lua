@@ -62,6 +62,19 @@ test("CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no A
   with(M, { UnitIsAFK = NIL }, function() assertEqual(C().IsPlayerAFK(), nil, "absent API") end)
 end)
 
+test("CompatFarm IsResting: a boolean; false for a secret, an error or no API (LH#61)", function()
+  with(M, { IsResting = function() return true end }, function() assertEqual(C().IsResting(), true) end)
+  with(M, { IsResting = function() return false end }, function() assertEqual(C().IsResting(), false) end)
+  with(M, { IsResting = function() return nil end }, function() assertEqual(C().IsResting(), false) end)
+  with(M, { IsResting = function() error("no") end }, function() assertEqual(C().IsResting(), false, "it raised") end)
+  with(M, SECRETS, function()
+    with(M, { IsResting = function() return T.secret(true) end }, function()
+      assertEqual(C().IsResting(), false, "a secret")
+    end)
+  end)
+  with(M, { IsResting = NIL }, function() assertEqual(C().IsResting(), false, "absent API") end)
+end)
+
 test("CompatFarm QuestTitle: a plain non-empty title, else nil", function()
   local titles = { [101] = "The Ore Thief", [102] = "", [103] = 7 }
   with(M, { C_QuestLog = { GetTitleForQuestID = function(id) return titles[id] end } }, function()
@@ -176,6 +189,12 @@ test("CompatFarm CoinMarkup: zeros shows every part below the largest; the retir
     assertEqual(cm(v, { compact = true }), cm(v), "no compact form: " .. v)
   end
   assertEqual(T.coinLetters(cm(14669999, { compact = true })), "1,466g 99s 99c")
+end)
+
+test("CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)", function()
+  local icon, cm = C().CoinIcon, C().CoinMarkup
+  assertEqual("5" .. icon("g"), cm(50000)); assertEqual("5" .. icon("s"), cm(500)); assertEqual("5" .. icon("c"), cm(5))
+  assertEqual("1" .. icon("g", 12), cm(10000, { height = 12 }), "the height sizes it")
 end)
 
 test("CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared", function()

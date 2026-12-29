@@ -22,7 +22,9 @@ local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W or not lib.__panelKit then return end
 
 -- Minor 1: the renderer section, moved here unchanged from SimPanel.lua (its minor 9).
-local RENDER_MINOR = 8
+local RENDER_MINOR = 9
+-- Minor 9 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the panel takes the
+-- player's Tool window scale at its build and on each show, its center where it is at scale 1.
 -- Minor 8 (LK-FADE of Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, LibKa0s#98): the
 -- step panel shows and hides through LibKa0s-Widgets-1.0's fader for the descriptor's `addonName`,
 -- and IsShown reads the logical state; resolved at call time, a Widgets without it plainly.
@@ -382,6 +384,11 @@ local function StepPanel(d)
     end)
   end
 
+  --- The owner's Tool window scale on the panel (minor 9), or 1 over a Widgets without it.
+  local function toolScale()
+    return type(W.ApplyToolScale) == "function" and W.ApplyToolScale(frame, d.addonName) or 1
+  end
+
   local function build()
     local n = #readRows(d)
     local S = facadeOf(d.addonName)
@@ -389,7 +396,7 @@ local function StepPanel(d)
     frame = CreateFrame("Frame", d.name, UIParent, "BackdropTemplate")
     frame.__pal, frame.__skin = pal, S
     frame:SetSize(minW, heightFor(n))
-    frame:SetPoint("CENTER", CENTER_X, 0)
+    frame:SetPoint("CENTER", CENTER_X / toolScale(), 0)   -- scaled before it is placed
     frame.__rowButtons = buttons                   -- the test record: the row buttons, by index
     buildChrome(frame, d, panel, showClose)
     if footer then
@@ -453,6 +460,7 @@ local function StepPanel(d)
     local f = panel.Frame()
     if not f then return end
     panel.Refresh()
+    toolScale()
     local Wf = fader()
     if Wf then Wf.FadeShow(f, d.addonName) else f:Show() end
   end

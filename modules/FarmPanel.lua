@@ -172,8 +172,10 @@ function FP.Numbers(s, now)
   return n
 end
 
---- The paused view's hint: an idle or AFK pause resumes on the next gain (F2), a manual one does not.
+--- The paused view's hint: an idle or AFK pause resumes on the next gain (F2), a manual one does not,
+--- and an automatic instance session waits C.FARM.LEAVE_GRACE for the player to go back in (LH#61).
 function FP.PausedHint(s)
+  if s.pauseReason == "left" then return L["Go back within 5 minutes, or Resume to keep it as yours."] end
   if s.pauseReason == "idle" or s.pauseReason == "afk" then
     return L["The clock is stopped. Your next gain or Resume starts it again."]
   end
@@ -392,7 +394,7 @@ local function paintHistoryBasis()
 end
 
 --- Repaint what reads the basis now: each shown surface once, in full (the panel, the sessions list,
---- the summary, the Farm and Farm Insights tabs); every Gross / Net switch built but hidden only
+--- the summary, the Farm tab and Insights: Farm); every Gross / Net switch built but hidden only
 --- pressed, so it opens right.
 function FP:PaintBasis()
   local basis = FP.Basis()
@@ -876,8 +878,10 @@ end
 --- on, the panel shows a running sample under the Test strip while no live session is open, opening
 --- it and its sessions list if needed, and every session list reads the sample sessions; off, both
 --- samples go, the list test mode opened closes, and so does a panel test mode opened that draws no
---- live session. The settings panel repaints, so the Test mode box re-reads every part.
+--- live session. The automatic session's notice shows its sample too, to be placed (LH#61). The settings
+--- panel repaints, so the Test mode box re-reads every part.
 function FP:SetTestMode(on)
+  NS.FarmAutoNotice:SetTestMode(on)
   if on then
     publishSample(time())
     repaintTestAll()

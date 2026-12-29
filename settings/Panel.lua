@@ -672,8 +672,8 @@ local GENERAL_TABS = {
   { key = "AH price" },
   { key = "Interface" },
   { key = "History" },
-  -- options-ui-§24: the Window tab (LibKa0s#98, FF-2), the fade's three composed rows, after the
-  -- schema-drawn tabs and before Skin and Keybindings. Nine labels with it: one past §13's SHOULD
+  -- options-ui-§24: the Window tab (LibKa0s#98, FF-2), the fade's three composed rows
+  -- and Tool window scale (LibKa0s#167), after the schema-drawn tabs and before Skin and Keybindings. Nine labels with it: one past §13's SHOULD
   -- of eight, so the strip wraps to a second row, which §13 makes the MUST for this case.
   { key = "Window" },
 }

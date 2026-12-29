@@ -62,7 +62,10 @@ local CLASSIFIED = {
   -- #51 F82's Equip slot: the client's INVTYPE_* words, a client read wrapped like ItemTypeName
   EquipSlotName = "wrapped",
   -- the farm session's reads (#39, farm spec §11.6): the hook installer is pure, the reads wrapped
-  HookLogoutFamily = "pure", CoinMarkup = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  HookLogoutFamily = "pure", CoinMarkup = "pure", CoinIcon = "pure", LootSourceGUIDs = "wrapped", IsPlayerAFK = "wrapped", QuestTitle = "wrapped",
+  IsResting = "wrapped",
+  -- an automatic farm session's chat link type and alert sound (LH#61)
+  AddOnLinkType = "pure", PlayAlert = "pure",
   -- The Kills tab's reads (LH-FK): a slot's kind and item, a unit's GUID and name, the XP formats.
   LootSlotInfo = "wrapped", UnitGUIDName = "wrapped", XPGainFormats = "wrapped",
   -- the instance offer's read (D37): wrapped, with no provider (a simulation never offers)
@@ -79,7 +82,8 @@ local CLASSIFIED = {
   GearItemLevel = "wrapped", CurrencyBound = "wrapped", GetContainerNumSlots = "wrapped",
   GetContainerSlot = "wrapped", GetMoney = "wrapped", GetWarbandMoney = "wrapped",
   GetInventoryItem = "wrapped", BagInventorySlot = "wrapped", InCombatLockdown = "wrapped",
-  PlayerClassFile = "wrapped", IsConsumable = "wrapped", CurrencyIsAccountWide = "wrapped",
+  PlayerClassFile = "wrapped", PlayerFaction = "wrapped", SecondsUntilWeeklyReset = "wrapped",
+  IsConsumable = "wrapped", CurrencyIsAccountWide = "wrapped",
   ScanInbox = "wrapped", ReadSendMail = "wrapped", ScanOwnedAuctions = "wrapped",
   ItemLocationID = "wrapped", TradeTargetKey = "wrapped", LatestCurrencyTransfer = "wrapped",
   CanViewCharacterBank = "wrapped", NumPurchasedBankTabs = "wrapped",

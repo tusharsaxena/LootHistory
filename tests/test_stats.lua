@@ -330,9 +330,36 @@ test("Stats: the time buckets match a per-record date() across 10:00, 10:05 and 
     end
     same(s.byDay, wantDay, "byDay"); same(s.byHour, wantHour, "byHour")
     same(s.byWeekday, wantWeekday, "byWeekday")
+    for wd, hours in pairs(s.byWeekdayHour) do
+      local n = 0
+      for _, c in pairs(hours) do n = n + c end
+      assertEqual(n, wantWeekday[wd], "the week grid's row " .. wd .. " is that weekday's count")
+    end
     assertEqual(s.byHour[23], 1, "the second before midnight stays in hour 23")
     assertEqual(s.byHour[0], 2, "midnight and one second after land in hour 0")
   end)
+
+test("Stats: byWeekdayHour counts gains by weekday and hour, sparse, with no more date() calls", function()
+  -- red under: no byWeekdayHour (LH-12), a dense grid, or a calendar read of its own.
+  local function at(day, hour, min) return os.time{ year = 2026, month = 12, day = day, hour = hour, min = min } end
+  local recs = {}   -- 2026-12-28 is a Monday
+  for i, ts in ipairs({ at(28, 18, 5), at(28, 18, 50), at(27, 0, 10), at(28, 18, 55) }) do
+    recs[i] = { ts = ts, char = "A-R", source = "KILL", itemID = i, quality = 2, quantity = 1 }
+  end
+  recs[4].dir, recs[4].source = "OUT", "CONSUME"
+  local mocks = _G.LH_TEST.mocks
+  local real, reads = mocks.date, 0
+  mocks.date = function(fmt, ...) if fmt == "*t" then reads = reads + 1 end return real(fmt, ...) end
+  NS.State.testRecords = recs
+  local ok, s = pcall(function() return NS.Database:Stats({}) end)
+  NS.State.testRecords = nil
+  mocks.date = real
+  assertTrue(ok, tostring(s))
+  assertEqual(s.byWeekdayHour[1][18], 2, "two gains on Monday at 18, the loss not among them")
+  assertEqual(s.byWeekdayHour[0][0], 1, "Sunday just after midnight")
+  assertEqual(s.byWeekdayHour[2], nil, "a weekday with nothing has no row")
+  assertEqual(reads, 3, "one date() for each 900 s bucket")
+end)
 
 local function seedLedger()
   NS.db.global.history = {

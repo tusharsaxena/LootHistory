@@ -246,9 +246,23 @@ local function emitLootBreakdowns(row, stats)
   emitCharMatrix(row, "By Character x Bound Type", stats.charByBound, insightsBoundLabel)
 end
 
+-- The heatmap's cells as rows, Monday 00:00 to Sunday 23:00, the filled hours only.
+local function weekHourRows(cells)
+  local out = {}
+  for i = 1, 7 do
+    local d = i % 7
+    local hours = cells and cells[d]
+    for h = 0, 23 do
+      local n = hours and hours[h]
+      if n then out[#out + 1] = { label = ("%s %02d:00"):format(WEEKDAY_CSV[d], h), count = n } end
+    end
+  end
+  return out
+end
+
 -- Per-character carries both count and value (byChar entries are { char, count, value }). byChar
 -- registers currency-only characters with count 0 (for class colors in the UI) — skip those here
--- so "By Character" stays items-only, matching the dashboard. Then weekday and hour.
+-- so "By Character" stays items-only, matching the dashboard. Then weekday, hour and both.
 local function emitCharactersAndTime(row, stats)
   local charRows = {}
   for _, ce in pairs(stats.byChar or {}) do
@@ -264,6 +278,7 @@ local function emitCharactersAndTime(row, stats)
 
   emitSection(row, "By Weekday", rankedRows(stats.byWeekday, function(d) return WEEKDAY_CSV[d] or tostring(d) end))
   emitSection(row, "By Hour", rankedRows(stats.byHour, function(h) return string.format("%02d:00", h) end))
+  emitSection(row, "Loot by weekday and hour", weekHourRows(stats.byWeekdayHour))
 end
 
 -- The ranked lists, then per-day activity (chronological), count + value.
@@ -446,6 +461,11 @@ local function viewOf(cfg)
   return { title = cfg.title or "Export", datasets = datasets, formats = cfg.formats, anchorTo = cfg.anchorTo }
 end
 
+-- What the open modal's rows are (LH-16, LibKa0s#171): the tab it was opened from, or the mark its opener
+-- handed over (`cfg.mark`: "test", "sim", or false for the player's own rows, as a farm session's window
+-- does), and the mark the library last drew.
+local openTab, openMark, drawnMark
+
 -- The handle, asked for once; the frame inside it is built on the first Open.
 local handle
 local function window()
@@ -480,14 +500,36 @@ function E:Handle() return window() end
 --- it replaced, as B:_SwapWindowForTest does for the History window (tests/test_skin_chrome.lua).
 function E:_SwapWindowForTest(h)
   local old = handle
-  handle = h
+  handle, openTab, openMark, drawnMark = h, nil, nil, nil
   return old
+end
+
+local function markNow()
+  local B = NS.Browser
+  if openMark == false or not (B and B.ModeMark) then return nil end
+  return B.ModeMark(openTab, openMark)
+end
+
+--- The descriptor's `marker`: "test" or "sim" and the History strip's sentence, or nil on real rows. The
+--- text and the file never carry it.
+function E.Mark()
+  local kind, text = markNow()
+  drawnMark = kind
+  return kind, text
+end
+
+--- A mode may have started or ended (B:UpdateTestStrip): redraw the modal's strip, only when its mark
+--- moved and only while it is up (every Open asks for the mark again).
+function E:SyncMark()
+  local f = self:Window()
+  if f and f:IsShown() and markNow() ~= drawnMark then handle:Refresh() end
 end
 
 --- Open the modal for `cfg` (a view, or the older providers config; see viewOf). On a degraded
 --- install it says why through the one shared cause clause and builds nothing.
 function E:Open(cfg)
   local h = window()
+  openTab, openMark = NS.Browser and NS.Browser:ActiveTab(), cfg and cfg.mark
   local ok = h and h:Open(viewOf(cfg or {}))
   if not ok then
     NS.Print(NS.LIBKA0S_MISSING .. ", so the export window is unavailable.")
@@ -496,10 +538,12 @@ function E:Open(cfg)
   return true
 end
 
---- Re-apply the addon-wide scale and opacity (the Master controls tab, options-ui-§15). Called from
---- NS.Browser's settings fan-out while the modal is up; the library's onShow does it on every Open.
---- A no-op before the modal has ever been built.
+--- Re-apply the addon-wide opacity and scale (the Master controls tab, options-ui-§15). Called from
+--- NS.Browser's settings fan-out; the library does both on every Open. The scale is the library's to
+--- write (Tool window scale times the descriptor's Master scale): a second writer would drop one of the
+--- two. Its refresh reaches every tool window, so a profile switch resizes them with no modal built.
 function E:ApplyChrome()
   local f = E:Window()
-  if f and NS.Browser and NS.Browser.ApplyChrome then NS.Browser:ApplyChrome(f) end
+  if f and NS.Browser and NS.Browser.MasterChrome then NS.FadeRest(f, (select(2, NS.Browser:MasterChrome()))) end
+  if NS.RefreshToolScale then NS.RefreshToolScale() end
 end

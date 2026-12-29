@@ -33,8 +33,10 @@ local L = NS.L
 -- nowhere else. 353 high since #53: a third hint line.
 local SESSIONS_W, SESSIONS_H = 534, 353
 local SESSION_KEYS = { "date", "zone", "active", "total", "rate", "star" }
--- The totals fit a full g/s/c value, 12,345g 67s 89c (#46 F64); the star column holds both stars (#53).
-local SESSION_WIDTHS = { 52, nil, 44, 110, 110, 36 }
+-- The totals fit a full g/s/c value, 12,345g 67s 89c (#46 F64); the star column holds both stars (#53);
+-- the date column an automatic session's mark, 12 px the zone column gave, which
+-- keeps the 130 a full zone name needs (LH#61).
+local SESSION_WIDTHS = { 64, nil, 44, 110, 110, 36 }
 local PRICE_LABELS = { ah = { total = "AH total", rate = "AH /h" }, vendor = { total = "Vendor total", rate = "Vendor /h" } }
 local PRICE_TIPS = {
   ah = "Money looted plus the items at their AH price. An item with no AH price counts at its vendor price. Net takes the session's costs off.",

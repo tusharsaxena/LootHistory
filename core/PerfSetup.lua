@@ -14,7 +14,7 @@ local addonName, NS = ...
 -- WHY THIS ADDON NOW HAS ONE. It held the performance-§12 no-combat-path exemption until the
 -- timeline ledger (spec §13 F2): holdings diffing put real work behind BAG_UPDATE, money and
 -- currency events, which is exactly the exemption's re-check trigger. The buckets are the handlers
--- that run in combat (fourteen now, docs/performance.md lists them); the reconcile itself never does (Reconciler:Flush defers to
+-- that run in combat (sixteen now, docs/performance.md lists them); the reconcile itself never does (Reconciler:Flush defers to
 -- PLAYER_REGEN_ENABLED) and is measured offline by tests/perf.lua instead.
 --
 -- Suspend no longer loses data the way the old criterion (c) feared: what changes while window B
@@ -83,5 +83,6 @@ NS.Perf = lib:New({
     { key = "farmGain", within = "gainSend" },
     { key = "farmWindow" },
     { key = "farmKill" },       -- Farm:OnXPLine (LH-FK): the experience line that names a kill, in combat
+    { key = "farmAuto", within = "gainSend" },   -- FarmAuto:Feed (LH#61): a gain while no session is open
   },
 })

@@ -756,6 +756,8 @@ local PROVIDERS = {
   -- sets, and the open quest's title when the world gives it one.
   { "LootSourceGUIDs", lootSourceGUIDs },
   { "IsPlayerAFK", function() return false end },
+  -- The simulated player is never in a rest area (LH#61), wherever the real one stands.
+  { "IsResting", function() return false end },
   { "QuestTitle", function(w, id) return w.quest and w.quest.id == id and w.quest.title or nil end },
   -- The Kills tab's reads (LH-FK; test-sim 2026-12-14 TS-2): each slot's kind and item, and the
   -- world's target, so a simulated kill is named and its slots claimed from the world, never live.

@@ -114,7 +114,10 @@ NS.defaults.profile = {
     -- builds fades in on show and out on hide, at these speeds (seconds, 0 = at once). The library's
     -- own defaults (lib.FadeDefaults(): on, 0.2, 0.2), written out because defaults\ loads with no
     -- library guaranteed. New keys with defaults, so no schema step and no migration.
-    windowFade       = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
+    windowFade       = {
+      fade = true, fadeIn = 0.2, fadeOut = 0.2,
+      toolScale = 1,           -- the scale of the library's own windows (Tool window scale)
+    },
     -- History-table row height, in pixels. Was `local ROW_H = 18` in modules/BrowserTable.lua and
     -- ships as the same 18, so a player who never touches it sees the table it always drew.
     rowHeight        = 18,
@@ -127,6 +130,10 @@ NS.defaults.profile = {
     -- "Indexing done: ..." line in chat when the History window's idle warm-up ends (no start line
     -- since v1.140.1). On by default (the owner, 2026-12-23). A new key with a default: no migration owed.
     announceIndexing = true,
+    -- The gold pages and the gold data source (#60, General > Interface > Gold): what the broker text
+    -- shows ("account", "char", "charSession") and where a week begins ("reset", "monday"). New keys with
+    -- defaults: no migration owed.
+    gold             = { text = "account", weekStart = "reset" },
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.
     -- showHint is the Open in Loot History hint line (D28), shown only while the binding has a key.
@@ -192,6 +199,12 @@ NS.defaults.profile = {
       killsGroup = "mob",
       -- The instance offer (D37): the master switch and the four instance kinds it asks in.
       offer = { enabled = true, party = true, raid = true, scenario = true, pvp = true },
+      -- Automatic sessions (LH#61), off as shipped: the kinds of loot that count, how many of them in
+      -- how many minutes start one, instances (in the kinds `offer` ticks), when one ends (0 = never),
+      -- the shortest one saved (minutes, 0 = all), the zone split, and how the player is told.
+      auto = { enabled = false, kills = true, gathering = true, fishing = true, loots = 3, within = 5,
+               instances = true, endIdle = 15, shortest = 5, split = true,
+               notice = true, noticeSec = 8, chat = true, sound = false, panel = false },
       activity = { mobs = true, items = true, nodes = true, fish = true, quests = true,
                    questRewards = true, containers = true, quality = true, rep = true, xp = true,
                    skill = true, looks = true, currency = false, deaths = false },

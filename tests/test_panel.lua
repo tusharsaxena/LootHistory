@@ -478,21 +478,28 @@ end)
 
 local function farmPanel() return mocks.__subcategories["Farm"] end
 
-test("Farm page: the strip is General then Activity, each drawing its rows", function()
+test("Farm page: the strip is General, Auto start, then Activity, each drawing its rows", function()
   -- red under: a ninth-tab budget broken, Activity first (options-ui-§14), or a tab drawing the
   -- other's rows.
   local panel = farmPanel()
   assertTrue(panel ~= nil, "the Farm page is registered")
   local created = show(panel)
   local ctx = NS.FarmPage.ctx
-  assertEqual(#ctx.__tabLayout.buttons, 2, "two tabs")
-  assertEqual(table.concat(NS.SchemaFarm.TABS, ","), "General,Activity")
+  assertEqual(#ctx.__tabLayout.buttons, 3, "three tabs")
+  assertEqual(table.concat(NS.SchemaFarm.TABS, ","), "General,Auto start,Activity")
   assertEqual(ctx.activeTab, "General", "General first")
   assertTrue(findByLabel(created, "Show in the HUD") ~= nil, "General draws Show in the HUD")
   assertTrue(findByLabel(created, "Headline value") == nil, "and no retired Headline value (F3)")
   assertTrue(findByLabel(created, "Sessions kept per character (0 = all)") ~= nil, "and the cap")
   assertTrue(findByLabel(created, "Mobs looted") == nil, "but no activity line")
-  local act = clickTab(panel, ctx, 2)
+  assertTrue(findByLabel(created, "Offer a farm session in instances") == nil, "nor the instance offer (LH#61)")
+  local auto = clickTab(panel, ctx, 2)
+  assertEqual(ctx.activeTab, "Auto start")
+  for _, label in ipairs({ "Start farm sessions automatically", "Loots before starting", "Dungeons",
+                           "End after idle (minutes)", "Seconds on screen", "Open the farm panel too" }) do
+    assertTrue(findByLabel(auto, label) ~= nil, "Auto start draws " .. label)
+  end
+  local act = clickTab(panel, ctx, 3)
   assertEqual(ctx.activeTab, "Activity")
   assertTrue(findByLabel(act, "Mobs looted") ~= nil, "Activity draws the lines")
   assertTrue(findByLabel(act, "Hide lines that read 0") ~= nil, "and Hide lines that read 0")
@@ -598,7 +605,7 @@ local SUBGROUPS = {
   -- The holdings tooltip's rows (#34) were a third subject here until #34b (D33) moved them to the
   -- Tooltip page of their own. The load-time indexing notice (LN-AD-LootHistory) is a third subject
   -- again, under **Chat**.
-  ["Interface"]       = { "History window", "Simulator", "Chat" },
+  ["Interface"]       = { "History window", "Gold", "Simulator", "Chat" },
   ["History"]         = {},
   -- The Window tab (options-ui-§24): one subject, so no subsection heading (§7).
   ["Window"]          = {},

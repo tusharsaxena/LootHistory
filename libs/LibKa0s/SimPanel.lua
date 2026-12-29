@@ -63,7 +63,7 @@ local W = LibStub("LibKa0s-Widgets-1.0", true)
 local NEEDS_CORE = 9
 if not core or (core.MINOR or 0) < NEEDS_CORE or not W then return end
 
-local SIM_PANEL_MINOR = 13
+local SIM_PANEL_MINOR = 14
 -- Minor 6: the panel is toplevel and re-raises a shown StaticPopup on show (frame-layering-§4).
 -- Minor 7: the panel and its buttons follow the skin owner (THE SKIN OWNER below; LK-09 of
 -- Ka0sAddonsCommonTasks docs/2026-10-25-SKINNING).
@@ -97,6 +97,8 @@ local SIM_PANEL_MINOR = 13
 -- Minor 13 (LG-02 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH/, its G-21): `d.panel.close`
 -- reaches the renderer unchanged, the string "session" included, and under "session" the panel is
 -- pinned only while a session runs (THE SESSION PIN below, the renderer's SetPinned, minor 6).
+-- Minor 14 (LK-167 of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH, LibKa0s#167): the panel takes
+-- the player's Tool window scale (THE SCALE below), docked, floating or dragged.
 -- Paired on the SHELL's minor as well as this file's own, as SimTimeline.lua is.
 if lib.__panelMinor and lib.__panelMinor >= SIM_PANEL_MINOR
   and lib.__panelShellMinor == lib.MINOR then return end
@@ -582,32 +584,54 @@ local function edge(f, method)
   return type(f[method]) == "function" and num(f[method](f)) or nil
 end
 
+-- THE SCALE (minor 14). The panel may be larger or smaller than its anchor, so the side is worked out
+-- in UIParent units, and the gap and the float, which are screen figures, are divided by the panel's
+-- scale. A dragged point is kept with the scale it was read at. A live change (Widgets'
+-- RefreshToolScale) grows the panel around its center: a dragged one remembers that place, a docked
+-- one docks again on its next show.
+
+--- One of `f`'s units in UIParent units; 1 when either cannot be read.
+local function unitsOf(f)
+  local own, screen = edge(f, "GetEffectiveScale"), edge(UIParent, "GetEffectiveScale")
+  return own and screen and screen > 0 and own / screen or 1
+end
+
+--- The side for a panel at scale `s` beside `anchor`.
+local function sideOf(anchor, s)
+  if type(anchor) ~= "table" then return "float" end
+  local left, right, k = edge(anchor, "GetLeft"), edge(anchor, "GetRight"), unitsOf(anchor)
+  return dockSide(left and left * k, right and right * k, WIDTH * s, screenWidth())
+end
+
 local function place(P, frame)
+  local s = type(W.ApplyToolScale) == "function" and W.ApplyToolScale(frame, tostring(P.ctx.d.name)) or 1
+  P.scale = s
   frame:ClearAllPoints()
   local pt = P.point
   if pt then
-    frame:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4])
+    local k = pt[5] / s
+    frame:SetPoint(pt[1], UIParent, pt[2], pt[3] * k, pt[4] * k)
     frame.__dock = "dragged"
     return
   end
   local anchor = ask(P, "anchorTo")
-  local side = type(anchor) == "table"
-    and dockSide(edge(anchor, "GetLeft"), edge(anchor, "GetRight"), WIDTH, screenWidth()) or "float"
+  local side = sideOf(anchor, s)
   if side == "right" then
-    frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", DOCK_GAP, 0)
+    frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", DOCK_GAP / s, 0)
   elseif side == "left" then
-    frame:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -DOCK_GAP, 0)
+    frame:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -DOCK_GAP / s, 0)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", FLOAT_X, 0)
+    frame:SetPoint("CENTER", UIParent, "CENTER", FLOAT_X / s, 0)
   end
   frame.__dock = side
 end
 
---- On drag stop: remember where the player put it, for this session only.
+--- On drag stop: remember where the player put it and at which scale, for this session only.
 local function remember(P, frame)
   local point, _, relPoint, x, y = frame:GetPoint(1)
   if type(point) ~= "string" then return end
-  P.point = { point, type(relPoint) == "string" and relPoint or point, num(x) or 0, num(y) or 0 }
+  P.point = { point, type(relPoint) == "string" and relPoint or point, num(x) or 0, num(y) or 0,
+    P.scale or 1 }
   frame.__dock = "dragged"
 end
 
@@ -684,6 +708,10 @@ local function hookDrag(P, frame)
   if P.hooked or type(frame.HookScript) ~= "function" then return end
   P.hooked = true
   frame:HookScript("OnDragStop", function() remember(P, frame) end)
+  rawset(frame, "__onToolScale", function(_, s)            -- minor 14, THE SCALE
+    P.scale = s
+    if frame.__dock == "dragged" then remember(P, frame) end
+  end)
   frame:HookScript("OnShow", function() shownEdge(P) end)   -- minor 12, THE SHOWN EDGE
   frame:HookScript("OnHide", function() shownEdge(P) end)
 end

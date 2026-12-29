@@ -19,7 +19,8 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib then return end
 
-local CONSTANTS_MINOR = 1
+local CONSTANTS_MINOR = 2
+-- Minor 2 (LK-26, DropWatcher#26): ITEM_CLASS.QUEST and the questItem category.
 local ORDER = 10   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B1): the subset of Drop Watcher's core/Constants.lua the kernel
 -- reads, both clients' slot plans kept.
@@ -59,6 +60,7 @@ C.ITEM_CLASS = fromEnum(EnumTable.ItemClass, {
   MISCELLANEOUS = { "Miscellaneous", 15 },
   QUIVER        = { "Quiver", 11 },     -- WoW Forever's quivers and ammo pouches
   TRADEGOODS    = { "Tradegoods", 7 },  -- crafting reagents: Trade Goods
+  QUEST         = { "Questitem", 12 },  -- quest items (the questItem category, off unless the host asks)
 })
 
 -- Enum.ItemMiscellaneousSubclass: a mount or companion pet item's class rung, the fallback when the
@@ -189,15 +191,18 @@ C.RECIPE_SKILL_LINE = {
 -- Every category an item can fall in, in display order. `collectible` ones get a collection
 -- verdict (new or collected) instead of a gear one. `kind` ones are not gear and not collected:
 -- their verdict is their kind word. `lockbox` is Miscellaneous Junk that opens; `container` a bag,
--- or on WoW Forever a quiver or ammo pouch; `reagent` a Trade Goods item; `other` is no item's
--- category (a host's catch-all). Collect.CategoryOf decides, in its own precedence order.
+-- or on WoW Forever a quiver or ammo pouch; `reagent` a Trade Goods item; `questItem` an item of the
+-- Quest class that does not bind, for a host that asked (`host.questItems`); `other` is no item's
+-- category (a host's catch-all). Collect.CategoryOf decides, in its own precedence order. A host that
+-- walks this list meets `questItem` whether it asked or not.
 C.CATEGORIES = {
   { key = "equipment", collectible = false }, { key = "tierToken", collectible = false },
   { key = "mount", collectible = true }, { key = "pet", collectible = true },
   { key = "toy", collectible = true }, { key = "recipe", collectible = true },
   { key = "cosmetic", collectible = true },
   { key = "lockbox", collectible = false, kind = true }, { key = "container", collectible = false, kind = true },
-  { key = "reagent", collectible = false, kind = true }, { key = "other", collectible = false, kind = true },
+  { key = "reagent", collectible = false, kind = true }, { key = "questItem", collectible = false, kind = true },
+  { key = "other", collectible = false, kind = true },
 }
 
 -- The bags the gear snapshot reads for the best item owned per slot: the backpack (0) and the four

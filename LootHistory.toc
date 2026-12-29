@@ -124,6 +124,9 @@ core\PoolSetup.lua
 # and publishes NS.FeedLib / NS.NewFeed / NS.FeedStub; nothing calls NS.NewFeed at load
 # (modules\ToastFeed.lua builds its feeds from Toasts:Enable). Kept beside the other LibKa0s seams.
 core\FeedSetup.lua
+# The LibKa0s-Toast seam (LH#61). LOAD-BEARING POSITION: modules\FarmAutoNotice.lua calls NS.NewToast at
+# file load, so it must be above it.
+core\ToastSetup.lua
 core\LootHistory.lua
 core\Database.lua
 # LOAD-BEARING POSITION: directly after core\Database.lua, the migration half peeled out of it (LH-105).
@@ -180,6 +183,13 @@ modules\Filters.lua
 modules\Scanner.lua
 modules\Holdings.lua
 modules\Rollup.lua
+# CONVENTIONAL: gold by source per day and per session (#60), beside the rollup it complements.
+# Reads NS.Ledger at load (core\, fixed by section order); the Reconciler, Escrow and the
+# simulator reach it at call time, and the v26 migration step long after both have loaded.
+modules\GoldStore.lua
+# LOAD-BEARING: reads NS.Ledger, NS.Constants and NS.L as it loads (core\ and locales\, both
+# before this section). The gold figures over that record (#60); its place after it is conventional.
+modules\GoldModel.lua
 modules\Reconciler.lua
 # CONVENTIONAL: beside modules\Reconciler.lua, whose pass runs this file's own step lists
 # (NS.Escrow.SCAN_STEPS/PLAN_STEPS/COMMIT_STEPS) at call time, after its own (LH-82); nothing here
@@ -187,10 +197,14 @@ modules\Reconciler.lua
 modules\Escrow.lua
 modules\AuctionPrice.lua
 modules\LedgerFormat.lua
+# LOAD-BEARING POSITION: publishes NS.BrowserHeaders, the set of header buttons and the tabs under them (#60), which modules\Browser.lua builds one of at load; it must be above modules\Browser.lua.
+modules\BrowserHeaders.lua
 # LOAD-BEARING POSITION: publishes B._dataset, B._withAll, B._options and the Bound labels, which
 # modules\Browser.lua binds as file-scope locals at load; it must be above modules\Browser.lua.
 modules\BrowserWidgets.lua
 modules\Browser.lua
+# The master chrome, the lock-all, the history verb and the General visibility rule, peeled off modules\Browser.lua (LH-01). Reaches the window through B:GetWindow at call time.
+modules\BrowserChrome.lua
 # LOAD-BEARING POSITION: the History window's per-tab view layer, peeled off modules\Browser.lua;
 # it publishes B._setToFilter, B._applyFilter and their siblings, which the filter bar below binds
 # at load, so it sits between the two.
@@ -217,6 +231,23 @@ modules\AnalyticsCharts.lua
 modules\AnalyticsLedger.lua
 # LOAD-BEARING POSITION: calls NS.Browser:RegisterTab at file load; modules\Browser.lua must be above.
 modules\HoldingsTab.lua
+# LOAD-BEARING POSITION: the Gold tab (#60); calls NS.Browser:RegisterHeader and RegisterTab at file load, and
+# B._options / B.MakeFlatButton later; modules\Browser.lua and modules\GoldModel.lua must be above.
+modules\GoldTab.lua
+# LOAD-BEARING POSITION: the Gold tab's Income & Expenses page (#60); registers under GoldTab's header and binds
+# NS.GoldTab at file load, so modules\GoldTab.lua must be above.
+modules\GoldIncome.lua
+# LOAD-BEARING POSITION: the Gold tab's History page (#60); registers under GoldTab's header and binds NS.GoldTab and
+# NS.GoldModel.LONG_PERIODS at file load, so modules\GoldTab.lua must be above.
+modules\GoldHistory.lua
+# LOAD-BEARING POSITION: Insights: Gold (#60); registers under the Insights header and binds NS.GoldTab at file load, so
+# modules\Browser.lua and modules\GoldTab.lua must be above. The chart context (modules\AnalyticsCharts.lua) and the
+# bar helpers (modules\AnalyticsLedger.lua) are reached at call time.
+modules\GoldInsights.lua
+# CONVENTIONAL: the gold data source for broker displays (#60). Makes its LibDataBroker object at file load, which
+# binds only that library (libs\, above) and NS.Constants; the gold model, the Gold tab and NS.Browser are reached at
+# call time. Kept beside the Gold pages it opens.
+modules\GoldBroker.lua
 # CONVENTIONAL: the holdings tally (#34). Reads NS.Constants at load (core\, fixed by section
 # order) and NS.Holdings, NS.Compat, NS.Reconciler, NS.Sim and NS.Util at call time; kept beside
 # the Holdings tab because both read the same store.
@@ -238,6 +269,10 @@ modules\Timeline.lua
 # modules\Farm.lua (and the farm windows, M4.2 on) bind NS.FarmModel as a file-scope upvalue at load,
 # so it must be above them.
 modules\FarmModel.lua
+# LOAD-BEARING POSITION: the pure rules of automatic farm sessions (LH#61); binds NS.FarmModel as a
+# file-scope upvalue at load, so modules\FarmModel.lua must be above (its TrimCap reaches back at call
+# time).
+modules\FarmAutoRules.lua
 # LOAD-BEARING POSITION: the Kills tab's per-kill record (LH-FK), pure; modules\Farm.lua and
 # modules\FarmModel.lua (Close's trim) reach NS.FarmKills at call time. Binds NS.Constants only.
 modules\FarmKills.lua
@@ -246,6 +281,13 @@ modules\FarmKills.lua
 # above. Appends its three EVENT_ROWS at file load (core\Dispatch.lua above). Calls
 # NS.GainFeed:SetFarm and subscribes to NS.MSG.GAIN at call time only.
 modules\Farm.lua
+# LOAD-BEARING POSITION: the watcher of automatic farm sessions (LH#61); binds NS.FarmAutoRules and NS.Perf at
+# file load, so modules\FarmAutoRules.lua and core\PerfSetup.lua must be above. NS.Farm is reached at call time.
+modules\FarmAuto.lua
+# LOAD-BEARING POSITION: the notice and the chat line of an automatic farm session (LH#61); calls NS.NewToast
+# and binds NS.FarmModel at file load, so core\ToastSetup.lua and modules\FarmModel.lua must be above. Builds no
+# frame until the first notice; reaches NS.Farm, NS.FarmAuto, NS.FarmPanel and NS.Browser at call time.
+modules\FarmAutoNotice.lua
 # LOAD-BEARING POSITION: the instance offer (D37); binds NS.FarmModel as a file-scope upvalue at load,
 # so modules\FarmModel.lua must be above. Reaches NS.Farm, NS.Compat and NS.Sim at call time only.
 modules\FarmOffer.lua
@@ -272,6 +314,9 @@ modules\FarmKillsView.lua
 # be above. Reaches NS.Farm, NS.FarmPanel (SubLine, PaintDetailsButton, PaintStateMarks), NS.Browser and NS.MakeResizable at call time only
 # (it builds both windows lazily).
 modules\FarmDetails.lua
+# LOAD-BEARING POSITION: the summary's meta lines (LH-26, peeled out of modules\FarmDetails.lua); extends
+# NS.FarmDetails and binds NS.FarmModel as a file-scope upvalue at load, so modules\FarmModel.lua must be above.
+modules\FarmDetailsMeta.lua
 # LOAD-BEARING POSITION: binds NS.FarmModel and NS.FarmList as file-scope upvalues and calls
 # NS.Browser:RegisterTab at file load; all three must be above. Reaches NS.Farm, NS.FarmDetails and
 # NS.BrowserTable (the row menu) at call time only.

@@ -7,10 +7,10 @@ local FarmInsights = NS.FarmInsights  -- load-time upvalue: modules/FarmInsights
 local FarmList = NS.FarmList          -- load-time upvalue: modules/FarmList.lua loads above
 local L = NS.L
 
--- modules/FarmInsightsView.lua — the Farm Insights tab (#48, design
--- docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md). Since #54 it is its own header
--- tab, "Farm Insights" (order 60, after Farm), no longer a switch on the Farm tab's band: this file
--- registers the tab and fills its pane. Since R8-LH3 (owner Option A) it has no band of its own: the
+-- modules/FarmInsightsView.lua — Insights: Farm (#48, design
+-- docs/superpowers/plans/2026-12-07-48-44-farm-insights-perf-zeros.md). Since #60 it is the
+-- Insights tab's Farm sub header (its key is still "Farm Insights", #54's tab), no longer a switch on
+-- the Farm tab's band: this file registers the tab and fills its pane. Since R8-LH3 (owner Option A) it has no band of its own: the
 -- shared bar's farm rows carry its Search, Date, Zone, Character and Min. time, its own Measure, the
 -- HUD's Gross / Net and its hint, and Export. Its filters and Measure are in its saved view; the
 -- history filters are hidden on it, and so is Group, since the tab has no list to group.
@@ -26,7 +26,7 @@ local L = NS.L
 --
 -- Built on the first Refresh that finds the pane shown, never at load and never in combat's way: it
 -- refreshes only while it is on screen (the Farm tab's coalesced bus refresh reaches it too). Without
--- LibKa0s-Charts-1.0 the pane says so, as the History Insights tab does.
+-- LibKa0s-Charts-1.0 the pane says so, as Insights: History does.
 
 local PAD, GAP, TILE_GAP = 8, 14, 8
 local FALLBACK_W = 780
@@ -34,7 +34,7 @@ local AVG_TOKEN = "sem.gold"
 FV.EMPTY = "No saved farm sessions match the filters."
 FV.TREND = "Value per hour by session"
 FV.ZONE_HINT = "Click to list this zone's sessions on the Farm tab."
--- The tab's key (its saved view, CurrentFilter) and its label are one string.
+-- The tab's key (its saved view, CurrentFilter); its button reads Farm, under Insights (#60).
 FV.TAB = "Farm Insights"
 FV.HINT = "Click a zone to list its sessions on the Farm tab. Click the best tile for its summary."
 FV.measure = nil
@@ -286,7 +286,7 @@ local function buildEmpty(self, parent)
   self.emptyText = fs
 end
 
---- Fill `pane` (the Farm Insights tab's body, under its band) once: a scroll frame over the tiles, the trend and the tables.
+--- Fill `pane` (Insights: Farm's body) once: a scroll frame over the tiles, the trend and the tables.
 function FV:Attach(pane)
   if self.pane then return end
   self.pane = pane
@@ -491,7 +491,7 @@ local function applyView(view)
 end
 FV._captureView, FV._applyView = captureView, applyView
 
-NS.Browser:RegisterTab{ name = FV.TAB, order = 60,
+NS.Browser:RegisterTab{ name = FV.TAB, label = L["Farm"], parent = "InsightsGroup", order = 20,
   -- The Farm tab's controls over the same sessions, Group left out (no list to group); the history
   -- filters are hidden (#54). The bar is laid out by the farm rows (R8-LH3).
   filters = { search = true, date = true, char = true, zone = true, mintime = true, export = true },

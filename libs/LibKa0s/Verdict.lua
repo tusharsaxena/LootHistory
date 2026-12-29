@@ -53,6 +53,9 @@
 --            debug = function(tag, msg) | nil,
 --            perf = { on, Note(key, ms) } | nil,
 --            deferWhile = function() -> boolean | nil,  -- hold bag events (Drop Watcher: combat)
+--            questItems = true | nil,                   -- since minor 5: an item that is only a quest
+--                     item by class but can be traded gets the questItem category. Off, it has no
+--                     category, as before.
 --            registerEvent = function(event, handler), unregisterEvent = function(event),
 --            onChange = function(kind, ...) }           -- "gear" | "collection" | "score" | "item"
 --
@@ -91,7 +94,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 -- docs/superpowers/plans/2026-11-27-itemsearch-split.md): the shell and the pure kernel.
 -- Minor 2 (LibKa0s#108): StandUp(opts), `opts.lazy` handed to each stand-up step.
 -- Minor 3 (LibKa0s#111): v.R holds a forwarder per read, so a seam can wrap the instance's reads.
-local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 4
+local MAJOR, MINOR = "LibKa0s-Verdict-1.0", 5
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 

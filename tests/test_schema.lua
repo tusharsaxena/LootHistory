@@ -721,9 +721,9 @@ end)
 local PARTITION = {
   -- The Farm page (#39, D23): the session's five settings, the sessions list's price and its skipRender
   -- grouping (#53), the Kills tab's skipRender grouping (LH-FK), the panel's skipRender minimized state, the Details window's
-  -- skipRender folded state (MIN-LH) and the instance offer's five (D37), then the
-  -- fourteen activity lines and Hide lines that read 0.
-  ["Farm"] = { { "General", 16 }, { "Activity", 15 } },
+  -- skipRender folded state (MIN-LH), then automatic sessions' fifteen (LH#61) with the instance
+  -- offer's five (D37), then the fourteen activity lines and Hide lines that read 0.
+  ["Farm"] = { { "General", 11 }, { "Auto start", 20 }, { "Activity", 15 } },
   -- The Tooltip page (#34b, D33): the six rows that left General > Interface and Show the Total
   -- line, Separator line and Header text size (D34, D35), then the Containers tab's four
   -- whole-value rows (iconColors from feedback round F22), icon size, layout and age.
@@ -745,9 +745,9 @@ local PARTITION = {
     -- tooltip's six rows left it for the Tooltip page (#34b, D33).
     -- History's own lock (#50, F67) and the window's skipRender folded state (MIN-LH) close the
     -- History window block. The load-time indexing notice (LN-AD-LootHistory) makes eight.
-    { "Interface", 8 }, { "History", 2 },
-    -- The fade's three composed rows (options-ui-§24, LibKa0s#98, FF-2), after History.
-    { "Window", 3 },
+    { "Interface", 10 }, { "History", 2 },
+    -- The fade's three composed rows and Tool window scale (options-ui-§24, LibKa0s#98, FF-2), after History.
+    { "Window", 4 },
     -- The skin's two rows (skinning-§3), the Scope's two exceptions (LibKa0s-Skin-1.0 minor 5), the
     -- font and texture overrides (minor 6) and the first-run picker's memory, after History in the
     -- strip's order; the library's Skin tab draws six of them and nothing draws the seventh, so all
@@ -912,7 +912,7 @@ local NUMBER_WORD = {
   ["twenty-five"] = 25, ["twenty-six"] = 26, ["twenty-seven"] = 27, ["twenty-eight"] = 28,
   ["twenty-nine"] = 29, thirty = 30, ["thirty-one"] = 31, ["thirty-two"] = 32, ["thirty-three"] = 33,
   ["thirty-four"] = 34, ["thirty-five"] = 35, ["thirty-six"] = 36, ["thirty-seven"] = 37,
-  ["thirty-eight"] = 38, ["thirty-nine"] = 39, forty = 40, ["forty-one"] = 41, ["forty-two"] = 42,
+  ["thirty-eight"] = 38, ["thirty-nine"] = 39, forty = 40, ["forty-one"] = 41, ["forty-two"] = 42, ["forty-four"] = 44, ["forty-five"] = 45,
 }
 
 local COUNT_CLAIMS = {

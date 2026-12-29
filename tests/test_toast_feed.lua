@@ -1054,8 +1054,9 @@ end)
 test("B:ShowGain opens History on the History tab with the gain's name in Search", function()
   local B = NS.Browser
   local seen = {}
-  local saved = { B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText }
+  local saved = { B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText, B.ShowGold }
   local tab = "Insights"
+  B.ShowGold = function(_, child) seen[#seen + 1] = "gold:" .. child; return true end
   B.Show = function() seen[#seen + 1] = "show" end
   B.SelectTab = function(_, name) seen[#seen + 1] = "tab:" .. name; tab = name end
   B.ActiveTab = function() return tab end
@@ -1065,7 +1066,7 @@ test("B:ShowGain opens History on the History tab with the gain's name in Search
     assertEqual(table.concat(seen, ","), "show,tab:History,search:Apple")
     seen = {}
     assertTrue(B:ShowGain({ kind = "GOLD", qty = 5 }))
-    assertEqual(seen[3], "search:Gold", "money searches for Gold")
+    assertEqual(table.concat(seen, ","), "gold:summary", "money opens the Gold tab: History lists none (#60)")
     seen = {}
     assertFalse(B:ShowGain({ kind = "XP", qty = 5 }))
     assertFalse(B:ShowGain({ kind = "SKILL", qty = 1 }))
@@ -1075,7 +1076,7 @@ test("B:ShowGain opens History on the History tab with the gain's name in Search
     assertFalse(B:ShowGain({ kind = "ITEM", name = "Apple" }))
     assertFalse(seen[#seen] == "search:Apple", "no search is written into a tab that did not open")
   end)
-  B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText = saved[1], saved[2], saved[3], saved[4]
+  B.Show, B.SelectTab, B.ActiveTab, B.SetSearchText, B.ShowGold = saved[1], saved[2], saved[3], saved[4], saved[5]
   if not ok then error(err, 0) end
 end)
 

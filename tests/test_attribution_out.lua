@@ -168,3 +168,21 @@ test("AttributionOut: EnableOut registers on a private target; DisableOut unregi
   assertEqual(S().scopes.merchant, nil)
   assertEqual(S().mailTaken, nil)
 end)
+
+-- LH-03: the taxi frame closes, and its scope with it, before the fare leaves the purse.
+test("AttributionOut: a flight's fare is TRAVEL though the taxi scope is already closed", function()
+  reset()
+  local hooks = 0
+  for _, row in ipairs(NS.HOOK_ROWS) do
+    if row.name == "TakeTaxiNode" then hooks = hooks + 1; row.fn(3) end
+  end
+  assertEqual(hooks, 1, "one TakeTaxiNode row")
+  A():SetScope("taxi", false)
+  -- red under: no hook, so gold going out after the frame closed read OTHER
+  assertEqual(NS.Ledger.PickReason("GOLD", "OUT", A():ReasonContext(T.mocks.__now)), "TRAVEL")
+  assertEqual(NS.Ledger.PickReason("ITEM", "OUT", A():ReasonContext(T.mocks.__now)), "OTHER")
+  assertEqual(NS.Ledger.PickReason("GOLD", "IN", A():ReasonContext(T.mocks.__now)), "OTHER")
+  T.mocks.__now = 106
+  assertEqual(NS.Ledger.PickReason("GOLD", "OUT", A():ReasonContext(T.mocks.__now)), "OTHER", "the stamp lives 5 s")
+  reset()
+end)

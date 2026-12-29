@@ -44,8 +44,16 @@ end
 -- them in, so their lists come out as before), and each holder's first row (its class is read from
 -- it at build time, as before). Appended rows are read on as they come; a write that changes rows
 -- already there (Database baseRev) or another dataset (test mode, a simulation) starts it again.
+-- Gold rows' values are noted apart (#60): History and Insights: History show no gold, so their lists
+-- leave out what only a gold row carries, and Holdings, which lists gold, reads both halves.
 local FIELDS = { "source", "holder", "itemType", "itemSubType", "zone", "quality", "bound" }
 local distinctState = { n = 0, scanned = 0 }
+
+local function newValues()
+  local d = { seen = {}, lists = {}, firstRow = {} }
+  for _, f in ipairs(FIELDS) do d.seen[f], d.lists[f] = {}, {} end
+  return d
+end
 
 -- The other dataset's values, parked as the History list is (BrowserTable's swapParked): test mode's
 -- end finds the live history's values it left, read on from where they stopped.
@@ -59,8 +67,8 @@ local function resetDistinct(ds, base)
     distinctState = back
     return
   end
-  local d = { ds = ds, base = base, n = 0, seen = {}, lists = {}, firstRow = {}, scanned = distinctState.scanned }
-  for _, f in ipairs(FIELDS) do d.seen[f], d.lists[f] = {}, {} end
+  local d = { ds = ds, base = base, n = 0, goldRows = 0, scanned = distinctState.scanned,
+              loot = newValues(), gold = newValues() }
   distinctState = d
 end
 
@@ -73,7 +81,9 @@ local function note(d, f, v)
   return true
 end
 
-local function noteRow(d, r)
+local function noteRow(state, r)
+  local d = state.loot
+  if r.kind == "GOLD" then d, state.goldRows = state.gold, state.goldRows + 1 end
   if r.source then note(d, "source", r.source) end
   local c = r.holder or r.char
   if c and note(d, "holder", c) then d.firstRow[c] = r end
@@ -109,6 +119,23 @@ end
 --- Rows the distinct values have read since load (tests/test_browser_perf.lua).
 function B._distinctRowsRead() return distinctState.scanned end
 
+--- How many of the dataset's rows are gold: what the footer's total leaves out.
+function B._goldRows() return distinct().goldRows end
+
+-- One field's distinct values as the active tab shows them: without the gold rows' own on a tab whose
+-- spec says `noGold` (History, Insights: History).
+local function values(field)
+  local d, spec = distinct(), B._tabSpec(B:ActiveTab())
+  local loot, gold = d.loot, d.gold
+  if (spec and spec.noGold) or #gold.lists[field] == 0 then return loot.lists[field] end
+  local out = {}
+  for i, v in ipairs(loot.lists[field]) do out[i] = v end
+  for _, v in ipairs(gold.lists[field]) do
+    if not loot.seen[field][v] then out[#out + 1] = v end
+  end
+  return out
+end
+
 -- Sort distinct options by label and prefix the "All" sentinel (kept first regardless of sort).
 --
 -- `sortText` is an optional per-item sort key, and exactly one caller needs it: the Character rows
@@ -125,7 +152,7 @@ end
 -- Distinct { value, label } option lists from the current dataset, each prefixed with "All".
 local function sourceOptions()
   local items = {}
-  for i, s in ipairs(distinct().lists.source) do
+  for i, s in ipairs(values("source")) do
     items[i] = { value = s, label = (NS.Constants.SourceLabel[s] or s) }
   end
   return withAll("Source: All", items)
@@ -175,7 +202,9 @@ end
 -- a player reads and with no class art (BrowserTable:HolderClassFile, which the column reads too).
 local function historyCharItems()
   local d, items = distinct(), {}
-  for i, c in ipairs(d.lists.holder) do items[i] = charItem(c, rowHolderClass(d.firstRow[c])) end
+  for i, c in ipairs(values("holder")) do
+    items[i] = charItem(c, rowHolderClass(d.loot.firstRow[c] or d.gold.firstRow[c]))
+  end
   return items
 end
 
@@ -227,12 +256,12 @@ local function charOptions(mode)
 end
 local function typeOptions()
   local items = {}
-  for i, ty in ipairs(distinct().lists.itemType) do items[i] = { value = ty, label = ty } end
+  for i, ty in ipairs(values("itemType")) do items[i] = { value = ty, label = ty } end
   return withAll("Type: All", items)
 end
 local function subtypeOptions()
   local items = {}
-  for i, st in ipairs(distinct().lists.itemSubType) do items[i] = { value = st, label = st } end
+  for i, st in ipairs(values("itemSubType")) do items[i] = { value = st, label = st } end
   return withAll("SubType: All", items)
 end
 -- Keyed by zone NAME, not mapID: a single named zone spans many UiMapIDs — every dungeon floor and
@@ -244,7 +273,7 @@ end
 -- zones, NS.Farm:Zones; farm spec §7.5).
 local function zoneNames(mode)
   if mode == "farm" then return NS.Farm and NS.Farm:Zones() or {} end
-  return distinct().lists.zone
+  return values("zone")
 end
 
 local function zoneOptions(mode)
@@ -264,7 +293,7 @@ end
 -- Quality filters an EXACT quality (not "that and above"). "all" (kept first) is the no-filter sentinel.
 local function qualityOptions()
   local items = {}
-  for i, q in ipairs(distinct().lists.quality) do
+  for i, q in ipairs(values("quality")) do
     items[i] = { value = q, label = NS.Item.QualityLabel(q), color = qualityColor(q) }
   end
   table.sort(items, function(a, b) return a.value < b.value end)
@@ -279,7 +308,8 @@ end
 -- BOUND_ORDER (not data order). Data-driven like the other value filters, so e.g. Warbound only
 -- appears once some loot is warbound. "all" (kept first) is the no-filter sentinel.
 local function boundOptions()
-  local present = distinct().seen.bound
+  local present = {}
+  for _, k in ipairs(values("bound")) do present[k] = true end
   local items = { { value = "all", label = "Bound: All" } }
   for _, k in ipairs(BOUND_ORDER) do
     if present[k] then items[#items + 1] = { value = k, label = BOUND_LABEL[k] } end
@@ -303,6 +333,7 @@ B._withAll      = withAll
 B._options = {
   source = sourceOptions, char = charOptions, itemType = typeOptions,
   itemSubType = subtypeOptions, zone = zoneOptions, quality = qualityOptions, bound = boundOptions,
+  charItem = charItem,   -- one Character row, for the gold pages' own dropdown (modules/GoldTab.lua)
 }
 
 -- ── The flat button (LH-02) ────────────────────────────────────────────────────────────────────

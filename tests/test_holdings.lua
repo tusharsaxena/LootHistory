@@ -205,3 +205,22 @@ test("Holdings: SavedStore answers an empty table before InitDB", function()
   assertEqual(type(got), "table")
   assertEqual(next(got), nil)
 end)
+
+-- LH-03: each character's faction, for the gold tooltips and tables.
+test("Holdings: LoginScan stores the character's faction, nil where the client has no read", function()
+  fresh()
+  local R, m, savedHistory = NS.Reconciler, T.mocks, NS.db.global.history
+  local saved = m.UnitFactionGroup
+  NS.db.global.history = {}
+  local function login() R:ResetState(); R:LoginScan(); return H():Get(NS.Util.PlayerKey()).meta.faction end
+  m.UnitFactionGroup = nil
+  local none = login()
+  m.UnitFactionGroup = function(unit) return unit == "player" and "Horde" or nil, "Horde" end
+  local horde = login()
+  m.UnitFactionGroup = nil
+  local kept = login()
+  m.UnitFactionGroup = saved
+  R:ResetState(); fresh(); NS.db.global.history = savedHistory
+  assertEqual(none, nil); assertEqual(horde, "Horde")
+  assertEqual(kept, "Horde", "a login that cannot tell keeps the last answer")
+end)

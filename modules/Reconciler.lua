@@ -31,6 +31,9 @@ local DEBOUNCE = 0.35
 -- had slots may still answer 0 as "loading". Past it the 0 is believed (a bag taken out of a bank
 -- socket while nothing was watching), so the guard can never leave the bank unread for good.
 R.READY_WAIT = 5
+-- How long the warband's gold must keep answering 0 over a stored balance before the 0 is believed
+-- (R:TrustWarbandMoney): it outlasts the gap at login where the client answers 0 for any balance.
+R.WARBAND_ZERO_WAIT = 5
 
 R.dirty, R.readable = {}, {}
 
@@ -297,6 +300,64 @@ local function readContainer(snap, me, spec)
   s.bankSlots = sizes
 end
 
+-- Look at the warband's gold again once the wait is over. Its own handle, so ResetState puts out
+-- exactly this fuse; `true` only while it is being armed, as in ScheduleRecheck. Armed only from
+-- inside Flush, so a deferral that runs straight through sees `_flushing` and cannot recurse.
+local function scheduleWarbandCheck(self)
+  if self._warbandCheck then return end
+  self._warbandCheck = true
+  local h = NS.After(R.WARBAND_ZERO_WAIT, function()
+    self._warbandCheck = nil
+    if self._flushing then return end
+    self:MarkDirty("warbandMoney"); self:Flush()
+  end)
+  self._warbandCheck = h
+end
+
+-- A holder's stored gold, nil before its first read.
+local function storedMoney(holder)
+  local e = NS.Holdings:Get(holder)
+  if not (e and e.scanned.money) then return nil end
+  return e.money or 0
+end
+
+-- Whether the purse rose by at least the `held` copper that left the warband (a withdrawal).
+local function purseExplains(held, purseNow, me)
+  local before = storedMoney(me)
+  return held ~= nil and purseNow ~= nil and before ~= nil and purseNow - before >= held
+end
+
+--- Whether this warband gold reading may be stored. The client answers 0 for a moment at login and
+--- after a loading screen, whatever the balance, so a 0 where a balance is stored, or where nothing
+--- is stored yet, is believed only when this scan's purse (`purseNow`, nil when it was not read) rose
+--- by at least the stored balance (a withdrawal), or when a reading WARBAND_ZERO_WAIT seconds after
+--- the first 0 agrees. Any other 0 is skipped and read again. A reading above 0 clears the doubt.
+function R:TrustWarbandMoney(v, purseNow, me)
+  local held = storedMoney(WARBAND)
+  if v ~= 0 or held == 0 then self._warbandZeroAt = nil; return true end
+  if purseExplains(held, purseNow, me) then return true end
+  local now = GetTime()
+  if self._warbandZeroAt and now - self._warbandZeroAt >= R.WARBAND_ZERO_WAIT then return true end
+  if not self._warbandZeroAt then
+    self._warbandZeroAt = now
+    if NS.State.debug and NS.Debug then NS.Debug("Holdings", "warband gold read 0 over %s: read again", tostring(held)) end
+  end
+  scheduleWarbandCheck(self)
+  return false
+end
+
+-- The warband's gold into the snapshot. A reading that is not trusted leaves the part dirty
+-- (clearReadDirty), so the next flush, the purse's half of a withdrawal among them, reads it again.
+local function readWarbandMoney(self, snap, me)
+  self._warbandDoubt = nil
+  local v = NS.Scanner.ReadWarbandMoney()
+  if not v then return end
+  if self:TrustWarbandMoney(v, snap[me] and snap[me].money, me) then snapFor(snap, WARBAND).money = v; return end
+  self._warbandDoubt = true
+  -- A login's reading, waiting: its change is that login's, whenever it is read (writeNet).
+  if self.forceReason then self._warbandLogin = self._warbandLogin or "login" end
+end
+
 function R:Scan(me)
   local snap, d, S = {}, self.dirty, NS.Scanner
   -- At an open bank a bag change re-reads the bank and the warband tabs too: a shift-click split
@@ -307,10 +368,7 @@ function R:Scan(me)
     if d[part] and self:IsReadable(part) then readContainer(snap, me, spec) end
   end
   if d.money then snapFor(snap, me).money = S.ReadMoney() end
-  if d.warbandMoney and self:IsReadable("warbandMoney") then
-    local v = S.ReadWarbandMoney()
-    if v then snapFor(snap, WARBAND).money = v end
-  end
+  if d.warbandMoney and self:IsReadable("warbandMoney") then readWarbandMoney(self, snap, me) end
   if d.currency then
     local ch, wb = S.ScanCurrencies()
     snapFor(snap, me).currency = ch
@@ -701,15 +759,28 @@ local function feedDiff(holder, me, key, dlt, reason, clock, force)
   GainFeed:FromDiff(key, dlt, reason, clock, kind == "ITEM" and linkFor(holder, id) or nil)
 end
 
+-- The warband's gold when its login reading was doubted (`_warbandLogin`): the change behind it came
+-- before this login, so it is UNTRACKED as the rest of the login's is, and a session that began at that
+-- login (`"session"`) takes it into its start.
+local function writeLateWarband(self, dlt, now)
+  local GS, dir = NS.GoldStore, dlt > 0 and "IN" or "OUT"
+  local function write() self:Write(WARBAND, "g", dir, C.SourceType.UNTRACKED, math.abs(dlt), now) end
+  if GS and self._warbandLogin == "session" then GS:BeforeSession(WARBAND, dlt, write) else write() end
+end
+
 local function writeNet(self, plan, now, clock)
   local me = NS.Util.PlayerKey()
   local force = (self.forceReason or self.drift) and true or false
   for holder, net in pairs(plan.net) do
     for key, dlt in pairs(net) do
-      local dir = dlt > 0 and "IN" or "OUT"
-      local reason = self:ReasonFor(holder, key, dir, clock)
-      if GainFeed.on then feedDiff(holder, me, key, dlt, reason, clock, force) end
-      self:Write(holder, key, dir, reason, math.abs(dlt), now)
+      if self._warbandLogin and holder == WARBAND and key == "g" then
+        writeLateWarband(self, dlt, now)
+      else
+        local dir = dlt > 0 and "IN" or "OUT"
+        local reason = self:ReasonFor(holder, key, dir, clock)
+        if GainFeed.on then feedDiff(holder, me, key, dlt, reason, clock, force) end
+        self:Write(holder, key, dir, reason, math.abs(dlt), now)
+      end
     end
   end
 end
@@ -751,7 +822,8 @@ end
 
 local function clearReadDirty(self)
   for part in pairs(self.dirty) do
-    if self:IsReadable(part) then self.dirty[part] = nil end
+    local doubted = part == "warbandMoney" and self._warbandDoubt
+    if self:IsReadable(part) and not doubted then self.dirty[part] = nil end
   end
 end
 
@@ -762,6 +834,17 @@ local function settleGenesis(snap, now)
     local e = NS.Holdings:Get(holder)
     if e and (e.meta.genesis or holder == WARBAND) then NS.Holdings:MarkGenesis(holder, now) end
   end
+end
+
+-- One message for each holder whose holdings this flush changed.
+local function announceChanged(changed)
+  local n = 0
+  for h in pairs(changed) do
+    n = n + 1
+    NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, h)
+  end
+  -- Only a flush that moved something writes a line (debug-logging-§9, quiet steady state).
+  if n > 0 and NS.State.debug and NS.Debug then NS.Debug("Holdings", "flush: %d holder(s) changed", n) end
 end
 
 local function flushBody(self)
@@ -781,17 +864,12 @@ local function flushBody(self)
   if ext then for _, step in ipairs(ext) do step(self, plan, me, clock, now) end end
   local changed = applySnap(snap, now)
   self:WriteRows(plan, now, clock)
+  if snap[WARBAND] and snap[WARBAND].money then self._warbandLogin = nil end
   clearReadDirty(self)
   if not self.silent then settleGenesis(snap, now) end
   local e = NS.Holdings:Get(me)
   if e and not e.meta.classFile then e.meta.classFile = Compat.PlayerClassFile() end
-  local n = 0
-  for h in pairs(changed) do
-    n = n + 1
-    NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, h)
-  end
-  -- Only a flush that moved something writes a line (debug-logging-§9, quiet steady state).
-  if n > 0 and NS.State.debug and NS.Debug then NS.Debug("Holdings", "flush: %d holder(s) changed", n) end
+  announceChanged(changed)
 end
 
 -- Bank drift (timeline-ledger spec §5.6, P4 Task 4). The bank and the warband tabs are only
@@ -867,11 +945,14 @@ function R:Flush()
   return waiting and "waiting" or nil
 end
 
---- Genesis for this character, and for the warband when its gold was read (spec §5.6). Called as
---- R:MarkLoginGenesis(); it reads no Reconciler state, hence the `_` receiver.
+--- Genesis for this character, and for the warband when its gold was read (spec §5.6), and the
+--- character's faction (`meta.faction`, refreshed at every login: a Neutral character picks one).
+--- Called as R:MarkLoginGenesis(); it reads no Reconciler state, hence the `_` receiver.
 function R.MarkLoginGenesis(_)
-  local now = time()
-  NS.Holdings:MarkGenesis(NS.Util.PlayerKey(), now)
+  local now, me = time(), NS.Util.PlayerKey()
+  NS.Holdings:MarkGenesis(me, now)
+  local meta = NS.Holdings:Get(me).meta
+  meta.faction = Compat.PlayerFaction() or meta.faction
   if NS.Holdings:Get(WARBAND) then NS.Holdings:MarkGenesis(WARBAND, now) end
 end
 
@@ -896,6 +977,9 @@ function R:LoginScan()
   self:Flush()
   self.silent, self.forceReason = nil, nil
   self:MarkLoginGenesis()
+  -- After the scan, so what changed while the character was offline is no part of the session (#60).
+  local began = NS.GoldStore and NS.GoldStore:BeginSession(time())
+  if began and self._warbandLogin then self._warbandLogin = "session" end
 end
 
 -- The sixteen capture rows (core/Dispatch.lua) on the private `__ev` target, appended at FILE LOAD
@@ -941,21 +1025,24 @@ function R:Enable()
   NS.RegisterRows("Reconciler", self.__ev, "ledger")
   self._enabled = true
   -- Back up after a stand-down (disable, perf suspend) in a session that already logged in: what
-  -- changed while nothing was watching is drift, exactly like a login.
-  if self._sessionStarted then
+  -- changed while nothing was watching is drift, exactly like a login. So does a ledger that was off when
+  -- this load entered the world (addon:OnEnterWorld), whose login scan was skipped.
+  if self._sessionStarted or NS.State.cleanupDone then
     NS.After(1, function() if self._enabled then self:LoginScan() end end)
   end
 end
 
 --- Every piece of working state, cleared WITHOUT unregistering (LootHistory#37, req-lh-sim §3.4):
 --- dirty bits, readable containers, claims, the coalescing map, memoized reasons, the currency
---- accumulators, the settle hold, and the flush and recheck fuses, each canceled by its own handle
+--- accumulators, the settle hold, and the flush, recheck and warband-gold fuses, each canceled by its own handle
 --- (NS.CancelDeferral) so the login deferrals keep running. DisableCapture runs it on the way down;
 --- the simulator runs it at start and stop, so a simulated claim never attributes the next real loot.
 function R:ResetState()
   NS.CancelDeferral(self._pending)
   NS.CancelDeferral(self._recheck)
   NS.CancelDeferral(self._readyCheck)
+  NS.CancelDeferral(self._warbandCheck)
+  self._warbandCheck, self._warbandZeroAt, self._warbandDoubt, self._warbandLogin = nil, nil, nil, nil
   self.dirty, self.readable = {}, {}
   self.deferred, self._pending, self.driftPending = nil, nil, nil
   self._deferredAt = nil
@@ -989,7 +1076,7 @@ function R.AnnounceHolders(_, holders)
   for _, holder in ipairs(holders or {}) do NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, holder) end
 end
 
--- "Forget this character" (spec §8.2): drop a character's holdings and its Timeline cells. History
+-- "Forget this character" (spec §8.2): drop a character's holdings, its Timeline cells and its gold record. History
 -- rows are kept -- they are what happened. The logged-in character would be re-created by its next
 -- scan, and the warband is not a character, so both are refused. The Reconciler announces the change
 -- because it is HOLDINGS_CHANGED's one sender (docs/message-bus.md).
@@ -1000,6 +1087,7 @@ function R.ForgetHolder(_, holder)
   if holder == NS.Util.PlayerKey() then return false, "current" end
   local had = NS.Holdings:ForgetHolder(holder)
   local cells = (NS.Rollup and NS.Rollup:ForgetHolder(holder)) or 0
+  cells = cells + ((NS.GoldStore and NS.GoldStore:ForgetHolder(holder)) or 0)
   if not (had or cells > 0) then return false end
   NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, holder)
   return true

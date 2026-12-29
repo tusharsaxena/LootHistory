@@ -532,6 +532,45 @@ test("/lh farm: the bare verb toggles the companion panel", function()
   end)
 end)
 
+test("/lh gold: bare opens Gold: Summary then closes the window; a word opens its page", function()
+  -- #60. red under: a bare verb that only opens, a word that lands on another page, or a silent bad word.
+  NS.Schema:Set("settings.enabled", true)
+  local B, s = NS.Browser, NS.db.profile.settings
+  local visibility = s.visibility
+  s.visibility = "always"
+  B:Hide()
+  local ok, err = pcall(function()
+    local function run(msg) return capture(function() Sl:OnSlash(msg) end) end
+    assertEqual(#run("gold"), 0)
+    assertEqual(B:ActiveTab(), "Gold Summary"); assertTrue(NS.GoldTab.IsShown())
+    run("gold")
+    assertEqual(NS.GoldTab.IsShown(), false, "the second one closes the window")
+    run("gold INCOME")
+    assertEqual(B:ActiveTab(), "Gold Income", "the word is case-blind"); assertTrue(NS.GoldTab.IsShown())
+    run("gold history")
+    assertEqual(B:ActiveTab(), "Gold History", "a word never closes it"); assertTrue(NS.GoldTab.IsShown())
+    assertEqual(lineOf("gold x"), "Usage: /lh gold [summary|income|history|insights]")
+    B:SelectTab("History")
+    assertEqual(NS.GoldTab.IsShown(), false, "another tab is not a gold page")
+    run("gold")
+    assertEqual(B:ActiveTab(), "Gold Summary", "over another tab it opens, never closes")
+  end)
+  B:SelectTab("History"); B:Hide()
+  s.visibility = visibility
+  if not ok then error(err, 0) end
+end)
+
+test("/lh gold is a feature verb: refused while disabled on the one line, opening nothing", function()
+  whileDisabled(function()
+    for _, msg in ipairs({ "gold", "gold income", "gold x" }) do
+      local out = capture(function() Sl:OnSlash(msg) end)
+      assertEqual(#out, 1, "/lh " .. msg .. " answers on one line")
+      assertEqual(out[1], refusalFor())
+    end
+    assertEqual(NS.GoldTab.IsShown(), false)
+  end)
+end)
+
 test("/lh farm is a feature verb: refused while disabled on the one line, opening nothing", function()
   -- red under: a farm verb outside the gate (a session started on a disabled addon).
   farmWorld(function()

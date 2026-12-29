@@ -27,7 +27,7 @@ exclude_files = { "libs/", "docs/audits/", "docs/reviews/", "_dev/", "tests/_kit
 read_globals = {
   "GetInboxNumItems", "GetInboxItem", "GetInboxItemLink", "GetSendMailItem", "GetSendMailItemLink", "GetSendMailMoney", "ATTACHMENTS_MAX_RECEIVE", "ATTACHMENTS_MAX_SEND", "C_TradeSkillUI", "GuildBankFrame", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD", "GOLD_AMOUNT", "SILVER_AMOUNT", "COPPER_AMOUNT", "AUCTION_SOLD_MAIL_SUBJECT", "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT", "AUCTION_WON_MAIL_SUBJECT", "debugprofilestop",
   "_G", "LibStub", "CreateFrame", "UIParent", "GetTime", "time", "date", "DEFAULT_CHAT_FRAME",
-  "UnitName", "UnitGUID", "UnitClass", "GetRealmName", "GetNormalizedRealmName",
+  "UnitName", "UnitGUID", "UnitClass", "UnitFactionGroup", "C_DateAndTime", "GetRealmName", "GetNormalizedRealmName",
   -- core/CompatClient.lua's library-absent stubs and ClientBuild only (clients-§3; tests/test_compat_routing.lua)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled", "issecretvalue", "GetBuildInfo",
   "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "StaticPopup_Show", "StaticPopup_Hide", "YES", "NO",
@@ -52,6 +52,9 @@ read_globals = {
   "COMBATLOG_XPGAIN_EXHAUSTION4", "COMBATLOG_XPGAIN_EXHAUSTION4_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION4_RAID",
   "COMBATLOG_XPGAIN_EXHAUSTION5", "COMBATLOG_XPGAIN_EXHAUSTION5_GROUP", "COMBATLOG_XPGAIN_EXHAUSTION5_RAID",
   "GetQuestReward", "GetQuestID",
+  -- The automatic farm session's chat link and alert sound (LH#61): core/CompatFarm.lua and
+  -- modules/FarmAutoNotice.lua only.
+  "LinkTypes", "EventRegistry", "SOUNDKIT",
   "BuyMerchantItem", "GetMerchantItemLink", "GetTitleText", "AUCTION_HOUSE",
   "InCombatLockdown", "UnitAffectingCombat", "IsInInstance", "IsInGroup", "hooksecurefunc", "strsplit", "strjoin", "strtrim", "SpellIsTargeting",
   "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",
@@ -83,7 +86,7 @@ read_globals = {
   "UnitXP", "UnitXPMax", "UnitLevel", "IsXPUserDisabled", "GetXPExhaustion", "GetMaxPlayerLevel", "GetProfessions", "GetProfessionInfo",
   "C_SkillInfo", "C_MountJournal", "HandleModifiedItemClick", "AlertFrame", "PlaySoundFile",
   -- core/CompatFarm.lua's farm-session reads only (#39, farm spec §11.6; tests/test_compat_routing.lua)
-  "UnitIsAFK", "C_QuestLog", "C_UI", "GetInstanceInfo",
+  "UnitIsAFK", "IsResting", "C_QuestLog", "C_UI", "GetInstanceInfo",
 }
 globals = {
   "LootHistoryDB",     -- the SavedVariables write target
@@ -177,6 +180,7 @@ files["modules/Attribution.lua"]  = { ignore = { "212/self" } }
 files["modules/AttributionOut.lua"] = { ignore = { "212/self" } }
 files["modules/AuctionPrice.lua"] = { ignore = { "212/self" } }
 files["modules/Browser.lua"]      = { ignore = { "212/self" } }
+files["modules/BrowserChrome.lua"] = { ignore = { "212/self" } }
 files["modules/BrowserViews.lua"] = { ignore = { "212/self" } }
 files["modules/BrowserTable.lua"] = { ignore = { "212/self" } }
 files["modules/BrowserTableGroup.lua"] = { ignore = { "212/self" } }

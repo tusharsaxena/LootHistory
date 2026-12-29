@@ -1,7 +1,7 @@
 local _, NS = ...
 NS.SchemaGeneral = NS.SchemaGeneral or {}
 local SG = NS.SchemaGeneral
-local C = NS.Constants
+local C, L = NS.Constants, NS.L
 -- Load-time reads: defaults/ and core/SkinSetup.lua (NS.SKIN_OPTIONS, NS.SKIN_SOURCE_OPTIONS,
 -- NS.SKIN_OUTLINE_OPTIONS) load above this file, and settings/Schema.lua below it appends SG.Rows()
 -- straight after the Master controls block, before the Tooltip rows (LootHistory.toc).
@@ -14,6 +14,10 @@ local GD = NS.defaults.global
 -- pattern. The one change is `Keep history for`'s onChange, which reaches NS.Schema at call time
 -- rather than through Schema.lua's file-scope `S`. Master controls stays in Schema.lua: its group
 -- has to be the page's first, and its stamps are bound to Schema.lua's own helpers.
+
+local function goldChanged()
+  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "gold") end
+end
 
 local ROWS = {
   -- ── General ▸ Capture ──
@@ -113,8 +117,8 @@ local ROWS = {
 
   { path = "settings.recordGold", default = PD.settings.recordGold, type = "bool", widget = "CheckBox",
     page = "General", group = "Capture", subgroup = "Ledger", label = "Record gold",
-    tooltip = "Write a History row for every gold gain and loss (loot, vendor, repairs, auction house, " ..
-      "mail, guild bank). Holdings keep counting gold either way. Needs Track holdings and losses.",
+    tooltip = "Record every gold gain and loss (loot, vendor, repairs, auction house, " ..
+      "mail, guild bank) for the Gold tab. Holdings keep counting gold either way. Needs Track holdings and losses.",
     onChange = function()
       if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "ledger") end
     end },
@@ -235,6 +239,21 @@ local ROWS = {
     label = "History window minimized",
     tooltip = "Whether the History window shows only its title bar. Its minimize mark sets it.",
     onChange = function() NS.Browser:ApplyFold() end },
+
+  -- The gold data source's text and the gold periods' week (#60). Two settings do not fill a page, so
+  -- they are a group of their own here. Their reason, "gold", is heard by the gold pages and the broker
+  -- text; the History window's chrome and filter read neither (B:OnSettingsChanged returns at once).
+  { path = "settings.gold.text", default = PD.settings.gold.text, type = "string", widget = "Dropdown",
+    page = "General", group = "Interface", subgroup = L["Gold"], label = L["Gold broker text"],
+    values = { { value = "account", text = L["Account total"] }, { value = "char", text = L["This character"] },
+      { value = "charSession", text = L["This character and session"] } },
+    tooltip = L["What the gold display for broker bars shows. Default: Account total."],
+    onChange = goldChanged },
+  { path = "settings.gold.weekStart", default = PD.settings.gold.weekStart, type = "string", widget = "Dropdown",
+    page = "General", group = "Interface", subgroup = L["Gold"], label = L["Week starts on"],
+    values = { { value = "reset", text = L["Weekly reset"] }, { value = "monday", text = L["Monday"] } },
+    tooltip = L["Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."],
+    onChange = goldChanged },
 
   -- The pace of a playing simulation: the seconds between two steps.
   -- The range and the validator are the simulator host's (modules/Sim.lua, which loads before this
@@ -392,11 +411,12 @@ local ROWS = {
 -- `settings.windowFade.fade|fadeIn|fadeOut`, profile-scoped and additive (defaults\Profile.lua), and
 -- core\WidgetsSetup.lua's NS.RegisterFade points the fader at the same table, so a write takes at
 -- the next show or hide and the two sliders gray while the fade is off (the rows' `owner`, the
--- Options instance's addonName). The tab sits after History and before Appearance (the Skin tab),
--- the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
+-- Options instance's addonName). The fourth row, Tool window scale (`.toolScale`, LibKa0s#167), sizes the
+-- library's own windows for this addon; its onChange is the library's, so nothing is stamped over it. The
+-- tab sits after History and before Appearance (the Skin tab), the options-ui-§24 place. Only the widget, the CLI readout and the default's one declaration site
 -- are stamped here. A degraded install's Options stub composes no rows; the stored values remain.
-local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs" }
-local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General" })
+local FADE_FMT = { fadeIn = "%.2fs", fadeOut = "%.2fs", toolScale = "%.2f" }
+local WINDOW_ROWS = NS.Options.FadeRows({ base = "settings.windowFade", page = "General", toolScale = true })
 for _, row in ipairs(WINDOW_ROWS) do
   row.widget = row.type == "bool" and "CheckBox" or "Slider"
   row.fmt = FADE_FMT[row.key]

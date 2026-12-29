@@ -609,23 +609,29 @@ test("FarmOffer: the offer shows in combat (nothing on it is protected)", functi
   end)
 end)
 
-test("FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master", function()
+test("FarmOffer: the Farm page's General rows carry two subsections, and the offer sits under Auto start > Instances", function()
   -- red under: the session or panel rows unheaded (options-ui-§7), the panel rows back under Session
   -- (settings rework 2026-12-09, D5), a subgroup split by another (its heading draws twice), or a kind
   -- switch live-looking while the master is off (options-ui-§21, §22).
   local SF = NS.SchemaFarm
-  local order, runs, last = {}, 0, nil
-  for _, row in ipairs(NS.Schema.Schema) do
-    if row.page == "Farm" and row.group == "General" then
-      order[#order + 1] = row.subgroup .. ":" .. row.path:sub(#"settings.farm." + 1)
-      if row.subgroup ~= last then runs, last = runs + 1, row.subgroup end
+  local function read(group, sub)
+    local order, runs, last = {}, 0, nil
+    for _, row in ipairs(NS.Schema.Schema) do
+      if row.page == "Farm" and row.group == group and (not sub or row.subgroup == sub) then
+        order[#order + 1] = row.subgroup .. ":" .. row.path:sub(#"settings.farm." + 1)
+        if row.subgroup ~= last then runs, last = runs + 1, row.subgroup end
+      end
     end
+    return order, runs
   end
+  local order, runs = read("General")
   assertEqual(table.concat(order, ","), table.concat({ "Session:pauseOnAFK", "Session:idleMinutes",
     "Session:keep", "Farm panel:showPanelOnStart", "Farm panel:panel.locked", "Farm panel:hudBasis",
-    "Farm panel:sessionsPrice", "Farm panel:sessionsGroup", "Farm panel:killsGroup", "Farm panel:panel.minimized", "Farm panel:detailsFolded", "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid",
-    "Instances:offer.scenario", "Instances:offer.pvp" }, ","))
-  assertEqual(runs, 3, "Session, Farm panel and Instances, each contiguous")
+    "Farm panel:sessionsPrice", "Farm panel:sessionsGroup", "Farm panel:killsGroup", "Farm panel:panel.minimized", "Farm panel:detailsFolded" }, ","))
+  assertEqual(runs, 2, "Session and Farm panel, each contiguous")
+  assertEqual(table.concat(read("Auto start", "Instances"), ","), table.concat({ "Instances:auto.instances",
+    "Instances:offer.enabled", "Instances:offer.party", "Instances:offer.raid", "Instances:offer.scenario",
+    "Instances:offer.pvp" }, ","))
   assertEqual(SF.PANEL_SUBGROUP, "Farm panel")
   local master = NS.Schema:FindRow("settings.farm.offer.enabled")
   assertEqual(master.subgroup, "Instances")
@@ -633,12 +639,13 @@ test("FarmOffer: the Farm page's General rows carry three subsections and the ki
   for _, leaf in ipairs({ "party", "raid", "scenario", "pvp" }) do
     local r = NS.Schema:FindRow("settings.farm.offer." .. leaf)
     assertEqual(r.subgroup, "Instances")
-    assertTrue(r.disabledIf == SF._offerOff, leaf .. " grays under the master")
-    assertTrue(r.tooltip:find(SF.NEEDS_OFFER, 1, true) ~= nil, leaf .. " says what it needs")
+    assertTrue(r.disabledIf == SF._kindsOff, leaf .. " grays under the offer (automatic starts are off)")
+    assertTrue(r.tooltip:find("Needs Offer a farm session in instances or Start in instances without asking.", 1, true) ~= nil,
+      leaf .. " says what it needs")
   end
-  assertEqual(SF._offerOff(), false, "master on: live")
+  assertEqual(SF._kindsOff(), false, "master on: live")
   NS.Schema:Set("settings.farm.offer.enabled", false)
-  local off = SF._offerOff()
+  local off = SF._kindsOff()
   NS.Schema:Set("settings.farm.offer.enabled", true)
   assertEqual(off, true, "master off: grayed")
 end)

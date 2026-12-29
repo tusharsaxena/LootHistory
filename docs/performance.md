@@ -30,6 +30,7 @@ Fourteen, in report order. Each is a handler that runs **in combat**:
 | `farmGain` | `Farm:OnGain` (#39), the farm session's GAIN receiver | One table bump and one packed log line per gain, only while a session is open (nothing is registered otherwise); prices are deferred off the combat path. Declares `within = "gainSend"` and passes it |
 | `farmWindow` | `Farm:OnLootWindow` (#39), Attribution's loot-window notification, and `Farm:OnFishingCatch` (LH-58), its windowless-catch notification | Counts the window's corpses (one `GetLootSourceInfo` walk per slot into a reused table), nodes, fish or containers, or one windowless catch; top level. With no session Attribution pays one nil test |
 | `farmKill` | `Farm:OnXPLine` (LH-FK), the farm session's `CHAT_MSG_COMBAT_XP_GAIN` row | Every experience line while a session is open, so every kill in combat: one secret check, a match against the client's cached `COMBATLOG_XPGAIN_*` patterns (built once per load, on the first line; up to fifteen, longest first, until one matches), a scan back over the kills of the last `KILL_MATCH_SEC` and at most one packed kill record written or repacked. The loot window's kill work (each slot's `GetLootSlotType`/`GetLootSlotLink`/`GetLootSourceInfo` and the claims) is inside `farmWindow`; a Kill gain's record update is inside `farmGain` |
+| `farmAuto` | `FarmAuto:Feed` (LH#61), the watcher's GAIN receiver | Every gain while no session is open and Start farm sessions automatically is on (off, nothing is registered): a rest and an instance check, a zone read and a shallow copy into the buffer. The one that completes a start opens the session and replays at most 200 held events. Declares `within = "gainSend"` and passes it |
 
 Nesting is declared and observed (performance-§3). **`toastPaint` declares `within = "gainSend"`**: a push presents or merges its row inside the send, and the content closure passes the parent it actually ran in, `"gainSend"` while `GainFeed.sending` is set (only inside the bracket) and `false` (top level) on a repaint, settle or refresh, so the record says *observed inside gainSend and at top level*. **`gainSend` declares no `within`, because it has no one parent**: every observer sends from inside its own bracket and passes that bucket's key through `GainFeed:SendChat` / `SendEvent` (`lootLine`, `currencyLine`, `moneyLine`, `repEvent`, `appearanceEvent`, `xpEvent`, `skillScan`), and the holdings diff's tap passes `false` (the flush is not a bucket). Each record therefore carries the observed parents (`observedWithin`, `observedMixed`, `observedSecond`), and the report's nesting note says which totals overlap: never sum `gainSend` into a capture bucket, nor `toastPaint` or `farmGain` (#39, which also declares `within = "gainSend"`) into `gainSend`. The Feed's own clock (enter, hold, fade, the pulse, the countdown bar, smooth moves) is the library's: one unparented frame, armed only while a row needs a tick (`Stats().awake`), and it is not bracketed here; `tests/test_toast_feed.lua` pins an idle and a cleared feed asleep.
 
@@ -86,10 +87,14 @@ on, the line builds or merges a toast. That is real work the player asked for, r
 | `toastMerge200` (7) | 21700 | 0 | 20466.1 (2026-12-10; WoW Forever 20610.1) |
 | `toastContent200` (7b) | 60 | 0 | 56.4 (2026-12-10) |
 | `farmGain` (8) | 368 | 0 | 350.8 (2026-12-14; 271.7 before LH-FK made a Kill gain repack its kill record) |
+| `farmAuto` (8b) | 1310 | 0 | 1091.1 (2026-12-28) |
+| `farmAutoOff` (8b) | 0 | 0 | 0.0 (2026-12-28) |
 | `auctionGather` (9) | 0 | 0 | 0.0 (2026-12-10; 696.0 before the memo) |
 | `auctionGatherPriced` (9) | 220 | 0 | 208.0 (2026-12-10; 904.0 before the memo) |
+| `moneyFlush` (10) | 3420 | 0 | 3256.0 (2026-12-28) |
+| `goldMoneyFlush` (10) | 3420 | 0 | 3256.0 (2026-12-28) |
 
-Every scenario is gated: fourteen rows, each with a bytes ceiling and a scan pin. Scenario 9 (`auctionGather`, `auctionGatherPriced`; SD-2, 2026-12-10) measures `AuctionPrice:GatherAll` with the default capture set, with no pricing addon and then with one answering a price; it measured `wantedByProvider`'s regrouping at 696 bytes per call, on which that grouping was memoized (`LOOTHISTORY-R-10`, [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized)), and both rows are gated at the memoized figures. Until AT-2 (side findings, 2026-12-10) seven of them were **recorded, not gated** (a `RECORDED_ONLY` set that is gone now); they gained their ceilings from the 2026-12-10 figures on both kit clients, the larger plus about 5% where the scenario does real work and the zero itself where it measures zero, and their scan pins at 0 once the `ScanContainers` counter stayed wrapped to the end of the run (before, it was put back after scenario 3, so a later 0 was never a reading). What each measures: `lootDroppedToasted` (1b, #44) is
+Every scenario is gated: eighteen rows, each with a bytes ceiling and a scan pin. Scenario 8b (`farmAuto`, `farmAutoOff`; LH#61, LH-27) feeds `FarmAuto:Feed` 1,000 gains, 5 a second, with no session open: the first is a loot of a ticked kind, so the buffer fills to its cap of 200 events and never passes it, and the rest are of an unticked one, so none starts a session. Its ceiling is the first measured run plus 20%, the shallow copy each held gain is. `farmAutoOff` is a dropped loot line with the switch and the toasts off: nothing listens and nothing is allocated. Scenario 10 (`moneyFlush`, `goldMoneyFlush`; #60, LH-17) is one repair through the write path, its stamp and money flush into a coalesced gold row, with the gold record's write hook off and then on: the same bytes, so gold by source adds nothing to a money change once the day's cell exists. Scenario 9 (`auctionGather`, `auctionGatherPriced`; SD-2, 2026-12-10) measures `AuctionPrice:GatherAll` with the default capture set, with no pricing addon and then with one answering a price; it measured `wantedByProvider`'s regrouping at 696 bytes per call, on which that grouping was memoized (`LOOTHISTORY-R-10`, [combat-path-sweep.md](combat-path-sweep.md#the-allocation-that-was-not-measured-now-measured-and-memoized)), and both rows are gated at the memoized figures. Until AT-2 (side findings, 2026-12-10) seven of them were **recorded, not gated** (a `RECORDED_ONLY` set that is gone now); they gained their ceilings from the 2026-12-10 figures on both kit clients, the larger plus about 5% where the scenario does real work and the zero itself where it measures zero, and their scan pins at 0 once the `ScanContainers` counter stayed wrapped to the end of the run (before, it was put back after scenario 3, so a later 0 was never a reading). What each measures: `lootDroppedToasted` (1b, #44) is
 scenario 1's dropped line with the default toast feeds on: about 17 KB per line on 2026-12-07 and 21.9 KB on 2026-12-10, the
 toast row built or merged and repainted. The others are the holdings tally cold and warm and the tooltip block's replay (4, 5, #34), and `toastMerge200` (7, #38), the same item gain pushed 200 times into the Loot (`main`) feed with merging on. Every push after the first merges into one live row and repaints it, and the repaint builds the row's strings, so its ceiling is that figure plus 5% rather than a zero; the merge's own zero allocation is pinned by `tests/test_toast_model.lua`. `toastContent200` (7b) splits that figure: it calls `ToastContent.Content`, the call behind each feed's `content` closure, for the same item 200 times with its quantity up by one per call as a merge raises it, and no Feed. On 2026-12-08 it measured 56.4 bytes per paint against `toastMerge200`'s 15810.1 (20466.1 on 2026-12-10), so the addon's template fill is well under 1% of a merge's repaint and the rest is the library Feed's row layout. That half is LibKa0s's to shrink, a request to the library's Feed rather than local work. `farmGain` (8, #39) is one kill's item gain, with its row's vendor price, through `Farm:OnGain` into an open session on a scratch farm store, 1000 times. Each tallied gain appends one packed log line, a string by design (271.7 bytes per gain, unchanged from 2026-12-08 to 2026-12-10), so its ceiling is that figure plus 5%; the tally rules are pinned by `tests/test_farm_model.lua` and the bucket's `gainSend` nesting by `tests/test_perf.lua`.
 
@@ -129,14 +134,38 @@ farm stores. Nothing is copied from a player's SavedVariables.
 The checks cover the idle warm-up (stepped), the History window's first open, reopen, scroll bind
 and fold, every tab's first switch and a switch again, a header sort, Group by, a search keystroke,
 a keystroke that narrows and its suggestions, the live repaint and a three-row loot burst, a
-settings change with the window up, the Insights build (stepped), filter change, live repaint and
+settings change with the window up, the Insights build (stepped), its first draw and a redraw, filter change, live repaint and
 the unfold, test mode's start (judged as an open: it builds some 400 frames of test windows) and
 end, the row menu's and the Export modal's first opens, History's All Data export (its gather and its
 write, both stepped) and the Holdings repaint; the farm panel,
 the Sessions, Details (and each of its seven tabs, first and again), summary and offer windows; the
 farm sample's start and end; each settings page's first draw and each tab of its strip (the General
-page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; and the simulator's
-start.
+page's History tab included); `/lh holdings`, `/lh list` and `/lh diagnostics`; the simulator's
+start; and the gold record's (below).
+
+**Gold** (#60, LH-17) has a store of its own, set up after every other check: 400 days of closes and gold by
+source for 20 characters, beside the same 20,000 rows. Each repeat has the model rebuilt first, as a repaint
+while gold comes in does. Offline, Retail and WoW Forever, 2026-12-29. The ms are a quiet machine's and their budget is
+16; the 32 the checks print is that budget times the machine factor, a tolerance for a busy machine and no target:
+
+| Check | ms | Bytes | API calls | Frames |
+|---|---|---|---|---|
+| `tabGoldSummary`, the first with the model | 11-14 | 4,113,023 | 1,431 | 42 |
+| `tabGoldIncome` | 4-6 | 1,075,081 | 625 | 26 |
+| `tabGoldHistory` | 2-3 | 405,837 | 399 | 11 |
+| `tabGoldInsights`, its week grid over 20,000 rows | 7-9 | 3,453,345 | 1,231 | 245 |
+| `tabAgainGoldSummary` | 9-11 | 1,697,489 | 829 | 0 |
+| `tabAgainGoldIncome` | 7-8 | 1,598,831 | 330 | 0 |
+| `tabAgainGoldHistory` | 6-7 | 1,513,971 | 234 | 0 |
+| `tabAgainGoldInsights` | 8-10 | 1,922,255 | 529 | 0 |
+| `goldTooltip`, sixteen periods and every character | 8-10 | 1,508,341 | 510 | 0 |
+| `goldBrokerRefresh`, a model and the text | 3-5 | 1,339,251 | 6 | 0 |
+| `farmAutoStart200`, an automatic farm session started with 200 events held (held to 5 ms) | 2-3 | 232,583 | 83 | 9 |
+
+The model alone is under 6 ms, so none is built ahead in the idle warm-up. What keeps Summary's draw inside its frame
+(LH-17-F): a change reads only the moves between own characters, and the sources are added up when a page lists them;
+each cell's text is made once, to measure and to write; and a tab with a footer of its own counts no History rows
+(`B._tellTable`).
 
 ### How the browser fits the budgets (PL-R-LootHistory)
 
@@ -144,7 +173,8 @@ At 20,000 rows the audit (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WIND
 first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
 
 - **The History pipeline runs for History only.** Another tab's filter change counts its footer
-  with `BT:SetFilterQuiet` (`Database:CountList`, no list built, the count kept per filter), and an
+  with `BT:SetFilterQuiet` (`Database:CountList`, no list built, the count kept per filter; a gold page,
+  whose footer has its own words, none), and an
   echo of the box's own text while a view is applied is ignored (`B._applyingView`).
 - **The list is kept.** `BrowserTable:EnsureDisplayList` builds the filtered, sorted, grouped list
   only when its rows (the dataset, its length, the Database revisions `Database:Rev()`) or its view
@@ -206,7 +236,7 @@ first open at 138 ms and the tab switches at 42-90 ms. What brought each under:
   before); what remains is `HT.BuildModel` over every thing, the value lookups included. The budget
   fixture's holdings (the sample's) are far smaller and in budget.
 
-`/lh list` writes 416 chat lines in one frame (414 on WoW Forever): past `REPORT_SYNC_LINES` (100), a
+`/lh list` writes 436 chat lines in one frame (434 on WoW Forever, 2026-12-28): past `REPORT_SYNC_LINES` (100), a
 watch item.
 
 ## Suspend
@@ -248,5 +278,6 @@ which calls `chart:Render` explicitly (`modules/Timeline.lua`), and the chart, a
 also renders from its own `OnSizeChanged` (LibKa0s `WidgetsLineChart.lua`). The second pass is
 bounded: the regions are pooled, so it costs one extra LTTB thinning and repaint, and only on a
 resize, never in combat. It is accepted rather than designed out, and no library seam is wanted for
-it (review finding LK-R-04). `tests/test_timeline.lua` pins the count at 2, so a change to it shows
+it (review finding LK-R-04). A gold chart whose widest label changes width takes one more render, once, to move the plot in
+(`renderChart`, LH-02). `tests/test_timeline.lua` pins the count at 2, so a change to it shows
 up as a failing case and this paragraph moves with it.

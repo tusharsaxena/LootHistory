@@ -73,7 +73,7 @@ below.
 Every export is a `LibKa0s-Export-1.0` table built by its view (LibKa0s#122): History's `COLUMNS` in
 `modules/Export.lua` (append, never insert: a user's spreadsheet reads columns by index, and
 `tests/export_golden.txt` is the byte gate), Insights' emitters there, `TimelineModel.ExportBook`,
-`HoldingsTab.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
+`HoldingsTab.ExportTable`, `GoldTab.ExportTable`, `GoldIncome.ExportTable`, `GoldHistory.ExportTable`, `GoldInsights.ExportTable`, `FT.COLUMNS` in `modules/FarmTab.lua` (its `export` and `raw` fields),
 `FarmInsightsView.ExportBook` and `FarmDetails`' `EXPORT_FIELDS`. A cell is the column's `export`
 (plain text), else its `text` with the escapes stripped, else `row[key]`. Never hand the export a
 display string with coin icons or colors: money goes through `NS.Export.Money` with the copper as
@@ -227,11 +227,11 @@ every step must be idempotent. Anything needing a warm item cache cannot run inl
 ### File size cap
 
 - Source files are capped at **1500 LOC** (Ka0s standard layout-§1). The browser is deliberately split
-  to respect it — `Browser.lua` (window shell), `BrowserViews.lua` (the per-tab view layer),
-  `BrowserTable.lua` (the pooled table), and the Insights tab in three: `AnalyticsFormat.lua` (pure
+  to respect it — `Browser.lua` (window shell), `BrowserChrome.lua` (the addon-wide chrome),
+  `BrowserViews.lua` (the per-tab view layer), `BrowserTable.lua` (the pooled table), and the Insights tab in three: `AnalyticsFormat.lua` (pure
   helpers), `Analytics.lua` (cards, refresh, layout) and `AnalyticsCharts.lua` (widget factories and
-  renderers) — the largest of them, `Browser.lua`, sitting at 1494 lines and `BrowserTable.lua` at 1302
-  (2026-12-25).
+  renderers) — the largest of them, `Browser.lua`, sitting at 1329 lines and `BrowserTable.lua` at 1302
+  (2026-12-28).
 
 ### Media: the shared LibKa0s payload, then Blizzard defaults
 

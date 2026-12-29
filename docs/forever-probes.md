@@ -136,8 +136,8 @@ or without the prefix. Result:
 `GetMoneyString` and `C_CurrencyInfo.GetCoinTextureString` exist, and that `formatted` shows coin
 glyphs, never "12g 34s 56c". Fallback:
 `/run print(GetCoinTextureString, GetMoneyString, C_CurrencyInfo.GetCoinTextureString and C_CurrencyInfo.GetCoinTextureString(123456))`.
-Safe default: `C_CurrencyInfo.GetCoinTextureString`, then `GetMoneyString`, then the text
-(`Util.FormatMoney`, ruling R8). Result:
+Safe default: none of the three is asked any more (LH-02): `Util.FormatMoney` draws the coin textures
+itself (`Compat.CoinMarkup`), so the probe only records which functions exist. Result:
 
 **P10. The socketed bank bags (-2).** Forever, at the banker, with a bag in a bank socket. Recorded:
 `bank.sockets` at open. Read which slots answer through the `ItemLocation` and through the container

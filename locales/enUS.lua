@@ -91,6 +91,12 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Farm: kills and fishing"                                 the scenario's label in the picker
 --   "Farm: start" / "Farm: finish" / "Kill: %s and %s" / "Experience: %s"
 --   "Fish: a catch with no window" / "Fish: a catch with a window"   its steps (each step's tip lines too)
+--   "Farm: automatic start" / "Farm: automatic end"          the session that starts by itself (LH#61)
+--   "Three kills looted 60 seconds apart, handed to the automatic session watcher"
+--   "On the simulator's own choices: your Auto start settings are not read"
+--   "The idle check, 15 minutes after the last loot"           their tips
+-- and the simulator's flight (modules/SimScenario.lua, #60) --
+--   "Flight: take off"          the vendor scenario's (its tip line too)
 -- and the simulator's WoW Forever ammunition steps (modules/SimScenario.lua, test-sim 2026-12-16 TS-1, TS-2) --
 --   "Merchant: buy arrows" / "Shoot: arrows used up"          the vendor scenario's two (each step's tip lines too)
 --   "Mail: send arrows to your alt"                           the social scenario's one
@@ -124,7 +130,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Preview:" / "OK" / "Not saved: %s" / "value"             the preview line (the last a stand-in value)
 --   "A Text element needs some text"                          a blank Text refused
 --   "where the element's value goes" / "the item levels gained over what you wear"   Insert value's lines
---   "Coins (icons)" / "12g 34s 56c" / "Gold only (1,234g)" / "Short (1.2k g)"   Money as
+--   "Coins (icons)" / "Gold only" / "Short gold"               Money as
 --   "Full (1,204,000)" / "Short (1.2M)"                       Numbers as
 --   "Insert icon\226\128\166" / "Opens the icon browser. Pick a glyph on its Glyphs tab to put it at the cursor."
 --   "Only a glyph goes in a template: pick one on the Glyphs tab."   a marker or game icon picked
@@ -146,6 +152,20 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "End and start new" / "Keep current"                                  ...and its two buttons
 --   "Farm session"                                                        the offer window's title
 --   "Turn this off in Settings > Farm."                                   ...and its footer hint
+-- and what is told of an automatic farm session (LH#61, modules/FarmAutoNotice.lua; %s = a place unless said) --
+--   "Farm session started" / "Open panel" / "Stop"                        the notice's title and buttons
+--   "%s in %s"                                                            ...how it started: loots, time, from
+--   "%d loot" / "%d loots", "%d second" / "%d seconds", "%d minute" / "%d minutes"
+--   "Dungeon" / "Raid" / "Delve or scenario" / "Battleground" / "Arena"   ...or the instance's kind
+--   "TEST" / "SIM"                                                        ...its mode tag, as a gain toast's
+--   "farm session started in %s." / "farm session started."               the chat lines
+--   "new farm session in %s."
+--   "farm session ended after %d idle minute:" / "farm session ended after %d idle minutes:"
+--   "farm session ended, you left the instance: %s"                       %s = the next line, filled in
+--   "%s, %s."                                                             the active time, the money
+--   "%d sec" / "%d min" / "%d h %d min"                                   ...that time
+--   "Open farm session"                                                   the chat link
+--   "that farm session was not kept, or has been deleted."                a click on a lost one's link
 -- and the toast presets' scope words (#50 F76: a preset replaces each feed whole, look included;
 -- modules/ToastPresets.lua, settings/PanelToastPresets.lua, settings/ToastPresetPicker.lua) --
 --   "Apply the %s toast preset? It replaces your toast feeds' whole setup: where they sit, what they
@@ -156,6 +176,9 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Keep the preset: it replaces your toast feeds' whole setup, look included. Asks first."
 --                                                             the tab's Apply preset... tooltip
 --   "Replaces your feeds' whole setup, look included."        the preset picker's scope line
+-- and the Insights tab and its sub headers (#60, modules/Browser.lua, FarmInsightsView.lua) --
+--   "Insights", "History", "Farm"                             the header and its two buttons; Export
+--                                                             and Save name both ("Insights: History")
 -- and the farm tabs' two-row bar (R8-LH3, modules/BrowserFilterBar.lua, FarmTab.lua, FarmInsightsView.lua) --
 --   "Search sessions or zones…"                               the farm tabs' Search placeholder
 --   "Group: Week"                                             the Farm tab's fourth Group mode
@@ -169,6 +192,45 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Before the session's costs."
 --   "With the session's costs (repairs and the like) taken off."      the switches' tooltips
 --   "Net/h"                                                   the rate header on Net (Gross/h on Gross)
+-- and how a farm session that started by itself is told apart (LH#61, modules/FarmAutoRules.lua, FarmDetailsMeta.lua) --
+--   "Automatic" / "Automatic farm session" / "Started" / "Ended" / "Automatically, %s"
+--   "%d loot" / "%d loots" / "%s in %s" / "%d sec" / "%d min" / "%d loots in a new zone" / "on entering"
+--   "%d idle minute" / "%d idle minutes" / "You left the instance" / "You looted in a new zone"
+--   "You entered an instance" / "By you" / "You logged out" / "Left open, closed later"
+-- and the Gold tab (modules/GoldTab.lua, #60): its header and pages, the column heads, the bar --
+--   "Gold" / "Summary" / "Session" / "Today" / "This week" / "This month" / "This year" / "Last seen"
+--   "account total" / "Account total %s" / "Session since login, %s" / "In the mail: %s"
+--   "Character: All" / "Period: %s" / "Export this page." / "Show gold history" / "Gold summary"
+--   "Record gold is off, so there are no gold figures. Turn it on under General > Capture."  (and the
+--                                                 same for Track holdings and losses)
+-- and its Income & Expenses page (modules/GoldIncome.lua) --
+--   "Income & Expenses" / "Source" / "Expenses" / "Income" / "Net" / "Total" / "Moved: %s"
+--   "Between your characters (not counted)" / "%s out" / "%s in" / "No gold came in or went out."
+--   "Details by source since %s" / "%s; what came before is in Unexplained." / "%d days shown"
+--   "Moves to your other characters before then cannot be told apart."
+-- and its History page (modules/GoldHistory.lua) --
+--   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
+--   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
+--   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
+-- and Insights: Gold (modules/GoldInsights.lua) --
+--   "profit" / "average per day" / "best day, %s" / "most earned: %s" / "most spent: %s" (and capitalized, in the export)
+--   "Where gold comes from" / "Where gold goes" / "Profit by character" / "Average profit by weekday"
+--   "When you earn gold" / "Earned" / "Less" / "Green hours earned the least gold, red ones the most."
+--   'Single gold gains go back to %s, as far as "Keep history for" allows.'
+--   "Profit leaves out gold moved between your characters" / "Gold insights" / "Section" / "Label" / "Share"
+-- and the heatmap on Insights: History (modules/Analytics.lua, AnalyticsCharts.lua, LibKa0s#169) --
+--   "When you loot" / "Gains" / "Fewer" / "More" / "Sunday" / "Tuesday" to "Saturday"
+--   "Green hours have the fewest gains, red ones the most."
+-- and the gold data source for broker displays (modules/GoldBroker.lua) --
+--   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
+--   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"
+--   "Left-click: open the Gold tab" / "Right-click: gold settings"
+-- and the gold settings, verb and key (settings/SchemaGeneral.lua, Schema.lua, core/LauncherSetup.lua) --
+--   "Gold broker text" / "Account total" / "This character" / "This character and session"
+--   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."
+--   "What the gold display for broker bars shows. Default: Account total."
+--   "Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."
+--   "Gold tab: gold [summary|income|history|insights] opens a page; bare shows or hides it"
 -- and NS.RefusalLine's answer under the perf hold --
 --   "Not available during a performance capture."
 -- and the skin seam's one reload line (core/SkinSetup.lua, a profile event leaving an EllesmereUI

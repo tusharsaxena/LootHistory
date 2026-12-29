@@ -21,7 +21,8 @@
 -- item gains a source, a vendor or a quest, so every earlier answer is unchanged.
 -- Every earlier row is unchanged. Revision 78 (LibKa0s#146) changes no row: its comments call `vendx`'s
 -- `s` and `vp`'s second field what ForeverDB means by them, the purchase stack (how many one purchase
--- gives), never a stock limit; only `vlim` limits an item.
+-- gives), never a stock limit; only `vlim` limits an item. Revision 83 (LK-21, SearchMaster#21) adds
+-- `seen` and `seenq`, how many corpses or opens a drop chance rests on, and changes no earlier row.
 --
 -- Returns a MODULE. Its installer is called on a finished mock and returns a HANDLE:
 --
@@ -272,6 +273,15 @@ function FDB.fixture()
     [I.relic] = { I.boxA, 4000, I.boxB, 6000, I.husk, 9000, I.scrap, 8000 },
   }
   D.idrop = { [I.blade] = { I.coffer, 500 } }
+  -- seen / seenq["c<creature>" | "o<object>" | "i<container>"][item] = { times dropped, corpses or opens }
+  -- (revision 83); `seenq` wins over `seen`, and ForeverDB_Full has neither
+  D.seen = {
+    ["c" .. I.gnoll]   = { [I.blade] = { 1, 4 }, [I.ore] = { 0, 9 } },   -- thin; 0 seen is no sample
+    ["c" .. I.stalker] = { [I.fang] = { 120, 200 }, [I.tonic] = "x" },   -- well sampled; malformed
+    ["o" .. I.crate]   = { [I.blade] = { 3, 3 } },
+    ["i" .. I.coffer]  = { [I.blade] = { 1, 20 } },
+  }
+  D.seenq = { ["c" .. I.stalker] = { [I.fang] = { 30, 40 } } }
   -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, purchase stack } }
   D.vend = { [I.blade] = { I.vendor, I.trainer }, [I.ore] = { I.vendor } }
   D.vp = {

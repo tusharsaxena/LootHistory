@@ -85,13 +85,12 @@ local function tile(key) return FV.tiles[key].value:GetText() end
 
 -- ── the tab (#54) ────────────────────────────────────────────────────────────────────────────
 
-test("FarmInsights tab: its own header tab after Farm, built the first time it shows", function()
+test("FarmInsights tab: the Farm sub header of Insights (#60), built the first time it shows", function()
   -- red under: the pane built at load (a cost the player who never opens it pays), or the Farm tab
   -- still hosting it behind a Sessions / Insights switch.
-  local names = B:Tabs()
-  assertEqual(names[#names], "Farm Insights")
-  assertEqual(B._tabSpec("Farm Insights").order, 60)
-  assertEqual(B:TabLabel("Farm Insights"), "Farm Insights")
+  assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
+  assertEqual(B._tabSpec("Farm Insights").order, 20, "after History under the header")
+  assertEqual(B:TabLabel("Farm Insights"), "Farm")
   assertEqual(FT.View, nil, "the Farm tab has no view switch")
   assertEqual(FT.SetView, nil)
   world(function()
@@ -354,7 +353,7 @@ test("export views: Farm insights book has Summary, By zone, Top items, Money", 
     open()
     local E, real, seen = NS.Export, NS.Export.Open, nil
     E.Open = function(_, cfg) seen = cfg; return true end
-    local ok, err = pcall(B._tabSpec(FV.TAB).export, "Export Farm Insights")
+    local ok, err = pcall(B._tabSpec(FV.TAB).export, "Export Insights: Farm")
     E.Open = real
     if not ok then error(err, 0) end
     assertEqual(#seen.datasets, 1, "one data set, the pane as shown")

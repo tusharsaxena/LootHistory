@@ -21,7 +21,8 @@ local L = NS.L
 --                             date, times and character, F9; none on the panel), `opts.chips = false`
 --                             drops the chip row (the summary, whose Activity table carries them)
 --   hud:Paint(m, s)           the texts for model `m`; hud:Place(y) shows it there, answers the y under it
---   hud:SetMeta(lines)        the meta lines' texts (escapes allowed); hud:Height() the block's height
+--   hud:SetMeta(lines, tip)   the meta lines' texts (escapes allowed) and the first one's hover, `tip` =
+--                             { title, rows } (LH#61), none when nil; hud:Height() the block's height
 --   FH.Switch(host, onBasis)  a Gross / Net switch on its own (the sessions list's, F9), its two
 --                             halves `{ gross, net }`; FH.PaintSwitch(seg, basis) presses one
 --
@@ -44,7 +45,8 @@ FH.SEG_W, FH.SEG_H = 38, 16
 local SEG_W, SEG_H = FH.SEG_W, FH.SEG_H
 local PLAY_FALLBACK = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
 local PAUSE_FALLBACK = "Interface\\RaidFrame\\ReadyCheck-Waiting"
-local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disabled" }
+local PAUSE_WORDS = { afk = "AFK", manual = "manual", standDown = "addon disabled",
+                      left = "left the instance" }
 
 -- ── state (F6) ───────────────────────────────────────────────────────────────────────────────
 
@@ -69,7 +71,7 @@ function FH.StateOf(s, finished)
   if not s then return finished and "finished" or "none" end
   if s.endedAt then return "finished" end
   if s.runningSince then return "running" end
-  if s.pauseReason == "idle" or s.pauseReason == "afk" then return "auto" end
+  if s.pauseReason == "idle" or s.pauseReason == "afk" or s.pauseReason == "left" then return "auto" end
   return "paused"
 end
 
@@ -116,11 +118,13 @@ FH.TIPS = {
   running = "The clock is running.",
   paused = "The clock is stopped. Resume starts it again.",
   auto = "Paused on its own (idle or AFK). Your next gain or Resume starts the clock again.",
+  left = "Paused while you are out of the instance. Going back within 5 minutes starts the clock again. "
+    .. "Resume starts it here and makes the session your own.",
   finished = "The session is over and saved.",
   none = "No farm session is open.",
 }
 local BOX_TITLE = { vendor = "Vendor value", ah = "Auction value" }
-local STATE_TITLE = { running = "Running", paused = "Paused", auto = "Paused", finished = "Finished",
+local STATE_TITLE = { running = "Running", paused = "Paused", auto = "Paused", left = "Paused", finished = "Finished",
   none = "Not started" }
 
 --- The tooltip descriptor for HUD element `key` (a box, a chip's label, a state or a basis) on
@@ -308,7 +312,7 @@ function FH.New(parent, opts)
   hud.boxes.vendor:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -boxTop)
   hud.boxes.ah:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -boxTop)
   for key, b in pairs(hud.boxes) do NS.FarmList.Hover(b, function() return FH.TipFor(key, hud.basis) end) end
-  NS.FarmList.Hover(hud.badge, function() return FH.TipFor(hud.state or "none") end)
+  NS.FarmList.Hover(hud.badge, function() return FH.TipFor(hud.tipKey or "none") end)
   hud.chips = {}
   if hud.hasChips then
     for i = 1, 4 do
@@ -330,8 +334,25 @@ function HUD:Height()
   return self:BoxTop() + BOX_H + (self.hasChips and CHIP_ROWS_H or 0) + TAIL
 end
 
---- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own).
-function HUD:SetMeta(lines)
+-- The first meta line's hover: a font string takes no mouse, so a frame over it does, made on first need.
+local function metaTip(hud, tip)
+  hud.metaTip = tip
+  if tip and not hud.metaHit then
+    hud.metaHit = CreateFrame("Frame", nil, hud.host)
+    hud.metaHit:SetAllPoints(hud.meta[1])
+    NS.FarmList.Hover(hud.metaHit, function()
+      local t = hud.metaTip
+      if t then return "lines", t.title, t.rows end
+      return nil
+    end)
+  end
+  if hud.metaHit then hud.metaHit:SetShown(tip ~= nil) end
+end
+
+--- The meta lines' texts, in `text.muted` (an escape inside a line, a class color, keeps its own), and the
+--- first one's tooltip (`tip` = { title, rows }, Compat.ShowLinesTooltip's; nil: none).
+function HUD:SetMeta(lines, tip)
+  metaTip(self, tip)
   for i, fs in ipairs(self.meta) do
     fs:SetText(lines and lines[i] or "")
     tint(fs, "text.muted")
@@ -351,6 +372,7 @@ function HUD:PaintBadge(s, idleMinutes)
   b:SetWidth((type(w) == "number" and w > 0) and (w + 12) or 96)
   self.badgeToken = token
   self.state = FH.StateOf(s)
+  self.tipKey = self.state == "auto" and s.pauseReason == "left" and "left" or self.state
 end
 
 --- The switch's pressed half for `basis`.

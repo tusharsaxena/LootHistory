@@ -167,6 +167,33 @@ end
 -- during a simulation they open and close a session in the simulated store (NS.SimStores.farm).
 function OPS.farmStart() if NS.Farm:Start() then return 1 end return 0 end
 function OPS.farmFinish() NS.Farm:FinishVerb(); return 1 end
+--- An automatic farm session starts (LH#61, LH-27): one corpse of each of `mobs` ({ npcID, name }) looted
+--- of 2 of `key`, AUTO_GAP seconds apart and the last now. A simulation blocks automatic starts and the
+--- client's clock cannot be moved, so this feeds the watcher itself (FA:Note, FA:Feed) at those times, on
+--- the simulator's own choices (FA:SimMode): no loot line plays, so nothing reaches the simulated history.
+local AUTO_GAP = 60
+function OPS.farmAutoStart(key, mobs)
+  local FA, spec, now = NS.FarmAuto, World.Spec(world(), key), time()
+  FA:SimMode(true)
+  for i, mob in ipairs(mobs) do
+    local at, guid = now - (#mobs - i) * AUTO_GAP, D.GUID("Creature", mob[1])
+    FA:Note({ k = "window", source = "KILL", clock = GetTime(), corpses = { { guid = guid, npc = mob[1] } },
+      slots = { { kind = "item", id = spec.id, guids = { guid }, qty = { 2 } } },
+      names = { { npc = mob[1], name = mob[2] } } }, at)
+    FA:Feed({ kind = "ITEM", dir = "IN", id = spec.id, qty = 2, link = World.Link(spec), name = spec.name,
+      quality = spec.quality, source = "KILL", origin = "chat", sim = true }, at)
+  end
+  return #mobs
+end
+--- That session ends as idle: the idle ticker asked as of End after idle past its last loot. Nothing when
+--- the player ended it or took it over meanwhile.
+function OPS.farmAutoEnd()
+  local F = NS.Farm
+  local s = F:Active()
+  if not (s and NS.FarmAutoRules.IsAuto(s)) then return 0 end
+  F:IdleTick(NS.FarmModel.LastActivity(s) + F.AutoOpts().endIdle * 60)
+  return 1
+end
 function OPS.zone(fields) return D.Zone(fields) end
 function OPS.keyStart(mapID, level) return D.KeyStart(mapID, level) end
 function OPS.keyCompleted() return D.KeyCompleted() end
@@ -181,6 +208,8 @@ function OPS.craft(recipeSpellID, reagents) return D.Craft("recipe", recipeSpell
 --- Buy back merchant buyback slot `index`: `qty` of `key` for `price` copper (test-sim TS-8).
 function OPS.buyback(index, key, qty, price) return D.Buyback(index, key, qty, price) end
 function OPS.repair(cost) return D.Repair(cost) end
+--- A flight for `cost` copper (#60, LH-17).
+function OPS.taxi(cost) return D.Taxi(cost) end
 function OPS.buy(index, key, qty, price) return D.Buy(index, key, qty, price) end
 function OPS.warbandGold(copper) return D.WarbandGold(copper) end
 function OPS.auctionBuy(key, qty, price) return D.AuctionBuy(key, qty, price) end
@@ -403,6 +432,8 @@ STEPS.vendor = {
     { { "destroy", "cache" } }),
   step("repair", L["Merchant: repair"], { L["hook:RepairAllItems, PLAYER_MONEY"] }, { { "repair", 18000 } }),
   step("close", L["Merchant: close"], { L["PLAYER_INTERACTION_MANAGER_FRAME_HIDE (Merchant)"] }, { { "close", "Merchant" } }),
+  -- The fare (#60, LH-17): Travel beside the repair's Repairs in Gold: Income & Expenses.
+  step("flight", L["Flight: take off"], { L["hook:TakeTaxiNode, then PLAYER_MONEY"] }, { { "taxi", 1200 } }),
   step("disenchant", L["Disenchant: %s"]:format(World.ITEMS.trinket.name),
     { L["UNIT_SPELLCAST_SUCCEEDED (Disenchant), LOOT_OPENED (Item GUID)"],
       L["The materials' CHAT_MSG_LOOT line, the item leaving the bags"] },
@@ -527,14 +558,15 @@ if not NS.Constants.SOURCE_ABSENT.PROSPECTING then
 end
 
 -- The farm scenario (test-sim 2026-12-14 TS-3): a farm session's kills, experience lines and fishing,
--- for the sessions list, Farm Insights, the Details window's Kills tab and Fish caught. The creatures are
+-- for the sessions list, Insights: Farm, the Details window's Kills tab and Fish caught. The creatures are
 -- the farm sample's own (FarmTestData.MOBS: each client's), so test mode and a simulation name the same
 -- ones. The kill window holds two corpses sharing the herb slot by quantity, the ore from the second
 -- and the coin from the first; each corpse's experience line follows it. A third mob dies to the
 -- experience line alone (not looted). A Fishing cast (7620) whose two loot lines arrive with no window
 -- (WoW Forever's usual shape, Retail's autoloot one) is one catch; a cast over the bobber's window is
 -- another. The catches play before the kill, so no kill window's spare slot or short-lived stamp is
--- still fresh to claim the windowless catch's lines. Records through the Collector, not the ledger, so it plays with gains and
+-- still fresh to claim the windowless catch's lines. The last two steps are a session that starts and
+-- ends by itself (LH#61), a second one beside the first. Records through the Collector, not the ledger, so it plays with gains and
 -- losses off too.
 local MOB = NS.FarmTestData.MOBS
 local FISHING_SPELL, BOBBER = 7620, 35591
@@ -563,6 +595,12 @@ STEPS.farm = {
     { { "target", nil }, { "xpLine", MOB[3][2], 95 } }),
   step("farm", L["Farm: finish"], { L["The farm verbs' finish: the session joins the simulated store's lists"] },
     { { "farmFinish" } }),
+  step("farm", L["Farm: automatic start"],
+    { L["Three kills looted 60 seconds apart, handed to the automatic session watcher"],
+      L["On the simulator's own choices: your Auto start settings are not read"] },
+    { { "farmAutoStart", "herb", MOB } }),
+  step("farm", L["Farm: automatic end"], { L["The idle check, 15 minutes after the last loot"] },
+    { { "farmAutoEnd" } }),
 }
 
 local function copyCall(call)

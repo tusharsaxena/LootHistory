@@ -277,6 +277,15 @@ function BrowserTable:CurrentRecords()
   return NS.Database:ActiveHistory()
 end
 
+-- The filter every read of the table takes: its own, without the gold rows (#60, spec 7.6), whatever
+-- tab is up, since the shared footer counts History's rows. A copy: the filter is the bar's own table,
+-- which the Timeline and Holdings read with their gold.
+local function rowsFilter(self)
+  local f = { noGold = true }
+  for k, v in pairs(self.filter or {}) do f[k] = v end
+  return f
+end
+
 -- Filter -> sort -> group into the flat display list the virtualizer binds.
 -- matchCount is the number of records that passed the filter (the "X" the footer shows),
 -- captured before grouping inserts header entries.
@@ -284,7 +293,7 @@ end
 -- one only narrows (EnsureDisplayList's search narrowing), in store order. The matches are kept
 -- (`_matched`) for the next narrowing.
 function BrowserTable:BuildDisplayList(from)
-  local records = NS.Database:QueryList(from or self:CurrentRecords(), self.filter)
+  local records = NS.Database:QueryList(from or self:CurrentRecords(), rowsFilter(self))
   self.matchCount = #records
   self._matched = records
   return self:GroupRecords(self:SortRecords(records))
@@ -381,7 +390,7 @@ end
 local function appendInto(self, st, records)
   local slice = {}
   for i = st.n + 1, #records do slice[#slice + 1] = records[i] end
-  local fresh = NS.Database:QueryList(slice, self.filter)
+  local fresh = NS.Database:QueryList(slice, rowsFilter(self))
   local old, out = self.displayList
   if #fresh == 0 then return end
   local map = entriesFor(records)
@@ -460,7 +469,7 @@ function BrowserTable:WarmList(rows)
   if not w then return true end
   if w.records ~= self:CurrentRecords() or w.rev ~= NS.Database:Rev() then warmList = nil; return true end
   local last = math.min(#w.records, w.n + rows)
-  NS.Database:QueryRange(w.records, self.filter, w.out, w.n + 1, last)
+  NS.Database:QueryRange(w.records, rowsFilter(self), w.out, w.n + 1, last)
   w.n = last
   if last < #w.records then return false end
   self.matchCount, self._matched = #w.out, w.out
@@ -502,7 +511,7 @@ function BrowserTable:SetFilterQuiet(filter)
   self.filter = filter or {}
   local key = rowsKey(self)
   if key ~= self._countKey then
-    self._countKey, self._count = key, NS.Database:CountList(self:CurrentRecords(), self.filter)
+    self._countKey, self._count = key, NS.Database:CountList(self:CurrentRecords(), rowsFilter(self))
   end
   self.matchCount = self._count
 end

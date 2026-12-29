@@ -54,7 +54,8 @@ end
 
 test("Timeline tab: registered between Insights and Holdings", function()
   local names = NS.Browser:Tabs()
-  assertEqual(names[3], "Timeline"); assertEqual(names[4], "Holdings")
+  assertEqual(names[4], "Gold Insights", "the last page of Insights (#60)")
+  assertEqual(names[5], "Timeline"); assertEqual(names[6], "Holdings")
 end)
 
 case("Timeline tab: Total plus one line per holder; the Character filter narrows it", function()
@@ -91,6 +92,18 @@ case("Timeline tab: typing in Search offers matching things, Gold first", functi
   seed(); open()
   assertEqual(NS.Browser:Suggest("gol")[1].value, "g")
   assertEqual(#NS.Browser:Suggest(""), 0, "no text, no suggestion list")
+end)
+
+case("Timeline tab: gold stays its opening thing, a saved pick of it still works, and it charts (#60, R13)", function()
+  seed()
+  NS.db.profile.savedViews, NS.Timeline.thing = nil, nil
+  assertEqual(NS.Timeline:Thing(), "g", "nothing stored opens on gold")
+  NS.db.profile.savedViews = { Timeline = { timelineThing = "g" } }
+  assertEqual(NS.Timeline:Thing(), "g")
+  NS.Browser:ShowTimeline("g")
+  assertEqual(NS.Browser:ActiveTab(), "Timeline")
+  NS.Browser:SetCharSet(nil)
+  assertEqual(NS.Timeline.model.key, "g"); assertTrue(NS.Timeline:VisibleSeriesCount() > 0)
 end)
 
 case("Timeline tab: the pick is remembered in the saved view", function()
@@ -696,4 +709,71 @@ case("Timeline tab: a legend too wide for the pane wraps to a second row and the
   end
   measuredLegend(640)
   assertEqual(NS.Timeline.legend:GetHeight(), 16, "and back to one row when it fits")
+end)
+
+-- ── the gold axis (LH-02) ─────────────────────────────────────────────────────────────────────
+
+--- Runs `fn` with the axis measurer reading the suite's text model (the mock measures nothing).
+local function measured(fn)
+  local fs = NS.Timeline.axisMeter
+  local set, text = fs.SetText, ""
+  rawset(fs, "SetText", function(_, s) text = s end)
+  rawset(fs, "GetUnboundedStringWidth", function() return T.textWidth(text) end)
+  local ok, err = pcall(fn)
+  rawset(fs, "SetText", set); rawset(fs, "GetUnboundedStringWidth", nil)
+  NS.Timeline:Layout(640, 320)
+  if not ok then error(err, 0) end
+end
+
+local function leftOf(f)
+  for _, p in ipairs(f.__points) do if p.point == "TOPLEFT" or p.point == "BOTTOMLEFT" then return p.x end end
+end
+
+case("Timeline tab: gold's axis draws coins, any other thing its count (LH-02)", function()
+  -- red under: the ticks back to "125g".
+  seed(); open()
+  assertEqual(NS.Timeline:FormatAxis(125), NS.Compat.CoinMarkup(1250000))
+  assertEqual(NS.Timeline:FormatAxis(2.5), NS.Compat.CoinMarkup(25000), "a fractional tick keeps its silver")
+  NS.Timeline.model.kind = "CURRENCY"
+  assertEqual(NS.Timeline:FormatAxis(125), "125")
+end)
+
+case("Timeline tab: a gold label wider than the chart's margin moves the plot in; a short one, or a count, does not (LH-02)", function()
+  -- The library leaves a fixed PAD_LEFT for its right-aligned labels, so a large total would run past
+  -- the pane's left edge. red under: no inset, an inset that stays behind on a small total, or a
+  -- strip whose days no longer line up with the plot.
+  NS.db.global.holdings, NS.db.global.daily = {}, {}
+  local t = os.time()
+  NS.Holdings:ApplyMoney("Mock-Realm", 12500000000, t - 86400)   -- 1,250,000 gold
+  NS.Holdings:ApplyMoney("Mock-Realm", 12500000000, t)
+  open()
+  local LC = NS.LineChartChrome()
+  -- The mock hands a strip texture back as the strip itself, so the strip's own anchor is caught here.
+  local strip, stripX = NS.Timeline.strip, nil
+  local setPoint = strip.SetPoint
+  rawset(strip, "SetPoint", function(f, p, rel, rp, x, y)
+    if p == "BOTTOMLEFT" and rel == NS.Timeline.pane then stripX = x end
+    return setPoint(f, p, rel, rp, x, y)
+  end)
+  measured(function()
+    NS.Timeline:Layout(640, 320)
+    local need = T.textWidth(NS.Compat.CoinMarkup(12500000000)) - (LC.PAD_LEFT - LC.LABEL_GAP)
+    assertTrue(need > 0, "the label is wider than the margin")
+    assertEqual(NS.Timeline.axisInset, need)
+    assertEqual(leftOf(NS.Timeline.chart), need, "the chart starts that far in")
+    assertEqual(stripX, need, "and the strip under it with it")
+    local left, _, w = NS.Timeline.chart:GetPlotRect()
+    assertEqual(left + w + LC.PAD_RIGHT, 636 - need, "the plot's right edge stays inside the pane")
+    NS.Timeline.model.kind = "CURRENCY"
+    NS.Timeline:Layout(640, 320)
+    assertEqual(NS.Timeline.axisInset, 0, "a count takes no inset")
+  end)
+  rawset(strip, "SetPoint", setPoint)
+  NS.db.global.holdings, NS.db.global.daily = {}, {}
+  NS.Holdings:ApplyMoney("Mock-Realm", 100 * 10000, t)
+  NS.Timeline:Refresh()
+  measured(function()
+    NS.Timeline:Layout(640, 320)
+    assertEqual(NS.Timeline.axisInset, 0, "a hundred gold fits the margin")
+  end)
 end)

@@ -61,7 +61,7 @@
 local lib = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 if not lib or not lib.ClassData or not lib.C or not lib.SubClassKey or not lib.Score then return end
 
-local SETTINGS_MINOR = 3
+local SETTINGS_MINOR = 4
 local ORDER = 100   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- Minor 1 (DropWatcher#19, task B3): Drop Watcher's six comparison rows, their defaults and the
 -- weights and unwanted-types editors.
@@ -69,6 +69,8 @@ local ORDER = 100   -- its place in LibKa0s.xml (Verdict.lua, lib.__Stale)
 -- stretches its own slider's ends (WeightRange), so an imported weight is never shown pinned.
 -- Minor 3 (LibKa0s#127, ISS-LK127): each tab's note takes TextRow's gapBelow, the schema row gap (8,
 -- where a copied 6 stood), so the grid under it no longer reads as glued to it.
+-- Minor 4 (LK-168, LibKa0s#168): the rows are stamped for the Options major's default sentence, and
+-- the drawn section's keep their `default` for it.
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR and not lib.__Stale(ORDER) then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -204,6 +206,7 @@ local function baseRow(spec, key)
   local row = { key = key, type = d.type, label = word(L, d.label), tooltip = word(L, d.tooltip),
     group = word(L, d.group), default = copy(St.DEFAULTS[key]), validate = St.Checks[key],
     min = d.min, max = d.max, step = d.step, skipRender = d.skipRender }
+  row.defaultAfter = row.tooltip
   if key == "scorer" then row.values = scorerValues(L) end
   return row
 end
@@ -560,7 +563,7 @@ local function scoringRows(spec)
   for _, key in ipairs(St.KEYS) do
     if ROW[key].type ~= "map" then
       local row = baseRow(spec, key)
-      row.validate, row.default = nil, nil
+      row.validate = nil
       row.get = getter(spec, key)
       row.set = function(v) write(spec, key, v) end
       out[#out + 1] = row

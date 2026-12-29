@@ -133,6 +133,7 @@ local MUTATES = {
     function(s, s0) return s.crest == s0.crest - 2 and s.transfer == 2 end },
   { "Buy", function() D.Buy(1, "herb", 2, 300) end, "hook:BuyMerchantItem",
     function(s, s0) return s.herb == s0.herb + 2 and s.money == s0.money - 300 end },
+  { "Taxi", function() D.Taxi(700) end, "PLAYER_MONEY", function(s, s0) return s.money == s0.money - 700 end },
   { "Repair", function() D.Repair(700) end, "hook:RepairAllItems", function(s, s0) return s.money == s0.money - 700 end },
   { "TakeMailMoney", function() World.AddMail(Host.world, { sender = "X", subject = "S", money = 900 }); D.TakeMailMoney(#Host.world.inbox) end,
     "PLAYER_MONEY", function(s, s0) return s.money == s0.money + 900 end },
@@ -217,6 +218,7 @@ local function driveHook(name)
   local plays = {
     Buy = function() D.Buy(1, "herb", 1, 10) end, Buyback = function() D.Buyback(1, "herb", 1, 10) end,
     UseItem = function() D.UseItem(bagID, slot) end, Repair = function() D.Repair(10) end,
+    Taxi = function() D.Taxi(10) end,
     Destroy = function() D.Destroy(bagID, slot) end, TakeMailItem = function() D.TakeMailItem(mail, 1) end,
     AutoLootMail = function() D.AutoLootMail(mail) end, TakeMailMoney = function() D.TakeMailMoney(mail) end,
     Send = function() D.Send("Sampleblade-Samplerealm", { { bagID, slot } }, 0) end,
@@ -237,7 +239,7 @@ test("SimDrivers: hook drivers reach the HOOK_ROWS fns through deliver", functio
   for _, row in ipairs(NS.HOOK_ROWS) do
     if not seen[row.name] then seen[row.name] = true; names[#names + 1] = row.name end
   end
-  assertEqual(#names, 17, "seventeen hooked functions (BuyMerchantItem has two rows)")
+  assertEqual(#names, 18, "eighteen hooked functions (BuyMerchantItem has two rows)")
   for _, name in ipairs(names) do
     local hits, saved = {}, {}
     for i, row in ipairs(NS.HOOK_ROWS) do

@@ -418,8 +418,8 @@ end
 local function simStores(out)
   local stores, Host = NS.SimStores or {}, NS.SimHost or {}
   local last = Host.lastStop
-  out:add(TAG, "sim: session rows=%s holders=%s farm=%s; last stop %s", stores.history and #stores.history or "-",
-    keysOrDash(stores.holdings), keysOrDash(stores.farm), last and ("%s (%s events, %s hooks, %s rows)"):format(last.reason,
+  out:add(TAG, "sim: session rows=%s holders=%s farm=%s gold=%s; last stop %s", stores.history and #stores.history or "-",
+    keysOrDash(stores.holdings), keysOrDash(stores.farm), keysOrDash(stores.goldDaily), last and ("%s (%s events, %s hooks, %s rows)"):format(last.reason,
       last.events, last.hooks, last.rows) or "none")
 end
 

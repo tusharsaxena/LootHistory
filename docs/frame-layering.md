@@ -21,6 +21,8 @@ containers (#38) are `LibKa0s-Feed-1.0`'s, with its own levels and row bands. Th
 feed `ALERT`, DIALOG, through the Feed's `descriptor.strata` (Feed 5) in `modules/ToastFeed.lua`'s
 `descriptor`, over the library's T5 default of HIGH, so the toasts draw above the HIGH History and farm
 windows (#45 F57; the `frame-layering-§1` row under [ARCHITECTURE.md → Documented deviations](ARCHITECTURE.md#documented-deviations)). Not toplevel, they are
-peers of the Export modal and the StaticPopups; the addon sets no level on a toast frame. The Tooltip page's icon browser (`LibKa0s-IconBrowser-1.0`, a
+peers of the Export modal and the StaticPopups; the addon sets no level on a toast frame. The notice of an
+automatic farm session (LH#61, `modules/FarmAutoNotice.lua`) is one `LibKa0s-Toast-1.0` card at the library's own
+T5 default, HIGH: the addon hands it no strata and no level, and its two buttons inherit. The Tooltip page's icon browser (`LibKa0s-IconBrowser-1.0`, a
 library-owned window) is handed `MODAL` and `POPUP` through its `spec.layers` by
 `settings/PanelTooltip.lua`, and the header comment names it beside the modal's other peers.

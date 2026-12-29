@@ -279,6 +279,23 @@ test("parity: the Feed stub carries every member of a live feed instance, and no
     "without the major, NS.NewFeed answers the stub")
 end)
 
+test("parity: the Toast stub carries every member of a live toast, and nothing more (LH#61)", function()
+  -- core/ToastSetup.lua's NS.ToastStub, an INSTANCE stub as the Feed's: modules/FarmAutoNotice.lua calls an
+  -- instance. The live half is a fresh one off the vendored major (no frame until its first Show).
+  local Toast = T.mocks.LibStub("LibKa0s-Toast-1.0", true)
+  assertTrue(Toast ~= nil, "LibKa0s-Toast-1.0 did not register")
+  local toast = Toast:New({ build = function() end })
+  local live = publicFeedMembers(toast)
+  assertTrue(type(live.Show) == "function" and type(live.Stats) == "function",
+    "a live toast carries no Show/Stats: the instance changed shape and this case asserts nothing")
+  T.assertSurfaceParity(live, NS.ToastStub, "Toast instance")
+  T.assertSurfaceParity(NS.ToastStub, live, "Toast instance (reverse)")
+  local stats = NS.ToastStub.Stats()
+  for k in pairs(toast:Stats()) do assertTrue(stats[k] ~= nil, "Stats." .. k) end
+  assertTrue(degradedNS.ToastStub ~= nil and degradedNS.NewToast({}) == degradedNS.ToastStub,
+    "without the major, NS.NewToast answers the stub")
+end)
+
 -- ── Lifecycle ──────────────────────────────────────────────────────────────────────────────────
 
 test("parity: the Lifecycle stand-in carries every member of the live latch", function()

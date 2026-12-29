@@ -478,7 +478,7 @@ test("diagnostics: the sim section while idle, with no stop on record", function
   assertEqual(runSim(fakeSim({ active = false, pos = 0, total = 0 }), { GUARDED_KEYS = { "ListCurrencies" } },
     {}, fakeSeam(3)), table.concat({
     "sim: active=no scenario=- step 0/0 events=0 hooks=0",
-    "sim: session rows=- holders=- farm=-; last stop none",
+    "sim: session rows=- holders=- farm=- gold=-; last stop none",
     "sim: seam wraps 3 keys; guarded ListCurrencies",
   }, "\n"))
 end)
@@ -491,7 +491,7 @@ test("diagnostics: the sim section while a session runs, with its stores and the
   assertEqual(runSim(fakeSim({ active = true, scenario = "vendor", pos = 2, total = 7, events = 30 }), host,
     stores, fakeSeam(40)), table.concat({
     "sim: active=yes scenario=vendor step 2/7 events=30 hooks=4",
-    "sim: session rows=3 holders=2 farm=1; last stop world (12 events, 2 hooks, 5 rows)",
+    "sim: session rows=3 holders=2 farm=1 gold=-; last stop world (12 events, 2 hooks, 5 rows)",
     "sim: seam wraps 40 keys; guarded ListCurrencies",
   }, "\n"))
 end)

@@ -214,18 +214,26 @@ local function buildHeader(self, pane)
   self.hint, self.bar = hint, bar
 end
 
+-- A font string's drawn width; 0 from a client (or the headless mock) that measures nothing.
+local function drawnWidth(fs)
+  local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()
+  return type(w) == "number" and w or 0
+end
+
 -- The strip and the chart sit above the legend, which grows a row for each wrap (P10), so both are
--- re-anchored whenever its height changes.
+-- re-anchored whenever its height changes. Both start `axisInset` in from the pane's left edge (LH-02,
+-- renderChart), together, so a day's column stays under its day.
 local function anchorBody(self, legendH)
-  if self.legendH == legendH then return end
-  self.legendH = legendH
+  local inset = self.axisInset
+  if self.legendH == legendH and self.bodyInset == inset then return end
+  self.legendH, self.bodyInset = legendH, inset
   self.legend:SetHeight(legendH)
   self.strip:ClearAllPoints()
-  self.strip:SetPoint("BOTTOMLEFT", self.pane, "BOTTOMLEFT", 0, legendH + GAP)
+  self.strip:SetPoint("BOTTOMLEFT", self.pane, "BOTTOMLEFT", inset, legendH + GAP)
   self.strip:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOMRIGHT", -4, legendH + GAP)
   if self.chart then
     self.chart:ClearAllPoints()
-    self.chart:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, -4)
+    self.chart:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", inset, -4)
     self.chart:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOMRIGHT", -4, STRIP_H + legendH + 2 * GAP)
   end
 end
@@ -240,7 +248,10 @@ local function buildBody(self, pane)
   self.legend:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", 0, 0)
   self.legend:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -4, 0)
   self.legendPool = NS.Pool.New()
-  self.legendH = nil
+  self.axisMeter = pane:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")   -- the chart's label font
+  NS.Skin.Font(self.axisMeter)
+  self.axisMeter:Hide()
+  self.legendH, self.axisInset, self.axisW = nil, 0, 0
   anchorBody(self, LEGEND_H)
 end
 
@@ -251,7 +262,7 @@ function TL:Attach(pane)
   buildHeader(self, pane)
   self.chart = NS.MakeLineChart(pane, {
     onHover = function(_, i) TL:OnHover(i) end,
-    formatY = function(v) return TL:FormatAxis(v) end,
+    formatY = function(v) return TL:AxisLabel(v) end,
     pxPerPoint = NS.Constants.TIMELINE.PX_PER_POINT,
   })
   if self.chart then
@@ -335,6 +346,29 @@ function TL:RefreshIfShown()
   if self.pane and self.pane:IsVisible() then self:Refresh() end
 end
 
+-- How far the plot moves in for the labels just drawn: what the widest gold one needs beyond the fixed
+-- margin the library's chart leaves for them. A cleared chart drew none and keeps its place, so the
+-- strip under it does not move when every line is hidden.
+local function insetFor(self)
+  if self.model.kind ~= "GOLD" then return 0 end
+  if not self.chart:GetPlotRect() then return self.axisInset end
+  local LC = NS.LineChartChrome()
+  return LC and math.max(0, math.ceil(self.axisW) - (LC.PAD_LEFT - LC.LABEL_GAP)) or 0
+end
+
+-- Gold's labels carry coins and run to seven digits, past the pane's left edge (LH-02). The width is
+-- known only once the ticks are drawn, and it never depends on the plot's width, so a changed inset
+-- takes one more render and settles.
+local function renderChart(self, h)
+  self.axisW = 0
+  self.chart:Render(self.chartW - self.axisInset, h)
+  local inset = insetFor(self)
+  if inset == self.axisInset then return end
+  self.axisInset = inset
+  anchorBody(self, self.legendH)
+  self.chart:Render(self.chartW - inset, h)
+end
+
 function TL:Layout(w, h)
   if not (self.pane and self.chart and self.model) then return end
   w = w or self.pane:GetWidth() or 0
@@ -343,13 +377,25 @@ function TL:Layout(w, h)
   -- The legend first: how many rows it wraps to decides how tall the plot can be.
   local legendH = self:RenderLegend() * LEGEND_H
   anchorBody(self, legendH)
-  self.chart:Render(self.chartW, h - BAR_H - 4 - STRIP_H - legendH - 2 * GAP)
+  renderChart(self, h - BAR_H - 4 - STRIP_H - legendH - 2 * GAP)
   self:RenderStrip()
 end
 
 function TL:FormatAxis(v)
-  if self.model and self.model.kind == "GOLD" then return tostring(v) .. "g" end
+  if self.model and self.model.kind == "GOLD" then
+    return NS.Compat.CoinMarkup(math.floor(v * 10000 + 0.5))   -- the chart is in gold, the coins in copper
+  end
   return tostring(v)
+end
+
+--- FormatAxis for the chart, noting the widest gold label of the render under way (renderChart).
+function TL:AxisLabel(v)
+  local text = self:FormatAxis(v)
+  if self.axisMeter and self.model and self.model.kind == "GOLD" then
+    self.axisMeter:SetText(text)
+    self.axisW = math.max(self.axisW, drawnWidth(self.axisMeter))
+  end
+  return text
 end
 
 -- A day's column: the gain up in sem.good and the loss down in sem.bad, at .9, in the bar texture.
@@ -376,7 +422,7 @@ local function stripScale(self)
   if left then return left, pw, c:XToPixel(m.xMin), c:XToPixel(m.xMax) end
   local LC = NS.LineChartChrome()
   if not (LC and self.chartW and m.xMin and m.xMax) then return nil end
-  pw = math.max(0, self.chartW - LC.PAD_LEFT - LC.PAD_RIGHT)
+  pw = math.max(0, self.chartW - self.axisInset - LC.PAD_LEFT - LC.PAD_RIGHT)
   return LC.PAD_LEFT, pw, LC.PAD_LEFT, LC.PAD_LEFT + pw
 end
 
@@ -432,8 +478,8 @@ end
 -- A label's drawn width, capped at the slot it had before P10. A client (or the headless mock) that
 -- measures nothing falls back to the cap, so the entries keep their old pitch rather than collapse.
 local function labelWidth(e)
-  local w = e.fs.GetUnboundedStringWidth and e.fs:GetUnboundedStringWidth() or 0
-  if not w or w <= 0 then return LEGEND_W - 4 end
+  local w = drawnWidth(e.fs)
+  if w <= 0 then return LEGEND_W - 4 end
   return math.min(math.ceil(w), LEGEND_W - 4)
 end
 

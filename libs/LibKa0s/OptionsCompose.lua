@@ -26,7 +26,7 @@
 local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 if not lib then return end
 
-local COMPOSE_MINOR = 22
+local COMPOSE_MINOR = 23
 -- Minor 8: O.StrataTooltip(values[, strings]), the one tooltip every player strata row carries
 -- (frame-layering-§1, options-ui-§16).
 -- Minor 9: MasterControls takes `notes`, `resetPositionTooltip` and `lockIsPreview`, the only ways a
@@ -91,6 +91,9 @@ local COMPOSE_MINOR = 22
 -- Also minor 22 (LG-05, G-47 of the same bundle): Font flags' From skin tooltip and the font and bar
 -- texture companions name the Skin tab as options-ui-§21's location, "the General page > Skin"; the
 -- border companion keeps its words (the Skin tab has no border override). Wording only.
+-- Minor 23 (LK-168, LibKa0s#168): every row a composer emits is stamped for the default sentence
+-- (`defaultAfter`, OptionsDefaultLine.lua), and a picker or swatch with a companion says "the skin's
+-- <what>" while that companion defaults on (`defaultSkin`). `extra` rows are the host's and are not.
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__composeMinor and lib.__composeMinor >= COMPOSE_MINOR
@@ -318,6 +321,8 @@ local function decorate(spec, row, leaf)
   if labels[leaf]   ~= nil then row.label   = labels[leaf]   end
   if defaults[leaf] ~= nil then row.default = defaults[leaf] end
   withTooltip(row, tooltips[leaf])
+  -- The stamp goes on before the tail, so the default sentence lands between the two (minor 23).
+  if type(row.tooltip) == "string" then row.defaultAfter = row.tooltip end
   local tail = needsTail(spec)
   if tail and type(row.tooltip) == "string" then row.tooltip = row.tooltip .. tail end
 end
@@ -451,6 +456,9 @@ local FROM_SKIN = {
       .. "skin and its texture are set on the General page > Skin." },
 }
 
+-- What each picker takes from the skin, as its default sentence says it (minor 23).
+local SKIN_WORD = { font = "font", borderStyle = "border", barTexture = "texture" }
+
 -- The two tokens a skin's None hands back to the player (Skin:Resolve, Skin minor 15).
 local BAR_EDGE = { ["bar.borderStyle"] = true, ["bar.borderSize"] = true }
 
@@ -481,12 +489,12 @@ local function follows(spec)
 end
 
 --- The keys the host's `extra` rows already declare, a path or (bound) a field: a companion named
---- there is the host's, and the composer emits no second one (minor 20).
+--- there is the host's, and the composer emits no second one (minor 20). Each key maps to its row.
 local function declared(spec)
   local set = {}
   for _, row in ipairs(spec.extra or EMPTY) do
     local key = type(row) == "table" and (row.path or row.field) or nil
-    if key ~= nil then set[key] = true end
+    if key ~= nil then set[key] = row end
   end
   return set
 end
@@ -606,16 +614,22 @@ function lib.__AttachCompose(O, d)
   --- Emit the companion `key` for canonical `leaf` (minor 20): nothing when the host's `extra`
   --- declares the key, which then answers true as the host's own row. `st` counts the block's
   --- companions, so the first opens a line and the next pairs beside it. Answers whether a row (the
-  --- composer's or the host's) now carries the key.
+  --- composer's or the host's) now carries the key: that row, or false.
   local function emitCompanion(spec, st, rows, leaf, key, label, tooltip)
-    if st.taken[key] then return true end
+    if st.taken[key] then return st.taken[key] end
     local row = emit(spec, rows, leaf .. "FromSkin", {
       path = key, type = "bool", label = label, tooltip = tooltip, default = true,
       startsLine = (st.n % 2 == 0) or nil,
     })
     if not row then return false end
     st.n = st.n + 1
-    return true
+    return row
+  end
+
+  --- Row `r` starts on the skin's `what` while `companion` (the row emitCompanion answered) defaults
+  --- on, which its default sentence says instead of the pick under it (minor 23). Read at the hover.
+  local function onSkin(r, companion, what)
+    r.defaultSkin = function() return companion.default == true and what or nil end
   end
 
   --- A fresh companion count for one block, with the keys its `extra` declares.
@@ -633,7 +647,9 @@ function lib.__AttachCompose(O, d)
     local f = family and family[leaf] or FROM_SKIN[leaf]
     if not (spec.fromSkin ~= false and picker and f) then return end
     local companion = companionKey(spec, picker, leaf)
-    if not emitCompanion(spec, st, rows, leaf, companion, f.label, f.tooltip) then return end
+    local companionAt = emitCompanion(spec, st, rows, leaf, companion, f.label, f.tooltip)
+    if not companionAt then return end
+    onSkin(picker, companionAt, SKIN_WORD[leaf])
     governed(picker, companion, f.token)
     if size and f.sizeToken then governed(size, companion, f.sizeToken) end
     if show and BAR_EDGE[f.token] then governedShow(show, companion) end
@@ -643,7 +659,9 @@ function lib.__AttachCompose(O, d)
   --- (minor 20). The swatch is not governed: it stays live (options-ui-§17).
   local function colorFromSkinRow(spec, st, rows, swatch, leaf, tooltip)
     if not (swatch and follows(spec).color) then return end
-    emitCompanion(spec, st, rows, leaf, companionKey(spec, swatch, leaf), COLOR_FROM_SKIN_LABEL, tooltip)
+    local companion = emitCompanion(spec, st, rows, leaf, companionKey(spec, swatch, leaf),
+      COLOR_FROM_SKIN_LABEL, tooltip)
+    if companion then onSkin(swatch, companion, "color") end
   end
 
   --- Font shadow's `fontShadowFromSkin` companion, unless the host opted out (minor 20). While it is

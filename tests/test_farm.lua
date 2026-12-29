@@ -868,7 +868,8 @@ test("Farm: the finish names the session, its value and its clock, then trims to
       clock.t = clock.t + 600
       sendGold(10000 * n, "KILL")
       local out = chat(function() F:FinishVerb() end)
-      assertEqual(out[1], ("farm session finished: Testville, %dg in 00:10:00."):format(n))
+      assertEqual(out[1], ("farm session finished: Testville, %s in 00:10:00."):format(NS.Compat.CoinMarkup(10000 * n)),
+        "the chat line draws the coin icons (LH-02)")
     end
     local list = g.farm[me()].sessions
     assertEqual(#list, 2, "the cap keeps two")
@@ -896,12 +897,12 @@ test("Farm: the verbs answer each state, the bare verb toggles the panel, the st
     assertEqual(table.concat(chat(function() F:RunVerb("PAUSE") end)), "farm session paused.")
     assertEqual(table.concat(chat(function() F:RunVerb("pause") end)), "the farm session is already paused.")
     local status = table.concat(chat(function() F:PrintStatus() end))
-    assertEqual(status, "farm session paused (manual) in Testville: 00:00:00 active, 0c (\226\128\148/h).")
+    assertEqual(T.coinLetters(status), "farm session paused (manual) in Testville: 00:00:00 active, 0c (\226\128\148/h).")
     assertEqual(table.concat(chat(function() F:RunVerb("resume") end)), "farm session resumed.")
     assertEqual(table.concat(chat(function() F:RunVerb("bogus") end)), "usage: /lh farm [start|pause|resume|finish|lock|unlock|test]")
     -- The pause and resume lines are log lines, so this session is saved, not discarded (F6).
     local out = chat(function() NS.Slash:OnSlash("farm finish") end)
-    assertEqual(table.concat(out), "farm session finished: Testville, 0c in 00:00:00.", "the COMMANDS row routes")
+    assertEqual(T.coinLetters(table.concat(out)), "farm session finished: Testville, 0c in 00:00:00.", "the COMMANDS row routes")
   end)
 end)
 

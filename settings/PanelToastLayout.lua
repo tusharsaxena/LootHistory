@@ -630,11 +630,11 @@ TLP.FullLabelOf = fullLabelOf
 --- Toast type `kind`'s name as the strip writes it ("Item").
 function TLP.KindName(kind) return L[KIND_LABEL[kind]] end
 
---- Element `id`'s one-line description (F37), or nil.
+--- Element `id`'s one-line description (F37), its example amounts drawn with coin icons (LH-02), or nil.
 local function descOf(kind, id)
   if TEXT_LABEL[id] then return L["Your own words and icons in this slot."] end
   local e = entryOf(kind, id)
-  return e and L[e.desc] or nil
+  return e and NS.ToastTemplate.CoinText(L[e.desc]) or nil
 end
 
 local function handleGutter()
@@ -807,7 +807,7 @@ local function addTooltip(kind)
   local sorted = {}
   for _, e in ipairs(TL.ElementsFor(kind)) do sorted[#sorted + 1] = e end
   table.sort(sorted, function(a, b) return L[a.label]:lower() < L[b.label]:lower() end)
-  for _, e in ipairs(sorted) do lines[#lines + 1] = L[e.label] .. ": " .. L[e.desc] end
+  for _, e in ipairs(sorted) do lines[#lines + 1] = L[e.label] .. ": " .. descOf(kind, e.id) end
   return table.concat(lines, "\n")
 end
 

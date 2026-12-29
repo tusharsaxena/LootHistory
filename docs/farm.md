@@ -12,20 +12,24 @@ and test mode do with it.
 |---|---|
 | `modules/FarmModel.lua` | Pure: every rule over a session table (the clock, the tallies, the packed log, totals, rates, trims, best per zone, the activity lines, the formatters). No client call, no bus. |
 | `modules/Farm.lua` | The runtime: store routing, registration, the edges (start, pause, resume, finish, suspend, restore), the gain and cost receivers, the loot-window notifications, the idle ticker, the price pass and `FARM_CHANGED`. |
+| `modules/FarmAuto.lua` | The watcher of automatic sessions (LH#61): what happened before a start, the start itself and what the player is told ([Automatic sessions](#automatic-sessions-lh61)). |
 | `modules/FarmOffer.lua` | The instance offer (D37): the Ka0s window that offers a session on entering instanced content, its two events, its settle timer and its two answers. |
-| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs` (with each corpse's quantity), `LootSlotInfo`, `UnitGUIDName`, `XPGainFormats`, `IsPlayerAFK`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
+| `core/CompatFarm.lua` | The client reads farm mode adds: `LootSourceGUIDs` (with each corpse's quantity), `LootSlotInfo`, `UnitGUIDName`, `XPGainFormats`, `IsPlayerAFK`, `IsResting`, `QuestTitle`, `CurrentInstance` and `HookLogoutFamily` ([compat-layer.md](compat-layer.md)). |
 | `modules/FarmList.lua` | The virtualized list the Details window and the sessions list draw, and the static table the panel's sections draw. |
 | `modules/FarmHud.lua` | The HUD: zone, state badge, Gross / Net switch, the Vendor value and Auction value boxes, the four chips in two rows of two; the clock's state colors. |
 | `modules/FarmPanel.lua` | The companion panel (`LootHistoryFarmPanel`). |
 | `modules/FarmSessions.lua` | The panel's docked sessions list (`LootHistoryFarmSessions`), peeled out of `FarmPanel.lua` for #53: its tool row (zone filter, Group dropdown, Vendor / AH and Gross / Net switches), its groups and its stars. It extends `NS.FarmPanel`. |
+| `modules/FarmAutoRules.lua` | Pure: when a farm session starts, ends, splits and is saved by itself (LH#61). Every rule leaves alone a session the player started, or paused or resumed by hand. |
 | `modules/FarmKills.lua` | Pure: the Kills tab's per-kill record (LH-FK): packing, the cap, the attribution of a loot window's slots and the experience line to kills, the groups and the strip's totals ([Kills](#kills-lh-fk)). |
 | `modules/FarmKillsView.lua` | The Details window's Kills tab: its strip, Group by dropdown, the flat and grouped lists, tooltips, note and export. |
 | `modules/FarmDetails.lua` | The Details window (seven tabs) and the summary shown after a manual finish (its row: Details, Discard… asking first through `KA0S_LOOTHISTORY_FARM_DISCARD`, the sessions list's Delete confirm in its own word, #51, and Close). |
+| `modules/FarmDetailsMeta.lua` | The summary's two meta lines, and what it and the Details window say of an automatic session (LH#61); peeled out of `modules/FarmDetails.lua` (LH-26). |
 | `modules/FarmTab.lua` | The History window's Farm tab (the saved sessions list), the shared row actions and the rename, delete and discard popups. |
-| `modules/FarmInsights.lua` | Pure: the Farm Insights tab's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
-| `modules/FarmInsightsView.lua` | The History window's Farm Insights tab (#54): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmInsights.lua` | Pure: Insights: Farm's numbers over the sessions its filter passes (tiles, trend, by zone, top items, money). No client call, no bus. |
+| `modules/FarmInsightsView.lua` | The Farm page of the History window's Insights tab (#60): its registration (its Measure, hint and Gross / Net ride the shared bar's farm rows since R8-LH3) and the pane, built the first time it shows ([Insights](#insights-48)). |
+| `modules/FarmAutoNotice.lua` | What the player sees of an automatic session (LH#61): the notice, the chat lines and their link. |
 | `modules/FarmTestData.lua` | Test mode's eight sample sessions. |
-| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 31 rows on 2026-12-16, General 16 (the instance offer's five, Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
+| `settings/SchemaFarm.lua`, `settings/PanelFarm.lua` | The Farm settings page: 46 rows on 2026-12-28, General 11 (Lock the farm panel, the sessions list's price and the unrendered sessions grouping, Kills grouping, minimized and folded flags among them), Auto start 20 (automatic sessions' fifteen, LH#61, and the instance offer's five) and Activity 15 ([settings-panel.md](settings-panel.md#the-farm-page)). |
 
 ## The store and a session
 
@@ -49,10 +53,19 @@ lists read: test mode's `NS.State.testFarm` while its farm part is on, else `Sto
 read-only (`Store()[me].active`); only `Farm:Mine()` creates a character's entry, so a read never
 writes saved data.
 
-**Registration follows the store.** `Farm:Reconcile()` runs after every edge. With no open session
-the farm session holds no registration at all: no row, event, message, hook or timer, and
-`NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
-follow its switch instead: [below](#the-instance-offer-d37)). With one open (and the addon up), `goLive` registers the seven event
+**Registration follows the store and one switch.** `Farm:Reconcile()` runs after every edge and every
+farm setting, and is the one caller of `GainFeed:SetFarm`, only when the set changes. Three states:
+
+- **off**, no session open and **Start farm sessions automatically** off (as it ships), a simulation
+  with no session of its own, or the addon standing down: no registration at all, no row, event, message, hook or timer, and
+  `NS.GainFeed._farm` is nil (the instance offer's two events are its own, on its own target, and
+  follow its switches instead: [below](#the-instance-offer-d37));
+- **watch** (`Farm._watch`), none open and that switch on (LH#61): the gain feed's farm set and one
+  `Ka0s_LootHistory_Gain` receiver, `NS.FarmAuto`'s ([Automatic sessions](#automatic-sessions-lh61)).
+  No event row, hook or timer;
+- **live** (`Farm._live`), a session open.
+
+Going live, `goLive` registers the seven event
 rows (owner `Farm`: `ZONE_CHANGED_NEW_AREA`, `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS` (the subzone moves, #51 F80),
 `PLAYER_DEAD`, and LH-FK's `CHAT_MSG_COMBAT_XP_GAIN` and `PLAYER_TARGET_CHANGED` ([Kills](#kills-lh-fk)) on `Farm.__ev`, `PLAYER_FLAGS_CHANGED`
 for `player` on `Farm.__unitFrame`), the four lifecycle events (`PLAYER_LOGOUT`, `PLAYER_CAMPING`,
@@ -103,8 +116,10 @@ never counts, and a finished session's paused seconds are `(endedAt - startedAt)
 
 ## The instance offer (D37)
 
-Entering instanced content **offers** a session; it never starts one by itself (the owner's request
-of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `FarmModel.OfferKind`.
+Entering instanced content **offers** a session (the owner's request of 2026-11-28). The offer itself
+starts none unasked; for a player who turns **Start farm sessions automatically** and **Start in
+instances without asking** on, an automatic session starts instead of the question (LH#61,
+[Instances](#instances-start-leave-return)). `modules/FarmOffer.lua` owns the offer, and the decision is pure, `FarmModel.OfferKind`.
 
 - **What counts.** Any instance `Compat.CurrentInstance()` reports: a dungeon (`party`, Mythic+ and
   Timewalking included), a raid, a delve or another scenario (`scenario`), a battleground (`pvp`) or
@@ -146,19 +161,139 @@ of 2026-11-28). `modules/FarmOffer.lua` owns it, and the decision is pure, `Farm
   settled read inside the instance asks again.
 - **Switches.** **Offer a farm session in instances** (`settings.farm.offer.enabled`) and **Dungeons**,
   **Raids**, **Delves and scenarios**, **Battlegrounds and arenas** (`offer.party`, `.raid`,
-  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's General tab (the session's
-  rows above them under **Session** and **Farm panel**). The four kinds gray out while the master switch is off, each
-  tooltip ending *Needs Offer a farm session in instances.* The master switch
-  off unregisters both events; the offer's `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays
-  up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
+  `.scenario`, `.pvp`), all on, under **Instances** on the Farm page's Auto start tab. The four
+  kinds serve automatic sessions too, so they gray out only while the offer is off and **Start in
+  instances without asking** is not in force, each tooltip ending *Needs Offer a farm session in
+  instances or Start in instances without asking.* The offer and **Start farm sessions automatically**
+  both switched off unregister both
+  events; the `SETTINGS_CHANGED` listener (`FarmOffer._settings`) stays up while the addon is, to hear it come back. A kind switched off hides a shown offer of that kind.
 - **Never** while the addon stands down (both events, the timer, a shown offer and the listener go in
   `FarmOffer:Disable`) or during a simulation (a walk-out still hides a shown offer then, so its
   accept never writes to the simulation's store). Nothing protected is touched, so combat does not gate it.
 
+## Automatic sessions (LH#61)
+
+With **Start farm sessions automatically** on (Settings > Farm > Auto start; off as it ships) and no
+session open, `modules/FarmAuto.lua` watches the gain feed. `modules/FarmAutoRules.lua` holds the rules.
+
+- **A loot** is one or more items, money or currencies gained in the same second from a kill (a Mythic+
+  chest too), gathering or fishing, its kind ticked. Containers, quests, vendors, mail and rolls are no
+  loot, and neither is a kill's experience or reputation: nobody has to loot for those.
+- **The start.** **Loots before starting** (3) of them **Within** (5) minutes open a session dated from
+  the first one, or from its loot window when that opened up to `C.FARM.AUTO_LEAD` (10) seconds before
+  it. Chat says `farm session started in Felwood.` (**Say it in chat**), and the panel opens only with
+  **Open the farm panel too**.
+- **Nothing before it is lost.** While watching, every gain, loot window, windowless catch, opened
+  container and turned-in quest since the first loot still in the window is held with its second and its
+  place (`FarmAuto.Held`), the newest `C.FARM.AUTO_EVENTS` (200) of them, in memory only. When more than
+  that came before the start (many loots asked for, or very large pulls), the oldest are not in the session,
+  and it is dated from the oldest one that is. A clock set back empties the buffer and starts the count over.
+  `Farm:Replay` then applies each as of its own second through the code a live session runs: the counts,
+  the kills, the zones, the idle minutes that a ticker would have taken off. The gain that completed the
+  start is one of the held ones; Farm's own receiver, added during that send, does not hear it.
+- **Not held:** deaths, costs and experience lines. The session's experience total counts from the first
+  loot, but the Kills tab shows no XP for the kills before the start.
+- **Where not.** A rest area (`Compat.IsResting`) and any instance start nothing by loot and empty what
+  was held, and so do a session started by hand, a stand-down and a simulation (its own
+  [two steps](#automatic-sessions-in-the-simulator) aside). Another zone
+  stops nothing: loots on both sides of a border count together, and the session belongs (`lootZone`) to the
+  zone most of them were in, the latest of equals.
+- **Whose it is.** The session carries `auto`, `autoN` and `autoSec` ([schema.md](schema.md#the-farm-store)).
+  Pausing or resuming it by hand, or turning automatic sessions off while it is open, makes it the
+  player's (`owned`): it stays open and no rule ends, splits or drops it from then on.
+
+### Instances: start, leave, return
+
+The offer's settled read (2 s after a zone event) goes to `FarmAuto:OnSettled` first, whether the offer
+is on or not. With **Start in instances without asking** on and the instance's kind ticked:
+
+- **Entering** starts a session at once (`auto = "instance"`, `instanceID`), and nothing is asked. An
+  automatic session from outdoors ends first, as `instance`, at its last activity (below). A session of the player's
+  own is left alone, and the offer asks its question as before. A kind not ticked changes nothing for a
+  session from outdoors.
+- **Leaving** pauses it (`left`, `leftAt`), an idle or AFK pause included: the clock stops, gains do not
+  count, costs do, and neither a gain nor clearing AFK resumes it. The panel reads *Paused: left the
+  instance* and *Go back within 5 minutes, or Resume to keep it as yours.*
+- **Going back** into the same instance within `C.FARM.LEAVE_GRACE` (5 minutes) runs it on. Later than
+  that, or on entering another instance, it is over: finished as `left`, dated from the moment they left.
+- **Resume** while out runs the clock wherever the player is and makes the session theirs.
+- A **logout** while out finishes it as of the leaving, and so does a load more than 5 minutes after it.
+- One nothing was gained in is not saved (a pause line alone would keep it, F6), unless the player
+  finished it by hand.
+
+After one ends while the player is still inside, loot starts no other; the next settled read (a new
+area, or going back in) does.
+
+### How an automatic session ends
+
+None of this touches a session the player started or took over.
+
+- **Idle.** Past **End after idle** (15 minutes, 0 = never) since its last activity (`FarmModel.LastActivity`)
+  the 30 s ticker ends it as `idle`, dated from that activity, and `endMin` keeps the setting. In combat
+  it waits for the next tick. A session waiting out of its instance is asked nothing but its own five minutes.
+- **A new zone.** With **New session in each zone** on, the third loot in a row
+  (`C.FARM.SPLIT_LOOTS`) of a ticked kind (a gain, a loot window with anything in it, or a catch) in one
+  zone other than the session's own (`lootZone`) ends an open-world session as `zone` at its last activity (its last gain, or later when an AFK pause or a
+  `/reload` stopped and started the clock since: the end never falls before time the clock has counted), and
+  starts one there with that loot in it (`autoFrom = "zone"`). The two loots before it stay in the old
+  session. A window and the lines within `C.FARM.AUTO_LEAD` seconds of it are one loot, and one second is one
+  loot. A loot back in the session's own zone, or in a third zone, starts the count over, so farming along a
+  zone border stays one session. Travel alone never does, nor does a zone the client has not read or an instance. The
+  registrations stay up from one session to the next, and **Open the farm panel too** is not asked again.
+- **Shortest kept.** An open-world one under **Shortest automatic session kept** (5) active minutes is
+  dropped, whatever ended it, with a debug line and nothing in chat. An instance's is kept if anything was gained.
+- **The cap** takes the oldest automatic sessions first. When every other saved session is the player's
+  own, the new one itself goes, and one chat line per login says to raise **Sessions kept per character**.
+- **Finish by hand** keeps it however short, as the player's (`owned`).
+
+### Telling them apart
+
+A session with `auto` shows how it began, one the player took over (`owned`) too; a session the player
+started shows none of this. The words are `FarmAutoRules.StartedText` (*Automatically, 3 loots in 2 min*,
+*Automatically, 3 loots in a new zone*, *Automatically, on entering*) and `EndedText` (*15 idle minutes*,
+*You left the instance*, *By you*, ...).
+
+- **The lists** (the Farm tab and the panel's Sessions): a muted 10 px timer before the date
+  (`FarmTab.DateCell`). The hover ends with **Started** and **Ended**.
+- **The summary**: *Automatic* ends the first meta line, whose hover says both.
+- **The Details window**: both in the note at the bottom, on every tab without a note of its own.
+- **The export**: a last column **Started**, `Automatic` or `By you`.
+
+### What the player sees
+
+`FarmAuto:Announce` is the one seam; `modules/FarmAutoNotice.lua` is behind it. Each output has its own switch.
+
+- **The notice** (**Show a notice**, **Seconds on screen**): one 380 x 76 card on `LibKa0s-Toast-1.0`
+  (`core/ToastSetup.lua`) at a start, never at a split or an end. *Farm session started*, the zone or the
+  instance, then `3 loots in 2 minutes` or the instance's kind (*Dungeon*). Hovering holds it. **Open panel** shows the farm
+  panel, **Stop** is `FarmAuto:Stop`, and the library's close mark and right-click take only the card. It
+  goes when its session ends, splits or becomes the player's. No frame exists before the first one.
+- **Its place:** where the offer opens, or `settings.farm.auto.point`. Only test mode's sample can be dragged
+  ([below](#the-simulator-and-test-mode)).
+- **The chat** (**Say it in chat**), one line each:
+  - `farm session started in Felwood. [Open farm session]`
+  - `new farm session in Winterspring. [Open farm session]`
+  - `farm session ended after 15 idle minutes: 42 min, <coins>. [Open farm session]`
+  - `farm session ended, you left the instance: 42 min, <coins>. [Open farm session]`
+
+  The value is gross or net as the panel's switch stands. A dropped session has no end line, and neither has one
+  that entering an instance ends: only the start of the next is told.
+- **The link** is the client's addon link, `addon:LootHistory:farm:<live|sim>:<id>:<startedAt>` (the start
+  because ids repeat across characters). A click reaches `EventRegistry`'s `"SetItemRef"`, whose callback goes up with the
+  first link printed; no client function is hooked, so it is safe in combat. The open session's link shows the panel and never hides
+  it, a saved one's opens its summary, and any other says `that farm session was not kept, or has been
+  deleted.` On a client with no addon links (`Compat.AddOnLinkType`) the lines end before the link.
+- **The sound** is the library's alert, played by the shell, or by `Compat.PlayAlert` with the notice off.
+
+**Quiet.** `FarmAuto:Stop` (the notice's button) throws the open automatic session away. After it, and
+after any finish by hand while automatic sessions are on, nothing starts in this place: `autoQuiet` in
+the character's saved entry holds the zone's or the instance's key (`FarmAutoRules.PlaceKey`). It goes on
+a settled read anywhere else and on a start by hand, survives a `/reload`, and is never written for a simulation.
+
 ## Ending a session: finish, logout, reload, crash (F5, F6)
 
 **Finish** (`Farm:Finish(reason, at)`): the last price fill, then `FarmModel.Close` banks the clock,
-stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`), sets `primaryZone` (the zone with
+stamps `endedAt` and `endReason` (`manual`, `logout` or `stale`; an automatic session also `idle`, `zone`, `left` or `instance`), sets `primaryZone` (the zone with
 the most time, a tie to the first seen) and `primarySubzone` (the subzone with the most time **within
 the primary zone**, a tie to the name first in byte order; nil when time with no subzone text wins, #51
 F80), names the session after its place (`FarmModel.Place`: `Zone - Subzone`, or the zone alone; a
@@ -195,7 +330,8 @@ reconnect stay off the clock.
 
 1. Suspended (`resumeOnLoad`): resumed if it was running.
 2. Still running (no clean logout: a crash, Alt-F4, a disconnect): banked to `lastSeen`, then resumed.
-3. Paused: stays paused; a `standDown` pause resumes.
+3. Paused: stays paused; a `standDown` pause resumes. A `left` one (LH#61) past 5 minutes outside its
+   instance is finished as of the leaving, before anything else; within them it waits for the settled read.
 
 In each case a session last seen more than `C.FARM.STALE_SEC` (30 minutes) ago is instead finished as
 `stale` at its `lastSeen` (F5), with the chat line
@@ -236,7 +372,8 @@ before the totals snapshot. AH value falls back to the vendor price for an item 
 
 **Activity from loot windows, containers and quests.** Attribution owns `LOOT_OPENED` and
 `QUEST_TURNED_IN`, so it tells the farm session directly, after it classifies the window and only
-while `NS.Farm._live` is set ([data-flow.md](data-flow.md)):
+while `NS.Farm._live` or `NS.Farm._watch` is set ([data-flow.md](data-flow.md)). Each is read into a plain
+event first and applied after, so an automatic start can apply it later (LH#61):
 
 - a fishing window counts a fish, and a gathering window (a node inside a Herb Gathering or Mining
   cast's `C.GATHERING_TTL`, ruling F1) a node, one per window, so each tap of a multi-tap node counts;
@@ -271,9 +408,10 @@ amount, `GoldCoins` for the ranked lists and the sessions lists' totals, `RateCo
 rate (`—` for none). Since #46 F64 every one of them reads in **gold, silver and copper**, the
 non-zero parts (`1,083g 33s 46c`); the whole-gold form and `CoinMarkup`'s `compact` option are
 retired. All three call the pure `Compat.CoinMarkup` (`core/CompatFarm.lua`), which the toasts' money
-text (the farm rate element included) uses too. The chat lines (`farm session finished: ...` and the
-status line) keep `FarmModel.CopperText` and `RateText`, the same shape in plain `g s c` letters. Only
-the Timeline chart's axis ticks stay whole gold (crowding). Smoke FARM-25, FARM-35.
+text (the farm rate element included) uses too. Since LH-02 the chat lines (`farm session finished: ...`
+and the status line) draw the same coins through `Coins` and `RateCoins`; the letter forms
+`CopperText` and `RateText` are gone, and only the export files keep letters. Smoke FARM-25, FARM-35,
+GOLD-1.
 
 **Money columns** (#46 F64) are sized for a full value, `12,345g 67s 89c`: the sessions list's AH
 total and AH /h and the Farm tab's Total and Gross/h (110 px each; the sessions list widened 440 →
@@ -458,7 +596,7 @@ then every place (zone and subzone, `FarmModel.Place`, #51 F80) this character's
 same `settings.farm.hudBasis` row as the HUD's). Both switches are `FarmHud.Switch`, the price one
 given its own pair of halves. Both paint at once (R8-LH1): `FP:SetSessionsPrice` repaints the list, and
 `FP:SetBasis` runs `FP:PaintBasis`, which repaints every shown surface that reads the basis (the panel,
-this list, the summary, the Farm and Farm Insights tabs) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
+this list, the summary, the Farm tab and Insights: Farm) and presses every built Gross / Net switch (the History window's bar's Basis switch among them), before the
 row's coalesced 0.25 s refresh lands on the same paint. The zone pick is the window's own state for the play session
 (`FP.sessionsZone`, not a setting), and a pick whose zone has no session left reads as All zones again.
 The columns are Date, Zone (`Zone - Subzone`, the zone alone with no subzone), Active, the price's
@@ -473,7 +611,7 @@ and a **blue** one (`sem.info`, #53) on the one best of all the sessions listed 
 after the zone filter, at the list's price and basis, from `MIN_RATE_SEC` active seconds, a tie to the
 earlier session). The overall best is always its place's best too, so that row carries both, gold
 first so the gold stars keep one column, blue beside it (`FT.Star`); the column is 36 px for the pair.
-The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Farm Insights
+The Farm tab's rows carry the same blue star over the sessions its filters pass, and the Insights: Farm
 **best per hour** tile reads the same `FarmModel.BestOverall` and draws the blue star before its rate,
 so the tile and the star always name one session. Exported, a blue-starred row's Best reads `best
 overall`. A session saved before #51 has no subzone, so it is its zone's own place: it
@@ -508,7 +646,8 @@ slice.
 **The summary** (`LootHistoryFarmSummary`) is the post-farm screen, the same window whether a manual
 finish or a Sessions row opens it. It reuses the panel's HUD (`FarmHud.New` with `meta = 2` and
 `chips = false`): the session's place (`FarmModel.Place`), the **Finished** badge in `text.muted`, the Gross / Net
-switch, then two meta lines (the date, the start and end times, active and paused time; the
+switch, then two meta lines (the date, the start and end times, active and paused time, and *Automatic* on a
+session that started by itself, LH#61; the
 character in its class color and the zones by time spent), then the Vendor value and Auction value
 boxes. Under it three static tables with gold headings, column headers and striped rows:
 **Activity** (Source / Count twice, the panel's lines and its `hideZero`), **Top items** (Item / Qty /
@@ -527,16 +666,17 @@ row, another 8 px and the footer), so nothing draws past the frame. Smoke FARM-3
 
 ## Insights (#48)
 
-The History window's **Farm Insights** tab (order 60, right after **Farm**) sums the saved sessions.
-Until #54 it was the Farm tab's second view behind a **Sessions | Insights** switch on its band; #54
-made it a header tab of its own, and the Farm tab is now the sessions list alone. Farm Insights keeps
+The **Farm** page of the History window's **Insights** tab sums the saved sessions. Until #54 it was the
+Farm tab's second view behind a **Sessions | Insights** switch on its band; #54 made it a header tab of
+its own and #60 put it under Insights (its key is still "Farm Insights"). The Farm tab is the sessions
+list alone. Insights: Farm keeps
 its own Search, Date, Zone, Character and Min. time on the shared bar (the history filters are hidden on
 both farm tabs, and Group on this one, which has no list to group) and its own Measure (`farmMeasure` in
 its saved view, apart from the Farm tab's), and reads the HUD's Gross / Net (`settings.farm.hudBasis`).
 Since R8-LH3 (owner Option A, round 8) neither farm tab has a band: the bar's farm rows carry the
 Measure and Basis switches (Basis writing the same row as the panel's and the docked list's switches),
 the tab's hint and Export, and the reclaimed height is the pane's ([browser.md](browser.md#filter-bar--one-set-of-controls-a-state-per-tab-issue-13-p11)). The v25 schema step dropped the switch's stored
-`farmView` from saved Farm views, seeding a Farm Insights view from one that had opened on Insights
+`farmView` from saved Farm views, seeding an Insights: Farm view from one that had opened on Insights
 ([schema.md](schema.md)).
 
 `modules/FarmInsights.lua` is the pure half. `FI.Collect(store, kind, f, matches)` gathers the entries
@@ -569,7 +709,7 @@ row counted; the best tile's click does the same for the best session's zone and
 pane is built the first time the tab shows and redrawn only while it is on screen, from the tab's own
 refreshes (the filter bar, its Measure) and the Farm tab's coalesced bus refresh (`FARM_CHANGED` for
 finish, rename, delete and store, `SettingsChanged`), so it costs nothing in combat or while closed.
-Without the library it says the farm insights are unavailable, as the History Insights tab does. Test
+Without the library it says the farm insights are unavailable, as Insights: History does. Test
 mode and the per-tab view rule reopen the tab on its stock view, as they reset the Measure. Smokes
 FARM-40, FARM-41 and FARM-44 to FARM-46 (with HIST-61).
 
@@ -624,7 +764,8 @@ over every character's sessions, open ones included, and the General page's stor
 
 **The keep cap** (D18) is account-wide, `db.global.farmKeep`, default 100, 0 keeps all, and
 reset-exempt: the Farm page's Defaults and *Reset all settings* leave it. Each finish trims that
-character's oldest sessions past the cap. Lowering the cap below what a character holds asks first
+character's sessions past the cap: the oldest automatic ones first (LH#61), then the oldest of the
+rest (`FarmModel.TrimCap`). Lowering the cap below what a character holds asks first
 (`KA0S_LOOTHISTORY_FARM_TRIM`); Cancel puts the last confirmed value back.
 
 ## The simulator and test mode
@@ -632,7 +773,8 @@ character's oldest sessions past the cap. Lowering the cap below what a characte
 **The simulator** (`modules/Sim.lua`) swaps `NS.SimStores.farm = {}` in at its start and out at its
 stop; each swap calls `Farm:OnStoreSwapped()` (Reconcile, then `FARM_CHANGED("store")`). During a
 simulation `Store()` is the session store, so a live open session is never written and its idle
-ticker is down; `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
+ticker is down; no loot starts a session by itself there, but in the scenario's own two steps
+([below](#automatic-sessions-in-the-simulator)). `/lh farm start` opens a simulated session that tallies the scenario's gains, costs
 and loot windows and is dropped unsaved at the stop. The panel shows it with the cyan Sim mode strip
 (the minimized panel wears the title badge instead). Farm's seven event rows are absorbed by the
 simulator's filter, so the simulated world's deliveries reach it through `NS.DeliverAll`.
@@ -655,12 +797,16 @@ straight under its zone. The eighth (R8-LH3, `FTD.STUB`, its own seed) is a 0:00
 yesterday, in the third zone: it has no rate (so no star and no trend point), the farm tabs' **Min.
 time** hides it, and Date and By day have another day to tell apart. The Kills tab's edge states show too (TS-6): the oldest session carries no
 kills (the tab's *This session was saved before kills were recorded.*), the newest an **Unknown
-creature** record, and in each the last looted corpse takes money only. The
+creature** record, and in each the last looted corpse takes money only. Two sessions started by
+themselves (LH#61, LH-27): the second by loot, ended idle, and the fourth on entering an instance, ended on
+leaving it; the other six are the player's. The
 Farm tab (its Insights view too, #48), the panel's docked sessions list and the Session summary and
 Details windows read it through `ActiveStore()` and their `"test"` references. The docked list shows every sample session in
 test mode, since none belongs to the player's character, and the Farm tab reopens over every character
 (`B:OnFarmSampleChanged`, the per-tab views' preview rule). Nothing writes the sample, so Rename and
-Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` The panel never
+Delete refuse with `test mode shows sample sessions; nothing to rename or delete.` While
+**Start farm sessions automatically** and **Show a notice** are on, the notice shows a sample tagged TEST that
+stays and can be dragged to where the real one should open; it goes with the farm part. The panel never
 reads it: it reads `Store()` and always shows the live (or simulated) session. With none open, the part
 gives the panel a sample of its own (F13, `FarmTestData.Running`): the first sample session, running,
 under the amber Test strip, with no action row (its verbs would act on no session), stored nowhere.
@@ -676,12 +822,24 @@ stops History alone, and the panel's close mark leaves the farm part on), so `/l
 used to skip the farm part and show no farm window. Test mode ends at combat start, which clears the
 samples with it.
 
+### Automatic sessions in the simulator
+
+The `farm` scenario ends with a session that starts and ends by itself (LH#61, LH-27). A simulation blocks
+automatic starts and nothing can move the client's clock, so *Farm: automatic start* drives
+`modules/FarmAuto.lua` itself: three kills, each a loot window through `FA:Note` and its item through
+`FA:Feed`, dated two minutes ago, a minute ago and now. *Farm: automatic end* asks `Farm:IdleTick` as of 15
+minutes after the last loot. No loot line plays, so neither step writes a history row. `FA:SimMode` lends
+the watcher the simulator's own choices for it (`FA.simOpts`: the shipped ones, switched on, with none too
+short to keep). `Farm.AutoOpts` answers from them, so the player's Auto start settings and quiet place are
+neither read nor written, and the real notice shows, tagged SIM. The stop drops the choices, the session and
+its notice.
+
 ## Where to look next
 
 - The UI surfaces, their layering and tooltips: [frame-layering.md](frame-layering.md),
   [tooltip-placement.md](tooltip-placement.md) and [browser.md](browser.md) for the Farm tab.
 - The `/lh farm` verb and the key bindings: [slash-dispatch.md](slash-dispatch.md),
   [ARCHITECTURE.md](ARCHITECTURE.md#key-bindings).
-- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain`, `farmWindow` and `farmKill`:
+- Stand-down: [disabled-state.md](disabled-state.md). Perf buckets `farmGain`, `farmWindow`, `farmKill` and `farmAuto`:
   [performance.md](performance.md). The event census: [combat-path-sweep.md](combat-path-sweep.md).
 - The in-game checks: [smoke-tests.md](smoke-tests.md#farm-mode).

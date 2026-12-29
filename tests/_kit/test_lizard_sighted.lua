@@ -49,6 +49,15 @@ local POSITIVE = {
   { "local y = x.it", "local y = x.it_" },
   { "if unless then", "if unless_ then" },
   { "local y = x.unless", "local y = x.unless_" },
+  -- a loop header that spans lines before its `do` (kit revision 83, LibKa0s#170)
+  { "while a\n  or b do", "_ while a\n  or b do" },
+  { "  while a\n    and not b do", "  _ while a\n    and not b do" },
+  { "while a or\n  (b) do", "_ while a or\n  (b) do" },
+  { "while (a\n  or b) do", "_ while (a\n  or b) do" },
+  { "for _, v in\n  ipairs(a) do", "_ for _, v in\n  ipairs(a) do" },
+  { "for _, v in ipairs({\n  1, 2 }) do", "_ for _, v in ipairs({\n  1, 2 }) do" },
+  { "while f(function() while x do y() end end)\n  or b do",
+    "_ while f(function() while x do y() end end)\n  or b do" },
 }
 
 test("lizard sighted: every hazard lizard loses a function over is neutralized", function()
@@ -65,6 +74,15 @@ local NEGATIVE = {
   "local s = [[ # it class ]] .. [==[ begin # ]==]",
   "--[[ # it\nclass ]] local z = 1",
   "local itself, classic, beginning, modules = 1, 2, 3, 4",
+  "while a or b do",
+  "while a or b\n  do",
+  "while a or b -- why\n  do",
+  "repeat x() until a\n  or b",
+  "if a\n  or b then",
+  "x = 1 while a\n  or b do",
+  "-- while a\n-- or b do",
+  "while f(function() while x do y() end end) do\n  z() end",
+  "while a\n  or b",
 }
 
 test("lizard sighted: fields, strings, comments and look-alike names come through unchanged", function()
@@ -106,6 +124,19 @@ test("lizard sighted: no line is added or removed, CRLF included", function()
     if i == 4 then assertEqual(line, "# it class\r", "the long string's line is untouched") end
     if i == 8 then assertEqual(line, "b\" ..  s\r", "a string continued past its line ends where Lua ends it") end
   end
+end)
+
+test("lizard sighted: a multi-line loop header keeps its line count", function()
+  local src = "local function f(a, b)\n  while a\n    or b do a = b end\n"
+    .. "  for _, v in\n    ipairs(a) do b = v end\nend\n"
+  local out = S.sanitize(src)
+  assertTrue(out ~= src, "both headers are rewritten")
+  assertEqual(lines(out), lines(src), "the same number of lines")
+  local crlfSrc = src:gsub("\n", "\r\n")
+  local crlfOut = S.sanitize(crlfSrc)
+  assertEqual(crlfOut, (out:gsub("\n", "\r\n")), "the same rewrite over CRLF")
+  local _, crlf = crlfOut:gsub("\r\n", "")
+  assertEqual(crlf, lines(src), "and every terminator is still CRLF")
 end)
 
 -- ── parity ────────────────────────────────────────────────────────────────────────────────────
@@ -171,6 +202,11 @@ local FIXTURE = table.concat({
   "local function mod() return { module = 1, begin = 2 } end",
   "local function call(x) return x:begin(), x.it end",
   "function M:method(x) if x then return 1 end return 2 end",
+  "local function spanned(a, b)",
+  "  while a",
+  "    or b do a = b end",
+  "end",
+  "local function after() return 1 end",
   "return M",
 }, "\n") .. "\n"
 
@@ -199,4 +235,7 @@ test("lizard sighted: lizard lists every function of a hazard fixture once it is
       :format(blind[1][3], blind[1][2], out), 1)
   end
   assertTrue(out:find("M.method@", 1, true) ~= nil, "the method is listed under its own name: " .. out)
+  assertEqual(out:match("%d+%s+(%d+)%s+%d+%s+%d+%s+%d+%s+spanned@"), "3",
+    "the loop whose header spans lines counts the loop and its `or`: " .. out)
+  assertTrue(out:find("after@", 1, true) ~= nil, "and the function after it is listed: " .. out)
 end)

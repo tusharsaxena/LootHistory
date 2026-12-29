@@ -122,29 +122,44 @@ end)
 
 -- ── the formats (F85) ────────────────────────────────────────────────────────────────────────
 
-test("ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)", function()
-  -- red under: a format that drops a denomination it should keep, or groups the gold wrong.
-  local fc = NS.Compat.FormatCount
+test("ToastTemplate: Money as reads coins, gold only and short, every one with coin icons (#52 F85, LH-02)", function()
+  -- red under: a letter back in a form, a format that drops a denomination it should keep, or the
+  -- gold grouped wrong.
+  local L = T.coinLetters
+  local GOLD = NS.Compat.CoinIcon("g")
   assertEqual(TT().Money(123456, "coins"), NS.Compat.CoinMarkup(123456), "coins, the client's icons")
   assertEqual(TT().Money(123456, nil), NS.Compat.CoinMarkup(123456), "the default")
-  assertEqual(TT().Money(123456, "gsc"), "12g 34s 56c")
-  assertEqual(TT().Money(120006, "gsc"), "12g 6c", "a zero part left out")
-  assertEqual(TT().Money(0, "gsc"), "0c")
-  assertEqual(TT().Money(12345678, "gold"), fc(1234) .. "g", "whole gold, grouped")
-  assertEqual(TT().Money(5020, "gold"), "50s 20c", "under a gold it reads as letters")
-  assertEqual(TT().Money(12345678, "short"), "1.2k g")
-  assertEqual(TT().Money(123456, "short"), "12 g")
-  assertEqual(TT().Money(1e7 * 10000, "short"), "10M g")
-  assertEqual(TT().Money(-123456, "gsc"), "-12g 34s 56c", "a loss keeps its sign")
+  assertEqual(TT().Money(123456, "gsc"), NS.Compat.CoinMarkup(123456), "the retired letters form reads as coins")
+  assertEqual(TT().Money(12340000, "gold"), "1,234" .. GOLD, "whole gold, grouped, with the gold coin")
+  assertEqual(L(TT().Money(12340000, "gold")), "1,234g")
+  assertEqual(L(TT().Money(12345678, "gold")), "1,234g", "floored to whole gold")
+  assertEqual(TT().Money(5500, "gold"), NS.Compat.CoinMarkup(5500), "under a gold it reads as full coins")
+  assertEqual(L(TT().Money(5500, "gold")), "55s"); assertEqual(L(TT().Money(5500, "short")), "55s")
+  assertEqual(TT().Money(12340000, "short"), "1.2k" .. GOLD)
+  assertEqual(L(TT().Money(123456, "short")), "12g")
+  assertEqual(L(TT().Money(1e7 * 10000, "short")), "10Mg")
+  assertEqual(L(TT().Money(-12340000, "gold")), "-1,234g", "a loss keeps its sign")
+  assertEqual(table.concat(TT().MONEY, ","), "coins,gold,short", "no letters choice is left")
+end)
+
+test("ToastTemplate: CoinText draws a description's written amounts with coin icons (LH-02)", function()
+  -- red under: an example on the Layout tab spelled in letters, or a word that only ends in g taken for gold.
+  local gold, silver = NS.Compat.CoinIcon("g"), NS.Compat.CoinIcon("s")
+  assertEqual(TT().CoinText("both (Vendor 5g 20s · AH 48g)"),
+    "both (Vendor 5" .. gold .. " 20" .. silver .. " · AH 48" .. gold .. ")")
+  assertEqual(TT().CoinText("(Total: 1,234g)"), "(Total: 1,234" .. gold .. ")")
+  assertEqual(TT().CoinText("(Total: 132), 62.4% of level, 4 gear, x20"), "(Total: 132), 62.4% of level, 4 gear, x20")
+  assertEqual(TT().CoinText(nil), nil)
 end)
 
 test("ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)", function()
   -- red under: Short rounding 1g 50s up to 2 g, or 999g 90s reading 1000 g.
-  assertEqual(TT().Money(15000, "short"), "1 g", "1g 50s floors, as Gold only does")
-  assertEqual(TT().Money(19000, "short"), "1 g", "1g 90s floors")
-  assertEqual(TT().Money(125000, "short"), "12 g")
-  assertEqual(TT().Money(9999000, "short"), "999 g", "999g 90s floors, never 1000 g")
-  assertEqual(TT().Money(10000000, "short"), "1k g")
+  local function short(v) return T.coinLetters(TT().Money(v, "short")) end
+  assertEqual(short(15000), "1g", "1g 50s floors, as Gold only does")
+  assertEqual(short(19000), "1g", "1g 90s floors")
+  assertEqual(short(125000), "12g")
+  assertEqual(short(9999000), "999g", "999g 90s floors, never 1000 g")
+  assertEqual(short(10000000), "1kg")
   assertEqual(TT().Number(999.6, "short"), "1k", "a rounded thousand moves to k, never 1000")
   assertEqual(TT().Number(999.4, "short"), "999")
 end)
@@ -168,7 +183,7 @@ test("ToastLayout: Normalize keeps a good fmt and drops a bad template or format
   -- a count element.
   local L = rowLayout(K.ITEM, { "amount" }, {
     amount = { tpl = "Held {value}", num = "short", money = "gold" },   -- money on a count element: dropped
-    vendor = { tpl = "Sells {value}", money = "gsc" },
+    vendor = { tpl = "Sells {value}", money = "gold" },
     ah = { tpl = "AH {amount}" },                                       -- unknown tag: dropped, whole entry
     price = { money = "coins" },                                        -- the default word: nothing left
     upgradeFull = { tpl = "{value} up" },                               -- lost {diff}
@@ -181,7 +196,7 @@ test("ToastLayout: Normalize keeps a good fmt and drops a bad template or format
   local out = TL().Normalize(L, K.ITEM, sink)
   assertEqual(out.fmt.amount.tpl, "Held {value}"); assertEqual(out.fmt.amount.num, "short")
   assertEqual(out.fmt.amount.money, nil, "no money format on a count")
-  assertEqual(out.fmt.vendor.money, "gsc")
+  assertEqual(out.fmt.vendor.money, "gold")
   assertEqual(out.fmt.ah, nil); assertEqual(out.fmt.price, nil); assertEqual(out.fmt.upgradeFull, nil)
   assertEqual(out.fmt.sessionTotal, nil); assertEqual(out.fmt.standing, nil); assertEqual(out.fmt[1], nil)
   assertEqual(out.fmt.upgradeShort.tpl, "+{diff}!")
@@ -287,11 +302,18 @@ test("ToastContent: a nil value hides its worded piece whole, and overflow drops
   end)
 end)
 
+test("ToastLayout: a stored letters format is dropped, so the element reads Coins with no migration (LH-02)", function()
+  local L = rowLayout(K.ITEM, { "vendor", "ah" }, { vendor = { tpl = "Sells {value}", money = "gsc" }, ah = { money = "gsc" } })
+  local out = TL().Normalize(L, K.ITEM, {})
+  assertEqual(out.fmt.vendor.money, nil); assertEqual(out.fmt.vendor.tpl, "Sells {value}", "its wording stays")
+  assertEqual(out.fmt.ah, nil, "nothing left: no entry")
+end)
+
 test("ToastContent: Money as and Numbers as reach the toast (#52 F85)", function()
   local gold = rowLayout(K.GOLD, { "change", "amount" }, { change = { money = "gold" }, amount = { money = "short" } })
   withMain({ layouts = { [K.GOLD] = gold } }, function()
     local spec = content({ kind = K.GOLD, dir = "IN", qty = 123456789, sample = true, sampleCounts = { 12345678 } })
-    assertEqual(spec.lines[1].left, NS.Compat.FormatCount(12345) .. "g Total: 1.2k g")
+    assertEqual(T.coinLetters(spec.lines[1].left), "12,345g Total: 1.2kg")
   end)
   local xp = rowLayout(K.XP, { "change", "xpMax" }, { change = { num = "short" }, xpMax = { num = "short" } })
   withMain({ layouts = { [K.XP] = xp } }, function()

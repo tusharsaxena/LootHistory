@@ -470,6 +470,16 @@ function D.Repair(cost)
   return hook("RepairAllItems") + fire("PLAYER_MONEY")
 end
 
+--- Take a flight for `cost`: hook:TakeTaxiNode(slot), then the fare leaves the purse (the client
+--- charges it after the click), then PLAYER_MONEY.
+function D.Taxi(cost)
+  local w = world()
+  if not w then return 0 end
+  local n = hook("TakeTaxiNode", 1)
+  World.AddMoney(w, -(cost or 0))
+  return n + fire("PLAYER_MONEY")
+end
+
 --- Destroy the stack in one slot: hook:DeleteCursorItem() (the item is on the cursor), then it
 --- is gone.
 function D.Destroy(bagID, slot)
@@ -594,5 +604,5 @@ D.HOOK_DRIVER = {
   AutoLootMailItem = "AutoLootMail", TakeInboxMoney = "TakeMailMoney", SendMail = "Send",
   PostItem = "Post", PostCommodity = "Post", PlaceBid = "AuctionBuy",
   ConfirmCommoditiesPurchase = "AuctionBuy", CraftRecipe = "Craft", CraftSalvage = "Craft",
-  CraftEnchant = "Craft", GetQuestReward = "QuestReward",
+  CraftEnchant = "Craft", GetQuestReward = "QuestReward", TakeTaxiNode = "Taxi",
 }

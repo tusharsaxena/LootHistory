@@ -109,7 +109,9 @@ if not lib or type(lib.__methods) ~= "table" or type(lib.__validFor) ~= "functio
 -- own; Fade-out duration (seconds, 0 = no fade) (`fade`, 0 to 2) after Hold, opening its line. The
 -- section is 12 rows, options-ui-§34's soft ceiling, so no row moves. Paired on the shell's minor, so
 -- an older shell (with no such settings) never draws them.
-local SETTINGS_MINOR = 8
+-- Minor 9 (LK-168, LibKa0s#168): the rows are stamped for the Options major's default sentence, so
+-- the three typed defaults are gone; a path-less row carries its `default` too, for that sentence.
+local SETTINGS_MINOR = 9
 if lib.__settingsMinor and lib.__settingsMinor >= SETTINGS_MINOR
   and lib.__settingsShellMinor == lib.MINOR then return end
 lib.__settingsMinor      = SETTINGS_MINOR
@@ -166,12 +168,12 @@ lib.SETTINGS_STRINGS = {
   ANIM_SLAM = "Slam", ANIM_PULSE = "Pulse", ANIM_GLOW = "Glow", ANIM_BLINK = "Blink",
   ANIM_SHAKE = "Shake", ANIM_NONE = "None",
   HOLD = "Hold (seconds)", HOLD_TIP = "How long a call-out stays before it fades, 0.2 to 10 seconds.",
-  -- Minor 8: the three coverage rows (options-ui's glossary words, each tooltip ending with its default).
-  ALPHA = "Opacity", ALPHA_TIP = "Opacity of the call-out at its peak; its end fade runs from here. Default: 100%.",
+  -- Minor 8: the three coverage rows (options-ui's glossary words).
+  ALPHA = "Opacity", ALPHA_TIP = "Opacity of the call-out at its peak; its end fade runs from here.",
   TAG_SCALE = "Tag line scale",
-  TAG_SCALE_TIP = "Scales the smaller line under a call-out's word, as a share of the word's size. Default: 45%.",
+  TAG_SCALE_TIP = "Scales the smaller line under a call-out's word, as a share of the word's size.",
   FADE = "Fade-out duration (seconds, 0 = no fade)",
-  FADE_TIP = "How long the fade at the end of a call-out's hold lasts. 0 hides it at once. Default: 0.25 seconds.",
+  FADE_TIP = "How long the fade at the end of a call-out's hold lasts. 0 hides it at once.",
   VOICE = "Voice",
   VOICE_TIP = "A bundled voice, the game's text to speech (the voices your system has installed), or off.",
   TTS_VOICE = "Text to speech voice", TTS_VOICE_TIP = "Which of the game's voices speaks.",
@@ -336,14 +338,13 @@ local function playable(k) return k == lib.PLAY_COUNTDOWN or lib.STOCK[k] ~= nil
 --- default, or the host's reset count reads the row as changed.
 local function bind(B, key, t, less, more)
   local inst = B.inst
-  t.key = key
+  t.key, t.default, t.defaultAfter = key, lib.__defaultFor(inst, key), t.tooltip
   if not B.prefix then
     t.get = less and less.get or function() return inst:Get(key) end
     t.set = less and less.set or function(v) inst:Set(key, v) end
     return t
   end
   t.path = B.prefix .. key
-  t.default = lib.__defaultFor(inst, key)
   t.validate = function(v) return lib.__validFor(inst, key, v) end
   t.onChange = function() inst:Apply() end
   for k, v in pairs(more or {}) do t[k] = v end
@@ -368,6 +369,11 @@ local function check(B, L, key, w)
   return bind(B, key, { type = "bool", label = word(L, w), tooltip = word(L, w .. "_TIP") })
 end
 
+--- `swatch` starts on the skin's color while its companion row defaults on (minor 9).
+local function onSkin(swatch, companion)
+  swatch.defaultSkin = function() return companion.default == true and "color" or nil end
+end
+
 --- The glow's rows (minor 4, plan row L15) under their "Glow" subgroup, in AuraMaster's two columns:
 ---
 ---   [Glow behind the text]  [Glow color]
@@ -387,14 +393,14 @@ local function glowRows(B, L, out, g)
   end
   add(check(B, L, "glow", "GLOW_ON"), true)
   add(check(B, L, "glowCustom", "GLOW_CUSTOM"), false, true)
-  add(bind(B, "glowColor", { type = "color", label = word(L, "GLOW_COLOR"), tooltip = word(L, "GLOW_COLOR_TIP"),
+  local swatch = add(bind(B, "glowColor", { type = "color", label = word(L, "GLOW_COLOR"), tooltip = word(L, "GLOW_COLOR_TIP"),
     hasAlpha = false, classColorSource = "player" }, {
       get = function() return bothShapes(fromEither(inst:Get("glowColor"))) end,
       set = function(c) inst:Set("glowColor", c) end },
     { get = function() return lib.__glowColorFor(inst) end }), true)
   local class = add(check(B, L, "useClassColorGlow", "GLOW_CLASS"))
   class.classColorSource = "player"
-  add(check(B, L, "glowColorFromSkin", "GLOW_SKIN"), true, true)
+  onSkin(swatch, add(check(B, L, "glowColorFromSkin", "GLOW_SKIN"), true, true))
   local pct = add(slider(B, word(L, "GLOW_INTENSITY"), word(L, "GLOW_INTENSITY_TIP"), "glowIntensity", 0.05, 1, 0.05),
     true, true)
   pct.isPercent = true
@@ -502,14 +508,16 @@ local function trim(v) return type(v) == "string" and v:match("^%s*(.-)%s*$") or
 local function colorRows(B, L, out, g, tab)
   local inst, colors = B.inst, word(L, "COLORS")
   for i, kind in ipairs(lib.KINDS) do
-    row(out, tab, g, colors, bind(B, "colors." .. kind, { type = "color", label = word(L, KIND_WORD[kind]),
+    local swatch = row(out, tab, g, colors, bind(B, "colors." .. kind, { type = "color", label = word(L, KIND_WORD[kind]),
       tooltip = word(L, "KIND_TIP"), hasAlpha = false, startsLine = i <= 2 or nil }, {
         get = function() return bothShapes(fromEither(lib.__colorFor(inst, kind))) end,
         set = function(c)
           local r, gg, b = fromEither(c)
           if r then inst:SetColor(kind, r, gg, b) end
         end }, { get = function() return lib.__colorFor(inst, kind) end }))
-    if kind == "number" then row(out, tab, g, colors, check(B, L, "numberColorFromSkin", "NUMBER_SKIN")) end
+    if kind == "number" then
+      onSkin(swatch, row(out, tab, g, colors, check(B, L, "numberColorFromSkin", "NUMBER_SKIN")))
+    end
   end
 end
 

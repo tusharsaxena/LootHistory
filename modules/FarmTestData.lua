@@ -42,17 +42,20 @@ local P = ({
 -- class, days back, start hour and minute, zone and its subzone (then a second zone and its seconds),
 -- active and paused seconds, the AH gross total in whole gold, and the fish caught (test-sim 2026-12-14
 -- TS-4: a fixed count, never a PRNG draw, so the seeded stream does not move; one session has none);
+-- `marks` is what an automatic session carries (LH#61), laid over the finished one, never a PRNG draw;
 -- `unknown` gives the session an Unknown creature record and `noKills` saves it before kills were
 -- recorded (TS-6).
 FTD.SESSIONS = {
   { cls = "MAGE", days = 0, hour = 19, min = 2, zone = P.a, sub = P.a1,
     zone2 = P.b, sec2 = 1320, active = 4320, paused = 1020, gold = 1466, fish = 9, unknown = true },
   { cls = "WARRIOR", days = 2, hour = 20, min = 15, zone = P.b, sub = P.b1,
-    active = 2880, paused = 300, gold = 792, fish = 0 },
+    active = 2880, paused = 300, gold = 792, fish = 0,
+    marks = { auto = "loot", autoN = 3, autoSec = 120, endReason = "idle", endMin = 15 } },
   { cls = "MAGE", days = 3, hour = 18, min = 40, zone = P.a, sub = P.a1,
     active = 7500, paused = 600, gold = 1750, fish = 14 },
   { cls = "ROGUE", days = 5, hour = 21, min = 5, zone = P.a, sub = P.a2,
-    active = 3600, paused = 0, gold = 700, fish = 4 },
+    active = 3600, paused = 0, gold = 700, fish = 4,
+    marks = { auto = "instance", endReason = "left" } },
   { cls = "PRIEST", days = 6, hour = 17, min = 30, zone = P.b, sub = P.b1,
     active = 3000, paused = 240, gold = 600, fish = 6 },
   { cls = "WARRIOR", days = 8, hour = 19, min = 45, zone = P.c, sub = P.c1,
@@ -270,6 +273,7 @@ local function session(rng, now, spec, id)
   fillKills(s, spec)
   s.activeSec = spec.active
   s.endedAt, s.endReason = start + spec.active + spec.paused, "manual"
+  for k, v in pairs(spec.marks or {}) do s[k] = v end
   s.primaryZone, s.primarySubzone = spec.zone, spec.sub
   s.name = FM.Place(s)
   s.zone, s.subzone = spec.zone2 or spec.zone, spec.zone2 and "" or (spec.sub or "")

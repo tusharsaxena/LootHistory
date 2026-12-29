@@ -10,7 +10,7 @@ local Analytics = NS.Analytics
 
 -- Everything pure comes from modules/AnalyticsFormat.lua, which loads first: bound once, here, to
 -- file-scope locals (docs/common-tasks.md, hot-path upvalues), never looked up per row.
-local K, F = Analytics.K, Analytics._fmt
+local K, F, L = Analytics.K, Analytics._fmt, NS.L
 local NEUTRAL = K.NEUTRAL
 local SOURCE_COLOR, BOUND_LABEL, BOUND_COLOR = F.SOURCE_COLOR, F.BOUND_LABEL, F.BOUND_COLOR
 local BOUND_ORDER, WEEKDAY, starMarkup = F.BOUND_ORDER, F.WEEKDAY, F.starMarkup
@@ -238,7 +238,9 @@ function Analytics:Refresh()
   self:UpdateCards(stats)
   self:Layout() -- Layout → LayoutCharts binds the charts off self.stats
   if NS.State.debug and NS.DebugChanged then
-    local line = Analytics.SummaryLine(next(filter) and "filtered" or "all", stats.totals.records)
+    local filtered = false
+    for k in pairs(filter) do filtered = filtered or k ~= "noGold" end   -- noGold is on every read of this page
+    local line = Analytics.SummaryLine(filtered and "filtered" or "all", stats.totals.records)
     NS.DebugChanged(SUMMARY_KEY, "Insights", "%s", line)
   end
 end
@@ -262,13 +264,13 @@ function Analytics:UpdateCards(stats)
   self.cards.busy.num:SetText(t.busiestDay and (t.busiestDay.day .. "  (" .. t.busiestDay.count .. ")") or dash)
 
   -- The ledger row: signed copper figure, the row count in the caption (" · N").
-  local L, LF = stats.ledger or {}, NS.LedgerFormat
+  local led, LF = stats.ledger or {}, NS.LedgerFormat
   local function cap(key, n) local c = self.cards[key]; c.caption:SetText(c.captionBase .. " \194\183 " .. tostring(n or 0)) end
-  self.cards.gained.num:SetText(LF.SignedMoney(L.gainedValue or 0)); cap("gained", L.gainedCount)
-  self.cards.lost.num:SetText(LF.SignedMoney(-(L.lostValue or 0)));   cap("lost", L.lostCount)
-  self.cards.net.num:SetText(LF.SignedMoney(L.netValue or 0))
-  self.cards.net.caption:SetText("net \194\183 " .. LF.SignedCount(L.netCount or 0))
-  self.cards.moved.num:SetText(tostring(L.movedCount or 0))
+  self.cards.gained.num:SetText(LF.SignedMoney(led.gainedValue or 0)); cap("gained", led.gainedCount)
+  self.cards.lost.num:SetText(LF.SignedMoney(-(led.lostValue or 0)));   cap("lost", led.lostCount)
+  self.cards.net.num:SetText(LF.SignedMoney(led.netValue or 0))
+  self.cards.net.caption:SetText("net \194\183 " .. LF.SignedCount(led.netCount or 0))
+  self.cards.moved.num:SetText(tostring(led.movedCount or 0))
 end
 
 -- Position everything top-down given the current content width; set the scroll child height.
@@ -306,7 +308,8 @@ end
 
 -- Every pool LayoutCharts draws from, released at the top of each pass.
 local CHART_POOLS = { "source", "vsource", "quality", "itype", "bound", "char",
-                      "day", "vday", "hour", "weekday", "zone", "item", "itemval",
+                      "day", "vday", "hour", "weekday",
+                      "heat", "heatLabels", "heatLegend", "zone", "item", "itemval",
                       "curcollected", "curcollectedleg", "cursrc", "curlegend", "curchar", "curcharlegend", "curday",
                       "sourceleg", "vsourceleg", "qualityleg", "itypeleg", "boundleg",
                       "chsource", "chsourceleg", "chvsource", "chvsourceleg", "chquality", "chqualityleg",
@@ -337,6 +340,7 @@ function Analytics:BuildCharts(content)
     vtime   = sectionHeader("Value Over Time (Per Day)"),
     hour    = sectionHeader("Loot By Hour Of Day"),
     weekday = sectionHeader("Loot By Weekday"),
+    heat    = sectionHeader(L["When you loot"]),
     currencyCollected = sectionHeader("Currency Collected"),
     currencySrc   = sectionHeader("Currency By Type \195\151 Source"),
     currencyChar  = sectionHeader("Currency By Character \195\151 Type"),
@@ -597,6 +601,20 @@ local function layoutWeekdays(self, stats, y, w, pad)
   return self.charts:renderBarSection(self.pool.weekday, self.headers.weekday, rows, y, w, pad)
 end
 
+-- When you loot — gains by weekday and hour of day, a heatmap (LH-12; Analytics._weekGrid). A library
+-- with no heatmap, or a range whose rows carry no time, draws no section.
+local function layoutWeekHeat(self, stats, y, w, pad)
+  local ctx, cells = self.charts, stats.byWeekdayHour
+  if not (ctx.renderHeatmap and cells and next(cells)) then
+    self.headers.heat:Hide()
+    return y
+  end
+  return (ctx:renderHeatmap("heat", self.headers.heat, Analytics._weekGrid({
+    cells = cells, what = L["Gains"], few = L["Fewer"], many = L["More"],
+    tip = L["Green hours have the fewest gains, red ones the most."],
+  }), y, w, pad))
+end
+
 -- One ranked-list row per top item, star-marked at epic and above; `right` formats the value
 -- column, and `keep` (optional) drops an item from the list.
 local function itemListRows(items, right, keep)
@@ -741,7 +759,7 @@ end
 -- The LOOT sections, in draw order, after the LOOT divider.
 local LOOT_SECTIONS = { layoutCharacters, layoutSources, layoutValueSources, layoutQualities,
                         layoutItemTypes, layoutBoundTypes, layoutTimeStrips, layoutWeekdays,
-                        layoutRankedLists }
+                        layoutWeekHeat, layoutRankedLists }
 
 -- Bind + position every chart off self.stats for the given width; return the final y cursor.
 function Analytics:LayoutCharts(y, w, pad)

@@ -76,7 +76,10 @@ if not Pool or (Pool.MINOR or 0) < NEEDS_POOL then return end
 -- Minor 48 (LG-08, G-38 of Ka0sAddonsCommonTasks docs/2026-12-09-ADDON_POLISH): O.Section takes
 -- opts.parent, an AceGUI container a bespoke editor draws into: the heading and its spacers go there,
 -- the page scroll is never made, and the top gap is drawn only with gapAbove. Without it, unchanged.
-local WIDGETS_MINOR = 48
+-- Minor 49 (LK-168, LibKa0s#168): a row a composer stamped (`defaultAfter`) says its default at the
+-- hover, through OptionsDefaultLine.lua; the enum reader is lib.__enumList, so that file reads the
+-- list the dropdown draws. A row with no stamp draws as at minor 48.
+local WIDGETS_MINOR = 49
 -- Paired on the SHELL's minor as well as this file's own — see OptionsScroll.lua for why the
 -- file's own counter is not enough.
 if lib.__widgetsMinor and lib.__widgetsMinor >= WIDGETS_MINOR
@@ -130,8 +133,16 @@ local DRAG_THROTTLE  = COLOR_THROTTLE
 local tipRow = setmetatable({}, { __mode = "k" })
 local function tooltipBody(row)
   local body = row.tooltip or row.desc
-  if type(body) ~= "function" then return body end
-  local fn = function() return body(row) end
+  local isFn = type(body) == "function"
+  -- A STAMPED ROW (minor 49): the default sentence is worked out at the hover, from the row as it is then.
+  local stamped = row.defaultAfter ~= nil and type(lib.__withDefault) == "function"
+  if not isFn and not stamped then return body end
+  local fn = function()
+    local text = body
+    if isFn then text = body(row) end
+    if stamped then return lib.__withDefault(row, text) end
+    return text
+  end
   tipRow[fn] = row
   return fn
 end
@@ -197,6 +208,7 @@ local function enumList(row)
   end
   return out
 end
+lib.__enumList = enumList   -- minor 49: OptionsDefaultLine.lua names a default by the dropdown's own label
 
 local function snapToStep(value, mn, step)
   if not (step and step > 0) then return value end

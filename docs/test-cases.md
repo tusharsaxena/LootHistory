@@ -108,7 +108,7 @@ Total.
 - ItemSetup: a stored pre-11.1.5 |cff link still reads through the hex rung
 - ItemSetup: the degraded BonusIDsFromLink answers what the library answers
 
-### test_util.lua (59)
+### test_util.lua (57)
 
 - IsConcatSafe: true for number/string, false for an un-concatenable value
 - SafeToString: passes normal values through tostring
@@ -149,10 +149,8 @@ Total.
 - Util: an unchanged global set does not rebuild
 - Util: FormatClock is HH:MM
 - Util: FormatDate is DD-MMM-YYYY
-- Util: FormatMoney shows non-zero parts
-- Util: FormatMoney prefers C_CurrencyInfo.GetCoinTextureString and passes the glyph height
-- Util: FormatMoney falls back to GetMoneyString when C_CurrencyInfo has no coin string
-- Util: FormatMoney never reads the bare GetCoinTextureString global
+- Util: FormatMoney draws the coin icons through Compat.CoinMarkup, and nothing for none (LH-02)
+- Util: FormatMoney asks no client money function, so both clients draw the same text (LH-02)
 - Util: FormatBytes scales B / kB / MB
 - Database: InitDB creates the account-wide store and the Default profile
 - Schema: Set writes through the single seam
@@ -362,15 +360,17 @@ Total.
 - Compat progress: FactionSnapshot's bar is nil where the client answers no thresholds, or a secret (#51 F82)
 - Compat: EquipSlotName answers the client's INVTYPE words, nil for none or a non-equip location (#51 F82)
 
-### test_compat_farm.lua (12)
+### test_compat_farm.lua (14)
 
 - CompatFarm LootSourceGUIDs: every pair's GUID in order, the tail wiped, 0 without the API
 - CompatFarm IsPlayerAFK: a boolean, nil for a secret, a non-boolean or no API
+- CompatFarm IsResting: a boolean; false for a secret, an error or no API (LH#61)
 - CompatFarm QuestTitle: a plain non-empty title, else nil
 - CompatFarm CurrentInstance: id, name and kind inside an instance; nil outside, absent or secret (D37)
 - CompatFarm HookLogoutFamily: intent on Logout/Quit/ForceQuit, cancel on CancelLogout/ReloadUI/C_UI.Reload
 - CompatFarm CoinMarkup: the client's coin icons, the non-zero parts, two-digit silver and copper after gold
 - CompatFarm CoinMarkup: zeros shows every part below the largest; the retired compact form is gone
+- CompatFarm CoinIcon: one coin alone, the icon CoinMarkup draws (LH-02)
 - CompatFarm CoinMarkup: height sizes the icons; a secret is 0 and never compared
 - CompatFarm LootSourceGUIDs (LH-FK): each GUID's quantity beside it, nil for a secret one
 - CompatFarm LootSlotInfo (LH-FK): the slot's kind and an item's id; nil without the API or for a secret
@@ -399,7 +399,7 @@ Total.
 - Scanner: currencies split account-wide to warband
 - Scanner: money reads
 
-### test_holdings.lua (13)
+### test_holdings.lua (14)
 
 - Holdings: ApplyContainer replaces one column and keeps others
 - Holdings: unchanged container reports no change
@@ -414,6 +414,7 @@ Total.
 - Holdings: ActiveStore answers NS.State.testHoldings while test mode is on
 - Holdings: SavedStore answers db.global.holdings under test mode and under a sim store
 - Holdings: SavedStore answers an empty table before InitDB
+- Holdings: LoginScan stores the character's faction, nil where the client has no read
 
 ### test_holdings_tally.lua (34)
 
@@ -480,6 +481,65 @@ Total.
 - Rollup: SeedOnce and Prune stay on the live stores while a session is set
 - Rollup: the suite restores the shared state it changed
 
+### test_gold_store.lua (31)
+
+- GoldStore: a gold row counts on its day by reason and direction, an amend by what it added
+- GoldStore: items, moves and nothing count nothing; a row with no holder is its character's
+- GoldStore: every write moves Rev, and so does a gold balance
+- GoldStore: Migrate fills the record from the stored rows, starting after a day the prune may have cut
+- GoldStore: Migrate keeps the ledger's first day when the rows reach back to it
+- GoldStore: Migrate starts today with no ledger, no gold row, or a first row from today
+- GoldStore: Migrate takes today's mail balances from the holdings
+- GoldStore: Migrate takes a stored warband 0 for unread, unless a withdrawal emptied the bank
+- GoldStore: a false warband 0 from before the upgrade is no balance, however far back the record goes
+- GoldStore: a warband 0 a withdrawal explains is a balance, and so is one from after the upgrade
+- GoldStore: a bank found empty on the first trusted reading was empty since its closes say 0
+- GoldStore: a bank read full on the first trusted reading was never empty
+- GoldStore: a bank a withdrawal emptied before the upgrade keeps its 0
+- GoldStore: a simulation leaves the warband's doubtful readings alone
+- GoldStore: a login starts a session with every holder's held gold, a reload keeps it
+- GoldStore: another character's record is replaced, on a reload too
+- GoldStore: a login's old record is gone for good: a reload before the scan does not bring it back
+- GoldStore: a load with the addon switched off ends the session, so turning it on and reloading starts afresh
+- GoldStore: turning the ledger on during play scans and begins a session
+- GoldStore: before the login scan ends there is no session, and rows do not count in the last one
+- GoldStore: a second scan in the same load leaves the session alone
+- GoldStore: the login scan begins the session once it finished, not in combat
+- GoldStore: addon:OnEnterWorld hands on whether this load is a reload
+- GoldStore: a simulation writes its own record and session, never the saved ones
+- GoldStore: test mode's sample is read, never written
+- GoldStore: Prune follows the rollup's retention, carries the mail balance and moves goldSince
+- GoldStore: PruneGold keeps a mail balance the cutoff day already has
+- GoldStore: forgetting a character takes it off every day and out of the session
+- GoldStore: deleting the history leaves the gold record alone
+- GoldStore: the write hook tallies while enabled and not after Disable, nor with the ledger off
+- GoldStore: ShiftDay crosses months and years
+
+### test_gold_model.lua (22)
+
+- GoldModel: balances, the mail counted only in everyone's
+- GoldModel: holders by balance, the warband last
+- GoldModel: every period's profit and days, for everyone and for one character
+- GoldModel: the period lists hold every period once and each has both labels
+- GoldModel: a week from Monday, by the setting or with no reset time
+- GoldModel: a reset at midnight starts its week that day, a second of clock drift or not
+- GoldModel: labels say where a period's record starts
+- GoldModel: sources by group, own moves apart, the rest Unexplained
+- GoldModel: a change reads the own moves alone, never the sources
+- GoldModel: every reason has a group, and what no group lists is Other
+- GoldModel: own moves are known only from the gold record's first day on
+- GoldModel: gold mailed between own characters is no profit at the send nor at the take
+- GoldModel: a holder's first day is its baseline and counts nothing
+- GoldModel: the sources always add up to the profit, and so do the days
+- GoldModel: one entry per calendar day, from the first recorded one
+- GoldModel: a warband close of 0 from before the gold record is no close
+- GoldModel: no session record gives no session figures
+- GoldModel: an empty source answers zeros
+- GoldModel: Live is kept until a store, a holding, the week or the day moves
+- GoldModel: Live reads the sample and the simulation, Real the saved stores
+- GoldModel: a record that began today counts from the balances it opened with
+- Compat: SecondsUntilWeeklyReset is nil without the API or an answer
+
 ### test_attribution.lua (58)
 
 - Attribution: Consume returns stamped context within TTL
@@ -541,7 +601,7 @@ Total.
 - Attribution: Peek reads an open loot window and never counts it down
 - Attribution: Peek never answers FISHING for a cast and leaves fishingUntil alone
 
-### test_attribution_out.lua (14)
+### test_attribution_out.lua (15)
 
 - AttributionOut: StampOut writes the outbound slot with TTL and filters
 - AttributionOut: interaction show/hide toggles scopes
@@ -557,6 +617,7 @@ Total.
 - AttributionOut: guild bank frame OnShow/OnHide drive the guildBank scope
 - AttributionOut: stood down, stamps and scopes are ignored
 - AttributionOut: EnableOut registers on a private target; DisableOut unregisters and clears
+- AttributionOut: a flight's fare is TRAVEL though the taxi scope is already closed
 
 ### test_filters.lua (19)
 
@@ -921,7 +982,7 @@ Total.
 - ToastContent: Proficiency names the trainable cap's rank on WoW Forever alone (#52 F92)
 - ToastContent: Expansion reads the skill line's expansion on Retail alone, once per toast (#52 F92)
 
-### test_toast_template.lua (20)
+### test_toast_template.lua (22)
 
 - ToastTemplate: a template compiles to texts and the value token (#52 F84)
 - ToastTemplate: a nil or empty value fills nothing, so the words hide with it (#52 F84)
@@ -930,7 +991,8 @@ Total.
 - ToastTemplate: a typed bar is escaped, so a template never injects an escape (#52 F84)
 - ToastTemplate: {atlas:} and {icon:} draw the atlas and the catalog glyph the line height tall (#52 F84)
 - ToastTemplate: FromFormat turns a localized format into the template the editor shows (#52 F84)
-- ToastTemplate: Money as reads coins, 12g 34s 56c, gold only and short (#52 F85)
+- ToastTemplate: Money as reads coins, gold only and short, every one with coin icons (#52 F85, LH-02)
+- ToastTemplate: CoinText draws a description's written amounts with coin icons (LH-02)
 - ToastTemplate: Money as Short floors whole gold like Gold only, and the thousand is checked on the rounded value (#52 F85)
 - ToastTemplate: Numbers as reads full or short (#52 F85)
 - ToastLayout: Normalize keeps a good fmt and drops a bad template or format (#52 F84 F85)
@@ -940,6 +1002,7 @@ Total.
 - ToastContent: the default templates draw what the readers drew before (#52 F84)
 - ToastContent: a layout's template words its element on the toast (#52 F84)
 - ToastContent: a nil value hides its worded piece whole, and overflow drops it whole (#52 F84)
+- ToastLayout: a stored letters format is dropped, so the element reads Coins with no migration (LH-02)
 - ToastContent: Money as and Numbers as reach the toast (#52 F85)
 - ToastModel: a layout's templates compile once per cache build, never per paint (#52 F84)
 - ToastModel: a stored template that does not compile draws the element's default (#52 F84)
@@ -969,7 +1032,7 @@ Total.
 - ToastContent: the slot color mode never unescapes a typed pipe (#52 F84)
 - ToastModel: a slot's wording compiles once per cache build, never per paint (#52 F86)
 
-### test_farm_model.lua (37)
+### test_farm_model.lua (38)
 
 - FarmModel New: a running v1 session with empty lines and its first zone
 - FarmModel clock: Elapsed, Bank, Pause and Resume bank only running seconds
@@ -989,6 +1052,7 @@ Total.
 - FarmModel Pack/Unpack: every kind round-trips, `|` in free text becomes `/`
 - FarmModel TrimLog: batches of 100 past 2100 while open (2101 -> 2001), exactly 2000 at Finish
 - FarmModel TrimCap: drops the oldest past keep; keep 0 keeps all
+- FarmModel TrimCap: automatic sessions go first, oldest first; one the player took over does not
 - FarmModel Totals: money, vendor, AH with the vendor fallback (F8), costs
 - FarmModel goldens: the mockup's headline, sub-line and gold-per-hour table
 - FarmModel Value and PerHour: three measures, gross or net; no rate under 60 s
@@ -1002,9 +1066,9 @@ Total.
 - FarmModel BestOverall: the one best rate across zones, by position, BestPerZone's rule (#53)
 - FarmModel activity: the fourteen lines in §6 order, sums for quality, rep and skill
 - FarmModel activity: a line off is skipped, hideZero drops the zeros, nil enabled draws none
-- FarmModel formatters: clock, h:mm, grouped and signed counts, copper text, day label
+- FarmModel formatters: clock, h:mm, grouped and signed counts, day label
 - FarmModel coin formatters: Coins, GoldCoins and RateCoins draw NS.Compat.CoinMarkup (F7)
-- FarmModel money in g/s/c everywhere (#46 F64): GoldCoins, RateCoins and RateText keep silver and copper
+- FarmModel money in g/s/c everywhere (#46 F64): GoldCoins and RateCoins keep silver and copper
 - FarmModel OfferKind: every instanced kind asks; outside an instance or an unknown kind never does (D37)
 - FarmModel OfferKind: the master switch and each kind's switch keep it quiet; arena shares pvp's (D37)
 - FarmModel OfferKind: an open session asks to replace; the current or last answered instance stays quiet (D37)
@@ -1048,7 +1112,7 @@ Total.
 - Reconciler: a claim waits out combat, so one loot is one row
 - Reconciler: WriteRows asks ReasonFor exactly once per net key
 
-### test_reconciler_rows.lua (45)
+### test_reconciler_rows.lua (54)
 
 - Reconciler: bag to bank deposit writes one MOVE and no gain or loss
 - Reconciler: equipping and unequipping writes no row, and no gain or loss (the owner, 2026-11-27)
@@ -1095,8 +1159,17 @@ Total.
 - Reconciler: a bank never read before is a silent first read that ends partial
 - Reconciler: warband tab and gold drift lands UNTRACKED on the warband, never paired
 - Reconciler: a deferred login with the banker open keeps its bags drift UNTRACKED
+- Reconciler: one warband reading of 0 over a balance is skipped, a second 5 s on is believed
+- Reconciler: a real warband reading clears the doubt, so the next 0 starts a new wait
+- Reconciler: a withdrawal of the whole warband balance reads 0 at once, as a pair
+- Reconciler: a withdrawal whose warband half lands first is still one pair
+- Reconciler: with no warband gold stored, a lone 0 is no baseline
+- Reconciler: the skipped 0 arms one re-read, and ResetState puts it out
+- Reconciler: what changed behind a doubted login 0 is untracked and no part of the session
+- Reconciler: a doubted login 0 that proves real is untracked too, and a login with none stored starts at the read
+- Reconciler: over a reload the session goes on, so a doubted 0 leaves its start alone
 
-### test_escrow.lua (23)
+### test_escrow.lua (25)
 
 - Escrow: mail to an own alt is an ALT_MAIL loss; the alt's mail and own-origin are credited
 - Escrow: ammunition mailed to an own alt is an ALT_MAIL loss while Ignore ammunition is on (R8B-LH3)
@@ -1107,6 +1180,8 @@ Total.
 - Escrow: an AH sale mail books the pending exit as AH_SOLD
 - Escrow: an exit unresolved for 30 days is booked as sold
 - Escrow: mail money taken from an own alt's send is an ALT_MAIL gain
+- Escrow: gold mailed to an own alt is in that alt's gold record for the day
+- Escrow: taking gold an own alt sent empties the gold record's mail for the day
 - Escrow: mail money credited before Phase 7 (no mailMoneyAlt) is still a MOVE when taken
 - Escrow: mixed mail money: the alt-sent part is an ALT_MAIL gain, the pre-Phase 7 rest a MOVE
 - Escrow: the mailbox is unreadable once closed
@@ -1122,7 +1197,7 @@ Total.
 - Escrow: a sale mail for another item leaves the exit pending (LH-11)
 - Escrow: loads above the Reconciler, and its steps are its own lists
 
-### test_database.lua (91)
+### test_database.lua (92)
 
 - Database: Add appends, increments Count, returns index
 - Database: Add fires RecordAdded with record + index
@@ -1168,7 +1243,7 @@ Total.
 - Database: StorageStats on empty history is zeroed
 - Database: RunMigrations sets schemaVersion when absent
 - Database: defaults declare schemaVersion 0, and the target is the ladder's highest step
-- Database: a fresh store at schemaVersion 0 walks every step to 25
+- Database: a fresh store at schemaVersion 0 walks every step to 26
 - Database: RunMigrations leaves an already-current DB unchanged
 - Database: RunMigrations is idempotent across repeated runs
 - Database: RunMigrations is a safe no-op when the DB is absent
@@ -1215,8 +1290,9 @@ Total.
 - Database: with NS.SimStores set, Add/Amend/History/Count/Delete act on the session table
 - Database: ActiveHistory is test records, then the session store, then live
 - Database: Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates still read the live store
+- Filter noGold leaves gold rows out of every reader, and out of nothing without it
 
-### test_stats.lua (32)
+### test_stats.lua (33)
 
 - Stats: bySource / byQuality counts
 - Stats: byDay buckets via date()
@@ -1238,6 +1314,7 @@ Total.
 - Stats: currencyCharMatrix splits each character's currency by type
 - Stats: per-character category matrices split each char by category
 - Stats: the time buckets match a per-record date() across 10:00, 10:05 and local midnight
+- Stats: byWeekdayHour counts gains by weekday and hour, sparse, with no more date() calls
 - Stats: legacy breakdowns count only gains of items and currency
 - Stats: ledger gains, losses, net and transfers
 - Stats: preLedgerRows counts rows older than ledgerSince
@@ -1251,7 +1328,7 @@ Total.
 - Stats: an item-only history answers empty progress aggregates
 - Stats: the ledger's kindIn and kindOut count reputation and appearance rows
 
-### test_browser_master.lua (9)
+### test_browser_master.lua (10)
 
 - browser: master scale MULTIPLIES the per-window scale, it does not replace it
 - browser: an absent master scale/alpha falls back to the shipped 1.0, never to nil
@@ -1262,6 +1339,7 @@ Total.
 - browser: 'Only out of combat' hides the window at the pull, before lockdown engages
 - browser: 'Only in combat' hides the window when combat ends
 - browser: History's lock gates the resize grip as well as the title-bar drag
+- Browser: the master chrome lives in modules/BrowserChrome.lua
 
 ### test_browser.lua (84)
 
@@ -1325,8 +1403,8 @@ Total.
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
 - Browser: tab registry orders History, Insights, then registered tabs
-- Browser: the Insights tab reads History Insights; its key stays Insights (#54)
-- Browser: six tabs fit the minimum window width at their labels' widths (#54)
+- Browser: one Insights tab over History and Farm; both keep their keys (#60)
+- Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)
 - Browser: a registered tab builds lazily and refreshes on select
 - Browser: the stock view shows gains and losses, transfers per setting
 - Browser: the default view floors items at the minimum-quality setting
@@ -1349,6 +1427,25 @@ Total.
 - Character dropdown: a cut-off pick on the button names the character whole, a whole one nothing (F2)
 - B:ShowHolding shows, selects Holdings, searches the item's name and opens its row
 - Browser: the title bar reads the bare name, Loot History, never the Ka0s brand
+
+### test_browser_headers.lua (16)
+
+- BrowserHeaders: headers and lone tabs by order, a header with no child left out
+- BrowserHeaders: a header opens the child used last, else its first
+- BrowserHeaders: equal orders keep the order they were added in
+- BrowserHeaders: the widest shared row counts its buttons and its bar, an own row counts nothing
+- BrowserHeaders: a parent no header declared is a load-order mistake and raises
+- Browser sub headers: a header button opens its first child, then the one used last
+- Browser sub headers: Tabs lists every real tab, in header order then child order
+- Browser sub headers: a row of their own moves the filter bar and the pane down, a shared row takes the bar's place
+- Browser sub headers: tabs with one bar key share one built host, refreshed at each select
+- Browser sub headers: buttons are as wide as their label and 24, at least 90, 4 apart, and the floor covers the shared row
+- Browser sub headers: the mode strip moves the row, the filter bar and the panes alike
+- Browser sub headers: a fold hides the row and unfolding shows only what the tab has
+- Browser sub headers: a child keeps its own saved view, and the message names it with its header
+- Insights: the tab opens History, then the sub header used last
+- Insights: a view saved on either page before the change is still that page's (#60)
+- Insights: the farm part's sample marks Farm alone, not History
 
 ### test_browser_filterbar.lua (29)
 
@@ -1505,9 +1602,11 @@ Total.
 - History grip: every lock route moves it (verb, lock all, profile adopt)
 - History grip: the lock reaches the library's grip (isLocked), not a host SetShown
 
-### test_fade.lua (9)
+### test_fade.lua (11)
 
 - Window tab: General carries the library's three fade rows, in order, at the profile's paths
+- window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: a new Tool window scale reaches the open debug console at once
 - Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua
 - Window tab: the tab sits after History and before the Skin tab
 - Window tab: the fader reads the profile at every show; the sliders gray while the fade is off
@@ -1530,7 +1629,7 @@ Total.
 - Test mode: SetTestMode to the mode it is in answers true and does nothing
 - Test mode: SetTestMode traces each act and falls back to a table Refresh
 
-### test_export.lua (45)
+### test_export.lua (51)
 
 - Export: WowheadLink builds on the running client's Wowhead base (R7)
 - Export: BoundLabel maps tokens and nil
@@ -1577,6 +1676,12 @@ Total.
 - export: History TSV has the same header as the CSV, tab-joined
 - export: Insights table rows equal the CSV's lines, in all four formats
 - export: the export line names the format and data set, never the text
+- Export: the modal's marker is nil on real rows and the test strip's sentence in test mode (LibKa0s#171)
+- Export: the farm's sample alone marks an export of a farm page, and no other page's
+- Export: ending test mode with the modal open lays it out once, without the strip
+- Export: a mode change before the first export builds no modal
+- Export: the modal's size is Master scale times Tool window scale; the copy window's is the tool scale alone
+- Export: a profile switch resizes the library's windows with no modal built
 
 ### test_export_step.lua (6)
 
@@ -1629,7 +1734,7 @@ Total.
 - Layers: the row menu closes when the History window hides
 - Layers: BrowserTable:HideMenu is safe before the menu exists
 
-### test_launcher.lua (23)
+### test_launcher.lua (24)
 
 - launcher: the 128 logo ships, and it is the uncompressed 32-bit file the client can load
 - launcher: the TOC's IconTexture and the LDB object's icon are the SAME file
@@ -1642,6 +1747,7 @@ Total.
 - launcher: right-click opens the options menu — the brand title, then the four entries in order
 - launcher: each menu entry toggles through the addon's own handler, once
 - launcher: Farm session is ticked while the farm panel is shown, and runs the bare /lh farm once
+- launcher: Gold is ticked while a gold page shows, and runs the bare /lh gold once
 - launcher: while disabled, Enabled stays live and the other three are grayed and call nothing
 - launcher: the Minimap button row moves the real button, through the single write seam
 - launcher: Reset all settings leaves LibDBIcon's global table alone, so nothing needs re-pointing
@@ -1655,14 +1761,32 @@ Total.
 - launcher: while disabled the tooltip still shows, says Enabled: No, and keeps the same hints
 - launcher: the descriptor answers the library's questions, and every toggle is the addon's own
 
+### test_gold_broker.lua (15)
+
+- gold broker: a data source of its own, Off until the addon stands up
+- gold broker: it is never given to LibDBIcon
+- gold broker: the text is the account's gold, this character's, or that and the session
+- gold broker: a session's loss is red, and no change shows the gold alone
+- gold broker: a refresh with the same figures writes nothing
+- gold broker: after a reload the session's change shows as soon as the login scan is over
+- gold broker: a burst of holdings messages is one refresh
+- gold broker: recording off reads Off and the tooltip says why
+- gold broker: the Gold broker text setting rewrites the text
+- gold broker tooltip: characters by gold, the bank, the mail, the total, then the periods
+- gold broker tooltip: gold moved to the Warband bank alone is named so; none is no line
+- gold broker tooltip: seventeen characters are fifteen lines and '+2 more'
+- gold broker tooltip: it draws every line
+- gold broker: left-click opens Gold: Summary, right-click the gold settings
+- gold broker: stood down it reads Off, listens to nothing, and a click says one line
+
 ### test_launcher_skin_entry.lua (2)
 
 - launcher descriptor passes openSkinPicker, which runs the skin verb
 - mode strips pass sim or onEnd, so the right-click menu has something to end (SF-F1)
 
-### test_keybinding.lua (21)
+### test_keybinding.lua (22)
 
-- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
+- keybinding: Bindings.xml has the launcher-§6 shape: Show window, the two farm bindings, Open in Loot History, Toggle gold, in category BINDING_HEADER_LOOTHISTORY, no header, one ratified default, labeled
 - keybinding: NS.BINDINGS is one table, Bindings.xml order, Show window first, each with a tooltip
 - keybinding: Bindings.xml is not listed in LootHistory.toc
 - keybinding: the button exists, is named, is not secure, registers AnyDown
@@ -1673,7 +1797,8 @@ Total.
 - keybinding: the farm labels are set and say what each binding does
 - keybinding: one farm toggle press is one bare /lh farm; Start or finish picks the word
 - keybinding: a farm press refuses with the RefusalLine while the addon cannot act
-- keybinding: the farm buttons exist on a degraded install (no Launcher library)
+- keybinding: a Toggle gold press is one bare /lh gold, or the refusal alone
+- keybinding: the farm and gold buttons exist on a degraded install (no Launcher library)
 - keybinding: the Open in Loot History button exists, is named, is not secure, registers AnyDown
 - keybinding: an Open in Loot History press hands the shown tooltip's item to B:ShowHolding, once
 - keybinding: an Open in Loot History press refuses with the RefusalLine while the addon cannot act
@@ -1737,7 +1862,7 @@ Total.
 - OnSlash dispatches a host verb and lower-cases only the verb
 - an unknown verb says so and then prints the help index
 
-### test_slash_verbs.lua (20)
+### test_slash_verbs.lua (22)
 
 - bare /lh runs the config verb with an empty argument and prints no help
 - whitespace-only /lh is bare too and runs the config verb
@@ -1757,6 +1882,8 @@ Total.
 - /lh lock and /lh unlock are feature verbs: refused while disabled, writing nothing (AF-HDR-LH)
 - /lh farm: each word runs its verb and answers its own line, refusals included
 - /lh farm: the bare verb toggles the companion panel
+- /lh gold: bare opens Gold: Summary then closes the window; a word opens its page
+- /lh gold is a feature verb: refused while disabled on the one line, opening nothing
 - /lh farm is a feature verb: refused while disabled on the one line, opening nothing
 - /lh list headings are page-aware: a General, a Toasts and a Farm row list under three headings
 
@@ -1879,7 +2006,7 @@ Total.
 - Schema: cancel restores the last confirmed cap and says so; a raise that deletes nothing asks nothing
 - Schema: a simulation refuses a trim and writes the cap back
 
-### test_schema_seam.lua (26)
+### test_schema_seam.lua (27)
 
 - seam: Set answers true, or false and a reason, in the host's own words
 - seam: one write logs its [Set] line, then runs onChange, once each
@@ -1905,6 +2032,7 @@ Total.
 - Schema: the stored settings (path, type, default, range) are the pinned set
 - Schema: the tooltip rows name their parents, and where trackLedger lives (options-ui-§21)
 - Schema: the Capture tooltips name the controls a player can find (item 020)
+- Schema: the Gold group's two rows, their choices, and what a change does at once
 - Schema: Interface and History read as item 020 laid them out
 - Schema: Test mode keeps the composed tooltip and appends the host's note (item 020)
 
@@ -1975,7 +2103,7 @@ Total.
 - Insights: a two-word character key stays whole in every by-character label
 - Insights: a long two-word name is cut on its bar and named whole by the bar's hover
 
-### test_analytics_layout.lua (14)
+### test_analytics_layout.lua (17)
 
 - Insights layout: the fixtures exercise the branches they are meant to
 - Insights layout: a full pass over items and currency matches the golden snapshot
@@ -1987,6 +2115,9 @@ Total.
 - Insights layout: losses only — no empty text, no LOOT divider
 - Insights layout: a reputation-only range draws the PROGRESS block alone, not the empty text
 - Insights layout: PROGRESS is laid out after LOOT, and is hidden for an item-only range
+- Insights heatmap: the week grid reads Monday first, by hour, with its hovers
+- Insights heatmap: When you loot follows Loot By Weekday, 168 cells, and hides with nothing to draw
+- Insights heatmap: a two-line hover gives when, then how much
 - Insights layout: nothing it draws stays visible once its pane is hidden (LED-9)
 - Insights layout: each widget's hover goes through Compat in its own token
 - Insights layout: a chart mark and a gains-vs-losses bar open their tooltips beside the window
@@ -1998,7 +2129,7 @@ Total.
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
 - HoldingsTab: age formatting
-- HoldingsTab: tab is registered after History, Insights and Timeline, before Farm
+- HoldingsTab: tab is registered after History, Insights and Timeline, before Gold and Farm
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
 - Holdings row actions: a thing line offers Show in Timeline
@@ -2040,6 +2171,81 @@ Total.
 - Holdings:Search with a thing key lists exactly that thing; text still matches substrings (#55)
 - B:ShowHolding narrows to the item id, and typing, Clear and Reset go back to substring search (#55)
 - Save never stores the binding's id filter: the view keeps the plain name (#55)
+
+### test_gold_tab.lua (19)
+
+- Gold Summary: characters by gold, the warband bank where there is one, then the total
+- Gold Summary: a character's own row is held gold and its cells say so
+- Gold Summary: Last seen counts from the clock, not from when the figures were worked out
+- Gold Summary: nobody's gold known is a total of nothing, not an error
+- Gold Summary: five cards, the account's and four changes that follow the picked character
+- Gold Summary: a narrow window drops whole columns, Session first
+- Gold Summary: columns sit side by side inside the width, Character at least 140
+- Gold Summary: a money column fits its widest amount and 12 px
+- Gold Summary: the row menu shows the history and forgets another character only
+- Gold tab: between Holdings and Farm, its controls on the sub header row
+- Gold Summary: the page draws the cards and one row per holder, and reuses its rows
+- Gold Summary, Income: a draw makes each cell's text once
+- Gold Summary: picking a character moves the change cards and marks its row
+- Gold Summary: a picked character that is gone reads as All
+- Gold Summary: the footer says when the session began and the account total
+- Gold Summary: with recording off it says which setting, and shows no card
+- Gold tab: one repaint for a burst of changes, only while a Gold page is on screen
+- Browser: ShowGold opens a page, on a character when given, and says when it could not
+- Gold Summary: the export is the whole table, money as letters with raw copper
+
+### test_gold_income.lua (11)
+
+- Gold Income: one row per source with an amount, on one scale of bars
+- Gold Income: the total adds up to the period's profit
+- Gold Income: what moved between your characters is listed apart, with the addon's words
+- Gold Income: a period older than the record says since when, and for one character what that hides
+- Gold Income: the columns never overlap and the bar takes the room that is left
+- Gold Income: the page draws a row a source with its bar, the total and the moves
+- Gold Income: with no moves there is no heading, and an empty period says so
+- Gold Income: the row hover explains Unexplained and Untracked alone
+- Gold Income: its period and character are the Gold tab's
+- Gold Income: Record gold off takes the page down
+- Gold Income: the export lists the sources, the moves and the total
+
+### test_gold_history.lua (13)
+
+- Gold History: a point per day on its closing balance, and the bars under the same days
+- Gold History: one day is a line from what it opened with to now
+- Gold History: more than 92 days make one bar a calendar month, adding up its days
+- Gold History: a bar is its share of the largest, never thinner than a pixel, none for no change
+- Gold History: the hover gives the change and the balance, and one character's moves
+- Gold History: the axis is coins
+- Gold History: the page draws its line, a bar a day and the days at the ends
+- Gold History: a Session picked on another page is Today here and stays Session there
+- Gold History: a hovered bar keeps its tooltip over a live repaint, and the chart's hover leaves it
+- Gold History: seven digits of gold stay on the page, the plot and the bars moving in together
+- Gold History: with no chart library, or no day recorded, it says so
+- Gold History: Show gold history opens it on that character
+- Gold History: the export is a row a day
+
+### test_gold_insights.lua (20)
+
+- Gold Insights: the month's five figures
+- Gold Insights: what it came from and went to, ranked, Unexplained last, with shares
+- Gold Insights: Unexplained is the headline only when there is nothing else
+- Gold Insights: profit by character leaves out who had none, and is no list for one
+- Gold Insights: a weekday's average is over how often it came, from seven days on
+- Gold Insights: came from less went to is the profit, for every period and holder
+- Gold Insights: a session is its own record; without one there is nothing
+- Gold Insights: no best day without a gain, and an empty record is zeros
+- Gold Insights: the week grid sums the copper earned in each hour, own moves left out
+- Gold Insights: a sub header of Insights with its controls beside it
+- Gold Insights: the five cards and the four lists
+- Gold Insights: This year says where the record starts
+- Gold Insights: Today has no weekdays, one character no list of characters
+- Gold Insights: the bars of a list are on one scale and no list runs into the next
+- Gold Insights: When you earn gold is the week grid in coins, and says how far back it goes
+- Gold Insights: the grid is read once until the history, the period or the character moves
+- Gold Insights: its period and character are its own
+- Gold Insights: nothing recorded says so, and recording off takes the page down
+- Gold Insights: without the chart library the cards stay and a line says why
+- Gold Insights: the export is one table by section
 
 ### test_holdings_tip.lua (49)
 
@@ -2161,13 +2367,14 @@ Total.
 - Timeline model: LegendLayout keeps the Total's slot and one gap between the rest, wrapping rows
 - Timeline tab: one pane resize renders the chart twice (accepted, bounded)
 
-### test_timelinetab.lua (36)
+### test_timelinetab.lua (39)
 
 - Timeline tab: registered between Insights and Holdings
 - Timeline tab: Total plus one line per holder; the Character filter narrows it
 - Timeline tab: refresh twice recycles Lines and pooled rows
 - Timeline tab: maxLines caps the holders drawn
 - Timeline tab: typing in Search offers matching things, Gold first
+- Timeline tab: gold stays its opening thing, a saved pick of it still works, and it charts (#60, R13)
 - Timeline tab: the pick is remembered in the saved view
 - Timeline tab: grays every filter but Search, Date and Character, and keeps Export
 - Timeline tab: a hover with no model or index hides the tooltip and does not raise
@@ -2199,6 +2406,8 @@ Total.
 - Timeline tab: legend entries sit one even gap apart, the Total keeping its slot
 - Timeline tab: the Warband's legend entry takes the same gap as a character's
 - Timeline tab: a legend too wide for the pane wraps to a second row and the body makes room
+- Timeline tab: gold's axis draws coins, any other thing its count (LH-02)
+- Timeline tab: a gold label wider than the chart's margin moves the plot in; a short one, or a count, does not (LH-02)
 
 ### test_export_views.lua (9)
 
@@ -2231,7 +2440,7 @@ Total.
 - Search box: the clear mark shows with text and a click empties the box and the filter
 - Search box: the clear mark drops an Open in Loot History id filter
 
-### test_testdata.lua (25)
+### test_testdata.lua (31)
 
 - TestData: the sample holdings and daily stores build deterministically
 - TestData: a day's close is its flows applied to the day before
@@ -2258,8 +2467,14 @@ Total.
 - Test mode and sim: Retail's season content is Midnight's, WoW Forever's unchanged
 - Sim: the stranger the social scenario trades with is a shared sample character
 - Test mode: the History sample ends with its fixed progress rows, Retail's renown and appearances gated
+- TestData: the gold sample is the same for one now, its record from the tenth day
+- TestData: every gold period's sources add up to its profit, for every sample holder
+- TestData: the gold sample has every source, Unexplained and an own move
+- TestData: the sample session began 90 minutes ago, 12g 34s 56c poorer
+- TestData: When you earn gold has hours from each part of the sample's three weeks
+- Test mode: the gold pages draw the sample, and the broker and the saved record never do
 
-### test_testsim_data.lua (12)
+### test_testsim_data.lua (13)
 
 - Test mode: a sample item's hover in Holdings and the farm windows is the sample tooltip, never the client's
 - Toast samples: a sample's hover never names a client id
@@ -2271,6 +2486,7 @@ Total.
 - Toast samples: the edge state shows a loss, a level-up and two caps, and /lh toast test edge holds it
 - Test mode: the farm sample's activity draws a New appearances count on Retail and none on WoW Forever
 - Test mode: the Holdings tab's iLvl, Value and AH price come from the sample, never the client
+- Test mode: exactly two of the farm sample's sessions are automatic, one by loot and one by an instance
 - Test mode: the farm sample's Fish caught has a count, and one session none
 - Test mode: the Holdings sample fills every location column the client has, and splits a holder across two
 
@@ -2281,7 +2497,7 @@ Total.
 - Sim labels: the Farm Character column and Insights' character bars draw the sample "you"
 - Tooltip placeholder: test mode's own row is the sample "you", still marked as the player
 
-### test_views.lua (35)
+### test_views.lua (42)
 
 - Views: Save on each tab writes only that tab's slot
 - Views: Clear on one tab applies its saved view, touching no other tab and no slot
@@ -2318,11 +2534,19 @@ Total.
 - Migrate v22->v23: the element review renames and removes retired elements in every stored layout (#51 F82)
 - Migrate v23->v24: a stored Item Upgrade becomes Upgrade full, its color with it (#52 F89)
 - Migrate v24->v25: the Farm view's Insights switch moves to the Farm Insights tab (#54)
+- No gold: only History and Insights ask for rows without gold, and the shared filter never does
+- No gold: History lists two of four rows and the footer counts two of two, on Timeline too
+- No gold: the lists leave out what only gold rows carry; Holdings keeps it
+- No gold: a loot burst of an item and money adds one line to the list
+- No gold: History exports money in All Data and not in Current View; Insights in neither
+- No gold: a saved view drops the picks only gold could match; Holdings keeps its Gold pick
+- No gold: a money toast opens the Gold tab's Summary
 
-### test_browser_perf.lua (32)
+### test_browser_perf.lua (33)
 
 - Browser perf: a switch to another tab does not rebuild the History table
 - Browser perf: a filter change off History repaints only the active tab
+- Browser perf: a gold page, whose footer has its own words, counts no History rows
 - Browser perf: a switch onto History rebuilds the table once and the options once
 - Browser perf: the Search box's echo of a view's text applies nothing of its own
 - Browser perf: a reopen, a resize and a settings change reuse the display list
@@ -2385,7 +2609,7 @@ Total.
 - Tooltip page: the whole-value rows refuse a malformed table
 - Tooltip page: the dependent rows gray out under their parents (options-ui-§22)
 - Tooltip page: Defaults restores every Tooltip row and no other page's
-- Farm page: the strip is General then Activity, each drawing its rows
+- Farm page: the strip is General, Auto start, then Activity, each drawing its rows
 - Farm page: Defaults restores every Farm row and leaves Sessions kept per character
 - Panel: a checkbox row draws a CheckBox, a dropdown row a Dropdown, a slider row a Slider
 - Panel: a key-map dropdown is populated in its declared sorting, not in pairs() order
@@ -2680,13 +2904,14 @@ Total.
 - the AH drag list follows Ignore settings panel: stock while it is on, skinned when off
 - every remaining factory seam passes the owner
 
-### test_glyphs.lua (5)
+### test_glyphs.lua (6)
 
 - glyphs: every display string uses only characters every shipped skin face draws
 - glyphs: the History window's footer reads "Database ~1.6 MB"
 - glyphs: the History tab's storage line reads "Database size: ~"
 - glyphs: the Transfer glyph is ↔, which the mono face draws
 - glyphs: the Quality column's tooltip reads "Poor to Legendary"
+- Money: no on-screen path spells an amount in letters
 
 ### test_profiles.lua (31)
 
@@ -2770,7 +2995,7 @@ Total.
 - v1.69.0: the line chart is vendored and attached to the Widgets major
 - v1.70.0: the autocomplete is vendored; the line chart takes pxPerPoint
 
-### test_libka0s_releases.lua (58)
+### test_libka0s_releases.lua (59)
 
 - v1.71.0: the vendored minors and the kit revision match the release
 - v1.75.0: the vendored minors and the kit revision match the release
@@ -2830,8 +3055,9 @@ Total.
 - v1.145.0: the vendored minors match the release
 - v1.146.0: the vendored minors match the release
 - v1.147.0: the vendored minors match the release
+- v1.148.0: the vendored minors and the kit revision match the release
 
-### test_surface_parity.lua (27)
+### test_surface_parity.lua (28)
 
 - parity: the Core seam publishes the same NS members on both paths
 - parity: the Widgets seam publishes the same NS members on both paths
@@ -2845,6 +3071,7 @@ Total.
 - parity: the Item stub carries the whole LibKa0s-Item-1.0 surface
 - parity: the Pool stub carries the LibKa0s-Pool-1.0 surface this addon calls
 - parity: the Feed stub carries every member of a live feed instance, and nothing more
+- parity: the Toast stub carries every member of a live toast, and nothing more (LH#61)
 - parity: the Lifecycle stand-in carries every member of the live latch
 - parity: the Env seam publishes the same NS members on both paths
 - parity: the Media seam publishes the same NS members on both paths
@@ -3101,9 +3328,123 @@ Total.
 - FarmOffer: the gear is Not now, then Settings on the Farm page
 - FarmOffer: this module's own hide and a UIParent hide are not answers
 - FarmOffer: the offer shows in combat (nothing on it is protected)
-- FarmOffer: the Farm page's General rows carry three subsections and the kinds need the master
+- FarmOffer: the Farm page's General rows carry two subsections, and the offer sits under Auto start > Instances
 - FarmOffer: the offer fades in and out, a reshow mid fade-out reverses, 0 s and off are instant
 - FarmOffer: the end of this module's own fade-out is not an answer; Escape still is
+
+### test_farm_auto_rules.lua (27)
+
+- FarmAuto KindOf: corpses and Mythic+ are kills; containers and quests are nothing
+- FarmAuto start: gains in one second are one loot; the third loot starts, backdated
+- FarmAuto start: the window is inclusive at 5:00 and closed at 5:01
+- FarmAuto start: a loot before the last one, the clock set back, is the first again
+- FarmAuto start: one loot is enough when one is asked for
+- FarmAuto start: the session dates from the window's opening, the earliest of one second's gains
+- FarmAuto start: its zone is the one most of its loots were in, the latest of equals
+- FarmAuto start: a shorter window set later counts only the loots still inside it
+- FarmModel LastActivity: the last gain, the clock's start, or the open pause
+- FarmModel Close: the open-only fields of an automatic session go, its record stays
+- FarmAuto words: how an automatic session started; nil for a player's
+- FarmAuto words: why it ended; nil for a player's and for an open one
+- FarmAuto words: the tooltip rows are both texts, or the start alone while it is open
+- FarmAuto end: idle minutes run from the last activity; 0 never ends
+- FarmAuto end: a session the player started, or took over, never ends by itself
+- FarmAuto keep: only a short open-world session nobody touched is dropped
+- FarmAuto split: a loot in another zone, for an open-world automatic session only
+- FarmAuto split: three loots in a row in one other zone, a window and its lines counted once
+- FarmAuto place: the instance, else the zone, else nothing
+- FarmAuto instance: starts, replaces an automatic session, and leaves the player's to the question
+- Farm page: Auto start holds the twenty rows in order, under four subsections
+- Farm page: automatic sessions ship off, with every other choice made; the offer's defaults stay on
+- Farm page: the Auto start sliders cover the approved ranges
+- Farm page: every Auto start row says its default, then what it needs
+- Farm page: with the master off every automatic row is gray but the master
+- Farm page: the four instance kinds gray only with neither the offer nor an automatic start in force
+- Farm AutoOpts: the live profile's choices, a missing one read from the defaults
+
+### test_farm_auto.lua (59)
+
+- Farm auto: only modules/Farm.lua's one helper hands the gain feed its farm set
+- Farm auto: the gain feed hears the farm set once per change, the stand-down's too
+- Farm auto: watching, starting and finishing keep the one farm set; off drops it
+- Farm auto: off registers nothing, and three loots start nothing
+- Farm auto: the third loot starts a session dated from the first, with all three in it
+- Farm auto: Say it in chat off is silent; Open the farm panel too shows the panel
+- Farm auto: the session is dated from the first loot's window, ten seconds back at most
+- Farm auto: a replayed start equals one made by hand at the first window
+- Farm auto: idle minutes between the loots come off a replayed clock as the ticker takes them
+- Farm auto: experience, reputation and a skill-up are no loot, and are in the session that starts
+- Farm auto: never while resting, in an instance, in a simulation, with kinds unticked or from no loot
+- Farm auto: a rest area and an instance empty what was held
+- Farm auto: a session of the player's own is left as it is
+- Farm auto: a pause or a resume by hand, or the switch turned off, makes the session the player's
+- Farm auto: the buffer keeps the newest 200 events, copies of the feed's one payload
+- Farm auto: gains the full buffer let go are not in the session, which is dated from the oldest left
+- Farm auto: a clock set back starts the count over
+- Farm auto: what is older than the first loot left in the window goes
+- Farm auto: a loot in another zone counts toward a start, with New session in each zone on or off
+- Farm auto: an unread zone neither starts the count over nor stops a start
+- Farm auto: a stand-down and a simulation drop what was held; the watcher comes back empty
+- Farm auto: entering a ticked instance starts a session at once, and nothing asks
+- Farm auto: Start in instances without asking off leaves the question to the offer
+- Farm auto: with the offer off the settled read still reaches the automatic sessions
+- Farm auto: ticking either switch inside an instance reads where the player is
+- Farm auto: with a session of the player's own open the offer asks, and the session is untouched
+- Farm auto: an automatic session from outdoors ends at its last gain when an instance starts one
+- Farm auto: an unticked kind leaves an automatic session from outdoors running
+- Farm auto: leaving pauses it, going back within five minutes runs it on
+- Farm auto: past five minutes outside it ends as of the leaving
+- Farm auto: another instance ends it, whether it waits or runs, ticked or not
+- Farm auto: while out of the instance gains do not count, costs do, and AFK resumes nothing
+- Farm auto: an idle pause becomes the leaving's, and going back starts the clock
+- Farm auto: a reload while out waits on within five minutes and ends it past them; a logout ends it
+- Farm auto: Resume, Pause or the switch off while out makes it the player's, and nothing waits
+- Farm auto: an instance walked out of with nothing gained saves no session; finished by hand it does
+- Farm auto: the panel says it left the instance and how to carry on, on one line
+- Farm auto: fifteen idle minutes end it, dated from the last gain, and never in combat
+- Farm auto: End after idle at 0 never ends it
+- Farm auto: End after idle never cuts the five minutes to come back to an instance short
+- Farm auto: the third loot in a row in another zone splits it once; travel alone does not
+- Farm auto: a start on a zone border belongs where most of its loots were, and goes on there
+- Farm auto: farming across a zone border stays one session
+- Farm auto: a window and its lines are one loot of the three, and another zone starts the count over
+- Farm auto: the count toward a split outlasts a reload
+- Farm auto: a split or an instance never ends a session before time its clock has counted
+- Farm auto: a loot of an unticked kind, or a window with nothing in it, splits nothing
+- Farm auto: an unread zone and an instance split nothing, and going back is no new zone
+- Farm auto: with New session in each zone off, one session holds two zones
+- Farm auto: a world session under the shortest kept is dropped without a word; an instance's is kept
+- Farm auto: the shortest kept holds at a logout and for one left open, which then says nothing
+- Farm auto: the player's session is never ended, split or dropped by a rule
+- Farm auto: Stop throws the session away and keeps this zone quiet until another
+- Farm auto: the quiet is this character's, in the saved store
+- Farm auto: a finish by hand keeps the place quiet, an instance too; a start by hand ends it
+- Farm auto: with automatic sessions off, or in a simulation, a finish by hand quiets nothing
+- Farm auto: Stop leaves a session of the player's alone
+- Farm auto: over the cap the oldest automatic session goes first
+- Farm auto: a list full of the player's own keeps no automatic one, said once; one finished by hand stays
+
+### test_farm_auto_notice.lua (19)
+
+- Farm notice: no frame, callback or line while automatic sessions are off
+- Farm notice: the card names the place and the loots, for the seconds set
+- Farm notice: how it started, in words
+- Farm notice: notice, chat, sound and panel each change their own output alone
+- Farm notice: Stop throws the session away and keeps the place quiet
+- Farm notice: Open panel shows it and the session goes on; the close mark touches nothing
+- Farm notice: the card goes when its session ends, splits or becomes the player's
+- Farm notice: farm test shows a sample tagged TEST that alone can be dragged, and its place is kept
+- Farm notice: a real start takes the sample's place; with the notice off there is no sample
+- Farm chat: the start, split and end lines, each with its link
+- Farm chat: the split shows no second card
+- Farm chat: one idle minute, and leaving an instance
+- Farm chat: when an instance's start ends another session, only the start is told
+- Farm link: the client's addon link, with the store, the id and the start
+- Farm link: a click opens the open session's panel, and never closes it
+- Farm link: a click opens a saved session's summary, and says so when it is gone
+- Farm link: any other link is left alone
+- Farm link: heard from the first link printed, not while stood down, and again after
+- Farm link: a client that hears no addon link gets the line without one
 
 ### test_farm_panel.lua (46)
 
@@ -3154,7 +3495,7 @@ Total.
 - Farm panel: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 - Farm sessions list: shows fade in, hides fade out, a double toggle reverses, 0 s and off are instant
 
-### test_farm_details.lua (44)
+### test_farm_details.lua (46)
 
 - FarmDetails: settings and close, not a companion; on WINDOW; the title names the session
 - FarmDetails: a title that changes is laid again, bounded against the marks (LibKa0s#140)
@@ -3191,6 +3532,8 @@ Total.
 - FarmDetails: a discarded finish opens no summary; the summary refuses an open session
 - FarmDetails: Disable drops the bus target, Enable brings it back, Hide takes both windows down
 - FarmDetails: Resolve reads without writing and answers nil for a missing session
+- FarmDetails: the summary says a session was automatic, and its hover how (LH#61)
+- FarmDetails: the Details window's note says how an automatic session started and ended (LH#61)
 - FarmDetails: an item row shows its item, a currency row its currency, every header explains itself (F23)
 - FarmDetails: a Log line shows its item, currency, or a short line for reputation and experience (F23)
 - FarmDetails: LogTip answers every line kind, named and unnamed, with or without a session
@@ -3247,9 +3590,9 @@ Total.
 - FarmKills tab: the export follows the tab, one row per group as grouped and one per kill under None
 - FarmKills: test mode's sample sessions: one saved before kills, an Unknown creature, a no-item kill, the rest adding up
 
-### test_farm_tab.lua (47)
+### test_farm_tab.lua (50)
 
-- FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights
+- FarmTab: registered at order 60, after Timeline and Holdings
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
@@ -3292,6 +3635,9 @@ Total.
 - FarmPanel sessions: the zone filter lists this character's zones and narrows the rows (F9)
 - FarmPanel sessions: the Gross / Net switch writes the HUD's row; full zone names take the spare width
 - FarmTab: a session row's tooltip names its zone, character, times and both rates (F23)
+- FarmTab: an automatic session's date carries the muted timer mark; a player's none (LH#61)
+- FarmTab: the date column holds the mark in both lists, at the zone column's cost (LH#61)
+- FarmTab: an automatic session's hover ends with how it started and why it ended (LH#61)
 - FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)
 - FarmPanel: its own lock alone gates the drag; /lh farm test toggles the sample (F29, F30, F67)
 - export views: Farm sessions Current View equals the list's sorted data; All Data ignores the filter
@@ -3314,7 +3660,7 @@ Total.
 
 ### test_farm_insights_view.lua (14)
 
-- FarmInsights tab: its own header tab after Farm, built the first time it shows
+- FarmInsights tab: the Farm sub header of Insights (#60), built the first time it shows
 - FarmInsights tab: honors Search, Character, Zone and Export and hides the history filters
 - FarmInsights tab: the Measure is part of the tab's saved view, apart from the Farm tab's
 - FarmInsights view: tiles, tables and the trend over every character's sessions
@@ -3679,7 +4025,7 @@ Total.
 - SimDrivers: Skill raises the world's rank to its cap, then fires SKILL_LINES_CHANGED; no chat line
 - SimDrivers: a session's XP and skill rise reach the gain feed with the sim flag; the baselines come from the world
 
-### test_sim_e2e.lua (26)
+### test_sim_e2e.lua (27)
 
 - SimScenario: loot by step writes exactly its rows, no duplicates, holdings as the world
 - SimScenario: loot by run writes exactly its rows, no duplicates, holdings as the world
@@ -3707,8 +4053,9 @@ Total.
 - SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, social +1), Retail's name no arrow
 - SimScenario: vendor on WoW Forever: the bought arrows are a VENDOR row; the shots are skipped with Ignore ammunition on and an OTHER loss with it off (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
 - SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MAIL row with Ignore ammunition on, and the alt's mail holds them (skipped: WoW Forever-only case (clients-§6): Retail has no ammunition, which the per-client step-count case pins)
+- SimScenario: a simulated flight is Travel in the session's gold, and the saved record is left alone
 
-### test_sim_store.lua (7)
+### test_sim_store.lua (11)
 
 - SimStore: loot: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: key: the saved history, holdings, daily and farm are byte-identical before start and after stop
@@ -3716,12 +4063,17 @@ Total.
 - SimStore: ah: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: bank: the saved history, holdings, daily and farm are byte-identical before start and after stop
 - SimStore: social: the saved history, holdings, daily and farm are byte-identical before start and after stop
+- SimStore: farm: the saved history, holdings, daily and farm are byte-identical before start and after stop
+- SimStore: the automatic farm steps read none of the player's settings and write none
+- SimStore: a simulation stopped during the automatic session drops it and its notice
+- SimStore: loots in a simulation outside the automatic steps start nothing
 - SimStore: a sim farm session tallies exactly the scenario's gains into SimStores.farm only, released at stop
 
-### test_sim_panel.lua (31)
+### test_sim_panel.lua (32)
 
 - sim panel: the descriptor carries LootHistory's presentation fields and nothing else
 - sim panel: a running session pins the panel (no close mark, off UISpecialFrames); idle, it closes (Sim 8)
+- sim window: a running simulation marks every page and the export modal's rows (LH-16)
 - sim panel: anchorTo is the History window while it is shown, else nil (the panel floats)
 - sim panel: idle, the rows preview the picked scenario's steps with their commands and tips
 - sim panel: the rows track the timeline, and a run step's tip names the rows it recorded
@@ -3865,7 +4217,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (126)
+### test_skin_switch.lua (172)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -3985,6 +4337,52 @@ Total.
 - skin switch: a Holdings row's hover changes with the Scope ignored
 - skin switch: a Holdings row's cell changes
 - skin switch: a Holdings row's cell changes with the Scope ignored
+- skin switch: a Gold card changes
+- skin switch: a Gold card changes with the Scope ignored
+- skin switch: a Gold card's caption changes
+- skin switch: a Gold card's caption changes with the Scope ignored
+- skin switch: the Gold table's header band changes
+- skin switch: the Gold table's header band changes with the Scope ignored
+- skin switch: a Gold table header label changes
+- skin switch: a Gold table header label changes with the Scope ignored
+- skin switch: a Gold row's stripe changes
+- skin switch: a Gold row's stripe changes with the Scope ignored
+- skin switch: a Gold row's hover changes
+- skin switch: a Gold row's hover changes with the Scope ignored
+- skin switch: a Gold row's cell changes
+- skin switch: a Gold row's cell changes with the Scope ignored
+- skin switch: a Gold income row's bar track changes
+- skin switch: a Gold income row's bar track changes with the Scope ignored
+- skin switch: a Gold income row's gain changes
+- skin switch: a Gold income row's gain changes with the Scope ignored
+- skin switch: the Gold income note changes
+- skin switch: the Gold income note changes with the Scope ignored
+- skin switch: the Gold income moves' heading changes
+- skin switch: the Gold income moves' heading changes with the Scope ignored
+- skin switch: the Gold history heading changes
+- skin switch: the Gold history heading changes with the Scope ignored
+- skin switch: the Gold history chart changes
+- skin switch: the Gold history chart changes with the Scope ignored
+- skin switch: the Gold history bars' axis changes
+- skin switch: the Gold history bars' axis changes with the Scope ignored
+- skin switch: a Gold history bar changes
+- skin switch: a Gold history bar changes with the Scope ignored
+- skin switch: the Gold history first day changes
+- skin switch: the Gold history first day changes with the Scope ignored
+- skin switch: a Gold insights card changes
+- skin switch: a Gold insights card changes with the Scope ignored
+- skin switch: a Gold insights heading changes
+- skin switch: a Gold insights heading changes with the Scope ignored
+- skin switch: a Gold insights bar's track changes
+- skin switch: a Gold insights bar's track changes with the Scope ignored
+- skin switch: a Gold insights bar changes
+- skin switch: a Gold insights bar changes with the Scope ignored
+- skin switch: a Gold insights bar's label changes
+- skin switch: a Gold insights bar's label changes with the Scope ignored
+- skin switch: the Gold insights note changes
+- skin switch: the Gold insights note changes with the Scope ignored
+- skin switch: a Gold insights hour changes
+- skin switch: a Gold insights hour changes with the Scope ignored
 - skin switch: the AH table's header changes
 - skin switch: the AH table's addon name changes
 - skin switch: the AH table's status changes
@@ -4024,12 +4422,13 @@ Total.
 - diagnostics contract: both forms run while the addon is disabled
 - diagnostics contract: no other name runs the report
 
-### test_lizard_sighted.lua (8)
+### test_lizard_sighted.lua (9)
 
 - lizard sighted: every hazard lizard loses a function over is neutralized
 - lizard sighted: fields, strings, comments and look-alike names come through unchanged
 - lizard sighted: a method definition is rewritten to its dot form with self
 - lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: a multi-line loop header keeps its line count
 - lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
 - lizard sighted: listedCounts reads the per-file table, once per file
 - lizard sighted: parity names every file whose counts differ, and only those
@@ -4075,7 +4474,7 @@ Total.
 | test_envsetup.lua | 11 |
 | test_poolsetup.lua | 3 |
 | test_itemsetup.lua | 8 |
-| test_util.lua | 59 |
+| test_util.lua | 57 |
 | test_ledger.lua | 41 |
 | test_ledgerformat.lua | 5 |
 | test_compat.lua | 80 |
@@ -4083,14 +4482,16 @@ Total.
 | test_compat_client.lua | 10 |
 | test_compat_tooltip.lua | 15 |
 | test_compat_progress.lua | 16 |
-| test_compat_farm.lua | 12 |
+| test_compat_farm.lua | 14 |
 | test_tooltip_place.lua | 11 |
 | test_scanner.lua | 5 |
-| test_holdings.lua | 13 |
+| test_holdings.lua | 14 |
 | test_holdings_tally.lua | 33 |
 | test_rollup.lua | 25 |
+| test_gold_store.lua | 31 |
+| test_gold_model.lua | 22 |
 | test_attribution.lua | 58 |
-| test_attribution_out.lua | 14 |
+| test_attribution_out.lua | 15 |
 | test_filters.lua | 19 |
 | test_auctionprice.lua | 29 |
 | test_collector.lua | 53 |
@@ -4102,54 +4503,60 @@ Total.
 | test_toast_layout.lua | 33 |
 | test_toast_content.lua | 49 |
 | test_toast_elements.lua | 17 |
-| test_toast_template.lua | 20 |
+| test_toast_template.lua | 22 |
 | test_toast_slot_string.lua | 22 |
-| test_farm_model.lua | 37 |
+| test_farm_model.lua | 38 |
 | test_farm_insights.lua | 13 |
 | test_reconciler.lua | 20 |
-| test_reconciler_rows.lua | 45 |
-| test_escrow.lua | 23 |
-| test_database.lua | 91 |
-| test_stats.lua | 32 |
-| test_browser_master.lua | 9 |
+| test_reconciler_rows.lua | 54 |
+| test_escrow.lua | 25 |
+| test_database.lua | 92 |
+| test_stats.lua | 33 |
+| test_browser_master.lua | 10 |
 | test_browser.lua | 84 |
+| test_browser_headers.lua | 16 |
 | test_browser_filterbar.lua | 29 |
 | test_teststrip.lua | 8 |
 | test_browser_footer.lua | 5 |
 | test_browsertable.lua | 81 |
 | test_browser_fold.lua | 17 |
-| test_fade.lua | 9 |
+| test_fade.lua | 11 |
 | test_browsertable_testmode.lua | 10 |
-| test_export.lua | 45 |
+| test_export.lua | 51 |
 | test_export_step.lua | 6 |
 | test_debuglog.lua | 21 |
 | test_layers.lua | 15 |
-| test_launcher.lua | 23 |
+| test_launcher.lua | 24 |
+| test_gold_broker.lua | 15 |
 | test_launcher_skin_entry.lua | 2 |
-| test_keybinding.lua | 21 |
+| test_keybinding.lua | 22 |
 | test_slash.lua | 50 |
-| test_slash_verbs.lua | 20 |
+| test_slash_verbs.lua | 22 |
 | test_slash_degraded.lua | 17 |
 | test_resetprompt.lua | 8 |
 | test_locks.lua | 10 |
 | test_testmode.lua | 14 |
 | test_schema.lua | 55 |
-| test_schema_seam.lua | 26 |
+| test_schema_seam.lua | 27 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
-| test_analytics_layout.lua | 14 |
+| test_analytics_layout.lua | 17 |
 | test_holdingstab.lua | 46 |
+| test_gold_tab.lua | 19 |
+| test_gold_income.lua | 11 |
+| test_gold_history.lua | 13 |
+| test_gold_insights.lua | 20 |
 | test_holdings_tip.lua | 49 |
 | test_holdings_tip_paint.lua | 27 |
 | test_timeline.lua | 35 |
-| test_timelinetab.lua | 36 |
+| test_timelinetab.lua | 39 |
 | test_export_views.lua | 9 |
 | test_autocomplete.lua | 16 |
-| test_testdata.lua | 25 |
-| test_testsim_data.lua | 12 |
+| test_testdata.lua | 31 |
+| test_testsim_data.lua | 13 |
 | test_sample_you.lua | 4 |
-| test_views.lua | 35 |
-| test_browser_perf.lua | 32 |
+| test_views.lua | 42 |
+| test_browser_perf.lua | 33 |
 | test_load_notices.lua | 6 |
 | test_panel.lua | 45 |
 | test_panel_ahtab.lua | 13 |
@@ -4168,12 +4575,12 @@ Total.
 | test_skin_insights.lua | 22 |
 | test_skin_settings.lua | 8 |
 | test_skin_tools.lua | 7 |
-| test_glyphs.lua | 5 |
+| test_glyphs.lua | 6 |
 | test_profiles.lua | 31 |
 | test_harness.lua | 11 |
 | test_libka0s.lua | 31 |
-| test_libka0s_releases.lua | 58 |
-| test_surface_parity.lua | 27 |
+| test_libka0s_releases.lua | 59 |
+| test_surface_parity.lua | 28 |
 | test_disabled.lua | 31 |
 | test_holdings_api.lua | 26 |
 | test_perf.lua | 7 |
@@ -4183,11 +4590,14 @@ Total.
 | test_dispatch.lua | 11 |
 | test_farm.lua | 40 |
 | test_farm_offer.lua | 32 |
+| test_farm_auto_rules.lua | 27 |
+| test_farm_auto.lua | 59 |
+| test_farm_auto_notice.lua | 19 |
 | test_farm_panel.lua | 46 |
-| test_farm_details.lua | 44 |
+| test_farm_details.lua | 46 |
 | test_farm_details_fold.lua | 13 |
 | test_farm_kills.lua | 27 |
-| test_farm_tab.lua | 47 |
+| test_farm_tab.lua | 50 |
 | test_farm_sessions.lua | 12 |
 | test_farm_insights_view.lua | 14 |
 | test_toast_feed.lua | 58 |
@@ -4204,9 +4614,9 @@ Total.
 | test_sim_session.lua | 32 |
 | test_sim_world.lua | 13 |
 | test_sim_drivers.lua | 14 |
-| test_sim_e2e.lua | 24 |
-| test_sim_store.lua | 7 |
-| test_sim_panel.lua | 31 |
+| test_sim_e2e.lua | 25 |
+| test_sim_store.lua | 11 |
+| test_sim_panel.lua | 32 |
 | test_sim_slash.lua | 10 |
 | test_sim_checkbox.lua | 10 |
 | test_doc_structure.lua | 8 |
@@ -4218,12 +4628,12 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_toc_paths.lua | 2 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 126 |
+| test_skin_switch.lua | 172 |
 | test_client_globals.lua | 3 |
 | test_foreverdb_loads.lua | 3 |
 | test_skin_surfaces.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
-| test_lizard_sighted.lua | 8 |
+| test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **3589** |
+| **Total** | **3955** |

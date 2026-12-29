@@ -96,26 +96,28 @@ toggleButton:SetScript("OnClick", function()
   runVerb("toggle")
 end)
 
--- ── THE TWO FARM KEY BINDINGS (#39, farm spec §8, D21) ──────────────────────────────────────
+-- ── THE FARM AND GOLD KEY BINDINGS (#39, farm spec §8, D21; #60) ────────────────────────────
 --
 -- The same shape as the Show window button above, for the same reasons: plain, hidden, NON-SECURE,
 -- named (THE NAMES ARE PERMANENT: a player's key is stored against the binding string), registered
 -- for AnyDown, created above the degraded exit, and asked for a refusal by hold first. Each press is
 -- the `/lh farm` verb itself, so the feature-verb gate, the refusal lines and the summary at Finish
 -- are the verb's own; the Start or finish button only picks the word. NS.Farm is read at press time.
-local function farmButton(name, word)
+-- Toggle gold is the bare `/lh gold` the same way: Gold: Summary, or closed while a gold page is up.
+local function verbButton(name, verb, word)
   local b = CreateFrame("Button", name, UIParent)
   b:Hide()
   b:RegisterForClicks("AnyDown")
   b:SetScript("OnClick", function()
     local line = NS.RefusalLine()
     if line then return NS.Print(line) end
-    runVerb("farm", word())
+    runVerb(verb, word and word() or "")
   end)
   return b
 end
-farmButton("LootHistoryToggleFarm", function() return "" end)
-farmButton("LootHistoryFarmStartFinish", function()
+verbButton("LootHistoryToggleFarm", "farm")
+verbButton("LootHistoryToggleGold", "gold")
+verbButton("LootHistoryFarmStartFinish", "farm", function()
   return (NS.Farm and NS.Farm:Active()) and "finish" or "start"
 end)
 
@@ -191,6 +193,8 @@ rawset(_G, "BINDING_NAME_CLICK LootHistoryFarmStartFinish:LeftButton", NS.L["Sta
 -- launcher-§6 deviation (docs/ARCHITECTURE.md -> Documented deviations); the client skips it when
 -- the player already uses that chord.
 rawset(_G, "BINDING_NAME_CLICK LootHistoryOpenItem:LeftButton", NS.L["Open in Loot History"])
+-- The Gold tab (#60), with no default key.
+rawset(_G, "BINDING_NAME_CLICK LootHistoryToggleGold:LeftButton", NS.L["Toggle gold"])
 
 -- The ONE bindings table (launcher-§6): Bindings.xml order, Show window first. The General page's
 -- Keybindings tab (settings/Panel.lua, O.KeybindingsTab; options-ui-§20) draws one row per entry, and
@@ -202,6 +206,7 @@ NS.BINDINGS = {
     tooltip = NS.L["Starts a farm session, or finishes the running one and shows its summary."] },
   { command = "CLICK LootHistoryOpenItem:LeftButton",
     tooltip = NS.L["Opens the Holdings tab on the item in the tooltip you are looking at."] },
+  { command = "CLICK LootHistoryToggleGold:LeftButton", tooltip = NS.L["Shows or hides the Gold tab."] },
 }
 
 -- ── THE STORED-CHORD REPAIR (SF 2026-12-10) ─────────────────────────────────────────────────────
@@ -346,14 +351,20 @@ NS.Launcher = Launcher:New({
   end,
   toggleWindow = function() runVerb("toggle") end,
 
-  -- FARM SESSION (#39, farm spec §8; Launcher minor 11's extraEntries, launcher-§2): one row after the
+  -- FARM SESSION (#39, farm spec §8; Launcher minor 11's extraEntries, launcher-§2): the first row after the
   -- built-ins, ticked while the companion panel is shown. The toggle is the bare `/lh farm` verb, so
   -- the panel's own visibility refusal answers as it does for the verb. Gated (the default): grayed
   -- while the addon is disabled, as the farm verb refuses then.
+  -- GOLD (#60): the second, ticked while a gold page shows; its toggle is the bare `/lh gold` verb. Two
+  -- is the most launcher-§2 allows.
   extraEntries = { {
     label = NS.L["Farm session"],
     checked = function() return (NS.FarmPanel and NS.FarmPanel:IsShown()) and true or false end,
     onClick = function() runVerb("farm") end,
+  }, {
+    label = NS.L["Gold"],
+    checked = function() return NS.GoldTab ~= nil and NS.GoldTab.IsShown() end,
+    onClick = function() runVerb("gold") end,
   } },
 
   -- THE STATUS TOOLTIP IS THE LIBRARY'S (Launcher minor 3, LibKa0s v1.57.0; launcher-§1). It draws

@@ -11,12 +11,16 @@ decided. The simulator never writes a row, a source or a reason itself. Eight sc
 `key`, `vendor`, `ah`, `bank`, `social`, `craft`, `farm`; seven on WoW Forever, which has no `key`); the four that
 record through the ledger (`vendor`, `ah`, `bank`, `social`) refuse while `settings.trackLedger` is off.
 `craft` ("Gather, craft and mill", test-sim TS-8) gathers a node, crafts a potion and, on Retail, mills
-and prospects; `vendor` buys its sale back; `loot` passes a level, loses standing with Booty Bay and,
+and prospects; `vendor` buys its sale back and, once the merchant is closed, takes a flight (`D.Taxi`, 12 silver; #60), so Gold: Income & Expenses shows Travel beside Repairs; `loot` passes a level, loses standing with Booty Bay and,
 on Retail, removes the look it collected (TS-9). `farm` ("Farm: kills and fishing", test-sim 2026-12-14
 TS-3) starts a farm session, catches two fish (one with no loot window, one with a fishing-bobber window,
 both read as `FISHING`), loots two targeted kills from one AoE window (a shared herb, ore and coin split
 between the corpses) whose experience lines join them, takes an experience line from a third mob it never
-loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Its catches play
+loots, and finishes the session, so its Details window's Kills tab and Fish caught fill. Two last steps
+(LH#61, LH-27) then start a second session by itself, from three kills looted a minute apart, and end it as
+idle; they hand the watcher its events directly, at times of their own, on the simulator's own choices, so
+they write no history row and read none of the player's Auto start settings
+([farm.md](farm.md#automatic-sessions-in-the-simulator)). The first session's catches play
 before the kill, because a catch with no window is read through the spare loot context a kill window
 leaves. The world answers the Kills tab's reads too (TS-2): `LootSlotInfo` (each slot's kind and item),
 `LootSourceGUIDs` (each corpse's share) and `UnitGUIDName` (the target's name), and the `loot` and `key`
@@ -72,3 +76,9 @@ the saved stores, so no real loot is lost; other real events are absorbed, and t
 picks up what they changed. Joining a group, entering an instance or combat stops it too. The
 destructive surfaces (purge, the ledger reset, Forget this character, a row's Delete and a retention
 change that would prune) refuse with one line until it stops.
+
+**Gold by source** (#60) has its own pair of session stores, `NS.SimStores.goldDaily` and `.goldSession`:
+the start's login scan begins a simulated gold session, every flow and mail balance goes to those two,
+and the stop drops them, so the saved record and the player's running session are untouched. A simulation
+has no day before today, so the balances its session opened with stand as yesterday's closes
+(`GoldStore:Opening`), and the Gold pages' **Today** counts what the scenario did.

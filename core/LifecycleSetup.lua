@@ -207,16 +207,23 @@ local STAND_DOWN_STEPS = {
   method("Reconciler", "Disable"), method("Attribution", "Disable"),
   method("Browser", "Disable"), method("Analytics", "Disable"), method("HoldingsTab", "Disable"),
   method("Timeline", "Disable"),
+  method("GoldTab", "Disable"),
+  -- The gold data source (#60): its bus target, and its text reads "Off".
+  method("GoldBroker", "Disable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39); the frames go
   -- in the Hide steps below.
   method("FarmPanel", "Disable"), method("FarmDetails", "Disable"), method("FarmTab", "Disable"),
   method("Rollup", "Disable"),
+  -- Gold by source (#60): its write hook, beside the rollup's.
+  method("GoldStore", "Disable"),
   -- The farm session (#39): a running session paused `standDown`, its rows, lifecycle events, GAIN
   -- receiver, write hook and deferrals down, and the farm set dropped -- after every gain observer and
   -- before the gain feed.
   method("Farm", "Disable"),
   -- The instance offer (D37): its two events, its settle timer, a shown offer and its listener.
   method("FarmOffer", "Disable"),
+  -- An automatic session's notice, and the callback behind its chat link (LH#61).
+  method("FarmAutoNotice", "Disable"),
   -- The toast feeds (#38): every feed Clear()ed (rows hidden, clock disarmed, locked) and its two
   -- listeners and combat rows gone; then the gain feed, after every observer that taps it: nothing
   -- is wanted any more.
@@ -261,13 +268,19 @@ local STAND_UP_STEPS = {
   method("Collector", "Enable"), method("Reputation", "Enable"), method("Appearance", "Enable"),
   method("Progress", "Enable"),
   method("Reconciler", "Enable"), method("Rollup", "Enable"),
+  method("GoldStore", "Enable"),
   -- The farm session (#39), after the gain feed and every observer: the logout hooks once, the
   -- restore once, a stand-down pause resumed, and the farm set handed to the gain feed again.
   method("Farm", "Enable"),
   -- The instance offer (D37): its settings listener, and its two events while the switch is on.
   method("FarmOffer", "Enable"),
+  -- The chat link's callback again, when a link was printed this session (LH#61).
+  method("FarmAutoNotice", "Enable"),
   method("Browser", "Enable"), method("Analytics", "Enable"), method("HoldingsTab", "Enable"),
   method("Timeline", "Enable"),
+  method("GoldTab", "Enable"),
+  -- The gold data source (#60), after the holdings and the gold record it reads.
+  method("GoldBroker", "Enable"),
   -- The farm panel's, the farm reading windows' and the Farm tab's bus targets (#39): FARM_CHANGED
   -- and SETTINGS_CHANGED, coalesced.
   method("FarmPanel", "Enable"), method("FarmDetails", "Enable"), method("FarmTab", "Enable"),

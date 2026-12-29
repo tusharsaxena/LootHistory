@@ -400,6 +400,21 @@ settings.farm.activity.quests | bool | true | nil | nil | nil
 settings.farm.activity.rep | bool | true | nil | nil | nil
 settings.farm.activity.skill | bool | true | nil | nil | nil
 settings.farm.activity.xp | bool | true | nil | nil | nil
+settings.farm.auto.chat | bool | true | nil | nil | nil
+settings.farm.auto.enabled | bool | false | nil | nil | nil
+settings.farm.auto.endIdle | number | 15 | 0 | 60 | 1
+settings.farm.auto.fishing | bool | true | nil | nil | nil
+settings.farm.auto.gathering | bool | true | nil | nil | nil
+settings.farm.auto.instances | bool | true | nil | nil | nil
+settings.farm.auto.kills | bool | true | nil | nil | nil
+settings.farm.auto.loots | number | 3 | 1 | 20 | 1
+settings.farm.auto.notice | bool | true | nil | nil | nil
+settings.farm.auto.noticeSec | number | 8 | 3 | 30 | 1
+settings.farm.auto.panel | bool | false | nil | nil | nil
+settings.farm.auto.shortest | number | 5 | 0 | 30 | 1
+settings.farm.auto.sound | bool | false | nil | nil | nil
+settings.farm.auto.split | bool | true | nil | nil | nil
+settings.farm.auto.within | number | 5 | 1 | 30 | 1
 settings.farm.detailsFolded | bool | false | nil | nil | nil
 settings.farm.hideZero | bool | false | nil | nil | nil
 settings.farm.hudBasis | string | "gross" | nil | nil | nil
@@ -417,6 +432,8 @@ settings.farm.pauseOnAFK | bool | true | nil | nil | nil
 settings.farm.sessionsGroup | string | "none" | nil | nil | nil
 settings.farm.sessionsPrice | string | "ah" | nil | nil | nil
 settings.farm.showPanelOnStart | bool | true | nil | nil | nil
+settings.gold.text | string | "account" | nil | nil | nil
+settings.gold.weekStart | string | "reset" | nil | nil | nil
 settings.locked | bool | false | nil | nil | nil
 settings.qualityThreshold | number | 1 | nil | nil | nil
 settings.recordAppearances | bool | true | nil | nil | nil
@@ -452,6 +469,7 @@ settings.visibility | string | "always" | nil | nil | nil
 settings.windowFade.fade | bool | true | nil | nil | nil
 settings.windowFade.fadeIn | number | 0.2 | 0 | 1 | 0.05
 settings.windowFade.fadeOut | number | 0.2 | 0 | 1 | 0.05
+settings.windowFade.toolScale | number | 1 | 0.5 | 2 | 0.05
 settings.windowFolded | bool | false | nil | nil | nil
 settings.windowLocked | bool | false | nil | nil | nil
 settings.windowScale | number | 1 | 0.6 | 1.6 | 0.05
@@ -518,6 +536,43 @@ test("Schema: the Capture tooltips name the controls a player can find (item 020
   end
 end)
 
+test("Schema: the Gold group's two rows, their choices, and what a change does at once", function()
+  -- #60. red under: a choice renamed, a row off its group, a week that waits for the next model, or a
+  -- change that re-queries the History window.
+  local function row(path) return NS.Schema:FindRow(path) end
+  local function choices(path)
+    local out = {}
+    for _, v in ipairs(row(path).values) do out[#out + 1] = v.value .. "=" .. v.text end
+    return table.concat(out, ", ")
+  end
+  assertEqual(row("settings.gold.text").label, "Gold broker text")
+  assertEqual(choices("settings.gold.text"),
+    "account=Account total, char=This character, charSession=This character and session")
+  assertEqual(row("settings.gold.weekStart").label, "Week starts on")
+  assertEqual(choices("settings.gold.weekStart"), "reset=Weekly reset, monday=Monday")
+  for _, path in ipairs({ "settings.gold.text", "settings.gold.weekStart" }) do
+    assertEqual(row(path).subgroup, "Gold")
+  end
+
+  local reset, chrome, applied = NS.Compat.SecondsUntilWeeklyReset, NS.Browser.ApplyChrome, 0
+  -- A reset that never falls on a Monday, whatever today is: two days after the next Monday began.
+  local untilMonday = (8 - tonumber(os.date("%w"))) % 7
+  NS.Compat.SecondsUntilWeeklyReset = function() return (((untilMonday + 2) % 7) + 0.5) * 86400 end
+  NS.Browser.ApplyChrome = function() applied = applied + 1 end
+  local ok, err = pcall(function()
+    local before = NS.GoldModel.Live():Range("week").from
+    NS.Schema:Set("settings.gold.weekStart", "monday")
+    local from = NS.GoldModel.Live():Range("week").from
+    assertTrue(from ~= before, "the week moved at once")
+    local y, m, d = from:match("^(%d+)-(%d+)-(%d+)$")
+    assertEqual(os.date("%w", os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })), "1", "to a Monday")
+    assertEqual(applied, 0, "the History window's chrome is left alone")
+  end)
+  NS.Schema:Set("settings.gold.weekStart", "reset")
+  NS.Compat.SecondsUntilWeeklyReset, NS.Browser.ApplyChrome = reset, chrome
+  if not ok then error(err, 0) end
+end)
+
 test("Schema: Interface and History read as item 020 laid them out", function()
   -- LOO-L01/L02/L03/L12/L13/L-new1/L-new3: placement, labels and tooltip words only.
   local function row(path) return NS.Schema:FindRow(path) end
@@ -526,7 +581,8 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.sim.stepDelay "
+    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.gold.text "
+    .. "settings.gold.weekStart settings.sim.stepDelay "
     .. "settings.announceIndexing",
     "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
       .. "close the block (F67, MIN-LH); the load-time indexing notice closes the tab (LN-AD-LootHistory)")

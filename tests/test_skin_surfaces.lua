@@ -28,7 +28,7 @@ test("skin surfaces: every window and tab this addon draws is declared", functio
   for _, s in ipairs(facts.surfaces) do names[#names + 1] = s.name end
   local all = "\n" .. table.concat(names, "\n") .. "\n"
   for _, word in ipairs({ "window's edge", "export modal", "table header", "row menu", "KPI", "Timeline",
-                          "Holdings", "AH table", "debug console", "export copy window", "test strip" }) do
+                          "Holdings", "Gold", "AH table", "debug console", "export copy window", "test strip" }) do
     assertTrue(all:find(word, 1, true) ~= nil, "no declared surface names " .. word)
   end
 end)

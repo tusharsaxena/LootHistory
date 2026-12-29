@@ -951,7 +951,12 @@ test("Layout tab: Money as and Numbers as write the element's format, the defaul
     local widgets = redrawn(function() TLP.SelectElement("change") end)
     assertEqual(findByLabel(widgets, "Numbers as"), nil, "money takes no number format")
     local dd = control(widgets, "Money as")
-    assertEqual(table.concat(dd.order, ","), "coins,gsc,gold,short")
+    assertEqual(table.concat(dd.order, ","), "coins,gold,short")
+    assertEqual(dd.list.coins .. "|" .. dd.list.gold .. "|" .. dd.list.short, "Coins (icons)|Gold only|Short gold")
+    -- LH-02: the element's examples draw coins too. red under: a description shown with its letters.
+    local add = TLP._rows("main", K.GOLD, "r2l")[1].tooltip
+    assertTrue(add:find("Per hr: " .. NS.Compat.CoinMarkup(783000), 1, true) ~= nil, add)
+    assertEqual(add:find("%d[gsc]%f[%W]"), nil, add)
     dd.callbacks.OnValueChanged(dd, nil, "gold")
     assertEqual(stored().GOLD.fmt.change.money, "gold")
     dd.callbacks.OnValueChanged(dd, nil, "coins")

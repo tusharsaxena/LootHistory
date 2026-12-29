@@ -1,8 +1,8 @@
 local _, NS = ...
 -- core/CompatFarm.lua — the farm session's client reads (#39, farm spec
 -- docs/superpowers/specs/2026-11-27-39-farm-mode-design.md §11.6): every source GUID of a loot slot,
--- the player's AFK flag, a quest's title, the instance the player is in (D37), the coin markup the
--- farm windows and the toasts draw money with (F7, CoinMarkup), and the logout-family hook
+-- the player's AFK flag, whether they rest, a quest's title, the instance the player is in (D37), the coin markup the
+-- whole addon draws money with (F7, LH-02: CoinMarkup, CoinIcon), and the logout-family hook
 -- installer. Its own file so
 -- core/Compat.lua and its split siblings stay under their layout-§1 re-check; the rules are
 -- core/Compat.lua's: globals read bare at call time, never captured at load; a secret is never
@@ -106,6 +106,15 @@ function Compat.IsPlayerAFK()
   return afk
 end
 
+--- IsResting() as a plain boolean: whether the player is in a rest area (LH#61, where no farm session
+--- starts by itself). false when the API is absent, raises or answers a secret.
+function Compat.IsResting()
+  if type(IsResting) ~= "function" then return false end
+  local ok, resting = pcall(IsResting)
+  if not ok or Compat.IsSecret(resting) then return false end
+  return resting and true or false
+end
+
 --- C_QuestLog.GetTitleForQuestID(questID) when it is a plain non-empty string, else nil (both
 --- clients carry it, per the kit's client lists).
 function Compat.QuestTitle(questID)
@@ -146,9 +155,15 @@ Compat.COIN_ICONS = {
 
 local COPPER_PER_GOLD, COPPER_PER_SILVER = 10000, 100
 
-local function coin(n, key, height)
-  return n .. "|T" .. Compat.COIN_ICONS[key] .. ":" .. height .. ":" .. height .. ":2:0|t"
+--- PURE. One coin alone as text: `part` is "g", "s" or "c", `height` the icon size in pixels (0, the
+--- default, follows the font). CoinMarkup draws every amount with it; a caller that writes its own
+--- number (a toast's whole or short gold) puts it after that number.
+function Compat.CoinIcon(part, height)
+  height = height or 0
+  return "|T" .. Compat.COIN_ICONS[part] .. ":" .. height .. ":" .. height .. ":2:0|t"
 end
+
+local function coin(n, key, height) return n .. Compat.CoinIcon(key, height) end
 
 -- A whole number with thousands grouped by commas ("1,240"), as FarmModel.Grouped groups.
 local function grouped(n)
@@ -172,13 +187,13 @@ local function subPart(n, v, key, height, zeros)
   return n
 end
 
---- PURE. `copper` as text with the client's gold, silver and copper coin icons, the farm windows'
---- and the toasts' money (F7): "763<g> 45<s>", the non-zero parts, silver and copper two digits
+--- PURE. `copper` as text with the client's gold, silver and copper coin icons, every amount this
+--- addon draws on screen or prints in chat (F7, LH-02): "763<g> 45<s>", the non-zero parts, silver and copper two digits
 --- after a larger part, "0<c>" for none, "-" before a negative amount. `opts` (optional):
 ---   zeros    every part below the largest one shows, zeros included ("14<g> 00<s> 00<c>").
 ---   height   the icon size in pixels; 0 (the default) sizes it to the font, so a large total
 ---            gets large coins.
---- A non-number or a secret is 0. Plain-text paths (chat, export) keep their letters and never
+--- A non-number or a secret is 0. Only the export files keep letters (NS.Export.Money) and never
 --- call this.
 function Compat.CoinMarkup(copper, opts)
   opts = opts or COIN_SPEC
@@ -214,4 +229,20 @@ function Compat.HookLogoutFamily(onIntent, onCancel)
   end
   if Compat.HookSecureMember(C_UI, "Reload", onCancel) then n = n + 1 end
   return n
+end
+
+--- The client's link type for addon chat links ("addon"), or nil when it cannot deliver a click on one (LH#61,
+--- as Ka0s WhatGroup reads it). The client registers a handler for `|Haddon:...|h` that raises
+--- EventRegistry's "SetItemRef" and treats the click as handled; a link with no EventRegistry to
+--- hear it on would be dead, so both are needed.
+function Compat.AddOnLinkType()
+  if LinkTypes and LinkTypes.AddOn and EventRegistry and EventRegistry.RegisterCallback then return LinkTypes.AddOn end
+  return nil
+end
+
+--- The alert sound LibKa0s-Toast-1.0 plays by default, for a start told with no notice on screen (LH#61).
+function Compat.PlayAlert()
+  local kit = SOUNDKIT
+  local id = kit and (kit.UI_EPICLOOT_TOAST or kit.RAID_WARNING)
+  if id then PlaySound(id, "Master") end
 end

@@ -2,7 +2,7 @@
 -- standard v2.133.0 options-ui-§24 and standalone-windows *Fading in and out*; FF-2 of
 -- Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, calls C1 to C5 and C8).
 --
--- The General > Window tab's three composed rows, their stored defaults and the fader's registration
+-- The General > Window tab's composed rows (the three fade rows and Tool window scale, LibKa0s#167), their stored defaults and the fader's registration
 -- with the profile, then the History window's fade through its own show, hide, toggle and visibility
 -- paths, and its master opacity as the resting alpha. The farm windows, the offer and the toast
 -- preset picker carry their own fade cases in their suites (test_farm_panel, test_farm_details,
@@ -13,6 +13,7 @@
 local T = _G.LH_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.upFirst(T.test), T.assertEqual, T.assertTrue, T.assertFalse
+local assertNil = T.assertNil
 
 local FS = dofile("tests/fade_support.lua")
 local W = FS.W
@@ -30,7 +31,7 @@ test("Window tab: General carries the library's three fade rows, in order, at th
   for _, row in ipairs(NS.Schema.Schema) do
     if row.page == "General" and row.group == "Window" then got[#got + 1] = row end
   end
-  assertEqual(#got, 3, "three rows")
+  assertEqual(#got, 4, "the three fade rows and Tool window scale")
   local want = {
     { "settings.windowFade.fade", "bool", "CheckBox", S.FADE, S.FADE_TIP },
     { "settings.windowFade.fadeIn", "number", "Slider", S.FADE_IN, S.FADE_IN_TIP },
@@ -46,6 +47,45 @@ test("Window tab: General carries the library's three fade rows, in order, at th
   for i = 2, 3 do
     assertEqual(got[i].min, 0); assertEqual(got[i].max, 1); assertEqual(got[i].step, 0.05)
   end
+end)
+
+test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1", function()
+  -- LibKa0s#167 (v1.148.0). red under: FadeRows without `toolScale`, a default the store does not hold, the
+  -- seconds format on a factor, or a fade source that does not answer the key.
+  local got = {}
+  for _, r in ipairs(NS.Schema.Schema) do
+    if r.page == "General" and r.group == "Window" then got[#got + 1] = r end
+  end
+  local row = got[4]
+  assertTrue(row ~= nil, "a fourth row")
+  assertEqual(row.path, "settings.windowFade.toolScale")
+  assertEqual(row.label, "Tool window scale")
+  assertEqual(row.type, "number"); assertEqual(row.widget, "Slider"); assertEqual(row.fmt, "%.2f")
+  assertEqual(row.default, 1); assertEqual(row.min, 0.5); assertEqual(row.max, 2); assertEqual(row.step, 0.05)
+  assertNil(row.disabledIf, "the fade switch does not gray it")
+  assertEqual(NS.defaults.profile.settings.windowFade.toolScale, 1)
+  assertEqual(NS.db.profile.settings.windowFade.toolScale, 1); assertEqual(W.ToolScale(OWNER), 1)
+  NS.Schema:Set("settings.windowFade.toolScale", 1.5)
+  local scale = W.ToolScale(OWNER)
+  NS.Schema:Set("settings.windowFade.toolScale", 1)
+  assertEqual(scale, 1.5, "the library reads the stored value")
+end)
+
+test("window tab: a new Tool window scale reaches the open debug console at once", function()
+  -- red under: the row's onChange replaced by one that never calls W.RefreshToolScale.
+  NS.DebugLog:Show()
+  local frame = NS.DebugLog._frameForTest
+  assertTrue(frame ~= nil and frame:IsShown(), "the console is open")
+  local got = {}
+  local set, get = rawget(frame, "SetScale"), rawget(frame, "GetScale")
+  frame.SetScale = function(_, s) got[#got + 1] = s end
+  frame.GetScale = function() return got[#got] or 1 end
+  NS.Schema:Set("settings.windowFade.toolScale", 1.5)
+  NS.Schema:Set("settings.windowFade.toolScale", 1)
+  frame.SetScale, frame.GetScale = set, get
+  NS.DebugLog:Hide()
+  assertEqual(#got, 2, "resized at each write, while open")
+  assertEqual(got[1], 1.5); assertEqual(got[2], 1)
 end)
 
 test("Window tab: the defaults are on, 0.2 s and 0.2 s, declared once in defaults/Profile.lua", function()

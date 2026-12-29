@@ -355,7 +355,7 @@ TEE._pickGlyph = pickGlyph   -- tests only
 
 -- ── the element editor ───────────────────────────────────────────────────────────────────────
 
-local MONEY_TEXT = { coins = "Coins (icons)", gsc = "12g 34s 56c", gold = "Gold only (1,234g)", short = "Short (1.2k g)" }
+local MONEY_TEXT = { coins = "Coins (icons)", gold = "Gold only", short = "Short gold" }
 local NUMBER_TEXT = { full = "Full (1,204,000)", short = "Short (1.2M)" }
 local TOKEN_LINE = { value = "where the element's value goes", diff = "the item levels gained over what you wear" }
 

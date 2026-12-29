@@ -1,5 +1,5 @@
 == rich ==
-y=-3203.000
+y=-3370.000
 header bound shown pt=TOPLEFT>content.TOPLEFT(8.000,-1808.000) text="Loot By Bound Type"/1.000,0.820,0.000,1.000
 header char shown pt=TOPLEFT>content.TOPLEFT(8.000,-130.000) text="Loot By Character"/1.000,0.820,0.000,1.000
 header charBound shown pt=TOPLEFT>content.TOPLEFT(8.000,-1953.000) text="Loot By Character × Bound Type"/1.000,0.820,0.000,1.000
@@ -7,10 +7,11 @@ header charBySource shown pt=TOPLEFT>content.TOPLEFT(8.000,-531.000) text="Loot 
 header charQuality shown pt=TOPLEFT>content.TOPLEFT(8.000,-1331.000) text="Loot By Character × Quality"/1.000,0.820,0.000,1.000
 header charType shown pt=TOPLEFT>content.TOPLEFT(8.000,-1669.000) text="Loot By Character × Item Type"/1.000,0.820,0.000,1.000
 header charValueSource shown pt=TOPLEFT>content.TOPLEFT(8.000,-996.000) text="Value By Character × Source"/1.000,0.820,0.000,1.000
-header currencyChar shown pt=TOPLEFT>content.TOPLEFT(8.000,-3003.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000
-header currencyCollected shown pt=TOPLEFT>content.TOPLEFT(8.000,-2773.000) text="Currency Collected"/1.000,0.820,0.000,1.000
-header currencySrc shown pt=TOPLEFT>content.TOPLEFT(8.000,-2880.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000
-header currencyTime shown pt=TOPLEFT>content.TOPLEFT(8.000,-3107.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000
+header currencyChar shown pt=TOPLEFT>content.TOPLEFT(8.000,-3170.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000
+header currencyCollected shown pt=TOPLEFT>content.TOPLEFT(8.000,-2940.000) text="Currency Collected"/1.000,0.820,0.000,1.000
+header currencySrc shown pt=TOPLEFT>content.TOPLEFT(8.000,-3047.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000
+header currencyTime shown pt=TOPLEFT>content.TOPLEFT(8.000,-3274.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000
+header heat shown pt=TOPLEFT>content.TOPLEFT(8.000,-2455.000) text="When you loot"/1.000,0.820,0.000,1.000
 header hour shown pt=TOPLEFT>content.TOPLEFT(8.000,-2268.000) text="Loot By Hour Of Day"/1.000,0.820,0.000,1.000
 header itype shown pt=TOPLEFT>content.TOPLEFT(8.000,-1470.000) text="Loot By Item Type"/1.000,0.820,0.000,1.000
 header quality shown pt=TOPLEFT>content.TOPLEFT(8.000,-1151.000) text="Loot By Quality"/1.000,0.820,0.000,1.000
@@ -20,13 +21,13 @@ header vsource shown pt=TOPLEFT>content.TOPLEFT(8.000,-686.000) text="Value By S
 header vtime shown pt=TOPLEFT>content.TOPLEFT(8.000,-2172.000) text="Value Over Time (Per Day)"/1.000,0.820,0.000,1.000
 header weekday shown pt=TOPLEFT>content.TOPLEFT(8.000,-2364.000) text="Loot By Weekday"/1.000,0.820,0.000,1.000
 frame lootDivider shown pt=TOPRIGHT>content.TOPRIGHT(-8.000,-100.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="LOOT"/1.000,0.820,0.000,1.000
-frame currencyDivider shown pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2743.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
+frame currencyDivider shown pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2910.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
 frame dayStrip shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame valueStrip shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame hourStrip shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(0.000,-2.000) w=764.000 h=1.000 ct=0.450,0.450,0.500,0.800
-frame zonePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-2655.000) w=376.000 h=72.000 ct=-
-frame itemPanel shown pt=TOPLEFT>content.TOPLEFT(396.000,-2455.000) w=376.000 h=184.000 ct=-
-frame itemValuePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-2455.000) w=376.000 h=184.000 ct=-
+frame zonePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-2822.000) w=376.000 h=72.000 ct=-
+frame itemPanel shown pt=TOPLEFT>content.TOPLEFT(396.000,-2622.000) w=376.000 h=184.000 ct=-
+frame itemValuePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-2622.000) w=376.000 h=184.000 ct=-
 frame currencyStrip shown pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 emptyText hidden pt=-
 pool bound active=5 free=0
@@ -165,36 +166,36 @@ pool chtypeleg active=7 free=0
   chtypeleg#6 shown pt=TOPLEFT>content.TOPLEFT(122.000,-1776.000) w=120.000 h=10.000 ct=0.420,0.380,0.820,0.950 _tip="Armor" fs="Armor"/0.800,0.800,0.820,1.000
   chtypeleg#7 shown pt=TOPLEFT>content.TOPLEFT(242.000,-1776.000) w=120.000 h=10.000 ct=0.720,0.420,0.860,0.950 _tip="Miscellaneous" fs="Miscellaneous"/0.800,0.800,0.820,1.000
 pool chvsource active=3 free=0
-  chvsource#1 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Gamma:  74g 4s" label="Gamma"/1.000,1.000,1.000,1.000 value="74g 4s"/0.800,0.800,0.820,1.000
-    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=96.600 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 12g 95s 70c"
-    seg2 pt=LEFT>frame.LEFT(96.600,0.000) w=110.400 h=12.000 ct=0.680,0.270,0.260,0.950 info="Kill: 14g 80s 80c"
-    seg3 pt=LEFT>frame.LEFT(207.000,0.000) w=63.480 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 8g 51s 46c"
-    seg4 pt=LEFT>frame.LEFT(270.480,0.000) w=71.760 h=12.000 ct=0.760,0.340,0.670,0.950 info="Auction House: 9g 62s 52c"
-    seg5 pt=LEFT>frame.LEFT(342.240,0.000) w=80.040 h=12.000 ct=0.610,0.350,0.000,0.950 info="Vendor: 10g 73s 58c"
-    seg6 pt=LEFT>frame.LEFT(422.280,0.000) w=38.640 h=12.000 ct=0.250,0.400,0.740,0.950 info="Bonus Roll: 5g 18s 28c"
-    seg7 pt=LEFT>frame.LEFT(460.920,0.000) w=46.920 h=12.000 ct=0.650,0.510,0.000,0.950 info="Quest: 6g 29s 34c"
-    seg8 pt=LEFT>frame.LEFT(507.840,0.000) w=30.360 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 4g 7s 22c"
-    seg9 pt=LEFT>frame.LEFT(538.200,0.000) w=13.800 h=12.000 ct=0.830,0.370,0.000,0.950 info="Container: 1g 85s 10c"
-  chvsource#2 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Beta:  49g 11s 32c" label="Beta"/0.250,0.780,0.920,1.000 value="49g 11s 32c"/0.800,0.800,0.820,1.000
-    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=62.560 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 8g 39s 12c"
-    seg2 pt=LEFT>frame.LEFT(62.560,0.000) w=69.920 h=12.000 ct=0.680,0.270,0.260,0.950 info="Kill: 9g 37s 84c"
-    seg3 pt=LEFT>frame.LEFT(132.480,0.000) w=40.480 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 5g 42s 96c"
-    seg4 pt=LEFT>frame.LEFT(172.960,0.000) w=46.000 h=12.000 ct=0.760,0.340,0.670,0.950 info="Auction House: 6g 17s"
-    seg5 pt=LEFT>frame.LEFT(218.960,0.000) w=57.040 h=12.000 ct=0.000,0.520,0.360,0.950 info="Craft: 7g 65s 8c"
-    seg6 pt=LEFT>frame.LEFT(276.000,0.000) w=23.920 h=12.000 ct=0.250,0.400,0.740,0.950 info="Bonus Roll: 3g 20s 84c"
-    seg7 pt=LEFT>frame.LEFT(299.920,0.000) w=18.400 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 2g 46s 80c"
-    seg8 pt=LEFT>frame.LEFT(318.320,0.000) w=34.960 h=12.000 ct=0.000,0.640,0.630,0.950 info="Trade: 4g 68s 92c"
-    seg9 pt=LEFT>frame.LEFT(353.280,0.000) w=12.880 h=12.000 ct=0.530,0.310,0.650,0.950 info="Mythic+: 1g 72s 76c"
-  chvsource#3 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Alpha:  24g 80s 34c" label="Alpha"/0.780,0.610,0.430,1.000 value="24g 80s 34c"/0.800,0.800,0.820,1.000
-    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=30.360 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 4g 7s 22c"
-    seg2 pt=LEFT>frame.LEFT(30.360,0.000) w=19.320 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 2g 59s 14c"
-    seg3 pt=LEFT>frame.LEFT(49.680,0.000) w=24.840 h=12.000 ct=0.610,0.350,0.000,0.950 info="Vendor: 3g 33s 18c"
-    seg4 pt=LEFT>frame.LEFT(74.520,0.000) w=27.600 h=12.000 ct=0.000,0.520,0.360,0.950 info="Craft: 3g 70s 20c"
-    seg5 pt=LEFT>frame.LEFT(102.120,0.000) w=13.800 h=12.000 ct=0.650,0.510,0.000,0.950 info="Quest: 1g 85s 10c"
-    seg6 pt=LEFT>frame.LEFT(115.920,0.000) w=8.280 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 1g 11s 6c"
-    seg7 pt=LEFT>frame.LEFT(124.200,0.000) w=38.640 h=12.000 ct=0.830,0.370,0.000,0.950 info="Container: 5g 18s 28c"
-    seg8 pt=LEFT>frame.LEFT(162.840,0.000) w=16.560 h=12.000 ct=0.000,0.640,0.630,0.950 info="Trade: 2g 22s 12c"
-    seg9 pt=LEFT>frame.LEFT(179.400,0.000) w=5.520 h=12.000 ct=0.530,0.310,0.650,0.950 info="Mythic+: 74s 4c"
+  chvsource#1 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Gamma:  74|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t" label="Gamma"/1.000,1.000,1.000,1.000 value="74|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=96.600 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 12|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 95|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 70|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg2 pt=LEFT>frame.LEFT(96.600,0.000) w=110.400 h=12.000 ct=0.680,0.270,0.260,0.950 info="Kill: 14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg3 pt=LEFT>frame.LEFT(207.000,0.000) w=63.480 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 51|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 46|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg4 pt=LEFT>frame.LEFT(270.480,0.000) w=71.760 h=12.000 ct=0.760,0.340,0.670,0.950 info="Auction House: 9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 62|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg5 pt=LEFT>frame.LEFT(342.240,0.000) w=80.040 h=12.000 ct=0.610,0.350,0.000,0.950 info="Vendor: 10|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 73|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 58|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg6 pt=LEFT>frame.LEFT(422.280,0.000) w=38.640 h=12.000 ct=0.250,0.400,0.740,0.950 info="Bonus Roll: 5|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg7 pt=LEFT>frame.LEFT(460.920,0.000) w=46.920 h=12.000 ct=0.650,0.510,0.000,0.950 info="Quest: 6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 29|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 34|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg8 pt=LEFT>frame.LEFT(507.840,0.000) w=30.360 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 4|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 07|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 22|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg9 pt=LEFT>frame.LEFT(538.200,0.000) w=13.800 h=12.000 ct=0.830,0.370,0.000,0.950 info="Container: 1|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 85|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 10|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+  chvsource#2 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Beta:  49|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 11|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 32|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Beta"/0.250,0.780,0.920,1.000 value="49|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 11|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 32|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=62.560 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 39|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 12|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg2 pt=LEFT>frame.LEFT(62.560,0.000) w=69.920 h=12.000 ct=0.680,0.270,0.260,0.950 info="Kill: 9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 37|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 84|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg3 pt=LEFT>frame.LEFT(132.480,0.000) w=40.480 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 5|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 42|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 96|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg4 pt=LEFT>frame.LEFT(172.960,0.000) w=46.000 h=12.000 ct=0.760,0.340,0.670,0.950 info="Auction House: 6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 17|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t"
+    seg5 pt=LEFT>frame.LEFT(218.960,0.000) w=57.040 h=12.000 ct=0.000,0.520,0.360,0.950 info="Craft: 7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 65|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 08|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg6 pt=LEFT>frame.LEFT(276.000,0.000) w=23.920 h=12.000 ct=0.250,0.400,0.740,0.950 info="Bonus Roll: 3|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 20|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 84|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg7 pt=LEFT>frame.LEFT(299.920,0.000) w=18.400 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 46|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg8 pt=LEFT>frame.LEFT(318.320,0.000) w=34.960 h=12.000 ct=0.000,0.640,0.630,0.950 info="Trade: 4|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 68|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 92|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg9 pt=LEFT>frame.LEFT(353.280,0.000) w=12.880 h=12.000 ct=0.530,0.310,0.650,0.950 info="Mythic+: 1|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 72|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 76|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+  chvsource#3 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Alpha:  24|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 34|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Alpha"/0.780,0.610,0.430,1.000 value="24|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 34|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+    seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=30.360 h=12.000 ct=0.520,0.440,0.900,0.950 info="Disenchant: 4|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 07|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 22|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg2 pt=LEFT>frame.LEFT(30.360,0.000) w=19.320 h=12.000 ct=0.000,0.560,0.880,0.950 info="Mail: 2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 59|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 14|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg3 pt=LEFT>frame.LEFT(49.680,0.000) w=24.840 h=12.000 ct=0.610,0.350,0.000,0.950 info="Vendor: 3|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 33|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg4 pt=LEFT>frame.LEFT(74.520,0.000) w=27.600 h=12.000 ct=0.000,0.520,0.360,0.950 info="Craft: 3|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 70|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 20|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg5 pt=LEFT>frame.LEFT(102.120,0.000) w=13.800 h=12.000 ct=0.650,0.510,0.000,0.950 info="Quest: 1|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 85|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 10|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg6 pt=LEFT>frame.LEFT(115.920,0.000) w=8.280 h=12.000 ct=0.200,0.620,0.230,0.950 info="Roll: 1|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 11|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 06|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg7 pt=LEFT>frame.LEFT(124.200,0.000) w=38.640 h=12.000 ct=0.830,0.370,0.000,0.950 info="Container: 5|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg8 pt=LEFT>frame.LEFT(162.840,0.000) w=16.560 h=12.000 ct=0.000,0.640,0.630,0.950 info="Trade: 2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 22|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 12|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
+    seg9 pt=LEFT>frame.LEFT(179.400,0.000) w=5.520 h=12.000 ct=0.530,0.310,0.650,0.950 info="Mythic+: 74|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"
 pool chvsourceleg active=12 free=0
   chvsourceleg#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-1087.000) w=120.000 h=10.000 ct=0.520,0.440,0.900,0.950 _tip="Disenchant" fs="Disenchant"/0.800,0.800,0.820,1.000
   chvsourceleg#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-1087.000) w=120.000 h=10.000 ct=0.680,0.270,0.260,0.950 _tip="Kill" fs="Kill"/0.800,0.800,0.820,1.000
@@ -218,17 +219,17 @@ pool curchar active=2 free=0
     seg2 pt=LEFT>frame.LEFT(138.000,0.000) w=220.800 h=12.000 ct=0.950,0.550,0.150,0.950 info="Coin 1: 40"
     seg3 pt=LEFT>frame.LEFT(358.800,0.000) w=82.800 h=12.000 ct=0.880,0.820,0.220,0.950 info="Coin 0: 15"
 pool curcharlegend active=3 free=0
-  curcharlegend#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-3075.000) w=120.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Coin 2" fs="Coin 2"/0.800,0.800,0.820,1.000
-  curcharlegend#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-3075.000) w=120.000 h=10.000 ct=0.950,0.550,0.150,0.950 _tip="Coin 1" fs="Coin 1"/0.800,0.800,0.820,1.000
-  curcharlegend#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-3075.000) w=120.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Coin 0" fs="Coin 0"/0.800,0.800,0.820,1.000
+  curcharlegend#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-3242.000) w=120.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Coin 2" fs="Coin 2"/0.800,0.800,0.820,1.000
+  curcharlegend#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-3242.000) w=120.000 h=10.000 ct=0.950,0.550,0.150,0.950 _tip="Coin 1" fs="Coin 1"/0.800,0.800,0.820,1.000
+  curcharlegend#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-3242.000) w=120.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Coin 0" fs="Coin 0"/0.800,0.800,0.820,1.000
 pool curcollected active=3 free=0
   curcollected#1 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.900,0.250,0.250,0.950 _tip="Coin 2:  75" label="Coin 2"/0.900,0.250,0.250,1.000 value="75"/0.800,0.800,0.820,1.000
   curcollected#2 shown pt=LEFT>self.LEFT(0.000,0.000) w=441.600 h=12.000 ct=0.950,0.550,0.150,0.950 _tip="Coin 1:  60" label="Coin 1"/0.950,0.550,0.150,1.000 value="60"/0.800,0.800,0.820,1.000
   curcollected#3 shown pt=LEFT>self.LEFT(0.000,0.000) w=331.200 h=12.000 ct=0.880,0.820,0.220,0.950 _tip="Coin 0:  45" label="Coin 0"/0.880,0.820,0.220,1.000 value="45"/0.800,0.800,0.820,1.000
 pool curcollectedleg active=3 free=0
-  curcollectedleg#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-2848.000) w=120.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Coin 2:  75" fs="Coin 2"/0.800,0.800,0.820,1.000
-  curcollectedleg#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-2848.000) w=120.000 h=10.000 ct=0.950,0.550,0.150,0.950 _tip="Coin 1:  60" fs="Coin 1"/0.800,0.800,0.820,1.000
-  curcollectedleg#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-2848.000) w=120.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Coin 0:  45" fs="Coin 0"/0.800,0.800,0.820,1.000
+  curcollectedleg#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-3015.000) w=120.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Coin 2:  75" fs="Coin 2"/0.800,0.800,0.820,1.000
+  curcollectedleg#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-3015.000) w=120.000 h=10.000 ct=0.950,0.550,0.150,0.950 _tip="Coin 1:  60" fs="Coin 1"/0.800,0.800,0.820,1.000
+  curcollectedleg#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-3015.000) w=120.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Coin 0:  45" fs="Coin 0"/0.800,0.800,0.820,1.000
 pool curday active=9 free=0
   curday#1 shown pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(6.000,0.000) w=36.000 h=44.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-13:  60" axis="9/13"/0.700,0.700,0.720,1.000
   curday#2 shown pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(54.000,0.000) w=36.000 h=22.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-14:  30" axis="9/14"/0.700,0.700,0.720,1.000
@@ -240,10 +241,10 @@ pool curday active=9 free=0
   curday#8 shown pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(342.000,0.000) w=36.000 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-20:  0" axis="9/20"/0.700,0.700,0.720,1.000
   curday#9 shown pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(390.000,0.000) w=36.000 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-21:  0" axis="9/21"/0.700,0.700,0.720,1.000
 pool curlegend active=4 free=0
-  curlegend#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-2971.000) w=120.000 h=10.000 ct=0.680,0.270,0.260,0.950 _tip="Kill" fs="Kill"/0.800,0.800,0.820,1.000
-  curlegend#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-2971.000) w=120.000 h=10.000 ct=0.200,0.620,0.230,0.950 _tip="Roll" fs="Roll"/0.800,0.800,0.820,1.000
-  curlegend#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-2971.000) w=120.000 h=10.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+" fs="Mythic+"/0.800,0.800,0.820,1.000
-  curlegend#4 shown pt=TOPLEFT>content.TOPLEFT(482.000,-2971.000) w=120.000 h=10.000 ct=0.830,0.370,0.000,0.950 _tip="Container" fs="Container"/0.800,0.800,0.820,1.000
+  curlegend#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-3138.000) w=120.000 h=10.000 ct=0.680,0.270,0.260,0.950 _tip="Kill" fs="Kill"/0.800,0.800,0.820,1.000
+  curlegend#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-3138.000) w=120.000 h=10.000 ct=0.200,0.620,0.230,0.950 _tip="Roll" fs="Roll"/0.800,0.800,0.820,1.000
+  curlegend#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-3138.000) w=120.000 h=10.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+" fs="Mythic+"/0.800,0.800,0.820,1.000
+  curlegend#4 shown pt=TOPLEFT>content.TOPLEFT(482.000,-3138.000) w=120.000 h=10.000 ct=0.830,0.370,0.000,0.950 _tip="Container" fs="Container"/0.800,0.800,0.820,1.000
 pool cursrc active=3 free=0
   cursrc#1 shown pt=LEFT>114.000.0(nil,nil) w=552.000 h=12.000 ct=1.000,1.000,1.000,0.060 _tip="Coin 2:  75" label="Coin 2"/0.900,0.900,0.900,1.000 value="75"/0.800,0.800,0.820,1.000
     seg1 pt=LEFT>frame.LEFT(0.000,0.000) w=294.400 h=12.000 ct=0.680,0.270,0.260,0.950 info="Kill: 40"
@@ -266,6 +267,199 @@ pool day active=9 free=0
   day#7 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(294.000,0.000) w=36.000 h=25.143 ct=0.400,0.600,0.950,0.900 _tip="2020-09-19:  4" axis="9/19"/0.700,0.700,0.720,1.000
   day#8 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(342.000,0.000) w=36.000 h=25.143 ct=0.400,0.600,0.950,0.900 _tip="2020-09-20:  4" axis="9/20"/0.700,0.700,0.720,1.000
   day#9 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(390.000,0.000) w=36.000 h=25.143 ct=0.400,0.600,0.950,0.900 _tip="2020-09-21:  4" axis="9/21"/0.700,0.700,0.720,1.000
+pool heat active=168 free=0
+  heat#1 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 00:00 to 00:59|Gains: 0"
+  heat#2 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 01:00 to 01:59|Gains: 0"
+  heat#3 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 02:00 to 02:59|Gains: 0"
+  heat#4 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 03:00 to 03:59|Gains: 0"
+  heat#5 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 04:00 to 04:59|Gains: 0"
+  heat#6 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 05:00 to 05:59|Gains: 0"
+  heat#7 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 06:00 to 06:59|Gains: 0"
+  heat#8 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 07:00 to 07:59|Gains: 0"
+  heat#9 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 08:00 to 08:59|Gains: 0"
+  heat#10 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 09:00 to 09:59|Gains: 0"
+  heat#11 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 10:00 to 10:59|Gains: 0"
+  heat#12 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 11:00 to 11:59|Gains: 0"
+  heat#13 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 12:00 to 12:59|Gains: 0"
+  heat#14 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 13:00 to 13:59|Gains: 0"
+  heat#15 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 14:00 to 14:59|Gains: 0"
+  heat#16 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 15:00 to 15:59|Gains: 0"
+  heat#17 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 16:00 to 16:59|Gains: 0"
+  heat#18 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 17:00 to 17:59|Gains: 0"
+  heat#19 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 18:00 to 18:59|Gains: 0"
+  heat#20 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 19:00 to 19:59|Gains: 0"
+  heat#21 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 20:00 to 20:59|Gains: 0"
+  heat#22 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 21:00 to 21:59|Gains: 0"
+  heat#23 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 22:00 to 22:59|Gains: 0"
+  heat#24 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2473.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 23:00 to 23:59|Gains: 0"
+  heat#25 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 00:00 to 00:59|Gains: 0"
+  heat#26 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 01:00 to 01:59|Gains: 0"
+  heat#27 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 02:00 to 02:59|Gains: 0"
+  heat#28 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 03:00 to 03:59|Gains: 0"
+  heat#29 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 04:00 to 04:59|Gains: 0"
+  heat#30 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 05:00 to 05:59|Gains: 0"
+  heat#31 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 06:00 to 06:59|Gains: 0"
+  heat#32 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2490.000) w=28.000 h=15.000 ct=0.900,0.250,0.250,0.950 _tip="Tuesday 07:00 to 07:59|Gains: 4"
+  heat#33 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 08:00 to 08:59|Gains: 0"
+  heat#34 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 09:00 to 09:59|Gains: 0"
+  heat#35 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 10:00 to 10:59|Gains: 0"
+  heat#36 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 11:00 to 11:59|Gains: 0"
+  heat#37 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 12:00 to 12:59|Gains: 0"
+  heat#38 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2490.000) w=28.000 h=15.000 ct=0.890,0.535,0.235,0.950 _tip="Tuesday 13:00 to 13:59|Gains: 3"
+  heat#39 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 14:00 to 14:59|Gains: 0"
+  heat#40 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 15:00 to 15:59|Gains: 0"
+  heat#41 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 16:00 to 16:59|Gains: 0"
+  heat#42 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 17:00 to 17:59|Gains: 0"
+  heat#43 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 18:00 to 18:59|Gains: 0"
+  heat#44 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 19:00 to 19:59|Gains: 0"
+  heat#45 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 20:00 to 20:59|Gains: 0"
+  heat#46 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 21:00 to 21:59|Gains: 0"
+  heat#47 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 22:00 to 22:59|Gains: 0"
+  heat#48 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2490.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 23:00 to 23:59|Gains: 0"
+  heat#49 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 00:00 to 00:59|Gains: 0"
+  heat#50 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 01:00 to 01:59|Gains: 0"
+  heat#51 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 02:00 to 02:59|Gains: 0"
+  heat#52 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 03:00 to 03:59|Gains: 0"
+  heat#53 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 04:00 to 04:59|Gains: 0"
+  heat#54 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 05:00 to 05:59|Gains: 0"
+  heat#55 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 06:00 to 06:59|Gains: 0"
+  heat#56 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 07:00 to 07:59|Gains: 0"
+  heat#57 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 08:00 to 08:59|Gains: 0"
+  heat#58 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 09:00 to 09:59|Gains: 0"
+  heat#59 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 10:00 to 10:59|Gains: 0"
+  heat#60 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 11:00 to 11:59|Gains: 0"
+  heat#61 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 12:00 to 12:59|Gains: 0"
+  heat#62 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 13:00 to 13:59|Gains: 0"
+  heat#63 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 14:00 to 14:59|Gains: 0"
+  heat#64 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 15:00 to 15:59|Gains: 0"
+  heat#65 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 16:00 to 16:59|Gains: 0"
+  heat#66 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 17:00 to 17:59|Gains: 0"
+  heat#67 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 18:00 to 18:59|Gains: 0"
+  heat#68 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 19:00 to 19:59|Gains: 0"
+  heat#69 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 20:00 to 20:59|Gains: 0"
+  heat#70 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 21:00 to 21:59|Gains: 0"
+  heat#71 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 22:00 to 22:59|Gains: 0"
+  heat#72 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2507.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 23:00 to 23:59|Gains: 0"
+  heat#73 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 00:00 to 00:59|Gains: 0"
+  heat#74 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 01:00 to 01:59|Gains: 0"
+  heat#75 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 02:00 to 02:59|Gains: 0"
+  heat#76 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 03:00 to 03:59|Gains: 0"
+  heat#77 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 04:00 to 04:59|Gains: 0"
+  heat#78 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 05:00 to 05:59|Gains: 0"
+  heat#79 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 06:00 to 06:59|Gains: 0"
+  heat#80 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 07:00 to 07:59|Gains: 0"
+  heat#81 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 08:00 to 08:59|Gains: 0"
+  heat#82 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 09:00 to 09:59|Gains: 0"
+  heat#83 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 10:00 to 10:59|Gains: 0"
+  heat#84 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 11:00 to 11:59|Gains: 0"
+  heat#85 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 12:00 to 12:59|Gains: 0"
+  heat#86 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 13:00 to 13:59|Gains: 0"
+  heat#87 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 14:00 to 14:59|Gains: 0"
+  heat#88 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 15:00 to 15:59|Gains: 0"
+  heat#89 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 16:00 to 16:59|Gains: 0"
+  heat#90 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 17:00 to 17:59|Gains: 0"
+  heat#91 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 18:00 to 18:59|Gains: 0"
+  heat#92 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 19:00 to 19:59|Gains: 0"
+  heat#93 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 20:00 to 20:59|Gains: 0"
+  heat#94 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 21:00 to 21:59|Gains: 0"
+  heat#95 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 22:00 to 22:59|Gains: 0"
+  heat#96 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2524.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 23:00 to 23:59|Gains: 0"
+  heat#97 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 00:00 to 00:59|Gains: 0"
+  heat#98 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 01:00 to 01:59|Gains: 0"
+  heat#99 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 02:00 to 02:59|Gains: 0"
+  heat#100 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 03:00 to 03:59|Gains: 0"
+  heat#101 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 04:00 to 04:59|Gains: 0"
+  heat#102 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 05:00 to 05:59|Gains: 0"
+  heat#103 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 06:00 to 06:59|Gains: 0"
+  heat#104 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 07:00 to 07:59|Gains: 0"
+  heat#105 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 08:00 to 08:59|Gains: 0"
+  heat#106 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 09:00 to 09:59|Gains: 0"
+  heat#107 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 10:00 to 10:59|Gains: 0"
+  heat#108 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 11:00 to 11:59|Gains: 0"
+  heat#109 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 12:00 to 12:59|Gains: 0"
+  heat#110 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2541.000) w=28.000 h=15.000 ct=0.900,0.250,0.250,0.950 _tip="Friday 13:00 to 13:59|Gains: 4"
+  heat#111 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 14:00 to 14:59|Gains: 0"
+  heat#112 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 15:00 to 15:59|Gains: 0"
+  heat#113 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 16:00 to 16:59|Gains: 0"
+  heat#114 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 17:00 to 17:59|Gains: 0"
+  heat#115 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 18:00 to 18:59|Gains: 0"
+  heat#116 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 19:00 to 19:59|Gains: 0"
+  heat#117 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 20:00 to 20:59|Gains: 0"
+  heat#118 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 21:00 to 21:59|Gains: 0"
+  heat#119 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 22:00 to 22:59|Gains: 0"
+  heat#120 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2541.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 23:00 to 23:59|Gains: 0"
+  heat#121 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 00:00 to 00:59|Gains: 0"
+  heat#122 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 01:00 to 01:59|Gains: 0"
+  heat#123 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 02:00 to 02:59|Gains: 0"
+  heat#124 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 03:00 to 03:59|Gains: 0"
+  heat#125 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 04:00 to 04:59|Gains: 0"
+  heat#126 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 05:00 to 05:59|Gains: 0"
+  heat#127 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 06:00 to 06:59|Gains: 0"
+  heat#128 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 07:00 to 07:59|Gains: 0"
+  heat#129 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 08:00 to 08:59|Gains: 0"
+  heat#130 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 09:00 to 09:59|Gains: 0"
+  heat#131 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 10:00 to 10:59|Gains: 0"
+  heat#132 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 11:00 to 11:59|Gains: 0"
+  heat#133 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 12:00 to 12:59|Gains: 0"
+  heat#134 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 13:00 to 13:59|Gains: 0"
+  heat#135 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 14:00 to 14:59|Gains: 0"
+  heat#136 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 15:00 to 15:59|Gains: 0"
+  heat#137 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 16:00 to 16:59|Gains: 0"
+  heat#138 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 17:00 to 17:59|Gains: 0"
+  heat#139 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 18:00 to 18:59|Gains: 0"
+  heat#140 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 19:00 to 19:59|Gains: 0"
+  heat#141 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 20:00 to 20:59|Gains: 0"
+  heat#142 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 21:00 to 21:59|Gains: 0"
+  heat#143 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 22:00 to 22:59|Gains: 0"
+  heat#144 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2558.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 23:00 to 23:59|Gains: 0"
+  heat#145 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2575.000) w=28.000 h=15.000 ct=0.880,0.820,0.220,0.950 _tip="Sunday 00:00 to 00:59|Gains: 2"
+  heat#146 shown pt=TOPLEFT>content.TOPLEFT(72.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 01:00 to 01:59|Gains: 0"
+  heat#147 shown pt=TOPLEFT>content.TOPLEFT(102.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 02:00 to 02:59|Gains: 0"
+  heat#148 shown pt=TOPLEFT>content.TOPLEFT(132.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 03:00 to 03:59|Gains: 0"
+  heat#149 shown pt=TOPLEFT>content.TOPLEFT(162.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 04:00 to 04:59|Gains: 0"
+  heat#150 shown pt=TOPLEFT>content.TOPLEFT(192.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 05:00 to 05:59|Gains: 0"
+  heat#151 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 06:00 to 06:59|Gains: 0"
+  heat#152 shown pt=TOPLEFT>content.TOPLEFT(252.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 07:00 to 07:59|Gains: 0"
+  heat#153 shown pt=TOPLEFT>content.TOPLEFT(282.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 08:00 to 08:59|Gains: 0"
+  heat#154 shown pt=TOPLEFT>content.TOPLEFT(312.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 09:00 to 09:59|Gains: 0"
+  heat#155 shown pt=TOPLEFT>content.TOPLEFT(342.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 10:00 to 10:59|Gains: 0"
+  heat#156 shown pt=TOPLEFT>content.TOPLEFT(372.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 11:00 to 11:59|Gains: 0"
+  heat#157 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 12:00 to 12:59|Gains: 0"
+  heat#158 shown pt=TOPLEFT>content.TOPLEFT(432.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 13:00 to 13:59|Gains: 0"
+  heat#159 shown pt=TOPLEFT>content.TOPLEFT(462.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 14:00 to 14:59|Gains: 0"
+  heat#160 shown pt=TOPLEFT>content.TOPLEFT(492.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 15:00 to 15:59|Gains: 0"
+  heat#161 shown pt=TOPLEFT>content.TOPLEFT(522.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 16:00 to 16:59|Gains: 0"
+  heat#162 shown pt=TOPLEFT>content.TOPLEFT(552.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 17:00 to 17:59|Gains: 0"
+  heat#163 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 18:00 to 18:59|Gains: 0"
+  heat#164 shown pt=TOPLEFT>content.TOPLEFT(612.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 19:00 to 19:59|Gains: 0"
+  heat#165 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 20:00 to 20:59|Gains: 0"
+  heat#166 shown pt=TOPLEFT>content.TOPLEFT(672.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 21:00 to 21:59|Gains: 0"
+  heat#167 shown pt=TOPLEFT>content.TOPLEFT(702.000,-2575.000) w=28.000 h=15.000 ct=0.615,0.785,0.300,0.950 _tip="Sunday 22:00 to 22:59|Gains: 1"
+  heat#168 shown pt=TOPLEFT>content.TOPLEFT(732.000,-2575.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 23:00 to 23:59|Gains: 0"
+pool heatLabels active=13 free=0
+  heatLabels#1 shown pt=TOPLEFT>content.TOPLEFT(520.000,-2455.000) w=60.000 h=14.000 ct=- _tip="Green hours have the fewest gains, red ones the most." text="Fewer"/0.700,0.700,0.720,1.000
+  heatLabels#2 shown pt=TOPLEFT>content.TOPLEFT(718.000,-2455.000) w=54.000 h=14.000 ct=- _tip="Green hours have the fewest gains, red ones the most." text="More"/0.700,0.700,0.720,1.000
+  heatLabels#3 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2473.000) w=30.000 h=15.000 ct=- _tip="function" text="Mon"/0.700,0.700,0.720,1.000
+  heatLabels#4 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2490.000) w=30.000 h=15.000 ct=- _tip="function" text="Tue"/0.700,0.700,0.720,1.000
+  heatLabels#5 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2507.000) w=30.000 h=15.000 ct=- _tip="function" text="Wed"/0.700,0.700,0.720,1.000
+  heatLabels#6 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2524.000) w=30.000 h=15.000 ct=- _tip="function" text="Thu"/0.700,0.700,0.720,1.000
+  heatLabels#7 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2541.000) w=30.000 h=15.000 ct=- _tip="function" text="Fri"/0.700,0.700,0.720,1.000
+  heatLabels#8 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2558.000) w=30.000 h=15.000 ct=- _tip="function" text="Sat"/0.700,0.700,0.720,1.000
+  heatLabels#9 shown pt=TOPLEFT>content.TOPLEFT(8.000,-2575.000) w=30.000 h=15.000 ct=- _tip="function" text="Sun"/0.700,0.700,0.720,1.000
+  heatLabels#10 shown pt=TOPLEFT>content.TOPLEFT(42.000,-2594.000) w=90.000 h=12.000 ct=- _tip="function" text="00"/0.700,0.700,0.720,1.000
+  heatLabels#11 shown pt=TOPLEFT>content.TOPLEFT(222.000,-2594.000) w=90.000 h=12.000 ct=- _tip="function" text="06"/0.700,0.700,0.720,1.000
+  heatLabels#12 shown pt=TOPLEFT>content.TOPLEFT(402.000,-2594.000) w=90.000 h=12.000 ct=- _tip="function" text="12"/0.700,0.700,0.720,1.000
+  heatLabels#13 shown pt=TOPLEFT>content.TOPLEFT(582.000,-2594.000) w=90.000 h=12.000 ct=- _tip="function" text="18"/0.700,0.700,0.720,1.000
+pool heatLegend active=9 free=0
+  heatLegend#1 shown pt=TOPLEFT>content.TOPLEFT(586.000,-2457.000) w=14.000 h=10.000 ct=0.350,0.750,0.380,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#2 shown pt=TOPLEFT>content.TOPLEFT(600.000,-2457.000) w=14.000 h=10.000 ct=0.482,0.767,0.340,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#3 shown pt=TOPLEFT>content.TOPLEFT(614.000,-2457.000) w=14.000 h=10.000 ct=0.615,0.785,0.300,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#4 shown pt=TOPLEFT>content.TOPLEFT(628.000,-2457.000) w=14.000 h=10.000 ct=0.748,0.802,0.260,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#5 shown pt=TOPLEFT>content.TOPLEFT(642.000,-2457.000) w=14.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#6 shown pt=TOPLEFT>content.TOPLEFT(656.000,-2457.000) w=14.000 h=10.000 ct=0.885,0.677,0.228,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#7 shown pt=TOPLEFT>content.TOPLEFT(670.000,-2457.000) w=14.000 h=10.000 ct=0.890,0.535,0.235,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#8 shown pt=TOPLEFT>content.TOPLEFT(684.000,-2457.000) w=14.000 h=10.000 ct=0.895,0.392,0.242,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#9 shown pt=TOPLEFT>content.TOPLEFT(698.000,-2457.000) w=14.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Green hours have the fewest gains, red ones the most."
 pool hour active=24 free=0
   hour#1 shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(1.000,0.000) w=29.833 h=9.778 ct=0.400,0.600,0.950,0.900 _tip="00:00  2" axis="00"/0.700,0.700,0.720,1.000
   hour#2 shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(32.833,0.000) w=29.833 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="01:00  0" axis=""/0.700,0.700,0.720,1.000(hidden)
@@ -303,16 +497,16 @@ pool item active=10 free=0
   item#9 shown pt=TOPLEFT>itemPanel.TOPLEFT(4.000,-148.000) w=368.000 h=16.000 ct=- _tip="Item 1:  3" name="Item 1"/1.000,1.000,1.000,1.000 count="3"/0.800,0.800,0.820,1.000
   item#10 shown pt=TOPLEFT>itemPanel.TOPLEFT(4.000,-164.000) w=368.000 h=16.000 ct=- _tip="Item 7:  3" name="Item 7"/1.000,1.000,1.000,1.000 count="3"/0.800,0.800,0.820,1.000
 pool itemval active=10 free=0
-  itemval#1 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-20.000) w=368.000 h=16.000 ct=- _tip="Item 9:  18g 75s 68c" name="Item 9"/0.000,0.439,0.867,1.000 count="18g 75s 68c"/0.800,0.800,0.820,1.000
-  itemval#2 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-36.000) w=368.000 h=16.000 ct=- _tip="Item 7:  17g 27s 60c" name="Item 7"/1.000,1.000,1.000,1.000 count="17g 27s 60c"/0.800,0.800,0.820,1.000
-  itemval#3 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-52.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 10:  16g 53s 56c" name="|A:PetJournal-FavoritesIcon:12:12|a Item 10"/0.639,0.208,0.933,1.000 count="16g 53s 56c"/0.800,0.800,0.820,1.000
-  itemval#4 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-68.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 11:  15g 5s 48c" name="|A:PetJournal-FavoritesIcon:12:12|a Item 11"/1.000,0.502,0.000,1.000 count="15g 5s 48c"/0.800,0.800,0.820,1.000
-  itemval#5 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-84.000) w=368.000 h=16.000 ct=- _tip="Item 3:  14g 31s 44c" name="Item 3"/0.000,0.439,0.867,1.000 count="14g 31s 44c"/0.800,0.800,0.820,1.000
-  itemval#6 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-100.000) w=368.000 h=16.000 ct=- _tip="Item 1:  12g 83s 36c" name="Item 1"/1.000,1.000,1.000,1.000 count="12g 83s 36c"/0.800,0.800,0.820,1.000
-  itemval#7 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-116.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 5:  10g 61s 24c" name="|A:PetJournal-FavoritesIcon:12:12|a Item 5"/1.000,0.502,0.000,1.000 count="10g 61s 24c"/0.800,0.800,0.820,1.000
-  itemval#8 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-132.000) w=368.000 h=16.000 ct=- _tip="Item 12:  9g 62s 52c" name="Item 12"/0.616,0.616,0.616,1.000 count="9g 62s 52c"/0.800,0.800,0.820,1.000
-  itemval#9 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-148.000) w=368.000 h=16.000 ct=- _tip="Item 6:  9g 13s 16c" name="Item 6"/0.616,0.616,0.616,1.000 count="9g 13s 16c"/0.800,0.800,0.820,1.000
-  itemval#10 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-164.000) w=368.000 h=16.000 ct=- _tip="Item 13:  6g 54s 2c" name="Item 13"/1.000,1.000,1.000,1.000 count="6g 54s 2c"/0.800,0.800,0.820,1.000
+  itemval#1 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-20.000) w=368.000 h=16.000 ct=- _tip="Item 9:  18|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 75|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 68|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 9"/0.000,0.439,0.867,1.000 count="18|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 75|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 68|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#2 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-36.000) w=368.000 h=16.000 ct=- _tip="Item 7:  17|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 27|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 60|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 7"/1.000,1.000,1.000,1.000 count="17|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 27|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 60|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#3 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-52.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 10:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="|A:PetJournal-FavoritesIcon:12:12|a Item 10"/0.639,0.208,0.933,1.000 count="16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#4 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-68.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 11:  15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 05|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 48|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="|A:PetJournal-FavoritesIcon:12:12|a Item 11"/1.000,0.502,0.000,1.000 count="15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 05|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 48|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#5 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-84.000) w=368.000 h=16.000 ct=- _tip="Item 3:  14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 31|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 44|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 3"/0.000,0.439,0.867,1.000 count="14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 31|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 44|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#6 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-100.000) w=368.000 h=16.000 ct=- _tip="Item 1:  12|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 83|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 36|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 1"/1.000,1.000,1.000,1.000 count="12|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 83|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 36|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#7 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-116.000) w=368.000 h=16.000 ct=- _tip="|A:PetJournal-FavoritesIcon:12:12|a Item 5:  10|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 61|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 24|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="|A:PetJournal-FavoritesIcon:12:12|a Item 5"/1.000,0.502,0.000,1.000 count="10|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 61|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 24|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#8 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-132.000) w=368.000 h=16.000 ct=- _tip="Item 12:  9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 62|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 12"/0.616,0.616,0.616,1.000 count="9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 62|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#9 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-148.000) w=368.000 h=16.000 ct=- _tip="Item 6:  9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 13|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 16|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 6"/0.616,0.616,0.616,1.000 count="9|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 13|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 16|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  itemval#10 shown pt=TOPLEFT>itemValuePanel.TOPLEFT(4.000,-164.000) w=368.000 h=16.000 ct=- _tip="Item 13:  6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 54|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 02|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" name="Item 13"/1.000,1.000,1.000,1.000 count="6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 54|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 02|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
 pool itype active=7 free=0
   itype#1 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.900,0.250,0.250,0.950 _tip="Consumable:  6" label="Consumable"/0.900,0.250,0.250,1.000 value="6"/0.800,0.800,0.820,1.000
   itype#2 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.950,0.550,0.150,0.950 _tip="Gem:  6" label="Gem"/0.950,0.550,0.150,1.000 value="6"/0.800,0.800,0.820,1.000
@@ -370,41 +564,41 @@ pool sourceleg active=12 free=0
   sourceleg#11 shown pt=TOPLEFT>content.TOPLEFT(122.000,-499.000) w=120.000 h=10.000 ct=0.000,0.640,0.630,0.950 _tip="Trade:  3  6%" fs="Trade"/0.800,0.800,0.820,1.000
   sourceleg#12 shown pt=TOPLEFT>content.TOPLEFT(242.000,-499.000) w=120.000 h=10.000 ct=0.610,0.350,0.000,0.950 _tip="Vendor:  3  6%" fs="Vendor"/0.800,0.800,0.820,1.000
 pool vday active=9 free=0
-  vday#1 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(6.000,0.000) w=36.000 h=9.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-13:  6g 66s 36c" axis="9/13"/0.700,0.700,0.720,1.000
-  vday#2 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(54.000,0.000) w=36.000 h=24.567 ct=0.400,0.600,0.950,0.900 _tip="2020-09-14:  16g 53s 56c" axis="9/14"/0.700,0.700,0.720,1.000
-  vday#3 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(102.000,0.000) w=36.000 h=44.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-15:  29g 61s 60c" axis="9/15"/0.700,0.700,0.720,1.000
-  vday#4 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(150.000,0.000) w=36.000 h=17.050 ct=0.400,0.600,0.950,0.900 _tip="2020-09-16:  11g 47s 62c" axis="9/16"/0.700,0.700,0.720,1.000
-  vday#5 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(198.000,0.000) w=36.000 h=24.200 ct=0.400,0.600,0.950,0.900 _tip="2020-09-17:  16g 28s 88c" axis="9/17"/0.700,0.700,0.720,1.000
-  vday#6 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(246.000,0.000) w=36.000 h=23.100 ct=0.400,0.600,0.950,0.900 _tip="2020-09-18:  15g 54s 84c" axis="9/18"/0.700,0.700,0.720,1.000
-  vday#7 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(294.000,0.000) w=36.000 h=9.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-19:  6g 66s 36c" axis="9/19"/0.700,0.700,0.720,1.000
-  vday#8 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(342.000,0.000) w=36.000 h=24.200 ct=0.400,0.600,0.950,0.900 _tip="2020-09-20:  16g 28s 88c" axis="9/20"/0.700,0.700,0.720,1.000
-  vday#9 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(390.000,0.000) w=36.000 h=42.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-21:  28g 87s 56c" axis="9/21"/0.700,0.700,0.720,1.000
+  vday#1 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(6.000,0.000) w=36.000 h=9.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-13:  6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 66|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 36|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/13"/0.700,0.700,0.720,1.000
+  vday#2 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(54.000,0.000) w=36.000 h=24.567 ct=0.400,0.600,0.950,0.900 _tip="2020-09-14:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/14"/0.700,0.700,0.720,1.000
+  vday#3 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(102.000,0.000) w=36.000 h=44.000 ct=0.400,0.600,0.950,0.900 _tip="2020-09-15:  29|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 61|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 60|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/15"/0.700,0.700,0.720,1.000
+  vday#4 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(150.000,0.000) w=36.000 h=17.050 ct=0.400,0.600,0.950,0.900 _tip="2020-09-16:  11|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 47|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 62|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/16"/0.700,0.700,0.720,1.000
+  vday#5 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(198.000,0.000) w=36.000 h=24.200 ct=0.400,0.600,0.950,0.900 _tip="2020-09-17:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 88|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/17"/0.700,0.700,0.720,1.000
+  vday#6 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(246.000,0.000) w=36.000 h=23.100 ct=0.400,0.600,0.950,0.900 _tip="2020-09-18:  15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 54|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 84|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/18"/0.700,0.700,0.720,1.000
+  vday#7 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(294.000,0.000) w=36.000 h=9.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-19:  6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 66|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 36|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/19"/0.700,0.700,0.720,1.000
+  vday#8 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(342.000,0.000) w=36.000 h=24.200 ct=0.400,0.600,0.950,0.900 _tip="2020-09-20:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 88|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/20"/0.700,0.700,0.720,1.000
+  vday#9 shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(390.000,0.000) w=36.000 h=42.900 ct=0.400,0.600,0.950,0.900 _tip="2020-09-21:  28|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 87|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" axis="9/21"/0.700,0.700,0.720,1.000
 pool vsource active=12 free=0
-  vsource#1 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.520,0.440,0.900,0.950 _tip="Disenchant:  25g 42s 4c" label="Disenchant"/0.520,0.440,0.900,1.000 value="25g 42s 4c"/0.800,0.800,0.820,1.000
-  vsource#2 shown pt=LEFT>self.LEFT(0.000,0.000) w=525.204 h=12.000 ct=0.680,0.270,0.260,0.950 _tip="Kill:  24g 18s 64c" label="Kill"/0.680,0.270,0.260,1.000 value="24g 18s 64c"/0.800,0.800,0.820,1.000
-  vsource#3 shown pt=LEFT>self.LEFT(0.000,0.000) w=359.068 h=12.000 ct=0.000,0.560,0.880,0.950 _tip="Mail:  16g 53s 56c" label="Mail"/0.000,0.560,0.880,1.000 value="16g 53s 56c"/0.800,0.800,0.820,1.000
-  vsource#4 shown pt=LEFT>self.LEFT(0.000,0.000) w=342.990 h=12.000 ct=0.760,0.340,0.670,0.950 _tip="Auction House:  15g 79s 52c" label="Auction House"/0.760,0.340,0.670,1.000 value="15g 79s 52c"/0.800,0.800,0.820,1.000
-  vsource#5 shown pt=LEFT>self.LEFT(0.000,0.000) w=305.476 h=12.000 ct=0.610,0.350,0.000,0.950 _tip="Vendor:  14g 6s 76c" label="Vendor"/0.610,0.350,0.000,1.000 value="14g 6s 76c"/0.800,0.800,0.820,1.000
-  vsource#6 shown pt=LEFT>self.LEFT(0.000,0.000) w=246.524 h=12.000 ct=0.000,0.520,0.360,0.950 _tip="Craft:  11g 35s 28c" label="Craft"/0.000,0.520,0.360,1.000 value="11g 35s 28c"/0.800,0.800,0.820,1.000
-  vsource#7 shown pt=LEFT>self.LEFT(0.000,0.000) w=182.214 h=12.000 ct=0.250,0.400,0.740,0.950 _tip="Bonus Roll:  8g 39s 12c" label="Bonus Roll"/0.250,0.400,0.740,1.000 value="8g 39s 12c"/0.800,0.800,0.820,1.000
-  vsource#8 shown pt=LEFT>self.LEFT(0.000,0.000) w=176.854 h=12.000 ct=0.650,0.510,0.000,0.950 _tip="Quest:  8g 14s 44c" label="Quest"/0.650,0.510,0.000,1.000 value="8g 14s 44c"/0.800,0.800,0.820,1.000
-  vsource#9 shown pt=LEFT>self.LEFT(0.000,0.000) w=166.136 h=12.000 ct=0.200,0.620,0.230,0.950 _tip="Roll:  7g 65s 8c" label="Roll"/0.200,0.620,0.230,1.000 value="7g 65s 8c"/0.800,0.800,0.820,1.000
-  vsource#10 shown pt=LEFT>self.LEFT(0.000,0.000) w=152.738 h=12.000 ct=0.830,0.370,0.000,0.950 _tip="Container:  7g 3s 38c" label="Container"/0.830,0.370,0.000,1.000 value="7g 3s 38c"/0.800,0.800,0.820,1.000
-  vsource#11 shown pt=LEFT>self.LEFT(0.000,0.000) w=150.058 h=12.000 ct=0.000,0.640,0.630,0.950 _tip="Trade:  6g 91s 4c" label="Trade"/0.000,0.640,0.630,1.000 value="6g 91s 4c"/0.800,0.800,0.820,1.000
-  vsource#12 shown pt=LEFT>self.LEFT(0.000,0.000) w=53.592 h=12.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+:  2g 46s 80c" label="Mythic+"/0.530,0.310,0.650,1.000 value="2g 46s 80c"/0.800,0.800,0.820,1.000
+  vsource#1 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.520,0.440,0.900,0.950 _tip="Disenchant:  25|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 42|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Disenchant"/0.520,0.440,0.900,1.000 value="25|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 42|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#2 shown pt=LEFT>self.LEFT(0.000,0.000) w=525.204 h=12.000 ct=0.680,0.270,0.260,0.950 _tip="Kill:  24|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 64|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Kill"/0.680,0.270,0.260,1.000 value="24|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 64|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#3 shown pt=LEFT>self.LEFT(0.000,0.000) w=359.068 h=12.000 ct=0.000,0.560,0.880,0.950 _tip="Mail:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Mail"/0.000,0.560,0.880,1.000 value="16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#4 shown pt=LEFT>self.LEFT(0.000,0.000) w=342.990 h=12.000 ct=0.760,0.340,0.670,0.950 _tip="Auction House:  15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 79|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Auction House"/0.760,0.340,0.670,1.000 value="15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 79|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#5 shown pt=LEFT>self.LEFT(0.000,0.000) w=305.476 h=12.000 ct=0.610,0.350,0.000,0.950 _tip="Vendor:  14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 06|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 76|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Vendor"/0.610,0.350,0.000,1.000 value="14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 06|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 76|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#6 shown pt=LEFT>self.LEFT(0.000,0.000) w=246.524 h=12.000 ct=0.000,0.520,0.360,0.950 _tip="Craft:  11|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 35|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Craft"/0.000,0.520,0.360,1.000 value="11|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 35|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#7 shown pt=LEFT>self.LEFT(0.000,0.000) w=182.214 h=12.000 ct=0.250,0.400,0.740,0.950 _tip="Bonus Roll:  8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 39|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 12|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Bonus Roll"/0.250,0.400,0.740,1.000 value="8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 39|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 12|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#8 shown pt=LEFT>self.LEFT(0.000,0.000) w=176.854 h=12.000 ct=0.650,0.510,0.000,0.950 _tip="Quest:  8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 14|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 44|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Quest"/0.650,0.510,0.000,1.000 value="8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 14|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 44|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#9 shown pt=LEFT>self.LEFT(0.000,0.000) w=166.136 h=12.000 ct=0.200,0.620,0.230,0.950 _tip="Roll:  7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 65|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 08|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Roll"/0.200,0.620,0.230,1.000 value="7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 65|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 08|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#10 shown pt=LEFT>self.LEFT(0.000,0.000) w=152.738 h=12.000 ct=0.830,0.370,0.000,0.950 _tip="Container:  7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 03|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 38|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Container"/0.830,0.370,0.000,1.000 value="7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 03|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 38|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#11 shown pt=LEFT>self.LEFT(0.000,0.000) w=150.058 h=12.000 ct=0.000,0.640,0.630,0.950 _tip="Trade:  6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 91|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Trade"/0.000,0.640,0.630,1.000 value="6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 91|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
+  vsource#12 shown pt=LEFT>self.LEFT(0.000,0.000) w=53.592 h=12.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+:  2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 46|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" label="Mythic+"/0.530,0.310,0.650,1.000 value="2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 46|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t"/0.800,0.800,0.820,1.000
 pool vsourceleg active=12 free=0
-  vsourceleg#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-932.000) w=120.000 h=10.000 ct=0.520,0.440,0.900,0.950 _tip="Disenchant:  25g 42s 4c" fs="Disenchant"/0.800,0.800,0.820,1.000
-  vsourceleg#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-932.000) w=120.000 h=10.000 ct=0.680,0.270,0.260,0.950 _tip="Kill:  24g 18s 64c" fs="Kill"/0.800,0.800,0.820,1.000
-  vsourceleg#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-932.000) w=120.000 h=10.000 ct=0.000,0.560,0.880,0.950 _tip="Mail:  16g 53s 56c" fs="Mail"/0.800,0.800,0.820,1.000
-  vsourceleg#4 shown pt=TOPLEFT>content.TOPLEFT(482.000,-932.000) w=120.000 h=10.000 ct=0.760,0.340,0.670,0.950 _tip="Auction House:  15g 79s 52c" fs="Auction House"/0.800,0.800,0.820,1.000
-  vsourceleg#5 shown pt=TOPLEFT>content.TOPLEFT(602.000,-932.000) w=120.000 h=10.000 ct=0.610,0.350,0.000,0.950 _tip="Vendor:  14g 6s 76c" fs="Vendor"/0.800,0.800,0.820,1.000
-  vsourceleg#6 shown pt=TOPLEFT>content.TOPLEFT(122.000,-948.000) w=120.000 h=10.000 ct=0.000,0.520,0.360,0.950 _tip="Craft:  11g 35s 28c" fs="Craft"/0.800,0.800,0.820,1.000
-  vsourceleg#7 shown pt=TOPLEFT>content.TOPLEFT(242.000,-948.000) w=120.000 h=10.000 ct=0.250,0.400,0.740,0.950 _tip="Bonus Roll:  8g 39s 12c" fs="Bonus Roll"/0.800,0.800,0.820,1.000
-  vsourceleg#8 shown pt=TOPLEFT>content.TOPLEFT(362.000,-948.000) w=120.000 h=10.000 ct=0.650,0.510,0.000,0.950 _tip="Quest:  8g 14s 44c" fs="Quest"/0.800,0.800,0.820,1.000
-  vsourceleg#9 shown pt=TOPLEFT>content.TOPLEFT(482.000,-948.000) w=120.000 h=10.000 ct=0.200,0.620,0.230,0.950 _tip="Roll:  7g 65s 8c" fs="Roll"/0.800,0.800,0.820,1.000
-  vsourceleg#10 shown pt=TOPLEFT>content.TOPLEFT(602.000,-948.000) w=120.000 h=10.000 ct=0.830,0.370,0.000,0.950 _tip="Container:  7g 3s 38c" fs="Container"/0.800,0.800,0.820,1.000
-  vsourceleg#11 shown pt=TOPLEFT>content.TOPLEFT(122.000,-964.000) w=120.000 h=10.000 ct=0.000,0.640,0.630,0.950 _tip="Trade:  6g 91s 4c" fs="Trade"/0.800,0.800,0.820,1.000
-  vsourceleg#12 shown pt=TOPLEFT>content.TOPLEFT(242.000,-964.000) w=120.000 h=10.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+:  2g 46s 80c" fs="Mythic+"/0.800,0.800,0.820,1.000
+  vsourceleg#1 shown pt=TOPLEFT>content.TOPLEFT(122.000,-932.000) w=120.000 h=10.000 ct=0.520,0.440,0.900,0.950 _tip="Disenchant:  25|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 42|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Disenchant"/0.800,0.800,0.820,1.000
+  vsourceleg#2 shown pt=TOPLEFT>content.TOPLEFT(242.000,-932.000) w=120.000 h=10.000 ct=0.680,0.270,0.260,0.950 _tip="Kill:  24|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 18|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 64|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Kill"/0.800,0.800,0.820,1.000
+  vsourceleg#3 shown pt=TOPLEFT>content.TOPLEFT(362.000,-932.000) w=120.000 h=10.000 ct=0.000,0.560,0.880,0.950 _tip="Mail:  16|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 53|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 56|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Mail"/0.800,0.800,0.820,1.000
+  vsourceleg#4 shown pt=TOPLEFT>content.TOPLEFT(482.000,-932.000) w=120.000 h=10.000 ct=0.760,0.340,0.670,0.950 _tip="Auction House:  15|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 79|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 52|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Auction House"/0.800,0.800,0.820,1.000
+  vsourceleg#5 shown pt=TOPLEFT>content.TOPLEFT(602.000,-932.000) w=120.000 h=10.000 ct=0.610,0.350,0.000,0.950 _tip="Vendor:  14|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 06|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 76|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Vendor"/0.800,0.800,0.820,1.000
+  vsourceleg#6 shown pt=TOPLEFT>content.TOPLEFT(122.000,-948.000) w=120.000 h=10.000 ct=0.000,0.520,0.360,0.950 _tip="Craft:  11|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 35|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 28|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Craft"/0.800,0.800,0.820,1.000
+  vsourceleg#7 shown pt=TOPLEFT>content.TOPLEFT(242.000,-948.000) w=120.000 h=10.000 ct=0.250,0.400,0.740,0.950 _tip="Bonus Roll:  8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 39|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 12|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Bonus Roll"/0.800,0.800,0.820,1.000
+  vsourceleg#8 shown pt=TOPLEFT>content.TOPLEFT(362.000,-948.000) w=120.000 h=10.000 ct=0.650,0.510,0.000,0.950 _tip="Quest:  8|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 14|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 44|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Quest"/0.800,0.800,0.820,1.000
+  vsourceleg#9 shown pt=TOPLEFT>content.TOPLEFT(482.000,-948.000) w=120.000 h=10.000 ct=0.200,0.620,0.230,0.950 _tip="Roll:  7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 65|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 08|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Roll"/0.800,0.800,0.820,1.000
+  vsourceleg#10 shown pt=TOPLEFT>content.TOPLEFT(602.000,-948.000) w=120.000 h=10.000 ct=0.830,0.370,0.000,0.950 _tip="Container:  7|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 03|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 38|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Container"/0.800,0.800,0.820,1.000
+  vsourceleg#11 shown pt=TOPLEFT>content.TOPLEFT(122.000,-964.000) w=120.000 h=10.000 ct=0.000,0.640,0.630,0.950 _tip="Trade:  6|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 91|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 04|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Trade"/0.800,0.800,0.820,1.000
+  vsourceleg#12 shown pt=TOPLEFT>content.TOPLEFT(242.000,-964.000) w=120.000 h=10.000 ct=0.530,0.310,0.650,0.950 _tip="Mythic+:  2|TInterface\\MoneyFrame\\UI-GoldIcon:10:10:2:0|t 46|TInterface\\MoneyFrame\\UI-SilverIcon:10:10:2:0|t 80|TInterface\\MoneyFrame\\UI-CopperIcon:10:10:2:0|t" fs="Mythic+"/0.800,0.800,0.820,1.000
 pool weekday active=3 free=0
   weekday#1 shown pt=LEFT>self.LEFT(0.000,0.000) w=236.571 h=12.000 ct=0.900,0.250,0.250,0.950 _tip="Sun:  3" label="Sun"/0.900,0.250,0.250,1.000 value="3"/0.800,0.800,0.820,1.000
   weekday#2 shown pt=LEFT>self.LEFT(0.000,0.000) w=552.000 h=12.000 ct=0.880,0.820,0.220,0.950 _tip="Tue:  7" label="Tue"/0.880,0.820,0.220,1.000 value="7"/0.800,0.800,0.820,1.000
@@ -414,7 +608,7 @@ pool zone active=3 free=0
   zone#2 shown pt=TOPLEFT>zonePanel.TOPLEFT(4.000,-36.000) w=368.000 h=16.000 ct=- _tip="Spire:  13" name="Spire"/0.900,0.900,0.900,1.000 count="13"/0.800,0.800,0.820,1.000
   zone#3 shown pt=TOPLEFT>zonePanel.TOPLEFT(4.000,-52.000) w=368.000 h=16.000 ct=- _tip="Cavern:  7" name="Cavern"/0.900,0.900,0.900,1.000 count="7"/0.800,0.800,0.820,1.000
 == plain ==
-y=-1389.000
+y=-1556.000
 header bound shown pt=TOPLEFT>content.TOPLEFT(8.000,-768.000) text="Loot By Bound Type"/1.000,0.820,0.000,1.000
 header char shown pt=TOPLEFT>content.TOPLEFT(8.000,-130.000) text="Loot By Character"/1.000,0.820,0.000,1.000
 header charBound shown pt=TOPLEFT>content.TOPLEFT(8.000,-837.000) text="Loot By Character × Bound Type"/1.000,0.820,0.000,1.000
@@ -422,10 +616,11 @@ header charBySource shown pt=TOPLEFT>content.TOPLEFT(8.000,-271.000) text="Loot 
 header charQuality shown pt=TOPLEFT>content.TOPLEFT(8.000,-529.000) text="Loot By Character × Quality"/1.000,0.820,0.000,1.000
 header charType shown pt=TOPLEFT>content.TOPLEFT(8.000,-683.000) text="Loot By Character × Item Type"/1.000,0.820,0.000,1.000
 header charValueSource shown pt=TOPLEFT>content.TOPLEFT(8.000,-356.000) text="Value By Character × Source"/1.000,0.820,0.000,1.000
-header currencyChar hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3003.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000(hidden)
-header currencyCollected hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2773.000) text="Currency Collected"/1.000,0.820,0.000,1.000(hidden)
-header currencySrc hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2880.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000(hidden)
-header currencyTime hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3107.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000(hidden)
+header currencyChar hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3170.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000(hidden)
+header currencyCollected hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2940.000) text="Currency Collected"/1.000,0.820,0.000,1.000(hidden)
+header currencySrc hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3047.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000(hidden)
+header currencyTime hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3274.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000(hidden)
+header heat shown pt=TOPLEFT>content.TOPLEFT(8.000,-1301.000) text="When you loot"/1.000,0.820,0.000,1.000
 header hour shown pt=TOPLEFT>content.TOPLEFT(8.000,-1114.000) text="Loot By Hour Of Day"/1.000,0.820,0.000,1.000
 header itype shown pt=TOPLEFT>content.TOPLEFT(8.000,-614.000) text="Loot By Item Type"/1.000,0.820,0.000,1.000
 header quality shown pt=TOPLEFT>content.TOPLEFT(8.000,-441.000) text="Loot By Quality"/1.000,0.820,0.000,1.000
@@ -435,13 +630,13 @@ header vsource hidden pt=TOPLEFT>content.TOPLEFT(8.000,-686.000) text="Value By 
 header vtime shown pt=TOPLEFT>content.TOPLEFT(8.000,-1018.000) text="Value Over Time (Per Day)"/1.000,0.820,0.000,1.000
 header weekday shown pt=TOPLEFT>content.TOPLEFT(8.000,-1210.000) text="Loot By Weekday"/1.000,0.820,0.000,1.000
 frame lootDivider shown pt=TOPRIGHT>content.TOPRIGHT(-8.000,-100.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="LOOT"/1.000,0.820,0.000,1.000
-frame currencyDivider hidden pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2743.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
+frame currencyDivider hidden pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2910.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
 frame dayStrip shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(0.000,-2.000) w=764.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame valueStrip shown pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(0.000,-2.000) w=764.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame hourStrip shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(0.000,-2.000) w=764.000 h=1.000 ct=0.450,0.450,0.500,0.800
-frame zonePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-1301.000) w=376.000 h=40.000 ct=-
-frame itemPanel shown pt=TOPLEFT>content.TOPLEFT(396.000,-1301.000) w=376.000 h=72.000 ct=-
-frame itemValuePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2455.000) w=376.000 h=184.000 ct=-
+frame zonePanel shown pt=TOPLEFT>content.TOPLEFT(8.000,-1468.000) w=376.000 h=40.000 ct=-
+frame itemPanel shown pt=TOPLEFT>content.TOPLEFT(396.000,-1468.000) w=376.000 h=72.000 ct=-
+frame itemValuePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2622.000) w=376.000 h=184.000 ct=-
 frame currencyStrip hidden pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 emptyText hidden pt=-
 pool bound active=1 free=4
@@ -547,6 +742,199 @@ pool day active=60 free=0
   day#58 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(726.800,0.000) w=10.733 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="2020-11-16:  0" axis="11/16"/0.700,0.700,0.720,1.000
   day#59 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(739.533,0.000) w=10.733 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="2020-11-17:  0" axis=""/0.700,0.700,0.720,1.000(hidden)
   day#60 shown pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(752.267,0.000) w=10.733 h=44.000 ct=0.400,0.600,0.950,0.900 _tip="2020-11-18:  1" axis=""/0.700,0.700,0.720,1.000(hidden)
+pool heat active=168 free=0
+  heat#1 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 00:00 to 00:59|Gains: 0"
+  heat#2 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 01:00 to 01:59|Gains: 0"
+  heat#3 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 02:00 to 02:59|Gains: 0"
+  heat#4 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 03:00 to 03:59|Gains: 0"
+  heat#5 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 04:00 to 04:59|Gains: 0"
+  heat#6 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 05:00 to 05:59|Gains: 0"
+  heat#7 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 06:00 to 06:59|Gains: 0"
+  heat#8 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 07:00 to 07:59|Gains: 0"
+  heat#9 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 08:00 to 08:59|Gains: 0"
+  heat#10 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 09:00 to 09:59|Gains: 0"
+  heat#11 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 10:00 to 10:59|Gains: 0"
+  heat#12 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 11:00 to 11:59|Gains: 0"
+  heat#13 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 12:00 to 12:59|Gains: 0"
+  heat#14 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 13:00 to 13:59|Gains: 0"
+  heat#15 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 14:00 to 14:59|Gains: 0"
+  heat#16 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 15:00 to 15:59|Gains: 0"
+  heat#17 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 16:00 to 16:59|Gains: 0"
+  heat#18 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 17:00 to 17:59|Gains: 0"
+  heat#19 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 18:00 to 18:59|Gains: 0"
+  heat#20 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 19:00 to 19:59|Gains: 0"
+  heat#21 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 20:00 to 20:59|Gains: 0"
+  heat#22 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 21:00 to 21:59|Gains: 0"
+  heat#23 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 22:00 to 22:59|Gains: 0"
+  heat#24 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1319.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Monday 23:00 to 23:59|Gains: 0"
+  heat#25 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 00:00 to 00:59|Gains: 0"
+  heat#26 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 01:00 to 01:59|Gains: 0"
+  heat#27 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 02:00 to 02:59|Gains: 0"
+  heat#28 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 03:00 to 03:59|Gains: 0"
+  heat#29 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 04:00 to 04:59|Gains: 0"
+  heat#30 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 05:00 to 05:59|Gains: 0"
+  heat#31 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 06:00 to 06:59|Gains: 0"
+  heat#32 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1336.000) w=28.000 h=15.000 ct=0.900,0.250,0.250,0.950 _tip="Tuesday 07:00 to 07:59|Gains: 4"
+  heat#33 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 08:00 to 08:59|Gains: 0"
+  heat#34 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 09:00 to 09:59|Gains: 0"
+  heat#35 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 10:00 to 10:59|Gains: 0"
+  heat#36 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 11:00 to 11:59|Gains: 0"
+  heat#37 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 12:00 to 12:59|Gains: 0"
+  heat#38 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1336.000) w=28.000 h=15.000 ct=0.890,0.535,0.235,0.950 _tip="Tuesday 13:00 to 13:59|Gains: 3"
+  heat#39 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 14:00 to 14:59|Gains: 0"
+  heat#40 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 15:00 to 15:59|Gains: 0"
+  heat#41 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 16:00 to 16:59|Gains: 0"
+  heat#42 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 17:00 to 17:59|Gains: 0"
+  heat#43 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 18:00 to 18:59|Gains: 0"
+  heat#44 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 19:00 to 19:59|Gains: 0"
+  heat#45 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 20:00 to 20:59|Gains: 0"
+  heat#46 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 21:00 to 21:59|Gains: 0"
+  heat#47 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 22:00 to 22:59|Gains: 0"
+  heat#48 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1336.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Tuesday 23:00 to 23:59|Gains: 0"
+  heat#49 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 00:00 to 00:59|Gains: 0"
+  heat#50 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 01:00 to 01:59|Gains: 0"
+  heat#51 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 02:00 to 02:59|Gains: 0"
+  heat#52 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 03:00 to 03:59|Gains: 0"
+  heat#53 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 04:00 to 04:59|Gains: 0"
+  heat#54 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 05:00 to 05:59|Gains: 0"
+  heat#55 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 06:00 to 06:59|Gains: 0"
+  heat#56 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 07:00 to 07:59|Gains: 0"
+  heat#57 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 08:00 to 08:59|Gains: 0"
+  heat#58 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 09:00 to 09:59|Gains: 0"
+  heat#59 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 10:00 to 10:59|Gains: 0"
+  heat#60 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 11:00 to 11:59|Gains: 0"
+  heat#61 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 12:00 to 12:59|Gains: 0"
+  heat#62 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 13:00 to 13:59|Gains: 0"
+  heat#63 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 14:00 to 14:59|Gains: 0"
+  heat#64 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 15:00 to 15:59|Gains: 0"
+  heat#65 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 16:00 to 16:59|Gains: 0"
+  heat#66 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 17:00 to 17:59|Gains: 0"
+  heat#67 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 18:00 to 18:59|Gains: 0"
+  heat#68 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 19:00 to 19:59|Gains: 0"
+  heat#69 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 20:00 to 20:59|Gains: 0"
+  heat#70 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 21:00 to 21:59|Gains: 0"
+  heat#71 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 22:00 to 22:59|Gains: 0"
+  heat#72 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1353.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Wednesday 23:00 to 23:59|Gains: 0"
+  heat#73 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 00:00 to 00:59|Gains: 0"
+  heat#74 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 01:00 to 01:59|Gains: 0"
+  heat#75 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 02:00 to 02:59|Gains: 0"
+  heat#76 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 03:00 to 03:59|Gains: 0"
+  heat#77 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 04:00 to 04:59|Gains: 0"
+  heat#78 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 05:00 to 05:59|Gains: 0"
+  heat#79 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 06:00 to 06:59|Gains: 0"
+  heat#80 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 07:00 to 07:59|Gains: 0"
+  heat#81 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 08:00 to 08:59|Gains: 0"
+  heat#82 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 09:00 to 09:59|Gains: 0"
+  heat#83 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 10:00 to 10:59|Gains: 0"
+  heat#84 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 11:00 to 11:59|Gains: 0"
+  heat#85 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 12:00 to 12:59|Gains: 0"
+  heat#86 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 13:00 to 13:59|Gains: 0"
+  heat#87 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 14:00 to 14:59|Gains: 0"
+  heat#88 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 15:00 to 15:59|Gains: 0"
+  heat#89 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 16:00 to 16:59|Gains: 0"
+  heat#90 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 17:00 to 17:59|Gains: 0"
+  heat#91 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 18:00 to 18:59|Gains: 0"
+  heat#92 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 19:00 to 19:59|Gains: 0"
+  heat#93 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 20:00 to 20:59|Gains: 0"
+  heat#94 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 21:00 to 21:59|Gains: 0"
+  heat#95 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 22:00 to 22:59|Gains: 0"
+  heat#96 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1370.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Thursday 23:00 to 23:59|Gains: 0"
+  heat#97 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 00:00 to 00:59|Gains: 0"
+  heat#98 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 01:00 to 01:59|Gains: 0"
+  heat#99 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 02:00 to 02:59|Gains: 0"
+  heat#100 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 03:00 to 03:59|Gains: 0"
+  heat#101 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 04:00 to 04:59|Gains: 0"
+  heat#102 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 05:00 to 05:59|Gains: 0"
+  heat#103 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 06:00 to 06:59|Gains: 0"
+  heat#104 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 07:00 to 07:59|Gains: 0"
+  heat#105 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 08:00 to 08:59|Gains: 0"
+  heat#106 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 09:00 to 09:59|Gains: 0"
+  heat#107 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 10:00 to 10:59|Gains: 0"
+  heat#108 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 11:00 to 11:59|Gains: 0"
+  heat#109 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 12:00 to 12:59|Gains: 0"
+  heat#110 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1387.000) w=28.000 h=15.000 ct=0.900,0.250,0.250,0.950 _tip="Friday 13:00 to 13:59|Gains: 4"
+  heat#111 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 14:00 to 14:59|Gains: 0"
+  heat#112 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 15:00 to 15:59|Gains: 0"
+  heat#113 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 16:00 to 16:59|Gains: 0"
+  heat#114 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 17:00 to 17:59|Gains: 0"
+  heat#115 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 18:00 to 18:59|Gains: 0"
+  heat#116 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 19:00 to 19:59|Gains: 0"
+  heat#117 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 20:00 to 20:59|Gains: 0"
+  heat#118 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 21:00 to 21:59|Gains: 0"
+  heat#119 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 22:00 to 22:59|Gains: 0"
+  heat#120 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1387.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Friday 23:00 to 23:59|Gains: 0"
+  heat#121 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 00:00 to 00:59|Gains: 0"
+  heat#122 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 01:00 to 01:59|Gains: 0"
+  heat#123 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 02:00 to 02:59|Gains: 0"
+  heat#124 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 03:00 to 03:59|Gains: 0"
+  heat#125 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 04:00 to 04:59|Gains: 0"
+  heat#126 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 05:00 to 05:59|Gains: 0"
+  heat#127 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 06:00 to 06:59|Gains: 0"
+  heat#128 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 07:00 to 07:59|Gains: 0"
+  heat#129 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 08:00 to 08:59|Gains: 0"
+  heat#130 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 09:00 to 09:59|Gains: 0"
+  heat#131 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 10:00 to 10:59|Gains: 0"
+  heat#132 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 11:00 to 11:59|Gains: 0"
+  heat#133 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 12:00 to 12:59|Gains: 0"
+  heat#134 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 13:00 to 13:59|Gains: 0"
+  heat#135 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 14:00 to 14:59|Gains: 0"
+  heat#136 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 15:00 to 15:59|Gains: 0"
+  heat#137 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 16:00 to 16:59|Gains: 0"
+  heat#138 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 17:00 to 17:59|Gains: 0"
+  heat#139 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 18:00 to 18:59|Gains: 0"
+  heat#140 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 19:00 to 19:59|Gains: 0"
+  heat#141 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 20:00 to 20:59|Gains: 0"
+  heat#142 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 21:00 to 21:59|Gains: 0"
+  heat#143 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 22:00 to 22:59|Gains: 0"
+  heat#144 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1404.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Saturday 23:00 to 23:59|Gains: 0"
+  heat#145 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1421.000) w=28.000 h=15.000 ct=0.880,0.820,0.220,0.950 _tip="Sunday 00:00 to 00:59|Gains: 2"
+  heat#146 shown pt=TOPLEFT>content.TOPLEFT(72.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 01:00 to 01:59|Gains: 0"
+  heat#147 shown pt=TOPLEFT>content.TOPLEFT(102.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 02:00 to 02:59|Gains: 0"
+  heat#148 shown pt=TOPLEFT>content.TOPLEFT(132.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 03:00 to 03:59|Gains: 0"
+  heat#149 shown pt=TOPLEFT>content.TOPLEFT(162.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 04:00 to 04:59|Gains: 0"
+  heat#150 shown pt=TOPLEFT>content.TOPLEFT(192.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 05:00 to 05:59|Gains: 0"
+  heat#151 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 06:00 to 06:59|Gains: 0"
+  heat#152 shown pt=TOPLEFT>content.TOPLEFT(252.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 07:00 to 07:59|Gains: 0"
+  heat#153 shown pt=TOPLEFT>content.TOPLEFT(282.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 08:00 to 08:59|Gains: 0"
+  heat#154 shown pt=TOPLEFT>content.TOPLEFT(312.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 09:00 to 09:59|Gains: 0"
+  heat#155 shown pt=TOPLEFT>content.TOPLEFT(342.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 10:00 to 10:59|Gains: 0"
+  heat#156 shown pt=TOPLEFT>content.TOPLEFT(372.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 11:00 to 11:59|Gains: 0"
+  heat#157 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 12:00 to 12:59|Gains: 0"
+  heat#158 shown pt=TOPLEFT>content.TOPLEFT(432.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 13:00 to 13:59|Gains: 0"
+  heat#159 shown pt=TOPLEFT>content.TOPLEFT(462.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 14:00 to 14:59|Gains: 0"
+  heat#160 shown pt=TOPLEFT>content.TOPLEFT(492.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 15:00 to 15:59|Gains: 0"
+  heat#161 shown pt=TOPLEFT>content.TOPLEFT(522.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 16:00 to 16:59|Gains: 0"
+  heat#162 shown pt=TOPLEFT>content.TOPLEFT(552.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 17:00 to 17:59|Gains: 0"
+  heat#163 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 18:00 to 18:59|Gains: 0"
+  heat#164 shown pt=TOPLEFT>content.TOPLEFT(612.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 19:00 to 19:59|Gains: 0"
+  heat#165 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 20:00 to 20:59|Gains: 0"
+  heat#166 shown pt=TOPLEFT>content.TOPLEFT(672.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 21:00 to 21:59|Gains: 0"
+  heat#167 shown pt=TOPLEFT>content.TOPLEFT(702.000,-1421.000) w=28.000 h=15.000 ct=0.615,0.785,0.300,0.950 _tip="Sunday 22:00 to 22:59|Gains: 1"
+  heat#168 shown pt=TOPLEFT>content.TOPLEFT(732.000,-1421.000) w=28.000 h=15.000 ct=1.000,1.000,1.000,0.060 _tip="Sunday 23:00 to 23:59|Gains: 0"
+pool heatLabels active=13 free=0
+  heatLabels#1 shown pt=TOPLEFT>content.TOPLEFT(520.000,-1301.000) w=60.000 h=14.000 ct=- _tip="Green hours have the fewest gains, red ones the most." text="Fewer"/0.700,0.700,0.720,1.000
+  heatLabels#2 shown pt=TOPLEFT>content.TOPLEFT(718.000,-1301.000) w=54.000 h=14.000 ct=- _tip="Green hours have the fewest gains, red ones the most." text="More"/0.700,0.700,0.720,1.000
+  heatLabels#3 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1319.000) w=30.000 h=15.000 ct=- _tip="function" text="Mon"/0.700,0.700,0.720,1.000
+  heatLabels#4 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1336.000) w=30.000 h=15.000 ct=- _tip="function" text="Tue"/0.700,0.700,0.720,1.000
+  heatLabels#5 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1353.000) w=30.000 h=15.000 ct=- _tip="function" text="Wed"/0.700,0.700,0.720,1.000
+  heatLabels#6 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1370.000) w=30.000 h=15.000 ct=- _tip="function" text="Thu"/0.700,0.700,0.720,1.000
+  heatLabels#7 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1387.000) w=30.000 h=15.000 ct=- _tip="function" text="Fri"/0.700,0.700,0.720,1.000
+  heatLabels#8 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1404.000) w=30.000 h=15.000 ct=- _tip="function" text="Sat"/0.700,0.700,0.720,1.000
+  heatLabels#9 shown pt=TOPLEFT>content.TOPLEFT(8.000,-1421.000) w=30.000 h=15.000 ct=- _tip="function" text="Sun"/0.700,0.700,0.720,1.000
+  heatLabels#10 shown pt=TOPLEFT>content.TOPLEFT(42.000,-1440.000) w=90.000 h=12.000 ct=- _tip="function" text="00"/0.700,0.700,0.720,1.000
+  heatLabels#11 shown pt=TOPLEFT>content.TOPLEFT(222.000,-1440.000) w=90.000 h=12.000 ct=- _tip="function" text="06"/0.700,0.700,0.720,1.000
+  heatLabels#12 shown pt=TOPLEFT>content.TOPLEFT(402.000,-1440.000) w=90.000 h=12.000 ct=- _tip="function" text="12"/0.700,0.700,0.720,1.000
+  heatLabels#13 shown pt=TOPLEFT>content.TOPLEFT(582.000,-1440.000) w=90.000 h=12.000 ct=- _tip="function" text="18"/0.700,0.700,0.720,1.000
+pool heatLegend active=9 free=0
+  heatLegend#1 shown pt=TOPLEFT>content.TOPLEFT(586.000,-1303.000) w=14.000 h=10.000 ct=0.350,0.750,0.380,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#2 shown pt=TOPLEFT>content.TOPLEFT(600.000,-1303.000) w=14.000 h=10.000 ct=0.482,0.767,0.340,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#3 shown pt=TOPLEFT>content.TOPLEFT(614.000,-1303.000) w=14.000 h=10.000 ct=0.615,0.785,0.300,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#4 shown pt=TOPLEFT>content.TOPLEFT(628.000,-1303.000) w=14.000 h=10.000 ct=0.748,0.802,0.260,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#5 shown pt=TOPLEFT>content.TOPLEFT(642.000,-1303.000) w=14.000 h=10.000 ct=0.880,0.820,0.220,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#6 shown pt=TOPLEFT>content.TOPLEFT(656.000,-1303.000) w=14.000 h=10.000 ct=0.885,0.677,0.228,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#7 shown pt=TOPLEFT>content.TOPLEFT(670.000,-1303.000) w=14.000 h=10.000 ct=0.890,0.535,0.235,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#8 shown pt=TOPLEFT>content.TOPLEFT(684.000,-1303.000) w=14.000 h=10.000 ct=0.895,0.392,0.242,0.950 _tip="Green hours have the fewest gains, red ones the most."
+  heatLegend#9 shown pt=TOPLEFT>content.TOPLEFT(698.000,-1303.000) w=14.000 h=10.000 ct=0.900,0.250,0.250,0.950 _tip="Green hours have the fewest gains, red ones the most."
 pool hour active=24 free=0
   hour#1 shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(1.000,0.000) w=29.833 h=9.778 ct=0.400,0.600,0.950,0.900 _tip="00:00  2" axis="00"/0.700,0.700,0.720,1.000
   hour#2 shown pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(32.833,0.000) w=29.833 h=1.000 ct=0.400,0.600,0.950,0.900 _tip="01:00  0" axis=""/0.700,0.700,0.720,1.000(hidden)
@@ -671,10 +1059,11 @@ header charBySource hidden pt=TOPLEFT>content.TOPLEFT(8.000,-531.000) text="Loot
 header charQuality hidden pt=TOPLEFT>content.TOPLEFT(8.000,-1331.000) text="Loot By Character × Quality"/1.000,0.820,0.000,1.000(hidden)
 header charType hidden pt=TOPLEFT>content.TOPLEFT(8.000,-1669.000) text="Loot By Character × Item Type"/1.000,0.820,0.000,1.000(hidden)
 header charValueSource hidden pt=TOPLEFT>content.TOPLEFT(8.000,-996.000) text="Value By Character × Source"/1.000,0.820,0.000,1.000(hidden)
-header currencyChar hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3003.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000(hidden)
-header currencyCollected hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2773.000) text="Currency Collected"/1.000,0.820,0.000,1.000(hidden)
-header currencySrc hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2880.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000(hidden)
-header currencyTime hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3107.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000(hidden)
+header currencyChar hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3170.000) text="Currency By Character × Type"/1.000,0.820,0.000,1.000(hidden)
+header currencyCollected hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2940.000) text="Currency Collected"/1.000,0.820,0.000,1.000(hidden)
+header currencySrc hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3047.000) text="Currency By Type × Source"/1.000,0.820,0.000,1.000(hidden)
+header currencyTime hidden pt=TOPLEFT>content.TOPLEFT(8.000,-3274.000) text="Currency Over Time (Per Day)"/1.000,0.820,0.000,1.000(hidden)
+header heat hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2455.000) text="When you loot"/1.000,0.820,0.000,1.000(hidden)
 header hour hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2268.000) text="Loot By Hour Of Day"/1.000,0.820,0.000,1.000(hidden)
 header itype hidden pt=TOPLEFT>content.TOPLEFT(8.000,-1470.000) text="Loot By Item Type"/1.000,0.820,0.000,1.000(hidden)
 header quality hidden pt=TOPLEFT>content.TOPLEFT(8.000,-1151.000) text="Loot By Quality"/1.000,0.820,0.000,1.000(hidden)
@@ -684,13 +1073,13 @@ header vsource hidden pt=TOPLEFT>content.TOPLEFT(8.000,-686.000) text="Value By 
 header vtime hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2172.000) text="Value Over Time (Per Day)"/1.000,0.820,0.000,1.000(hidden)
 header weekday hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2364.000) text="Loot By Weekday"/1.000,0.820,0.000,1.000(hidden)
 frame lootDivider hidden pt=TOPRIGHT>content.TOPRIGHT(-8.000,-100.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="LOOT"/1.000,0.820,0.000,1.000
-frame currencyDivider hidden pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2743.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
+frame currencyDivider hidden pt=TOPRIGHT>content.TOPRIGHT(-8.000,-2910.000) w=0.000 h=1.250 ct=1.000,0.820,0.000,0.350 fs="CURRENCY"/1.000,0.820,0.000,1.000
 frame dayStrip hidden pt=BOTTOMLEFT>dayStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame valueStrip hidden pt=BOTTOMLEFT>valueStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 frame hourStrip hidden pt=BOTTOMLEFT>hourStrip.BOTTOMLEFT(0.000,-2.000) w=764.000 h=1.000 ct=0.450,0.450,0.500,0.800
-frame zonePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2655.000) w=376.000 h=72.000 ct=-
-frame itemPanel hidden pt=TOPLEFT>content.TOPLEFT(396.000,-2455.000) w=376.000 h=184.000 ct=-
-frame itemValuePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2455.000) w=376.000 h=184.000 ct=-
+frame zonePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2822.000) w=376.000 h=72.000 ct=-
+frame itemPanel hidden pt=TOPLEFT>content.TOPLEFT(396.000,-2622.000) w=376.000 h=184.000 ct=-
+frame itemValuePanel hidden pt=TOPLEFT>content.TOPLEFT(8.000,-2622.000) w=376.000 h=184.000 ct=-
 frame currencyStrip hidden pt=BOTTOMLEFT>currencyStrip.BOTTOMLEFT(0.000,-2.000) w=432.000 h=1.000 ct=0.450,0.450,0.500,0.800
 emptyText shown pt=TOP>content.TOP(0.000,-110.000)
 pool bound active=0 free=5
@@ -714,6 +1103,9 @@ pool curday active=0 free=9
 pool curlegend active=0 free=4
 pool cursrc active=0 free=3
 pool day active=0 free=9
+pool heat active=0 free=168
+pool heatLabels active=0 free=13
+pool heatLegend active=0 free=9
 pool hour active=0 free=24
 pool item active=0 free=10
 pool itemval active=0 free=10

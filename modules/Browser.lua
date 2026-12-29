@@ -33,11 +33,13 @@ local BAR_INSET   = 6        -- the filter bar host's left and right inset (Ensu
 
 -- Minimum (and default-open) window width: the wider of the column-derived table floor
 -- (BrowserTable:MinFrameWidth) and the toolbar-fit floor (the dropdown span + an 8px gap + a
--- minimum Export + 12px pane margins). Shared by EnsureFrame and the resize grip.
+-- minimum Export + 12px pane margins), or the widest shared sub header row (#60). Shared by
+-- EnsureFrame and the resize grip.
+local sharedRowWidth   -- forward: the tab strip section below
 function B:MinWidth()
   local colW = (NS.BrowserTable and NS.BrowserTable.MinFrameWidth and NS.BrowserTable:MinFrameWidth())
     or 822
-  return math.max(colW, self:ToolbarSpan() + 8 + EXPORT_MIN + 2 * BAR_INSET)
+  return math.max(colW, self:ToolbarSpan() + 8 + EXPORT_MIN + 2 * BAR_INSET, sharedRowWidth() + 2 * BAR_INSET)
 end
 
 -- Wear the shared Ka0s window edge. Every value this used to spell out — the WHITE8x8 backdrop at
@@ -244,24 +246,46 @@ end
 -- A registry, not a hard-coded pair (timeline-ledger spec §8.0): each tab is a spec its owning
 -- module registers -- { name, order, build(pane), refresh(), export(title), filters, suggest(text),
 -- pick(item) }, plus the optional view hooks `stock` (fields laid over the stock view),
--- `captureView(v)` and `applyView(view)` (the tab's own fields, P11). The filter bar and footer are
+-- `captureView(v)` and `applyView(view)` (the tab's own fields, P11), and `footer()` (the footer's two
+-- lines, modules/BrowserViews.lua). The filter bar and footer are
 -- shared window chrome (EnsureFrame, issue #13); a pane holds only its view, and each tab keeps its
 -- own filter state on that one bar (see "Per-tab views" in modules/BrowserViews.lua).
+--
+-- SUB HEADERS (#60, docs/browser.md *Headers and sub headers*). Tabs can share one header button:
+-- B:RegisterHeader declares it and a spec's `parent` names it. `headers` (modules/BrowserHeaders.lua,
+-- pure) knows which tab sits under which button. `lastTab` is always a real tab, never a header's key.
 local tabSpecs, tabOrder = {}, {}
+local headers = NS.BrowserHeaders.New()
 local lastTab = "History"   -- remembered within a session
 -- Shared chrome heights; panes sit between the filter bar and the footer. The footer's is the
 -- library's FOOTER.HEIGHT (24, NS.FooterHeight), read where it is published, never copied here
 -- (standalone-windows' *Window chrome geometry*, AD-89-LH).
 local FILTERBAR_H, FILTER_GAP = 46, 8
+-- The sub header row: its height and the gap to the filter bar under it.
+local SUB_H, SUB_GAP = 20, 6
 
 function B:Tabs() local out = {}; for i, n in ipairs(tabOrder) do out[i] = n end; return out end
 function B:ActiveTab() return lastTab end
 -- What a tab's button, its Export title and its debug line call it: the spec's `label`, else its
 -- name. The name is the tab's stable key (saved views, SelectTab, CurrentFilter), so a renamed tab
--- keeps its key and nobody's saved view moves (#54: "Insights" reads History Insights).
+-- keeps its key and nobody's saved view moves (#60: "Insights" reads History, under Insights).
 function B:TabLabel(name)
   local spec = tabSpecs[name]
-  return (spec and spec.label) or tostring(name)
+  return (spec and spec.label) or headers:Label(name) or tostring(name)
+end
+--- The header `name` sits under, nil for a tab with a header button of its own.
+function B:HeaderOf(name) return headers:Parent(name) end
+--- `name` where its header is not in view (Export's title, the Save and Reset lines, the debug line):
+--- "Insights: History", or the label alone for a tab under no header.
+function B:TabTitle(name)
+  local parent = headers:Parent(name)
+  return (parent and B:TabLabel(parent) .. ": " or "") .. B:TabLabel(name)
+end
+--- How `name` shows its sub headers: "row" (their own row above the filter bar), "inline" (a spec's
+--- `subInline`: in the filter bar's place, which is hidden), nil for a tab under no header.
+function B:SubHeaderKind(name)
+  if not headers:Parent(name) then return nil end
+  return tabSpecs[name].subInline and "inline" or "row"
 end
 -- A registered tab's spec (nil for none): how modules/BrowserViews.lua reads the registry this file owns.
 function B._tabSpec(name) return tabSpecs[name] end
@@ -284,18 +308,36 @@ local function bodyOffset()
   return 0
 end
 
--- Where a pane sits: between the shared filter bar and the shared footer, and `bodyOffset()` lower
--- while a mode strip shows (LootHistory#36). Re-run on every pane by relayBody.
-local function anchorPane(pane)
-  local top = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + FILTERBAR_H + FILTER_GAP + bodyOffset()
+-- Where the bands under the tab strip start for a tab of this sub header `kind` (B:SubHeaderKind),
+-- `bodyOffset()` lower while a mode strip shows (LootHistory#36): the sub header row, the filter bar
+-- and the pane. An own row pushes the last two down; a shared row stands where the filter bar was.
+local function bodyTop(kind)
+  local row = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + bodyOffset()
+  if kind == "inline" then return row, row, row + SUB_H + FILTER_GAP end
+  local bar = row + (kind == "row" and SUB_H + SUB_GAP or 0)
+  return row, bar, bar + FILTERBAR_H + FILTER_GAP
+end
+
+-- Where the pane of the tab `name` sits: under its own bands and above the shared footer. Re-run on
+-- every pane by relayBody.
+local function anchorPane(name, pane)
+  local _, _, top = bodyTop(B:SubHeaderKind(name))
   pane:ClearAllPoints()
   pane:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -top)
   pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -6, NS.FooterHeight())
 end
 
+-- A band across the window, `top` below its top edge.
+local function anchorBand(host, top)
+  if not host then return end
+  host:ClearAllPoints()
+  host:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -top)
+  host:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -top)
+end
+
 -- Lay every band below the title bar out again at the current body offset: the divider (and the
--- tab strip under it), the filter bar and the panes. The strips' `onOffset` and B:UpdateTestStrip
--- call it, so a show or hide of a strip by either path moves the body.
+-- tab strip under it), the sub header row, the filter bar and the panes. The strips' `onOffset` and
+-- B:UpdateTestStrip call it, so a show or hide of a strip by either path moves the body.
 local function relayBody()
   if not frame then return end
   local off = bodyOffset()
@@ -305,61 +347,125 @@ local function relayBody()
     divider:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 0, -off)
     divider:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", 0, -off)
   end
-  local host = frame.filterHost
-  if host then
-    local barTop = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap + off
-    host:ClearAllPoints()
-    host:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -barTop)
-    host:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -barTop)
-  end
-  for _, pane in pairs(frame.panes or {}) do anchorPane(pane) end
+  local rowTop, barTop = bodyTop(B:SubHeaderKind(lastTab))
+  anchorBand(frame.subHost, rowTop)
+  anchorBand(frame.filterHost, barTop)
+  for name, pane in pairs(frame.panes or {}) do anchorPane(name, pane) end
 end
 
 -- One content pane, filling between the shared filter bar and the shared footer.
 local function CreatePane(name)
   local pane = CreateFrame("Frame", nil, frame)
-  anchorPane(pane)
+  anchorPane(name, pane)
   pane:Hide(); frame.panes[name] = pane
 end
 
-function B:SelectTab(name)
-  if not (frame and tabSpecs[name]) then return end
+-- The controls the active tab puts on a shared row (a spec's `bar`: `key`, `build(host)`,
+-- `refresh()`, `minWidth`), right of its sub header buttons. Tabs with one `key` share one host, built
+-- the first time one of them is opened; every other host hides.
+local function showSubBar()
+  local bar = B:SubHeaderKind(lastTab) == "inline" and tabSpecs[lastTab].bar or nil
+  if bar and not frame.subBars[bar.key] then
+    local host = CreateFrame("Frame", nil, frame.subHost)
+    frame.subBars[bar.key] = host
+    bar.build(host)
+  end
+  for key, host in pairs(frame.subBars) do host:SetShown(bar ~= nil and key == bar.key) end
+  if not bar then return end
+  local host = frame.subBars[bar.key]
+  host:ClearAllPoints()
+  host:SetPoint("TOPLEFT", frame.subHost, "TOPLEFT", frame.subUsed[headers:Parent(lastTab)] + NS.BrowserHeaders.BAR_GAP, 0)
+  host:SetPoint("BOTTOMRIGHT", frame.subHost, "BOTTOMRIGHT", 0, 0)
+end
+
+-- The sub header row and the filter bar as the active tab wants them: the row with its header's
+-- buttons on a child, the filter bar unless the row stands in its place; folded, neither (MIN-LH).
+local function showSubRow()
+  local kind, open = B:SubHeaderKind(lastTab), not folded()
+  frame.subHost:SetShown(open and kind ~= nil)
+  frame.filterHost:SetShown(open and kind ~= "inline")
+  for header, set in pairs(frame.subTabs) do
+    for name, tab in pairs(set) do
+      tab:SetShown(header == headers:Parent(lastTab))
+      if tab.on ~= (name == lastTab) then tab.on = name == lastTab; NS.Skin.SetTabSelection(tab, tab.on) end
+    end
+  end
+  showSubBar()
+end
+
+--- Open a tab. `key` is a tab's name, or a header's key, which opens the child used last, else its first.
+function B:SelectTab(key)
+  local name = headers:Resolve(key)
+  if not (frame and name) then return end
   -- Per-tab views (P11): the outgoing tab's live state is parked and the incoming tab's put on the
   -- shared bar before the tab's controls are grayed and its options rebuilt. A re-select of the
   -- active tab (Show) keeps what is on the bar.
   local timer = name ~= lastTab and NS.OpenTimer and NS.OpenTimer("tab " .. name, "transition")
+  local kind = B:SubHeaderKind(lastTab)
   if name ~= lastTab then
     B._stashLive(lastTab)
     lastTab = name
     B._restoreLive(name)
   end
+  headers:Used(name)
   B:ApplyTabFilters(name)
   for _, t in ipairs(tabOrder) do
     local active = (t == name)
     frame.panes[t]:SetShown(active and not folded())   -- a folded window shows no pane (MIN-LH)
-    NS.Skin.SetTabSelection(frame.tabs[t], active)
   end
+  for button, tab in pairs(frame.tabs) do NS.Skin.SetTabSelection(tab, button == (headers:Parent(name) or name)) end
+  showSubRow()
+  if B:SubHeaderKind(name) ~= kind then anchorBand(frame.filterHost, select(2, bodyTop(B:SubHeaderKind(name)))) end
   BuildPane(name)
   -- The Farm tab carries the farm part's Test mark, the others do not (#51, F77 review).
   B:UpdateTestStrip()
-  -- Refresh the shown view against the shared filter, then the shared footer/DB size (issue #13).
-  if tabSpecs[name].refresh then tabSpecs[name].refresh() end
-  B:UpdateFooter()
-  B:UpdateDbSize()
+  B:RefreshTab(name)
   if timer then timer:Done() end
-  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabLabel(name)) end
+  if NS.State.debug and NS.Debug then NS.Debug("UI", "tab -> %s", B:TabTitle(name)) end
 end
 
--- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: six tabs,
--- "History Insights" among them, fit the minimum window in every skin's font; TabStripWidth pins it).
-local TAB_W, TAB_PAD, TAB_GAP = 90, 24, 4
+-- A tab button's width: TAB_W, or its label's own width and TAB_PAD when that is wider (#54: the
+-- strip fits the minimum window in every skin's font; TabStripWidth pins it).
+local TAB_W, TAB_PAD, TAB_GAP = NS.BrowserHeaders.BUTTON_MIN, 24, NS.BrowserHeaders.BUTTON_GAP
 local function tabWidth(tab)
   local fs = tab.label
   local w = fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth()) or 0
   return math.max(TAB_W, math.ceil(tonumber(w) or 0) + TAB_PAD)
 end
 
--- Strip on first call, missing buttons, then every button placed left to right (late tabs re-flow it).
+-- One tab button for `key`, a header's or a tab's. The skin's Tab: backing, edge, underline and
+-- label, repainted by the library on a switch; SelectTab moves the selection. The tokens are tab.*,
+-- drawn for this backing, so tab.text reads on it in every skin (cause A1 of the full skinning run;
+-- the look moves a little on Ka0s Default, which gains the backing).
+local function makeTabButton(host, key, height, selected)
+  local tab = CreateFrame("Button", nil, host); tab:SetSize(TAB_W, height)
+  tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(key))
+  tab:SetScript("OnClick", function() B:SelectTab(key) end)
+  NS.Skin.Tab(tab, { text = tab.label, selected = selected })
+  tab.on = selected   -- what showSubRow last painted a sub header as
+  return tab
+end
+
+-- Lay `buttons` (by key) out left to right in `keys`' order on `host`: a missing one is built, one
+-- whose key is gone is dropped. Answers the row's drawn width.
+local function layoutRow(host, buttons, keys, height, selected)
+  local x, kept = 0, {}
+  for _, key in ipairs(keys) do
+    kept[key] = true
+    local tab = buttons[key] or makeTabButton(host, key, height, key == selected)
+    buttons[key] = tab
+    local w = tabWidth(tab)
+    tab:SetWidth(w)
+    tab:ClearAllPoints(); tab:SetPoint("LEFT", x, 0)
+    x = x + w + TAB_GAP
+  end
+  for key, tab in pairs(buttons) do if not kept[key] then tab:Hide(); buttons[key] = nil end end
+  return math.max(0, x - TAB_GAP)
+end
+
+-- The tab strip and the sub header row on the first call, then every header button and every header's
+-- sub header buttons (a late tab re-flows them). Which sub headers show is showSubRow's.
 local function LayoutTabButtons()
   local strip = frame.tabStrip
   if not strip then
@@ -368,29 +474,21 @@ local function LayoutTabButtons()
     strip:SetPoint("TOPRIGHT", frame.dividerBar, "BOTTOMRIGHT", -6, -2)
     strip:SetHeight(SKIN.tabStripH)
     frame.tabStrip, frame.tabs = strip, {}
+    frame.subHost = CreateFrame("Frame", nil, frame)
+    frame.subHost:SetHeight(SUB_H); frame.subHost:Hide()
+    frame.subTabs, frame.subUsed, frame.subBars = {}, {}, {}
   end
-  local x = 0
+  strip.used = layoutRow(strip, frame.tabs, headers:Order(), SKIN.tabStripH, headers:Parent(lastTab) or lastTab)
   for _, name in ipairs(tabOrder) do
-    local tab = frame.tabs[name]
-    if not tab then
-      tab = CreateFrame("Button", nil, strip); tab:SetSize(TAB_W, SKIN.tabStripH)
-      tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-      tab.label:SetPoint("CENTER"); tab.label:SetText(B:TabLabel(name))
-      tab:SetScript("OnClick", function() B:SelectTab(name) end)
-      -- The skin's Tab: backing, edge, underline and label, repainted by the library on a switch.
-      -- SelectTab moves the selection. The tokens are tab.*, drawn for this backing, so tab.text
-      -- reads on it in every skin (cause A1 of the full skinning run; the look moves a little on
-      -- Ka0s Default, which gains the backing).
-      NS.Skin.Tab(tab, { text = tab.label, selected = name == lastTab })
-      frame.tabs[name] = tab
-    end
-    local w = tabWidth(tab)
-    tab:SetWidth(w)
-    tab:ClearAllPoints(); tab:SetPoint("LEFT", x, 0)
-    x = x + w + TAB_GAP
+    local parent = headers:Parent(name)
+    if parent then frame.subTabs[parent] = frame.subTabs[parent] or {} end
   end
-  strip.used = x - TAB_GAP
+  for header, set in pairs(frame.subTabs) do
+    frame.subUsed[header] = layoutRow(frame.subHost, set, headers:Children(header), SUB_H, lastTab)
+  end
 end
+
+sharedRowWidth = function() return headers:SharedRowWidth(tabSpecs, frame and frame.subUsed) end
 
 --- The tab strip's drawn width (every button and the gaps between them), 0 before the window is built.
 function B:TabStripWidth()
@@ -400,27 +498,43 @@ end
 --- Lay the tab buttons out again at their labels' current widths: a skin's font moves them, so a
 --- skin switch re-runs it.
 function B:RelayoutTabs()
-  if frame and frame.tabStrip then LayoutTabButtons() end
+  if frame and frame.tabStrip then LayoutTabButtons(); showSubRow() end
 end
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() B:RelayoutTabs() end) end
 
+--- Declare a header button that owns no pane: `{ name, label, order }`. The tabs whose spec names it as
+--- `parent` are its sub headers; it is drawn once it has one. Declared before its first child.
+function B:RegisterHeader(spec) headers:AddHeader(spec) end
+
+-- The tab names in header order, then in each header's own order.
+local function reorder()
+  tabOrder = {}
+  for _, header in ipairs(headers:Order()) do
+    for _, name in ipairs(headers:Children(header)) do tabOrder[#tabOrder + 1] = name end
+  end
+end
+
 -- Meant for file load, before the window is built; a later call creates the pane + button on the spot.
+-- `parent` puts the tab under a header (B:RegisterHeader), its `order` then among that header's tabs;
+-- `subInline` and `bar` are its shared row (B:SubHeaderKind, showSubBar).
 function B:RegisterTab(spec)
-  if not tabSpecs[spec.name] then tabOrder[#tabOrder + 1] = spec.name end
+  headers:AddTab(spec.name, spec.parent, spec.order)
   tabSpecs[spec.name] = spec
-  table.sort(tabOrder, function(a, b) return tabSpecs[a].order < tabSpecs[b].order end)
-  if frame then if not frame.panes[spec.name] then CreatePane(spec.name) end; LayoutTabButtons() end
+  reorder()
+  if frame then if not frame.panes[spec.name] then CreatePane(spec.name) end; B:RelayoutTabs() end
 end
 
 -- Test-only: drop a tab, its pane and its button; an active one falls back to History.
 function B:_UnregisterTabForTest(name)
-  for i, n in ipairs(tabOrder) do if n == name then table.remove(tabOrder, i); break end end
+  headers:Remove(name)
   tabSpecs[name] = nil
+  reorder()
   if lastTab == name then lastTab = "History" end
   B._forgetLive(name)
   if not frame then return end
-  for _, set in ipairs({ frame.panes, frame.tabs }) do if set[name] then set[name]:Hide(); set[name] = nil end end
-  LayoutTabButtons()
+  local pane = frame.panes[name]
+  if pane then pane:Hide(); frame.panes[name] = nil end
+  B:RelayoutTabs()
 end
 
 -- ── Filter bar ──────────────────────────────────────────────────────────────────
@@ -447,40 +561,13 @@ B.activeFilter = {}
 
 -- The dropdown-option kit lives in modules/BrowserWidgets.lua, loaded directly above this file:
 -- the quality tint, the Bound labels, `dataset`, `withAll` and the seven option builders. Bound here
--- as file-scope locals so the footer, RefreshFilterOptions and OnSettingsChanged call them as before.
-local dataset = B._dataset
+-- as file-scope locals so RefreshFilterOptions and OnSettingsChanged call them as before.
 local sourceOptions, charOptions = B._options.source, B._options.char
 local typeOptions, subtypeOptions = B._options.itemType, B._options.itemSubType
 local zoneOptions, qualityOptions, boundOptions = B._options.zone, B._options.quality, B._options.bound
 
 -- True while a simulation runs (modules/Sim.lua's NS.Sim, or its inert stub without the library).
 local function simulating() return NS.Sim ~= nil and NS.Sim:IsActive() end
-
--- While a simulation runs the footer leads with where it stands (preview-mode's footer marker):
--- `Simulating: loot · step 2/3`, ahead of the usual count.
-function B:UpdateFooter()
-  if not self._footer then return end
-  local shown = (NS.BrowserTable and NS.BrowserTable.matchCount) or 0
-  local total = #dataset()
-  local text = ("Showing %d of %d"):format(shown, total)
-  if simulating() then
-    local st = NS.Sim:Status()
-    text = L["Simulating: %s \194\183 step %d/%d"]:format(tostring(st.scenario), st.pos or 0, st.total or 0)
-      .. "  \194\183  " .. text
-  end
-  self._footer:SetText(text)
-end
-
--- Estimated SavedVariables size of the stored history (the same estimate the settings panel
--- shows, Database:StorageStats). Recomputed only when history changes or the window (re)opens —
--- never on a filter keystroke, since filtering can't change what's stored. "~" marks the estimate:
--- U+2248 is missing from Expressway and Philosopher, which drew it as a box (the owner's image-19;
--- ruling D-19 of the skin fonts and feedback run, tests/test_glyphs.lua).
-function B:UpdateDbSize()
-  if not self._dbFooter then return end
-  local bytes = (NS.Database and NS.Database.StorageStats and NS.Database:StorageStats().bytes) or 0
-  self._dbFooter:SetText(("Database ~%s"):format(NS.Util.FormatBytes(bytes)))
-end
 
 -- Recompute the data-driven dropdowns (source/type/char/zone) from the current dataset.
 function B:RefreshFilterOptions()
@@ -528,9 +615,24 @@ end
 -- A Sim listener (modules/SimPanel.lua) calls this on every simulation transition. The farm tabs
 -- show the farm part's sample (#51, F77), so on them the farm part alone turns the strip on
 -- too; B:SelectTab and B:OnFarmSampleChanged call this, so the mark follows the tab and the part.
-local function testShown()
+local function testShown(tab)
   if NS.BrowserTable and NS.BrowserTable.testMode then return true end
-  return B.FARM_TABS[lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
+  return B.FARM_TABS[tab or lastTab] == true and NS.State ~= nil and NS.State.testFarm ~= nil
+end
+
+-- The mode `tab` (nil: the shown one) marks: "sim", "test", or nil on the player's own rows.
+local function markedMode(tab)
+  if simulating() then return "sim" end
+  return testShown(tab) and "test" or nil
+end
+
+--- What tab `tab`'s rows are, for a window that shows or exports them (LH-16, LibKa0s#171): "test" or
+--- "sim" and that strip's own sentence, or nil for the player's own rows.
+--- @param kind string|nil  a mode the caller already knows (a farm session's own store), in place of the tab's
+function B.ModeMark(tab, kind)
+  kind = kind or markedMode(tab)
+  if not kind then return nil end
+  return kind, L[(kind == "sim" and SIM_MARK or TEST_MARK).strip]
 end
 
 -- Show the test strip and the sim strip (whichever are built): `on` the window marks a mode, `sim` a
@@ -541,6 +643,7 @@ local function showModeStrips(on, sim, down)
 end
 
 function B:UpdateTestStrip()
+  if NS.Export and NS.Export.SyncMark then NS.Export:SyncMark() end   -- an open export modal's strip (LH-16)
   if not (frame and frame.testBadge) then return end
   local sim = simulating()
   local on = sim or testShown()
@@ -584,6 +687,7 @@ function B:AdoptProfile()
   -- chrome and visibility from the new profile (it answers at once when it was never built).
   if NS.FarmPanel and NS.FarmPanel.AdoptProfile then NS.FarmPanel:AdoptProfile() end
   if NS.FarmDetails and NS.FarmDetails.AdoptProfile then NS.FarmDetails:AdoptProfile() end
+  if NS.FarmAutoNotice then NS.FarmAutoNotice:AdoptProfile() end   -- its saved place (LH#61)
   -- The new profile's locks onto both corner grips, built or shown or not (R8B-GRIP).
   if NS.SyncResizeGrips then NS.SyncResizeGrips() end
   if not frame then return end
@@ -614,8 +718,10 @@ end
 
 -- The built-in tabs. History's filter push stays ApplyFilter's unconditional half (the footer needs it).
 -- Both offer the item and currency names their rows hold, and a pick puts the name in Search
--- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file).
-B:RegisterTab{ name = "History", order = 10,
+-- (B.SuggestNames / B.PickName, modules/BrowserFilterBar.lua, which loads after this file). `noGold`:
+-- neither shows gold rows (#60, spec 7.6), in its filter (B:CurrentFilter), its option lists or its
+-- saved picks; All Data on History still exports them.
+B:RegisterTab{ name = "History", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) B:BuildTable(pane) end,
@@ -631,9 +737,11 @@ B:RegisterTab{ name = "History", order = 10,
         return (NS.BrowserTable and NS.BrowserTable.OrderedFilteredRecords
           and NS.BrowserTable:OrderedFilteredRecords()) or {}
       end } }) end }
--- History Insights (#54): the label is the new name, the key stays "Insights", so the saved views keyed
--- by it, every CurrentFilter("Insights") and the [Insights] debug lines need no migration.
-B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
+-- One Insights tab (#60) over History (this pane, key still "Insights", so its saved views, every
+-- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
+-- (modules/FarmInsightsView.lua). The header's own key is not a tab's.
+B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 20 }
+B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,
   build = function(pane) if NS.Analytics and NS.Analytics.Attach then NS.Analytics:Attach(pane) end end,
@@ -642,7 +750,7 @@ B:RegisterTab{ name = "Insights", label = "History Insights", order = 20,
   -- the whole history, so both are gathered in steps (Database StatsBegin / StatsStep / StatsResult
   -- through E.Prepared, LibKa0s#159) behind the modal's Preparing state.
   export = function(title) return NS.Export:Open({ title = title,
-    prepare = { allData = NS.Export.StatsPrepared(function() return {} end),
+    prepare = { allData = NS.Export.StatsPrepared(function() return { noGold = true } end),
                 currentView = NS.Export.StatsPrepared(function() return B:CurrentFilter("Insights") end) },
     table = function(stats) return NS.Export:InsightsTable(stats) end }) end }
 
@@ -747,17 +855,10 @@ local function onFold(f, down)
   foldResize(f, down, was)
   f.foldLaid = down
   for name, pane in pairs(f.panes) do pane:SetShown(not down and name == lastTab) end
+  showSubRow()   -- the fold shows its whole body expanded; the active tab may want less of it
   B:UpdateTestStrip()
   if was == down then return end
   foldChanged(f, down)
-end
-
---- The mode the window marks: "sim" while a simulation runs, "test" while test mode (or the farm
---- tabs' farm sample) shows, else nil.
-local function markedMode()
-  if simulating() then return "sim" end
-  if testShown() then return "test" end
-  return nil
 end
 
 --- The mode strips that exist (a degraded install has none), for the fold to keep hidden folded.
@@ -779,14 +880,14 @@ end
 local function buildFold(f)
   f.fold = NS.MakeFold and NS.MakeFold(f, {
     header = foldHeight,
-    body = { f.tabStrip, f.filterHost, f.footer },
+    body = { f.tabStrip, f.subHost, f.filterHost, f.footer },
     grip = f.resizeGrip,
     get = function() return B:IsFolded() end,
     set = function(_, down) NS.Schema:Set("settings.windowFolded", down) end,
     resize = false,
     onFold = onFold,
     marker = {
-      mode = markedMode,
+      mode = function() return markedMode() end,
       word = function(_, kind) return L[(kind == "sim" and SIM_MARK or TEST_MARK).badge] end,
       strips = modeStrips(f),
       gap = 10,
@@ -988,18 +1089,17 @@ local function EnsureFrame()
 
   -- Shared window chrome (issue #13): one singleton filter bar above both panes, and one shared
   -- footer below them. Layout from the top: title bar · mode strip (while one shows) · tab strip ·
-  -- content gap · FILTER BAR · panes · FOOTER. The panes now hold only their view (table / charts).
-  local barTop = SKIN.titleBarH + SKIN.tabStripH + SKIN.contentGap
+  -- content gap · sub headers (a tab under a header, #60) · FILTER BAR · panes · FOOTER. The panes
+  -- now hold only their view (table / charts).
   frame.panes = {}
   for _, name in ipairs(tabOrder) do CreatePane(name) end   -- one content pane per registered tab
   LayoutTabButtons()   -- builds the tab strip on its first call
 
   -- Shared singleton filter bar host, anchored below the tab strip and above the panes.
   local filterHost = CreateFrame("Frame", nil, frame)
-  filterHost:SetPoint("TOPLEFT",  frame, "TOPLEFT",   BAR_INSET, -barTop)
-  filterHost:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -BAR_INSET, -barTop)
   filterHost:SetHeight(FILTERBAR_H)
   frame.filterHost = filterHost
+  relayBody()   -- places it and the sub header row
 
   -- The mode strips (LootHistory#36 #37, LibKa0s#48): one per mode, the library's amber test band
   -- and its cyan simulation band, each docked directly under the title bar (AD-88-LH) and shown by
@@ -1117,177 +1217,6 @@ local function EnsureFrame()
   return frame
 end
 
--- ── Master controls: the addon-wide chrome (options-ui-§15) ────────────────────
---
--- `settings.scale`, `settings.alpha` and `settings.visibility` govern EVERY
--- frame this addon draws — the History window and the export modal — which is what makes them the
--- master rows rather than a second copy of `settings.windowScale`. That one is the History window's
--- OWN scale and MULTIPLIES on top of the master, exactly as a per-instance row is meant to: a
--- player who has sized this window relative to the rest of their UI keeps that relationship when
--- they scale the addon as a whole.
---
--- They live here, on the module that owns this addon's window chrome, and modules/Export.lua
--- borrows them the same way it already borrows MakeCloseButton and the browser anchor.
-
---- The addon-wide scale and alpha, with the shipped values as the floor.
-function B:MasterChrome()
-  local s = (NS.db and NS.db.profile and NS.db.profile.settings) or {}
-  return s.scale or 1.0, s.alpha or 1.0
-end
-
---- True while History's own lock is on and a drag of the History window or the export modal must
---- not start (#50, F67: `settings.windowLocked`, no longer the Master controls Lock frame row, which
---- is lock all and stores nothing).
-function B:IsLocked()
-  local s = NS.db and NS.db.profile and NS.db.profile.settings
-  return (s ~= nil and s.windowLocked == true) and true or false
-end
-
--- ── Lock all (#50, F67) ──────────────────────────────────────────────────────────────────────────
--- Three locks stand alone: History's own (`settings.windowLocked`: the History window and the export
--- modal, B:IsLocked above), the farm's own (`settings.farm.panel.locked`: the farm panel and the
--- Session summary and details windows, FarmPanel.IsLocked) and the toasts' session-only unlock
--- (NS.State.toastUnlocked, re-locked by combat). The Master controls Lock frame row, `settings.locked`,
--- is "lock all" over them and stores nothing: its get is B.AllLocked, its set B.LockAll
--- (settings/Schema.lua stamps both). They live here, beside the History lock and the master chrome.
-
---- Whether all three parts are locked: History locked, the farm locked, no toast feed unlocked. The
---- Lock frame row's read, so the checkbox, `/lh get settings.locked` and the launcher's Locked entry
---- all answer it.
-function B.AllLocked()
-  local FP = NS.FarmPanel
-  local farm = FP ~= nil and FP.IsLocked ~= nil and FP.IsLocked()
-  return (B:IsLocked() and farm and next(NS.State.toastUnlocked) == nil) and true or false
-end
-
---- Lock (`on`) or unlock all three parts: History and the farm in one batch through the seam, then
---- the toasts (the enabled feeds on an unlock, every unlocked feed on a lock), which print nothing.
---- The Lock frame row's set, so a bare `/lh lock` or `/lh unlock` is this too.
-function B.LockAll(on)
-  on = on and true or false
-  NS.Schema:SetMany({ { path = "settings.windowLocked", value = on },
-                      { path = "settings.farm.panel.locked", value = on } })
-  local T = NS.Toasts
-  if T and T.SetAllUnlocked then T:SetAllUnlocked(not on) end
-end
-
---- A part's lock moved: redraw the settings panel, so the Lock frame box re-reads all three.
-function B.RepaintLockAll()
-  if NS.Panel and NS.Panel.Refresh then NS.Panel:Refresh() end
-end
-
---- `/lh history lock | unlock` (#50, F69): History's own lock alone, through the seam, with the set
---- line, as `/lh farm lock` writes the farm's.
-local function setHistoryLock(on)
-  NS.Schema:Set("settings.windowLocked", on)
-  NS.Format("settings.windowLocked = %s", tostring(B:IsLocked()))
-end
-local HISTORY_VERBS = { lock = function() setHistoryLock(true) end, unlock = function() setHistoryLock(false) end,
-  test = function() NS.BrowserTable:ToggleHistoryTest() end }
-
---- The `history` verb's body (settings/Schema.lua's row, behind the feature-verb gate): bare toggles
---- the History window (as `/lh toggle`), `lock`, `unlock` and `test` act on History alone, and any
---- other word prints the usage. `/lh lock history` and `/lh test history` reach it through NS.RunTarget.
-function B.RunVerb(rest)
-  local word = tostring(rest or ""):match("^%s*(%S*)"):lower()
-  if word == "" then return B:Toggle() end
-  local act = HISTORY_VERBS[word]
-  if not act then
-    NS.Print(NS.L["Usage: /lh history [lock|unlock|test]"])
-    return false
-  end
-  act()
-  return true
-end
-
---- The v20 -> v21 migration's body (#50, F67): the Master controls Lock frame row stores nothing
---- any more. A stored `settings.locked = true` held the History window, the export modal, the farm panel and the Session
---- windows, so it becomes History's own lock and the farm's own lock, both on (what the player saw).
---- Any stored master value, true or false, is then cleared. The row count is the profiles changed.
---- Idempotent: a second pass finds no `locked` key.
---- core/Database.lua's v21 step calls it with the raw saved variable (`db.sv`).
-function B.SplitLockFrame(sv)
-  local n = 0
-  local profiles = type(sv) == "table" and sv.profiles
-  if type(profiles) ~= "table" then return 0 end
-  for _, prof in pairs(profiles) do
-    local s = type(prof) == "table" and prof.settings
-    if type(s) == "table" and s.locked ~= nil then
-      if s.locked == true then
-        s.windowLocked = true
-        s.farm = type(s.farm) == "table" and s.farm or {}
-        s.farm.panel = type(s.farm.panel) == "table" and s.farm.panel or {}
-        s.farm.panel.locked = true
-      end
-      s.locked = nil
-      n = n + 1
-    end
-  end
-  return n
-end
-
---- Apply the addon-wide scale and opacity to one of this addon's top-level frames.
---- `windowScale` is that frame's OWN per-window scale, or nil for a frame that has none.
-function B:ApplyChrome(f, windowScale)
-  if not f then return end
-  local scale, alpha = B:MasterChrome()
-  f:SetScale(scale * (windowScale or 1.0))
-  -- The opacity is the window's resting alpha (FF-2): its fader's, so a fade ends at it.
-  NS.FadeRest(f, alpha)
-end
-
---- The stored General visibility mode, "always" when nothing is stored yet.
-local function visibilityMode()
-  return (NS.db and NS.db.profile and NS.db.profile.settings
-          and NS.db.profile.settings.visibility) or "always"
-end
-
---- Whether the History window is allowed on screen right now (the General visibility dropdown).
----
---- The window is opened on demand — a slash verb, the minimap button, a keybind — so honoring the
---- setting means REFUSING to show and hiding a window the setting has stopped allowing. It never
---- opens the window by itself: "Only in combat" is a permission, not an instruction to pop a
---- 1100px browser over a pull.
----
---- `inCombat` is the combat edge when a transition calls in (true from PLAYER_REGEN_DISABLED, false
---- from PLAYER_REGEN_ENABLED); nil everywhere else, and the player's combat flag answers.
-function B:VisibilityAllows(inCombat)
-  -- THE FIRST RUNG, and it is the whole of slash-commands-§7's "hidden AT THE SOURCE". A window
-  -- taken down imperatively comes back: the next combat transition, the next settings change or
-  -- the next `ApplyVisibility` re-shows it behind the switch's back, and the addon is then visibly
-  -- running while it claims to be off. Refusing here means every route into the window -- the verb,
-  -- the minimap click, the tab restore, the visibility dropdown -- answers no from one place.
-  if NS.IsStoodDown and NS.IsStoodDown() then return false end
-  local mode = visibilityMode()
-  if mode == "never"  then return false end
-  if mode == "always" then return true end
-  -- A display decision, so never the combat-lockdown flag (events-frames-taint-§2):
-  -- PLAYER_REGEN_DISABLED fires BEFORE lockdown engages, so at the pull the lockdown still reads
-  -- false and "Only out of combat" would leave the window up for the whole fight. The edge itself
-  -- is the state; off an edge, Compat.PlayerInCombat() is the display-side read.
-  if inCombat == nil then
-    inCombat = NS.Compat.PlayerInCombat()
-  end
-  if mode == "inCombat" then return inCombat end
-  return not inCombat   -- "outOfCombat"
-end
-
---- Hide the window if the visibility setting no longer allows it. Called on every combat
---- transition (which passes the edge through as `inCombat`) and whenever the dropdown is written.
----
---- The one [UI] line names the setting that took the window down, so a window that "vanished at
---- the pull" reads as the choice it was (debug-logging-§8, state edges). An edge that changes
---- nothing logs nothing.
-function B:ApplyVisibility(inCombat)
-  if frame and NS.FadeShown(frame) and not B:VisibilityAllows(inCombat) then
-    if NS.State.debug and NS.Debug then
-      NS.Debug("UI", "window hidden by visibility=%s (%s)", tostring(visibilityMode()),
-        inCombat == nil and "setting changed" or ("combat=" .. tostring(inCombat)))
-    end
-    NS.FadeHide(frame)
-  end
-end
-
 function B:Show()
   -- Silently, and only here: a stood-down addon's refusal is the DISPATCHER's one line, and a
   -- second line from the show ladder underneath it would be the two-line lecture §7 forbids. The
@@ -1300,7 +1229,7 @@ function B:Show()
   end
   if not B:VisibilityAllows() then
     if NS.State.debug and NS.Debug then
-      NS.Debug("UI", "open refused: visibility=%s", tostring(visibilityMode()))
+      NS.Debug("UI", "open refused: visibility=%s", tostring(B._visibilityMode()))
     end
     print("the window is hidden by the General visibility setting.")
     return
@@ -1385,7 +1314,7 @@ end
 -- (settings/SchemaFarm.lua), the minimized and folded rows lay their windows out, and the farm
 -- windows' chrome reads only the master rows, which send their own reasons.
 function B:OnSettingsChanged(reason)
-  if reason == "farm" then return end
+  if reason == "farm" or reason == "gold" then return end
   B:ApplyChrome(frame, NS.db.profile.settings.windowScale)
   B:PaintLockMark()
   if NS.Export and NS.Export.ApplyChrome then NS.Export:ApplyChrome() end
@@ -1422,7 +1351,7 @@ function B:OnHistoryChanged(fromLoot)
   end
   B._liveDirty = nil
   if BT then
-    if lastTab == "History" then BT:Refresh() else BT:SetFilterQuiet(B.activeFilter) end
+    if lastTab == "History" then BT:Refresh() else B._tellTable(lastTab) end
   end
   self:RefreshFilterOptions()
   self:UpdateFooter()

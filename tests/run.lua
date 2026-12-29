@@ -95,9 +95,9 @@ local SUITES = {
   "test_constants", "test_mediasetup", "test_envsetup", "test_poolsetup", "test_itemsetup", "test_util",
   "test_ledger",
   "test_ledgerformat",
-  "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_attribution", "test_attribution_out",
+  "test_compat", "test_compat_routing", "test_compat_client", "test_compat_tooltip", "test_compat_progress", "test_compat_farm", "test_tooltip_place", "test_scanner", "test_holdings", "test_holdings_tally", "test_rollup", "test_gold_store", "test_gold_model", "test_attribution", "test_attribution_out",
   "test_filters", "test_auctionprice", "test_collector", "test_reputation", "test_appearance", "test_gain_feed", "test_progress", "test_toast_model", "test_toast_layout", "test_toast_content", "test_toast_elements", "test_toast_template", "test_toast_slot_string", "test_farm_model", "test_farm_insights", "test_reconciler", "test_reconciler_rows", "test_escrow", "test_database", "test_stats",
-  "test_browser_master", "test_browser", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
+  "test_browser_master", "test_browser", "test_browser_headers", "test_browser_filterbar", "test_teststrip", "test_browser_footer", "test_browsertable",
   -- The History window's fold to its title bar (MIN-LH, standalone-windows *The minimize mark*):
   -- after the window's own suites; every case closes the window and leaves it expanded.
   "test_browser_fold",
@@ -113,6 +113,7 @@ local SUITES = {
   -- BEFORE test_slash, deliberately: it leaves inert LibDataBroker / LibDBIcon fakes behind for the
   -- suites after it, which bring the launcher up on a registered button.
   "test_launcher",
+  "test_gold_broker",
   "test_launcher_skin_entry",
   -- The Show window key binding (launcher-§6): the root Bindings.xml and the button it clicks.
   -- After test_launcher, beside the rest of the launcher's surface; it builds no window.
@@ -124,7 +125,7 @@ local SUITES = {
   -- The four independent test-mode parts and the Master controls test-all act (#50, F68, F69).
   -- After test_locks; it opens the History window and the farm panel and closes them again.
   "test_testmode",
-  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_testsim_data", "test_sample_you", "test_views", "test_browser_perf", "test_load_notices", "test_panel", "test_panel_ahtab", "test_panel_filters", "test_panel_auction",
+  "test_schema", "test_schema_seam", "test_schema_stub", "test_analytics", "test_analytics_layout", "test_holdingstab", "test_gold_tab", "test_gold_income", "test_gold_history", "test_gold_insights", "test_holdings_tip", "test_holdings_tip_paint", "test_timeline", "test_timelinetab", "test_export_views", "test_autocomplete", "test_testdata", "test_testsim_data", "test_sample_you", "test_views", "test_browser_perf", "test_load_notices", "test_panel", "test_panel_ahtab", "test_panel_filters", "test_panel_auction",
   -- The General page's Keybindings tab (options-ui-§20). After the panel suites, which build the page.
   "test_panel_keybinds",
   -- The Tooltip page's segment editor and icon picker (#34b, D32). After the panel suites, which
@@ -211,6 +212,16 @@ local SUITES = {
   -- modules/FarmOffer.lua (D37): the farm session offer on entering instanced content. After
   -- test_farm, with the addon brought up; every case closes its session and puts the switches back.
   "test_farm_offer",
+  -- modules/FarmAutoRules.lua (LH#61): the pure rules of automatic farm sessions, on plain tables, and
+  -- the Auto start tab's defaults and gray rows; every case puts the settings it writes back.
+  "test_farm_auto_rules",
+  -- modules/FarmAuto.lua (LH#61): farm sessions that start by themselves, and the farm session's one
+  -- writer of the gain feed. After test_farm, with the addon brought up; every case closes its session,
+  -- puts the automatic settings back and leaves nothing registered.
+  "test_farm_auto",
+  -- modules/FarmAutoNotice.lua (LH#61): the notice and the chat line and link of an automatic session. After
+  -- test_farm_auto, with the addon brought up; every case closes its session and takes the callback down.
+  "test_farm_auto_notice",
   -- modules/FarmPanel.lua and modules/FarmList.lua (#39): the companion panel's views, marks,
   -- visibility, ticker and strip, and the list widget. After test_farm, with the addon brought up;
   -- every case closes its session and hides the panel.

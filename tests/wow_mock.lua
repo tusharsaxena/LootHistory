@@ -37,6 +37,9 @@ return function()
   local FOREVER = CLIENT == "forever"
   M.__client = CLIENT
 
+  -- The client's link type constants, the one this addon prints (LH#61, core/CompatFarm.lua).
+  M.LinkTypes = { AddOn = "addon" }
+
   -- ── identity the suites assert on ───────────────────────────────────────────
   -- The kit's defaults are "Testchar"/"Testrealm"; LootHistory's suites were written against
   -- Mock-Realm and a Mage, and the stored `char` column is part of the export contract.

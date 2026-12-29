@@ -284,7 +284,7 @@ test("BrowserTable: test mode filters the synthetic dataset", function()
   -- preview seeds one loss/transfer per ledger reason, so it is the dataset less those rows. The IN
   -- half of a holder move is a move, not loot, so it stays out of that count too, and so do the
   -- sample's reputation and appearance rows (progress, not loot).
-  local stats = NS.Database:Stats({})
+  local stats = NS.Database:Stats({ noGold = true })   -- as Insights: History asks (#60)
   local gains = 0
   for _, r in ipairs(NS.State.testRecords) do
     local kind = NS.Util.RowKind(r)

@@ -94,6 +94,17 @@ case("Browser perf: a filter change off History repaints only the active tab", f
   assertTrue(BT.displayList ~= nil, "History shows its table again")
 end)
 
+case("Browser perf: a gold page, whose footer has its own words, counts no History rows", function()
+  open()
+  wrap(DB, "CountList", "count")
+  reset()
+  B:SelectTab("Gold Summary")
+  B:OnHistoryChanged()
+  assertEqual(n("count"), 0, "a count nobody reads")
+  B:SelectTab("Timeline")
+  assertEqual(BT.matchCount, 4, "the next tab counts its own filter (the current character's four rows)")
+end)
+
 -- ── 2. One pipeline run per transition (audit ranks 2, 5, 9) ─────────────────────────────────
 -- A switch onto History rebuilt the table in ApplyView's filter push and again in the tab's own
 -- refresh, and in the client a third time: ApplyView's SetText on the Search box fires the box's

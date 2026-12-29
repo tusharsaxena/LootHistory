@@ -282,6 +282,27 @@ test("Test mode: the Holdings tab's iLvl, Value and AH price come from the sampl
   if not ok then error(err, 0) end
 end)
 
+-- ── LH-27: two of the farm sample's sessions started by themselves (LH#61) ─────────────────────
+
+test("Test mode: exactly two of the farm sample's sessions are automatic, one by loot and one by an instance", function()
+  local FTD = NS.FarmTestData
+  local marked = {}
+  for char, mine in pairs(FTD.Build(1795000000)) do
+    for _, s in ipairs(mine.sessions) do
+      if s.auto then
+        marked[#marked + 1] = ("%s %s %s / %s"):format(s.auto, char == s.char and "own" or "?",
+          NS.FarmAutoRules.StartedText(s), NS.FarmAutoRules.EndedText(s))
+      else
+        assertEqual(s.endReason, "manual")
+      end
+    end
+  end
+  table.sort(marked)
+  assertEqual(table.concat(marked, " | "), "instance own Automatically, on entering / You left the instance"
+    .. " | loot own Automatically, 3 loots in 2 min / 15 idle minutes")
+  assertEqual(FTD.Running(1795000000).auto, nil, "the panel's running sample is the player's")
+end)
+
 -- ── 2026-12-14 TS-4: the farm sample's Fish caught has a count ─────────────────────────────────
 
 test("Test mode: the farm sample's Fish caught has a count, and one session none", function()

@@ -53,6 +53,7 @@ local EXPECT = {
     -- step's purchase on one BUY row, amended inside the ledger's coalesce window (core/Ledger.lua).
     "IN ITEM:236761 x3 VENDOR @me",
     "OUT GOLD x18000 REPAIR @me",
+    "OUT GOLD x1200 TRAVEL @me",   -- the flight from the merchant (#60, LH-17)
     "OUT GOLD x2950 BUY @me",
     "OUT ITEM:236761 x3 SELL @me",
     "OUT ITEM:273796 x1 DECONSTRUCT @me",
@@ -243,6 +244,7 @@ end
 
 -- The History window under the DEFAULT view (the stock view: this character, the quality floor,
 -- every direction) shows every session row of this character at or above the floor, and no other.
+-- Gold rows are written and not listed (#60).
 local function assertBrowserShows(rows, label)
   NS.Browser:ApplyView(nil)
   local shown, n = {}, 0
@@ -253,7 +255,7 @@ local function assertBrowserShows(rows, label)
   local want = 0
   for _, r in ipairs(rows) do
     local poor = NS.Util.RowKind(r) == "ITEM" and (r.quality or 0) < floor
-    if NS.Util.RowHolder(r) == me and not poor then
+    if NS.Util.RowHolder(r) == me and not poor and NS.Util.RowKind(r) ~= "GOLD" then
       want = want + 1
       assertTrue(shown[r], label .. ": the History window shows " .. H.describe(r))
     end
@@ -312,7 +314,15 @@ local CHECKS = {
     local FK, mobs = NS.FarmKills, NS.FarmTestData.MOBS
     local mine = NS.SimStores.farm[NS.Util.PlayerKey()]
     assertTrue(mine ~= nil and mine.active == nil, "farm: the session finished")
-    local s = mine.sessions[#mine.sessions]
+    assertEqual(#mine.sessions, 2, "farm: the one started by hand, then the automatic one")
+    local s, auto = mine.sessions[1], mine.sessions[2]
+    assertEqual(s.auto, nil, "farm: the first is the player's")
+    -- The automatic one (LH#61, LH-27). red under: no automatic steps, or the player's settings read.
+    assertEqual(auto.auto, "loot"); assertEqual(auto.autoN, 3); assertEqual(auto.autoSec, 120)
+    assertEqual(auto.endReason, "idle"); assertEqual(auto.endMin, 15); assertEqual(auto.activeSec, 120)
+    assertEqual(auto.items[World.ITEMS.herb.id].qty, 6, "farm: all three loots in it")
+    assertEqual(auto.activity.mobs, 3); assertEqual(#auto.kills, 3)
+    for i, line in ipairs(auto.kills) do assertEqual(FK.Unpack(line).name, mobs[i][2], "farm: each kill by name") end
     assertTrue(NS.Farm:ActiveStore() == NS.SimStores.farm, "farm: the lists read the simulated store")
     local kills = {}
     for _, line in ipairs(s.kills or {}) do
@@ -560,7 +570,7 @@ test("SimScenario: the ammunition steps are WoW Forever's alone (vendor +2, soci
   assertEqual(Host.SCENARIO_ITEMS.arrow and Host.SCENARIO_ITEMS.arrow.id, T.forever and ARROW or nil,
     "the arrow is WoW Forever's scenario item alone")
   local vendor = labels("vendor")
-  assertEqual(#defs.vendor.steps, T.forever and 10 or 8, "vendor's steps: " .. vendor)
+  assertEqual(#defs.vendor.steps, T.forever and 11 or 9, "vendor's steps: " .. vendor)
   assertEqual(vendor:find("Merchant: buy arrows", 1, true) ~= nil, T.forever == true, "the buy step")
   assertEqual(vendor:find("Shoot: arrows used up", 1, true) ~= nil, T.forever == true, "the shoot step")
   -- red under: no mail step for the arrows in social (test-sim 2026-12-16 TS-2).
@@ -599,3 +609,17 @@ test("SimScenario: social on WoW Forever: arrows mailed to the alt are an ALT_MA
     end)
   end)
 end, FOREVER_ONLY)
+
+test("SimScenario: a simulated flight is Travel in the session's gold, and the saved record is left alone", function()
+  local g = NS.db.global
+  local function saved() return H.serialize({ daily = g.goldDaily or {}, session = g.goldSession or {} }) end
+  local before = saved()
+  H.run("vendor", "step", function(rows)
+    find(rows, "OUT GOLD x1200 TRAVEL @me")
+    local out = {}
+    for _, r in ipairs(NS.GoldModel.Live():Sources("today", NS.Util.PlayerKey()).rows) do out[r.key] = r.o end
+    -- red under: no flight step, or a fare read as the repair's
+    assertEqual(out.travel, 1200); assertEqual(out.repairs, 18000)
+  end)
+  assertEqual(saved(), before, "the run wrote the saved gold record")
+end)

@@ -242,12 +242,23 @@ local TEST_CURRENCIES = ({
   },
 })[CLIENT]
 
+-- The gold sample's single gains (LH-17, #60): GOLD_GAINS rows over the last nineteen days for Insights:
+-- Gold's When you earn gold, on the roster's third and fourth, who hold gold in the ledger's sample too
+-- (modules/TestData.lua). Fixed arithmetic, no PRNG draw, and the sample's very last rows.
+local GOLD_GAINS = 28
+local GAIN_SOURCES = { "KILL", "QUEST", "SELL", "KILL", "AH_SOLD" }
+
+local function goldGain(n)
+  return { age = (n * 5 % 19) * TEST_DAY + (n * 7 % 23) * 3600 + n * 60, who = n % 2 + 3, dir = "IN",
+    quantity = 20000 + n * 73421 % 260000, source = GAIN_SOURCES[n % #GAIN_SOURCES + 1], confidence = "CERTAIN" }
+end
+
 -- The sample's universe, shared with test mode's ledger half (modules/TestData.lua), so the Holdings
 -- and Timeline samples hold the same items and currencies, under the same names, as the History
 -- sample's rows.
 BrowserTable.TestSample = { itemNames = TEST_ITEM_NAMES, rng = testRng, subType = testSubType, idBase = 100000,
   charKey = testCharKey, defaultItem = TEST_DEFAULT_ITEM, crowdSeed = CROWD_SEED, currencies = TEST_CURRENCIES,
-  ilvl = TEST_ILVL }
+  ilvl = TEST_ILVL, goldGains = GOLD_GAINS }
 
 -- The other end of a sample holder-move row: the Warband for a warband move, else the sample class
 -- after the row's own (wrapping), as that character's sample key and its class.
@@ -383,11 +394,13 @@ local function currencyGoldRows(out, now)
   local roster = NS.SampleCharacters()
   for i, c in ipairs(TEST_CURRENCIES) do out[#out + 1] = currencyRow(c, i, "IN", now, roster) end
   if TEST_CURRENCIES[1] then out[#out + 1] = currencyRow(TEST_CURRENCIES[1], 1, "OUT", now, roster) end
-  for _, g in ipairs(GOLD_ROWS) do
+  local function addGold(g)
     local r = fixedRow(g, now, roster)
     r.kind, r.itemName, r.itemType = "GOLD", "Gold", C.GOLD_TYPE
     out[#out + 1] = r
   end
+  for _, g in ipairs(GOLD_ROWS) do addGold(g) end
+  for n = 1, GOLD_GAINS do addGold(goldGain(n)) end
 end
 
 function BrowserTable:BuildTestData()

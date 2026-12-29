@@ -113,10 +113,10 @@ end
 
 -- ── the registration ─────────────────────────────────────────────────────────────────────────
 
-test("FarmTab: registered at order 50, after Timeline and Holdings, before Farm Insights", function()
+test("FarmTab: registered at order 60, after Timeline and Holdings", function()
   local names = B:Tabs()
-  assertEqual(table.concat(names, ","), "History,Insights,Timeline,Holdings,Farm,Farm Insights")
-  assertEqual(B._tabSpec("Farm").order, 50)
+  assertEqual(table.concat(names, ","), "History,Insights,Farm Insights,Gold Insights,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm")
+  assertEqual(B._tabSpec("Farm").order, 60)
   assertTrue(B._tabSpec("Farm").hideUnhonored, "the history filters are hidden on it (#54)")
 end)
 
@@ -200,7 +200,9 @@ test("FarmTab: the test sample reproduces the mockup's rows, one star per zone a
     local function place(i) return S[i].zone .. " - " .. S[i].sub end
     assertEqual(T.coinLetters(rowText(rows[1])), "27 Nov|" .. place(1) .. "|1:12|1,466g|1,221g 66s 66c|*")
     assertTrue(rowText(rows[1]):find("UI-GoldIcon", 1, true) ~= nil, "the coin icons, not letters (F7)")
-    assertEqual(T.coinLetters(rowText(rows[2])), "25 Nov|" .. place(2) .. "|0:48|792g|990g|*")
+    -- The second started by itself (LH#61, LH-27): its mark stands before the date.
+    assertEqual(T.coinLetters(rowText(rows[2])), FT.DateCell(rows[2].s) .. "|" .. place(2) .. "|0:48|792g|990g|*")
+    assertTrue(FT.DateCell(rows[2].s):find("timer.- 25 Nov$") ~= nil, "marked")
     assertEqual(T.coinLetters(rowText(rows[3])), "24 Nov|" .. place(3) .. "|2:05|1,750g|840g|")
     local zones, stars = {}, 0
     for _, e in ipairs(rows) do
@@ -1080,6 +1082,59 @@ test("FarmTab: a session row's tooltip names its zone, character, times and both
   end)
 end)
 
+-- An automatic session's fields on finished session `s` (LH-26).
+local function automatic(s, owned)
+  s.auto, s.autoN, s.autoSec, s.endReason, s.endMin, s.owned = "loot", 3, 120, "idle", 15, owned
+  return s
+end
+
+test("FarmTab: an automatic session's date carries the muted timer mark; a player's none (LH#61)", function()
+  -- red under: a mark on the player's own session, one lost on a take-over, or one that moves the sort.
+  world(function()
+    local store = seed()
+    local s = store[me()].sessions[1]
+    local e = FT.Entry(s, "live", me(), "ah", "gross")
+    local plain, sort = cell(e, "date"), FT.COLUMNS.date.sort(e)
+    assertEqual(plain, FM.DayLabel(s.startedAt))
+    automatic(s)
+    local mark = NS.IconMarkup("timer", "", 10, NS.SkinColor("text.muted"))
+    assertEqual(cell(e, "date"), mark .. " " .. plain); assertEqual(FT.DateCell(s), mark .. " " .. plain)
+    assertTrue(mark:find("timer", 1, true) ~= nil and mark:find(":10:10:", 1, true) ~= nil, mark)
+    assertEqual(FT.COLUMNS.date.sort(e), sort, "the sort reads the start")
+    s.owned = true
+    assertEqual(cell(e, "date"), mark .. " " .. plain, "taken over, it keeps its mark")
+  end)
+end)
+
+test("FarmTab: the date column holds the mark in both lists, at the zone column's cost (LH#61)", function()
+  world(function()
+    seed()
+    FP:Show(); FP:ShowSessions(); B:Show(); B:SelectTab("Farm")
+    assertEqual(FT.list.spec.columns[1].width, 74)
+    assertEqual(FP:SessionsWindow().list.spec.columns[1].width, 64)
+    assertEqual(FP:SessionsWindow():GetWidth(), 534, "the window keeps its size")
+    -- The model's text, the mark at 10 px, inside the cell's padding.
+    assertTrue(T.textWidth(" 28 Dec") + 10 <= 64 - 8, "a dated mark fits")
+  end)
+end)
+
+test("FarmTab: an automatic session's hover ends with how it started and why it ended (LH#61)", function()
+  world(function()
+    local store = seed()
+    local s = store[me()].sessions[1]
+    local function lines()
+      local _, _, rows = FT.RowTip(FT.Entry(s, "live", me(), "ah", "gross"))
+      local out = {}
+      for i, l in ipairs(rows) do out[i] = l.label .. "=" .. l.text end
+      return out
+    end
+    local before = table.concat(lines(), "|")
+    automatic(s)
+    assertEqual(table.concat(lines(), "|"),
+      before .. "|Started=Automatically, 3 loots in 2 min|Ended=15 idle minutes")
+  end)
+end)
+
 test("FarmPanel sessions: a row hovers its session lines beside the pair; headers explain themselves (F23)", function()
   world(function()
     seed()
@@ -1169,10 +1224,16 @@ test("export views: Farm sessions money and rate cells carry no texture markup; 
     local text = NS.ExportLib().Serialize(FT.ExportTable(rows), "csv")
     assertTrue(not text:find("|T", 1, true) and not text:find("|c", 1, true), "plain cells")
     local head = text:match("^([^\r\n]*)")
-    assertEqual(head, "Date,DateRaw,Name,Character,Zone,Active,ActiveRaw,Total,TotalRaw,Gross/h,Gross/hRaw,Best",
-      "the list's columns, the name after Date, the star as Best")
+    assertEqual(head, "Date,DateRaw,Name,Character,Zone,Active,ActiveRaw,Total,TotalRaw,Gross/h,Gross/hRaw,Best,Started",
+      "the list's columns, the name after Date, the star as Best, how it started last (LH#61)")
     assertTrue(text:find(",500g 0s 0c,5000000,", 1, true) ~= nil, "Total plain, its copper raw")
     assertTrue(text:find("Morning ore", 1, true) ~= nil, "the session name")
+    for line in text:gmatch("[^\r\n]+") do
+      if line ~= head then assertTrue(line:find(",By you$") ~= nil, line) end
+    end
+    local cols = FT.ExportColumns()
+    assertEqual(cols[#cols].key, "started")
+    assertEqual(cols[#cols].export({ s = automatic({}, true) }), "Automatic", "a session taken over started by itself all the same")
     assertTrue(text:find(me(), 1, true) ~= nil, "the full Name-Realm")
     for _, e in ipairs(rows) do
       local r = FT.COLUMNS.rate.raw(e)

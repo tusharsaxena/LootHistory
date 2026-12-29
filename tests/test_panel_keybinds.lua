@@ -77,7 +77,7 @@ test("Keybindings tab: its rows are NS.BINDINGS in order, labeled with the BINDI
     -- tab whose body is not the library's rows.
     onTab(function(_, rows)
       assertEqual(#rows, #NS.BINDINGS, "one row per binding")
-      assertEqual(#rows, 4, "Show window, the two farm bindings (#39) and Open in Loot History (#34, D28)")
+      assertEqual(#rows, 5, "Show window, the two farm bindings (#39), Open in Loot History (#34, D28) and Toggle gold (#60)")
       for i, b in ipairs(NS.BINDINGS) do
         assertEqual(rows[i].command, b.command, "row " .. i .. " is NS.BINDINGS[" .. i .. "]")
         assertEqual(rows[i].label.text, rawget(_G, "BINDING_NAME_" .. b.command),
@@ -146,7 +146,9 @@ test("Keybindings tab: a key set outside the tab (SetBinding) shows in it after 
       if f and f.__fire and not (f.IsEventRegistered and f:IsEventRegistered("UPDATE_BINDINGS")) then
         f:__fire("OnEvent", "UPDATE_BINDINGS")
       end
-      while mocks.__fireTimers() > 0 do end
+      -- Bounded: in a shard an earlier suite can leave a timer that arms itself again, which a drain to
+      -- empty would run for ever. The repaint is one After(0).
+      for _ = 1, 5 do if mocks.__fireTimers() == 0 then break end end
       assertEqual(rows[1].slots[1].text, "CTRL-J", "the tab shows the key the client's page set")
     end)
   end)
