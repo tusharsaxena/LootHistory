@@ -3144,8 +3144,9 @@ chart. Result: pass (owner-marked 2026-12-29)
 
 **GOLD-11. The gold broker.** Client: both, with a broker display installed. Add **Loot History: Gold** to it.
 **Expected:** on a profile that never picked a Gold broker text, a coin, this character's gold and, once it moved, the
-session's change (green `+`, red `-`); both follow a loot or a repair; no second minimap button. A profile that picked a
-text keeps it. With gold gained this session, `/reload`: the session's change is back a few seconds later.
+session's change (green `+`, red `-`); both follow a loot or a repair; no second minimap button. A profile that picked **This
+character** or **This character and session** keeps it. **Account total** picked before this update was the default then
+and was never saved, so it shows the new default until it is picked once more; that pick then survives a `/reload`. With gold gained this session, `/reload`: the session's change is back a few seconds later.
 Left-click opens Gold: Summary, right-click opens the Gold settings page (GOLD-14). Disable the addon: it reads
 Off and a click says how to enable it. Result:
 

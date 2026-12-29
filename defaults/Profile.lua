@@ -133,7 +133,8 @@ NS.defaults.profile = {
     -- The gold pages and the gold data source (#60, General > Interface > Gold): what the broker text
     -- shows ("account", "char", "charSession") and where a week begins ("reset", "monday"). New keys with
     -- defaults: no migration owed. charSession is the text's default since LH-DEF (the owner, 2026-12-29);
-    -- a stored pick is kept.
+    -- a stored pick is kept. AceDB drops a value equal to the default at logout, so an "account" picked while
+    -- that was the default was never stored: it reads as no pick, and has to be picked once more.
     gold             = { text = "charSession", weekStart = "reset" },
     -- The holdings block in item and currency tooltips (#34; the Tooltip page, settings/SchemaTooltip.lua).
     -- New keys with defaults: AceDB merges them into every existing profile, so no migration is owed.

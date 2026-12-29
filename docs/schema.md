@@ -76,7 +76,7 @@ db.profile = {
     rowHeight        = 18,     -- History-table row height, in pixels
     timelineMaxLines = 8,      -- lines besides the Total on the Timeline (2-16)
     sim              = { stepDelay = 1 },  -- seconds between a playing simulation's steps
-    gold             = { text = "account", weekStart = "reset" },  -- the broker text and the gold week (#60, the Gold page)
+    gold             = { text = "charSession", weekStart = "reset" },  -- the broker text and the gold week (#60, the Gold page)
     announceIndexing = true,   -- the load-time indexing notice in chat (LN-AD-LootHistory, Interface > Chat)
     tooltip          = { enabled = true, containers = true, warband = true,  -- the holdings tooltip block (#34;
                          totalMin2 = true, modifier = "none",           --  the Tooltip page, #34b,
