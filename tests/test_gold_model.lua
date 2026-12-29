@@ -337,3 +337,21 @@ test("Compat: SecondsUntilWeeklyReset is nil without the API or an answer", func
   mocks.C_DateAndTime = saved
   assertEqual(got[1], 97200); assertTrue(got[2] and got[3] and got[4])
 end)
+
+test("GoldModel: DayCount is what Days lists, and the sources read the same whichever is asked first", function()
+  -- red under: a day off at either end of a period or for a holder with no record, or a holder's own moves
+  -- counted differently once the sources have read its days (the owner's All time default, 2026-12-29).
+  local function moves(m, p, h)
+    local c = m:Change(p, h)
+    return c and table.concat({ c.delta, c.profit, c.own.i, c.own.o, tostring(c.ownKnown) }, " ")
+  end
+  for _, h in ipairs({ false, A, B, W, T.nameKey("Nobody") }) do
+    local holder = h or nil
+    for _, p in ipairs(GM.LONG_PERIODS) do
+      local first, last = model(), model()
+      assertEqual(first:DayCount(p, holder), #first:Days(p, holder), p .. " days")
+      last:Sources(p, holder)
+      assertEqual(moves(last, p, holder), moves(first, p, holder), p .. " moves")
+    end
+  end
+end)

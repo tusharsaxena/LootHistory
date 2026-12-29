@@ -211,6 +211,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 -- and its History page (modules/GoldHistory.lua) --
 --   "Gold over time" / "Gained and lost each day" / "Gained and lost each month" / "Gold history"
 --   "Change" / "Balance" / "Balance at the end" / "Moved to or from your characters" / "Date"
+--   "Account" / "Total" / "Click to hide/show"
 --   "No gold was recorded in this period." / "No days recorded" / "1 day shown"
 -- and Insights: Gold (modules/GoldInsights.lua) --
 --   "profit" / "average per day" / "best day, %s" / "most earned: %s" / "most spent: %s" (and capitalized, in the export)
@@ -225,7 +226,7 @@ NS.L = setmetatable(NS.L or {}, { __index = function(_, k) return k end })
 --   "Loot History: Gold" / "Off" / "+%d more" / "Mail on its way to your characters" / "All characters"
 --   "Not counted: %s moved to your other characters" / "Not counted: %s moved to the Warband bank"
 --   "Left-click: open the Gold tab" / "Right-click: gold settings"
--- and the gold settings, verb and key (settings/SchemaGeneral.lua, Schema.lua, core/LauncherSetup.lua) --
+-- and the gold settings, verb and key (settings/SchemaGold.lua, Schema.lua, core/LauncherSetup.lua) --
 --   "Gold broker text" / "Account total" / "This character" / "This character and session"
 --   "Week starts on" / "Weekly reset" / "Monday" / "Toggle gold" / "Shows or hides the Gold tab."
 --   "What the gold display for broker bars shows. Default: Account total."

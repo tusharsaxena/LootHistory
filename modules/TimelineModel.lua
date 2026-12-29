@@ -320,30 +320,44 @@ local function markers(p, xMin, xMax)
   return out
 end
 
+-- Who the Total adds up, and which of them get a line (a set). The Account pick adds up everyone, past the line
+-- cap, and draws only the characters picked beside it: with none, the one line.
+local function whoIsShown(p, w, key)
+  local all = candidates(p.daily, w.days, key, w.fromDay, w.toDay, w.latest)
+  local picked = p.allowed
+  if not (picked and picked[NS.Constants.ACCOUNT_TOTAL]) then
+    return TM.RankHolders(w.latest, all, picked, p.maxLines or 8), nil
+  end
+  return TM.RankHolders(w.latest, all), picked
+end
+
+-- The days' half slot: a daily point stands in the middle of its day's room, with the strip's column under it,
+-- so the first and the last day keep theirs on the plot.
+local HALF_DAY = DAY / 2
+
 function TM.Build(p)
   local key = p.thing or "g"
   local kind = NS.Ledger.ParseThingKey(key) or "GOLD"
   local w = window(p)
   w.latest = TM.Latest(key)
-  local shown = TM.RankHolders(w.latest, candidates(p.daily, w.days, key, w.fromDay, w.toDay, w.latest),
-    p.allowed, p.maxLines or 8)
+  local shown, only = whoIsShown(p, w, key)
   local intra = tryIntraday(p, w, shown, key)
   local series, lists = {}, {}
   for _, h in ipairs(shown) do
     local s = holderSeries(p, w, h, key, intra and intra[h])
-    series[#series + 1] = s
+    if not only or only[h] then series[#series + 1] = s end
     lists[#lists + 1] = s.points
   end
-  series[#series + 1] = { holder = TM.TOTAL, label = "Total", color = tok("chart.total"), thickness = C().TOTAL_W,
+  series[#series + 1] = { holder = TM.TOTAL, label = only and NS.L["Account"] or "Total", color = tok("chart.total"), thickness = C().TOTAL_W,
     points = TM.TotalSeries(lists) }
-  local xMin = w.from
-  local xMax = intra and p.now or math.max(TM.DayStart(w.toDay), xMin + DAY)
+  local xMin = intra and w.from or w.from - HALF_DAY
+  local xMax = intra and p.now or TM.DayStart(w.toDay) + HALF_DAY
   local flows = TM.Flows(p.daily, w.days, shown, key, w.fromDay, w.toDay)
   local flowByX = {}
   for _, f in ipairs(flows) do flowByX[f.x] = f end
   return { key = key, kind = kind, title = NS.Holdings:Describe(key).name, mode = intra and "intraday" or "daily",
     now = p.now, xMin = xMin, xMax = xMax, series = series, flows = flows, flowByX = flowByX,
-    hoverXs = hoverDays(w), markers = markers(p, xMin, xMax) }
+    hoverXs = hoverDays(w), markers = markers(p, w.from, xMax), account = only ~= nil }
 end
 
 -- ── visibility (spec §8.1: the Total-only toggle and the click-to-toggle legend) ──
@@ -387,6 +401,14 @@ function TM.HoverLines(m, i, hidden)
   return out
 end
 
+--- Where a day's strip column stands, `w` px wide for a day at pixel `x`: under a daily point's middle, or from
+--- an intraday midnight on, and never past the plot's `left` or `right`.
+function TM.ColumnSpan(m, x, w, left, right)
+  if m.mode == "daily" then x = x - w / 2 end
+  w = math.min(w, right - left)
+  return math.max(left, math.min(x, right - w)), w
+end
+
 -- The in/out strip's tooltip for one day (spec §8.1, P8). The strip is the Total's, so the title says
 -- so whatever lines are hidden. Signs are ASCII (LedgerFormat.QtyText: the default font has no U+2212)
 -- and a zero side reads "0"; a day with no flow has no strip column, so it answers nil. A zero net
@@ -401,7 +423,7 @@ function TM.FlowLines(m, f)
   end
   local net = i - o
   local netColor = (net > 0 and tok("sem.good")) or (net < 0 and tok("sem.bad")) or tok("gtip.value")
-  return { title = date("%d %b %Y", f.x) .. " \194\183 Total", rows = {
+  return { title = date("%d %b %Y", f.x) .. " \194\183 " .. (m.account and NS.L["Account"] or "Total"), rows = {
     { label = "Gained", text = signed(i), color = tok("sem.good") },
     { label = "Lost", text = signed(-o), color = tok("sem.bad") },
     { label = "Net", text = signed(net), color = netColor },
@@ -443,7 +465,7 @@ function TM.LegendTip(m, holder)
   if holder == TM.TOTAL then
     local _, rows = NS.Holdings:Total(m.key)
     for _, r in ipairs(rows) do
-      if shown[r.holder] then n = n + r.count else label = "Holding (all shown characters)" end
+      if m.account or shown[r.holder] then n = n + r.count else label = "Holding (all shown characters)" end
     end
   else
     n = NS.Holdings:Total(m.key, { [holder] = true })

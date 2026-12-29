@@ -1,7 +1,7 @@
 local _, NS = ...
 NS.SchemaGeneral = NS.SchemaGeneral or {}
 local SG = NS.SchemaGeneral
-local C, L = NS.Constants, NS.L
+local C = NS.Constants
 -- Load-time reads: defaults/ and core/SkinSetup.lua (NS.SKIN_OPTIONS, NS.SKIN_SOURCE_OPTIONS,
 -- NS.SKIN_OUTLINE_OPTIONS) load above this file, and settings/Schema.lua below it appends SG.Rows()
 -- straight after the Master controls block, before the Tooltip rows (LootHistory.toc).
@@ -14,10 +14,6 @@ local GD = NS.defaults.global
 -- pattern. The one change is `Keep history for`'s onChange, which reaches NS.Schema at call time
 -- rather than through Schema.lua's file-scope `S`. Master controls stays in Schema.lua: its group
 -- has to be the page's first, and its stamps are bound to Schema.lua's own helpers.
-
-local function goldChanged()
-  if NS.bus then NS.bus:SendMessage(NS.MSG.SETTINGS_CHANGED, "gold") end
-end
 
 local ROWS = {
   -- ── General ▸ Capture ──
@@ -198,10 +194,11 @@ local ROWS = {
   { path = "settings.timelineMaxLines", default = PD.settings.timelineMaxLines, type = "number",
     min = 2, max = 16, step = 1, widget = "Slider", fmt = "%d",
     page = "General", group = "Interface", subgroup = "History window", label = "Timeline lines",
-    tooltip = "How many characters the Timeline draws as their own line, besides the Total. "
+    tooltip = "How many characters the Timeline and Gold > History draw as their own line, besides the Total. "
       .. "The ones holding the most of the charted item, currency or gold are shown first.",
     onChange = function()
       if NS.Timeline and NS.Timeline.RefreshIfShown then NS.Timeline:RefreshIfShown() end
+      if NS.GoldTab and NS.GoldTab.RefreshPage then NS.GoldTab.RefreshPage() end
     end },
 
   -- The History window's Direction default (timeline-ledger spec §7): read when a view that never
@@ -239,21 +236,6 @@ local ROWS = {
     label = "History window minimized",
     tooltip = "Whether the History window shows only its title bar. Its minimize mark sets it.",
     onChange = function() NS.Browser:ApplyFold() end },
-
-  -- The gold data source's text and the gold periods' week (#60). Two settings do not fill a page, so
-  -- they are a group of their own here. Their reason, "gold", is heard by the gold pages and the broker
-  -- text; the History window's chrome and filter read neither (B:OnSettingsChanged returns at once).
-  { path = "settings.gold.text", default = PD.settings.gold.text, type = "string", widget = "Dropdown",
-    page = "General", group = "Interface", subgroup = L["Gold"], label = L["Gold broker text"],
-    values = { { value = "account", text = L["Account total"] }, { value = "char", text = L["This character"] },
-      { value = "charSession", text = L["This character and session"] } },
-    tooltip = L["What the gold display for broker bars shows. Default: Account total."],
-    onChange = goldChanged },
-  { path = "settings.gold.weekStart", default = PD.settings.gold.weekStart, type = "string", widget = "Dropdown",
-    page = "General", group = "Interface", subgroup = L["Gold"], label = L["Week starts on"],
-    values = { { value = "reset", text = L["Weekly reset"] }, { value = "monday", text = L["Monday"] } },
-    tooltip = L["Where This week and Last week begin on the Gold pages and in the gold tooltip. Default: Weekly reset."],
-    onChange = goldChanged },
 
   -- The pace of a playing simulation: the seconds between two steps.
   -- The range and the validator are the simulator host's (modules/Sim.lua, which loads before this

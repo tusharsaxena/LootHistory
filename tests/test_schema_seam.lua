@@ -536,7 +536,7 @@ test("Schema: the Capture tooltips name the controls a player can find (item 020
   end
 end)
 
-test("Schema: the Gold group's two rows, their choices, and what a change does at once", function()
+test("Schema: the Gold page's two rows, their choices, and what a change does at once", function()
   -- #60. red under: a choice renamed, a row off its group, a week that waits for the next model, or a
   -- change that re-queries the History window.
   local function row(path) return NS.Schema:FindRow(path) end
@@ -551,7 +551,7 @@ test("Schema: the Gold group's two rows, their choices, and what a change does a
   assertEqual(row("settings.gold.weekStart").label, "Week starts on")
   assertEqual(choices("settings.gold.weekStart"), "reset=Weekly reset, monday=Monday")
   for _, path in ipairs({ "settings.gold.text", "settings.gold.weekStart" }) do
-    assertEqual(row(path).subgroup, "Gold")
+    assertEqual(row(path).page, "Gold"); assertEqual(row(path).group, "General"); assertEqual(row(path).subgroup, nil)
   end
 
   local reset, chrome, applied = NS.Compat.SecondsUntilWeeklyReset, NS.Browser.ApplyChrome, 0
@@ -581,8 +581,8 @@ test("Schema: Interface and History read as item 020 laid them out", function()
     if r.group == "Interface" then order[#order + 1] = r.path end
   end
   assertEqual(table.concat(order, " "), "settings.windowScale settings.rowHeight "
-    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded settings.gold.text "
-    .. "settings.gold.weekStart settings.sim.stepDelay "
+    .. "settings.timelineMaxLines settings.showTransfers settings.windowLocked settings.windowFolded "
+    .. "settings.sim.stepDelay "
     .. "settings.announceIndexing",
     "Show transfers by default follows Timeline lines on Interface; History's lock and its skipRender folded state "
       .. "close the block (F67, MIN-LH); the load-time indexing notice closes the tab (LN-AD-LootHistory)")

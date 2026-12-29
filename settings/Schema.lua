@@ -33,10 +33,11 @@ local GD = NS.defaults.global
 -- and the Farm page's `settings.farm.keep` (`global.farmKeep`, D18, settings/SchemaFarm.lua).
 --
 -- ── page, group, path: three different questions (options-ui-§13) ──────────────────────────────
--- `page`  names the canvas SUBCATEGORY the row is edited on. There are FOUR: "General" (R6
+-- `page`  names the canvas SUBCATEGORY the row is edited on. There are FIVE: "General" (R6
 --         deprecated the Filters and AH price sub-pages into it), "Tooltip" (#34b, its rows in
 --         settings/SchemaTooltip.lua), "Toasts" (#38, its rows built per feed in
---         settings/SchemaToasts.lua and stamped `feed`) and "Farm" (#39, settings/SchemaFarm.lua).
+--         settings/SchemaToasts.lua and stamped `feed`), "Farm" (#39, settings/SchemaFarm.lua) and
+--         "Gold" (#60, settings/SchemaGold.lua).
 --         It is what the descriptor's `rowsForPage` matches on (settings/OptionsSetup.lua), with the
 --         Toasts banner's feed.
 -- `group` names the TAB within that page. settings/Panel.lua partitions the page's rows by group
@@ -321,6 +322,8 @@ for _, row in ipairs(NS.SchemaToasts.Rows()) do S.Schema[#S.Schema + 1] = row en
 -- The Farm page (#39, settings/SchemaFarm.lua, loaded above this file): General then Activity, after
 -- the Toasts rows, so neither earlier page's strip order moves.
 for _, row in ipairs(NS.SchemaFarm.Rows()) do S.Schema[#S.Schema + 1] = row end
+-- The Gold page (#60, settings/SchemaGold.lua, loaded above this file): its one tab, last.
+for _, row in ipairs(NS.SchemaGold.Rows()) do S.Schema[#S.Schema + 1] = row end
 
 -- NOTE: `settings.auction.priority` (the ordered cascade selection list) is a carve-out array —
 -- NOT a schema row — managed directly by the settings panel UI (R6). See docs/schema.md.

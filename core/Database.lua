@@ -326,7 +326,8 @@ local function compileFilter(filter)
     qSet     = clauseOfType(q, "table"),
     qExact   = clauseOfType(q, "number"),
     srcSet   = membershipSet(filter.source),
-    chrSet   = membershipSet(filter.char),
+    -- The Timeline's Account pick is everyone, so it narrows no rows (its footer counts them).
+    chrSet   = not (filter.char and filter.char[NS.Constants.ACCOUNT_TOTAL]) and membershipSet(filter.char) or nil,
     itypeSet = membershipSet(filter.itemType),
     isubSet  = membershipSet(filter.itemSubType),
     zoneSet  = membershipSet(filter.zone),

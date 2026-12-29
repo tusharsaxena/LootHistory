@@ -103,7 +103,8 @@ end
 
 -- The last value of `series` on or before `day` (strictly before it with `before`), or nil.
 local function lastValue(series, day, before)
-  if not series then return nil end
+  -- Before the record: All time asks this of every holder, so it must not cost their whole series.
+  if not series or not series[1] or series[1].day > day or (before and series[1].day == day) then return nil end
   for i = #series, 1, -1 do
     local d = series[i].day
     if d < day or (d == day and not before) then return series[i].v end
@@ -125,7 +126,7 @@ function GM.New(src)
   local self = setmetatable({
     daily = src.daily or {}, gold = src.gold or {}, holdings = src.holdings or {},
     since = src.since, zero = src.zero, session = src.session, now = src.now or time(),
-    reset = src.reset, weekStart = src.weekStart, closes = {}, mails = {}, memo = {},
+    reset = src.reset, weekStart = src.weekStart, closes = {}, mails = {}, memo = {}, flows = {},
   }, M)
   self.today = Ledger.DayKey(self.now)
   if src.opening then openBefore(self, src.opening) end
@@ -334,6 +335,11 @@ local function holderChange(self, period, holder, r)
     return start and heldNow(self, holder) - start or 0, overSession(self, holder, addMoves, own)
   end
   local delta, after = dayChange(self, holder, r)
+  local flows = self.flows[period .. "|" .. holder]
+  if flows then   -- the sources read these days already (flowsOf): not a second time
+    addMoves(own, flows)
+    return delta, own
+  end
   return delta, overDays(self, holder, r, after, addMoves, own)
 end
 
@@ -359,8 +365,7 @@ local function overAll(self, period)
   return delta, own
 end
 
--- { delta, profit, own, since, known } of one period and holder, kept for the model's life; `flows` joins them
--- once flowsOf is asked. `known` is false when part of the period is older than the gold record.
+-- { delta, profit, own, since, known } of one period and holder, kept for the model's life. `known` is false when part of the period is older than the gold record.
 function figures(self, period, holder)
   local key = period .. "|" .. (holder or "")
   local f = self.memo[key]
@@ -377,20 +382,24 @@ function figures(self, period, holder)
   return f
 end
 
--- The flows by reason of one period and holder: what only the sources need, so read when they are asked for.
+-- The flows by reason of one period and holder, kept beside the figures: what only the sources need, so read
+-- when they are asked for. Nil for a session with no record. Ask it before `figures`, which takes a holder's
+-- own moves from here instead of walking its days again: All time is every day of every character.
 local function flowsOf(self, period, holder)
-  local f = figures(self, period, holder)
-  if not f or f.flows then return f and f.flows end
+  local key = period .. "|" .. (holder or "")
+  if self.flows[key] then return self.flows[key] end
+  local session = period == "session"
+  if session and not self.session then return nil end
   local flows = {}
   if not holder then
     for _, h in ipairs(self:Holders()) do addFlows(flows, flowsOf(self, period, h)) end
-  elseif period == "session" then overSession(self, holder, addFlows, flows)
+  elseif session then overSession(self, holder, addFlows, flows)
   else
     local r = self:Range(period)
     local _, after = dayChange(self, holder, r)
     overDays(self, holder, r, after, addFlows, flows)
   end
-  f.flows = flows
+  self.flows[key] = flows
   return flows
 end
 
@@ -435,6 +444,7 @@ end
 --- `own` the moves between own holders by reason, which no row counts; the totals; and `sourceSince`,
 --- the gold record's first day when part of the period is older. Nil for a session with no record.
 function M:Sources(period, holder)
+  local flows = flowsOf(self, period, holder)
   local f = figures(self, period, holder)
   if not f then return nil end
   local out = { rows = {}, own = {}, i = 0, o = 0, net = f.profit, sourceSince = (not f.known) and self.since or nil }
@@ -443,7 +453,6 @@ function M:Sources(period, holder)
     out.rows[#out.rows + 1] = row
     out.i, out.o = out.i + row.i, out.o + row.o
   end
-  local flows = flowsOf(self, period, holder)
   local sums = byGroup(flows)
   for _, g in ipairs(GROUPS) do
     local s = sums[g.key]
@@ -512,11 +521,16 @@ local function mailWalks(self)
   return walks
 end
 
+-- The first day a period lists: its own, or the first recorded one after it. Nil with no record.
+local function firstShown(self, r, holder)
+  local first = firstDay(self, holder)
+  return first and (first > r.from and first or r.from)
+end
+
 local function buildDays(self, period, holder)
   local r, out = self:Range(period), {}
-  local first = firstDay(self, holder)
-  if not first then return out end
-  local day = first > r.from and first or r.from
+  local day = firstShown(self, r, holder)
+  if not day then return out end
   local walks, mail = {}, holder and {} or mailWalks(self)
   for _, h in ipairs(holder and { holder } or self:Holders()) do walks[#walks + 1] = holderWalk(self, h, day) end
   while day <= r.to do
@@ -538,6 +552,28 @@ function M:Days(period, holder)
   local key = "days|" .. period .. "|" .. (holder or "")
   self.memo[key] = self.memo[key] or buildDays(self, period, holder)
   return self.memo[key]
+end
+
+--- One holder's balance at the end of each day Days lists for it, oldest first, and the balance the first of them
+--- opened with (nil on its first day ever): a chart's line, without the profits.
+function M:Closes(period, holder)
+  local r, out = self:Range(period), {}
+  local day = firstShown(self, r, holder)
+  if not day then return out, nil end
+  local before, at = lastValue(self.closes[holder], day, true), cursor(self.closes[holder])
+  while day <= r.to do
+    out[#out + 1] = day == self.today and heldNow(self, holder) or at(day)
+    day = dayAfter(day)
+  end
+  return out, before
+end
+
+--- How many days Days lists, without working them out: for a page that only says so.
+function M:DayCount(period, holder)
+  local r = self:Range(period)
+  local day = firstShown(self, r, holder)
+  if not day or day > r.to then return 0 end
+  return math.floor((noon(r.to) - noon(day)) / 86400 + 0.5) + 1   -- noon to noon: an hour off across a clock change
 end
 
 -- ── the insights ─────────────────────────────────────────────────────────────────────────────

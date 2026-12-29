@@ -63,6 +63,7 @@ function F.SimSelfLabel(h)
 end
 
 function F.HolderLabel(h)
+  if h == C.ACCOUNT_TOTAL then return NS.L["Account"] end
   if h == C.WARBAND_HOLDER then return C.ACCOUNT.holder end   -- "Warband", or "Account" on WoW Forever
   return F.SimSelfLabel(h) or h or ""
 end

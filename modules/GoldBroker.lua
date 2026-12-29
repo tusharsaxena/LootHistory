@@ -139,11 +139,10 @@ end
 
 -- ── the object ───────────────────────────────────────────────────────────────────────────────
 
---- The right click: the Interface tab of the General page, where the gold settings are. In combat the
---- library says so and answers false, and the tab is left alone.
+--- The right click: the Gold settings page. In combat the library says so and opens nothing.
 local function openSettings()
   local O = NS.Options
-  if O and O.OpenOptionsPanel and O.OpenOptionsPanel("General") ~= false then O.SelectTab("General", "Interface") end
+  if O and O.OpenOptionsPanel then O.OpenOptionsPanel("Gold") end
 end
 
 local function onClick(_, button)

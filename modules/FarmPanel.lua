@@ -35,7 +35,8 @@ local L = NS.L
 -- Details window shows, and a second press hides it.
 --
 -- THE STATE COLOR (F6): the HUD's badge and the History window's title-bar stopwatch (tinted, #45 F50)
--- draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN): not started, running, paused, an idle
+-- draw the clock's state (FarmHud.StateOf, FarmHud.STATE_TOKEN): not started (the History window's then
+-- rests in `icon.tint`, like the marks beside it), running, paused, an idle
 -- or AFK auto-pause, finished (the summary showing). The stopwatch before the panel's own title keeps
 -- one color in every state, the header icons' `icon.tint` (lock, gear, close; #51 F78): the status chip
 -- carries the state there. FP:PaintStateMarks repaints both stopwatches; it runs on every FARM_CHANGED
@@ -670,14 +671,15 @@ end
 --- Paint both stopwatches: the panel's title mark in the header icons' `icon.tint` (#51 F78, no state
 --- tint; the status chip carries the state), and the History window's farm mark (a W.HeaderButtons extra) the bare stopwatch tinted in the state's owner token
 --- through its own SetTint (WidgetsHeader minor 4, #45 F50), which the library repaints on hover-out
---- and on every skin switch; any badge goes. A WidgetsHeader 3 mark (no SetTint) is badged in the
+--- and on every skin switch; any badge goes. With no session it rests in `icon.tint`, like the marks beside
+--- it (the owner, 2026-12-29). A WidgetsHeader 3 mark (no SetTint) is badged in the
 --- token instead (HB-LH), and a WidgetsHeader 2 mark keeps its rest tint.
 function FP:PaintStateMarks()
   local state = FP.State()
   if frame and frame.titleIcon then paintTitleIcon(frame.titleIcon) end
   local w = NS.Browser and NS.Browser.GetWindow and NS.Browser:GetWindow()
   local mark = w and w.farmButton
-  local token = FarmHud.STATE_TOKEN[state] or false
+  local token = state ~= "none" and FarmHud.STATE_TOKEN[state] or false
   if mark and type(mark.SetTint) == "function" then
     if type(mark.SetBadge) == "function" and mark:GetBadge() then mark:SetBadge(false) end
     mark:SetTint(token)

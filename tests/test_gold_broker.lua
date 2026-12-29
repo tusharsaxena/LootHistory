@@ -250,19 +250,16 @@ end)
 test("gold broker: left-click opens Gold: Summary, right-click the gold settings", function()
   withBroker(function(obj)
     local B, O = NS.Browser, NS.Options
-    local seen, saved = {}, { B.ShowGold, O.OpenOptionsPanel, O.SelectTab }
+    local seen, saved = {}, { B.ShowGold, O.OpenOptionsPanel }
     B.ShowGold = function(_, page) seen[#seen + 1] = "gold:" .. page end
-    O.OpenOptionsPanel = function(page) seen[#seen + 1] = "open:" .. page; return seen.answer end
-    O.SelectTab = function(page, tab) seen[#seen + 1] = "tab:" .. page .. ":" .. tab end
+    O.OpenOptionsPanel = function(page) seen[#seen + 1] = "open:" .. page end
     local ok, err = pcall(function()
       obj.OnClick(nil, "LeftButton")
       obj.OnClick(nil, "RightButton")
-      seen.answer = false          -- refused, as in combat
-      obj.OnClick(nil, "RightButton")
     end)
-    B.ShowGold, O.OpenOptionsPanel, O.SelectTab = saved[1], saved[2], saved[3]
+    B.ShowGold, O.OpenOptionsPanel = saved[1], saved[2]
     if not ok then error(err, 0) end
-    assertEqual(table.concat(seen, ","), "gold:summary,open:General,tab:General:Interface,open:General")
+    assertEqual(table.concat(seen, ","), "gold:summary,open:Gold", "the Gold page itself, not General")
   end)
 end)
 

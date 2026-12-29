@@ -572,14 +572,15 @@ buttons shown, each is `(W − 24 − (n−1)·BTN_GAP) / n` wide, the first at 
 that window (the summary stays).
 
 **The state color** (F6, `FarmHud.StateOf` and `STATE_TOKEN`): each state is an owner skin token,
-`lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white),
+`lh.farm.<state>` (HB-LH), following a library role token: not started `text.highlight` (white, the badge alone),
 running `sem.good` (green), paused `sem.statusWarn` (yellow), an idle or AFK auto-pause `sem.warn`
 (orange), finished `text.muted` (while the summary shows and no session is open). Each defaults to
 its role's Ka0s Default value; every other skin draws the role's own. The badge draws it as a tint.
 The stopwatch before the panel's title does not (#51 F78): it keeps one color in every state, the
 skin's `icon.tint`, the token the panel's other header icons (minimize, lock, gear, close) rest in, and
 the status chip carries the state. The History window's title-bar farm mark is a header
-mark tinted in the state's token (`SetTint`, WidgetsHeader minor 4, #45 F50): the bare stopwatch in
+mark tinted in the state's token (`SetTint`, WidgetsHeader minor 4, #45 F50), or with no session
+in `icon.tint` like the marks beside it (the owner, 2026-12-29): the bare stopwatch in
 the state color, which the library lights in the hover color under the
 pointer and repaints on hover-out and on a skin switch. On a WidgetsHeader 3 library (no `SetTint`)
 it falls back to the badge (`SetBadge`, HB-LH): a filled square in the state color. `FP:PaintStateMarks` repaints both stopwatches on every `FARM_CHANGED` and `SETTINGS_CHANGED`, on the

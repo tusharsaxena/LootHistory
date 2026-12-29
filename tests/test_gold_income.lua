@@ -127,6 +127,21 @@ test("Gold Income: its period and character are the Gold tab's", function()
   end, "month")
 end)
 
+test("Gold Income: the bars have no track behind them", function()
+  -- red under: the Insights bars' track left on, a gray band across every row (the owner, 2026-12-29).
+  -- The mock's texture is its frame, so the shared bar is stood in for.
+  local AL, calls = NS.Analytics._ledger, {}
+  local make = AL.MakeBar
+  AL.MakeBar = function()
+    return { track = { Hide = function() calls[#calls + 1] = "track hidden" end },
+      EnableMouse = function(_, on) calls[#calls + 1] = "mouse " .. tostring(on) end }
+  end
+  local ok, err = pcall(GI.NewBar, {})
+  AL.MakeBar = make
+  assertTrue(ok, tostring(err))
+  assertEqual(table.concat(calls, ","), "track hidden,mouse false")
+end)
+
 test("Gold Income: Record gold off takes the page down", function()
   withPage(function()
     NS.db.profile.settings.recordGold = false

@@ -403,6 +403,9 @@ settings\SchemaToasts.lua
 # load, beside the Toasts rows and before the Schema runtime is built, so this must be above it.
 # Like settings\SchemaToasts.lua, it reads both defaults tables at load (defaults\ must be above).
 settings\SchemaFarm.lua
+# LOAD-BEARING POSITION: settings\Schema.lua appends NS.SchemaGold.Rows() to its row array at file load,
+# after the Farm rows, so this must be above it. It reads defaults\Profile.lua at load.
+settings\SchemaGold.lua
 settings\Schema.lua
 # LOAD-BEARING POSITION: the dispatcher is built at file load with commands = NS.COMMANDS, assigned
 # by settings\Schema.lua; above Schema, LibKa0s-Slash lib:New raises (libs\LibKa0s\Slash.lua,
@@ -433,6 +436,8 @@ settings\PanelToastElement.lua
 settings\PanelToastPresets.lua
 # CONVENTIONAL: the Farm page's builder, registered from P:Register (settings\Panel.lua) at call time.
 settings\PanelFarm.lua
+# CONVENTIONAL: the Gold page's builder, registered from P:Register (settings\Panel.lua) at call time.
+settings\PanelGold.lua
 # CONVENTIONAL: the Profiles page's builder is registered from P:Register (settings\Panel.lua) at
 # addon:OnInitialize, after General's, so nothing here resolves at load.
 settings\Profiles.lua

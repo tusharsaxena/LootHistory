@@ -19,7 +19,7 @@ local L, C = NS.L, NS.Constants
 local WARBAND = C.WARBAND_HOLDER
 local B = NS.Browser
 
-GT.state = { period = "month", char = nil }
+GT.state = { period = "all", char = nil }   -- opens on All time, everyone (the owner, 2026-12-29)
 
 local ROW_H, HEADER_H, PAD, GAP = 18, 20, 4, 8
 local CELL_PAD, CHAR_MIN = 12, 140
@@ -69,7 +69,7 @@ end
 -- ── the shared period and character ──────────────────────────────────────────────────────────
 
 --- `state`'s character if `model` knows it, else nil (everyone): a character forgotten since, or one
---- the sample does not have.
+--- the sample does not have, or Account, whose figures are everyone's.
 function GT.Char(state, model)
   if not state.char then return nil end
   for _, h in ipairs(model:Holders()) do if h == state.char then return h end end
@@ -90,8 +90,10 @@ end
 
 -- ── the bar on the sub header row ────────────────────────────────────────────────────────────
 
-local function charChoices(model)
+-- `account` offers Account too: everyone as one line, on the page that draws a line each for All.
+local function charChoices(model, account)
   local out = { { value = "all", label = L["Character: All"] } }
+  if account then out[2] = B._options.charItem(C.ACCOUNT_TOTAL) end
   for _, h in ipairs(model:Holders()) do
     if h ~= WARBAND then
       local e = model.holdings[h]
@@ -103,8 +105,9 @@ local function charChoices(model)
   return out
 end
 
-local function syncChar(dd, state, model)
-  local opts, now = charChoices(model), GT.Char(state, model) or "all"
+local function syncChar(dd, state, model, account)
+  local opts = charChoices(model, account)
+  local now = account and state.char == C.ACCOUNT_TOTAL and state.char or GT.Char(state, model) or "all"
   dd:SetOptions(opts)
   for _, o in ipairs(opts) do if o.value == now then dd:SetValue(o.value, o.label) end end
 end
@@ -118,8 +121,8 @@ local function syncPeriod(dd, state, model, periods)
 end
 
 --- A tab spec's `bar` over `state`: Export at the right, then the Character and, with `opts.period`,
---- the Period to its left. `opts` is `{ key, period, periods, onChange, export }`: `periods` the ones
---- offered (GM.LONG_PERIODS), `onChange` runs after a pick (the page's repaint by default) and
+--- the Period to its left. `opts` is `{ key, period, periods, account, onChange, export }`: `periods` the
+--- ones offered (GM.LONG_PERIODS), `account` adds Account to the characters, `onChange` runs after a pick (the page's repaint by default) and
 --- `export` on the button (the active tab's own by default). `controls` holds what was built.
 function GT.MakeBar(state, opts)
   local bar = { key = opts.key, controls = {}, minWidth = 90 + GAP + 160 + (opts.period and GAP + 160 or 0) }
@@ -149,7 +152,7 @@ function GT.MakeBar(state, opts)
   end
   function bar.refresh()
     local model = NS.GoldModel.Live()
-    if ctl.char then syncChar(ctl.char, state, model) end
+    if ctl.char then syncChar(ctl.char, state, model, opts.account) end
     if ctl.period then syncPeriod(ctl.period, state, model, periods) end
   end
   return bar

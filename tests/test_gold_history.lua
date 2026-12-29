@@ -201,9 +201,91 @@ test("Gold History: the export is a row a day", function()
     assertEqual(tbl.title, "Gold history"); assertEqual(#tbl.rows, 30)
     local labels = {}
     for i, c in ipairs(tbl.columns) do labels[i] = c.label end
-    assertEqual(table.concat(labels, ","), "Date,Change,Balance")
+    assertEqual(table.concat(labels, ",", 1, 3), "Date,Change,Balance")
+    assertEqual(labels[4], GT.HolderLabel(A)); assertEqual(labels[5], GT.HolderLabel(F.B))
+    assertEqual(tbl.columns[4].raw(tbl.rows[22]), 300 * G, "each character's balance that day")
+    GT.state.char = NS.Constants.ACCOUNT_TOTAL
+    assertEqual(#GH.ExportTable().columns, 3, "Account is one line")
     assertEqual(tbl.columns[1].export(tbl.rows[22]), "2026-12-20")
     assertEqual(tbl.columns[2].raw(tbl.rows[22]), 130 * G)
     assertEqual(tbl.columns[3].export(tbl.rows[22]), NS.Export.Money(410 * G))
+  end, "30d")
+end)
+
+-- ── a line each (the owner, 2026-12-29) ──
+
+local function keysOf(list)
+  local out = {}
+  for i, line in ipairs(list or {}) do out[i] = line.key end
+  return table.concat(out, ",")
+end
+
+test("Gold History: All draws the Total and a line per character on the figures the days carry", function()
+  local m = GM.New(F.src())
+  for _, period in ipairs(GH.PERIODS) do
+    local v = GH.View(m, period)
+    local lines = GH.Lines(m, period, v, 8)
+    assertEqual(lines[1].key, "total"); assertEqual(#lines[1].closes, #v.days)
+    for i = 2, #lines do
+      local list = m:Days(period, lines[i].key)
+      assertEqual(#lines[i].closes, #list, period .. " " .. lines[i].key)
+      for k, d in ipairs(list) do assertEqual(lines[i].closes[k], d.close, d.day) end
+      local last = lines[i].points[#lines[i].points]
+      assertEqual(last.x, v.points[#v.points].x, "the last points stand over each other")
+    end
+  end
+  local v = GH.View(m, "30d")
+  assertEqual(keysOf(GH.Lines(m, "30d", v, 1)), "total," .. A, "the cap keeps who holds the most")
+end)
+
+test("Gold History: one day's line per character runs from what it opened with", function()
+  local m = GM.New(F.src())
+  local v = GH.View(m, "today")
+  local line = GH.Lines(m, "today", v, 8)[2]
+  assertEqual(line.key, A)
+  assertEqual(line.points[1].y, 350 * G); assertEqual(line.points[2].y, 420 * G)
+end)
+
+test("Gold History: the hover lists the lines shown, and leaves out a character with no record yet", function()
+  local m = GM.New(F.src({ daily = {
+    ["2026-12-20"] = { [A] = { g = { c = 300 * G } } },
+    ["2026-12-27"] = { [A] = { g = { c = 350 * G } }, [F.B] = { g = { c = 80 * G } } } } }))
+  local v = GH.View(m, "30d")
+  local lines = GH.Lines(m, "30d", v, 8)
+  local first = GH.LineHover(v.days[1], 1, #v.days, lines).rows
+  assertEqual(first[1].label, "Total"); assertEqual(first[2].text, coins(300 * G)); assertEqual(first[3].label, "Change")
+  assertEqual(#first, 3)
+  assertTrue(#GH.LineHover(v.days[#v.days], #v.days, #v.days, lines).rows > 3)
+end)
+
+test("Gold History: a legend click hides a line and shows it again, and the last one stays", function()
+  local hidden = GH.hidden
+  GH.hidden = {}
+  local ok, err = pcall(withPage, function()
+    local n = #GH.lines
+    assertTrue(GH.legend:IsShown()); assertEqual(#GH.entries.active, n)
+    assertEqual(GH.entries.active[1].line.key, "total")
+    GH.entries.active[2]:__fire("OnClick")
+    assertEqual(#GH.visible, n - 1); assertEqual(#GH.entries.active, n, "its entry stays")
+    GH.entries.active[2]:__fire("OnClick")
+    assertEqual(#GH.visible, n)
+    for i = 1, n do GH:Toggle(GH.lines[i].key) end
+    assertEqual(#GH.visible, 1); assertEqual(GH.visible[1].key, GH.lines[n].key)
+  end, "30d")
+  GH.hidden = hidden
+  if not ok then error(err, 0) end
+end)
+
+test("Gold History: Account is everyone as one line, and the other pages read it as All", function()
+  withPage(function(ctl)
+    assertEqual(ctl.char._options[2].value, NS.Constants.ACCOUNT_TOTAL); assertTrue(GH.lines ~= nil)
+    ctl.char.onSelect(NS.Constants.ACCOUNT_TOTAL)
+    assertEqual(GH.lines, nil); assertFalse(GH.legend:IsShown()); assertEqual(#GH.entries.active, 0)
+    assertEqual(GH.view.points[30].y, 590 * G); assertTrue(ctl.char.text:GetText():find("Account", 1, true) ~= nil)
+    B:SelectTab("Gold Summary")
+    assertEqual(B._tabSpec("Gold Summary").bar.controls.char.text:GetText(), "Character: All")
+    B:SelectTab(TAB)
+    ctl.char.onSelect(A)
+    assertEqual(GH.lines, nil, "one character is one line")
   end, "30d")
 end)

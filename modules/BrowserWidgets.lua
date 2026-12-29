@@ -229,10 +229,21 @@ local function farmCharItems()
   return items
 end
 
-local CHAR_SOURCES = { holders = holderCharItems, farm = farmCharItems }
+-- The Timeline's list: the holders, with "Account" (everyone's total) put in by charOptions. WoW Forever's own
+-- account holder reads "Account" too and holds no gold, so there the total stands for it: it counts what that
+-- holder has.
+local function timelineCharItems()
+  local items = {}
+  for _, o in ipairs(holderCharItems()) do
+    if o.value ~= NS.Constants.WARBAND_HOLDER or NS.Constants.FEATURE.warbandBank then items[#items + 1] = o end
+  end
+  return items
+end
 
--- `mode` is the active tab's `charSource`: nil (History rows), "holders" (Timeline, Holdings) or
--- "farm" (the Farm tab).
+local CHAR_SOURCES = { holders = holderCharItems, timeline = timelineCharItems, farm = farmCharItems }
+
+-- `mode` is the active tab's `charSource`: nil (History rows), "holders" (Holdings), "timeline" (the
+-- holders and Account) or "farm" (the Farm tab).
 local function charOptions(mode)
   local items = (CHAR_SOURCES[mode] or historyCharItems)()
   -- Sorted on the character name, not on the icon-prefixed label -- see withAll's `sortText`.
@@ -252,6 +263,7 @@ local function charOptions(mode)
       return true
     end,
   })
+  if mode == "timeline" then table.insert(opts, 3, charItem(NS.Constants.ACCOUNT_TOTAL)) end
   return opts
 end
 local function typeOptions()
