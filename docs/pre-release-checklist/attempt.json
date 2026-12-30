@@ -1,0 +1,24 @@
+{
+  "after": "2.2.0-release",
+  "questions": [
+    {
+      "id": "B10",
+      "asked_by": "checklist",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Add an upgrade test that seeds a store stamped v25 and shaped like the 2.2.0 defaults, runs the v26 and v27 steps and checks the player's stored values?",
+      "evidence": "tests/test_gold_store.lua:203",
+      "before": "The one case that starts at v25 hands in an already empty goldDaily, sets no retentionDays or farmKeep and checks only the gold record; the retention cases in tests/test_retention.lua start at v26 or v0, and no release shipped v26.",
+      "after": "One case starts from the 2.2.0 shape (v25, no goldDaily, a retentionDays the player picked, a farmKeep, saved farm sessions and gold rows) and checks the retention, the sessions, the gold record and the dropped farmKeep after the upgrade.",
+      "recommendation": "Yes. It is one test, no addon code changes, and releasing-§2.B10 blocks the release without it.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
+    }
+  ],
+  "version": null,
+  "waivers": [],
+  "interface": null
+}

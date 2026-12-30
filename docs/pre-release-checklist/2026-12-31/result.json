@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "addon": "LootHistory",
+  "date": "2026-12-31",
+  "moment": "check",
+  "verdict": "blocked",
+  "evaluated_head": "26694c21fa9eb325aa7f42159611de230af5382a",
+  "standard_version": "2.153.1",
+  "libka0s": "v1.149.0",
+  "interface": {
+    "retail": "120107",
+    "forever": "16001",
+    "confirmed_by": "command",
+    "date": "2026-12-31"
+  },
+  "states": {
+    "B1": "block",
+    "B2": "block",
+    "B3": "pass",
+    "B4": "block",
+    "B5": "pass",
+    "B6": "pass",
+    "B7": "block",
+    "B8": "block",
+    "B9": "pass",
+    "B10": "block",
+    "B11": "block",
+    "B12": "owed",
+    "B13": "block",
+    "B14": "owed",
+    "B15": "block",
+    "B16": "block",
+    "B17": "pass",
+    "B18": "not evaluated",
+    "W1": "warn",
+    "W2": "warn",
+    "W3": "warn",
+    "W4": "pass",
+    "W5": "warn",
+    "W6": "pass",
+    "W7": "not evaluated"
+  },
+  "version": {
+    "value": "3.0.0",
+    "chosen_by": "checklist",
+    "level": "major",
+    "why": [
+      "3f6cfbe5 LH-03: Farm sessions stay; the retention clears their log and kills"
+    ],
+    "notes": "- Added a Gold tab: what each character holds, where your gold comes from and goes, and your balance day by day. A broker display can show it too<br>- Farm sessions now start on their own after a few loots, or when you enter a dungeon, raid, delve, battleground or arena. Turn this off under Farm > Auto start<br>- Keep history for now defaults to 90 days, and a stored 30 moves to 90. Gold and saved farm sessions are kept for good, so the Sessions kept per character setting is gone<br>- History, farm and gold insights share one Insights tab, with a new chart of when you loot<br>- Fixed a shorter Keep history for being saved before you confirmed it",
+    "perf_note": null
+  },
+  "battery": null,
+  "closed_deviations": [
+    {
+      "id": "LH-93",
+      "commit": "91823c4a48258aff6c2150d8845001e530eab48f",
+      "read_at": "core/SkinSetup.lua:588"
+    }
+  ],
+  "waivers": [],
+  "questions": [
+    {
+      "id": "B10",
+      "asked_by": "checklist",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Add an upgrade test that seeds a store stamped v25 and shaped like the 2.2.0 defaults, runs the v26 and v27 steps and checks the player's stored values?",
+      "evidence": "tests/test_gold_store.lua:203",
+      "before": "The one case that starts at v25 hands in an already empty goldDaily, sets no retentionDays or farmKeep and checks only the gold record; the retention cases in tests/test_retention.lua start at v26 or v0, and no release shipped v26.",
+      "after": "One case starts from the 2.2.0 shape (v25, no goldDaily, a retentionDays the player picked, a farmKeep, saved farm sessions and gold rows) and checks the retention, the sessions, the gold record and the dropped farmKeep after the upgrade.",
+      "recommendation": "Yes. It is one test, no addon code changes, and releasing-§2.B10 blocks the release without it.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "libka0s",
+      "status": "failed",
+      "head": "26694c21fa9eb325aa7f42159611de230af5382a",
+      "commits": []
+    }
+  ]
+}
