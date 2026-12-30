@@ -7,6 +7,9 @@ local GP = NS.GoldTip
 -- change with a bar each. A frame of our own, because GameTooltip draws neither a bar nor a line; a broker
 -- display hands its button to the object's OnEnter (modules/GoldBroker.lua) and it opens on that.
 --
+-- Every amount is exact, in gold, silver and copper (the owner, 2026-12-30), so the window is as wide as its widest
+-- line needs (fit), WIDTH at least and WIDTH_MAX at most.
+--
 -- GP.View is pure over a gold model (tests/test_gold_tip.lua). The frame is made at the first hover, takes no
 -- mouse, and is filled only while a hover asks for it, so an unhovered broker costs nothing. The line is
 -- LibKa0s-Widgets-1.0's chart with its axis margins clipped away; without the library there is no line and
@@ -14,13 +17,12 @@ local GP = NS.GoldTip
 
 local L, C = NS.L, NS.Constants
 local WARBAND = C.WARBAND_HOLDER
-local GOLD, SILVER = 10000, 100
 
 local MAX_CHARS = 15   -- the current character included
-local WIDTH, PAD, GAP = 300, 12, 8
+local WIDTH, WIDTH_MAX, PAD, GAP = 300, 480, 12, 8
 local SECTION, HEAD_H = 16, 19   -- the space above a section, and its header's own height
 local TITLE_H, LINE_H, BAR_H, HOLDER_H = 30, 16, 4, 23
-local CHART_H, BAR_W, VALUE_W = 48, 96, 84
+local CHART_H, BAR_W = 48, 96
 local ARROW_SIZE = 14
 local NO_CHANGE = "\226\128\148"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -28,18 +30,6 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 -- ── pure ─────────────────────────────────────────────────────────────────────────────────────
 
 local function coins(copper) return NS.Compat.CoinMarkup(copper) end
-
---- What is held, without the copper once there is a silver.
-function GP.Held(copper)
-  if copper >= SILVER then copper = copper - copper % SILVER end
-  return coins(copper)
-end
-
---- A change's size, short enough for a column: whole gold from 10 gold on, whole silver from one silver on.
-function GP.Brief(copper)
-  local unit = copper >= 10 * GOLD and GOLD or copper >= SILVER and SILVER or 1
-  return coins(math.floor(copper / unit + 0.5) * unit)
-end
 
 --- The arrow that stands for the sign of `n` (not 0) in the color `token`, and the space after it: a fat one,
 --- up for a gain. A texture, because the game's fonts carry no arrow glyph. The broker's text and both hovers.
@@ -148,12 +138,10 @@ local function makeChart(f)
   if not LC then return end
   f.clip = CreateFrame("Frame", nil, f)
   f.clip:SetClipsChildren(true)
-  f.clip:SetSize(WIDTH - 2 * PAD, CHART_H)
   f.chart = NS.MakeLineChart(f.clip, { formatX = blank, formatY = blank })
   f.chart:EnableMouse(false)
   f.chart:SetPoint("TOPLEFT", f.clip, "TOPLEFT", -LC.PAD_LEFT, LC.PAD_TOP)
-  f.chartW, f.chartH = WIDTH - 2 * PAD + LC.PAD_LEFT + LC.PAD_RIGHT, CHART_H + LC.PAD_TOP + LC.PAD_BOTTOM
-  f.chart:SetSize(f.chartW, f.chartH)
+  f.chartPad, f.chartH = LC.PAD_LEFT + LC.PAD_RIGHT, CHART_H + LC.PAD_TOP + LC.PAD_BOTTOM
 end
 
 -- A skin with no tooltip colors of its own leaves the window's.
@@ -169,17 +157,17 @@ local function make()
   f:SetFrameStrata(C.LAYERS.STRATA.CURSOR)
   f:SetClampedToScreen(true)
   f:EnableMouse(false)
-  f:SetWidth(WIDTH)
   f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
   f.title, f.total = text(f, "LEFT", "GameFontNormal"), text(f, "RIGHT", "GameFontNormalLarge")
   f.note, f.more = text(f), text(f)
   f.note:SetWordWrap(true)
-  f.note:SetWidth(WIDTH - 2 * PAD)
   f.mail, f.mailValue = text(f), text(f, "RIGHT")
   f.first, f.last = text(f), text(f, "RIGHT")
   f.holdersHead, f.chartHead = text(f, "LEFT", "GameFontNormal"), text(f, "LEFT", "GameFontNormal")
   f.head, f.since = text(f, "LEFT", "GameFontNormal"), text(f, "RIGHT")
   f.hint = text(f)
+  f.ruler, f.rulerLarge = text(f), text(f, "LEFT", "GameFontNormalLarge")   -- never shown: fit measures on them
+  f.ruler:Hide(); f.rulerLarge:Hide()
   f.holders, f.changes = {}, {}
   makeChart(f)
   return f
@@ -227,18 +215,66 @@ local function hideFrom(list, n)
   for i = n, #list do for _, region in pairs(list[i]) do region:Hide() end end
 end
 
+local function holderName(h) return h.icon and h.icon .. " " .. h.label or h.label end
+
+-- A change as the old tooltip wrote it: an arrow for the sign in the skin's green or red, a dash for nothing.
+local function changeText(n)
+  if n == 0 then return NO_CHANGE, "gtip.muted" end
+  local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
+  return GP.Arrow(n, token) .. coins(math.abs(n)), token
+end
+
+-- How wide `words` are written on the ruler `fs`; 0 when the client gives no plain number.
+local function measure(fs, words)
+  fs:SetText(words)
+  local w = fs:GetStringWidth()
+  return type(w) == "number" and not NS.Compat.IsSecret(w) and math.ceil(w) or 0
+end
+
+-- What each line of `v` needs between the margins, the widest of them; and the width of the changes' amounts.
+local function needs(f, v)
+  local ruler, label, value = f.ruler, 0, 0
+  local most = measure(f.rulerLarge, L["Loot History: Gold"]) + GAP + measure(f.rulerLarge, coins(v.total))
+  for _, h in ipairs(v.holders) do
+    most = math.max(most, measure(ruler, holderName(h)) + GAP + measure(ruler, coins(h.copper)))
+  end
+  if v.mail > 0 then
+    most = math.max(most, measure(ruler, L["Mail on its way to your characters"]) + GAP + measure(ruler, coins(v.mail)))
+  end
+  for _, c in ipairs(v.changes) do
+    label = math.max(label, measure(ruler, c.label))
+    c.words, c.token = changeText(c.copper)   -- for drawChanges: once a draw, by the skin of now
+    value = math.max(value, measure(ruler, c.words))
+  end
+  return math.max(most, label + GAP + BAR_W + GAP + value), value
+end
+
+-- Size the window for `v`: `f.w` wide, with `f.valueW` for the changes' amounts.
+local function fit(f, v)
+  local w = 0
+  f.valueW = 0
+  if not v.note then w, f.valueW = needs(f, v) end
+  f.w = math.min(WIDTH_MAX, math.max(WIDTH, w + 2 * PAD))
+  f:SetWidth(f.w)
+  f.note:SetWidth(f.w - 2 * PAD)
+  if not f.chart then return end
+  f.clip:SetSize(f.w - 2 * PAD, CHART_H)
+  f.chartW = f.w - 2 * PAD + f.chartPad
+  f.chart:SetSize(f.chartW, f.chartH)
+end
+
 local function drawHolders(f, v, y)
   y = header(f, y, f.holdersHead, L["Characters"])
   for i, h in ipairs(v.holders) do
     local r = row(f.holders, i, newHolder, f)
     local cr, cg, cb = h.color[1], h.color[2], h.color[3]
-    r.value:SetText(GP.Held(h.copper))
+    r.value:SetText(coins(h.copper))
     r.value:SetTextColor(NS.SkinColor("gtip.value"))
-    r.name:SetText(h.icon and h.icon .. " " .. h.label or h.label)
+    r.name:SetText(holderName(h))
     r.name:SetTextColor(cr, cg, cb)
     place(f, y, r.name, r.value)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -GAP, 0)
-    drawBar(f, r, PAD, y - LINE_H + 1, WIDTH - 2 * PAD, 0, h.share, cr, cg, cb)
+    drawBar(f, r, PAD, y - LINE_H + 1, f.w - 2 * PAD, 0, h.share, cr, cg, cb)
     y = y - HOLDER_H
   end
   hideFrom(f.holders, #v.holders + 1)
@@ -254,7 +290,7 @@ local function drawRest(f, v, y)
   end
   if v.mail > 0 then
     say(f.mail, L["Mail on its way to your characters"], "gtip.body")
-    say(f.mailValue, GP.Held(v.mail), "gtip.value")
+    say(f.mailValue, coins(v.mail), "gtip.value")
     place(f, y, f.mail, f.mailValue)
     y = y - LINE_H
   end
@@ -278,25 +314,17 @@ local function drawChart(f, v, y)
   return y - LINE_H
 end
 
--- A change as the old tooltip wrote it: an arrow for the sign in the skin's green or red, a dash for nothing.
-local function changeText(n)
-  if n == 0 then return NO_CHANGE, "gtip.muted" end
-  local token = n > 0 and "sem.goodAlt" or "sem.badAlt"
-  return GP.Arrow(n, token) .. GP.Brief(math.abs(n)), token
-end
-
 local function drawChanges(f, v, y)
   y = y - SECTION
   if v.since then say(f.since, v.since, "gtip.muted"); place(f, y, nil, f.since) end
   y = header(f, y, f.head, L["Change, everyone"])
-  local x = WIDTH - PAD - VALUE_W - BAR_W
+  local x = f.w - PAD - f.valueW - GAP - BAR_W
   for i, c in ipairs(v.changes) do
     local r = row(f.changes, i, newChange, f)
-    local words, token = changeText(c.copper)
     say(r.name, c.label, "gtip.body")
-    say(r.value, words, token)
+    say(r.value, c.words, c.token)
     place(f, y, r.name, r.value)
-    local cr, cg, cb = NS.SkinColor(token)
+    local cr, cg, cb = NS.SkinColor(c.token)
     drawBar(f, r, x, y - 4, BAR_W, c.from, c.to, cr, cg, cb)
     r.zero:ClearAllPoints()
     r.zero:SetPoint("TOPLEFT", f, "TOPLEFT", x + math.min(v.zero * BAR_W, BAR_W - 1), y - 2)
@@ -319,6 +347,7 @@ end
 
 local function draw(f, v)
   clear(f)
+  fit(f, v)
   say(f.title, L["Loot History: Gold"], "gtip.title")
   place(f, -PAD, f.title)
   local y = -PAD - TITLE_H
@@ -329,7 +358,7 @@ local function draw(f, v)
     f:SetHeight(PAD - y + math.max(LINE_H, type(h) == "number" and h or 0))
     return
   end
-  say(f.total, GP.Held(v.total), "gtip.value")
+  say(f.total, coins(v.total), "gtip.value")
   place(f, -PAD + 2, nil, f.total)
   y = drawChanges(f, v, drawChart(f, v, drawRest(f, v, drawHolders(f, v, y))))
   y = y - GAP

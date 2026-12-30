@@ -45,10 +45,43 @@ end
 
 local function near(a, b) assertTrue(math.abs(a - b) < 1e-6, tostring(a) .. " is not " .. tostring(b)) end
 
-test("gold tip: amounts drop the small change", function()
-  assertEqual(GP.Held(3202599), coins(3202500)); assertEqual(GP.Held(35), coins(35)); assertEqual(GP.Held(0), coins(0))
-  assertEqual(GP.Brief(4309432), coins(431 * G), "whole gold from ten")
-  assertEqual(GP.Brief(26976), coins(27000), "whole silver under it"); assertEqual(GP.Brief(42), coins(42))
+test("gold tip: every amount is exact, in gold, silver and copper", function()
+  -- red under: a change rounded to whole gold from 10 gold on, or held gold without its copper.
+  withTip(function(obj, m)
+    m.Change = function() return { profit = 4309432 } end
+    m.Balance = function() return 3202599 end
+    m.Mail = function() return 1234567 end
+    obj.OnEnter(button())
+    local f = GP.frame
+    assertTrue(f.changes[1].value:GetText():find(coins(4309432), 1, true) ~= nil, f.changes[1].value:GetText())
+    assertEqual(f.total:GetText(), coins(3202599)); assertEqual(f.holders[1].value:GetText(), coins(3202599))
+    assertEqual(f.mailValue:GetText(), coins(1234567))
+  end)
+end)
+
+test("gold tip: the window is as wide as its widest line, and an amount never runs into its bar", function()
+  -- red under: a fixed column for the amounts.
+  withTip(function(obj)
+    local b = button()
+    obj.OnEnter(b)
+    local f = GP.frame
+    assertEqual(f.w, 300, "no less than it was")
+    local wide = 0
+    local names = {}   -- a name can have its faction's badge, a texture as a coin is
+    for _, r in ipairs(f.holders) do names[r.name:GetText()] = true end
+    f.ruler.GetStringWidth = function(fs)
+      local s = fs:GetText()
+      return s:find("|T", 1, true) and not names[s] and wide or 60
+    end
+    wide = 170
+    obj.OnEnter(b)
+    assertEqual(f.valueW, 170)
+    assertEqual(f.w, 60 + 8 + 96 + 8 + 170 + 2 * 12, "label, bar and amount with a gap between each")
+    assertEqual(f:GetWidth(), f.w); assertEqual(f.clip:GetWidth(), f.w - 24, "the line is as wide")
+    wide = 2000
+    obj.OnEnter(b)
+    assertEqual(f.w, 480, "and no more than the most")
+  end)
 end)
 
 test("gold tip: on Retail the Warband bank has its bar after the characters, on WoW Forever no line", function()

@@ -223,7 +223,9 @@ local CEIL = {
   -- The gold broker's hover window (2026-12-30), the larger of the two clients plus 2%: made at the first hover (3
   -- frames: itself, the chart's clip and the chart), then filled again over a changed store, where the gold model is
   -- most of the bytes, as it is of goldTooltip's.
-  goldHoverFirst             = { bytes = 1401500, api = 425, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- goldHoverFirst 1401500 -> 1443900 and 425 -> 438 (2026-12-30): the window's two rulers, made at the first hover and
+  -- asked for each line's width, so exact amounts fit; 1415519 and 429 measured on Retail plus 2%.
+  goldHoverFirst             = { bytes = 1443900, api = 438, frames = 3, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldHover                  = { bytes = 1743600, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   goldBrokerRefresh          = { bytes = 1366100, api = 10, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   farmTrimLogin600           = { bytes = 53900, api = 7, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },

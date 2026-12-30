@@ -3208,6 +3208,12 @@ starts later, or an emptier week. Result:
 then look again → the square of this weekday and hour grew by it; gold mailed or traded to your own character adds
 nothing. **Session** shows this login's alone. Result:
 
+**GOLD-20. Exact amounts in the hover window (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar. Hover it.
+**Expected:** the total, every character, the mail and all eight changes read in gold, silver and copper, nothing rounded
+to whole gold (a part that is 0 is left out, as everywhere in Loot History). The window is as wide as that needs: no
+amount touches its bar or a name, and the gold line and the character bars reach both edges. **Fail:** `34` gold where
+Gold > Summary shows silver and copper too, a cut-off amount, or a chart narrower than the window. Result:
+
 **GOLD-19. The fat arrows (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar and, if installed, a display
 that shows its own tooltip. Loot some gold → the bar reads your gold, then a fat green up arrow and the change; repair or
 buy for more than you made → a fat red down arrow. Hover → the same arrows in the window (or the tooltip), a dash on a
@@ -6212,7 +6218,7 @@ The re-vendor of LibKa0s v1.149.0 (R2-LH, Ka0sAddonsCommonTasks `docs/2026-12-29
 owner, new, on both clients: PANEL-35 and INS-31.
 
 Gold and farm sessions kept for good, and the 90-day default (the owner, 2026-12-30), awaiting the owner, new, on both
-clients: INSTALL-10, PANEL-36, CAP-45, GOLD-17, GOLD-18, FARM-88 and FARM-89; and the gold launcher's fat arrows: GOLD-19, with
+clients: INSTALL-10, PANEL-36, CAP-45, GOLD-17, GOLD-18, FARM-88 and FARM-89; and the gold launcher's fat arrows and exact amounts: GOLD-19 and GOLD-20, with
 GOLD-11 and GOLD-12 reworded for them. FARM-24 no longer names Sessions kept
 per character, words only, so its pass stands.
 

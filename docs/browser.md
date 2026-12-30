@@ -433,8 +433,8 @@ button to the object's `OnEnter`, as EllesmereUI's data bars and Bazooka do. It 
 a header each, **Characters**, **Gold, last 30 days** and **Change, everyone**: a bar for each character, the current one first and the others by gold, fifteen at most, each against the largest; the Warband
 bank with a bar of its own on Retail; the mail on its way; everyone's gold over the last 30 days as a filled line,
 from the day the record began when that is later; and **Change, everyone**, the eight periods with a bar from one
-shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Held gold drops its copper, a change
-is whole gold from 10 gold on. Both hovers mark a change with the same arrows (`GP.Arrow`) and nothing moved with a dash. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
+shared zero, a loss to its left. The total, the line and the changes count the Warband bank. Every amount is exact, in gold,
+silver and copper, and the window grows from 300 px to what its widest line needs, 480 px at most (the owner, 2026-12-30). Both hovers mark a change with the same arrows (`GP.Arrow`) and nothing moved with a dash. A display that only offers its own tooltip gets the text version, `GB.Lines`: the
 current character, the others under a separator, the totals and the eight periods, for this character and for all.
 
 **Repaint.** One bus target for every gold page: `HoldingsChanged`, `HistoryChanged` and `SettingsChanged`
