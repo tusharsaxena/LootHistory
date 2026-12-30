@@ -176,13 +176,13 @@ end)
 test("Rollup: Prune drops days past the retention and carries their closes", function()
   reset()
   NS.db.global.daily = {
-    [day(T0 - 400 * 86400)] = { ["A-R"] = { g = { c = 5 } } },
+    [day(T0 - 400 * 86400)] = { ["A-R"] = { ["c:9"] = { c = 5 } } },
     [day(T0 - 10 * 86400)] = { ["A-R"] = { ["i:7"] = { c = 1 } } },
   }
   NS.db.global.rollupRetentionDays = 365
   assertEqual(NS.Rollup:Prune(T0), 1)
   local cutoff = day(T0 - 365 * 86400)
-  assertEqual(NS.db.global.daily[cutoff]["A-R"].g.c, 5)
+  assertEqual(NS.db.global.daily[cutoff]["A-R"]["c:9"].c, 5)
   NS.db.global.rollupRetentionDays = 0
 end)
 
@@ -317,7 +317,7 @@ test("Rollup: SeedOnce and Prune stay on the live stores while a session is set"
   local g = NS.db.global
   local savedSeeded, savedDays = g.rollupSeeded, g.rollupRetentionDays
   g.holdings = { ["A-R"] = { money = 5, items = {}, currency = {} } }
-  g.daily = { ["2000-01-01"] = { ["A-R"] = { g = { c = 1 } } } }
+  g.daily = { ["2000-01-01"] = { ["A-R"] = { ["i:7"] = { c = 1 } } } }
   local session, sessionHoldings = {}, { ["S-R"] = { money = 8, items = {}, currency = {} } }
   withSession(session, sessionHoldings, function()
     g.rollupSeeded = nil

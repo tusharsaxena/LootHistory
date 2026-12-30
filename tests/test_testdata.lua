@@ -788,7 +788,8 @@ test("TestData: the sample session began 90 minutes ago, 12g 34s 56c poorer", fu
 end)
 
 test("TestData: When you earn gold has hours from each part of the sample's three weeks", function()
-  local grid, hours, days = GM.EarnGrid(NS.BrowserTable:BuildTestData()), 0, 0
+  -- red under: a sample with no hours, whose week grid would be gone in test mode
+  local grid, hours, days = goldModel(T.mocks.time()):EarnGrid("all"), 0, 0
   for _, row in pairs(grid.cells) do
     days = days + 1
     for _ in pairs(row) do hours = hours + 1 end

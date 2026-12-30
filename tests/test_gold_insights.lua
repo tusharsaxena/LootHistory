@@ -35,7 +35,9 @@ local ROWS = {
 local function withPage(fn, period, char, over, rows)
   local s, DB, key = NS.db.profile.settings, NS.Database, NS.Util.PlayerKey
   local saved = { s.visibility, s.recordGold, GM.Live, GN.state.period, GN.state.char, DB.ActiveHistory }
-  local model = GM.New(F.src(over))
+  local src = F.src(over)
+  NS.Ledger.FillGoldHours(src.gold, rows or ROWS)
+  local model = GM.New(src)
   s.visibility = "always"
   GM.Live = function() return model end
   DB.ActiveHistory = function() return rows or ROWS end
@@ -133,9 +135,47 @@ test("Gold Insights: the week grid sums the copper earned in each hour, own move
   local n = 0
   for _, hours in pairs(g.cells) do for _ in pairs(hours) do n = n + 1 end end
   assertEqual(n, 1, "the mail from an alt, the flight and the item are in no cell")
-  assertEqual(g.firstTs, ROWS[1].ts, "how far back single gains go, inside the period or not")
   assertEqual(GM.EarnGrid(ROWS, nil, nil).cells[1][9], 5 * G, "all time")
   assertEqual(next(GM.EarnGrid(ROWS, nil, nil, B_).cells), nil, "one character's alone")
+end)
+
+local function flat(grid)
+  local out = {}
+  for d = 0, 6 do
+    for h = 0, 23 do out[#out + 1] = grid.cells[d] and grid.cells[d][h] or "-" end
+  end
+  return grid.max .. ":" .. table.concat(out, ",")
+end
+
+test("Gold Insights: the summary's week grid is the rows' in every period but a session", function()
+  local rows = { gold("KILL", "IN", 3, F.at("2026-12-28", 0), B_), gold("KILL", "IN", 4, F.at("2026-12-27", 23)),
+    gold("KILL", "IN", 6, F.at("2026-11-30", 23)), gold("SELL", "IN", 8, F.at("2026-12-21", 11)) }
+  for _, r in ipairs(ROWS) do rows[#rows + 1] = r end
+  local src = F.src()
+  NS.Ledger.FillGoldHours(src.gold, rows)
+  local m, TM = GM.New(src), NS.TimelineModel
+  for _, p in ipairs(GM.LONG_PERIODS) do
+    for _, h in ipairs({ "", A, B_ }) do
+      local r, holder = m:Range(p), h ~= "" and h or nil
+      local from, to = TM.DayStart(r.from), TM.DayStart(TM.NextDay(r.to))
+      if p == "all" then from, to = nil, nil end
+      if p ~= "session" then assertEqual(flat(m:EarnGrid(p, holder)), flat(GM.EarnGrid(rows, from, to, holder)), p .. " " .. h) end
+    end
+  end
+  assertEqual(m:EarnGrid("today").first, "2026-11-02", "the first day on record, inside the period or not")
+  assertEqual(m:EarnGrid("all", B_).first, "2026-12-28", "one character's own")
+  assertEqual(GM.New({}):EarnGrid("all").first, nil)
+end)
+
+test("Gold Insights: a session's grid is read from its rows, from the minute it began", function()
+  -- red under: the session read from the summary, which holds the whole hour (and the whole day)
+  local at = F.at("2026-12-28", 10) + 1800
+  local rows = { gold("KILL", "IN", 3, at - 60), gold("KILL", "IN", 4, at + 60) }
+  local src = F.src(); src.session.at = at
+  withPage(function()
+    assertEqual(GN.week.cells[1][10], 4 * G); assertEqual(GN.week.max, 4 * G)
+    assertEqual(GN.week.first, "2026-12-28")
+  end, "session", nil, src, rows)
 end)
 
 -- ── the page ─────────────────────────────────────────────────────────────────────────────────
@@ -227,8 +267,7 @@ test("Gold Insights: When you earn gold is the week grid in coins, and says how 
     if not GN.charts.renderHeatmap then return end
     assertTrue(GN.heads.heat:IsShown()); assertEqual(GN.heads.heat:GetText(), "When you earn gold")
     assertEqual(#GN.charts:Pool("heat").active, 168)
-    assertEqual(GN.reach:GetText(),
-      'Single gold gains go back to 02-Nov-2026, as far as "Keep history for" allows.')
+    assertEqual(GN.reach:GetText(), "Gold earned by the hour goes back to 02-Nov-2026.")
     assertEqual(GN.charts:Pool("heat").active[12]._tip[2], "Earned: " .. coins(90 * G), "Monday at 11")
   end)
   withPage(function()
@@ -237,14 +276,16 @@ test("Gold Insights: When you earn gold is the week grid in coins, and says how 
   end, "month", nil, nil, {})
 end)
 
-test("Gold Insights: the grid is read once until the history, the period or the character moves", function()
-  withPage(function(ctl)
+test("Gold Insights: a session's rows are read once until the history or the character moves, no other period's", function()
+  withPage(function(ctl, model)
     local n, real = 0, GM.EarnGrid
     GM.EarnGrid = function(...) n = n + 1; return real(...) end
     local ok, err = pcall(function()
-      GN:Refresh(); GN:Refresh()
-      assertEqual(n, 0, "kept")
-      ctl.period.onSelect("today"); assertEqual(n, 1)
+      ctl.period.onSelect("today"); GN:Refresh()
+      assertEqual(n, 0, "the summary")
+      assertTrue(GN.week == model:EarnGrid("today"), "worked out once per model")
+      ctl.period.onSelect("session"); assertEqual(n, 1)
+      GN:Refresh(); assertEqual(n, 1, "kept")
       ctl.char.onSelect(A); assertEqual(n, 2)
       local rev = NS.Database.Rev
       NS.Database.Rev = function() return -1, 0, 0 end

@@ -212,7 +212,9 @@ local CEIL = {
   tabAgainGoldSummary        = { bytes = 1731500, api = 846, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldIncome         = { bytes = 1624700, api = 337, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   tabAgainGoldHistory        = { bytes = 2422000, api = 237, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
-  tabAgainGoldInsights       = { bytes = 1955300, api = 540, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
+  -- tabAgainGoldInsights api 540 -> 598 at LH-02 (2026-12-30): the week grid reads the days' hours, which the
+  -- fixture now has, and asks the client for each day's weekday (584 on Retail, 586 on Forever).
+  tabAgainGoldInsights       = { bytes = 1955300, api = 598, frames = 0, widgets = 0, rows = 0, refresh = 0, queries = 0, stats = 0, storage = 0 },
   -- api at LH-DEF and LH-TIP (2026-12-29), the larger of the two clients plus 2%: goldBrokerRefresh 7 -> 10, the
   -- default text now asks who the player is and works out the session's change (8 on Retail, 9 on Forever);
   -- goldTooltip 521 -> 547, each arrow's tint is one more skin read and the current character is looked up for its
@@ -309,7 +311,7 @@ local function buildGoldFixture(NS, now)
   local today, held = Ledger.DayKey(now), {}
   for i = 1, #holders do held[i] = 1000000 * i end
   for back = GOLD_DAYS - 1, 0, -1 do
-    local day = Ledger.ShiftDay(today, -back)
+    local day, at = Ledger.ShiftDay(today, -back), now - back * 86400
     g.daily[day] = {}
     for i, h in ipairs(holders) do
       local net = 0
@@ -317,6 +319,7 @@ local function buildGoldFixture(NS, now)
         local n = 1000 + (back * 7 + i * 13 + k * 31) % 97 * 100
         Ledger.GoldFlow(g.goldDaily, day, h, r[1], r[2] == "i" and "IN" or "OUT", n)
         net = net + (r[2] == "i" and n or -n)
+        if r[2] == "i" then Ledger.GoldHour(g.goldDaily, h, at + (i + k) % 6 * 3600, n) end
       end
       held[i] = held[i] + net
       g.daily[day][h] = { g = { c = held[i], i = net > 0 and net or nil, o = net < 0 and -net or nil } }

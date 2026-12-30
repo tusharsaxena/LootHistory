@@ -673,32 +673,73 @@ end
 
 -- Whether gold row `r` is a gain of `holder`'s (nil: anyone's) from outside their own characters.
 local function earned(r, holder)
-  return r.ts and NS.Util.RowDir(r) == "IN" and not MOVE[r.source] and (not holder or NS.Util.RowHolder(r) == holder)
+  return r.ts and Ledger.GoldEarned(NS.Util.RowDir(r), r.source) and (not holder or NS.Util.RowHolder(r) == holder)
 end
 
--- Add `r` to its hour; answers what the hour holds now.
-local function addHour(cells, slots, r)
-  local wday, hour = clock(slots, r.ts)
+-- Add `copper` to its hour; answers what the hour holds now.
+local function addHour(cells, wday, hour, copper)
   local hours = cells[wday]
   if not hours then hours = {}; cells[wday] = hours end
-  hours[hour] = (hours[hour] or 0) + (r.quantity or 0)
+  hours[hour] = (hours[hour] or 0) + copper
   return hours[hour]
 end
 
---- The copper earned in each hour of the week, from single gold rows: `cells[wday 0-6, 0 = Sunday][hour]`,
---- the largest cell, and the time of the first gain on record, in the range or not. From `fromTs` up to
---- `toTs`, nil for no bound; moves between own holders left out.
+--- The copper earned in each hour of the week, from single gold rows: `cells[wday 0-6, 0 = Sunday][hour]`
+--- and the largest cell. From `fromTs` up to `toTs`, nil for no bound; moves between own holders left out.
+--- The one reader is a session, which may begin in the middle of an hour; M:EarnGrid answers the rest.
 function GM.EarnGrid(history, fromTs, toTs, holder)
-  local cells, max, firstTs, slots = {}, 0, nil, {}
+  local cells, max, slots = {}, 0, {}
   fromTs, toTs = fromTs or 0, toTs or math.huge
   for i = 1, #history do
     local r = history[i]
-    if r.kind == "GOLD" and earned(r, holder) then
-      firstTs = math.min(firstTs or r.ts, r.ts)
-      if r.ts >= fromTs and r.ts < toTs then max = math.max(max, addHour(cells, slots, r)) end
+    if r.kind == "GOLD" and earned(r, holder) and r.ts >= fromTs and r.ts < toTs then
+      local wday, hour = clock(slots, r.ts)
+      max = math.max(max, addHour(cells, wday, hour, r.quantity or 0))
     end
   end
-  return { cells = cells, max = max, firstTs = firstTs }
+  return { cells = cells, max = max }
+end
+
+--- The first day with gold earned by the hour, a holder's or with nil anyone's; nil with none.
+function M:EarnedSince(holder)
+  for _, day in ipairs(self.goldDays) do
+    for h, cell in pairs(self.gold[day]) do
+      if cell.h and (not holder or h == holder) then return day end
+    end
+  end
+  return nil
+end
+
+-- One day of the gold record added to the grid; answers its largest cell now.
+local function addDay(cells, max, wday, holders, holder)
+  for h, cell in pairs(holders) do
+    if cell.h and (not holder or h == holder) then
+      for hour, copper in pairs(cell.h) do max = math.max(max, addHour(cells, wday, hour, copper)) end
+    end
+  end
+  return max
+end
+
+local function earnGrid(self, period, holder)
+  local cells, max, from, to = {}, 0, "", self.today
+  if period ~= "all" then
+    local r = self:Range(period)
+    from, to = r.from, r.to
+  end
+  for i = #self.goldDays, 1, -1 do   -- from the newest back, as overDays reads them
+    local day = self.goldDays[i]
+    if day < from then break end
+    if day <= to then max = addDay(cells, max, tonumber(date("%w", noon(day))), self.gold[day], holder) end
+  end
+  return { cells = cells, max = max, first = self:EarnedSince(holder) }
+end
+
+--- The copper earned in each hour of the week over a period's whole days, from the gold record, so the rows
+--- behind it may be long gone: GM.EarnGrid's shape, and the `first` day on record, in the period or not.
+function M:EarnGrid(period, holder)
+  local key = "earn|" .. period .. "|" .. (holder or "")
+  self.memo[key] = self.memo[key] or earnGrid(self, period, holder)
+  return self.memo[key]
 end
 
 -- ── the two models the addon reads ───────────────────────────────────────────────────────────

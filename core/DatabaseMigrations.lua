@@ -580,8 +580,9 @@ local MIGRATIONS = {
   { to = 25, apply = function() return splitFarmInsightsView() end },
   -- v25 -> v26 (#60): gold by source per day, filled once from the stored rows (GoldStore.Migrate). Rewrites no row; idempotent.
   { to = 26, apply = function(g) return NS.GoldStore.Migrate(g) end },
-  -- v26 -> v27 (2026-12-30): a stored retention of 30 days, the old default, becomes 90. Idempotent.
-  { to = 27, apply = function(g) return raiseDefaultRetention(g) end },
+  -- v26 -> v27 (2026-12-30): a stored retention of 30 days, the old default, becomes 90; the gold record
+  -- gains the hours earned, filled from the stored rows (GoldStore.FillHours). Idempotent.
+  { to = 27, apply = function(g) return raiseDefaultRetention(g) + NS.GoldStore.FillHours(g) end },
 }
 
 -- The runner's target (savedvariables-§1): the ladder's highest step, which is the version a migrated
