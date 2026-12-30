@@ -149,6 +149,26 @@ test("gold tip: a gain is a fat up arrow, a loss a fat down arrow, nothing a das
   end)
 end)
 
+test("gold tip: the zero line shows only while a period is a loss", function()
+  -- red under: the line drawn at the left end of every bar when all are gains.
+  local session = 10
+  withTip(function(obj, m)
+    m.Change = function(_, p) return { profit = (p == "session" and session or 30) * G } end
+    local b = button()
+    local function lines()
+      obj.OnEnter(b)
+      local n = 0
+      for _, r in ipairs(GP.frame.changes) do if r.zero:IsShown() then n = n + 1 end end
+      return n
+    end
+    assertEqual(lines(), 0, "all gains")
+    session = -10
+    assertEqual(lines(), #GM.PERIODS, "one loss: a line in every row")
+    session = 0
+    assertEqual(lines(), 0, "no loss again")
+  end)
+end)
+
 test("gold tip: both fat arrows are shipped icons, not the fallbacks", function()
   for _, name in ipairs({ "ph:arrow-fat-up", "ph:arrow-fat-down" }) do
     assertTrue(NS.Icon(name) ~= nil, name)

@@ -3211,7 +3211,8 @@ nothing. **Session** shows this login's alone. Result:
 **GOLD-20. Exact amounts in the hover window (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar. Hover it.
 **Expected:** the total, every character, the mail and all eight changes read in gold, silver and copper, nothing rounded
 to whole gold (a part that is 0 is left out, as everywhere in Loot History). The window is as wide as that needs: no
-amount touches its bar or a name, and the gold line and the character bars reach both edges. **Fail:** `34` gold where
+amount touches its bar or a name, and the gold line and the character bars reach both edges. With no loss in the eight
+periods the bars start with no line; with one, a thin line marks zero in every row and the loss runs left of it. **Fail:** `34` gold where
 Gold > Summary shows silver and copper too, a cut-off amount, or a chart narrower than the window. Result:
 
 **GOLD-19. The fat arrows (the owner, 2026-12-30).** Client: both, on an EllesmereUI data bar and, if installed, a display

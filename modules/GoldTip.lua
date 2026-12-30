@@ -330,7 +330,7 @@ local function drawChanges(f, v, y)
     r.zero:SetPoint("TOPLEFT", f, "TOPLEFT", x + math.min(v.zero * BAR_W, BAR_W - 1), y - 2)
     r.zero:SetSize(1, BAR_H + 4)
     r.zero:SetColorTexture(NS.SkinColor("chart.axisAlt"))
-    r.zero:Show()
+    r.zero:SetShown(v.zero > 0)   -- with no loss every bar starts at the left end, and a line there says nothing
     y = y - LINE_H
   end
   return y
