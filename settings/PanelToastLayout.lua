@@ -193,7 +193,7 @@ local function write(fid, kind, layout)
   return ok
 end
 TLP.WriteLayout = write     -- settings/PanelToastElement.lua's one write (#52 F88)
-TLP.RedrawSoon = function() redrawSoon() end
+TLP.Redraw = function() redraw() end   -- its slot string's, from inside the save
 
 -- ── Copy layout to... and Reset <type> layout (F20) ──────────────────────────────────────────
 
@@ -242,6 +242,22 @@ function TLP.CopyTo(fid, kind, target)
   return wrote
 end
 
+local SEP_LABEL = "Custom separator"
+
+--- Custom separator's draft key (options-ui-§36): the slot its unsaved text was typed for.
+local function sepKey(fid, kind, slot) return table.concat({ "sep", fid, kind, slot }, "|") end
+
+--- Forget the unsaved text of every box of feed `fid`'s `kind` layout, as the library's own Defaults do for
+--- the rows they reset.
+local function dropUnsaved(fid, kind)
+  local TEE = NS.ToastElementEditor
+  local rows = TEE and TEE.BoxRows(fid, kind) or {}
+  for _, slot in ipairs(TL.SLOTS) do
+    rows[#rows + 1] = { dialogControl = "EditBox", label = SEP_LABEL, draftKey = sepKey(fid, kind, slot) }
+  end
+  O.DropSaveDrafts(rows)
+end
+
 --- Put feed `fid`'s `kind` layout back to its default (today's toast): its stored layout leaves the
 --- feed's `layouts` table. Answers whether the write went through.
 function TLP.ResetKind(fid, kind)
@@ -253,6 +269,7 @@ function TLP.ResetKind(fid, kind)
   if type(all) ~= "table" then all = {} end
   all[kind] = nil
   local ok = NS.Schema:Set(path(fid), all) == true
+  if ok then dropUnsaved(fid, kind) end
   if NS.ToastModel and NS.ToastModel.Rebuild then NS.ToastModel.Rebuild() end
   return ok
 end
@@ -321,7 +338,10 @@ function TLP.Add(id)
     end
     return TL.Place(layout, id, TLP.Slot())
   end)
-  if ok and text then elemPick[TLP.Kind() .. "|" .. TLP.Slot()] = text end
+  if ok and text then
+    elemPick[TLP.Kind() .. "|" .. TLP.Slot()] = text
+    if NS.ToastElementEditor then NS.ToastElementEditor.NewText(feed(), TLP.Kind(), TLP.Slot(), text) end
+  end
   if ok then redrawSoon() end
   return ok
 end
@@ -852,10 +872,11 @@ local function inspectorRows(fid, kind, slot)
         end)
       end }),
     bound("custom", function(s) return s.custom or "" end, { type = "string", dialogControl = "EditBox",
-      label = "Custom separator", shownWhen = { path = "sep", equals = "custom" },
-      tooltip = "The text that joins this slot's elements, " .. TL.CUSTOM_MAX .. " characters at most.",
+      label = SEP_LABEL, shownWhen = { path = "sep", equals = "custom" }, draftKey = sepKey(fid, kind, slot),
+      tooltip = "The text that joins this slot's elements, " .. TL.CUSTOM_MAX .. " characters at most. Press "
+        .. "Enter or click Save to store it.",
       set = function(v)
-        editSlot(function(_, s) s.sep, s.custom = "custom", tostring(v or ""):sub(1, TL.CUSTOM_MAX) end)
+        return editSlot(function(_, s) s.sep, s.custom = "custom", tostring(v or ""):sub(1, TL.CUSTOM_MAX) end)
       end }),
     bound("sizeOn", function(s) return s.size ~= nil end, { type = "bool", label = "Own text size",
       subgroup = "Text", startsLine = true,

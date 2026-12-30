@@ -260,7 +260,14 @@ function TP.Build(mainCategory)
   })
   TP.ctx = ctx
   ctx.rebuilders = {}
-  ctx.panel.defaultsOnClick = function() O.RestoreDefaults(NS.SchemaToasts.PAGE, ctx); redraw() end
+  ctx.panel.defaultsOnClick = function()
+    if O.RefuseInCombat("defaults", NS.SchemaToasts.PAGE) then return end
+    -- Every text box of this addon's settings is on this page's Layout tab, on rows with no path, which
+    -- RestoreDefaults cannot tell are its own: their unsaved text goes with the reset (options-ui-§36).
+    O.DropSaveDrafts()
+    O.RestoreDefaults(NS.SchemaToasts.PAGE, ctx)
+    redraw()
+  end
   O.SetRenderer(ctx, render)
   -- Closing Settings, or moving to another page, ends the Presets tab's preview (#47 P3).
   if ctx.panel.HookScript then

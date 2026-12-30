@@ -11,85 +11,19 @@ local assertEqual, assertTrue, assertFalse = T.assertEqual, T.assertTrue, T.asse
 
 local S = dofile("tests/panel_support.lua")
 local AceGUI = S.AceGUI
-
--- The kit's mock AceGUI keeps every widget it ever made in AceGUI.__created, and each of this suite's
--- renders is a few hundred of them: kept, they took the run 6-7 MB past the leak gate (testing-§15).
--- Each case trims the list back to the length it found, so only the widgets this case made go. Every
--- other reader slices the list after an index it took itself or scans it for its own labels, and no
--- other suite looks for the Layout tab's widgets, so nothing they read is lost.
-local function test(name, fn)
-  T.test(name, function()
-    local mark = #AceGUI.__created
-    local ok, err = pcall(fn)
-    for i = #AceGUI.__created, mark + 1, -1 do AceGUI.__created[i] = nil end
-    if not ok then error(err, 0) end
-  end)
-end
 local show, findByLabel = S.show, S.findByLabel
+
+local Y = dofile("tests/toast_layout_support.lua")
+local test, panel, stored, ids, settle, built = Y.test, Y.panel, Y.stored, Y.ids, Y.settle, Y.built
+local onLayout, control, switched, slotOf = Y.onLayout, Y.control, Y.switched, Y.slotOf
+local labelWith, writes = Y.labelWith, Y.writes
 
 local C = NS.Constants
 local K = C.GainKind
-local TP = NS.ToastsPage
 local TLP = NS.ToastLayoutPage
 local TL = NS.ToastLayout
 
 local P = "settings.toasts.feeds.main."
-local function panel() return mocks.__subcategories["Toasts"] end
-local function stored(fid) return NS.db.profile.settings.toasts.feeds[fid or "main"].layouts end
-local function ids(list) return table.concat(list or {}, ",") end
-
---- Run the timers queued since `mark` (the editor's and the library's next-frame redraws).
-local function settle(mark)
-  local q = mocks.__timers
-  while #q > mark do
-    local t = table.remove(q, mark + 1)
-    if t.fn then t.fn() end
-  end
-end
-
---- The widgets the page builds while `fn` runs, in creation order.
-local function built(fn)
-  local before = #AceGUI.__created
-  fn()
-  local out = {}
-  for i = before + 1, #AceGUI.__created do out[#out + 1] = AceGUI.__created[i] end
-  return out
-end
-
---- Show the page on feed `fid`'s Layout tab, on toast type `kind`, run `fn(widgets, ctx)`, then put
---- the feeds, the editor's picks, the feed pick and the tab back.
-local function onLayout(fid, kind, fn)
-  local feeds = NS.db.profile.settings.toasts.feeds
-  local saved = {}
-  for _, f in ipairs(C.TOAST_FEEDS) do saved[f] = NS.Util.DeepCopy(feeds[f]) end
-  local ctx = TP.ctx
-  TLP._reset()
-  -- One render: the tab and the type set first, as the strip's onSelect sets them, so the show that
-  -- redraws a page the last case left dirty draws the Layout tab itself; a page that is not dirty is
-  -- drawn by the feed pick. The kit's AceGUI keeps every widget it ever made, so each render here is
-  -- heap the leak gate counts.
-  ctx.activeTab = "Layout"
-  ctx.activeSubTab = ctx.activeSubTab or {}
-  ctx.activeSubTab.Layout = kind or K.ITEM
-  local widgets = built(function() show(panel()) end)
-  if #widgets == 0 or TP.Selected() ~= (fid or "main") then
-    widgets = built(function() TP.Select(fid or "main") end)
-  end
-  local mark = #mocks.__timers
-  local ok, err = pcall(fn, widgets, ctx)
-  for f, v in pairs(saved) do feeds[f] = v end
-  NS.ToastModel.Rebuild()
-  TLP._reset()
-  -- Hidden first, so the redraws the case queued (the editor's, the library's shownWhen switch) only
-  -- mark the page dirty when they run here, and none is left armed for the next case.
-  panel():Hide()
-  settle(mark)
-  ctx.activeTab = "General"
-  TP.Select("main")
-  NS.Toasts:RefreshConfig()
-  if not ok then error(err, 0) end
-end
-
 --- The widgets a redraw of the page builds while `fn` runs (a click that re-renders).
 local function redrawn(fn) return built(fn) end
 
@@ -530,18 +464,6 @@ end)
 
 -- ── the inspector: the separator and the style ───────────────────────────────────────────────
 
---- The widget labeled `label` in `widgets`, asserted present.
-local function control(widgets, label)
-  local w = findByLabel(widgets, label)
-  assertTrue(w ~= nil, "a control labeled " .. label)
-  return w
-end
-
---- The widgets the library's next-frame re-render (a shownWhen selector's change) builds.
-local function switched(mark) return built(function() settle(mark) end) end
-
-local function slotOf(slot, kind) return TL.Normalize(stored()[kind or K.ITEM], kind or K.ITEM).slots[slot] end
-
 test("Layout tab: the separator, and a custom one cut to its length, shown only for the custom pick (F17, F20)", function()
   onLayout("main", K.ITEM, function(widgets)
     assertEqual(findByLabel(widgets, "Custom separator"), nil, "no custom text box until it is picked")
@@ -837,60 +759,6 @@ end)
 
 local TEE = NS.ToastElementEditor
 
---- The first Label in `widgets` whose text holds `needle` (plain), or nil.
-local function labelWith(widgets, needle)
-  for _, w in ipairs(widgets) do
-    if w.type == "Label" and type(w.text) == "string" and w.text:find(needle, 1, true) then return w end
-  end
-  return nil
-end
-
---- Run `fn` with every AceGUI EditBox given an input frame as the client's behaves: a cursor a test
---- sets (`__cursor`), a focus (`__focus`), SetText putting the cursor back to 0 as AceGUI's does, and
---- AceGUI's own Escape, which clears the focus. The registry's own entry is put back after.
-local function withInputs(fn)
-  local reg = AceGUI.WidgetRegistry
-  local prev = reg.EditBox
-  reg.EditBox = function()
-    local w = mocks.__makeAceGUIWidget("EditBox")
-    local box = mocks.CreateFrame("EditBox")
-    box.__cursor = 0
-    box.GetCursorPosition = function(self) return self.__cursor end
-    box.SetCursorPosition = function(self, n) self.__cursor = n end
-    box.HasFocus = function(self) return self.__focus == true end
-    box:SetScript("OnEscapePressed", function(self)
-      if self.__focus then
-        self.__focus = false
-        self:__fire("OnEditFocusLost")
-      end
-    end)
-    local set = w.SetText
-    function w:SetText(v)
-      set(self, v)
-      box.__cursor = 0
-      return self
-    end
-    w.editbox = box
-    return w
-  end
-  local ok, err = pcall(fn)
-  reg.EditBox = prev
-  if not ok then error(err, 0) end
-end
-
---- Count the toasts' SETTINGS_CHANGED sends while `fn` runs (one per Schema write of a layout).
-local function writes(fn)
-  local sends, real = 0, NS.bus.SendMessage
-  NS.bus.SendMessage = function(self, msg, reason, ...)
-    if msg == NS.MSG.SETTINGS_CHANGED and reason == "toasts" then sends = sends + 1 end
-    return real(self, msg, reason, ...)
-  end
-  local ok, err = pcall(fn)
-  NS.bus.SendMessage = real
-  if not ok then error(err, 0) end
-  return sends
-end
-
 test("Layout tab: a click on an element in the list opens its editor under the list (#52 F88)", function()
   -- red under: no editor on a click, an editor before one, a Money as on a count, no Insert value, no
   -- Reset, no applies line, a preview without OK, or a second click that leaves it open.
@@ -914,35 +782,6 @@ test("Layout tab: a click on an element in the list opens its editor under the l
     assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview says OK: " .. ctx._tePreview.text)
     redrawn(function() ctx._tlRows[1].frame:__fire("OnMouseUp") end)
     assertEqual(TLP.Element(), nil, "a second click closes it")
-  end)
-end)
-
-test("Layout tab: a template commits once, a bad one is refused and kept in the box, Reset clears it (#52 F84, F88)", function()
-  -- red under: a refused template stored, the box losing the typed text, an unchanged commit writing,
-  -- more than one write per commit, or Reset leaving fmt[id].tpl.
-  onLayout("main", K.GOLD, function(_, ctx)
-    local widgets = redrawn(function() TLP.SelectElement("change") end)
-    local box = control(widgets, "Template")
-    local n = writes(function() box.callbacks.OnEnterPressed(box, nil, "Held {value}") end)
-    assertEqual(n, 1, "one write")
-    assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}")
-    assertEqual(box.text, "Held {value}")
-    n = writes(function() box.callbacks.OnEnterPressed(box, nil, "Held {value}") end)
-    assertEqual(n, 0, "the same text writes nothing")
-    n = writes(function() box.callbacks.OnEnterPressed(box, nil, "Held {nope}") end)
-    assertEqual(n, 0, "a bad template writes nothing")
-    assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}", "the last good one stays")
-    assertEqual(box.text, "Held {nope}", "the typed text stays in the box")
-    assertTrue(ctx._tePreview.text:find("Unknown tag {nope}", 1, true) ~= nil, "the reason: " .. ctx._tePreview.text)
-    box.callbacks.OnEnterPressed(box, nil, "Held")
-    assertTrue(ctx._tePreview.text:find("Missing {value}", 1, true) ~= nil, "a lost value token refused")
-    box.callbacks.OnTextChanged(box, nil, "Bags {value}")
-    assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview follows the typing")
-    assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}", "typing writes nothing")
-    n = writes(function() control(widgets, "Reset").callbacks.OnClick() end)
-    assertEqual(n, 1)
-    assertEqual(stored().GOLD.fmt, nil, "Reset clears fmt[id].tpl")
-    assertEqual(box.text, "{value}", "the box shows the default again")
   end)
 end)
 
@@ -970,128 +809,6 @@ test("Layout tab: Money as and Numbers as write the element's format, the defaul
   end)
 end)
 
-test("Layout tab: Insert value, Insert atlas and Insert icon put their tag at the cursor (#52 F88)", function()
-  -- red under: a tag at the end rather than the cursor, an atlas offered that the client lacks, a game
-  -- icon written as a glyph, or the browser opened on another tab than Glyphs.
-  local atlases = mocks.__atlases
-  local had = atlases["bags-greenarrow"]
-  atlases["bags-greenarrow"] = true
-  local ok, err = pcall(withInputs, function()
-    onLayout("main", K.GOLD, function(_, ctx)
-      local widgets = redrawn(function() TLP.SelectElement("change") end)
-      local box = control(widgets, "Template")
-      local eb = box.editbox
-      -- the player types "Held " with the cursor at 5, then clicks the dropdown (the box loses focus;
-      -- the refused draft's refresh puts the client's cursor back to 0)
-      eb.__focus = true
-      box:SetText("Held ")
-      eb.__cursor = 5
-      eb:__fire("OnCursorChanged")
-      eb.__focus = false
-      eb:__fire("OnEditFocusLost")
-      assertEqual(eb.__cursor, 0, "the client's SetText moved the live cursor")
-      local iv = control(widgets, "Insert value")
-      assertEqual(iv.order[1], "{value}", "the element's one value token")
-      iv.callbacks.OnValueChanged(iv, nil, "{value}")
-      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}", "put at the cursor and committed")
-      assertEqual(ctx._teCursor, 12, "the cursor after the tag")
-      local ia = control(widgets, "Insert atlas")
-      assertEqual(table.concat(ia.order, ","), "bags-greenarrow", "only the atlases the client resolves")
-      ia.callbacks.OnValueChanged(ia, nil, "bags-greenarrow")
-      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}{atlas:bags-greenarrow}", "the next insert after the last")
-      -- a click at the front of the box moves where the next one goes
-      eb.__focus, eb.__cursor = true, 0
-      eb:__fire("OnCursorChanged")
-      eb.__focus = false
-      eb:__fire("OnEditFocusLost")
-      iv.callbacks.OnValueChanged(iv, nil, "{value}")
-      assertEqual(stored().GOLD.fmt.change.tpl, "{value}Held {value}{atlas:bags-greenarrow}",
-        "at the front, where the player clicked")
-      local b = TT.Browser()
-      control(widgets, "Insert icon\226\128\166").callbacks.OnClick()
-      assertTrue(b:IsOpen(), "Insert icon opens the icon browser")
-      assertEqual(b:State().tab, "glyphs", "on its Glyphs tab")
-      b:Select(NS.Icon("close"))
-      assertTrue(b:Choose())
-      assertEqual(stored().GOLD.fmt.change.tpl, "{value}{icon:close}Held {value}{atlas:bags-greenarrow}",
-        "the glyph after the last insert")
-      local tpl = stored().GOLD.fmt.change.tpl
-      assertTrue(TEE._pickGlyph(ctx))
-      b:SetTab("game")
-      b:Select(133784)
-      b:Choose()
-      assertEqual(stored().GOLD.fmt.change.tpl, tpl, "a game icon goes in as nothing")
-      assertTrue(ctx._tePreview.text:find("Only a glyph", 1, true) ~= nil, "and says why")
-    end)
-  end)
-  atlases["bags-greenarrow"] = had
-  if not ok then error(err, 0) end
-end)
-
-test("Layout tab: an insert into a box never clicked goes at the end (#52 F88)", function()
-  -- red under: the live cursor (0 in a box never focused) read instead of the one the box last had.
-  withInputs(function()
-    onLayout("main", K.GOLD, function()
-      local widgets = redrawn(function() TLP.SelectElement("change") end)
-      control(widgets, "Template").callbacks.OnEnterPressed(control(widgets, "Template"), nil, "Held {value}")
-      redrawn(function() TLP.SelectElement("change") end)   -- closed,
-      widgets = redrawn(function() TLP.SelectElement("change") end)   -- and opened again: a new box
-      local iv = control(widgets, "Insert value")
-      iv.callbacks.OnValueChanged(iv, nil, "{value}")
-      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}{value}", "at the end")
-    end)
-  end)
-end)
-
-test("Layout tab: Escape in the Template and Slot string boxes writes nothing and puts the stored text back (#52 F88)", function()
-  -- red under: AceGUI's Escape (it clears the focus) committing the typed text through the focus-lost save.
-  withInputs(function()
-    onLayout("main", K.ITEM, function(widgets)
-      local slotBox = control(widgets, "Slot string")
-      slotBox.editbox.__focus = true
-      slotBox:SetText("{name} {ilvl}")
-      assertEqual(writes(function() slotBox.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual(ids(slotOf("tl").elements), "name,upgradeShort", "nothing saved")
-      assertEqual(slotBox.text, "{name} {upgradeShort}", "the stored string back in the box")
-    end)
-    onLayout("main", K.GOLD, function(_, ctx)
-      local widgets = redrawn(function() TLP.SelectElement("change") end)
-      local box = control(widgets, "Template")
-      box.editbox.__focus = true
-      box:SetText("Bags {value}")
-      box.callbacks.OnTextChanged(box, nil, "Bags {value}")
-      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual((stored().GOLD or {}).fmt, nil, "nothing saved")
-      assertEqual(box.text, "{value}", "the stored template back in the box")
-      assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview follows it")
-      box.editbox.__focus = true
-      box:SetText("Bags {value}")
-      assertEqual(writes(function() box.editbox:__fire("OnEditFocusLost") end), 1, "a later focus loss still saves")
-    end)
-  end)
-end)
-
-test("Layout tab: a box losing focus while it is released commits without refreshing the page (#52 F88)", function()
-  -- red under: the page's refreshers run from inside AceGUI:Release (it hides the frame, dropping the focus).
-  withInputs(function()
-    onLayout("main", K.GOLD, function(_, ctx)
-      local widgets = redrawn(function() TLP.SelectElement("change") end)
-      local box = control(widgets, "Template")
-      local ran = 0
-      ctx.refreshers[#ctx.refreshers + 1] = function() ran = ran + 1 end
-      box:SetText("Held {value}")
-      box.frame:Hide()
-      assertEqual(writes(function() box.editbox:__fire("OnEditFocusLost") end), 1, "the typed text is saved")
-      assertEqual(stored().GOLD.fmt.change.tpl, "Held {value}")
-      assertEqual(ran, 0, "no page refresh mid-release")
-      box.frame:Show()
-      box:SetText("Bags {value}")
-      box.editbox:__fire("OnEditFocusLost")
-      assertTrue(ran > 0, "on show, the page refreshes as before")
-    end)
-  end)
-end)
-
 test("Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a character (#52 F88)", function()
   assertEqual((TEE.InsertAt("ab", 1, "{x}")), "a{x}b")
   assertEqual((TEE.InsertAt("ab", nil, "{x}")), "ab{x}", "no cursor: the end")
@@ -1099,110 +816,6 @@ test("Layout tab: TEE.InsertAt puts a token at a byte cursor, never inside a cha
   local s, at = TEE.InsertAt("\194\183b", 1, "{x}")
   assertEqual(s, "{x}\194\183b", "a cursor inside a character moves to its start")
   assertEqual(at, 3)
-end)
-
-test("Layout tab: the slot string commits once, refuses with the reason, and follows drags and the separator (#52 F86)", function()
-  -- red under: an unchanged string writing, a refused one stored, more than one write per commit, the
-  -- list not following a commit, or the string not following a drag or a separator change.
-  onLayout("main", K.ITEM, function(widgets, ctx)
-    local box = control(widgets, "Slot string")
-    assertEqual(box.text, "{name} {upgradeShort}", "the title's left slot, canonical")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{name} {upgradeShort}") end), 0,
-      "no change, no write")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "  {name} {upgradeShort}  ") end), 0,
-      "a string that reads as the same slot writes nothing")
-    local sep = control(widgets, "Separator")
-    sep.callbacks.OnValueChanged(sep, nil, "pipe")
-    local mark = #mocks.__timers
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "Got {name} | hello") end), 1, "one write")
-    local s = slotOf("tl")
-    assertEqual(ids(s.elements), "name,text1", "the piece with no tag became a Text element")
-    assertEqual(s.tpl.name, "Got {value}", "the per-slot wording")
-    assertEqual(s.tpl.text1, "hello")
-    widgets = switched(mark)
-    assertEqual(#ctx._tlList.rows, 2, "the list follows")
-    box = control(widgets, "Slot string")
-    assertEqual(box.text, "Got {name} | hello")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{name} | {bogus}") end), 0, "refused")
-    assertEqual(box.text, "{name} | {bogus}", "the typed text stays")
-    assertTrue(ctx._teSlotNote.text:find("Unknown tag {bogus}", 1, true) ~= nil, "the reason shown: " .. ctx._teSlotNote.text)
-    assertEqual(ids(slotOf("tl").elements), "name,text1", "nothing saved")
-    sep = control(widgets, "Separator")
-    sep.callbacks.OnValueChanged(sep, nil, "slash")
-    assertEqual(box.text, "Got {name} / hello", "a separator change re-joins the pieces (and drops the draft)")
-    widgets = redrawn(function() ctx._tlList.onMove(2, 1) end)
-    assertEqual(control(widgets, "Slot string").text, "hello / Got {name}", "a drag rewrites the string")
-  end)
-end)
-
-test("Layout tab: the slot string commits when its box loses focus (#52 F86)", function()
-  withInputs(function()
-    onLayout("main", K.ITEM, function(widgets)
-      local box = control(widgets, "Slot string")
-      box:SetText("{name} {ilvl}")
-      assertEqual(writes(function() box.editbox:__fire("OnEditFocusLost") end), 1, "one write on focus lost")
-      assertEqual(ids(slotOf("tl").elements), "name,ilvl")
-    end)
-  end)
-end)
-
-test("Layout tab: Add element offers Text; its editor edits the slot's own words (#52 F87, F88)", function()
-  -- red under: no Text entry, a Text added with no words (Normalize drops it), its editor writing the
-  -- type template, a blank Text stored, or a fifth Text offered.
-  onLayout("main", K.ITEM, function(widgets, ctx)
-    local dd = control(widgets, "Add element")
-    assertEqual(dd.list.text, "Item - Text")
-    local mark = #mocks.__timers
-    dd.callbacks.OnValueChanged(dd, nil, "text")
-    widgets = switched(mark)
-    local s = slotOf("tl")
-    assertEqual(ids(s.elements), "name,upgradeShort,text1")
-    assertEqual(s.tpl.text1, "Text", "a new Text starts with a word")
-    assertEqual(TLP.Element(), "text1", "and its editor opens")
-    assertEqual(ctx._tlRows[3].label.__text, "Item - Text 1")
-    local box = control(widgets, "Text")
-    assertEqual(box.text, "Text")
-    assertEqual(findByLabel(widgets, "Insert value"), nil, "a Text has no value")
-    assertEqual(findByLabel(widgets, "Reset"), nil, "nor a template to reset")
-    box.callbacks.OnEnterPressed(box, nil, "Hi {icon:close}")
-    assertEqual(slotOf("tl").tpl.text1, "Hi {icon:close}", "the slot's own words")
-    assertEqual(stored().ITEM.fmt, nil, "no type template written")
-    box.callbacks.OnEnterPressed(box, nil, "   ")
-    assertEqual(slotOf("tl").tpl.text1, "Hi {icon:close}", "a blank Text refused")
-    assertTrue(ctx._tePreview.text:find("needs some text", 1, true) ~= nil, ctx._tePreview.text)
-    for _ = 2, TL.TEXT_MAX do assertTrue(TLP.Add("text")) end
-    settle(mark)
-    assertEqual(#slotOf("tl").elements, 2 + TL.TEXT_MAX)
-    local add
-    for _, r in ipairs(TLP._rows("main", K.ITEM, "tl")) do if r.field == "add" then add = r end end
-    for _, v in ipairs(add.values()) do assertTrue(v.value ~= "text", "no fifth Text offered") end
-  end)
-end)
-
-test("Layout tab: Escape after a refused commit drops the draft and shows the stored text (#52 F88)", function()
-  -- red under: Escape reading the refused draft back into the box (row.get answers the draft while the
-  -- stored value has not moved), so the refused text comes straight back.
-  withInputs(function()
-    onLayout("main", K.GOLD, function(_, ctx)
-      local widgets = redrawn(function() TLP.SelectElement("change") end)
-      local box = control(widgets, "Template")
-      box.callbacks.OnEnterPressed(box, nil, "Held {nope}")
-      assertEqual(box.text, "Held {nope}", "the refused draft in the box")
-      box.editbox.__focus = true
-      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual(box.text, "{value}", "the stored template back, not the refused text")
-      assertTrue(ctx._tePreview.text:find("OK", 1, true) ~= nil, "the preview follows: " .. ctx._tePreview.text)
-    end)
-    onLayout("main", K.ITEM, function(widgets, ctx)
-      local box = control(widgets, "Slot string")
-      box.callbacks.OnEnterPressed(box, nil, "{name} {bogus}")
-      assertEqual(box.text, "{name} {bogus}", "the refused draft in the box")
-      box.editbox.__focus = true
-      assertEqual(writes(function() box.editbox:__fire("OnEscapePressed") end), 0, "no write on Escape")
-      assertEqual(box.text, "{name} {upgradeShort}", "the stored string back")
-      assertTrue(ctx._teSlotNote.text:find("Not saved", 1, true) == nil, "and no reason left: " .. ctx._teSlotNote.text)
-    end)
-  end)
 end)
 
 test("Layout tab: the element editor names the slot's own wording only when the slot string gave one (#52 F88)", function()
@@ -1241,39 +854,6 @@ test("Layout tab: the slot string's note changes with the separator (#52 F86)", 
     sep.callbacks.OnValueChanged(sep, nil, "pipe")
     assertTrue(ctx._teSlotNote.text:find("other words become Text", 1, true) ~= nil, "pipe: " .. ctx._teSlotNote.text)
     assertTrue(TEE.SlotHint("main", K.ITEM, "tl"):find("other words become Text", 1, true) ~= nil, "the pipe, stored")
-  end)
-end)
-
-test("Layout tab: an atlas this client lacks is refused in the Template and Slot string boxes (#52 F84)", function()
-  -- red under: a typo such as {atlas:bags-grenarrow} previewing OK and saved, drawing nothing in game.
-  onLayout("main", K.GOLD, function(_, ctx)
-    local widgets = redrawn(function() TLP.SelectElement("change") end)
-    local box = control(widgets, "Template")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:bags-grenarrow} {value}") end), 0)
-    assertEqual((stored().GOLD or {}).fmt, nil, "nothing saved")
-    assertTrue(ctx._tePreview.text:find("No atlas named bags-grenarrow on this client", 1, true) ~= nil,
-      ctx._tePreview.text)
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:bags-greenarrow} {value}") end), 1,
-      "an atlas the client has is saved")
-    -- A stored template naming an atlas this client lacks (saved on the other client) reads softly,
-    -- not as a refusal (owner, 2026-12-06).
-    local layout = NS.ToastLayout.Normalize(stored().GOLD, K.GOLD)
-    layout.fmt = layout.fmt or {}
-    layout.fmt.change = { tpl = "{atlas:other-client-only} {value}" }
-    TLP.WriteLayout("main", K.GOLD, layout)
-    local line = TEE.PreviewLine("main", K.GOLD, "tl", "change", "{atlas:other-client-only} {value}")
-    assertTrue(line:find("Not saved", 1, true) == nil, line)
-    assertTrue(line:find("Saved. This client has no atlas named other-client-only", 1, true) ~= nil, line)
-    assertTrue(TEE.PreviewLine("main", K.GOLD, "tl", "change", "{atlas:other-client-only}  {value}")
-      :find("Not saved", 1, true) ~= nil, "a typed new one is still refused")
-  end)
-  onLayout("main", K.ITEM, function(widgets, ctx)
-    local box = control(widgets, "Slot string")
-    assertEqual(writes(function() box.callbacks.OnEnterPressed(box, nil, "{atlas:no-such} {name}") end), 0)
-    assertTrue(ctx._teSlotNote.text:find("No atlas named no-such on this client", 1, true) ~= nil, ctx._teSlotNote.text)
-    assertEqual(ids(slotOf("tl").elements), "name,upgradeShort", "nothing saved")
-    assertTrue(NS.ToastLayout.ParseSlotString(K.ITEM, NS.ToastLayout.Default(K.ITEM), "tl", "{atlas:no-such} {name}") ~= nil,
-      "the parse itself stays pure (a stored layout is portable)")
   end)
 end)
 
