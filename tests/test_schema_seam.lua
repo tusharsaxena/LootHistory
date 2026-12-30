@@ -275,6 +275,17 @@ test("Retention: a shorter value raises the prune confirm and deletes nothing ye
   end)
 end)
 
+test("Retention: a confirm left unanswered over a reload deletes nothing", function()
+  -- red under: the shorter value stored before Yes, which the next login adopted and pruned to.
+  withRetentionFixture(function()
+    S:Set("settings.retentionDays", 7)
+    assertEqual(NS.db.global.retentionDays, 30, "the unconfirmed value was stored")
+    S:SyncRetention()          -- the next login
+    NS.Database:PruneOld()
+    assertEqual(#NS.db.global.history, 4, "only the row past 30 days goes")
+  end)
+end)
+
 test("Retention: accepting the prune confirm deletes the older records", function()
   withRetentionFixture(function()
     S:Set("settings.retentionDays", 7)
@@ -323,7 +334,7 @@ test("Retention: re-showing the confirm over an open one does not run the declin
     T.mocks.__resetPrinted()
     local dlg = T.mocks.StaticPopupDialogs.KA0S_LOOTHISTORY_PRUNE
     dlg.OnCancel(nil, { days = 7 }, "override")
-    assertEqual(NS.db.global.retentionDays, 14, "the override restored the old value")
+    assertEqual(NS.db.global.retentionDays, 30, "the override stored a value nobody agreed to")
     assertEqual(#T.mocks.__printed(), 0, "the override printed a decline line")
     dlg.OnAccept(nil, { days = 14 })
     assertEqual(NS.db.global.retentionDays, 14)

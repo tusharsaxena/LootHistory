@@ -689,9 +689,10 @@ end
 -- The write still goes through Schema:Set first (architecture-§5); what the row's onChange no
 -- longer does is prune on the spot. It counts what the new value would drop, the loot rows and the farm
 -- sessions that would lose their Log and Kills detail, and when that is anything raises
--- KA0S_LOOTHISTORY_PRUNE (settings/Slash.lua) naming the counts. Yes prunes. No
--- writes the last CONFIRMED value back through Schema:Set, so the stored retention -- which the
--- login prune (core/LootHistory.lua) reads -- never holds a value the player refused. With no
+-- KA0S_LOOTHISTORY_PRUNE (settings/Slash.lua) naming the counts. The last CONFIRMED value is
+-- written back through Schema:Set BEFORE the popup shows, and only Yes stores the new one and prunes.
+-- So the stored retention -- which the login prune (core/LootHistory.lua) reads -- never holds a value
+-- the player refused, nor one they left unanswered over a /reload or a logout. With no
 -- StaticPopup_Show (headless) it prunes at once, as it always did.
 --
 -- `confirmedRetention` is the stored value the player last agreed to: seeded from the store by
@@ -770,6 +771,7 @@ function S:OnRetentionChanged(value)
     confirmedRetention = value
     return
   end
+  writeRetentionQuietly(keptRetention())   -- until Yes: an unanswered question deletes nothing at the next login
   StaticPopup_Show("KA0S_LOOTHISTORY_PRUNE", retentionLabel(value), cost, { days = value })
 end
 
@@ -783,7 +785,7 @@ function writeRetentionQuietly(days)
 end
 
 --- KA0S_LOOTHISTORY_PRUNE's two answers. Accept stores the value the player agreed to (the store
---- may have moved while the popup was open) and prunes to it; decline restores the last confirmed
+--- holds the one before it, or has moved while the popup was open) and prunes to it; decline restores the last confirmed
 --- one through the write seam and says so in one line.
 function S:ConfirmRetention(days, accepted)
   if accepted and NS.SimBlocks(PRUNE_REFUSED) then writeRetentionQuietly(keptRetention()); return end

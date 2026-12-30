@@ -2033,7 +2033,7 @@ Total.
 - Schema: the Farm rows send SETTINGS_CHANGED farm, and none is a session cap
 - Schema: the Farm Activity rows are §6's fourteen, then Hide lines that read 0; looks is Retail's
 
-### test_schema_seam.lua (27)
+### test_schema_seam.lua (28)
 
 - seam: Set answers true, or false and a reason, in the host's own words
 - seam: one write logs its [Set] line, then runs onChange, once each
@@ -2050,6 +2050,7 @@ Total.
 - seam: Register reports a duplicate path and a row with no group
 - seam: on the degraded build the boot check still reports a typo'd path, in its own words
 - Retention: a shorter value raises the prune confirm and deletes nothing yet
+- Retention: a confirm left unanswered over a reload deletes nothing
 - Retention: accepting the prune confirm deletes the older records
 - Retention: declining restores the confirmed value, keeps every record, prints one line
 - Retention: accepting applies the agreed value even when the store has moved
@@ -4601,7 +4602,7 @@ Total.
 | test_locks.lua | 10 |
 | test_testmode.lua | 14 |
 | test_schema.lua | 52 |
-| test_schema_seam.lua | 27 |
+| test_schema_seam.lua | 28 |
 | test_schema_stub.lua | 9 |
 | test_analytics.lua | 52 |
 | test_analytics_layout.lua | 19 |
@@ -4701,4 +4702,4 @@ Total.
 | test_lizard_sighted.lua | 9 |
 | test_widgets.lua | 28 |
 | Skipped | 4 |
-| **Total** | **4012** |
+| **Total** | **4013** |

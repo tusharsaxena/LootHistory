@@ -37,7 +37,7 @@ State.farmLogoutIntent = nil
 --   holdings -> Holdings:Store()      daily -> Rollup:Store()      farm -> Farm:Store() (#39)
 --   goldDaily, goldSession -> GoldStore:Store(), GoldStore:Session() (#60)
 -- The live-only paths (Purge, PruneOld, StorageStats, CountOlderThan, RepairBoundStates, the
--- migrations, Rollup:SeedOnce / Prune, GoldStore:Prune) keep reading NS.db.global, so saved data stays untouched.
+-- migrations, Rollup:SeedOnce / Prune) keep reading NS.db.global, so saved data stays untouched.
 NS.SimStores = NS.SimStores or { history = nil, holdings = nil, daily = nil, farm = nil,
   goldDaily = nil, goldSession = nil }
 

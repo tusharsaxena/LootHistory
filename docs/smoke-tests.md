@@ -1006,6 +1006,11 @@ days** under **Keep history for** → the question names the records that go and
 and Kills detail. **No** → nothing changes. With only old sessions left to clear (every loot row newer than
 that), it still asks, and names the sessions alone. Result:
 
+**CAP-46. A question left unanswered deletes nothing.** Client: both. With records older than 7 days, change
+**Keep history for** from 90 to 7 and leave the question open. **Expected:** the dropdown still reads **90 days**.
+`/reload` without answering, wait ten seconds: it still reads **90 days** and no record or farm session detail
+is gone. Result:
+
 **CAP-33. Capture reads go through Compat (regression, LootHistory#37).** Kill a mob and loot it,
 open a lockbox, take an item from mail and buy from a vendor → the rows record with the same sources
 as before: **Kill** with the npc id in the detail, **Container**, **Mail** and **Vendor**; the Zone and
