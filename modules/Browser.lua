@@ -739,8 +739,9 @@ B:RegisterTab{ name = "History", order = 10, noGold = true,
       end } }) end }
 -- One Insights tab (#60) over History (this pane, key still "Insights", so its saved views, every
 -- CurrentFilter("Insights") and the [Insights] debug lines need no migration) and Farm
--- (modules/FarmInsightsView.lua). The header's own key is not a tab's.
-B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 20 }
+-- (modules/FarmInsightsView.lua). The header's own key is not a tab's. It is the last header: it
+-- sums up what the tabs before it list (owner ruling of 2026-12-31).
+B:RegisterHeader{ name = "InsightsGroup", label = L["Insights"], order = 70 }
 B:RegisterTab{ name = "Insights", label = L["History"], parent = "InsightsGroup", order = 10, noGold = true,
   suggest = function(text) return B.SuggestNames(text) end,
   pick = function(item) B.PickName(item) end,

@@ -761,21 +761,22 @@ end)
 -- The pane strip is a registry each owning module adds a spec to, not a hard-coded pair. History
 -- and Insights register inside Browser.lua itself, so they always lead in order.
 
-test("Browser: tab registry orders History, Insights, then registered tabs", function()
+test("Browser: the tab registry opens with History and ends with the pages of Insights", function()
   local names = NS.Browser:Tabs()
-  assertEqual(names[1], "History"); assertEqual(names[2], "Insights")
+  assertEqual(names[1], "History"); assertEqual(names[2], "Timeline")
+  assertEqual(names[#names], "Gold Insights", "Insights is the last header (owner, 2026-12-31)")
 end)
 
 test("Browser: one Insights tab over History and Farm; both keep their keys (#60)", function()
   -- red under: a label renamed by renaming the key (every saved "Insights" and "Farm Insights" view
   -- would be orphaned), or the button, the Export title or the tab line still reading the key.
-  assertEqual(table.concat(B:Tabs(), ","), "History,Insights,Farm Insights,Gold Insights,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm")
+  assertEqual(table.concat(B:Tabs(), ","), "History,Timeline,Holdings,Gold Summary,Gold Income,Gold History,Farm,Insights,Farm Insights,Gold Insights")
   local labels = {}
   for _, n in ipairs(B:Tabs()) do
     local header = B:TabLabel(B:HeaderOf(n) or n)
     if labels[#labels] ~= header then labels[#labels + 1] = header end
   end
-  assertEqual(table.concat(labels, ","), "History,Insights,Timeline,Holdings,Gold,Farm")
+  assertEqual(table.concat(labels, ","), "History,Timeline,Holdings,Gold,Farm,Insights")
   assertEqual(B:HeaderOf("Insights"), "InsightsGroup"); assertEqual(B:HeaderOf("Farm Insights"), "InsightsGroup")
   assertEqual(B:SubHeaderKind("Insights"), "row"); assertEqual(B:SubHeaderKind("Farm Insights"), "row")
   assertEqual(B:TabLabel("Insights"), "History"); assertEqual(B:TabLabel("Farm Insights"), "Farm")

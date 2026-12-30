@@ -1407,7 +1407,7 @@ Total.
 - browser: a locked grip starts no sizing and its release saves nothing
 - browser: the resize grip is the Blizzard chat size grabber
 - browser: the History grip is Core.MakeResizable, not a hand-rolled copy
-- Browser: tab registry orders History, Insights, then registered tabs
+- Browser: the tab registry opens with History and ends with the pages of Insights
 - Browser: one Insights tab over History and Farm; both keep their keys (#60)
 - Browser: the tab strip fits the minimum window width at its labels' widths (#54, #60)
 - Browser: a registered tab builds lazily and refreshes on select
@@ -2161,7 +2161,7 @@ Total.
 - HoldingsTab: expanding a thing adds one line per holder
 - HoldingsTab: character filter narrows holders
 - HoldingsTab: age formatting
-- HoldingsTab: tab is registered after History, Insights and Timeline, before Gold and Farm
+- HoldingsTab: tab is registered after History and Timeline, before Gold
 - HoldingsTab: attach builds rows and recycles them on refresh
 - HoldingsTab: HOLDINGS_CHANGED does not rebuild the pane once the window is closed
 - Holdings row actions: a thing line offers Show in Timeline
@@ -2411,7 +2411,7 @@ Total.
 
 ### test_timelinetab.lua (45)
 
-- Timeline tab: registered between Insights and Holdings
+- Timeline tab: registered between History and Holdings
 - Timeline tab: Total plus one line per holder; the Character filter narrows it
 - Timeline tab: refresh twice recycles Lines and pooled rows
 - Timeline tab: maxLines caps the holders drawn
@@ -3646,7 +3646,7 @@ Total.
 
 ### test_farm_tab.lua (50)
 
-- FarmTab: registered at order 60, after Timeline and Holdings
+- FarmTab: registered at order 60, after Gold and before Insights
 - FarmTab: honors Search, Date, Zone, Character, Group, Min. time and Export; the history filters are hidden
 - FarmTab: the farm option sources list the characters and zones with saved sessions
 - FarmTab: selecting the tab reads its option sources; leaving it prunes a pick History lacks
