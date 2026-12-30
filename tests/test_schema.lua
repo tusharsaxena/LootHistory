@@ -650,27 +650,36 @@ test("Schema.Get on an unknown path reads through rather than erroring", functio
 end)
 
 test("Schema: every setting round-trips through Set then Get", function()
-  for _, row in ipairs(S.Schema) do
-    if not row.sessionOnly then
-      local before = S:Get(row.path)
-      if row.type == "bool" then
-        S:Set(row.path, not before)
-        assertEqual(S:Get(row.path), not before, row.path .. " did not round-trip")
-      elseif row.type == "number" then
-        local probe = row.values and row.values[#row.values].value
-          or (row.min and (row.min + row.max) / 2) or 7
-        -- A row that validates its steps (settings.sim.stepDelay: half seconds) is probed one step
-        -- above its floor when the midpoint is not a value it takes.
-        if row.validate and not row.validate(probe) then probe = row.min + row.step end
-        S:Set(row.path, probe)
-        assertEqual(S:Get(row.path), probe, row.path .. " did not round-trip")
-      end
-      S:Set(row.path, before)
-      if row.type ~= "table" and row.type ~= "color" then   -- tables are stored as deep copies
-        assertEqual(S:Get(row.path), before, row.path .. " did not restore")
+  -- Over an empty history: a shorter retention asks first, and stores nothing until answered, when it
+  -- would delete rows (S:OnRetentionChanged), and an earlier suite may have left old ones.
+  local g = NS.db.global
+  local history = g.history
+  g.history = {}
+  local ok, err = pcall(function()
+    for _, row in ipairs(S.Schema) do
+      if not row.sessionOnly then
+        local before = S:Get(row.path)
+        if row.type == "bool" then
+          S:Set(row.path, not before)
+          assertEqual(S:Get(row.path), not before, row.path .. " did not round-trip")
+        elseif row.type == "number" then
+          local probe = row.values and row.values[#row.values].value
+            or (row.min and (row.min + row.max) / 2) or 7
+          -- A row that validates its steps (settings.sim.stepDelay: half seconds) is probed one step
+          -- above its floor when the midpoint is not a value it takes.
+          if row.validate and not row.validate(probe) then probe = row.min + row.step end
+          S:Set(row.path, probe)
+          assertEqual(S:Get(row.path), probe, row.path .. " did not round-trip")
+        end
+        S:Set(row.path, before)
+        if row.type ~= "table" and row.type ~= "color" then   -- tables are stored as deep copies
+          assertEqual(S:Get(row.path), before, row.path .. " did not restore")
+        end
       end
     end
-  end
+  end)
+  g.history = history
+  if not ok then error(err, 0) end
 end)
 
 -- ── Slash command table ────────────────────────────────────────────────────────
